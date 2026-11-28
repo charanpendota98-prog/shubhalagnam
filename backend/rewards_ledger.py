@@ -1,0 +1,171 @@
+"""Rewards R2: append-only reward ledger core (shadow mode).
+
+Records what members would earn. It moves no money, is not wired into any
+route yet, and has no edit or delete: mistakes are fixed by a new line.
+Amounts are whole rupees. Buckets: locked (welcome, not yet verified),
+pending (referrer reward inside the hold), available, cancelled (taken back).
+"""
+from __future__ import annotations
+
+import os
+import random
+import threading
+from datetime import datetime, timezone
+from typing import Dict, List, Optional
+
+from atomic_store import atomic_json_dump
+
+import json
+
+LEDGER_FILE = os.environ.get(
+    "MANA_VIVAHA_REWARDS_LEDGER_FILE",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "rewards_ledger.json"),
+)
+
+WELCOME_AMOUNT = 50
+FIRST_REFERRAL_AMOUNT = 50
+HARD_CAP = 70
+HOLD_DAYS = 7
+MIN_WITHDRAW = 150
+MONTHLY_BUDGET = 50000
+
+# (min qualified referrals, name, low, high); cut-offs 5/15/35/75
+LEVELS = (
+    (0, "Bronze", 50, 54),
+    (5, "Silver", 52, 58),
+    (15, "Gold", 55, 62),
+    (35, "Platinum", 58, 66),
+    (75, "Elite", 60, 70),
+)
+
+BUCKETS = ("external", "locked", "pending", "available", "cancelled")
+KINDS = {
+    "welcome_credit": ("external", "locked"),
+    "welcome_unlock": ("locked", "available"),
+    "welcome_cancel": ("locked", "cancelled"),
+    "referral_pending": ("external", "pending"),
+    "referral_release": ("pending", "available"),
+    "referral_cancel": ("pending", "cancelled"),
+}
+
+_LOCK = threading.RLock()
+_ENTRIES: List[Dict] = []
+_KEYS: Dict[str, Dict] = {}
+
+
+class LedgerError(ValueError):
+    pass
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def level_for(qualified_count: int) -> Dict:
+    n = max(0, int(qualified_count))
+    pick = LEVELS[0]
+    for lv in LEVELS:
+        if n >= lv[0]:
+            pick = lv
+    return {"name": pick[1], "min": pick[0], "low": pick[2], "high": min(pick[3], HARD_CAP)}
+
+
+def pick_reward(qualified_count: int, rng: Optional[random.Random] = None) -> int:
+    """Server-side reward: flat 50 on the first ever success, else a band value."""
+    if int(qualified_count) <= 0:
+        return FIRST_REFERRAL_AMOUNT
+    lv = level_for(qualified_count)
+    r = rng or random.SystemRandom()
+    return min(HARD_CAP, r.randint(lv["low"], lv["high"]))
+
+
+def reset_for_tests() -> None:
+    with _LOCK:
+        _ENTRIES.clear()
+        _KEYS.clear()
+
+
+def load() -> int:
+    with _LOCK:
+        _ENTRIES.clear()
+        _KEYS.clear()
+        try:
+            with open(LEDGER_FILE, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+        except FileNotFoundError:
+            return 0
+        for e in data.get("entries", []):
+            _ENTRIES.append(e)
+            _KEYS[e["key"]] = e
+        return len(_ENTRIES)
+
+
+def _save() -> None:
+    atomic_json_dump(LEDGER_FILE, {"version": 1, "mode": "shadow", "entries": _ENTRIES})
+
+
+def post(member: str, kind: str, amount: int, key: str, reason: str, source: str,
+         persist: bool = True) -> Dict:
+    """Append one line. Same key twice returns the first line, never a second."""
+    if kind not in KINDS:
+        raise LedgerError("unknown_kind")
+    if not member or not key or not reason or not source:
+        raise LedgerError("member_key_reason_source_required")
+    if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+        raise LedgerError("amount_must_be_positive_whole_rupees")
+    if kind in ("referral_pending",) and amount > HARD_CAP:
+        raise LedgerError("above_hard_cap")
+    if kind == "welcome_credit" and amount != WELCOME_AMOUNT:
+        raise LedgerError("welcome_amount_fixed")
+    src, dst = KINDS[kind]
+    with _LOCK:
+        done = _KEYS.get(key)
+        if done is not None:
+            if done["member"] != member or done["kind"] != kind or done["amount"] != amount:
+                raise LedgerError("key_reused_with_different_values")
+            return dict(done)
+        if src != "external" and balances(member)[src] < amount:
+            raise LedgerError("insufficient_in_" + src)
+        entry = {"seq": len(_ENTRIES) + 1, "key": key, "member": member, "kind": kind,
+                 "amount": amount, "from": src, "to": dst, "reason": reason,
+                 "source": source, "at": _now()}
+        _ENTRIES.append(entry)
+        _KEYS[key] = entry
+        if persist:
+            try:
+                _save()
+            except Exception:
+                _ENTRIES.pop()
+                _KEYS.pop(key, None)
+                raise
+        return dict(entry)
+
+
+def balances(member: str) -> Dict[str, int]:
+    out = {b: 0 for b in BUCKETS if b != "external"}
+    with _LOCK:
+        for e in _ENTRIES:
+            if e["member"] != member:
+                continue
+            if e["from"] != "external":
+                out[e["from"]] -= e["amount"]
+            if e["to"] != "external":
+                out[e["to"]] += e["amount"]
+    return out
+
+
+def month_issued(month: str) -> int:
+    """Total reward rupees created (external -> bucket) in YYYY-MM."""
+    with _LOCK:
+        return sum(e["amount"] for e in _ENTRIES
+                   if e["from"] == "external" and e["at"].startswith(month))
+
+
+def statement(member: str) -> List[Dict]:
+    with _LOCK:
+        return [dict(e) for e in _ENTRIES if e["member"] == member]
+
+
+def can_withdraw(member: str) -> bool:
+    """Display logic only. Payouts stay closed; see referral.payouts_enabled()."""
+    return balances(member)["available"] >= MIN_WITHDRAW
