@@ -82,5 +82,28 @@ ck("key reusable after failed save", L.post("R","welcome_credit",50,"w:R","signu
 # fix-forward: month_issued ignores other months
 _old = L.post("S","welcome_credit",50,"w:S","signup","register",at="2020-01-15T00:00:00+00:00")
 ck("month_issued is per month", L.month_issued("2020-01") == 50 and L.month_issued("2020-02") == 0)
+# fix-forward B: each leg of the key-reuse compare is pinned on its own
+L.reset_for_tests()
+L.post("M1","welcome_credit",50,"w:leg","signup","register")
+ck("leg member", raises(lambda: L.post("M2","welcome_credit",50,"w:leg","signup","register"), "key_reused"))
+ck("leg kind", raises(lambda: L.post("M1","welcome_cancel",50,"w:leg","signup","register"), "key_reused"))
+L.post("M1","referral_pending",55,"r:leg","referral of X","referral")
+ck("leg amount pending", raises(lambda: L.post("M1","referral_pending",60,"r:leg","referral of X","referral"), "key_reused"))
+# "at" is not part of the compare: a replay with a new clock returns the first line
+first = L.post("M1","referral_pending",52,"r:at","referral of Y","referral",at="2026-12-01T00:00:00+00:00")
+ck("at excluded from compare", L.post("M1","referral_pending",52,"r:at","referral of Y","referral",at="2026-12-09T00:00:00+00:00")["seq"] == first["seq"])
+# legacy line with no reason or source does not raise a bare KeyError
+L._ENTRIES.append({"seq": 99, "key": "legacy:1", "member": "M1", "kind": "welcome_credit", "amount": 50, "from": "external", "to": "locked", "at": "2026-01-01T00:00:00+00:00"})
+L._KEYS["legacy:1"] = L._ENTRIES[-1]
+ck("legacy line missing reason/source replays", L.post("M1","welcome_credit",50,"legacy:1","signup","register")["seq"] == 99)
+ck("legacy line other member still refused", raises(lambda: L.post("M2","welcome_credit",50,"legacy:1","signup","register"), "key_reused"))
+# month totals are exact per month (month-blind code would fail)
+L.reset_for_tests()
+L.post("N","welcome_credit",50,"w:n","s","r",at="2026-01-31T23:00:00+00:00")
+L.post("N","referral_pending",55,"r:n1","s","r",at="2026-02-01T00:00:00+00:00")
+L.post("N","referral_pending",60,"r:n2","s","r",at="2026-02-10T00:00:00+00:00")
+ck("month exact jan", L.month_issued("2026-01") == 50)
+ck("month exact feb", L.month_issued("2026-02") == 115)
+ck("month exact mar", L.month_issued("2026-03") == 0)
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)

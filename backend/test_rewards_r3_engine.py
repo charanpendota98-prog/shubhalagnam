@@ -109,7 +109,9 @@ ck("unlock None facts refused", E.unlock_welcome("CW", None, T0)["action"] == "i
 for bad in ("garbage", "2026-12-01T10:00:00", None.__class__):
     ck("ledger rejects bad at " + str(bad)[:10], raises_ledger(lambda b=bad: L.post("Z", "welcome_credit", 50, "z:" + str(b)[:12], "r", "s", at=b)))
 ck("at normalised to UTC", L.post("Z", "welcome_credit", 50, "z:ist", "r", "s", at="2026-12-01T15:30:00+05:30")["at"] == "2026-12-01T10:00:00+00:00")
-ck("month_issued counts normalised at", L.month_issued("2026-12") >= 50)
+_dec0, _nov0 = L.month_issued("2026-12"), L.month_issued("2026-11")
+L.post("Z", "welcome_credit", 50, "z:edge", "r", "s", at="2026-12-01T01:00:00+05:30")
+ck("normalised at lands in the UTC month", L.month_issued("2026-11") == _nov0 + 50 and L.month_issued("2026-12") == _dec0)
 # lifetime limit
 L.reset_for_tests()
 old_d, old_l = E.DAILY_REFERRAL_LIMIT, E.LIFETIME_REFERRAL_LIMIT
