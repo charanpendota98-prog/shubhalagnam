@@ -3,6 +3,7 @@ TSAP Matrimony — FastAPI Backend — Pin-to-Pin Perfect Advanced
 All endpoints: Register, ID Search, Matches, Credits, Referral, Bureau, Admin, Payment, Channels auto-post
 """
 import asyncio
+import logging
 import sys, os
 # The production runner imports backend.main; legacy feature modules import
 # main lazily. Both names must resolve to this same application/store object.
@@ -406,7 +407,7 @@ async def _app_lifespan(_application):
                         REWARDS.sweep, list(DB_USERS),
                         completeness=lambda u: profile_completeness(u).get("percent", 0))
                 except Exception:
-                    pass
+                    logging.getLogger("rewards").exception("rewards sweep failed")
                 await asyncio.sleep(900)
         _rewards_task = asyncio.create_task(_rewards_sweep_loop())
     try:
