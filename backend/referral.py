@@ -41,7 +41,25 @@ QUALIFYING_PLAN_CODES = frozenset({"S_99", "S_199", "S_299", "S_499"})
 REPEAT_COMMISSION_PCT = 0.0        # 🌊 WAVE 25: repeat ki commission LEDU (₹50 first-payment-only)
 REPEAT_COMMISSION_CAP = 0          # retired — compat kosam uncham
 REFEREE_BONUS_CREDITS = 1          # kotha user ki bonus credit (andariki)
-MIN_PAYOUT = 50                    # minimum request from the referral wallet
+MIN_PAYOUT = int(os.environ.get("MANA_VIVAHA_MIN_PAYOUT", "150") or 150)  # rewards spec; env only for legacy tests
+PAYOUTS_ENV = "MANA_VIVAHA_PAYOUTS_ENABLED"
+
+
+def payouts_enabled() -> bool:
+    """Payout requests stay closed until an approved payout route exists.
+
+    Off unless the operator sets MANA_VIVAHA_PAYOUTS_ENABLED=1 explicitly.
+    """
+    return os.environ.get(PAYOUTS_ENV, "").strip() == "1"
+
+
+PAYOUTS_CLOSED_EN = "Payouts are not open yet. Your balance is safe and payouts will open soon."
+PAYOUTS_CLOSED_TE = "చెల్లింపులు ఇంకా మొదలవ్వలేదు. మీ బ్యాలెన్స్ భద్రంగా ఉంది, త్వరలో ప్రారంభమవుతాయి."
+
+
+def _payouts_closed_result() -> Dict:
+    return {"ok": False, "reason": "payouts_closed", "message_en": PAYOUTS_CLOSED_EN,
+            "message_telugu": PAYOUTS_CLOSED_TE}
 # Review is manual. Do not expose a fixed payout ETA unless an enforceable SLA is introduced.
 DAILY_PAYING_SOFT_CAP = 50         # high volume is flagged for review; not a public earning limit
 LIFETIME_SOFT_CAP = 500            # high volume is flagged for review; not a public earning limit
@@ -735,7 +753,9 @@ def valid_payout_utr(utr: str) -> bool:
 
 def payout_request(user: Dict, amount: int, method: str = "upi", upi_id: str = "",
                    bank: Optional[Dict] = None, note: str = "") -> Dict:
-    """Create a manual-review payout request from the referral wallet (₹50 minimum)."""
+    """Create a manual-review payout request from the referral wallet (₹150 minimum)."""
+    if not payouts_enabled():
+        return _payouts_closed_result()
     with _wallet_lock_for(user):
         return _payout_request_locked(user, amount, method, upi_id, bank, note)
 
@@ -887,6 +907,8 @@ def pay_wallet_full(code: str, all_users: List[Dict], utr: str = "",
     # The read-check-zero sequence must not interleave with a member payout
     # request, an approve/reject, a commission credit or a clawback for the
     # same referrer: all take the shared per-referrer wallet lock.
+    if not payouts_enabled():
+        return _payouts_closed_result()
     ref = find_referrer(code, all_users or [])
     if not ref:
         return {"ok": False, "reason": "referrer_not_found",
@@ -1067,6 +1089,7 @@ def referral_dashboard(user: Dict, all_users: List[Dict], limit_recent: int = 10
             "referrer_registration_credits": "+2 interest-request credits after a valid referral attachment; not cash.",
             "referee_bonus": "+%d interest-request credit to the new user after a valid referral attachment; not cash." % REFEREE_BONUS_CREDITS,
             "min_payout": MIN_PAYOUT,
+            "payouts_open": payouts_enabled(),
             "payout_processing": "Manual admin review; timing is not guaranteed.",
         },
         "next_milestone": nxt,
@@ -1077,10 +1100,13 @@ def referral_dashboard(user: Dict, all_users: List[Dict], limit_recent: int = 10
         "all_referred_count": len(regs),
         "ledger": list(reversed(st.get("ledger", [])))[:30],
         "payouts": [mask_payout(p) for p in list(reversed(payouts_mine))[:10]],
-        "wallet_can_withdraw": float(st.get("wallet", 0)) >= MIN_PAYOUT,
+        "payouts_open": payouts_enabled(),
+        "wallet_can_withdraw": payouts_enabled() and float(st.get("wallet", 0)) >= MIN_PAYOUT,
         "message_telugu": ("💰 మీ wallet ₹%s — %s" % (st["wallet"],
-                           "payout అడగొచ్చు (min ₹%d)" % MIN_PAYOUT if float(st.get("wallet", 0)) >= MIN_PAYOUT
+                           PAYOUTS_CLOSED_TE if not payouts_enabled()
+                           else "payout అడగొచ్చు (min ₹%d)" % MIN_PAYOUT if float(st.get("wallet", 0)) >= MIN_PAYOUT
                            else "ఇంకా ₹%d కావాలి payout కి" % (MIN_PAYOUT - float(st.get("wallet", 0))))),
+        "message_en": ("Your wallet is ₹%s. %s" % (st["wallet"], PAYOUTS_CLOSED_EN)) if not payouts_enabled() else "",
     }
 
 
@@ -1879,7 +1905,8 @@ def wallet_statement(user: Dict, types: Optional[List[str]] = None,
             "reconciles": abs(expected - wallet) <= 0.01,
         },
         "min_payout": MIN_PAYOUT,
-        "can_request_payout": wallet >= MIN_PAYOUT,
+        "payouts_open": payouts_enabled(),
+        "can_request_payout": payouts_enabled() and wallet >= MIN_PAYOUT,
         "note_en": "Manual admin review applies to every payout; processing time is not guaranteed.",
         "note_te": "ప్రతి పేఅవుట్‌కు మాన్యువల్ సమీక్ష వర్తిస్తుంది; సమయం హామీ కాదు.",
     }
