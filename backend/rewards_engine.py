@@ -1,0 +1,133 @@
+"""Rewards R3: qualification and hold engine (shadow mode, not wired).
+
+Pure decisions over plain fact dicts plus ledger posts. It reads no user
+store and calls no route. R4 maps real user fields into these facts.
+
+Facts for one member: {"profile_complete": bool, "photo_approved": bool,
+"signup_at": ISO str, "fraud_flag": bool, "removed": bool}.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Dict, Optional
+
+import rewards_ledger as L
+
+VERIFY_AFTER_HOURS = 48
+DAILY_REFERRAL_LIMIT = 10      # referral rewards created per referrer per day
+LIFETIME_REFERRAL_LIMIT = 500  # per referrer, lifetime
+
+
+def _dt(value) -> Optional[datetime]:
+    if isinstance(value, datetime):
+        d = value
+    else:
+        try:
+            d = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _iso(now: datetime) -> str:
+    return now.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def verification(facts: Dict, now: datetime) -> Dict:
+    """Returns {"verified": bool, "reasons": [why not]}. Missing facts count as not met."""
+    why = []
+    if facts.get("removed"):
+        why.append("removed")
+    if facts.get("fraud_flag"):
+        why.append("fraud_flag")
+    if facts.get("profile_complete") is not True:
+        why.append("profile_incomplete")
+    if facts.get("photo_approved") is not True:
+        why.append("photo_not_approved")
+    s = _dt(facts.get("signup_at"))
+    if s is None:
+        why.append("signup_time_unknown")
+    elif now - s < timedelta(hours=VERIFY_AFTER_HOURS):
+        why.append("within_48h")
+    return {"verified": not why, "reasons": why}
+
+
+def unlock_welcome(member: str, facts: Dict, now: datetime) -> Dict:
+    """Move the locked welcome 50 to available once, only if verified."""
+    v = verification(facts, now)
+    if not v["verified"]:
+        return {"ok": False, "action": "stay_locked", "reasons": v["reasons"]}
+    if L.balances(member)["locked"] < L.WELCOME_AMOUNT:
+        return {"ok": True, "action": "already_unlocked"}
+    e = L.post(member, "welcome_unlock", L.WELCOME_AMOUNT, f"welcome_unlock:{member}",
+               "verified: profile, photo, 48h, no flag", "rewards_engine", at=_iso(now))
+    return {"ok": True, "action": "unlocked", "entry": e}
+
+
+def qualified_count(referrer: str) -> int:
+    """Referral rewards that were created for this referrer and not cancelled."""
+    kinds = {}
+    for e in L.statement(referrer):
+        if e["kind"] in ("referral_pending", "referral_cancel"):
+            ref = e["key"].split(":", 1)[1] if ":" in e["key"] else e["key"]
+            kinds.setdefault(ref, set()).add(e["kind"])
+    return sum(1 for k in kinds.values() if "referral_pending" in k and "referral_cancel" not in k)
+
+
+def _referral_keys(referrer: str):
+    return [e for e in L.statement(referrer) if e["kind"] == "referral_pending"]
+
+
+def award_referral(referrer: str, referred: str, referred_facts: Dict, now: datetime,
+                   rng=None) -> Dict:
+    """Create a pending referral reward when the referred member is verified.
+
+    Same referred member never pays twice. Self referral earns nothing. The
+    monthly budget, daily limit and lifetime limit defer or refuse the reward.
+    """
+    if not referrer or not referred or referrer == referred:
+        return {"ok": False, "action": "refused", "reasons": ["self_or_missing"]}
+    key = f"referral:{referrer}:{referred}"
+    prior = [e for e in L.statement(referrer) if e["key"] == key]
+    if prior:
+        return {"ok": True, "action": "already_awarded", "entry": prior[0]}
+    v = verification(referred_facts, now)
+    if not v["verified"]:
+        return {"ok": False, "action": "not_qualified", "reasons": v["reasons"]}
+    pend = _referral_keys(referrer)
+    if len(pend) >= LIFETIME_REFERRAL_LIMIT:
+        return {"ok": False, "action": "refused", "reasons": ["lifetime_limit"]}
+    today = now.astimezone(timezone.utc).date().isoformat()
+    if sum(1 for e in pend if e["at"].startswith(today)) >= DAILY_REFERRAL_LIMIT:
+        return {"ok": False, "action": "deferred", "reasons": ["daily_limit"]}
+    amount = L.pick_reward(qualified_count(referrer), rng)
+    month = now.astimezone(timezone.utc).strftime("%Y-%m")
+    if L.month_issued(month) + amount > L.MONTHLY_BUDGET:
+        return {"ok": False, "action": "deferred", "reasons": ["monthly_budget"]}
+    e = L.post(referrer, "referral_pending", amount, key,
+               f"referral of {referred}", "rewards_engine", at=_iso(now))
+    return {"ok": True, "action": "pending", "entry": e}
+
+
+def settle_referral(referrer: str, referred: str, referred_facts: Dict, now: datetime) -> Dict:
+    """After the 7 day hold, release to available. Removed or flagged in the hold cancels."""
+    key = f"referral:{referrer}:{referred}"
+    hit = [e for e in L.statement(referrer) if e["key"] == key]
+    if not hit:
+        return {"ok": False, "action": "no_such_reward"}
+    pend = hit[0]
+    amt = pend["amount"]
+    rel_key, can_key = f"release:{referrer}:{referred}", f"cancel:{referrer}:{referred}"
+    done = [e for e in L.statement(referrer) if e["key"] in (rel_key, can_key)]
+    if done:
+        return {"ok": True, "action": "already_settled", "entry": done[0]}
+    if referred_facts.get("removed") or referred_facts.get("fraud_flag"):
+        e = L.post(referrer, "referral_cancel", amt, can_key,
+                   "referred member removed or flagged in hold", "rewards_engine", at=_iso(now))
+        return {"ok": True, "action": "cancelled", "entry": e}
+    start = _dt(pend["at"])
+    if now - start < timedelta(days=L.HOLD_DAYS):
+        return {"ok": True, "action": "still_holding",
+                "releases_at": (start + timedelta(days=L.HOLD_DAYS)).isoformat()}
+    e = L.post(referrer, "referral_release", amt, rel_key, "7 day hold over", "rewards_engine", at=_iso(now))
+    return {"ok": True, "action": "released", "entry": e}

@@ -105,7 +105,7 @@ def _save() -> None:
 
 
 def post(member: str, kind: str, amount: int, key: str, reason: str, source: str,
-         persist: bool = True) -> Dict:
+         persist: bool = True, at: Optional[str] = None) -> Dict:
     """Append one line. Same key twice returns the first line, never a second."""
     if kind not in KINDS:
         raise LedgerError("unknown_kind")
@@ -128,7 +128,7 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
             raise LedgerError("insufficient_in_" + src)
         entry = {"seq": len(_ENTRIES) + 1, "key": key, "member": member, "kind": kind,
                  "amount": amount, "from": src, "to": dst, "reason": reason,
-                 "source": source, "at": _now()}
+                 "source": source, "at": at or _now()}
         _ENTRIES.append(entry)
         _KEYS[key] = entry
         if persist:
