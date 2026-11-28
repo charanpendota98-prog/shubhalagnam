@@ -117,7 +117,13 @@ def _save() -> None:
 
 def post(member: str, kind: str, amount: int, key: str, reason: str, source: str,
          persist: bool = True, at: Optional[str] = None) -> Dict:
-    """Append one line. Same key twice returns the first line, never a second."""
+    """Append one line. Same key twice returns the first line, never a second.
+
+    A repeat must carry the same member, kind, amount, reason and source; any
+    difference raises key_reused_with_different_values instead of silently
+    returning the old line. HOLD_DAYS and MONTHLY_BUDGET are not enforced
+    here: the R3 engine (rewards_engine) applies them before posting.
+    """
     if kind not in KINDS:
         raise LedgerError("unknown_kind")
     if not member or not key or not reason or not source:
@@ -134,7 +140,8 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
     with _LOCK:
         done = _KEYS.get(key)
         if done is not None:
-            if done["member"] != member or done["kind"] != kind or done["amount"] != amount:
+            if (done["member"] != member or done["kind"] != kind or done["amount"] != amount
+                    or done["reason"] != reason or done["source"] != source):
                 raise LedgerError("key_reused_with_different_values")
             return dict(done)
         if src != "external" and balances(member)[src] < amount:

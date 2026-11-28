@@ -27,7 +27,7 @@ w = L.post("A", "welcome_credit", 50, "w:A", "signup", "register")
 ck("welcome locked", L.balances("A") == {"locked":50,"pending":0,"available":0,"cancelled":0})
 ck("idempotent same key", L.post("A", "welcome_credit", 50, "w:A", "signup", "register")["seq"] == w["seq"]
    and len(L.statement("A")) == 1)
-ck("key reuse different values", raises(lambda: L.post("A","welcome_credit",50,"w:A","x","y") if False else L.post("B","welcome_credit",50,"w:A","x","y"), "key_reused"))
+ck("key reuse different values", raises(lambda: L.post("B","welcome_credit",50,"w:A","x","y"), "key_reused"))
 ck("welcome amount fixed", raises(lambda: L.post("C","welcome_credit",51,"w:C","r","s"), "welcome_amount_fixed"))
 ck("cap enforced", raises(lambda: L.post("A","referral_pending",71,"r:1","r","s"), "above_hard_cap"))
 ck("zero rejected", raises(lambda: L.post("A","referral_pending",0,"r:0","r","s"), "positive"))
@@ -57,5 +57,30 @@ ck("statement ordered", [e["seq"] for e in L.statement("A")] == sorted(e["seq"] 
 n = L.load()
 ck("persist reload", n == len(L._ENTRIES) and L.balances("A")["available"] == 155)
 ck("shadow: no wiring", "rewards_ledger" not in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py"), encoding="utf-8").read())
+# fix-forward: reason/source drift on a reused key is refused, not silently ignored
+L.reset_for_tests()
+L.post("Q","welcome_credit",50,"w:Q","signup","register")
+ck("key reuse different reason refused", raises(lambda: L.post("Q","welcome_credit",50,"w:Q","other","register"), "key_reused"))
+ck("key reuse different source refused", raises(lambda: L.post("Q","welcome_credit",50,"w:Q","signup","other"), "key_reused"))
+ck("exact repeat still returns first", L.post("Q","welcome_credit",50,"w:Q","signup","register")["seq"] == 1)
+# fix-forward: every band endpoint is reachable and nothing escapes it
+for n, lo, hi in ((1,50,54),(5,52,58),(15,55,62),(35,58,66),(75,60,70)):
+    vals = {L.pick_reward(n, random.Random(i)) for i in range(2000)}
+    ck(f"band {n} hits both endpoints", vals == set(range(lo, hi + 1)))
+# fix-forward: a failed save rolls the line back and frees the key
+_orig = L._save
+def _boom(): raise OSError("disk full")
+L._save = _boom
+try:
+    try: L.post("R","welcome_credit",50,"w:R","signup","register"); raised = False
+    except OSError: raised = True
+finally:
+    L._save = _orig
+ck("save failure raises", raised)
+ck("save failure leaves no line", L.balances("R")["locked"] == 0 and not [e for e in L.statement("R")])
+ck("key reusable after failed save", L.post("R","welcome_credit",50,"w:R","signup","register")["seq"] >= 1 and L.balances("R")["locked"] == 50)
+# fix-forward: month_issued ignores other months
+_old = L.post("S","welcome_credit",50,"w:S","signup","register",at="2020-01-15T00:00:00+00:00")
+ck("month_issued is per month", L.month_issued("2020-01") == 50 and L.month_issued("2020-02") == 0)
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)
