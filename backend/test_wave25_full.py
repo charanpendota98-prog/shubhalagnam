@@ -15,6 +15,9 @@ import hashlib
 import hmac
 import json
 import os
+# Legacy payout machinery under test: payouts are closed by default (rewards R1).
+os.environ["MANA_VIVAHA_PAYOUTS_ENABLED"] = "1"
+os.environ["MANA_VIVAHA_MIN_PAYOUT"] = "50"
 import sys
 import threading
 from datetime import datetime, timedelta

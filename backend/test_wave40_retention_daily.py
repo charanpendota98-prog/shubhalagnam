@@ -11,6 +11,9 @@ D. BRAND: retain both "Mana Vivaha" and "మన వివాహ"; reject the fus
 E. WALLET: payout approval preserves the settled ledger history.
 """
 import os
+# Legacy payout machinery under test: payouts are closed by default (rewards R1).
+os.environ["MANA_VIVAHA_PAYOUTS_ENABLED"] = "1"
+os.environ["MANA_VIVAHA_MIN_PAYOUT"] = "50"
 import sys
 import json
 import secrets

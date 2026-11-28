@@ -3,6 +3,9 @@ import copy
 import sys
 from pathlib import Path
 import pytest
+import os
+os.environ["MANA_VIVAHA_PAYOUTS_ENABLED"]="1"
+os.environ["MANA_VIVAHA_MIN_PAYOUT"]="50"
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from test_storage import isolate_test_stores
 isolate_test_stores('statement-accounting')

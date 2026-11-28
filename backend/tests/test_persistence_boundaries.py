@@ -18,6 +18,9 @@ os.environ.update({
     "TSAP_AUTH_MODE": "enforce",
     "TSAP_AUTH_SECRET": "pytest-boundary-secret-" + "x" * 40,
     "ADMIN_KEY": "pytest-boundary-admin-" + "x" * 40,
+    # Legacy payout machinery under test: payouts are closed by default (rewards R1).
+    "MANA_VIVAHA_PAYOUTS_ENABLED": "1",
+    "MANA_VIVAHA_MIN_PAYOUT": "50",
 })
 
 from PIL import Image  # noqa: E402
