@@ -152,6 +152,15 @@ ck("other member refused", client.get("/api/rewards/TSAP-R4-API", headers=h2).st
 ck("anonymous refused", client.get("/api/rewards/TSAP-R4-API").status_code in (401, 403))
 ck("unknown member 404", client.get("/api/rewards/NOPE", headers=h).status_code in (403, 404))
 
+# ---- stage 2 display flag: default off, needs shadow on
+os.environ.pop("MANA_VIVAHA_REWARDS_DISPLAY", None)
+ck("display off by default", W.display_enabled() is False and W.member_view("TSAP-R4-API")["display"] is False)
+os.environ["MANA_VIVAHA_REWARDS_DISPLAY"] = "1"
+ck("display on with shadow on", W.display_enabled() is True and W.member_view("TSAP-R4-API")["display"] is True)
+os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "0"
+ck("display needs shadow", W.display_enabled() is False and W.member_view("TSAP-R4-API")["display"] is False)
+os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "1"; os.environ.pop("MANA_VIVAHA_REWARDS_DISPLAY", None)
+
 # ---- payouts still closed
 import referral as REF
 ck("payouts still closed", REF.payouts_enabled() is False)

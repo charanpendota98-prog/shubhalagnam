@@ -27,6 +27,11 @@ def enabled() -> bool:
     return os.environ.get("MANA_VIVAHA_REWARDS_SHADOW", "") == "1"
 
 
+def display_enabled() -> bool:
+    """Stage 2: members may see balances. Needs the shadow flag too. Default off."""
+    return enabled() and os.environ.get("MANA_VIVAHA_REWARDS_DISPLAY", "") == "1"
+
+
 def _ensure_loaded() -> None:
     with _LOAD_LOCK:
         if not _LOADED["done"]:
@@ -141,6 +146,7 @@ def member_view(member: str) -> Dict:
     return {
         "shadow": True,
         "enabled": enabled(),
+        "display": display_enabled(),
         "balances": b,
         "level": lv["name"],
         "qualified_referrals": count,
