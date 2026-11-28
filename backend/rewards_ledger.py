@@ -61,6 +61,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def normalize_at(value) -> str:
+    """Timestamp must be a timezone-aware ISO string or datetime; stored as UTC."""
+    try:
+        d = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        raise LedgerError("bad_timestamp")
+    if d.tzinfo is None:
+        raise LedgerError("timestamp_needs_timezone")
+    return d.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
 def level_for(qualified_count: int) -> Dict:
     n = max(0, int(qualified_count))
     pick = LEVELS[0]
@@ -105,7 +116,7 @@ def _save() -> None:
 
 
 def post(member: str, kind: str, amount: int, key: str, reason: str, source: str,
-         persist: bool = True) -> Dict:
+         persist: bool = True, at: Optional[str] = None) -> Dict:
     """Append one line. Same key twice returns the first line, never a second."""
     if kind not in KINDS:
         raise LedgerError("unknown_kind")
@@ -117,6 +128,8 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
         raise LedgerError("above_hard_cap")
     if kind == "welcome_credit" and amount != WELCOME_AMOUNT:
         raise LedgerError("welcome_amount_fixed")
+    if at is not None:
+        at = normalize_at(at)
     src, dst = KINDS[kind]
     with _LOCK:
         done = _KEYS.get(key)
@@ -128,7 +141,7 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
             raise LedgerError("insufficient_in_" + src)
         entry = {"seq": len(_ENTRIES) + 1, "key": key, "member": member, "kind": kind,
                  "amount": amount, "from": src, "to": dst, "reason": reason,
-                 "source": source, "at": _now()}
+                 "source": source, "at": at or _now()}
         _ENTRIES.append(entry)
         _KEYS[key] = entry
         if persist:
