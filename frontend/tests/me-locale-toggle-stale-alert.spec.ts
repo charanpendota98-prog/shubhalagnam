@@ -1,0 +1,108 @@
+import {test, expect, type Page} from '@playwright/test';
+import {localeHref} from './locale-href';
+import fs from 'node:fs';
+
+/**
+ * /me keeps its document on a header language toggle (IN_PLACE_ROUTES in
+ * src/lib/locale-path.ts) so typed fields, files and request state survive. Save feedback
+ * stored as a composed string cannot survive it: it was built in the language that was
+ * active when the event fired, and nothing recomposes it. Each case saves, toggles, and
+ * asserts the note is gone — not translated in place, not left behind — while the panel
+ * itself and the member's own input stay intact.
+ */
+const ID = 'SYN-LOCALE-ALERT';
+const PROFILE: Record<string, unknown> = {tsap_id: ID, full_name: 'Synthetic Member', gender: 'Groom', dob: '1998-01-01', height: `5'4"`, marital_status: 'Pelli Kaledu', caste: 'Kapu', education: 'B.Tech / B.E.', job: 'Engineer', state: 'TS', district: 'Hyderabad'};
+type Panel = 'preferences' | 'edit' | 'streak';
+type Kind = 'success' | 'failure';
+type Locale = 'te' | 'en';
+const LOCALES: Locale[] = ['te', 'en'];
+
+/** The exact strings the panels compose, so a stale note is matched rather than inferred. */
+const NOTE: Record<Panel, Record<Kind, Record<Locale, string>>> = {
+  preferences: {
+    success: {en: 'Your preferences have been saved.', te: 'మీ ప్రాధాన్యతలు భద్రపరచబడ్డాయి.'},
+    failure: {en: 'Preferences were not saved. Please retry.', te: 'ప్రిఫరెన్సెస్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'},
+  },
+  edit: {
+    success: {en: 'Profile details updated.', te: 'ప్రొఫైల్ వివరాలు అప్‌డేట్ అయ్యాయి.'},
+    failure: {en: 'We could not confirm the save. Your edits are kept here; please retry.', te: 'సేవ్ అయిందని నిర్ధారించలేకపోయాం. మీ వివరాలు ఇక్కడే ఉన్నాయి; మళ్లీ ప్రయత్నించండి.'},
+  },
+  streak: {
+    success: {en: 'Daily bonus claimed.', te: 'రోజువారీ బోనస్ పొందారు.'},
+    failure: {en: 'Please try again.', te: 'మళ్లీ ప్రయత్నించండి.'},
+  },
+};
+/** Each panel's own action, whose label doubles as the proof it re-rendered in the new locale. */
+const ACTION: Record<Panel, Record<Locale, string>> = {
+  preferences: {en: 'Save preferences', te: 'నా ప్రాధాన్యతలను సేవ్ చేయండి'},
+  edit: {en: 'Save changes', te: 'మార్పులను సేవ్ చేయండి'},
+  streak: {en: 'Claim daily bonus', te: 'రోజువారీ బోనస్ పొందండి'},
+};
+const MIN_AGE_LABEL: Record<Locale, string> = {en: 'Minimum age', te: 'కనిష్ఠ వయస్సు'};
+const noteIn = (page: Page, panel: Panel, kind: Kind, lang: Locale) => page.locator('#account-task-panel').getByText(NOTE[panel][kind][lang], {exact: true});
+const actionIn = (page: Page, panel: Panel, lang: Locale) => page.getByRole('button', {name: ACTION[panel][lang], exact: true});
+
+async function mockMemberApi(page: Page, kind: Kind) {
+  await page.route('**/api/**', async r => {
+    const path = new URL(r.request().url()).pathname;
+    const saved = kind === 'success';
+    if (path === '/api/auth/verify') return r.fulfill({json: {success: true, valid: true, tsap_id: ID}});
+    if (path === '/api/profile/preferences') {
+      if (r.request().method() === 'POST') return saved ? r.fulfill({json: {success: true, matching_count: 0, preview_matches: []}}) : r.fulfill({status: 503, json: {detail: 'Synthetic save failure'}});
+      return r.fulfill({json: {preferences: {age_min: 27, age_max: 34, height_min: `5'0"`, height_max: `5'10"`, castes: [], sub_castes: [], caste_no_bar: false, educations: [], jobs: [], districts: [], marital_statuses: ['Never Married'], min_salary: 'Any', diet: 'Any', notes: ''}, matching_count: 0}});
+    }
+    if (path === '/api/profile/update') return saved ? r.fulfill({json: {success: true, profile: PROFILE, completeness_score: 96, missing_fields: ['photo_url']}}) : r.fulfill({status: 503, json: {detail: 'Synthetic write failure'}});
+    if (path === `/api/profile/${ID}`) return r.fulfill({json: {success: true, profile: PROFILE, completeness_score: 84, missing_fields: ['photo_url']}});
+    if (path === `/api/photo/status/${ID}`) return r.fulfill({json: {photo_url: '', photo_status: 'none', photo_reason: '', photo_reason_te: ''}});
+    if (path === '/api/streak/claim') return r.fulfill({json: {success: saved}});
+    if (path === `/api/streak/${ID}`) return r.fulfill({json: {success: true, tsap_id: ID, count: 5, best: 9, next_bonus: 3, claimed_today: false}});
+    return r.fulfill({json: {success: true, items: [], profiles: [], rows: [], searches: [], saved: [], plans: [], total: 0, bureau: []}});
+  });
+}
+
+/** Open the panel, change one of the member's own fields, and save so a note is on screen. */
+async function saveFromPanel(page: Page, lang: Locale, panel: Panel, kind: Kind) {
+  if (panel === 'edit') {
+    await page.getByRole('button', {name: lang === 'en' ? 'Edit Profile' : 'నా ప్రొఫైల్ సవరణ', exact: true}).click();
+    await page.locator('#me-full_name').waitFor();
+  }
+  if (panel === 'streak') {
+    await page.locator('.account-secondary-nav summary').click();
+    await page.getByRole('button', {name: lang === 'en' ? 'Streak' : 'స్ట్రీక్', exact: true}).click();
+  }
+  if (panel === 'preferences') await page.locator(`#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`).selectOption('26');
+  if (panel === 'edit') await page.locator('#me-full_name').fill('Unsaved Synthetic Edit');
+  await expect(actionIn(page, panel, lang)).toBeEnabled();
+  await actionIn(page, panel, lang).click();
+  await expect(noteIn(page, panel, kind, lang)).toBeVisible();
+}
+
+/** In-place switch: the URL must not move, otherwise the panel would remount and pass vacuously. */
+async function toggleLanguage(page: Page, from: Locale): Promise<Locale> {
+  const url = page.url();
+  await page.getByRole('button', {name: from === 'te' ? 'Show in English' : 'తెలుగులో చూపించండి', exact: true}).first().click();
+  await expect(page.locator('html')).toHaveAttribute('lang', from === 'te' ? 'en-IN' : 'te-IN');
+  expect(page.url()).toBe(url);
+  return from === 'te' ? 'en' : 'te';
+}
+
+for (const panel of ['preferences', 'edit', 'streak'] as Panel[]) for (const kind of ['success', 'failure'] as Kind[]) for (const lang of LOCALES) test(`me ${panel} ${kind} note clears when the language toggles ${lang}->${lang === 'te' ? 'en' : 'te'}`, async ({page}) => {
+  fs.mkdirSync('artifacts/me-locale-toggle-alert', {recursive: true});
+  const errors: string[] = []; page.on('pageerror', e => errors.push(String(e)));
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(({lang, id}) => {localStorage.setItem('tsap_lang', lang);localStorage.setItem('tsap_id', id)}, {lang, id: ID});
+  await mockMemberApi(page, kind);
+  await page.goto(localeHref('/me', lang));
+  await saveFromPanel(page, lang, panel, kind);
+  const other = await toggleLanguage(page, lang);
+  // The panel is still mounted and now reads in the new language, so an absent note below
+  // means the stale notification was dropped, not that the workspace was thrown away.
+  await expect(actionIn(page, panel, other)).toBeVisible();
+  await expect(noteIn(page, panel, kind, lang)).toHaveCount(0);
+  await expect(noteIn(page, panel, kind, other)).toHaveCount(0);
+  if (panel === 'preferences') await expect(page.locator(`#account-task-panel select[aria-label="${MIN_AGE_LABEL[other]}"]`)).toHaveValue('26');
+  if (panel === 'edit') await expect(page.locator('#me-full_name')).toHaveValue('Unsaved Synthetic Edit');
+  if (panel === 'streak') await expect(page.locator('#account-task-panel .text-4xl')).toHaveText('5');
+  await page.locator('#account-task-panel').screenshot({path: `artifacts/me-locale-toggle-alert/${panel}-${kind}-${lang}-${other}.png`});
+  expect(errors).toEqual([]);
+});

@@ -494,6 +494,10 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // This note is composed at event time in whichever language was active then, and /me
+  // swaps its document in place on a header toggle. Nothing can restyle the stored text,
+  // so drop the transient feedback rather than leave it in the wrong language.
+  useEffect(() => { setMsg(null); }, [lang]);
 
   const feedbackRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -1362,6 +1366,9 @@ function EditProfilePanel({ myId }: { myId: string }) {
   const [refreshingCompletion, setRefreshingCompletion] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // See the note in PartnerPreferencesPanel: an in-place language toggle cannot restyle a
+  // sentence composed before it, so this save confirmation or failure is dropped.
+  useEffect(() => { setMsg(null); }, [lang]);
   const feedbackRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const feedback = feedbackRef.current;
@@ -2128,6 +2135,9 @@ function StreakPanel({ myId }: { myId: string }) {
   const te = lang === "te";
   const [st, setSt] = useState<Row | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // The bonus claim note is composed in the language active at click time; an in-place
+  // toggle leaves it behind, so clear it like the other /me save feedback.
+  useEffect(() => { setMsg(null); }, [lang]);
   const [busy, setBusy] = useState(false);
   const [read, setRead] = useState<"loading" | "ready" | "error">("loading");
   const epoch = useRef(0);
