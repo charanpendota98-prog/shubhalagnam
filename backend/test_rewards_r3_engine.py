@@ -7,6 +7,10 @@ import rewards_ledger as L
 import rewards_engine as E
 
 fails = []
+def raises_ledger(fn):
+    try: fn()
+    except L.LedgerError: return True
+    return False
 def ck(name, cond):
     print(("ok   " if cond else "FAIL ") + name)
     if not cond: fails.append(name)
@@ -84,6 +88,49 @@ L.post("W", "welcome_credit", 50, "w:W", "signup", "register")
 for i in (1, 2):
     E.award_referral("W", f"f{i}", facts(), T0, rng); E.settle_referral("W", f"f{i}", facts(), T0 + timedelta(days=8))
 ck("locked welcome does not count", L.balances("W")["available"] < 150 and not L.can_withdraw("W"))
+
+# --- review fixes: fail closed, input validation, extra coverage
+L.reset_for_tests()
+ck("settle empty facts does not release", (lambda: (E.award_referral("S", "p", facts(), T0, rng), E.settle_referral("S", "p", {}, T0 + timedelta(days=8))[1] if False else E.settle_referral("S", "p", {}, T0 + timedelta(days=8)))[1])()["action"] == "held_unverified" and L.balances("S")["available"] == 0 and L.balances("S")["pending"] == 50)
+ck("settle None facts refused", E.settle_referral("S", "p", None, T0 + timedelta(days=8))["action"] == "invalid_input")
+ck("settle list facts refused", E.settle_referral("S", "p", [], T0 + timedelta(days=8))["action"] == "invalid_input")
+ck("settle naive now refused", E.settle_referral("S", "p", facts(), datetime(2026, 12, 20))["action"] == "invalid_input")
+ck("award naive now refused", E.award_referral("S", "q", facts(), datetime(2026, 12, 1))["action"] == "invalid_input")
+ck("award None facts refused", E.award_referral("S", "q", None, T0)["action"] == "invalid_input")
+ck("award empty ids refused", E.award_referral("", "q", facts(), T0)["action"] == "invalid_input" and E.award_referral("S", " ", facts(), T0)["action"] == "invalid_input")
+ck("verification None facts", not E.verification(None, T0)["verified"])
+ck("verification naive now", not E.verification(facts(), datetime(2026, 12, 1))["verified"])
+ck("later verified facts release", E.settle_referral("S", "p", facts(), T0 + timedelta(days=8))["action"] == "released")
+ck("unlock without welcome refused", E.unlock_welcome("NOWEL", facts(), T0)["action"] == "no_welcome")
+L.post("CW", "welcome_credit", 50, "w:CW", "signup", "register")
+L.post("CW", "welcome_cancel", 50, "wc:CW", "fraud", "admin")
+ck("unlock after cancel refused", E.unlock_welcome("CW", facts(), T0)["action"] == "welcome_cancelled" and L.balances("CW")["available"] == 0)
+ck("unlock None facts refused", E.unlock_welcome("CW", None, T0)["action"] == "invalid_input")
+for bad in ("garbage", "2026-12-01T10:00:00", None.__class__):
+    ck("ledger rejects bad at " + str(bad)[:10], raises_ledger(lambda b=bad: L.post("Z", "welcome_credit", 50, "z:" + str(b)[:12], "r", "s", at=b)))
+ck("at normalised to UTC", L.post("Z", "welcome_credit", 50, "z:ist", "r", "s", at="2026-12-01T15:30:00+05:30")["at"] == "2026-12-01T10:00:00+00:00")
+ck("month_issued counts normalised at", L.month_issued("2026-12") >= 50)
+# lifetime limit
+L.reset_for_tests()
+old_d, old_l = E.DAILY_REFERRAL_LIMIT, E.LIFETIME_REFERRAL_LIMIT
+E.DAILY_REFERRAL_LIMIT, E.LIFETIME_REFERRAL_LIMIT = 100, 3
+for i in range(3):
+    assert E.award_referral("LT", f"u{i}", facts(), T0 + timedelta(days=i), rng)["action"] == "pending"
+r = E.award_referral("LT", "u9", facts(), T0 + timedelta(days=9), rng)
+ck("lifetime limit refuses", r["action"] == "refused" and r["reasons"] == ["lifetime_limit"])
+E.DAILY_REFERRAL_LIMIT, E.LIFETIME_REFERRAL_LIMIT = old_d, old_l
+# truthy profile_complete
+for k in ("profile_complete", "photo_approved"):
+    for val in ("yes", 1, "true", [1]):
+        ck(f"truthy {k}={val!r} rejected", not E.verification(facts(**{k: val}), T0)["verified"])
+# fraud during hold cancels; flag after release does not cancel
+L.reset_for_tests()
+E.award_referral("F", "a", facts(), T0, rng)
+ck("fraud in hold cancels", E.settle_referral("F", "a", facts(fraud_flag=True), T0 + timedelta(days=3))["action"] == "cancelled" and L.balances("F")["pending"] == 0)
+E.award_referral("F", "b", facts(), T0, rng)
+E.settle_referral("F", "b", facts(), T0 + timedelta(days=7))
+avail = L.balances("F")["available"]
+ck("flag after release keeps funds", E.settle_referral("F", "b", facts(fraud_flag=True), T0 + timedelta(days=20))["action"] == "already_settled" and L.balances("F")["available"] == avail and avail > 0)
 ck("shadow: no wiring", "rewards_engine" not in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "main.py"), encoding="utf-8").read())
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)

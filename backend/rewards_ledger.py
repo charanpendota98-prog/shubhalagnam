@@ -61,6 +61,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def normalize_at(value) -> str:
+    """Timestamp must be a timezone-aware ISO string or datetime; stored as UTC."""
+    try:
+        d = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        raise LedgerError("bad_timestamp")
+    if d.tzinfo is None:
+        raise LedgerError("timestamp_needs_timezone")
+    return d.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
 def level_for(qualified_count: int) -> Dict:
     n = max(0, int(qualified_count))
     pick = LEVELS[0]
@@ -117,6 +128,8 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
         raise LedgerError("above_hard_cap")
     if kind == "welcome_credit" and amount != WELCOME_AMOUNT:
         raise LedgerError("welcome_amount_fixed")
+    if at is not None:
+        at = normalize_at(at)
     src, dst = KINDS[kind]
     with _LOCK:
         done = _KEYS.get(key)

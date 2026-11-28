@@ -33,8 +33,21 @@ def _iso(now: datetime) -> str:
     return now.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def _bad_input(facts, now, *names) -> Optional[Dict]:
+    if not isinstance(facts, dict):
+        return {"ok": False, "action": "invalid_input", "reasons": ["facts_must_be_dict"]}
+    if not isinstance(now, datetime) or now.tzinfo is None:
+        return {"ok": False, "action": "invalid_input", "reasons": ["now_needs_timezone"]}
+    for n in names:
+        if not isinstance(n, str) or not n.strip():
+            return {"ok": False, "action": "invalid_input", "reasons": ["member_id_required"]}
+    return None
+
+
 def verification(facts: Dict, now: datetime) -> Dict:
-    """Returns {"verified": bool, "reasons": [why not]}. Missing facts count as not met."""
+    """Returns {"verified": bool, "reasons": [why not]}. Missing or malformed facts count as not met."""
+    if not isinstance(facts, dict) or not isinstance(now, datetime) or now.tzinfo is None:
+        return {"verified": False, "reasons": ["invalid_input"]}
     why = []
     if facts.get("removed"):
         why.append("removed")
@@ -54,11 +67,19 @@ def verification(facts: Dict, now: datetime) -> Dict:
 
 def unlock_welcome(member: str, facts: Dict, now: datetime) -> Dict:
     """Move the locked welcome 50 to available once, only if verified."""
+    bad = _bad_input(facts, now, member)
+    if bad:
+        return bad
+    lines = {e["kind"] for e in L.statement(member)}
+    if "welcome_credit" not in lines:
+        return {"ok": False, "action": "no_welcome", "reasons": ["no_welcome_credit"]}
+    if "welcome_cancel" in lines:
+        return {"ok": False, "action": "welcome_cancelled", "reasons": ["welcome_cancelled"]}
+    if "welcome_unlock" in lines:
+        return {"ok": True, "action": "already_unlocked"}
     v = verification(facts, now)
     if not v["verified"]:
         return {"ok": False, "action": "stay_locked", "reasons": v["reasons"]}
-    if L.balances(member)["locked"] < L.WELCOME_AMOUNT:
-        return {"ok": True, "action": "already_unlocked"}
     e = L.post(member, "welcome_unlock", L.WELCOME_AMOUNT, f"welcome_unlock:{member}",
                "verified: profile, photo, 48h, no flag", "rewards_engine", at=_iso(now))
     return {"ok": True, "action": "unlocked", "entry": e}
@@ -85,7 +106,10 @@ def award_referral(referrer: str, referred: str, referred_facts: Dict, now: date
     Same referred member never pays twice. Self referral earns nothing. The
     monthly budget, daily limit and lifetime limit defer or refuse the reward.
     """
-    if not referrer or not referred or referrer == referred:
+    bad = _bad_input(referred_facts, now, referrer, referred)
+    if bad:
+        return bad
+    if referrer == referred:
         return {"ok": False, "action": "refused", "reasons": ["self_or_missing"]}
     key = f"referral:{referrer}:{referred}"
     prior = [e for e in L.statement(referrer) if e["key"] == key]
@@ -111,6 +135,9 @@ def award_referral(referrer: str, referred: str, referred_facts: Dict, now: date
 
 def settle_referral(referrer: str, referred: str, referred_facts: Dict, now: datetime) -> Dict:
     """After the 7 day hold, release to available. Removed or flagged in the hold cancels."""
+    bad = _bad_input(referred_facts, now, referrer, referred)
+    if bad:
+        return bad
     key = f"referral:{referrer}:{referred}"
     hit = [e for e in L.statement(referrer) if e["key"] == key]
     if not hit:
@@ -126,8 +153,13 @@ def settle_referral(referrer: str, referred: str, referred_facts: Dict, now: dat
                    "referred member removed or flagged in hold", "rewards_engine", at=_iso(now))
         return {"ok": True, "action": "cancelled", "entry": e}
     start = _dt(pend["at"])
+    if start is None:
+        return {"ok": False, "action": "invalid_input", "reasons": ["bad_pending_time"]}
     if now - start < timedelta(days=L.HOLD_DAYS):
         return {"ok": True, "action": "still_holding",
                 "releases_at": (start + timedelta(days=L.HOLD_DAYS)).isoformat()}
+    v = verification(referred_facts, now)
+    if not v["verified"]:
+        return {"ok": False, "action": "held_unverified", "reasons": v["reasons"]}
     e = L.post(referrer, "referral_release", amt, rel_key, "7 day hold over", "rewards_engine", at=_iso(now))
     return {"ok": True, "action": "released", "entry": e}
