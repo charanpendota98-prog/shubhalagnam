@@ -2,6 +2,7 @@
 TSAP Matrimony — FastAPI Backend — Pin-to-Pin Perfect Advanced
 All endpoints: Register, ID Search, Matches, Credits, Referral, Bureau, Admin, Payment, Channels auto-post
 """
+import asyncio
 import sys, os
 # The production runner imports backend.main; legacy feature modules import
 # main lazily. Both names must resolve to this same application/store object.
@@ -384,6 +385,7 @@ from channels_config import post_targets, caste_channel_links, channel_links, WA
 from welcome_pack import build_welcome_pack, pack_public, channels_count as wa_links_stats
 # 🚀 WAVE 11 — additional tools (gothram text comparison, stories, streak, push, voice, boosts)
 import advanced11 as A11
+import rewards_wiring as REWARDS
 
 @asynccontextmanager
 async def _app_lifespan(_application):
@@ -395,9 +397,23 @@ async def _app_lifespan(_application):
     await _startup_backup39()
     _application.state.ready = True
     OBS.set_ready(True)
+    _rewards_task = None
+    if REWARDS.enabled():
+        async def _rewards_sweep_loop():
+            while True:
+                try:
+                    await asyncio.to_thread(
+                        REWARDS.sweep, list(DB_USERS),
+                        completeness=lambda u: profile_completeness(u).get("percent", 0))
+                except Exception:
+                    pass
+                await asyncio.sleep(900)
+        _rewards_task = asyncio.create_task(_rewards_sweep_loop())
     try:
         yield
     finally:
+        if _rewards_task is not None:
+            _rewards_task.cancel()
         _application.state.ready = False
         OBS.set_ready(False)
         await _shutdown_flush_db()
@@ -3633,6 +3649,7 @@ async def register(
             referral_result["campaign_tracking_unavailable"] = True
     # ee user ki sontha referral code (share cheyyadaniki)
     my_referral = ensure_referrer_profile(user, DB_USERS)
+    REWARDS.on_register(user)  # shadow ledger only; never raises, off unless MANA_VIVAHA_REWARDS_SHADOW=1
     user["referred_by_final"] = user.get("referred_by") or (referral_code if referral_result.get("ok") else "")
 
     # 5b. 🔔 Referrer ki instant WhatsApp update — "mee friend join ayyaru" (loop close)
@@ -5232,6 +5249,14 @@ def referral_home(tsap_id: str, request: Request = None):
     d = referral_dashboard(user, DB_USERS)
     d["share_kit"] = referral_share_kit(user)
     return d
+
+
+@app.get("/api/rewards/{tsap_id}")
+def rewards_me(tsap_id: str, request: Request = None):
+    """Shadow rewards balances and progress (owner only). Payouts stay closed."""
+    _user_or_404(tsap_id)
+    require_owner(request, tsap_id)
+    return REWARDS.member_view(tsap_id)
 
 
 @app.get("/api/referral/{tsap_id}/wallet")

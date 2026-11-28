@@ -8,6 +8,8 @@ Facts for one member: {"profile_complete": bool, "photo_approved": bool,
 """
 from __future__ import annotations
 
+import functools
+import threading
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional
 
@@ -16,6 +18,19 @@ import rewards_ledger as L
 VERIFY_AFTER_HOURS = 48
 DAILY_REFERRAL_LIMIT = 10      # referral rewards created per referrer per day
 LIFETIME_REFERRAL_LIMIT = 500  # per referrer, lifetime
+
+
+# One lock covers every read-then-post sequence below, so two callers cannot
+# both pass a limit or budget check, or settle the same reward twice.
+_ENGINE_LOCK = threading.RLock()
+
+
+def _atomic(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _ENGINE_LOCK:
+            return fn(*args, **kwargs)
+    return wrapper
 
 
 def _dt(value) -> Optional[datetime]:
@@ -65,6 +80,7 @@ def verification(facts: Dict, now: datetime) -> Dict:
     return {"verified": not why, "reasons": why}
 
 
+@_atomic
 def unlock_welcome(member: str, facts: Dict, now: datetime) -> Dict:
     """Move the locked welcome 50 to available once, only if verified."""
     bad = _bad_input(facts, now, member)
@@ -99,6 +115,7 @@ def _referral_keys(referrer: str):
     return [e for e in L.statement(referrer) if e["kind"] == "referral_pending"]
 
 
+@_atomic
 def award_referral(referrer: str, referred: str, referred_facts: Dict, now: datetime,
                    rng=None) -> Dict:
     """Create a pending referral reward when the referred member is verified.
@@ -133,6 +150,7 @@ def award_referral(referrer: str, referred: str, referred_facts: Dict, now: date
     return {"ok": True, "action": "pending", "entry": e}
 
 
+@_atomic
 def settle_referral(referrer: str, referred: str, referred_facts: Dict, now: datetime) -> Dict:
     """After the 7 day hold, release to available. Removed or flagged in the hold cancels."""
     bad = _bad_input(referred_facts, now, referrer, referred)
