@@ -13,8 +13,6 @@ import threading
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from atomic_store import atomic_json_dump
-
 import json
 
 LEDGER_FILE = os.environ.get(
@@ -51,6 +49,8 @@ KINDS = {
 _LOCK = threading.RLock()
 _ENTRIES: List[Dict] = []
 _KEYS: Dict[str, Dict] = {}
+_BY_MEMBER: Dict[str, List[Dict]] = {}
+_STATE = {"legacy_file": False}
 
 
 class LedgerError(ValueError):
@@ -94,25 +94,97 @@ def reset_for_tests() -> None:
     with _LOCK:
         _ENTRIES.clear()
         _KEYS.clear()
+        _BY_MEMBER.clear()
+        _STATE["legacy_file"] = False
+
+
+def _index(entry: Dict) -> None:
+    _ENTRIES.append(entry)
+    _KEYS[entry["key"]] = entry
+    _BY_MEMBER.setdefault(entry["member"], []).append(entry)
+
+
+def _unindex(entry: Dict) -> None:
+    _ENTRIES.pop()
+    _KEYS.pop(entry["key"], None)
+    lines = _BY_MEMBER.get(entry["member"])
+    if lines:
+        lines.pop()
+        if not lines:
+            _BY_MEMBER.pop(entry["member"], None)
 
 
 def load() -> int:
+    """Read the ledger. Accepts the old single-JSON file and the append-only
+    JSON-lines file. A torn last line (crash mid-append) is ignored."""
     with _LOCK:
         _ENTRIES.clear()
         _KEYS.clear()
+        _BY_MEMBER.clear()
+        _STATE["legacy_file"] = False
         try:
             with open(LEDGER_FILE, "r", encoding="utf-8") as fh:
-                data = json.load(fh)
+                text = fh.read()
         except FileNotFoundError:
             return 0
-        for e in data.get("entries", []):
-            _ENTRIES.append(e)
-            _KEYS[e["key"]] = e
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and isinstance(data.get("entries"), list):
+            _STATE["legacy_file"] = True
+            for e in data["entries"]:
+                _index(e)
+            return len(_ENTRIES)
+        lines = text.split("\n")
+        for n, line in enumerate(lines):
+            if not line.strip():
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                if n >= len(lines) - 2:   # torn tail only
+                    break
+                raise LedgerError("corrupt_ledger_line_%d" % (n + 1))
+            if isinstance(e, dict) and "key" in e and "member" in e:
+                _index(e)
         return len(_ENTRIES)
 
 
-def _save() -> None:
-    atomic_json_dump(LEDGER_FILE, {"version": 1, "mode": "shadow", "entries": _ENTRIES})
+def _rewrite_all() -> None:
+    """One-time migration of an old single-JSON file to JSON lines (atomic)."""
+    tmp = LEDGER_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        for e in _ENTRIES:
+            fh.write(json.dumps(e, sort_keys=True) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, LEDGER_FILE)
+    _STATE["legacy_file"] = False
+
+
+def _save(entry: Dict) -> None:
+    """Append one line. Cost does not grow with ledger size. On failure the file
+    is cut back to its previous length so no partial line stays behind."""
+    if _STATE["legacy_file"]:
+        _rewrite_all()          # entry is already in _ENTRIES
+        return
+    try:
+        before = os.path.getsize(LEDGER_FILE)
+    except FileNotFoundError:
+        before = 0
+    try:
+        with open(LEDGER_FILE, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, sort_keys=True) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+    except Exception:
+        try:
+            with open(LEDGER_FILE, "r+b") as fh:
+                fh.truncate(before)
+        except Exception:
+            pass
+        raise
 
 
 def post(member: str, kind: str, amount: int, key: str, reason: str, source: str,
@@ -153,14 +225,12 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
         entry = {"seq": len(_ENTRIES) + 1, "key": key, "member": member, "kind": kind,
                  "amount": amount, "from": src, "to": dst, "reason": reason,
                  "source": source, "at": at or _now()}
-        _ENTRIES.append(entry)
-        _KEYS[key] = entry
+        _index(entry)
         if persist:
             try:
-                _save()
+                _save(entry)
             except Exception:
-                _ENTRIES.pop()
-                _KEYS.pop(key, None)
+                _unindex(entry)
                 raise
         return dict(entry)
 
@@ -168,9 +238,7 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
 def balances(member: str) -> Dict[str, int]:
     out = {b: 0 for b in BUCKETS if b != "external"}
     with _LOCK:
-        for e in _ENTRIES:
-            if e["member"] != member:
-                continue
+        for e in _BY_MEMBER.get(member, ()):
             if e["from"] != "external":
                 out[e["from"]] -= e["amount"]
             if e["to"] != "external":
@@ -187,7 +255,7 @@ def month_issued(month: str) -> int:
 
 def statement(member: str) -> List[Dict]:
     with _LOCK:
-        return [dict(e) for e in _ENTRIES if e["member"] == member]
+        return [dict(e) for e in _BY_MEMBER.get(member, ())]
 
 
 def can_withdraw(member: str) -> bool:

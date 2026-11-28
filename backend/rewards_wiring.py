@@ -19,6 +19,7 @@ import rewards_ledger as L
 
 PROFILE_COMPLETE_PERCENT = 70   # quality.profile_completeness "good" band and above
 REMOVED_STATUSES = frozenset({"deleted", "banned", "rejected"})
+STATEMENT_LIMIT = 100          # newest lines returned; statement_truncated says if older ones exist
 FRAUD_FLAG_PREFIXES = ("fraud_review", "multi_account_review")
 
 _LOADED = {"done": False}
@@ -142,11 +143,16 @@ def sweep(users: List[Dict], now: Optional[datetime] = None, completeness=None) 
 
 def member_view(member: str) -> Dict:
     """Read API payload: balances and progress. Display only; payouts closed."""
+    if not enabled():
+        # Flag off: expose nothing. Balances stay unreadable until the flag is on.
+        return {"shadow": True, "enabled": False, "display": False}
     _ensure_loaded()
     b = L.balances(member)
     count = E.qualified_count(member)
     lv = L.level_for(count)
     nxt = next((l for l in L.LEVELS if l[0] > count), None)
+    lines = [{k: e[k] for k in ("seq", "kind", "amount", "from", "to", "at")}
+             for e in L.statement(member)]
     return {
         "shadow": True,
         "enabled": enabled(),
@@ -161,6 +167,7 @@ def member_view(member: str) -> Dict:
         "payouts_open": False,
         "note_en": "Payout opens soon. Your balance is recorded and safe.",
         "note_te": "చెల్లింపులు త్వరలో ప్రారంభమవుతాయి. మీ బ్యాలెన్స్ భద్రంగా నమోదు అయింది.",
-        "statement": [{k: e[k] for k in ("seq", "kind", "amount", "from", "to", "at")}
-                      for e in L.statement(member)][-100:],
+        "statement": lines[-STATEMENT_LIMIT:],
+        "statement_total": len(lines),
+        "statement_truncated": len(lines) > STATEMENT_LIMIT,
     }

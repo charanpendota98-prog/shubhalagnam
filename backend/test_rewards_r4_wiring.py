@@ -161,6 +161,20 @@ os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "0"
 ck("display needs shadow", W.display_enabled() is False and W.member_view("TSAP-R4-API")["display"] is False)
 os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "1"; os.environ.pop("MANA_VIVAHA_REWARDS_DISPLAY", None)
 
+# ---- flag off: balances are not readable
+os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "0"
+_off = W.member_view("TSAP-R4-API")
+ck("flag off hides balances", _off == {"shadow": True, "enabled": False, "display": False} and "balances" not in _off and "statement" not in _off)
+os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "1"
+ck("flag on shows balances again", "balances" in W.member_view("TSAP-R4-API"))
+
+# ---- statement cap is explicit
+for _i in range(W.STATEMENT_LIMIT + 5):
+    L.post("TSAP-CAP", "welcome_credit" if _i == 0 else "referral_pending", 50 if _i == 0 else 51, "cap:%d" % _i, "r", "s", persist=False)
+_v = W.member_view("TSAP-CAP")
+ck("statement capped, total and flag reported", len(_v["statement"]) == W.STATEMENT_LIMIT and _v["statement_total"] == W.STATEMENT_LIMIT + 5 and _v["statement_truncated"] is True and _v["statement"][-1]["seq"] == L.statement("TSAP-CAP")[-1]["seq"])
+ck("short statement not flagged", W.member_view("TSAP-R4-API")["statement_truncated"] is False)
+
 # ---- payouts still closed
 import referral as REF
 ck("payouts still closed", REF.payouts_enabled() is False)

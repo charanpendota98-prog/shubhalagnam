@@ -52,7 +52,7 @@ b = L.balances("A")
 ck("cancel takes back", b["pending"] == 0 and b["cancelled"] == 60 and b["available"] == 155)
 ck("cannot cancel released", raises(lambda: L.post("A","referral_cancel",55,"c:A1","r","s"), "insufficient_in_pending"))
 ck("no edit api", not any(hasattr(L, n) for n in ("delete","edit","update","remove","set_balance")))
-ck("month issued", L.month_issued(L._now()[:7]) == 50 + 55 + 50 + 60)
+ck("month issued counts only this month's creations", L.month_issued(L._now()[:7]) == sum(e["amount"] for e in L.statement("A") if e["from"] == "external") and L.month_issued("1999-01") == 0)
 ck("statement ordered", [e["seq"] for e in L.statement("A")] == sorted(e["seq"] for e in L.statement("A")))
 n = L.load()
 ck("persist reload", n == len(L._ENTRIES) and L.balances("A")["available"] == 155)
@@ -69,7 +69,7 @@ for n, lo, hi in ((1,50,54),(5,52,58),(15,55,62),(35,58,66),(75,60,70)):
     ck(f"band {n} hits both endpoints", vals == set(range(lo, hi + 1)))
 # fix-forward: a failed save rolls the line back and frees the key
 _orig = L._save
-def _boom(): raise OSError("disk full")
+def _boom(*a): raise OSError("disk full")
 L._save = _boom
 try:
     try: L.post("R","welcome_credit",50,"w:R","signup","register"); raised = False
@@ -91,10 +91,14 @@ L.post("M1","referral_pending",55,"r:leg","referral of X","referral")
 ck("leg amount pending", raises(lambda: L.post("M1","referral_pending",60,"r:leg","referral of X","referral"), "key_reused"))
 # "at" is not part of the compare: a replay with a new clock returns the first line
 first = L.post("M1","referral_pending",52,"r:at","referral of Y","referral",at="2026-12-01T00:00:00+00:00")
-ck("at excluded from compare", L.post("M1","referral_pending",52,"r:at","referral of Y","referral",at="2026-12-09T00:00:00+00:00")["seq"] == first["seq"])
+def _replay_later():
+    try:
+        return L.post("M1","referral_pending",52,"r:at","referral of Y","referral",at="2026-12-09T00:00:00+00:00")["seq"] == first["seq"]
+    except L.LedgerError:
+        return False
+ck("at excluded from compare", _replay_later())
 # legacy line with no reason or source does not raise a bare KeyError
-L._ENTRIES.append({"seq": 99, "key": "legacy:1", "member": "M1", "kind": "welcome_credit", "amount": 50, "from": "external", "to": "locked", "at": "2026-01-01T00:00:00+00:00"})
-L._KEYS["legacy:1"] = L._ENTRIES[-1]
+L._index({"seq": 99, "key": "legacy:1", "member": "M1", "kind": "welcome_credit", "amount": 50, "from": "external", "to": "locked", "at": "2026-01-01T00:00:00+00:00"})
 ck("legacy line missing reason/source replays", L.post("M1","welcome_credit",50,"legacy:1","signup","register")["seq"] == 99)
 ck("legacy line other member still refused", raises(lambda: L.post("M2","welcome_credit",50,"legacy:1","signup","register"), "key_reused"))
 # month totals are exact per month (month-blind code would fail)
@@ -105,5 +109,50 @@ L.post("N","referral_pending",60,"r:n2","s","r",at="2026-02-10T00:00:00+00:00")
 ck("month exact jan", L.month_issued("2026-01") == 50)
 ck("month exact feb", L.month_issued("2026-02") == 115)
 ck("month exact mar", L.month_issued("2026-03") == 0)
+# fix-forward C: append-only file, index, torn tail, migration
+import json as _json
+L.reset_for_tests()
+os.remove(L.LEDGER_FILE) if os.path.exists(L.LEDGER_FILE) else None
+L.post("P","welcome_credit",50,"w:P","s","r")
+L.post("P","referral_pending",55,"r:P1","s","r")
+size1 = os.path.getsize(L.LEDGER_FILE)
+L.post("P","referral_pending",60,"r:P2","s","r")
+rows = open(L.LEDGER_FILE, encoding="utf-8").read().strip().split("\n")
+ck("file is one json line per entry", len(rows) == 3 and all(_json.loads(r)["member"] == "P" for r in rows))
+ck("append grows by one line only", os.path.getsize(L.LEDGER_FILE) - size1 == len(rows[2]) + 1)
+ck("reload from jsonl", L.load() == 3 and L.balances("P")["pending"] == 115 and len(L.statement("P")) == 3)
+ck("index matches entries", sorted(e["seq"] for e in L._ENTRIES) == [1, 2, 3] and set(L._BY_MEMBER) == {"P"})
+with open(L.LEDGER_FILE, "a", encoding="utf-8") as fh: fh.write('{"seq": 4, "key": "torn')
+ck("torn tail ignored", L.load() == 3)
+# failed append leaves the file exactly as it was
+size = os.path.getsize(L.LEDGER_FILE)
+_real_open = open
+class _Fail:
+    def __init__(self, *a, **k): self.f = _real_open(*a, **k)
+    def write(self, t): self.f.write(t[:5]); raise OSError("disk full")
+    def __enter__(self): return self
+    def __exit__(self, *a): self.f.close(); return False
+    def flush(self): self.f.flush()
+    def fileno(self): return self.f.fileno()
+import builtins
+L.load()
+open_ = builtins.open
+def _patched(path, mode="r", *a, **k):
+    if str(path) == L.LEDGER_FILE and "a" in mode: return _Fail(path, mode, *a, **k)
+    return open_(path, mode, *a, **k)
+builtins.open = _patched
+try:
+    try: L.post("P","referral_pending",52,"r:P3","s","r"); failed = False
+    except OSError: failed = True
+finally:
+    builtins.open = open_
+ck("failed append raises and cuts back", failed and os.path.getsize(L.LEDGER_FILE) == size and L.balances("P")["pending"] == 115)
+# old single-json file loads and migrates on the next post
+L.reset_for_tests()
+with open(L.LEDGER_FILE, "w", encoding="utf-8") as fh:
+    _json.dump({"version": 1, "mode": "shadow", "entries": [{"seq": 1, "key": "w:O", "member": "O", "kind": "welcome_credit", "amount": 50, "from": "external", "to": "locked", "reason": "r", "source": "s", "at": "2026-01-01T00:00:00+00:00"}]}, fh)
+ck("legacy json file loads", L.load() == 1 and L.balances("O")["locked"] == 50)
+L.post("O","welcome_unlock",50,"u:O","v","j")
+ck("legacy file migrated to lines", all(_json.loads(r) for r in open(L.LEDGER_FILE, encoding="utf-8").read().strip().split("\n")) and L.load() == 2 and L.balances("O")["available"] == 50)
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)
