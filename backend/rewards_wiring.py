@@ -7,6 +7,8 @@ closed (see referral.payouts_enabled()).
 """
 from __future__ import annotations
 
+import logging
+
 import os
 import threading
 from datetime import datetime, timezone
@@ -131,8 +133,10 @@ def sweep(users: List[Dict], now: Optional[datetime] = None, completeness=None) 
                 out["released"] += 1
             elif st.get("action") == "cancelled":
                 out["cancelled"] += 1
-        except Exception:
+        except Exception as exc:
             out["errors"] += 1
+            logging.getLogger("uvicorn.error").warning(
+                "rewards sweep member error: %s", type(exc).__name__)
     return out
 
 

@@ -140,8 +140,12 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
     with _LOCK:
         done = _KEYS.get(key)
         if done is not None:
-            if (done["member"] != member or done["kind"] != kind or done["amount"] != amount
-                    or done["reason"] != reason or done["source"] != source):
+            # "at" is deliberately not compared: replays carry a new clock reading.
+            # Legacy lines may lack reason or source; a missing field is not a conflict.
+            if (done.get("member") != member or done.get("kind") != kind
+                    or done.get("amount") != amount
+                    or ("reason" in done and done["reason"] != reason)
+                    or ("source" in done and done["source"] != source)):
                 raise LedgerError("key_reused_with_different_values")
             return dict(done)
         if src != "external" and balances(member)[src] < amount:

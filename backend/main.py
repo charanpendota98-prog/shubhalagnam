@@ -400,14 +400,19 @@ async def _app_lifespan(_application):
     OBS.set_ready(True)
     _rewards_task = None
     if REWARDS.enabled():
+        # uvicorn.error is covered by install_review_log_filters (review-token redaction)
+        _rlog = logging.getLogger("uvicorn.error")
+
         async def _rewards_sweep_loop():
             while True:
                 try:
-                    await asyncio.to_thread(
+                    _res = await asyncio.to_thread(
                         REWARDS.sweep, list(DB_USERS),
                         completeness=lambda u: profile_completeness(u).get("percent", 0))
+                    if isinstance(_res, dict) and _res.get("errors"):
+                        _rlog.warning("rewards sweep finished with %s member errors", _res.get("errors"))
                 except Exception:
-                    logging.getLogger("rewards").exception("rewards sweep failed")
+                    _rlog.exception("rewards sweep failed")
                 await asyncio.sleep(900)
         _rewards_task = asyncio.create_task(_rewards_sweep_loop())
     try:
