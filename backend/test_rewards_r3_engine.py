@@ -56,6 +56,9 @@ s = E.settle_referral("R", "X3", facts(removed=True), T0 + timedelta(days=1))
 ck("cancel in hold", s["action"] == "cancelled" and L.balances("R")["cancelled"] == a2["entry"]["amount"])
 ck("cancel frees count", E.qualified_count("R") == 1)
 ck("flag cancels even after 7d", E.settle_referral("R", "X1", facts(), T0)["action"] == "already_settled")
+ck("settle again after cancel is labelled cancelled", E.settle_referral("R", "X3", facts(removed=True), T0 + timedelta(days=2))["action"] == "already_settled_cancelled")
+ck("award again after cancel is labelled cancelled", E.award_referral("R", "X3", facts(), T0 + timedelta(days=2), rng)["action"] == "already_awarded_cancelled")
+ck("live award and release keep plain labels", E.award_referral("R", "X1", facts(), T0, rng)["action"] == "already_awarded" and E.settle_referral("R", "X1", facts(), T0 + timedelta(days=9))["action"] == "already_settled")
 ck("no reward", E.settle_referral("R", "ZZ", facts(), T0)["action"] == "no_such_reward")
 
 # daily limit
