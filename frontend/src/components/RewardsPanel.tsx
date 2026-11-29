@@ -31,6 +31,8 @@ export function validRewards(d: unknown): d is View {
   if (!v || typeof v !== "object" || typeof v.display !== "boolean") return false;
   const b = v.balances;
   if (!b || !isNum(b.locked) || !isNum(b.pending) || !isNum(b.available) || !isNum(b.cancelled)) return false;
+  const n = v.next_level;
+  if (n !== null && (!n || typeof n !== "object" || typeof n.name !== "string" || !isNum(n.at) || !isNum(n.remaining))) return false;
   return typeof v.level === "string" && isNum(v.qualified_referrals) && isNum(v.withdraw_minimum)
     && v.withdraw_minimum > 0 && isNum(v.progress_to_minimum) && typeof v.note_en === "string" && typeof v.note_te === "string";
 }
@@ -49,6 +51,8 @@ export default function RewardsPanel({ tsapId }: { tsapId: string }) {
 
   useEffect(() => {
     let live = true;
+    // A new member id without a remount must not keep the previous member's card.
+    setView(lastGood.get(tsapId) ?? null);
     if (!tsapId) return;
     void apiGet<View>(`/api/rewards/${encodeURIComponent(tsapId)}`).then((res) => {
       if (!live) return;

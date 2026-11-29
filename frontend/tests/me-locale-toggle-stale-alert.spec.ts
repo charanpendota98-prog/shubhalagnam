@@ -42,12 +42,13 @@ const MIN_AGE_LABEL: Record<Locale, string> = {en: 'Minimum age', te: 'కని
 const noteIn = (page: Page, panel: Panel, kind: Kind, lang: Locale) => page.locator('#account-task-panel').getByText(NOTE[panel][kind][lang], {exact: true});
 const actionIn = (page: Page, panel: Panel, lang: Locale) => page.getByRole('button', {name: ACTION[panel][lang], exact: true});
 
-async function mockMemberApi(page: Page, kind: Kind) {
+async function mockMemberApi(page: Page, kind: Kind, gate?: Promise<void>) {
   await page.route('**/api/**', async r => {
     const path = new URL(r.request().url()).pathname;
     const saved = kind === 'success';
     if (path === '/api/auth/verify') return r.fulfill({json: {success: true, valid: true, tsap_id: ID}});
     if (path === '/api/profile/preferences') {
+      if (r.request().method() === 'POST') { if (gate) await gate; } 
       if (r.request().method() === 'POST') return saved ? r.fulfill({json: {success: true, matching_count: 0, preview_matches: []}}) : r.fulfill({status: 503, json: {detail: 'Synthetic save failure'}});
       return r.fulfill({json: {preferences: {age_min: 27, age_max: 34, height_min: `5'0"`, height_max: `5'10"`, castes: [], sub_castes: [], caste_no_bar: false, educations: [], jobs: [], districts: [], marital_statuses: ['Never Married'], min_salary: 'Any', diet: 'Any', notes: ''}, matching_count: 0}});
     }
@@ -80,7 +81,7 @@ async function saveFromPanel(page: Page, lang: Locale, panel: Panel, kind: Kind)
 /** In-place switch: the URL must not move, otherwise the panel would remount and pass vacuously. */
 async function toggleLanguage(page: Page, from: Locale): Promise<Locale> {
   const url = page.url();
-  await page.getByRole('button', {name: from === 'te' ? 'Show in English' : 'తెలుగులో చూపించండి', exact: true}).first().click();
+  await page.getByRole('button', {name: from === 'te' ? 'Show in English' : 'తెలుగులో చూపించండి', exact: true}).click();
   await expect(page.locator('html')).toHaveAttribute('lang', from === 'te' ? 'en-IN' : 'te-IN');
   expect(page.url()).toBe(url);
   return from === 'te' ? 'en' : 'te';
@@ -104,5 +105,30 @@ for (const panel of ['preferences', 'edit', 'streak'] as Panel[]) for (const kin
   if (panel === 'edit') await expect(page.locator('#me-full_name')).toHaveValue('Unsaved Synthetic Edit');
   if (panel === 'streak') await expect(page.locator('#account-task-panel .text-4xl')).toHaveText('5');
   await page.locator('#account-task-panel').screenshot({path: `artifacts/me-locale-toggle-alert/${panel}-${kind}-${lang}-${other}.png`});
+  expect(errors).toEqual([]);
+});
+
+/** A save still in flight when the language toggles must not paint its note afterwards: the
+ *  handler that finishes was created in the old language, so its text would be stale. */
+for (const lang of LOCALES) test(`me preferences save finishing after a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle leaves no stale note, and a re-save uses the new language`, async ({page}) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(String(e)));
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(({lang, id}) => {localStorage.setItem('tsap_lang', lang);localStorage.setItem('tsap_id', id)}, {lang, id: ID});
+  let release!: () => void; const gate = new Promise<void>(res => { release = res; });
+  let posts = 0; page.on('request', q => { if (q.method() === 'POST' && new URL(q.url()).pathname === '/api/profile/preferences') posts++; });
+  await mockMemberApi(page, 'success', gate);
+  await page.goto(localeHref('/me', lang));
+  await page.locator(`#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`).selectOption('26');
+  await actionIn(page, 'preferences', lang).click();
+  await expect.poll(() => posts).toBe(1);
+  const other = await toggleLanguage(page, lang);
+  release();
+  await expect(actionIn(page, 'preferences', other)).toBeEnabled();
+  await page.waitForTimeout(500);
+  await expect(noteIn(page, 'preferences', 'success', lang)).toHaveCount(0);
+  await expect(noteIn(page, 'preferences', 'success', other)).toHaveCount(0);
+  await actionIn(page, 'preferences', other).click();
+  await expect(noteIn(page, 'preferences', 'success', other)).toBeVisible();
+  await expect(noteIn(page, 'preferences', 'success', lang)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

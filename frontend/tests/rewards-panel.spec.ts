@@ -3,15 +3,17 @@ import {localeHref} from './locale-href';
 import fs from 'node:fs';
 fs.mkdirSync('artifacts/rewards-panel',{recursive:true});
 
+const frames=(page:Page)=>page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
 const proPaths=['wallet','earnings','insights','invites'];
 const view=(over:Record<string,unknown>={})=>({shadow:true,enabled:true,display:true,balances:{locked:50,pending:55,available:50,cancelled:0},level:'Bronze',qualified_referrals:1,next_level:{name:'Silver',at:5,remaining:4},withdraw_minimum:150,progress_to_minimum:50,can_request_payout:false,payouts_open:false,note_en:'Payout opens soon. Your balance is recorded and safe.',note_te:'చెల్లింపులు త్వరలో ప్రారంభమవుతాయి. మీ బ్యాలెన్స్ భద్రంగా నమోదు అయింది.',statement:[],...over});
 
-async function setup(page:Page,lang:string,rewards:{status?:number;json?:unknown}){
- const state={rewards,hits:0};
+async function setup(page:Page,lang:string,rewards:{status?:number;json?:unknown},extra:{byId?:Record<string,{status?:number;json?:unknown}>;holdable?:boolean}={}){
+ const state={rewards,hits:0,hold:false};let release=()=>{};const gate=new Promise<void>(r=>{release=r});
  await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  await page.route('**/api/**',async r=>{const p=new URL(r.request().url()).pathname;
-  if(p.includes('/api/rewards/')){state.hits++;return r.fulfill({status:state.rewards.status||200,json:state.rewards.json as object})}
-  if(p.endsWith('/referral/PROTEST'))return r.fulfill({json:{ok:true,code:'PROTEST',link:'https://manavivaha.in/r/PROTEST',stats:{wallet:0,pending_payout:0,paid_out:0,qualifying_rewards_total:0,paid_count:0,registrations:0},tier:{key:'BRONZE',icon:''},wallet_can_withdraw:false,commission_rules:{min_payout:150},recent_registrations:[],ledger:[],payouts:[]}});
+  if(p==='/api/referral/lookup')return r.fulfill({json:{success:true,tsap_id:'OTHER1'}});
+  if(p.includes('/api/rewards/')){state.hits++;if(state.hold)await gate;const o=extra.byId?.[decodeURIComponent(p.split('/').pop()||'')]||state.rewards;return r.fulfill({status:o.status||200,json:o.json as object})}
+  if(/\/referral\/(PROTEST|OTHER1)$/.test(p))return r.fulfill({json:{ok:true,code:'PROTEST',link:'https://manavivaha.in/r/PROTEST',stats:{wallet:0,pending_payout:0,paid_out:0,qualifying_rewards_total:0,paid_count:0,registrations:0},tier:{key:'BRONZE',icon:''},wallet_can_withdraw:false,commission_rules:{min_payout:150},recent_registrations:[],ledger:[],payouts:[]}});
   const kind=proPaths.find(x=>p.endsWith('/'+x));
   if(kind){const data:Record<string,unknown>={
    wallet:{wallet:0,entries:[],totals:{earned:0,reversed:0,returned:0,pending_payout:0,paid_out:0,lifetime_earned:0},identity:{formula_en:'0',formula_te:'0',expected_wallet:0,actual_wallet:0,reconciles:true},min_payout:150,can_request_payout:false,note_en:'Synthetic ledger only',note_te:'Test ledger'},
@@ -19,17 +21,17 @@ async function setup(page:Page,lang:string,rewards:{status?:number;json?:unknown
    insights:{channels:[],best_channel:null,conversion:{clicks:0,registrations:0,rewarded:0,click_to_join_pct:null,join_to_reward_pct:null,small_sample:true,sample_size_note_en:'Too little data',sample_size_note_te:'Test'},followups:[],next_actions:[],note_en:'Synthetic',note_te:'Test'},
    invites:{invites:[]}};return r.fulfill({json:data[kind]})}
   return r.fulfill({json:{success:true,campaigns:[],leaderboard:[],payouts:[]}})});
- return {state,open:async()=>{await page.goto(localeHref('/referral?id=PROTEST',lang));await page.getByRole('button',{name:lang==='en'?'💎 Wallet & Sending':'💎 వాలెట్ & పంపడం',exact:true}).click()}};
+ return {state,release,open:async()=>{await page.goto(localeHref('/referral?id=PROTEST',lang));await page.getByRole('button',{name:lang==='en'?'💎 Wallet & Sending':'💎 వాలెట్ & పంపడం',exact:true}).click()}};
 }
 
 test('panel stays hidden when the server says display is off',async({page})=>{
- const s=await setup(page,'en',{json:view({display:false})});await s.open();
+ const s=await setup(page,'en',{json:view({display:false})});const settled=page.waitForResponse(r=>r.url().includes('/api/rewards/'));await s.open();await settled;await frames(page);
  await expect(page.getByRole('button',{name:'Refresh advanced details',exact:true})).toBeVisible();
  await expect.poll(()=>s.state.hits).toBeGreaterThan(0);await expect(page.getByTestId('rewards-panel')).toHaveCount(0);
 });
-for(const [name,rw] of [['404',{status:404,json:{detail:'not found'}}],['500',{status:500,json:{detail:'boom'}}],['malformed',{json:{success:true}}],['negative balance',{json:view({balances:{locked:-1,pending:0,available:0,cancelled:0}})}],['string balance',{json:view({balances:{locked:'50',pending:0,available:0,cancelled:0}})}],['zero minimum',{json:view({withdraw_minimum:0})}]] as const)
+for(const [name,rw] of [['404',{status:404,json:{detail:'not found'}}],['500',{status:500,json:{detail:'boom'}}],['malformed',{json:{success:true}}],['negative balance',{json:view({balances:{locked:-1,pending:0,available:0,cancelled:0}})}],['string balance',{json:view({balances:{locked:'50',pending:0,available:0,cancelled:0}})}],['zero minimum',{json:view({withdraw_minimum:0})}],['next_level a string',{json:view({next_level:'Silver'})}],['next_level negative remaining',{json:view({next_level:{name:'Silver',at:5,remaining:-1}})}],['next_level missing name',{json:view({next_level:{at:5,remaining:4}})}]] as const)
 test(`panel hidden and no invented zero on ${name}`,async({page})=>{
- const s=await setup(page,'en',rw);await s.open();
+ const s=await setup(page,'en',rw);const settled=page.waitForResponse(r=>r.url().includes('/api/rewards/'));await s.open();await settled;await frames(page);
  await expect(page.getByRole('button',{name:'Refresh advanced details',exact:true})).toBeVisible();
  await expect(page.getByTestId('rewards-panel')).toHaveCount(0);await expect(page.getByText('Your rewards',{exact:false})).toHaveCount(0);
 });
@@ -43,11 +45,45 @@ test('panel shows server numbers and the honest payout note, no withdraw control
  await expect(p.getByRole('progressbar')).toHaveAttribute('aria-valuenow','33');
  await expect(p.getByRole('button')).toHaveCount(0);
 });
+test('top level reached: next_level null still shows the panel without a next-level line',async({page})=>{
+ const s=await setup(page,'en',{json:view({level:'Elite',next_level:null})});await s.open();
+ const p=page.getByTestId('rewards-panel');await expect(p).toBeVisible();await expect(p.getByText('more qualified referrals',{exact:false})).toHaveCount(0);
+});
+test('member lookup in place drops the previous member card when the next one has display off',async({page})=>{
+ const s=await setup(page,'en',{json:view()},{byId:{OTHER1:{json:view({display:false})}}});await s.open();
+ const p=page.getByTestId('rewards-panel');await expect(p).toBeVisible();
+ const before=s.state.hits;s.state.hold=true;
+ await page.getByLabel('10-digit Phone or TSAP ID',{exact:true}).fill('OTHER1');await page.getByRole('button',{name:'Search',exact:true}).click();
+ await expect.poll(()=>s.state.hits).toBeGreaterThan(before);
+ // The next member's read is still pending: the old member's card must already be gone.
+ await expect(p).toHaveCount(0);s.release();await frames(page);await expect(p).toHaveCount(0);
+});
+test('member lookup in place shows the next member numbers, not the cached previous ones',async({page})=>{
+ const s=await setup(page,'en',{json:view()},{byId:{OTHER1:{json:view({balances:{locked:0,pending:0,available:77,cancelled:0}})}}});await s.open();
+ await expect(page.getByTestId('rewards-panel').getByText('₹55',{exact:true})).toBeVisible();
+ const before=s.state.hits;s.state.hold=true;
+ await page.getByLabel('10-digit Phone or TSAP ID',{exact:true}).fill('OTHER1');await page.getByRole('button',{name:'Search',exact:true}).click();
+ await expect.poll(()=>s.state.hits).toBeGreaterThan(before);
+ const p=page.getByTestId('rewards-panel');await expect(p.getByText('₹55',{exact:true})).toHaveCount(0);
+ s.release();await expect(p.getByText('₹77',{exact:true})).toBeVisible();await expect(p.getByText('₹55',{exact:true})).toHaveCount(0);
+});
+test('lastGood keeps the card on screen while a remounted page refetches',async({page})=>{
+ const s=await setup(page,'en',{json:view()},{});await s.open();
+ const p=page.getByTestId('rewards-panel');await expect(p).toBeVisible();
+  const before=s.state.hits;s.state.hold=true;
+ await page.evaluate(()=>{(window as any).__kept='yes'});
+ await page.getByRole('button',{name:'తెలుగులో చూపించండి',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('lang','te-IN');
+ // The second read is held open, so a visible card here can only come from the cache.
+ await expect.poll(()=>s.state.hits).toBeGreaterThan(before);
+ await expect(page.getByTestId('rewards-panel')).toBeVisible();await expect(page.getByTestId('rewards-panel').getByText('బ్రాంజ్',{exact:false})).toBeVisible();
+ s.release();await expect(page.getByTestId('rewards-panel')).toBeVisible();expect(await page.evaluate(()=>(window as any).__kept)).toBe('yes');
+});
 for(const [from,to] of [['en','te'],['te','en']] as const)test(`language switch ${from} to ${to} keeps rewards data`,async({page})=>{
  const s=await setup(page,from,{json:view()});await s.open();
  const p=page.getByTestId('rewards-panel');await expect(p).toBeVisible();
  await page.evaluate(()=>{(window as any).__kept='yes'});
- await page.getByRole('button',{name:from==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().click();
+ await page.getByRole('button',{name:from==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('lang',to==='te'?'te-IN':'en-IN');
  await expect(p).toBeVisible();expect(await page.evaluate(()=>(window as any).__kept)).toBe('yes');
  if(to==='te'){await expect(p.getByText('బ్రాంజ్',{exact:false})).toBeVisible();await expect(p.getByText('చెల్లింపులు త్వరలో ప్రారంభమవుతాయి. మీ బ్యాలెన్స్ భద్రంగా నమోదు అయింది.',{exact:true})).toBeVisible()}
