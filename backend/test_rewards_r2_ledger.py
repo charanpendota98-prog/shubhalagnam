@@ -367,5 +367,32 @@ _write(_legacy.replace('"version": 1', '"version": 12'))
 _after = rd()
 res = safe(lambda: L.post("Q","referral_pending",55,"r:lm","s","r"))
 ck("migration refuses a legacy file changed after load", isinstance(res, str) and "changed_reload_required" in res and rd() == _after and L._STATE["legacy_file"] is True and L.verify_index())
+# the unloaded-file refusal reads a bounded prefix, not the whole file
+L.reset_for_tests()
+_big = "x" * (L._PEEK_BYTES * 3)
+_write(_big)
+_reads = []
+_real_open = open
+def _spy(path, *a, **k):
+    fh = _real_open(path, *a, **k)
+    if path == L.LEDGER_FILE and "rb" in (a[0] if a else k.get("mode", "")):
+        _orig = fh.read
+        fh.read = lambda n=-1: (_reads.append(n), _orig(n))[1]
+    return fh
+import builtins as _b
+_b.open = _spy
+try:
+    res = safe(lambda: L.post("Q","welcome_credit",50,"w:big","s","r"))
+finally:
+    _b.open = _real_open
+ck("large unvetted file refused after a bounded read", isinstance(res, str) and "unrecognized_ledger_format" in res and _reads and all(n != -1 and n <= L._PEEK_BYTES + 1 for n in _reads) and rd() == _big.encode())
+# a legacy whole-JSON ledger over the peek size is "not loaded", not "unrecognized"
+import json as _j
+L.reset_for_tests()
+_bigleg = _j.dumps({"version": 1, "entries": [{"id": "e%d" % i, "pad": "p" * 120} for i in range(20000)]})
+assert len(_bigleg) > L._PEEK_BYTES
+_write(_bigleg)
+res = safe(lambda: L.post("Q","welcome_credit",50,"w:bigleg","s","r"))
+ck("big legacy whole-JSON file reports not_loaded", isinstance(res, str) and "ledger_file_not_loaded" in res and rd() == _bigleg.encode())
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)
