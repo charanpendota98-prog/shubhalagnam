@@ -263,7 +263,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
               {busy ? "…" : te ? "ఆర్డర్ సృష్టించండి →" : "Order →"}
             </button>
           </div>
-          {promo && <p className="text-[11px] font-bold text-green-700">{promo.f(te)}</p>}
+          {promo?.f(te) ? <p className="text-[11px] font-bold text-green-700">{promo.f(te)}</p> : null}
           <p className="text-[11px] text-gray-500">{te ? "చెల్లించాల్సిన మొత్తాన్ని మా సర్వర్ నిర్ణయిస్తుంది. ఆఫర్ ఉంటే వర్తింపజేస్తుంది. రహస్య చెల్లింపు సమాచారం ఇక్కడ చూపించం." : "Amount fixed by server — offer auto-applies. Secret safe 🔒"}</p>
         </>
       ) : (
@@ -333,7 +333,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
           <button type="button" onClick={() => { setOrder(null); setMsg(null); }} className="text-[11px] underline text-gray-500">{te ? "← ఆఫర్ మార్చండి" : "← Change offer"}</button>
         </>
       )}
-      {msg && <p className="text-[11px] font-bold text-gray-700">{msg.f(te)}</p>}
+      {msg?.f(te) ? <p className="text-[11px] font-bold text-gray-700">{msg.f(te)}</p> : null}
       <button type="button" onClick={() => { setOpen(false); setOrder(null); setMsg(null); }} className="text-[11px] underline text-gray-400">{te ? "మూసివేయండి" : "close"}</button>
     </div>
   );

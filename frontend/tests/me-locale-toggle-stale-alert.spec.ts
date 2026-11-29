@@ -148,7 +148,7 @@ async function openUpload(page: Page, lang: Locale, panel: Upload, gate?: Promis
   await page.route('**/api/**', async r => {
     const path = new URL(r.request().url()).pathname;
     if (path === `/api/astro/jathakam/${ID}`) return r.fulfill({json: {success: true, tsap_id: ID, state: 'unavailable', calculation_available: false, records: []}});
-    if (path === UPLOAD[panel].path) { posts++; if (gate) await gate; return r.fulfill({json: {success: true, message_en: UPLOAD.jathakam.note.en, message_telugu: UPLOAD.jathakam.note.te}}); }
+    if (path === UPLOAD[panel].path) { posts++; if (gate) await gate; return r.fulfill({json: {success: true, message_en: UPLOAD[panel].note.en, message_telugu: UPLOAD[panel].note.te}}); }
     return r.fallback();
   });
   await page.goto(localeHref('/me', lang));
@@ -182,8 +182,10 @@ for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALE
   await upload(page);
   await expect.poll(posts).toBe(1);
   await toggleLanguage(page, lang);
+  const settled = page.waitForResponse(r => new URL(r.url()).pathname === UPLOAD[panel].path);
   release();
-  await page.waitForTimeout(600);
+  await settled;
+  await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   await expect(uploadNote(page, panel, lang)).toHaveCount(0);
   await expect(uploadNote(page, panel, other)).toHaveCount(0);
 });
@@ -214,10 +216,11 @@ async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razo
   await page.goto(localeHref('/me', lang));
   await page.locator('.account-secondary-nav summary').click();
   await page.getByRole('button', {name: lang === 'en' ? 'Boost' : 'బూస్ట్', exact: true}).click();
-  await page.getByRole('button', {name: lang === 'en' ? /Pay ₹99/ : /₹99 చెల్లించండి/}).click();
+  await page.getByRole('button', {name: collapsedPay(lang)}).click();
   await page.getByRole('button', {name: lang === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true}).click();
   await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
 }
+const collapsedPay = (lang: Locale) => lang === 'en' ? / · Pay ₹99$/ : / · ₹99 చెల్లించండి$/;
 const payNote = (page: Page, text: string) => page.locator('#account-task-panel').getByText(text, {exact: true});
 
 for (const claimOk of [true, false]) for (const lang of LOCALES) test(`me boost UTR ${claimOk ? 'success' : 'failure'} note is translated in place on a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle, order and UTR kept`, async ({page}) => {
@@ -242,5 +245,8 @@ for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is
   await expect(payNote(page, PAY.confirmed[lang])).toBeVisible();
   await toggleLanguage(page, lang);
   await expect(payNote(page, PAY.confirmed[other])).toBeVisible();
-  await expect(page.getByRole('button', {name: other === 'en' ? /Pay ₹99/ : /₹99 చెల్లించండి/})).toHaveCount(0);
+  // Neither the collapsed pack control nor the expanded order form may come back.
+  await expect(page.getByRole('button', {name: collapsedPay(other)})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: other === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: /Razorpay/})).toHaveCount(0);
 });

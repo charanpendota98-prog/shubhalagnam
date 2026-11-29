@@ -43,6 +43,12 @@ const inr = (n: number) => `₹${Math.round(n)}`;
 // Last good read per member. A language change remounts the page content; keeping
 // this stops the card blanking while it reloads. Cleared on any failed read.
 const lastGood = new Map<string, View>();
+const LAST_GOOD_MAX = 20;
+function rememberGood(id: string, v: View) {
+  lastGood.delete(id); // re-insert so the Map keeps recent members last
+  lastGood.set(id, v);
+  while (lastGood.size > LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
+}
 
 export default function RewardsPanel({ tsapId }: { tsapId: string }) {
   const { lang } = useLang();
@@ -58,7 +64,7 @@ export default function RewardsPanel({ tsapId }: { tsapId: string }) {
       if (!live) return;
       // Anything unexpected hides the card: never draw a guess as money.
       const good = res.ok && validRewards(res.data) && res.data.display ? res.data : null;
-      if (good) lastGood.set(tsapId, good); else lastGood.delete(tsapId);
+      if (good) rememberGood(tsapId, good); else lastGood.delete(tsapId);
       setView(good);
     });
     return () => { live = false; };
