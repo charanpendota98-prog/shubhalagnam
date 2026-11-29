@@ -386,5 +386,13 @@ try:
 finally:
     _b.open = _real_open
 ck("large unvetted file refused after a bounded read", isinstance(res, str) and "unrecognized_ledger_format" in res and _reads and all(n != -1 and n <= L._PEEK_BYTES + 1 for n in _reads) and rd() == _big.encode())
+# a legacy whole-JSON ledger over the peek size is "not loaded", not "unrecognized"
+import json as _j
+L.reset_for_tests()
+_bigleg = _j.dumps({"version": 1, "entries": [{"id": "e%d" % i, "pad": "p" * 120} for i in range(20000)]})
+assert len(_bigleg) > L._PEEK_BYTES
+_write(_bigleg)
+res = safe(lambda: L.post("Q","welcome_credit",50,"w:bigleg","s","r"))
+ck("big legacy whole-JSON file reports not_loaded", isinstance(res, str) and "ledger_file_not_loaded" in res and rd() == _bigleg.encode())
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)

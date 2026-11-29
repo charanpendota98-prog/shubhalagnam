@@ -308,7 +308,8 @@ _PEEK_BYTES = 1 << 20
 def _refuse_unvetted(size: int) -> None:
     """A non-empty file nobody loaded: say why we will not touch it. Reads at most
     _PEEK_BYTES, so a large file costs the same as a small one. Both answers refuse; the
-    code only tells the operator whether load() would accept the file."""
+    code only tells the operator whether load() would accept the file. A file over the
+    peek size that starts with { is reported as not loaded (it may be a legacy ledger)."""
     with open(LEDGER_FILE, "rb") as fh:
         data = fh.read(_PEEK_BYTES + 1)
     whole_file = len(data) <= _PEEK_BYTES
@@ -321,6 +322,8 @@ def _refuse_unvetted(size: int) -> None:
     except ValueError:
         whole = None
     recognised = _is_header(first) or (isinstance(whole, dict) and isinstance(whole.get("entries"), list))
+    if not whole_file and data.lstrip()[:1] == b"{":
+        recognised = True  # too big to parse here: a legacy whole-JSON ledger looks like this
     raise LedgerError("ledger_file_not_loaded" if recognised else "unrecognized_ledger_format")
 
 
