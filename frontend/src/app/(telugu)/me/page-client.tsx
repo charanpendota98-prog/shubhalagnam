@@ -2274,7 +2274,14 @@ function VoicePanel({ myId }: { myId: string }) {
   const { lang } = useLang();
   const te = lang === "te";
   const [uploading, setUploading] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsgState] = useState<{ ok: boolean; text: string } | null>(null);
+  // Same rule as the other /me panels: the note is composed in the language active when the
+  // upload finishes, and the header toggle swaps the document in place. Drop the note on a
+  // toggle, and drop a late note from an upload that started before it.
+  const liveLang = useRef(lang);
+  useEffect(() => { liveLang.current = lang; }, [lang]);
+  const setMsg = useCallback((m: { ok: boolean; text: string } | null) => { if (m && lang !== liveLang.current) return; setMsgState(m); }, [lang]);
+  useEffect(() => { setMsg(null); }, [lang, setMsg]);
 
   const handleVoiceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -2320,7 +2327,14 @@ function JathakamPanel({ myId }: { myId: string }) {
   const te = lang === "te";
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState<Row | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsgState] = useState<{ ok: boolean; text: string } | null>(null);
+  // Same rule as the other /me panels: the note is composed in the language active when the
+  // upload finishes, and the header toggle swaps the document in place. Drop the note on a
+  // toggle, and drop a late note from an upload that started before it.
+  const liveLang = useRef(lang);
+  useEffect(() => { liveLang.current = lang; }, [lang]);
+  const setMsg = useCallback((m: { ok: boolean; text: string } | null) => { if (m && lang !== liveLang.current) return; setMsgState(m); }, [lang]);
+  useEffect(() => { setMsg(null); }, [lang, setMsg]);
 
   const [read, setRead] = useState<"loading" | "ready" | "error">("loading");
   const epoch = useRef(0);

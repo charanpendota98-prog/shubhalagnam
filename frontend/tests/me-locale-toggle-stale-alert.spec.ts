@@ -132,3 +132,58 @@ for (const lang of LOCALES) test(`me preferences save finishing after a ${lang}-
   await expect(noteIn(page, 'preferences', 'success', lang)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/** Voice and Jathakam uploads follow the same rule: a note from an upload that finishes after
+ *  a toggle is dropped, and a toggle with a note on screen clears it. */
+type Upload = 'voice' | 'jathakam';
+const UPLOAD = {
+  voice: {tab: {en: 'Voice', te: 'వాయిస్'}, path: '/api/voice/upload', note: {en: 'Voice bio uploaded successfully.', te: 'వాయిస్ బయోడేటా అప్‌లోడ్ అయింది!'}},
+  jathakam: {tab: {en: 'Jathakam', te: 'జాతకం'}, path: '/api/astro/jathakam/upload', note: {en: 'Queued for review (test).', te: 'రివ్యూ క్యూలో ఉంది (టెస్ట్).'}},
+} as const;
+async function openUpload(page: Page, lang: Locale, panel: Upload, gate?: Promise<void>) {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(({lang, id}) => {localStorage.setItem('tsap_lang', lang);localStorage.setItem('tsap_id', id)}, {lang, id: ID});
+  await mockMemberApi(page, 'success');
+  let posts = 0;
+  await page.route('**/api/**', async r => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === `/api/astro/jathakam/${ID}`) return r.fulfill({json: {success: true, tsap_id: ID, state: 'unavailable', calculation_available: false, records: []}});
+    if (path === UPLOAD[panel].path) { posts++; if (gate) await gate; return r.fulfill({json: {success: true, message_en: UPLOAD.jathakam.note.en, message_telugu: UPLOAD.jathakam.note.te}}); }
+    return r.fallback();
+  });
+  await page.goto(localeHref('/me', lang));
+  await page.locator('.account-secondary-nav summary').click();
+  await page.getByRole('button', {name: UPLOAD[panel].tab[lang], exact: true}).click();
+  return () => posts;
+}
+const upload = (page: Page) => page.locator('#account-task-panel input[type=file]').setInputFiles({name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test')});
+const uploadNote = (page: Page, panel: Upload, lang: Locale) => page.locator('#account-task-panel').getByText(UPLOAD[panel].note[lang], {exact: true});
+
+for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALES) test(`me ${panel} upload note on screen clears on a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle`, async ({page}) => {
+  const errors: string[] = []; page.on('pageerror', e => errors.push(String(e)));
+  const other: Locale = lang === 'te' ? 'en' : 'te';
+  // 1. A note on screen is cleared by the toggle.
+  const posts = await openUpload(page, lang, panel);
+  await expect(page.locator('#account-task-panel input[type=file]')).toBeEnabled();
+  await upload(page);
+  await expect(uploadNote(page, panel, lang)).toBeVisible();
+  await toggleLanguage(page, lang);
+  await expect(uploadNote(page, panel, lang)).toHaveCount(0);
+  await expect(uploadNote(page, panel, other)).toHaveCount(0);
+  expect(posts()).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALES) test(`me ${panel} upload finishing after a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle leaves no stale note`, async ({page}) => {
+  const other: Locale = lang === 'te' ? 'en' : 'te';
+  let release!: () => void; const gate = new Promise<void>(res => { release = res; });
+  const posts = await openUpload(page, lang, panel, gate);
+  await expect(page.locator('#account-task-panel input[type=file]')).toBeEnabled();
+  await upload(page);
+  await expect.poll(posts).toBe(1);
+  await toggleLanguage(page, lang);
+  release();
+  await page.waitForTimeout(600);
+  await expect(uploadNote(page, panel, lang)).toHaveCount(0);
+  await expect(uploadNote(page, panel, other)).toHaveCount(0);
+});
