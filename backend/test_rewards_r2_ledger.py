@@ -394,5 +394,15 @@ assert len(_bigleg) > L._PEEK_BYTES
 _write(_bigleg)
 res = safe(lambda: L.post("Q","welcome_credit",50,"w:bigleg","s","r"))
 ck("big legacy whole-JSON file reports not_loaded", isinstance(res, str) and "ledger_file_not_loaded" in res and rd() == _bigleg.encode())
+# a ledger written as raw UTF-8 (multibyte member stored as bytes, not \\u escapes)
+L.reset_for_tests()
+_m = "M\u00e9\u0c24\u0c46"
+L.load(); L.post(_m, "referral_pending", 55, "mb1", "r", "s"); L.post(_m, "referral_pending", 60, "mb2", "r", "s")
+_raw = b"".join(_json.dumps(_json.loads(x), ensure_ascii=False, sort_keys=True).encode("utf-8") + b"\n" for x in rd().split(b"\n")[:-1])
+wb(_raw)
+ck("raw UTF-8 ledger loads with the member intact", L.load() == 2 and [e["member"] for e in L._ENTRIES] == [_m, _m])
+_cut = _raw.rindex("\u0c24".encode("utf-8")) + 1       # inside the last line, mid-character
+wb(_raw[:_cut])
+ck("cut inside a multibyte character drops only that line", L.load() == 1 and L._ENTRIES[0]["key"] == "mb1" and _raw[_cut] & 0xC0 == 0x80)
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)
