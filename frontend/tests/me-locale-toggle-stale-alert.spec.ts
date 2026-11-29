@@ -187,3 +187,60 @@ for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALE
   await expect(uploadNote(page, panel, lang)).toHaveCount(0);
   await expect(uploadNote(page, panel, other)).toHaveCount(0);
 });
+
+/** PayBox (Boost tab) keeps its notes as functions of the language, so a toggle re-renders
+ *  them in the new language. Payment state must survive: the order, the typed UTR and the
+ *  "payment confirmed" box are never dropped or reverted by a toggle. */
+const PAY = {
+  claimOk: {en: '✅ UTR submitted.', te: '✅ UTR నమోదు అయింది.'},
+  claimFail: {en: 'The UTR could not be submitted. Please try again.', te: 'UTR నమోదు కాలేదు. మళ్లీ ప్రయత్నించండి.'},
+  confirmed: {en: '✅ Payment confirmed.', te: '✅ చెల్లింపు నిర్ధారించబడింది.'},
+};
+async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razorpay', claimOk: boolean) {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(({lang, id}) => {localStorage.setItem('tsap_lang', lang);localStorage.setItem('tsap_id', id)}, {lang, id: ID});
+  await page.addInitScript(() => { (window as any).Razorpay = class { o: any; constructor(o: any) { this.o = o; } on() {} open() { this.o.handler({razorpay_order_id: 'o', razorpay_payment_id: 'p', razorpay_signature: 's'}); } }; });
+  await mockMemberApi(page, 'success');
+  await page.route('**/api/**', async r => {
+    const path = new URL(r.request().url()).pathname;
+    if (path === '/api/boost/packs') return r.fulfill({json: {success: true, packs: [{code: 'SYN-BOOST', label: 'Synthetic boost', days: 7, price: 99}]}});
+    if (path === '/api/pay/config') return r.fulfill({json: {success: true, mode}});
+    if (path === '/api/pay/order') return r.fulfill({json: {success: true, pay_order: {id: 'syn-order-1', mode, final_amount: 99, discount: 0, key_id: 'syn', rzp_order_id: 'syn-rzp', checkout_amount_paise: 9900, upi_id: 'syn@example.invalid', qr_token: 'syn', status: 'created'}}});
+    if (path.startsWith('/api/pay/qr/')) return r.fulfill({status: 404, body: ''});
+    if (path === '/api/pay/claim') return claimOk ? r.fulfill({json: {success: true}}) : r.fulfill({status: 500, json: {}});
+    if (path === '/api/pay/verify') return r.fulfill({json: {success: true}});
+    return r.fallback();
+  });
+  await page.goto(localeHref('/me', lang));
+  await page.locator('.account-secondary-nav summary').click();
+  await page.getByRole('button', {name: lang === 'en' ? 'Boost' : 'బూస్ట్', exact: true}).click();
+  await page.getByRole('button', {name: lang === 'en' ? /Pay ₹99/ : /₹99 చెల్లించండి/}).click();
+  await page.getByRole('button', {name: lang === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true}).click();
+  await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
+}
+const payNote = (page: Page, text: string) => page.locator('#account-task-panel').getByText(text, {exact: true});
+
+for (const claimOk of [true, false]) for (const lang of LOCALES) test(`me boost UTR ${claimOk ? 'success' : 'failure'} note is translated in place on a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle, order and UTR kept`, async ({page}) => {
+  const other: Locale = lang === 'te' ? 'en' : 'te';
+  const key = claimOk ? 'claimOk' : 'claimFail';
+  await openBoostPay(page, lang, 'manual_upi', claimOk);
+  const utr = page.getByRole('textbox', {name: lang === 'en' ? '12-digit UTR' : '12 అంకెల UTR', exact: true});
+  await utr.fill('123456789012');
+  await page.getByRole('button', {name: lang === 'en' ? 'Submit UTR' : 'సమర్పించు', exact: true}).click();
+  await expect(payNote(page, PAY[key][lang])).toBeVisible();
+  await toggleLanguage(page, lang);
+  await expect(payNote(page, PAY[key][other])).toBeVisible();
+  await expect(payNote(page, PAY[key][lang])).toHaveCount(0);
+  await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
+  if (!claimOk) await expect(page.getByRole('textbox', {name: other === 'en' ? '12-digit UTR' : '12 అంకెల UTR', exact: true})).toHaveValue('123456789012');
+});
+
+for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is translated on a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle`, async ({page}) => {
+  const other: Locale = lang === 'te' ? 'en' : 'te';
+  await openBoostPay(page, lang, 'razorpay', true);
+  await page.getByRole('button', {name: /Razorpay/}).click();
+  await expect(payNote(page, PAY.confirmed[lang])).toBeVisible();
+  await toggleLanguage(page, lang);
+  await expect(payNote(page, PAY.confirmed[other])).toBeVisible();
+  await expect(page.getByRole('button', {name: other === 'en' ? /Pay ₹99/ : /₹99 చెల్లించండి/})).toHaveCount(0);
+});
