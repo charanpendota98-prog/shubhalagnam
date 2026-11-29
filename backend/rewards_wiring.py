@@ -82,6 +82,8 @@ def on_register(user: Dict) -> Dict:
             return {"enabled": True, "ok": False, "reason": "no_member_id"}
         res = E.grant_welcome(member, datetime.now(timezone.utc))
         if not res.get("ok"):
+            logging.getLogger("uvicorn.error").warning(
+                "rewards welcome not granted: %s", ",".join(res.get("reasons") or ["not_granted"]))
             return {"enabled": True, "ok": False, "reason": ",".join(res.get("reasons") or ["not_granted"])}
         return {"enabled": True, "ok": True, "seq": res["entry"]["seq"]}
     except Exception as exc:  # never break registration

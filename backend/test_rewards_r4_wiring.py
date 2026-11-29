@@ -142,7 +142,15 @@ L.reset_for_tests()
 _old_budget = L.MONTHLY_BUDGET; L.MONTHLY_BUDGET = L.WELCOME_AMOUNT * 2
 for i in range(4): W.on_register(mk(f"WB{i}"))
 ck("welcomes stop at the monthly budget", L.month_issued(NOW.strftime("%Y-%m")) <= L.MONTHLY_BUDGET and sum(1 for i in range(4) if L.statement(f"WB{i}")) == 2, L.month_issued(NOW.strftime("%Y-%m")))
-ck("deferred welcome reports monthly_budget", W.on_register(mk("WB9")).get("reason") == "monthly_budget")
+import logging
+class _Cap(logging.Handler):
+    def __init__(self): super().__init__(); self.msgs = []
+    def emit(self, r): self.msgs.append(r.getMessage())
+_cap = _Cap(); _lg = logging.getLogger("uvicorn.error"); _lg.addHandler(_cap)
+_dr = W.on_register(mk("WB9"))
+_lg.removeHandler(_cap)
+ck("deferred welcome reports monthly_budget", _dr.get("reason") == "monthly_budget")
+ck("deferred welcome is logged without the member id", _cap.msgs == ["rewards welcome not granted: monthly_budget"], _cap.msgs)
 # Arena interleave: an award's budget check and post must not be split by welcomes.
 _real_mi = L.month_issued
 def _slow_mi(m):
