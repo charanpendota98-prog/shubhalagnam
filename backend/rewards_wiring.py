@@ -80,9 +80,10 @@ def on_register(user: Dict) -> Dict:
         member = _member_id(user)
         if not member:
             return {"enabled": True, "ok": False, "reason": "no_member_id"}
-        e = L.post(member, "welcome_credit", L.WELCOME_AMOUNT, f"welcome:{member}",
-                   "registration welcome, locked until verified", "register")
-        return {"enabled": True, "ok": True, "seq": e["seq"]}
+        res = E.grant_welcome(member, datetime.now(timezone.utc))
+        if not res.get("ok"):
+            return {"enabled": True, "ok": False, "reason": ",".join(res.get("reasons") or ["not_granted"])}
+        return {"enabled": True, "ok": True, "seq": res["entry"]["seq"]}
     except Exception as exc:  # never break registration
         return {"enabled": True, "ok": False, "reason": type(exc).__name__}
 
