@@ -50,7 +50,6 @@ _LOCK = threading.RLock()
 _ENTRIES: List[Dict] = []
 _KEYS: Dict[str, Dict] = {}
 _BY_MEMBER: Dict[str, List[Dict]] = {}
-_STATE = {"legacy_file": False}
 
 
 class LedgerError(ValueError):
@@ -90,12 +89,18 @@ def pick_reward(qualified_count: int, rng: Optional[random.Random] = None) -> in
     return min(HARD_CAP, r.randint(lv["low"], lv["high"]))
 
 
+FORMAT = "rewards-ledger-jsonl-v1"
+_HEADER = json.dumps({"format": FORMAT}, sort_keys=True)
+_STATE = {"legacy_file": False, "broken": False}
+
+
 def reset_for_tests() -> None:
     with _LOCK:
         _ENTRIES.clear()
         _KEYS.clear()
         _BY_MEMBER.clear()
         _STATE["legacy_file"] = False
+        _STATE["broken"] = False
 
 
 def _index(entry: Dict) -> None:
@@ -114,76 +119,185 @@ def _unindex(entry: Dict) -> None:
             _BY_MEMBER.pop(entry["member"], None)
 
 
+def verify_index() -> bool:
+    """True when the key and per-member indexes match the entry list exactly."""
+    with _LOCK:
+        if len(_KEYS) != len(_ENTRIES) or any(_KEYS.get(e["key"]) is not e for e in _ENTRIES):
+            return False
+        flat = [e for lines in _BY_MEMBER.values() for e in lines]
+        if len(flat) != len(_ENTRIES) or {id(e) for e in flat} != {id(e) for e in _ENTRIES}:
+            return False
+        for m, lines in _BY_MEMBER.items():
+            if any(e["member"] != m for e in lines):
+                return False
+            if [e["seq"] for e in lines] != sorted(e["seq"] for e in lines):
+                return False
+        return True
+
+
+def _valid_entry(e) -> bool:
+    return (isinstance(e, dict)
+            and isinstance(e.get("key"), str) and e["key"]
+            and isinstance(e.get("member"), str) and e["member"]
+            and e.get("kind") in KINDS
+            and isinstance(e.get("amount"), int) and not isinstance(e.get("amount"), bool)
+            and e["amount"] > 0
+            and e.get("from") in BUCKETS and e.get("to") in BUCKETS
+            and (e["from"], e["to"]) == KINDS[e["kind"]]
+            and isinstance(e.get("seq"), int) and not isinstance(e.get("seq"), bool)
+            and isinstance(e.get("at"), str) and e["at"])
+
+
+def _parse(text: str):
+    """Return (entries, legacy). Raises LedgerError on anything that is not a clean
+    ledger. Only an unterminated last line (crash mid-append) is tolerated."""
+    if not text.strip():
+        return [], False
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if isinstance(data, dict) and isinstance(data.get("entries"), list):
+        rows, legacy = data["entries"], True
+        raw_rows = [(n + 1, r) for n, r in enumerate(rows)]
+    else:
+        legacy = False
+        lines = text.split("\n")
+        clean_end = text.endswith("\n")
+        if clean_end:
+            lines = lines[:-1]
+        raw_rows = []
+        first = True
+        for n, line in enumerate(lines):
+            torn_tail = (not clean_end) and n == len(lines) - 1
+            try:
+                row = json.loads(line)
+            except ValueError:
+                if torn_tail:
+                    break
+                raise LedgerError("corrupt_ledger_line_%d" % (n + 1))
+            if first:
+                first = False
+                if not (isinstance(row, dict) and row.get("format") == FORMAT and len(row) == 1):
+                    raise LedgerError("unrecognized_ledger_format")
+                continue
+            if torn_tail and not _valid_entry(row):
+                break
+            raw_rows.append((n + 1, row))
+        if first:
+            raise LedgerError("unrecognized_ledger_format")
+    out, seen = [], set()
+    for n, row in raw_rows:
+        if not _valid_entry(row):
+            raise LedgerError("invalid_ledger_line_%d" % n)
+        if row["key"] in seen:
+            raise LedgerError("duplicate_key_line_%d" % n)
+        if row["seq"] != len(out) + 1:
+            raise LedgerError("seq_mismatch_line_%d" % n)
+        seen.add(row["key"])
+        out.append(row)
+    return out, legacy
+
+
 def load() -> int:
-    """Read the ledger. Accepts the old single-JSON file and the append-only
-    JSON-lines file. A torn last line (crash mid-append) is ignored."""
+    """Read the ledger all-or-nothing. Accepts the old single-JSON file (migrated to
+    JSON lines on the next post) and the JSON-lines file. Any bad line raises and
+    leaves the in-memory ledger empty and unsafe to post to; only an unterminated
+    last line from a crash mid-append is ignored."""
     with _LOCK:
         _ENTRIES.clear()
         _KEYS.clear()
         _BY_MEMBER.clear()
         _STATE["legacy_file"] = False
+        _STATE["broken"] = True          # cleared only by a clean load
         try:
             with open(LEDGER_FILE, "r", encoding="utf-8") as fh:
                 text = fh.read()
         except FileNotFoundError:
+            _STATE["broken"] = False
             return 0
-        try:
-            data = json.loads(text)
-        except ValueError:
-            data = None
-        if isinstance(data, dict) and isinstance(data.get("entries"), list):
-            _STATE["legacy_file"] = True
-            for e in data["entries"]:
-                _index(e)
-            return len(_ENTRIES)
-        lines = text.split("\n")
-        for n, line in enumerate(lines):
-            if not line.strip():
-                continue
-            try:
-                e = json.loads(line)
-            except ValueError:
-                if n >= len(lines) - 2:   # torn tail only
-                    break
-                raise LedgerError("corrupt_ledger_line_%d" % (n + 1))
-            if isinstance(e, dict) and "key" in e and "member" in e:
-                _index(e)
+        entries, legacy = _parse(text)
+        for e in entries:
+            _index(e)
+        if not verify_index():
+            _ENTRIES.clear(); _KEYS.clear(); _BY_MEMBER.clear()
+            raise LedgerError("index_inconsistent")
+        _STATE["legacy_file"] = legacy
+        _STATE["broken"] = False
         return len(_ENTRIES)
 
 
 def _rewrite_all() -> None:
-    """One-time migration of an old single-JSON file to JSON lines (atomic)."""
+    """One-time migration of an old single-JSON file to JSON lines. Writes a temp
+    file, fsyncs, then os.replace: the old file stays intact if any step fails."""
     tmp = LEDGER_FILE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        for e in _ENTRIES:
-            fh.write(json.dumps(e, sort_keys=True) + "\n")
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, LEDGER_FILE)
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(_HEADER + "\n")
+            for e in _ENTRIES:
+                fh.write(json.dumps(e, sort_keys=True) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, LEDGER_FILE)
+    except Exception:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
     _STATE["legacy_file"] = False
 
 
+def _cut_to(size: int) -> None:
+    """Cut the file back to size. Failing to do so leaves a partial line in the
+    file, so the ledger refuses all further posts until a clean load()."""
+    try:
+        with open(LEDGER_FILE, "r+b") as fh:
+            fh.truncate(size)
+    except Exception:
+        _STATE["broken"] = True
+        raise LedgerError("ledger_file_unrecoverable_reload_required")
+
+
 def _save(entry: Dict) -> None:
-    """Append one line. Cost does not grow with ledger size. On failure the file
-    is cut back to its previous length so no partial line stays behind."""
+    """Append one line. Cost does not grow with ledger size. Never writes into a file
+    that is not a recognised ledger. On a failed append the file is cut back to its
+    previous length, or the ledger fails closed."""
     if _STATE["legacy_file"]:
         _rewrite_all()          # entry is already in _ENTRIES
         return
     try:
-        before = os.path.getsize(LEDGER_FILE)
+        size = os.path.getsize(LEDGER_FILE)
     except FileNotFoundError:
-        before = 0
+        size = 0
+    header_needed = size == 0
+    if not header_needed:
+        with open(LEDGER_FILE, "rb") as fh:
+            first = fh.readline().decode("utf-8", "replace").strip()
+            try:
+                ok = json.loads(first) == {"format": FORMAT}
+            except ValueError:
+                ok = False
+            if not ok:
+                raise LedgerError("unrecognized_ledger_format")
+            fh.seek(max(0, size - 65536))
+            tail = fh.read()
+        if not tail.endswith(b"\n"):
+            # torn tail from a crash: drop the unacknowledged fragment before appending
+            cut = tail.rfind(b"\n")
+            if cut < 0:
+                raise LedgerError("unrecognized_ledger_format")
+            size = max(0, size - len(tail)) + cut + 1
+            _cut_to(size)
     try:
         with open(LEDGER_FILE, "a", encoding="utf-8") as fh:
+            if header_needed:
+                fh.write(_HEADER + "\n")
             fh.write(json.dumps(entry, sort_keys=True) + "\n")
             fh.flush()
             os.fsync(fh.fileno())
     except Exception:
-        try:
-            with open(LEDGER_FILE, "r+b") as fh:
-                fh.truncate(before)
-        except Exception:
-            pass
+        _cut_to(size)
         raise
 
 
@@ -196,6 +310,8 @@ def post(member: str, kind: str, amount: int, key: str, reason: str, source: str
     returning the old line. HOLD_DAYS and MONTHLY_BUDGET are not enforced
     here: the R3 engine (rewards_engine) applies them before posting.
     """
+    if _STATE["broken"]:
+        raise LedgerError("ledger_unsafe_reload_required")
     if kind not in KINDS:
         raise LedgerError("unknown_kind")
     if not member or not key or not reason or not source:

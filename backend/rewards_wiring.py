@@ -146,7 +146,15 @@ def member_view(member: str) -> Dict:
     if not enabled():
         # Flag off: expose nothing. Balances stay unreadable until the flag is on.
         return {"shadow": True, "enabled": False, "display": False}
-    _ensure_loaded()
+    try:
+        _ensure_loaded()
+        return _member_view_loaded(member)
+    except L.LedgerError:
+        logging.getLogger("uvicorn.error").error("rewards ledger unavailable for member_view")
+        return {"shadow": True, "enabled": True, "display": False, "error": "ledger_unavailable"}
+
+
+def _member_view_loaded(member: str) -> Dict:
     b = L.balances(member)
     count = E.qualified_count(member)
     lv = L.level_for(count)

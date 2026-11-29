@@ -118,14 +118,14 @@ L.post("P","referral_pending",55,"r:P1","s","r")
 size1 = os.path.getsize(L.LEDGER_FILE)
 L.post("P","referral_pending",60,"r:P2","s","r")
 rows = open(L.LEDGER_FILE, encoding="utf-8").read().strip().split("\n")
-ck("file is one json line per entry", len(rows) == 3 and all(_json.loads(r)["member"] == "P" for r in rows))
-ck("append grows by one line only", os.path.getsize(L.LEDGER_FILE) - size1 == len(rows[2]) + 1)
+ck("file has a format header then one json line per entry", len(rows) == 4 and _json.loads(rows[0]) == {"format": L.FORMAT} and all(_json.loads(r)["member"] == "P" for r in rows[1:]))
+ck("append grows by one line only", os.path.getsize(L.LEDGER_FILE) - size1 == len(rows[3]) + 1)
 ck("reload from jsonl", L.load() == 3 and L.balances("P")["pending"] == 115 and len(L.statement("P")) == 3)
 ck("index matches entries", sorted(e["seq"] for e in L._ENTRIES) == [1, 2, 3] and set(L._BY_MEMBER) == {"P"})
 with open(L.LEDGER_FILE, "a", encoding="utf-8") as fh: fh.write('{"seq": 4, "key": "torn')
 ck("torn tail ignored", L.load() == 3)
 # failed append leaves the file exactly as it was
-size = os.path.getsize(L.LEDGER_FILE)
+size = os.path.getsize(L.LEDGER_FILE) - len('{"seq": 4, "key": "torn')   # the torn fragment is dropped before appending
 _real_open = open
 class _Fail:
     def __init__(self, *a, **k): self.f = _real_open(*a, **k)
@@ -154,5 +154,93 @@ with open(L.LEDGER_FILE, "w", encoding="utf-8") as fh:
 ck("legacy json file loads", L.load() == 1 and L.balances("O")["locked"] == 50)
 L.post("O","welcome_unlock",50,"u:O","v","j")
 ck("legacy file migrated to lines", all(_json.loads(r) for r in open(L.LEDGER_FILE, encoding="utf-8").read().strip().split("\n")) and L.load() == 2 and L.balances("O")["available"] == 50)
+# ---- round 2: integrity of load, formats, failure handling
+def _write(text):
+    with open(L.LEDGER_FILE, "w", encoding="utf-8") as fh: fh.write(text)
+def _line(seq, key, member="Q", kind="welcome_credit", amount=50, at="2026-01-01T00:00:00+00:00"):
+    f, t = L.KINDS[kind]
+    return _json.dumps({"seq": seq, "key": key, "member": member, "kind": kind, "amount": amount, "from": f, "to": t, "reason": "r", "source": "s", "at": at}, sort_keys=True)
+HDR = _json.dumps({"format": L.FORMAT}, sort_keys=True)
+def load_raises(text):
+    _write(text)
+    try: L.load(); return False
+    except L.LedgerError: return True
+good = HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "k2", member="Q2") + "\n"
+_write(good)
+ck("clean file loads", L.load() == 2 and L.verify_index())
+# H1: a corrupt mid-file line leaves nothing half-loaded
+ck("corrupt mid line raises", load_raises(HDR + "\n" + _line(1, "k1") + "\n{bad\n" + _line(3, "k3") + "\n"))
+ck("corrupt load leaves ledger empty and unsafe", len(L._ENTRIES) == 0 and L.balances("Q")["locked"] == 0 and L._STATE["broken"] is True)
+ck("unsafe ledger refuses posts", raises(lambda: L.post("Q","welcome_credit",50,"w:new","s","r"), "unsafe"))
+_write(good); L.load()
+ck("clean load clears unsafe", L._STATE["broken"] is False and L.post("Q","referral_pending",55,"r:ok","s","r")["seq"] == 3)
+# H2: well-formed junk is not skipped
+for name, junk in (("number", "123"), ("empty object", "{}"), ("list", "[1]"), ("wrong kind", _line(2, "k2", kind="welcome_credit").replace("welcome_credit", "mint")),
+                   ("bad amount", _line(2, "k2", amount=0)), ("buckets mismatch", _line(2, "k2").replace('"to": "locked"', '"to": "available"'))):
+    ck("junk line raises: " + name, load_raises(HDR + "\n" + _line(1, "k1") + "\n" + junk + "\n" + _line(2, "k2") + "\n"))
+ck("duplicate key raises", load_raises(HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "k1") + "\n"))
+ck("seq gap raises", load_raises(HDR + "\n" + _line(1, "k1") + "\n" + _line(3, "k3") + "\n"))
+ck("blank mid-file line raises", load_raises(HDR + "\n" + _line(1, "k1") + "\n\n" + _line(2, "k2") + "\n"))
+ck("missing header raises", load_raises(_line(1, "k1") + "\n"))
+# torn-tail window is exactly the unterminated last line
+ck("bad last line WITH newline raises", load_raises(HDR + "\n" + _line(1, "k1") + "\n{torn\n"))
+ck("bad second-to-last line raises", load_raises(HDR + "\n{torn\n" + _line(2, "k2") + "\n"))
+_write(HDR + "\n" + _line(1, "k1") + "\n{torn")
+ck("unterminated bad last line is ignored", L.load() == 1)
+# a post after a torn tail repairs it first, so nothing later is lost
+L.post("Q","referral_pending",55,"r:after","s","r")
+ck("post after torn tail keeps every later line", L.load() == 2 and L.balances("Q")["pending"] == 55 and open(L.LEDGER_FILE, encoding="utf-8").read().endswith("\n"))
+# H4: never append into a file that is not a recognised ledger
+L.reset_for_tests()
+_write(_json.dumps({"version": 1, "mode": "shadow", "entries": [_json.loads(_line(1, "old"))]}, indent=1) + "\n")
+before = open(L.LEDGER_FILE, encoding="utf-8").read()
+ck("foreign legacy file refused without load", raises(lambda: L.post("Q","welcome_credit",50,"w:Q","s","r"), "unrecognized_ledger_format"))
+ck("foreign file left untouched and memory rolled back", open(L.LEDGER_FILE, encoding="utf-8").read() == before and L.balances("Q")["locked"] == 0 and L.verify_index())
+# migration is atomic: a failed os.replace leaves the old file intact
+L.load()
+_real_replace = os.replace
+def _no_replace(*a, **k): raise OSError("replace failed")
+os.replace = _no_replace
+try:
+    try: L.post("Q","referral_pending",55,"r:mig","s","r"); mig_failed = False
+    except OSError: mig_failed = True
+finally:
+    os.replace = _real_replace
+ck("failed migration keeps old file and no temp left", mig_failed and open(L.LEDGER_FILE, encoding="utf-8").read() == before and not os.path.exists(L.LEDGER_FILE + ".tmp") and L._STATE["legacy_file"] is True)
+ck("migration rolled memory back", len(L._ENTRIES) == 1 and L.verify_index())
+L.post("Q","referral_pending",55,"r:mig","s","r")
+ck("migration then succeeds with header", open(L.LEDGER_FILE, encoding="utf-8").read().split("\n")[0] == HDR and L.load() == 2)
+# M1: a failed truncate fails closed instead of leaving a partial line behind
+_write(good); L.load()
+_real_open2 = builtins.open
+class _FailW:
+    def __init__(self, *a, **k): self.f = _real_open2(*a, **k)
+    def write(self, t): self.f.write(t[:7]); self.f.flush(); raise OSError("disk full")
+    def __enter__(self): return self
+    def __exit__(self, *a): self.f.close(); return False
+    def flush(self): self.f.flush()
+    def fileno(self): return self.f.fileno()
+def _open_fail_both(path, mode="r", *a, **k):
+    if str(path) == L.LEDGER_FILE and "a" in mode: return _FailW(path, mode, *a, **k)
+    if str(path) == L.LEDGER_FILE and "r+" in mode: raise OSError("cannot truncate")
+    return _real_open2(path, mode, *a, **k)
+builtins.open = _open_fail_both
+try:
+    try: L.post("Q","referral_pending",55,"r:fc","s","r"); fc = ""
+    except L.LedgerError as e: fc = str(e)
+    except OSError: fc = "oserror"
+finally:
+    builtins.open = _real_open2
+ck("truncate failure fails closed", "unrecoverable" in fc and L._STATE["broken"] is True)
+ck("fail closed refuses later posts", raises(lambda: L.post("Q","referral_pending",56,"r:fc2","s","r"), "unsafe"))
+ck("reload of the partial file ignores only the torn tail", L.load() == 2 and L._STATE["broken"] is False)
+# index consistency: verify_index detects drift, and load refuses an inconsistent index
+ck("verify_index true on a healthy ledger", L.verify_index())
+L._BY_MEMBER["Q"].pop()
+ck("verify_index detects a missing member line", not L.verify_index())
+L._BY_MEMBER["Q"].append(L._KEYS["k1"]); L._BY_MEMBER["Q"].append(L._KEYS["k1"])
+ck("verify_index detects a duplicated member line", not L.verify_index())
+L.reset_for_tests(); L.load()
+ck("healthy again after reload", L.verify_index())
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)

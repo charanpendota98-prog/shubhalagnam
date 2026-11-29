@@ -168,6 +168,24 @@ ck("flag off hides balances", _off == {"shadow": True, "enabled": False, "displa
 os.environ["MANA_VIVAHA_REWARDS_SHADOW"] = "1"
 ck("flag on shows balances again", "balances" in W.member_view("TSAP-R4-API"))
 
+# ---- corrupt ledger: the read path answers, it does not 500 or leak balances
+import json as _j, tempfile as _tf
+_snap = list(L._ENTRIES); _saved_loaded = dict(W._LOADED); _real_file = L.LEDGER_FILE
+L.LEDGER_FILE = os.path.join(_tf.mkdtemp(), "corrupt.json")
+with open(L.LEDGER_FILE, "w", encoding="utf-8") as _fh:
+    _fh.write(_j.dumps({"format": L.FORMAT}) + "\n{not json}\n" + '{"seq": 2}\n')
+W._LOADED["done"] = False
+try:
+    _bad = W.member_view("TSAP-R4-API")
+except Exception as _e:
+    _bad = {"raised": type(_e).__name__}
+ck("corrupt ledger: member_view degrades, no exception", _bad == {"shadow": True, "enabled": True, "display": False, "error": "ledger_unavailable"})
+ck("corrupt ledger: not marked loaded, retries later", W._LOADED["done"] is False)
+L.LEDGER_FILE = _real_file
+L.reset_for_tests()
+for _e in _snap: L._index(_e)
+W._LOADED.update(_saved_loaded)
+
 # ---- statement cap is explicit
 for _i in range(W.STATEMENT_LIMIT + 5):
     L.post("TSAP-CAP", "welcome_credit" if _i == 0 else "referral_pending", 50 if _i == 0 else 51, "cap:%d" % _i, "r", "s", persist=False)
