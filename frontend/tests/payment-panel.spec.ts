@@ -11,6 +11,12 @@ async function setup(page:Page,lang:string,mode='manual_upi'){
  return r.fulfill({json});});
  await page.goto(localeHref('/bureau',lang));await expect(page.getByText('Synthetic package',{exact:true})).toBeVisible();await page.getByRole('button',{name:lang==='te'?/₹999 చెల్లించండి/:/Pay ₹999/}).click();
 }
+for(const lang of ['en','te'])test(`payment panel draws no empty note paragraph before any message ${lang}`,async({page})=>{
+ await setup(page,lang);
+ // An empty note <p> still takes a line of height; a note line must exist only when it has text.
+ const empty=await page.evaluate(()=>[...document.querySelectorAll('p')].filter(p=>p.className.includes('text-[11px]')&&!(p.textContent||'').trim()).length);
+ expect(empty).toBe(0);
+});
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`payment panel controls fit ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:1000});await setup(page,lang);
  const offer=page.getByRole('textbox',{name:lang==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true});await offer.fill('SYNTHETIC');expect((await offer.boundingBox())!.width).toBeGreaterThan(150);await expect(offer).toHaveValue('SYNTHETIC');
