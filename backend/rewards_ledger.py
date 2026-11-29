@@ -302,16 +302,22 @@ def _cut_to(size: int) -> None:
         raise LedgerError("ledger_file_unrecoverable_reload_required")
 
 
+_PEEK_BYTES = 1 << 20
+
+
 def _refuse_unvetted(size: int) -> None:
-    """A non-empty file nobody loaded: say why we will not touch it."""
+    """A non-empty file nobody loaded: say why we will not touch it. Reads at most
+    _PEEK_BYTES, so a large file costs the same as a small one. Both answers refuse; the
+    code only tells the operator whether load() would accept the file."""
     with open(LEDGER_FILE, "rb") as fh:
-        data = fh.read()
+        data = fh.read(_PEEK_BYTES + 1)
+    whole_file = len(data) <= _PEEK_BYTES
     try:
-        first = _json_line(data.split(b"\n", 1)[0])
+        first = _json_line(data.split(b"\n", 1)[0]) if (b"\n" in data or whole_file) else None
     except ValueError:
         first = None
     try:
-        whole = _json_line(data)
+        whole = _json_line(data) if whole_file else None
     except ValueError:
         whole = None
     recognised = _is_header(first) or (isinstance(whole, dict) and isinstance(whole.get("entries"), list))
@@ -322,7 +328,11 @@ def _save(entry: Dict) -> None:
     """Append one line. Cost does not grow with ledger size. Works only on a file
     load() vetted and nobody else has touched since (exact byte size): otherwise it
     refuses and leaves the file alone. A failed append is cut back to the previous
-    length, or the ledger fails closed."""
+    length, or the ledger fails closed.
+
+    Known limit: the guard is the exact byte size. An outside edit that keeps the file
+    the same size is not detected until the next load(); the ledger file is written only
+    by this process, so that is an operator error, not a code path."""
     if _STATE["legacy_file"]:
         _rewrite_all()          # entry is already in _ENTRIES
         return

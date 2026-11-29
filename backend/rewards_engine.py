@@ -129,9 +129,10 @@ def award_referral(referrer: str, referred: str, referred_facts: Dict, now: date
     if referrer == referred:
         return {"ok": False, "action": "refused", "reasons": ["self_or_missing"]}
     key = f"referral:{referrer}:{referred}"
-    prior = [e for e in L.statement(referrer) if e["key"] == key]
+    stmt = L.statement(referrer)            # one scan: this call holds the engine lock
+    prior = [e for e in stmt if e["key"] == key]
     if prior:
-        cancelled = any(e["key"] == f"cancel:{referrer}:{referred}" for e in L.statement(referrer))
+        cancelled = any(e["key"] == f"cancel:{referrer}:{referred}" for e in stmt)
         return {"ok": True, "action": "already_awarded_cancelled" if cancelled else "already_awarded",
                 "entry": prior[0]}
     v = verification(referred_facts, now)
@@ -159,13 +160,14 @@ def settle_referral(referrer: str, referred: str, referred_facts: Dict, now: dat
     if bad:
         return bad
     key = f"referral:{referrer}:{referred}"
-    hit = [e for e in L.statement(referrer) if e["key"] == key]
+    stmt = L.statement(referrer)            # one scan: this call holds the engine lock
+    hit = [e for e in stmt if e["key"] == key]
     if not hit:
         return {"ok": False, "action": "no_such_reward"}
     pend = hit[0]
     amt = pend["amount"]
     rel_key, can_key = f"release:{referrer}:{referred}", f"cancel:{referrer}:{referred}"
-    done = [e for e in L.statement(referrer) if e["key"] in (rel_key, can_key)]
+    done = [e for e in stmt if e["key"] in (rel_key, can_key)]
     if done:
         was_cancelled = done[0]["kind"] == "referral_cancel"
         return {"ok": True, "action": "already_settled_cancelled" if was_cancelled else "already_settled",
