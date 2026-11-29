@@ -91,7 +91,13 @@ def pick_reward(qualified_count: int, rng: Optional[random.Random] = None) -> in
 
 FORMAT = "rewards-ledger-jsonl-v1"
 _HEADER = json.dumps({"format": FORMAT}, sort_keys=True)
-_STATE = {"legacy_file": False, "broken": False}
+# file: what we know about the bytes on disk, learned only by load() or by our own writes.
+#   None   unknown (nothing loaded yet): a non-empty file is refused until load() ran
+#   "ok"   every line is a complete, valid, newline-terminated line
+#   "open" the last line is valid but has no newline yet: next append adds one first
+#   ("cut", n)  an invalid torn fragment starts at byte n: cut there before appending
+#   "empty" file is missing or blank: next append writes the header from scratch
+_STATE = {"legacy_file": False, "broken": False, "file": None}
 
 
 def reset_for_tests() -> None:
@@ -101,6 +107,11 @@ def reset_for_tests() -> None:
         _BY_MEMBER.clear()
         _STATE["legacy_file"] = False
         _STATE["broken"] = False
+        _STATE["file"] = None
+        try:
+            os.remove(LEDGER_FILE)
+        except OSError:
+            pass
 
 
 def _index(entry: Dict) -> None:
@@ -149,10 +160,12 @@ def _valid_entry(e) -> bool:
 
 
 def _parse(text: str):
-    """Return (entries, legacy). Raises LedgerError on anything that is not a clean
-    ledger. Only an unterminated last line (crash mid-append) is tolerated."""
+    """Return (entries, legacy, tail). Raises LedgerError on anything that is not a
+    clean ledger. Only an unterminated last line (crash mid-append) is tolerated:
+    kept when it is a complete valid entry, dropped when it is a fragment.
+    tail is "empty", "ok", "open" (valid, no newline) or ("cut", byte_offset)."""
     if not text.strip():
-        return [], False
+        return [], False, "empty"
     try:
         data = json.loads(text)
     except ValueError:
@@ -160,7 +173,9 @@ def _parse(text: str):
     if isinstance(data, dict) and isinstance(data.get("entries"), list):
         rows, legacy = data["entries"], True
         raw_rows = [(n + 1, r) for n, r in enumerate(rows)]
+        tail = "ok"
     else:
+        tail = "ok"
         legacy = False
         lines = text.split("\n")
         clean_end = text.endswith("\n")
@@ -174,6 +189,7 @@ def _parse(text: str):
                 row = json.loads(line)
             except ValueError:
                 if torn_tail:
+                    tail = ("cut", len(("\n".join(lines[:n]) + "\n").encode("utf-8")))
                     break
                 raise LedgerError("corrupt_ledger_line_%d" % (n + 1))
             if first:
@@ -182,7 +198,10 @@ def _parse(text: str):
                     raise LedgerError("unrecognized_ledger_format")
                 continue
             if torn_tail and not _valid_entry(row):
+                tail = ("cut", len(("\n".join(lines[:n]) + "\n").encode("utf-8")))
                 break
+            if torn_tail:
+                tail = "open"
             raw_rows.append((n + 1, row))
         if first:
             raise LedgerError("unrecognized_ledger_format")
@@ -196,7 +215,7 @@ def _parse(text: str):
             raise LedgerError("seq_mismatch_line_%d" % n)
         seen.add(row["key"])
         out.append(row)
-    return out, legacy
+    return out, legacy, tail
 
 
 def load() -> int:
@@ -209,20 +228,23 @@ def load() -> int:
         _KEYS.clear()
         _BY_MEMBER.clear()
         _STATE["legacy_file"] = False
+        _STATE["file"] = None
         _STATE["broken"] = True          # cleared only by a clean load
         try:
             with open(LEDGER_FILE, "r", encoding="utf-8") as fh:
                 text = fh.read()
         except FileNotFoundError:
             _STATE["broken"] = False
+            _STATE["file"] = "empty"
             return 0
-        entries, legacy = _parse(text)
+        entries, legacy, tail = _parse(text)
         for e in entries:
             _index(e)
         if not verify_index():
             _ENTRIES.clear(); _KEYS.clear(); _BY_MEMBER.clear()
             raise LedgerError("index_inconsistent")
         _STATE["legacy_file"] = legacy
+        _STATE["file"] = "ok" if legacy else tail
         _STATE["broken"] = False
         return len(_ENTRIES)
 
@@ -239,6 +261,7 @@ def _rewrite_all() -> None:
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, LEDGER_FILE)
+        _STATE["file"] = "ok"
     except Exception:
         try:
             os.remove(tmp)
@@ -261,8 +284,8 @@ def _cut_to(size: int) -> None:
 
 def _save(entry: Dict) -> None:
     """Append one line. Cost does not grow with ledger size. Never writes into a file
-    that is not a recognised ledger. On a failed append the file is cut back to its
-    previous length, or the ledger fails closed."""
+    that is not a recognised ledger, or one load() has not vetted. On a failed append
+    the file is cut back to its previous length, or the ledger fails closed."""
     if _STATE["legacy_file"]:
         _rewrite_all()          # entry is already in _ENTRIES
         return
@@ -270,35 +293,40 @@ def _save(entry: Dict) -> None:
         size = os.path.getsize(LEDGER_FILE)
     except FileNotFoundError:
         size = 0
-    header_needed = size == 0
-    if not header_needed:
-        with open(LEDGER_FILE, "rb") as fh:
-            first = fh.readline().decode("utf-8", "replace").strip()
+    state = _STATE["file"]
+    if state is None:
+        if size == 0:
+            state = "empty"
+        else:
+            with open(LEDGER_FILE, "rb") as fh:
+                first = fh.readline().decode("utf-8", "replace").strip()
             try:
-                ok = json.loads(first) == {"format": FORMAT}
+                recognised = json.loads(first) == {"format": FORMAT}
             except ValueError:
-                ok = False
-            if not ok:
-                raise LedgerError("unrecognized_ledger_format")
-            fh.seek(max(0, size - 65536))
-            tail = fh.read()
-        if not tail.endswith(b"\n"):
-            # torn tail from a crash: drop the unacknowledged fragment before appending
-            cut = tail.rfind(b"\n")
-            if cut < 0:
-                raise LedgerError("unrecognized_ledger_format")
-            size = max(0, size - len(tail)) + cut + 1
-            _cut_to(size)
+                recognised = False
+            raise LedgerError("ledger_file_not_loaded" if recognised else "unrecognized_ledger_format")
+    prefix = ""
+    if state == "empty":
+        if size:
+            _cut_to(0)
+            size = 0
+        prefix = _HEADER + "\n"
+    elif isinstance(state, tuple):          # ("cut", offset): drop an invalid torn fragment
+        size = state[1]
+        _cut_to(size)
+    elif state == "open":                    # valid last line is missing its newline
+        prefix = "\n"
+        size += 1
     try:
         with open(LEDGER_FILE, "a", encoding="utf-8") as fh:
-            if header_needed:
-                fh.write(_HEADER + "\n")
-            fh.write(json.dumps(entry, sort_keys=True) + "\n")
+            fh.write(prefix + json.dumps(entry, sort_keys=True) + "\n")
             fh.flush()
             os.fsync(fh.fileno())
     except Exception:
-        _cut_to(size)
+        # back to the last complete line: a valid unterminated line keeps its bytes
+        _cut_to(size - 1 if state == "open" else size)
         raise
+    _STATE["file"] = "ok"
 
 
 def post(member: str, kind: str, amount: int, key: str, reason: str, source: str,

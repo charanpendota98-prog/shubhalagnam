@@ -242,5 +242,59 @@ L._BY_MEMBER["Q"].append(L._KEYS["k1"]); L._BY_MEMBER["Q"].append(L._KEYS["k1"])
 ck("verify_index detects a duplicated member line", not L.verify_index())
 L.reset_for_tests(); L.load()
 ck("healthy again after reload", L.verify_index())
+# ---- round 3
+# valid unterminated last line: kept, newline added, nothing lost, seq continues
+_write(HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "k2", member="Q2") + "\n" + _line(3, "k3"))
+ck("valid unterminated last line loads", L.load() == 3)
+r4 = L.post("Q","referral_pending",55,"r:k4","s","r")
+ck("post after valid unterminated line gets the next seq", r4["seq"] == 4)
+ck("no rupees lost: all four lines survive a reload", L.load() == 4 and [e["key"] for e in L._ENTRIES] == ["k1", "k2", "k3", "r:k4"] and L.balances("Q")["locked"] == 100 and L.balances("Q")["pending"] == 55)
+ck("file is newline-terminated and seqs are 1..4", open(L.LEDGER_FILE, encoding="utf-8").read().endswith("\n") and [_json.loads(x).get("seq") for x in open(L.LEDGER_FILE, encoding="utf-8").read().split("\n")[1:-1]] == [1, 2, 3, 4])
+# a failed append after a valid unterminated line leaves that line's bytes alone
+_write(HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "k2"))
+raw_before = open(L.LEDGER_FILE, "rb").read(); L.load()
+builtins.open = _patched
+try:
+    try: L.post("Q","referral_pending",55,"r:f","s","r"); f2 = False
+    except OSError: f2 = True
+finally:
+    builtins.open = open_
+ck("failed append after valid unterminated line restores exact bytes", f2 and open(L.LEDGER_FILE, "rb").read() == raw_before and L.verify_index())
+# huge torn fragment (>64KB) is cut cleanly and posting keeps working
+_write(HDR + "\n" + _line(1, "k1") + "\n" + '{"seq": 2, "key": "' + "x" * 100000)
+ck("huge torn tail loads healthy", L.load() == 1)
+ck("post after huge torn tail works and reloads", L.post("Q","referral_pending",55,"r:big","s","r")["seq"] == 2 and L.load() == 2 and os.path.getsize(L.LEDGER_FILE) < 2000)
+# whitespace-only file behaves like an empty one
+_write("  \n\n")
+ck("blank file loads empty", L.load() == 0)
+ck("post to blank file writes a header", L.post("Q","welcome_credit",50,"w:blank","s","r")["seq"] == 1 and open(L.LEDGER_FILE, encoding="utf-8").read().split("\n")[0] == HDR and L.load() == 1)
+# a vetted-by-nobody file is refused with a precise code and left alone
+_write(good); L.reset_for_tests(); _write(good)
+ck("existing ledger not loaded: refused with its own code", raises(lambda: L.post("Q","welcome_credit",50,"w:nl","s","r"), "ledger_file_not_loaded") and open(L.LEDGER_FILE, encoding="utf-8").read() == good)
+# load-time index guard: drift introduced while loading must raise, not load
+_orig_index = L._index
+def _drift_member(e):
+    L._ENTRIES.append(e); L._KEYS[e["key"]] = e      # forgets the per-member index
+def _drift_copy(e):
+    L._ENTRIES.append(e); L._KEYS[e["key"]] = dict(e); L._BY_MEMBER.setdefault(e["member"], []).append(e)   # equal but not the same object
+def _drift_bucket(e):
+    L._ENTRIES.append(e); L._KEYS[e["key"]] = e; L._BY_MEMBER.setdefault("someone-else", []).append(e)      # wrong member bucket
+for nm, fn in (("member index missing", _drift_member), ("key index holds a copy", _drift_copy), ("wrong member bucket", _drift_bucket)):
+    _write(good); L._index = fn
+    try: ok = raises(lambda: L.load(), "index_inconsistent")
+    finally: L._index = _orig_index
+    ck("load refuses index drift: " + nm, ok and len(L._ENTRIES) == 0 and L._STATE["broken"] is True)
+_write(good); L.load()
+_write(HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "k2") + "\n"); L.load()
+L._BY_MEMBER["Q"].reverse()          # same two entries, wrong order
+ck("verify_index detects out-of-order member lines", not L.verify_index())
+L.load()
+L._KEYS["k1"] = dict(L._KEYS["k1"])
+ck("verify_index detects key index identity drift", not L.verify_index())
+L.load()
+L._BY_MEMBER["Q"].append(L._KEYS["k2"])
+ck("verify_index detects a foreign-member line in a bucket", not L.verify_index())
+L.load()
+ck("verify_index healthy after reload", L.verify_index())
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)
