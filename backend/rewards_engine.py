@@ -81,6 +81,27 @@ def verification(facts: Dict, now: datetime) -> Dict:
 
 
 @_atomic
+def grant_welcome(member: str, now: datetime) -> Dict:
+    """Post the locked welcome 50 once, inside the engine lock and under the monthly budget.
+
+    Welcomes are issued money like referral rewards, so the budget check and the post
+    cannot be split from an award's check and post. Over budget: deferred, nothing posted.
+    """
+    if not member:
+        return {"ok": False, "action": "refused", "reasons": ["no_member_id"]}
+    key = f"welcome:{member}"
+    prior = [e for e in L.statement(member) if e["key"] == key]
+    if prior:
+        return {"ok": True, "action": "already_granted", "entry": prior[0]}
+    month = now.astimezone(timezone.utc).strftime("%Y-%m")
+    if L.month_issued(month) + L.WELCOME_AMOUNT > L.MONTHLY_BUDGET:
+        return {"ok": False, "action": "deferred", "reasons": ["monthly_budget"]}
+    e = L.post(member, "welcome_credit", L.WELCOME_AMOUNT, key,
+               "registration welcome, locked until verified", "register", at=_iso(now))
+    return {"ok": True, "action": "granted", "entry": e}
+
+
+@_atomic
 def unlock_welcome(member: str, facts: Dict, now: datetime) -> Dict:
     """Move the locked welcome 50 to available once, only if verified."""
     bad = _bad_input(facts, now, member)

@@ -136,6 +136,40 @@ ts = [threading.Thread(target=st) for _ in range(20)]
 [t.start() for t in ts]; [t.join() for t in ts]
 ck("concurrent settle releases once", res.count("released") == 1 and L.balances("TS")["available"] == L.statement("TS")[0]["amount"], res)
 
+
+# ---- welcome credits share the monthly budget with awards, under one lock
+L.reset_for_tests()
+_old_budget = L.MONTHLY_BUDGET; L.MONTHLY_BUDGET = L.WELCOME_AMOUNT * 2
+for i in range(4): W.on_register(mk(f"WB{i}"))
+ck("welcomes stop at the monthly budget", L.month_issued(NOW.strftime("%Y-%m")) <= L.MONTHLY_BUDGET and sum(1 for i in range(4) if L.statement(f"WB{i}")) == 2, L.month_issued(NOW.strftime("%Y-%m")))
+import logging
+class _Cap(logging.Handler):
+    def __init__(self): super().__init__(); self.msgs = []
+    def emit(self, r): self.msgs.append(r.getMessage())
+_cap = _Cap(); _lg = logging.getLogger("uvicorn.error"); _lg.addHandler(_cap)
+_dr = W.on_register(mk("WB9"))
+_lg.removeHandler(_cap)
+ck("deferred welcome reports monthly_budget", _dr.get("reason") == "monthly_budget")
+ck("deferred welcome is logged without the member id", _cap.msgs == ["rewards welcome not granted: monthly_budget"], _cap.msgs)
+# Arena interleave: an award's budget check and post must not be split by welcomes.
+_real_mi = L.month_issued
+def _slow_mi(m):
+    r = _real_mi(m); time.sleep(0.01); return r
+L.month_issued = _slow_mi
+over = 0
+for trial in range(5):
+    L.reset_for_tests()
+    L.MONTHLY_BUDGET = 100
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    out = []
+    def aw():
+        out.append(E.award_referral("RB", "kk", W.facts_for_user(mk("kk", created=datetime.now(timezone.utc) - timedelta(days=3)), 100), datetime.now(timezone.utc)))
+    def wl(i): out.append(W.on_register(mk(f"WR{i}")))
+    ts = [threading.Thread(target=aw)] + [threading.Thread(target=wl, args=(i,)) for i in range(4)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    if _real_mi(month) > 100: over += 1
+ck("award and welcome race never overshoots the budget", over == 0, over)
+L.month_issued = _real_mi; L.MONTHLY_BUDGET = _old_budget
 L.post = _real_post; L.statement = _real_stmt
 # ---- read API
 client = TestClient(main.app)
