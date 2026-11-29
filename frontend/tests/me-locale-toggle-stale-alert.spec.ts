@@ -48,8 +48,10 @@ async function mockMemberApi(page: Page, kind: Kind, gate?: Promise<void>) {
     const saved = kind === 'success';
     if (path === '/api/auth/verify') return r.fulfill({json: {success: true, valid: true, tsap_id: ID}});
     if (path === '/api/profile/preferences') {
-      if (r.request().method() === 'POST') { if (gate) await gate; } 
-      if (r.request().method() === 'POST') return saved ? r.fulfill({json: {success: true, matching_count: 0, preview_matches: []}}) : r.fulfill({status: 503, json: {detail: 'Synthetic save failure'}});
+      if (r.request().method() === 'POST') {
+        if (gate) await gate;
+        return saved ? r.fulfill({json: {success: true, matching_count: 0, preview_matches: []}}) : r.fulfill({status: 503, json: {detail: 'Synthetic save failure'}});
+      }
       return r.fulfill({json: {preferences: {age_min: 27, age_max: 34, height_min: `5'0"`, height_max: `5'10"`, castes: [], sub_castes: [], caste_no_bar: false, educations: [], jobs: [], districts: [], marital_statuses: ['Never Married'], min_salary: 'Any', diet: 'Any', notes: ''}, matching_count: 0}});
     }
     if (path === '/api/profile/update') return saved ? r.fulfill({json: {success: true, profile: PROFILE, completeness_score: 96, missing_fields: ['photo_url']}}) : r.fulfill({status: 503, json: {detail: 'Synthetic write failure'}});
@@ -185,6 +187,7 @@ for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALE
   const settled = page.waitForResponse(r => new URL(r.url()).pathname === UPLOAD[panel].path);
   release();
   await settled;
+  // Two frames: the first lets React commit the response, the second lets effects and their state updates flush.
   await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   await expect(uploadNote(page, panel, lang)).toHaveCount(0);
   await expect(uploadNote(page, panel, other)).toHaveCount(0);

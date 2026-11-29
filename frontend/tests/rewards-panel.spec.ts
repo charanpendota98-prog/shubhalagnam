@@ -11,9 +11,9 @@ async function setup(page:Page,lang:string,rewards:{status?:number;json?:unknown
  const state={rewards,hits:0,hold:false};let release=()=>{};const gate=new Promise<void>(r=>{release=r});
  await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  await page.route('**/api/**',async r=>{const p=new URL(r.request().url()).pathname;
-  if(p==='/api/referral/lookup')return r.fulfill({json:{success:true,tsap_id:'OTHER1'}});
+  if(p==='/api/referral/lookup')return r.fulfill({json:{success:true,tsap_id:new URL(r.request().url()).searchParams.get('q')||'OTHER1'}});
   if(p.includes('/api/rewards/')){state.hits++;if(state.hold)await gate;const o=extra.byId?.[decodeURIComponent(p.split('/').pop()||'')]||state.rewards;return r.fulfill({status:o.status||200,json:o.json as object})}
-  if(/\/referral\/(PROTEST|OTHER1)$/.test(p))return r.fulfill({json:{ok:true,code:'PROTEST',link:'https://manavivaha.in/r/PROTEST',stats:{wallet:0,pending_payout:0,paid_out:0,qualifying_rewards_total:0,paid_count:0,registrations:0},tier:{key:'BRONZE',icon:''},wallet_can_withdraw:false,commission_rules:{min_payout:150},recent_registrations:[],ledger:[],payouts:[]}});
+  if(/\/referral\/(PROTEST|OTHER1|CAP\d+)$/.test(p))return r.fulfill({json:{ok:true,code:'PROTEST',link:'https://manavivaha.in/r/PROTEST',stats:{wallet:0,pending_payout:0,paid_out:0,qualifying_rewards_total:0,paid_count:0,registrations:0},tier:{key:'BRONZE',icon:''},wallet_can_withdraw:false,commission_rules:{min_payout:150},recent_registrations:[],ledger:[],payouts:[]}});
   const kind=proPaths.find(x=>p.endsWith('/'+x));
   if(kind){const data:Record<string,unknown>={
    wallet:{wallet:0,entries:[],totals:{earned:0,reversed:0,returned:0,pending_payout:0,paid_out:0,lifetime_earned:0},identity:{formula_en:'0',formula_te:'0',expected_wallet:0,actual_wallet:0,reconciles:true},min_payout:150,can_request_payout:false,note_en:'Synthetic ledger only',note_te:'Test ledger'},
@@ -66,6 +66,19 @@ test('member lookup in place shows the next member numbers, not the cached previ
  await expect.poll(()=>s.state.hits).toBeGreaterThan(before);
  const p=page.getByTestId('rewards-panel');await expect(p.getByText('₹55',{exact:true})).toHaveCount(0);
  s.release();await expect(p.getByText('₹77',{exact:true})).toBeVisible();await expect(p.getByText('₹55',{exact:true})).toHaveCount(0);
+});
+test('lastGood is capped at 20 members: the oldest card is evicted, a recent one is kept',async({page})=>{
+ test.setTimeout(100000);
+ const s=await setup(page,'en',{json:view()});await s.open();
+ const p=page.getByTestId('rewards-panel');await expect(p.getByText('₹55',{exact:true})).toBeVisible();
+ const look=async(id:string)=>{const before=s.state.hits;await page.getByLabel('10-digit Phone or TSAP ID',{exact:true}).fill(id);await page.getByRole('button',{name:'Search',exact:true}).click();await expect.poll(()=>s.state.hits).toBeGreaterThan(before)};
+ // CAP1..CAP21 are 21 members, so CAP1 (the oldest) is evicted and CAP2 is kept.
+ for(let i=1;i<=21;i++){await look('CAP'+i);await frames(page)}
+ s.state.hold=true;
+ await look('CAP2');await expect(p.getByText('₹55',{exact:true})).toBeVisible();   // recent member: served from the cache while the read is held
+ await look('CAP1');await frames(page);await frames(page);await expect(p).toHaveCount(0);   // frames first: a cached card would be drawn by now, so a 0 here is not a mid-transition blink
+ //                              // evicted member: nothing drawn until the read returns
+ s.release();await expect(p.getByText('₹55',{exact:true})).toBeVisible();
 });
 test('lastGood keeps the card on screen while a remounted page refetches',async({page})=>{
  const s=await setup(page,'en',{json:view()},{});await s.open();
