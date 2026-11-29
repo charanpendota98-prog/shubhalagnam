@@ -194,7 +194,10 @@ ck("post after torn tail keeps every later line", L.load() == 2 and L.balances("
 L.reset_for_tests()
 _write(_json.dumps({"version": 1, "mode": "shadow", "entries": [_json.loads(_line(1, "old"))]}, indent=1) + "\n")
 before = open(L.LEDGER_FILE, encoding="utf-8").read()
-ck("foreign legacy file refused without load", raises(lambda: L.post("Q","welcome_credit",50,"w:Q","s","r"), "unrecognized_ledger_format"))
+ck("unloaded legacy file refused with the not-loaded code", raises(lambda: L.post("Q","welcome_credit",50,"w:Q","s","r"), "ledger_file_not_loaded"))
+_write("this is not a ledger\n")
+ck("unrecognised foreign file refused as such", raises(lambda: L.post("Q","welcome_credit",50,"w:Q","s","r"), "unrecognized_ledger_format") and open(L.LEDGER_FILE, encoding="utf-8").read() == "this is not a ledger\n")
+_write(_json.dumps({"version": 1, "mode": "shadow", "entries": [_json.loads(_line(1, "old"))]}, indent=1) + "\n")
 ck("foreign file left untouched and memory rolled back", open(L.LEDGER_FILE, encoding="utf-8").read() == before and L.balances("Q")["locked"] == 0 and L.verify_index())
 # migration is atomic: a failed os.replace leaves the old file intact
 L.load()
@@ -296,5 +299,73 @@ L._BY_MEMBER["Q"].append(L._KEYS["k2"])
 ck("verify_index detects a foreign-member line in a bucket", not L.verify_index())
 L.load()
 ck("verify_index healthy after reload", L.verify_index())
+# ---- round 4: every earlier scenario above still runs; these are the new ones.
+def safe(fn):
+    try: return fn()
+    except Exception as e: return "EXC:" + type(e).__name__ + ":" + str(e)[:60]
+def rd(): return open(L.LEDGER_FILE, "rb").read()
+def wb(b):
+    with open(L.LEDGER_FILE, "wb") as fh: fh.write(b)
+def reload_ok(): return safe(L.load)
+# H1: header complete but unterminated (crash on the very first write)
+wb(HDR.encode())
+ck("header without newline loads empty", reload_ok() == 0)
+ck("post after unterminated header gives a clean file", safe(lambda: L.post("Q","welcome_credit",50,"w:h1","s","r")["seq"]) == 1 and rd().split(b"\n")[0] == HDR.encode() and reload_ok() == 1)
+# M4: torn header fragment is cut and rewritten
+wb(b'{"format": "rewards-led')
+ck("torn header fragment loads empty", reload_ok() == 0)
+ck("post after torn header writes a clean file", safe(lambda: L.post("Q","welcome_credit",50,"w:h2","s","r")["seq"]) == 1 and rd().startswith(HDR.encode() + b"\n") and reload_ok() == 1)
+# H3: CRLF file with a torn tail is cut at the right byte
+crlf = (HDR + "\r\n" + _line(1, "k1") + "\r\n" + _line(2, "k2") + "\r\n").encode() + b'{"seq": 3, "ke'
+wb(crlf)
+ck("CRLF torn tail loads", reload_ok() == 2)
+ck("post after CRLF torn tail keeps both earlier lines and reloads", safe(lambda: L.post("Q","referral_pending",55,"r:crlf","s","r")["seq"]) == 3 and reload_ok() == 3 and rd().startswith(crlf[:crlf.rindex(b'{"seq": 3')]))
+# byte offsets are exact for multibyte text
+wb((HDR + "\n").encode() + _line(1, "k1").replace('"reason": "r"', '"reason": "\u20b9 rupee"').encode() .replace(b"\\u20b9", "\u20b9".encode()) + "\n".encode() + b'{"seq": 2, "key": "\xe0\xb0')
+ck("multibyte entry then torn bytes loads", reload_ok() == 1)
+ck("post after multibyte + torn bytes reloads clean", safe(lambda: L.post("Q","referral_pending",55,"r:mb","s","r")["seq"]) == 2 and reload_ok() == 2)
+# H2: external changes after load are never overwritten or cut
+for name, seed, ext in (("empty state", b"", (HDR + "\n" + _line(1, "x1") + "\n" + _line(2, "x2") + "\n").encode()),
+                        ("cut state", (HDR + "\n" + _line(1, "k1") + "\n").encode() + b'{"seq": 2, "ke', (HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "x2") + "\n").encode()),
+                        ("ok state", (HDR + "\n" + _line(1, "k1") + "\n").encode(), (HDR + "\n" + _line(1, "k1") + "\n" + _line(2, "x2") + "\n").encode()),
+                        ("open state", (HDR + "\n" + _line(1, "k1") + "\n").encode() + _line(2, "k2").encode(), (HDR + "\n" + _line(1, "k1") + "\n").encode() + _line(2, "k2").encode() + b"\n" + _line(3, "x3").encode() + b"\n")):
+    if seed: wb(seed)
+    elif os.path.exists(L.LEDGER_FILE): os.remove(L.LEDGER_FILE)
+    L.load(); wb(ext)
+    res = safe(lambda: L.post("Q","referral_pending",55,"r:ext","s","r"))
+    ck("external write after load is refused: " + name, isinstance(res, str) and "changed_reload_required" in res and rd() == ext)
+    ck("refusal rolled memory back: " + name, L.verify_index() and all(e["key"] != "r:ext" for e in L._ENTRIES))
+    ck("reload then post works: " + name, safe(L.load) >= 1 and safe(lambda: L.post("Q","referral_pending",55,"r:ext","s","r")["seq"]) >= 2)
+# load-time range checks
+for name, bad in (("bad timestamp", _line(2, "k2", at="banana")), ("huge amount", _line(2, "k2", amount=10**9)), ("naive timestamp", _line(2, "k2", at="2026-01-01T00:00:00"))):
+    ck("load refuses " + name, safe(lambda: load_raises(HDR + "\n" + _line(1, "k1") + "\n" + bad + "\n")) is True)
+# member-field check pinned on its own: an entry of another member in a bucket, no duplicate
+_write(good); L.load()
+L._BY_MEMBER["Q"].append(L._KEYS["k2"]); L._BY_MEMBER["Q2"].remove(L._KEYS["k2"])
+ck("verify_index detects a foreign-member line in a bucket", not L.verify_index())
+L.load()
+# the file state machine never wrote a header into the middle of a file
+wb(good.encode()); L.load(); L.post("Q","referral_pending",55,"r:m1","s","r")
+txt = rd().decode().split("\n")
+ck("exactly one header, first line, statement rows verified", txt[0] == HDR and txt.count(HDR) == 1 and all(_json.loads(x)["seq"] == i for i, x in enumerate(txt[1:-1], 1)))
+# reset_for_tests never deletes the default repo ledger path
+_keep = L.LEDGER_FILE; L.LEDGER_FILE = L._DEFAULT_FILE
+_existed = os.path.exists(L._DEFAULT_FILE)
+try:
+    if not _existed:
+        with open(L._DEFAULT_FILE, "w", encoding="utf-8") as fh: fh.write("sentinel")
+    L.reset_for_tests()
+    ck("reset_for_tests leaves the default ledger path alone", os.path.exists(L._DEFAULT_FILE))
+finally:
+    L.LEDGER_FILE = _keep
+    if not _existed and os.path.exists(L._DEFAULT_FILE): os.remove(L._DEFAULT_FILE)
+# migration also refuses when the legacy file changed after load
+L.reset_for_tests()
+_legacy = _json.dumps({"version": 1, "mode": "shadow", "entries": [_json.loads(_line(1, "old"))]}, indent=1) + "\n"
+_write(_legacy); L.load()
+_write(_legacy.replace('"version": 1', '"version": 12'))
+_after = rd()
+res = safe(lambda: L.post("Q","referral_pending",55,"r:lm","s","r"))
+ck("migration refuses a legacy file changed after load", isinstance(res, str) and "changed_reload_required" in res and rd() == _after and L._STATE["legacy_file"] is True and L.verify_index())
 print("FAILED:", fails) if fails else print("ALL PASS")
 sys.exit(1 if fails else 0)
