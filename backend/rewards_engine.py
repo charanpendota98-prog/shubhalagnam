@@ -131,7 +131,9 @@ def award_referral(referrer: str, referred: str, referred_facts: Dict, now: date
     key = f"referral:{referrer}:{referred}"
     prior = [e for e in L.statement(referrer) if e["key"] == key]
     if prior:
-        return {"ok": True, "action": "already_awarded", "entry": prior[0]}
+        cancelled = any(e["key"] == f"cancel:{referrer}:{referred}" for e in L.statement(referrer))
+        return {"ok": True, "action": "already_awarded_cancelled" if cancelled else "already_awarded",
+                "entry": prior[0]}
     v = verification(referred_facts, now)
     if not v["verified"]:
         return {"ok": False, "action": "not_qualified", "reasons": v["reasons"]}
@@ -165,7 +167,9 @@ def settle_referral(referrer: str, referred: str, referred_facts: Dict, now: dat
     rel_key, can_key = f"release:{referrer}:{referred}", f"cancel:{referrer}:{referred}"
     done = [e for e in L.statement(referrer) if e["key"] in (rel_key, can_key)]
     if done:
-        return {"ok": True, "action": "already_settled", "entry": done[0]}
+        was_cancelled = done[0]["kind"] == "referral_cancel"
+        return {"ok": True, "action": "already_settled_cancelled" if was_cancelled else "already_settled",
+                "entry": done[0]}
     if referred_facts.get("removed") or referred_facts.get("fraud_flag"):
         e = L.post(referrer, "referral_cancel", amt, can_key,
                    "referred member removed or flagged in hold", "rewards_engine", at=_iso(now))
