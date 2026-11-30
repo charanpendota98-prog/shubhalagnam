@@ -75,11 +75,11 @@ test('lastGood is capped at 20 members: the oldest card is evicted, a recent one
  const look=async(id:string)=>{const before=s.state.hits;await page.getByLabel('10-digit Phone or TSAP ID',{exact:true}).fill(id);await page.getByRole('button',{name:'Search',exact:true}).click();await expect.poll(()=>s.state.hits).toBeGreaterThan(before)};
  // CAP1..CAP21 are 21 members, so CAP1 (the oldest) is evicted and CAP2 is kept.
  for(let i=1;i<=21;i++){await look('CAP'+i);await frames(page)}
- // The component reads each member more than once (dev double effects), so let every read of CAP21 land before holding, or CAP21 is never remembered and CAP1 survives by accident.
- await expect.poll(()=>s.state.done).toBe(s.state.hits);await page.waitForLoadState('networkidle');await frames(page);
+ // The number of reads per lookup varies by environment (1 to 5 observed) and late reads can arrive a few hundred ms after the first. Wait until the read counter stops moving and every read has been answered before holding, or CAP21 is never remembered and CAP1 survives by accident.
+ {let last=-1,settled=false;for(let i=0;i<50&&!settled;i++){await frames(page);settled=s.state.hits===last&&s.state.done===s.state.hits;last=s.state.hits}expect(settled,'reads never settled').toBe(true)}
  s.state.hold=true;
  await look('CAP2');await expect(p.getByText('₹102',{exact:true})).toBeVisible();await expect(p.getByText('₹101',{exact:true})).toHaveCount(0);   // recent member: served from the cache while the read is held
- await look('CAP1');await frames(page);await frames(page);await expect(p).toHaveCount(0);   // frames first: a cached card would be drawn by now, so a 0 here is not a mid-transition blink
+ await look('CAP1');await frames(page);await frames(page);await expect(p).toHaveCount(0);   // frames first, so a 0 here is not a mid-transition blink. Stale-read policy: a read for a member with no remembered card draws nothing until it returns
  // evicted member: nothing is drawn until the read returns
  s.release();await expect(p.getByText('₹101',{exact:true})).toBeVisible();
 });
