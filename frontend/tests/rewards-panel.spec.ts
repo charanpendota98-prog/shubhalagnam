@@ -69,7 +69,8 @@ test('member lookup in place shows the next member numbers, not the cached previ
 });
 test('lastGood is capped at 20 members: the oldest card is evicted, a recent one is kept',async({page})=>{
  test.setTimeout(100000);
- const s=await setup(page,'en',{json:view()});await s.open();
+ const byId:Record<string,{json:unknown}>={};for(let i=1;i<=21;i++)byId['CAP'+i]={json:view({balances:{locked:50,pending:100+i,available:50,cancelled:0}})};   // CAPn shows ₹(100+n), so a card proves which member it belongs to
+ const s=await setup(page,'en',{json:view()},{byId});await s.open();
  const p=page.getByTestId('rewards-panel');await expect(p.getByText('₹55',{exact:true})).toBeVisible();
  const look=async(id:string)=>{const before=s.state.hits;await page.getByLabel('10-digit Phone or TSAP ID',{exact:true}).fill(id);await page.getByRole('button',{name:'Search',exact:true}).click();await expect.poll(()=>s.state.hits).toBeGreaterThan(before)};
  // CAP1..CAP21 are 21 members, so CAP1 (the oldest) is evicted and CAP2 is kept.
@@ -77,10 +78,10 @@ test('lastGood is capped at 20 members: the oldest card is evicted, a recent one
  // The component reads each member more than once (dev double effects), so let every read of CAP21 land before holding, or CAP21 is never remembered and CAP1 survives by accident.
  await expect.poll(()=>s.state.done).toBe(s.state.hits);await page.waitForLoadState('networkidle');await frames(page);
  s.state.hold=true;
- await look('CAP2');await expect(p.getByText('₹55',{exact:true})).toBeVisible();   // recent member: served from the cache while the read is held
+ await look('CAP2');await expect(p.getByText('₹102',{exact:true})).toBeVisible();await expect(p.getByText('₹101',{exact:true})).toHaveCount(0);   // recent member: served from the cache while the read is held
  await look('CAP1');await frames(page);await frames(page);await expect(p).toHaveCount(0);   // frames first: a cached card would be drawn by now, so a 0 here is not a mid-transition blink
  // evicted member: nothing is drawn until the read returns
- s.release();await expect(p.getByText('₹55',{exact:true})).toBeVisible();
+ s.release();await expect(p.getByText('₹101',{exact:true})).toBeVisible();
 });
 test('lastGood keeps the card on screen while a remounted page refetches',async({page})=>{
  const s=await setup(page,'en',{json:view()},{});await s.open();
