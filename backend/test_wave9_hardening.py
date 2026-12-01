@@ -443,10 +443,16 @@ check("L9 templates contain Telugu copy and an anti-spam/reply-expectation note"
               for t in tpl.get("templates", []))
       and "spam" in tpl.get("tip_telugu", "").lower()
       and "హామీ లేదు" in tpl.get("tip_telugu", ""))
-pos = client.get("/api/security/posture").json()
-check("L10 posture: auth flag", "auth_enforced" in pos)
-check("L11 posture: numbers policy telugu", "🔒" in pos.get("numbers_policy_telugu", ""))
-check("L12 posture: data practices 4", len(pos.get("data_practices_telugu", [])) == 4)
+pos_public = client.get("/api/security/posture").json()
+check("L10a posture: public caller gets no config values",
+      pos_public.get("restricted") is True
+      and not any(k in pos_public for k in ("auth_enforced", "admin_key_set", "api_key_set", "rate_rules", "token_ttl_hours", "headers", "idempotency_entries", "admin_key_ok")))
+check("L10b posture: wrong admin key still gets the restricted view",
+      client.get("/api/security/posture", headers={"X-Admin-Key": "wrong"}).json().get("restricted") is True)
+pos = client.get("/api/security/posture", headers=HDR).json()
+check("L10 posture: auth flag (admin)", "auth_enforced" in pos and "admin_key_set" in pos)
+check("L11 posture: numbers policy telugu", "🔒" in pos.get("numbers_policy_telugu", "") and "🔒" in pos_public.get("numbers_policy_telugu", ""))
+check("L12 posture: data practices 4", len(pos.get("data_practices_telugu", [])) == 4 and len(pos_public.get("data_practices_telugu", [])) == 4)
 check("L13 profile completeness math (empty user <50%)", H and __import__("quality").profile_completeness({})["percent"] < 50)
 trust_facts = __import__("quality").trust_score({})
 check("L14 legacy trust shim exposes facts but calculates no score",

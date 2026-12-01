@@ -217,7 +217,12 @@ try:
     import main
 
     with TestClient(main.app) as c:
-        sh = c.get("/api/system/health").json()
+        import hardening as _H
+        _ADM = {"X-Admin-Key": _H.ADMIN_KEY}
+        sh_public = c.get("/api/system/health").json()
+        check("system/health: public caller gets only ok + restricted",
+              set(sh_public) == {"ok", "restricted"} and sh_public["restricted"] is True)
+        sh = c.get("/api/system/health", headers=_ADM).json()
         check("GET /api/system/health 200", isinstance(sh, dict) and "bots" in sh and "whatsapp" in sh)
         check("health lo queue + dead letters + Telugu status", "queue" in sh and "message_telugu" in sh)
         check("problems list (configure kaakapote chepthundi)", isinstance(sh["problems"], list))
@@ -229,7 +234,11 @@ try:
         check("GET /api/wa/dead shape", "count" in dl and "items" in dl and "message_telugu" in dl)
         rq = c.post("/api/wa/dead/requeue?limit=5").json()
         check("POST /api/wa/dead/requeue", "requeued" in rq and "queue" in rq)
-        pst = c.get("/api/publish/status").json()
+        pst_public = c.get("/api/publish/status").json()
+        check("publish/status: public caller gets no queue, bot or config details",
+              pst_public.get("restricted") is True and "bots" not in pst_public and "order" not in pst_public
+              and "whatsapp" not in pst_public and "telegram" not in pst_public)
+        pst = c.get("/api/publish/status", headers=_ADM).json()
         check("publish/status lo bots + whatsapp_instances + dead_letters",
               "bots" in pst and "whatsapp_instances" in pst and "dead_letters" in pst)
         check("publish/status failover line", "failover" in pst["order"])

@@ -465,7 +465,14 @@ try:
     check("Kit never fabricates bot deep link", k.get("deep_link", "") == "")
     check("Kit 404 tappu key ki", c.get("/api/channels/nope/kit").status_code == 404)
 
-    sp = c.get("/api/channels/setup-plan").json()
+    import hardening as _H
+    _ADM = {"X-Admin-Key": _H.ADMIN_KEY}
+    sp_public = c.get("/api/channels/setup-plan").json()
+    check("setup-plan: public caller gets no plan or config problems",
+          sp_public.get("restricted") is True and "plan" not in sp_public and "config_problems" not in sp_public)
+    check("setup-plan: wrong admin key gets the restricted view",
+          "plan" not in c.get("/api/channels/setup-plan", headers={"X-Admin-Key": "wrong"}).json())
+    sp = c.get("/api/channels/setup-plan", headers=_ADM).json()
     check("GET /api/channels/setup-plan includes only public listings",
           len(sp["plan"]) == 85
           and not (C.PUBLIC_DIRECTORY_EXCLUDED_KEYS & {row["key"] for row in sp["plan"]})
@@ -475,7 +482,7 @@ try:
     check("setup-plan local copy checks pass while destinations remain unconfigured",
           sp["config_problems"] == [] and sp["stats"]["routing_eligible"] == 0)
     check("setup-plan wave filter counts only public listings",
-          len(c.get("/api/channels/setup-plan?wave=1").json()["plan"]) == 14)
+          len(c.get("/api/channels/setup-plan?wave=1", headers=_ADM).json()["plan"]) == 14)
 
     # Exercise admin/runtime link overrides without persisting or editing the tracked link map.
     import copy
