@@ -309,8 +309,11 @@ def register_session(
     user_agent: str = "",
     cookie_mode: bool = False,
     token_ver: int = 0,
-    ttl_seconds: int = 168 * 3600,
+    ttl_seconds: Optional[int] = None,
 ) -> Dict[str, Any]:
+    if ttl_seconds is None:
+        from hardening import TOKEN_TTL_SECONDS  # lazy: avoid a circular import
+        ttl_seconds = TOKEN_TTL_SECONDS
     tid = str(user.get("tsap_id") or "").strip().upper()
     upsert_member_from_dict(user, token_ver=token_ver)
     sid = f"SES-{secrets.token_hex(8).upper()}"

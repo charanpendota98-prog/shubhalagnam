@@ -28,10 +28,17 @@ def run(value):
     return int(out.stdout.strip().splitlines()[-1])
 
 
-assert run(None) == 168 * 3600, "default must be 7 days"
-assert run("") == 168 * 3600
-assert run("24") == 24 * 3600, "env override"
-assert run("abc") == 168 * 3600, "garbage falls back"
-assert run("0") == 168 * 3600, "out of range falls back"
-assert run("99999") == 168 * 3600, "above 30 days falls back"
-print("token ttl tests passed")
+def test_token_ttl_configuration():
+    assert run(None) == 168 * 3600, "default must be 7 days"
+    assert run("") == 168 * 3600
+    assert run("24") == 24 * 3600, "env override"
+    assert run("abc") == 168 * 3600, "garbage falls back"
+    assert run("0") == 168 * 3600, "out of range falls back"
+    assert run("99999") == 168 * 3600, "above 30 days falls back"
+    assert run("1") == 3600, "lower bound valid"
+    assert run("720") == 720 * 3600, "upper bound valid"
+
+
+if __name__ == "__main__":
+    test_token_ttl_configuration()
+    print("token ttl tests passed")
