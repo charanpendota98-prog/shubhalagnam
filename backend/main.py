@@ -6502,9 +6502,8 @@ def channels_setup_plan(wave: Optional[int] = None, request: Request = None):
             "message_telugu": "Public directory order లోని listings మాత్రమే చూపిస్తున్నాం. External availability లేదా delivery నిర్ధారించబడదు."}
 
 
-@app.get("/api/channels")
-def channels(tier: Optional[str] = None):
-    """Canonical channel directory; external usernames and permissions are not checked here."""
+def _build_channels_directory() -> dict:
+    """Full public channel directory (all tiers). Pure function of the registry and admin overrides."""
     tiers = channels_by_tier()
     out_tiers = {
         tier_key: public_rows
@@ -6513,9 +6512,6 @@ def channels(tier: Optional[str] = None):
                             for channel in items if is_public_channel(channel["key"])])
     }
     stats = _channel_stats_public()
-    if tier:
-        items = out_tiers.get(tier, [])
-        return {"tier": tier, "channels": items, "count": len(items), "stats": stats}
     return {
         "brand": "మన వివాహ | Mana Vivaha",
         "site": "https://manavivaha.in",
@@ -6536,6 +6532,65 @@ def channels(tier: Optional[str] = None):
         "total_routing_eligible": stats["routing_eligible"],
         "total_listed": stats["total"],
     }
+
+
+# The directory is public and identical for every caller (the only input is the
+# optional `tier` filter), so one process-wide copy is safe to share. Building it
+# is expensive (~0.35 s, 129 KB), so it is rebuilt at most once per TTL, and at
+# once when the admin channel overrides change. 0 disables the cache.
+def _channels_cache_ttl() -> float:
+    raw = str(os.getenv("CHANNELS_CACHE_TTL_SECONDS", "") or "").strip()
+    try:
+        value = float(raw) if raw else 60.0
+    except ValueError:
+        return 60.0
+    return value if 0 <= value <= 600 else 60.0
+
+
+_CHANNELS_CACHE_TTL_SECONDS = _channels_cache_ttl()
+_CHANNELS_CACHE: Dict[str, Any] = {"at": 0.0, "fingerprint": None, "payload": None}
+_CHANNELS_CACHE_LOCK = threading.Lock()
+
+
+def _channels_cache_now() -> float:
+    return time.monotonic()
+
+
+def _channels_overrides_fingerprint() -> str:
+    """Cheap digest of the admin channel overrides, so an admin edit shows up immediately."""
+    try:
+        blob = json.dumps(CHAN.OVERRIDES, sort_keys=True, default=str, ensure_ascii=False)
+    except Exception:
+        return "unhashable:%s" % time.monotonic()  # never matches, so the cache is bypassed
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def _channels_directory_cached() -> dict:
+    """Shared read-only payload. Callers must not mutate the returned dict."""
+    ttl = _CHANNELS_CACHE_TTL_SECONDS
+    if ttl <= 0:
+        return _build_channels_directory()
+    fingerprint = _channels_overrides_fingerprint()
+    now = _channels_cache_now()
+    with _CHANNELS_CACHE_LOCK:
+        cached = _CHANNELS_CACHE["payload"]
+        if (cached is not None and _CHANNELS_CACHE["fingerprint"] == fingerprint
+                and 0 <= now - _CHANNELS_CACHE["at"] < ttl):
+            return cached
+        # Built under the lock so a burst of requests after expiry triggers one rebuild.
+        payload = _build_channels_directory()
+        _CHANNELS_CACHE.update(at=now, fingerprint=fingerprint, payload=payload)
+        return payload
+
+
+@app.get("/api/channels")
+def channels(tier: Optional[str] = None):
+    """Canonical channel directory; external usernames and permissions are not checked here."""
+    payload = _channels_directory_cached()
+    if tier:
+        items = payload["channels_by_tier"].get(tier, [])
+        return {"tier": tier, "channels": items, "count": len(items), "stats": payload["stats"]}
+    return payload
 
 @app.post("/api/channels/route")
 def channels_route(payload: dict):
