@@ -20,6 +20,11 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PIL import Image
 
+_UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them.
+# Note: formats= cannot exclude MPO - MpoImageFile is produced by the JPEG plugin's registered
+# factory, so MPO bytes are still parsed by JPEG-marker code (as on any JPEG open) and are then
+# rejected by the format checks below. Everything else (TIFF, GIF, BMP, EPS, ...) never parses.
+
 import identity_repo as IDENTITY_REPO
 from matchpro import profile_is_nri
 
@@ -124,6 +129,32 @@ def record_idempotent_registration(
             conn.close()
 
 
+def _unsupported_format_label(raw_bytes: bytes) -> Optional[str]:
+    """Best-effort magic-byte label for uploads the restricted Image.open refused.
+
+    Mirrors the _accept() checks of the Pillow 12.3 plugins that could identify the
+    format before the restriction, so the quarantine ledger keeps its pre-restriction
+    unsupported_format:* reasons without letting those plugins parse the bytes.
+    Formats stock Pillow never opened (PDF, AVIF without pillow-avif) are deliberately
+    absent: they were corrupt_or_non_image_payload before and stay so.
+    """
+    head = bytes((raw_bytes or b"")[:16])
+    if head[:6] in (b"GIF87a", b"GIF89a"):
+        return "unsupported_format:GIF"
+    if head[:4] in (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+"):
+        return "unsupported_format:TIFF"
+    if head[:2] == b"BM":
+        return "unsupported_format:BMP"
+    if head[:1] == b"P" and len(head) > 1 and head[1:2] in b"0123456":
+        return "unsupported_format:PPM"
+    if head[:4] == b"\x00\x00\x01\x00":
+        return "unsupported_format:ICO"
+    if head[:4] == b"\xff\x4f\xff\x51" or head[:12] == b"\x00\x00\x00\x0cjP  \x0d\x0a\x87\x0a":
+        return "unsupported_format:JPEG2000"
+    if head[:4] == b"%!PS" or head[:4] == b"\xc5\xd0\xd3\xc6":
+        return "unsupported_format:EPS"
+    return None
+
 def inspect_and_quarantine_image(
     tsap_id: str,
     filename: str,
@@ -150,9 +181,9 @@ def inspect_and_quarantine_image(
         scan_reason = "invalid_byte_size"
     else:
         try:
-            with Image.open(io.BytesIO(raw_bytes)) as img_verify:
+            with Image.open(io.BytesIO(raw_bytes), formats=_UPLOAD_FORMATS) as img_verify:
                 img_verify.verify()
-            with Image.open(io.BytesIO(raw_bytes)) as img:
+            with Image.open(io.BytesIO(raw_bytes), formats=_UPLOAD_FORMATS) as img:
                 fmt = (img.format or "").upper()
                 width, height = img.size
                 mime_map = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
@@ -170,7 +201,12 @@ def inspect_and_quarantine_image(
                     scan_reason = "exif_metadata_requires_strip"
         except Exception:
             scan_status = "flagged"
-            scan_reason = "corrupt_or_non_image_payload"
+            # The restricted Image.open above refuses to identify formats outside
+            # _UPLOAD_FORMATS, so a *valid* GIF/TIFF/... lands here too. Label those
+            # honestly for the audit ledger with a magic-byte sniff (no parsing -
+            # the disallowed plugins still never see the bytes). Anything that does
+            # not match a known signature stays corrupt_or_non_image_payload.
+            scan_reason = _unsupported_format_label(raw_bytes) or "corrupt_or_non_image_payload"
 
     with _LOCK:
         conn = IDENTITY_REPO._connect()

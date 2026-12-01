@@ -16,6 +16,10 @@ import io
 
 from PIL import Image, ImageFilter, ImageStat
 
+_UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them.
+# (MPO shares Pillow's JPEG factory, so formats= cannot exclude it; MPO bytes are parsed by the
+# JPEG-marker code path and then rejected by the format checks, same as before this restriction.)
+
 MIN_SIDE = 350          # min(w,h) — kindaki ante LOW_RES (screenshot 5 standard)
 MIN_BYTES = 4 * 1024
 MAX_BYTES = 5 * 1024 * 1024
@@ -73,7 +77,7 @@ def sanitize_photo(data: bytes, image_format: str) -> bytes:
     history through EXIF even when the profile API is privacy-safe.
     """
     try:
-        source = Image.open(io.BytesIO(data))
+        source = Image.open(io.BytesIO(data), formats=_UPLOAD_FORMATS)
         source.load()
         if image_format == "JPEG":
             clean = source.convert("RGB")
@@ -105,7 +109,7 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
     if len(data) > MAX_BYTES:
         return _fail("TOO_BIG", checks)
     try:
-        img = Image.open(io.BytesIO(data))
+        img = Image.open(io.BytesIO(data), formats=_UPLOAD_FORMATS)
         image_format = img.format
         if image_format not in ("JPEG", "PNG", "WEBP"):
             return _fail("BAD_FORMAT", checks)

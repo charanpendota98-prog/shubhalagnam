@@ -80,7 +80,8 @@ def _downscale(data: bytes) -> bytes:
     try:
         import io
         from PIL import Image
-        im = Image.open(io.BytesIO(data))
+        _UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]
+        im = Image.open(io.BytesIO(data), formats=_UPLOAD_FORMATS)
         im.load()
         if max(im.size) <= 1024:
             return data
