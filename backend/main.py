@@ -6492,8 +6492,10 @@ def channel_kit(key: str):
 
 
 @app.get("/api/channels/setup-plan")
-def channels_setup_plan(wave: Optional[int] = None):
-    """Public-facing setup summary for directory-listed channels only."""
+def channels_setup_plan(wave: Optional[int] = None, request: Request = None):
+    """Setup summary for directory-listed channels. Operator only: config problems are internal."""
+    if not is_admin(request):
+        return {"success": True, "restricted": True, "stats": _channel_stats_public()}
     plan = [row for row in channels_config_setup_plan(wave) if is_public_channel(row.get("key", ""))]
     problems = [row for row in channel_health_report() if is_public_channel(row.get("key", ""))]
     return {"plan": plan, "config_problems": problems, "stats": _channel_stats_public(),
@@ -6560,12 +6562,10 @@ def publish_status_endpoint(request: Request = None):
     🔒 WAVE 9: mundu ee endpoint lo anti-ban event details lo FULL phone numbers vachedi (public leak).
     Ippudu public ki mask (98••••••45), admin key unte full details.
     """
-    st = {"success": True, **publish_status(), "worker_running": worker_running()}
     if not is_admin(request):
-        st = mask_pii(st)
-        st["pii_masked"] = True
-        st["note_telugu"] = "🔒 Numbers mask చేశాం — admin key తో full queue details (X-Admin-Key)"
-    return st
+        return {"success": True, "restricted": True, "pii_masked": True,
+                "note_telugu": "🔒 Operator details admin login తో మాత్రమే (X-Admin-Key)"}
+    return {"success": True, **publish_status(), "worker_running": worker_running()}
 
 @app.get("/api/publish/log")
 def publish_log_endpoint(limit: int = 20, request: Request = None):
@@ -7220,8 +7220,11 @@ def _wa_safe_failure(result: Dict[str, Any], fallback: str, not_found_status: in
 
 
 @app.get("/api/wa/status")
-def wa_status():
-    """Publicly safe WhatsApp operations summary; no URLs, recipients, bodies, or secrets."""
+def wa_status(request: Request):
+    """WhatsApp operations summary. Admin gets the worker/pool detail; everyone
+    else gets only the aggregate queue count the member requests page shows."""
+    if not is_admin(request):
+        return {"ok": True, "restricted": True, "queued": wa_queue_stats().get("queued", 0)}
     health = wa_pool.wa_health()
     return {"ok": True, **wa_queue_stats(),
             "instances": health,
@@ -7241,7 +7244,7 @@ def control_worker_ops(request: Request):
 
 
 @app.get("/api/system/health")
-def system_health():
+def system_health(request: Request = None):
     """
     🩺 FULL SYSTEM HEALTH — bots (failover order) + WhatsApp numbers + queue + dead-letters.
     Dashboard lo idi chudandi: okati down ayithe pakkadi automatic ga pani chestundi.
@@ -7258,6 +7261,8 @@ def system_health():
         problems.append("WhatsApp instances లేదు (WA_INSTANCES / WHATSAPP_BRIDGE_URL)")
     elif wa["available"] == 0:
         problems.append("అన్నీ WhatsApp numbers unavailable (QR/caps/cooldown)")
+    if not is_admin(request):
+        return {"ok": True, "restricted": True}  # constant: health/config state is admin-only
     return {"ok": not problems, "problems": problems,
             "bots": bt, "whatsapp": wa,
             "queue": {"pending": len(WA_QUEUE), "dead": len(WA_DEAD)},
@@ -9777,8 +9782,8 @@ def api_og_site(title: str = "మన వివాహ — Telugu Matrimony", subt
 # 🛡️ WAVE 9 — HARDENING / TRUST / ADVANCED ENDPOINTS
 # ============================================================================
 @app.get("/api/security/posture")
-def security_posture_endpoint():
-    """Public security posture (trust page కి): auth, headers, rate limit, numbers policy."""
+def security_posture_endpoint(request: Request = None):
+    """Security posture: operator only. Public callers get the numbers policy only."""
     p = security_posture()
     p["numbers_policy_telugu"] = ("🔒 Public profile/search responses లో phone number చూపించము; accepted interest తర్వాత మాత్రమే "
                                   "restricted account flows లో contact access వస్తుంది. WhatsApp delivery హామీ లేదు.")
@@ -9788,6 +9793,10 @@ def security_posture_endpoint():
         "Rate limits మరియు OTP checks abuse తగ్గించేందుకు controls మాత్రమే; అన్ని spam లేదా unwanted contact ను అడ్డుకుంటాయని హామీ లేదు.",
         "Admin routes role/key protected; production storage, backups మరియు access permissions ను operator వేరుగా secure చేయాలి.",
     ]
+    if not is_admin(request):
+        # Config values (auth mode, key flags, rate rules, token lifetime, header list) stay operator-only.
+        return {"success": True, "restricted": True,
+                **{k: v for k, v in p.items() if k.endswith("_telugu") or k == "numbers_policy"}}
     return p
 
 

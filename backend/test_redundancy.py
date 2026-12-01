@@ -217,19 +217,32 @@ try:
     import main
 
     with TestClient(main.app) as c:
-        sh = c.get("/api/system/health").json()
+        import hardening as _H
+        _ADM = {"X-Admin-Key": _H.ADMIN_KEY}
+        sh_public = c.get("/api/system/health").json()
+        check("system/health: public caller gets only ok + restricted",
+              set(sh_public) == {"ok", "restricted"} and sh_public["restricted"] is True)
+        sh = c.get("/api/system/health", headers=_ADM).json()
         check("GET /api/system/health 200", isinstance(sh, dict) and "bots" in sh and "whatsapp" in sh)
         check("health lo queue + dead letters + Telugu status", "queue" in sh and "message_telugu" in sh)
         check("problems list (configure kaakapote chepthundi)", isinstance(sh["problems"], list))
         bh = c.get("/api/bots/health").json()
         check("GET /api/bots/health — failover order", bh["ok"] and "post_order" in bh and "recommended" in bh)
-        ws = c.get("/api/wa/status").json()
+        ws_public = c.get("/api/wa/status").json()
+        check("wa/status: public caller gets only ok + restricted + queued",
+              set(ws_public) == {"ok", "restricted", "queued"} and ws_public["restricted"] is True)
+        check("wa/status: wrong admin key gets the restricted view",
+              c.get("/api/wa/status", headers={"X-Admin-Key": "wrong"}).json().get("restricted") is True)
+        ws = c.get("/api/wa/status", headers=_ADM).json()
         check("GET /api/wa/status lo instances + per_number", "instances" in ws and "per_number" in ws)
         dl = c.get("/api/wa/dead").json()
         check("GET /api/wa/dead shape", "count" in dl and "items" in dl and "message_telugu" in dl)
         rq = c.post("/api/wa/dead/requeue?limit=5").json()
         check("POST /api/wa/dead/requeue", "requeued" in rq and "queue" in rq)
-        pst = c.get("/api/publish/status").json()
+        pst_public = c.get("/api/publish/status").json()
+        check("publish/status: public caller gets only the fixed restricted keys",
+              set(pst_public) == {"success", "restricted", "pii_masked", "note_telugu"})
+        pst = c.get("/api/publish/status", headers=_ADM).json()
         check("publish/status lo bots + whatsapp_instances + dead_letters",
               "bots" in pst and "whatsapp_instances" in pst and "dead_letters" in pst)
         check("publish/status failover line", "failover" in pst["order"])

@@ -366,7 +366,11 @@ try:
     wa = c.get("/api/wa/status", headers=HD)
     check("S4.6 wa status (auth)", wa.status_code in (200, 403), wa.status_code)
     if wa.status_code == 200:
-        check("S4.7 antiban keys", "antiban" in wa.json(), list(wa.json())[:8])
+        check("S4.7 member token gets only the restricted wa view",
+              wa.json().get("restricted") is True and "antiban" not in wa.json(), list(wa.json())[:8])
+    wa_admin = c.get("/api/wa/status", headers=ADMIN)
+    check("S4.7b admin gets antiban keys", wa_admin.status_code == 200 and "antiban" in wa_admin.json(),
+          list(wa_admin.json())[:8])
 
     section("S5 referral shapes (referral page)")
     dh = c.get(f"/api/referral/{G}", headers=HD)

@@ -443,10 +443,35 @@ check("L9 templates contain Telugu copy and an anti-spam/reply-expectation note"
               for t in tpl.get("templates", []))
       and "spam" in tpl.get("tip_telugu", "").lower()
       and "హామీ లేదు" in tpl.get("tip_telugu", ""))
-pos = client.get("/api/security/posture").json()
-check("L10 posture: auth flag", "auth_enforced" in pos)
-check("L11 posture: numbers policy telugu", "🔒" in pos.get("numbers_policy_telugu", ""))
-check("L12 posture: data practices 4", len(pos.get("data_practices_telugu", [])) == 4)
+pos_public = client.get("/api/security/posture").json()
+check("L10a posture: public caller gets no config values",
+      pos_public.get("restricted") is True
+      and all(k.endswith("_telugu") or k in ("success", "restricted", "numbers_policy") for k in pos_public))
+check("L10b posture: wrong admin key still gets the restricted view",
+      client.get("/api/security/posture", headers={"X-Admin-Key": "wrong"}).json().get("restricted") is True)
+
+async def _raw_status(path, hdrs):
+    sent = []
+    async def _recv(): return {"type": "http.request", "body": b"", "more_body": False}
+    async def _send(m): sent.append(m)
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "path": path,
+             "raw_path": path.encode(), "query_string": b"", "headers": hdrs, "client": ("1.2.3.4", 1),
+             "server": ("t", 80), "scheme": "http"}
+    await main.app(scope, _recv, _send)
+    return sent[0]["status"]
+_nonascii = []
+for _ep in ("/api/system/health", "/api/security/posture", "/api/publish/status", "/api/channels/setup-plan", "/api/wa/status"):
+    try:
+        _nonascii.append(asyncio.run(_raw_status(_ep, [(b"x-admin-key", b"\xe9")])))
+    except Exception as _e:
+        _nonascii.append(repr(_e)[:60])
+check("L10c non-ASCII X-Admin-Key gets the restricted 200, never a 500/exception", _nonascii == [200] * 5, _nonascii)
+check("L10d wa/status public view exposes no pool or antiban detail",
+      set(client.get("/api/wa/status").json()) == {"ok", "restricted", "queued"})
+pos = client.get("/api/security/posture", headers=HDR).json()
+check("L10 posture: auth flag (admin)", "auth_enforced" in pos and "admin_key_set" in pos)
+check("L11 posture: numbers policy telugu", "🔒" in pos.get("numbers_policy_telugu", "") and "🔒" in pos_public.get("numbers_policy_telugu", ""))
+check("L12 posture: data practices 4", len(pos.get("data_practices_telugu", [])) == 4 and len(pos_public.get("data_practices_telugu", [])) == 4)
 check("L13 profile completeness math (empty user <50%)", H and __import__("quality").profile_completeness({})["percent"] < 50)
 trust_facts = __import__("quality").trust_score({})
 check("L14 legacy trust shim exposes facts but calculates no score",

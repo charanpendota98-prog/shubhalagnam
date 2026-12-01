@@ -229,7 +229,7 @@ def test_interest():
         check("Status tracker steps ok", len(st["steps"]) == 4 and st["steps"][-1]["done"] is True)
 
         # whatsapp control
-        wa = c.get("/api/wa/status").json()
+        wa = c.get("/api/wa/status", headers={"X-Admin-Key": H.ADMIN_KEY}).json()
         check("Anti-ban status API", wa["antiban"]["gap_is_randomized_per_post"] is True)
         check("Queue lo interest items priority 0", wa["queued_interest"] >= 0 and wa["worker_running"] is True)
         check("Pause API", c.post("/api/wa/pause").json()["paused"] is True)
