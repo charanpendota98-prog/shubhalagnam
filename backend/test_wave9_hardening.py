@@ -446,9 +446,28 @@ check("L9 templates contain Telugu copy and an anti-spam/reply-expectation note"
 pos_public = client.get("/api/security/posture").json()
 check("L10a posture: public caller gets no config values",
       pos_public.get("restricted") is True
-      and not any(k in pos_public for k in ("auth_enforced", "admin_key_set", "api_key_set", "rate_rules", "token_ttl_hours", "headers", "idempotency_entries", "admin_key_ok")))
+      and all(k.endswith("_telugu") or k in ("success", "restricted", "numbers_policy") for k in pos_public))
 check("L10b posture: wrong admin key still gets the restricted view",
       client.get("/api/security/posture", headers={"X-Admin-Key": "wrong"}).json().get("restricted") is True)
+
+async def _raw_status(path, hdrs):
+    sent = []
+    async def _recv(): return {"type": "http.request", "body": b"", "more_body": False}
+    async def _send(m): sent.append(m)
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "path": path,
+             "raw_path": path.encode(), "query_string": b"", "headers": hdrs, "client": ("1.2.3.4", 1),
+             "server": ("t", 80), "scheme": "http"}
+    await main.app(scope, _recv, _send)
+    return sent[0]["status"]
+_nonascii = []
+for _ep in ("/api/system/health", "/api/security/posture", "/api/publish/status", "/api/channels/setup-plan", "/api/wa/status"):
+    try:
+        _nonascii.append(asyncio.run(_raw_status(_ep, [(b"x-admin-key", b"\xe9")])))
+    except Exception as _e:
+        _nonascii.append(repr(_e)[:60])
+check("L10c non-ASCII X-Admin-Key gets the restricted 200, never a 500/exception", _nonascii == [200] * 5, _nonascii)
+check("L10d wa/status public view exposes no pool or antiban detail",
+      set(client.get("/api/wa/status").json()) == {"ok", "restricted", "queued"})
 pos = client.get("/api/security/posture", headers=HDR).json()
 check("L10 posture: auth flag (admin)", "auth_enforced" in pos and "admin_key_set" in pos)
 check("L11 posture: numbers policy telugu", "🔒" in pos.get("numbers_policy_telugu", "") and "🔒" in pos_public.get("numbers_policy_telugu", ""))

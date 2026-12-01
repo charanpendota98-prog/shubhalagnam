@@ -7220,8 +7220,11 @@ def _wa_safe_failure(result: Dict[str, Any], fallback: str, not_found_status: in
 
 
 @app.get("/api/wa/status")
-def wa_status():
-    """Publicly safe WhatsApp operations summary; no URLs, recipients, bodies, or secrets."""
+def wa_status(request: Request):
+    """WhatsApp operations summary. Admin gets the worker/pool detail; everyone
+    else gets only the aggregate queue count the member requests page shows."""
+    if not is_admin(request):
+        return {"ok": True, "restricted": True, "queued": wa_queue_stats().get("queued", 0)}
     health = wa_pool.wa_health()
     return {"ok": True, **wa_queue_stats(),
             "instances": health,
@@ -7259,7 +7262,7 @@ def system_health(request: Request = None):
     elif wa["available"] == 0:
         problems.append("అన్నీ WhatsApp numbers unavailable (QR/caps/cooldown)")
     if not is_admin(request):
-        return {"ok": not problems, "restricted": True}
+        return {"ok": True, "restricted": True}  # constant: health/config state is admin-only
     return {"ok": not problems, "problems": problems,
             "bots": bt, "whatsapp": wa,
             "queue": {"pending": len(WA_QUEUE), "dead": len(WA_DEAD)},

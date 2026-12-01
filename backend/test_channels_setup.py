@@ -469,7 +469,7 @@ try:
     _ADM = {"X-Admin-Key": _H.ADMIN_KEY}
     sp_public = c.get("/api/channels/setup-plan").json()
     check("setup-plan: public caller gets no plan or config problems",
-          sp_public.get("restricted") is True and "plan" not in sp_public and "config_problems" not in sp_public)
+          set(sp_public) == {"success", "restricted", "stats"})
     check("setup-plan: wrong admin key gets the restricted view",
           "plan" not in c.get("/api/channels/setup-plan", headers={"X-Admin-Key": "wrong"}).json())
     sp = c.get("/api/channels/setup-plan", headers=_ADM).json()

@@ -66,7 +66,7 @@ export default function GrowthPage() {
       const [s, i, w, l] = await Promise.all([
         fetch("/api/leads/stats", { headers: authHeaders(true) }).then(async (r) => ({ ok: r.ok, status: r.status, data: await readApiJson(r) })),
         fetch("/api/inventory").then(async r => ({ok:r.ok,data:await readApiJson(r)})),
-        fetch("/api/wa/status").then(async r => ({ok:r.ok,data:await readApiJson(r)})),
+        fetch("/api/wa/status", { headers: authHeaders(true) }).then(async r => ({ok:r.ok,data:await readApiJson(r)})),
         fetch("/api/leads?limit=30", { headers: authHeaders(true) }).then(async (r) => ({ ok: r.ok, status: r.status, data: await readApiJson(r) })),
       ]);
       if (sequence !== loadSequence.current) return;

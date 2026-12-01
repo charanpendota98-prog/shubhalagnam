@@ -228,16 +228,20 @@ try:
         check("problems list (configure kaakapote chepthundi)", isinstance(sh["problems"], list))
         bh = c.get("/api/bots/health").json()
         check("GET /api/bots/health — failover order", bh["ok"] and "post_order" in bh and "recommended" in bh)
-        ws = c.get("/api/wa/status").json()
+        ws_public = c.get("/api/wa/status").json()
+        check("wa/status: public caller gets only ok + restricted + queued",
+              set(ws_public) == {"ok", "restricted", "queued"} and ws_public["restricted"] is True)
+        check("wa/status: wrong admin key gets the restricted view",
+              c.get("/api/wa/status", headers={"X-Admin-Key": "wrong"}).json().get("restricted") is True)
+        ws = c.get("/api/wa/status", headers=_ADM).json()
         check("GET /api/wa/status lo instances + per_number", "instances" in ws and "per_number" in ws)
         dl = c.get("/api/wa/dead").json()
         check("GET /api/wa/dead shape", "count" in dl and "items" in dl and "message_telugu" in dl)
         rq = c.post("/api/wa/dead/requeue?limit=5").json()
         check("POST /api/wa/dead/requeue", "requeued" in rq and "queue" in rq)
         pst_public = c.get("/api/publish/status").json()
-        check("publish/status: public caller gets no queue, bot or config details",
-              pst_public.get("restricted") is True and "bots" not in pst_public and "order" not in pst_public
-              and "whatsapp" not in pst_public and "telegram" not in pst_public)
+        check("publish/status: public caller gets only the fixed restricted keys",
+              set(pst_public) == {"success", "restricted", "pii_masked", "note_telugu"})
         pst = c.get("/api/publish/status", headers=_ADM).json()
         check("publish/status lo bots + whatsapp_instances + dead_letters",
               "bots" in pst and "whatsapp_instances" in pst and "dead_letters" in pst)

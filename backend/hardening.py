@@ -344,7 +344,13 @@ def member_csrf_valid(request: Request) -> bool:
     header_value = str(request.headers.get("x-csrf-token") or "")
     if not cookie_value or not header_value or len(cookie_value) > 160 or len(header_value) > 160:
         return False
-    return hmac.compare_digest(cookie_value, header_value)
+    return _ct_eq(cookie_value, header_value)
+
+
+def _ct_eq(a: str, b: str) -> bool:
+    """Constant-time compare that never raises on non-ASCII header text
+    (hmac.compare_digest raises TypeError for non-ASCII str, which became a 500)."""
+    return hmac.compare_digest(str(a).encode("utf-8"), str(b).encode("utf-8"))
 
 
 def is_admin(request: Request) -> bool:
@@ -355,10 +361,10 @@ def is_admin(request: Request) -> bool:
     if CONTROL_AUTH and CONTROL_AUTH.role(request) == "owner":
         return True
     key = (request.headers.get("x-admin-key") or "").strip()
-    if key and hmac.compare_digest(key, ADMIN_KEY):
+    if key and _ct_eq(key, ADMIN_KEY):
         return True
     api_key = (request.headers.get("x-api-key") or "").strip()
-    if API_KEY and api_key and hmac.compare_digest(api_key, API_KEY):
+    if API_KEY and api_key and _ct_eq(api_key, API_KEY):
         return True
     return False
 
@@ -372,7 +378,7 @@ def is_staff(request: Request) -> bool:
     if not STAFF_KEY:
         return False
     key = (request.headers.get("x-admin-key") or "").strip()
-    return bool(key) and not is_admin(request) and hmac.compare_digest(key, STAFF_KEY)
+    return bool(key) and not is_admin(request) and _ct_eq(key, STAFF_KEY)
 
 
 def admin_role(request: Request) -> str:
@@ -387,7 +393,7 @@ def admin_role(request: Request) -> str:
 def is_automation(request: Request) -> bool:
     if request is None or not API_KEY:
         return False
-    return hmac.compare_digest((request.headers.get("x-api-key") or "").strip(), API_KEY)
+    return _ct_eq((request.headers.get("x-api-key") or "").strip(), API_KEY)
 
 
 # ---------------------------------------------------------------------------
