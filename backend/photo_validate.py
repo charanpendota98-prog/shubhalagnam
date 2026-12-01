@@ -16,7 +16,9 @@ import io
 
 from PIL import Image, ImageFilter, ImageStat
 
-_UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them
+_UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them.
+# (MPO shares Pillow's JPEG factory, so formats= cannot exclude it; MPO bytes are parsed by the
+# JPEG-marker code path and then rejected by the format checks, same as before this restriction.)
 
 MIN_SIDE = 350          # min(w,h) — kindaki ante LOW_RES (screenshot 5 standard)
 MIN_BYTES = 4 * 1024

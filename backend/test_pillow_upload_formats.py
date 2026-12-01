@@ -1,7 +1,10 @@
 """Untrusted upload bytes may only be parsed by the JPEG, PNG and WebP Pillow plugins.
 
-Pillow ships parsers for TIFF, GIF, BMP, EPS, PDF, MPO and more; several have had
-memory-safety bugs. Image.open() on member uploads must not reach them.
+Pillow ships parsers for TIFF, GIF, BMP, EPS and more; several have had memory-safety
+bugs. Image.open() on member uploads must not reach them. (MPO is the exception:
+Pillow produces MpoImageFile from the JPEG plugin's factory, so formats= cannot
+exclude it. MPO still opens as MPO and is rejected by the format checks, unchanged
+from before the restriction.)
 """
 import io
 import os
@@ -64,6 +67,8 @@ for key, raw in samples.items():
     row = enterprise_sql.inspect_and_quarantine_image("TSAP-FMT-" + key.upper(), f"x.{key}", raw)
     check(f"quarantine flags {key} upload", row.get("scan_status") == "flagged", row)
     check(f"quarantine never runs the {key} parser", calls[key] == 0, calls)
+    check(f"quarantine labels valid {key} as unsupported_format (not corrupt)",
+          row.get("scan_reason") == f"unsupported_format:{key.upper()}", row.get("scan_reason"))
 
     check(f"photo_text._downscale returns {key} bytes untouched", photo_text._downscale(raw) == raw)
     check(f"photo_text never runs the {key} parser", calls[key] == 0, calls)
@@ -77,6 +82,15 @@ for name, raw in (("jpeg", jpeg), ("png", png), ("webp", webp)):
     row = enterprise_sql.inspect_and_quarantine_image("TSAP-FMT-OK-" + name.upper(), f"x.{name}", raw)
     check(f"quarantine still recognises {name}", row.get("scan_status") in ("clean", "quarantined")
           and "unsupported" not in str(row.get("scan_reason", "")) and "corrupt" not in str(row.get("scan_reason", "")), row)
+
+junk = b"not an image at all " + b"1" * 200
+row = enterprise_sql.inspect_and_quarantine_image("TSAP-FMT-JUNK", "x.bin", junk)
+check("junk bytes stay corrupt_or_non_image_payload",
+      row.get("scan_status") == "flagged" and row.get("scan_reason") == "corrupt_or_non_image_payload", row)
+pdf = b"%PDF-1.4 fake pdf bytes " + b"0" * 200
+row = enterprise_sql.inspect_and_quarantine_image("TSAP-FMT-PDF", "x.pdf", pdf)
+check("PDF stays corrupt_or_non_image_payload (stock Pillow never opened it)",
+      row.get("scan_status") == "flagged" and row.get("scan_reason") == "corrupt_or_non_image_payload", row)
 
 print(f"\n  RESULT: {PASS} pass / {FAIL} fail")
 sys.exit(1 if FAIL else 0)
