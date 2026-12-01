@@ -20,6 +20,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PIL import Image
 
+_UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them
+
 import identity_repo as IDENTITY_REPO
 from matchpro import profile_is_nri
 
@@ -150,9 +152,9 @@ def inspect_and_quarantine_image(
         scan_reason = "invalid_byte_size"
     else:
         try:
-            with Image.open(io.BytesIO(raw_bytes)) as img_verify:
+            with Image.open(io.BytesIO(raw_bytes), formats=_UPLOAD_FORMATS) as img_verify:
                 img_verify.verify()
-            with Image.open(io.BytesIO(raw_bytes)) as img:
+            with Image.open(io.BytesIO(raw_bytes), formats=_UPLOAD_FORMATS) as img:
                 fmt = (img.format or "").upper()
                 width, height = img.size
                 mime_map = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
