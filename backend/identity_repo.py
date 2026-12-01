@@ -309,7 +309,7 @@ def register_session(
     user_agent: str = "",
     cookie_mode: bool = False,
     token_ver: int = 0,
-    ttl_seconds: int = 720 * 3600,
+    ttl_seconds: int = 168 * 3600,
 ) -> Dict[str, Any]:
     tid = str(user.get("tsap_id") or "").strip().upper()
     upsert_member_from_dict(user, token_ver=token_ver)

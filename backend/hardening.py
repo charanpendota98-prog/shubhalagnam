@@ -103,7 +103,21 @@ MEMBER_CSRF_COOKIE = "mv_member_csrf"
 
 # automation key (bots / bridge / cron) — optional; set TSAP_API_KEY in prod
 API_KEY = os.getenv("TSAP_API_KEY", "").strip()
-TOKEN_TTL_SECONDS = int(os.getenv("TSAP_TOKEN_TTL_HOURS", "720") or 720) * 3600
+DEFAULT_TOKEN_TTL_HOURS = 168  # 7 days; override with TSAP_TOKEN_TTL_HOURS
+
+
+def _token_ttl_hours() -> int:
+    """Member session lifetime in hours. A missing, non-numeric or out-of-range
+    value falls back to the default instead of crashing at import (range 1h-30d)."""
+    raw = str(os.getenv("TSAP_TOKEN_TTL_HOURS", "") or "").strip()
+    try:
+        hours = int(raw) if raw else DEFAULT_TOKEN_TTL_HOURS
+    except ValueError:
+        return DEFAULT_TOKEN_TTL_HOURS
+    return hours if 1 <= hours <= 720 else DEFAULT_TOKEN_TTL_HOURS
+
+
+TOKEN_TTL_SECONDS = _token_ttl_hours() * 3600
 
 print(f"[HARDENING] auth={'ENFORCED' if auth_enforced() else 'dev/test bypass'} | "
       f"secret={'env' if not SECRET_IS_DEV else 'derived(dev)'} | "
@@ -127,7 +141,7 @@ def _b64d(txt: str) -> bytes:
 # 1b. TOKEN REVOCATION ("logout everywhere" / force-logout a compromised
 #     account) — Phase 14 fix. Before that change, tokens were stateless HMAC
 #     with no server-side session table, so a token stayed valid until its
-#     natural TTL (720h / 30 days) even after a password reset or compromise.
+#     natural TTL (TSAP_TOKEN_TTL_HOURS, default 168h / 7 days) even after a password reset or compromise.
 #     The per-user version counter below enables early revocation without
 #     tracking individual sessions.
 #
