@@ -125,8 +125,12 @@ try:
     pst["paid_count"] = 2
     pst["lifetime_earned"] = 100
     pst["registrations"] = 3
+    lb_hidden = referral.get_leaderboard([], limit=10)
+    check("D1a partner hidden until opt-in (R2.3)", not any(x.get("partner") for x in lb_hidden), lb_hidden)
+    pst["leaderboard_opt_in"] = True
     lb = referral.get_leaderboard([], limit=10)
-    check("D1 partner on board", any(x.get("partner_id") == pid for x in lb), lb)
+    check("D1 partner on board after opt-in (no partner_id/code/earned leaked)",
+          any(x.get("partner") for x in lb) and not any(k in lb[0] for k in ("partner_id", "code", "earned")), lb)
 finally:
     M.DB_USERS[:] = _users_snap
     RP19.PARTNERS[:] = _p_snap

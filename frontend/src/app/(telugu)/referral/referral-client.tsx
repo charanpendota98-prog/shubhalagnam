@@ -97,12 +97,13 @@ export default function ReferralPage() {
   const [tsapId, setTsapId] = useState("");
   const [phoneSearch, setPhoneSearch] = useState("");
   const [dash, setDash] = useState<Dash | null>(null);
+  const [lbOptIn, setLbOptIn] = useState<boolean | null>(null);
+  const [lbOptBusy, setLbOptBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const lastRefreshStart = useRef(0);
   const [board, setBoard] = useState<any[]>([]);
-  const [you, setYou] = useState<any>(null);
   const [terms, setTerms] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<"overview" | "shop_poster" | "status_poster" | "friends" | "share" | "payouts" | "leaderboard" | "pro" | "terms">("overview");
   const [msgIdx, setMsgIdx] = useState(0);
@@ -179,6 +180,7 @@ export default function ReferralPage() {
       }
       if(recheckPayout&&payCheckRef.current&&!referralPayoutRecheck(dashboard,payouts,id))throw new Error(te?"నిల్వ మరియు సమీక్షలో ఉన్న మొత్తం నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.":"Wallet and pending requests could not be confirmed. Please retry.");
       setDash({ ...dashboard, payouts_live: payouts.payouts, payout_meta: payouts });
+      setLbOptIn(!!dashboard.leaderboard_opt_in);
       setUpdatedAt(new Date());
       if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ తాజాకరించబడింది. కొత్త అభ్యర్థనకు ముందు సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});}
       return true;
@@ -193,6 +195,7 @@ export default function ReferralPage() {
     payVersion.current++;payRequest.current?.abort();payLock.current=false;setPayLoading(false);setPayNeedsCheck(false);
     setDash(null);
     setUpdatedAt(null);
+    setLbOptIn(null);
     setPay((previous) => ({ ...previous, open: false, amount: "", upi: "" }));
     setPayRes(null);
     if (!tsapId) return;
@@ -220,19 +223,45 @@ export default function ReferralPage() {
   }, []);
 
   const loadBoard = useCallback((period: string) => {
-    const meQ = tsapId ? `&me=${encodeURIComponent(tsapId)}` : "";
-    fetch(`/api/referral/leaderboard?period=${period}&limit=10${meQ}`)
+    // 🔒 R2.3: public board is opt-in + masked; no ?me= probe anymore.
+    fetch(`/api/referral/leaderboard?period=${period}&limit=10`)
       .then((r) => readApiJson(r))
       .then((d) => {
         setBoard(d.leaderboard || []);
-        setYou(d.you || null);
       })
       .catch(() => {});
-  }, [tsapId]);
+  }, []);
 
   useEffect(() => {
+    // Fetch the public board only when the member opens the leaderboard tab.
+    if (activeTab !== "leaderboard") return;
     loadBoard(lbPeriod);
-  }, [lbPeriod, loadBoard]);
+  }, [lbPeriod, loadBoard, activeTab]);
+
+  // 🔒 R2.3 leaderboard opt-in (owner-gated route; default OFF)
+  const toggleLeaderboardOptIn = async () => {
+    if (!tsapId || lbOptBusy) return;
+    setLbOptBusy(true);
+    try {
+      const res = await fetch(`/api/me/${encodeURIComponent(tsapId)}/referral-leaderboard-opt-in`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ opt_in: !lbOptIn }),
+      });
+      const data = await readApiJson(res);
+      if (res.ok && data.success) {
+        setLbOptIn(!!data.leaderboard_opt_in);
+        loadBoard(lbPeriod);
+      } else {
+        setErr(apiDisplayMessage(data, te, te
+          ? "Leaderboard సెట్టింగ్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి."
+          : "The leaderboard setting could not be saved. Please retry."));
+      }
+    } catch {
+      setErr(te ? "కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network error. Please retry.");
+    }
+    setLbOptBusy(false);
+  };
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1209,6 +1238,27 @@ export default function ReferralPage() {
               </div>
             </div>
 
+            {tsapId && (
+              <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                <span className="text-gray-600">
+                  {te
+                    ? "లీడర్‌బోర్డ్ లో కనిపించడం మీ ఇష్టమే (masked పేరుతో). Default గా ఆఫ్."
+                    : "Showing you on the leaderboard is your choice (masked name). Off by default."}
+                </span>
+                <button type="button"
+                  onClick={toggleLeaderboardOptIn}
+                  disabled={lbOptBusy}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition disabled:opacity-50 ${
+                    lbOptIn ? "bg-maroon text-white" : "bg-white text-maroon border border-maroon/30"
+                  }`}
+                >
+                  {lbOptIn
+                    ? (te ? "కనిపిస్తున్నాను — ఆఫ్ చేయి" : "Visible — turn off")
+                    : (te ? "లీడర్‌బోర్డ్ లో చేరు" : "Join leaderboard")}
+                </button>
+              </div>
+            )}
+
             <div className="space-y-2 mt-2">
               {board.map((item, idx) => (
                 <div
@@ -1223,7 +1273,6 @@ export default function ReferralPage() {
                     </span>
                     <div>
                       <span className="font-bold text-navy">{item.name || "Referral Partner"}</span>
-                      <span className="text-[10px] text-gray-400 block font-mono">{item.code}</span>
                     </div>
                   </div>
 

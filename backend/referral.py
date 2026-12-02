@@ -1094,6 +1094,7 @@ def referral_dashboard(user: Dict, all_users: List[Dict], limit_recent: int = 10
 
     return {
         "ok": True,
+        "leaderboard_opt_in": bool(st.get("leaderboard_opt_in")),
         "code": _code_of(user), "alias": user.get("referral_alias"), "link": user.get("referral_link"),
         "referrer_name": user.get("full_name") or user.get("name", ""),
         "tier": tier, "tier_icon": tier["icon"],
@@ -1282,13 +1283,23 @@ def _urlenc(text: str) -> str:
 
 
 # ------------------------------------------------------------------ leaderboard
+def _mask_display_name(raw: str) -> str:
+    """R2.3 (REFERRAL_RULES.md section 13): public leaderboard shows MASKED
+    names only — first character + '***', never the full first name."""
+    name = str(raw or "").split()[0] if str(raw or "").strip() else ""
+    if not name:
+        return "Member***"
+    return name[0] + "***"
+
+
 def get_leaderboard(all_users: List[Dict], limit: int = 10, period: str = "all",
                     me: str = "", full: bool = False):
-    """Top referrers — full_name use (pata bug fix), period: all | week | month.
+    """Top referrers — period: all | week | month.
     WAVE 24 — partners kuda board lo (same rules).
-    💎 R12 — alive board: registrations unna vadu kuda kanipistadu (paid ledu ante rank
-    down, kani board empty ga undadu). me=TSAP-ID iste (full=True) 'you' dict kuda return.
-    Backward compat: me/full ivvakapothe LIST matrame (pata tests safe)."""
+    R2.3 privacy lock (REFERRAL_RULES.md section 13/15): the public board is
+    OPT-IN (referral_stats.leaderboard_opt_in), shows MASKED names and paid
+    counts only — no tsap_id, no referral code, no registration counts, no
+    rupee amounts. me/full args are RETIRED (any-member probe) and ignored."""
     cutoff = None
     if period == "week":
         cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
@@ -1297,23 +1308,19 @@ def get_leaderboard(all_users: List[Dict], limit: int = 10, period: str = "all",
     rows = []
     for u in all_users:
         st = u.get("referral_stats") or {}
-        refers = int(st.get("registrations", st.get("total", 0)) or 0)
+        if not st.get("leaderboard_opt_in"):
+            continue
         entries = qualifying_commission_entries(st)
         if cutoff:
             entries = [entry for entry in entries if str(entry.get("at", "")) >= cutoff]
         paid = len({str(entry.get("from")) for entry in entries})
-        earned = paid * FIRST_PAY_COMMISSION
-        # Registrations can be shown, but no future earnings are projected.
-        if not paid and not refers:
-            continue
         if cutoff and not paid:
             continue
+        if not paid and not int(st.get("registrations", st.get("total", 0)) or 0):
+            continue
         rows.append({
-            "name": str(u.get("full_name") or u.get("name") or "మన వివాహ member").split()[0],
-            "code": _code_of(u), "tsap_id": u.get("tsap_id"),
-            "refers": refers,
+            "name": _mask_display_name(str(u.get("full_name") or u.get("name") or "")),
             "paid": paid,
-            "earned": earned,
             "tier": tier_of(paid)["key"],
             "icon": tier_of(paid)["icon"],
         })
@@ -1321,42 +1328,28 @@ def get_leaderboard(all_users: List[Dict], limit: int = 10, period: str = "all",
         from refpartners import PARTNERS as _P19
         for u in _P19:
             st = u.get("referral_stats") or {}
-            refers = int(st.get("registrations", 0) or 0)
+            if not st.get("leaderboard_opt_in"):
+                continue
             entries = qualifying_commission_entries(st)
             if cutoff:
                 entries = [entry for entry in entries if str(entry.get("at", "")) >= cutoff]
             paid = len({str(entry.get("from")) for entry in entries})
-            earned = paid * FIRST_PAY_COMMISSION
-            if not paid and not refers:
-                continue
             if cutoff and not paid:
                 continue
+            if not paid and not int(st.get("registrations", 0) or 0):
+                continue
             rows.append({
-                "name": str(u.get("name") or "Partner").split()[0],
-                "code": u.get("partner_id", ""), "tsap_id": "",
-                "partner_id": u.get("partner_id", ""),
-                "refers": refers,
+                "name": _mask_display_name(str(u.get("name") or "Partner")),
                 "paid": paid,
-                "earned": earned,
                 "tier": tier_of(paid)["key"],
                 "icon": tier_of(paid)["icon"],
+                "partner": True,
             })
     except Exception:
         pass
-    rows.sort(key=lambda r: (r["paid"], r["earned"], r["refers"]), reverse=True)
+    rows.sort(key=lambda r: (r["paid"],), reverse=True)
     for i, r in enumerate(rows, 1):
         r["rank"] = i
-    # 💎 R12 — "me" rank: user board lo top-N lo lekka, lopala unna rank ichhestam
-    if full:
-        you = None
-        if me:
-            me_key = str(me).strip().upper()
-            for r in rows:
-                if str(r.get("tsap_id", "")).upper() == me_key or str(r.get("code", "")).upper() == me_key:
-                    r["is_me"] = True
-                    you = r
-                    break
-        return rows[:limit], you
     return rows[:limit]
 
 
