@@ -2,14 +2,14 @@
 
 Status: rules written down before any money logic is built. Constants live in
 `backend/referral_rules.py`. This PR changes no runtime behavior.
-Supersedes the v2.2 memo: the repeating Rs.100-per-5 milestone bonus was
-replaced by the owner on 2026-12-02 with one-time achievement bonuses
-(v2.3, owner-approved, design delegated).
+Supersedes the v2.2 memo. Decision record, 2026-12-02: the repeating
+Rs.100-per-5 milestone bonus is replaced by one-time achievement bonuses
+(plan v2.3).
 
 ## 1. Purpose and status
 
-These rules govern the Manavivaha referral program upgrade (plan v2.3, locked
-by the owner on 2026-12-02). **Payouts stay OFF until all three gates pass:
+These rules govern the Manavivaha referral program upgrade (plan v2.3,
+decision recorded 2026-12-02). **Payouts stay OFF until all three gates pass:
 (1) payment-gateway approval that explicitly covers referral payouts, (2) CA
 sign-off on TDS/GST/wording, (3) the owner's explicit go.** Nothing in the
 program may turn on cash payout before then. Until payments are live
@@ -157,9 +157,11 @@ is a config constant, pending the CA call on dispute exposure) → `RESERVED`
 ## 6. Refund and dispute handling
 
 - Refund while PENDING: a compensating cancel entry.
-- Refund after release: a reversal row; a negative balance blocks withdrawal
-  and new credits until recovered. Cash already paid is recovered only by
-  offset against future credits.
+- Refund after release: a reversal row written in the SAME transaction as the
+  payment reversal - including the achievement clawback of section 2, which
+  is never a separate or asynchronous job. A negative balance blocks
+  withdrawal and new credits until recovered. Cash already paid is recovered
+  only by offset against future credits.
 - A late refund event arriving before the credit must still win (store the
   refund, apply when the credit lands).
 - Refunded/disputed buyers drop out of the paid count (which can un-hit an
