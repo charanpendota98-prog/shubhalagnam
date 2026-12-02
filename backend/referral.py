@@ -53,6 +53,23 @@ def payouts_enabled() -> bool:
     return os.environ.get(PAYOUTS_ENV, "").strip() == "1"
 
 
+REWARDS_ENV = "MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"
+
+
+def rewards_enabled() -> bool:
+    """Referral reward CREDITS stay off until the audited ledger path ships.
+
+    Off unless the operator sets MANA_VIVAHA_REFERRAL_REWARDS_ENABLED=1
+    explicitly. Read on every call, so the kill switch applies without a
+    restart. This gates wallet mints only: reversals/clawbacks always run.
+    """
+    return os.environ.get(REWARDS_ENV, "").strip() == "1"
+
+
+REWARDS_CLOSED_EN = "Referral rewards are not open yet. Referrals are being tracked and no balance is lost."
+REWARDS_CLOSED_TE = "రిఫరల్ రివార్డులు ఇంకా మొదలవ్వలేదు. మీ రిఫరళ్లు నమోదవుతున్నాయి, ఏ బ్యాలెన్స్ కోల్పోదు."
+
+
 PAYOUTS_CLOSED_EN = "Payouts are not open yet. Your balance is safe and payouts will open soon."
 PAYOUTS_CLOSED_TE = "చెల్లింపులు ఇంకా మొదలవ్వలేదు. మీ బ్యాలెన్స్ భద్రంగా ఉంది, త్వరలో ప్రారంభమవుతాయి."
 
@@ -493,6 +510,11 @@ def _fraud_flags(referrer: Dict, referred_user: Dict, all_users: List[Dict]) -> 
 def process_referral_payment(referred_user: Dict, referrer_code: str, plan_amount: int,
                              all_users: List[Dict], payment_id: str = "", plan_code: str = "") -> Dict:
     """Credit a referrer only for the referee's first qualifying consumer-plan payment."""
+    # 🚩 PR-2 mint gate: with the rewards flag OFF (the default) this returns
+    # before any lock or write, so no code path can mint wallet balance.
+    if not rewards_enabled():
+        return {"success": False, "reason": "rewards_disabled",
+                "message_en": REWARDS_CLOSED_EN, "message_telugu": REWARDS_CLOSED_TE}
     ref = find_referrer(str(referrer_code or "").strip(), all_users or [])
     keys = sorted({
         "commission:user:" + _ref_lock_key(referred_user),
@@ -828,6 +850,10 @@ def _payout_request_locked(user: Dict, amount: int, method: str = "upi", upi_id:
 def payout_action(request_id: str, action: str, all_users: List[Dict], utr: str = "",
                   reason: str = "") -> Dict:
     """Admin: payout approve (UTR తో) / reject (wallet కి మళ్లీ credit)."""
+    # 🚩 PR-2 mint gate: approve moves wallet→paid_out and reject re-credits
+    # the wallet, so the whole action stays closed while payouts are OFF.
+    if not payouts_enabled():
+        return _payouts_closed_result()
     # Approve/reject moves wallet/pending/paid_out, so it shares the
     # per-referrer wallet lock with payout_request and pay_wallet_full; a
     # double-click on the same request is the same referrer, still serialized.
