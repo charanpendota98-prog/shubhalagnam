@@ -12061,6 +12061,21 @@ async def api_pay_webhook(request: Request):
     except Exception:
         raise HTTPException(400, "Bad webhook body")
     res = PP.handle_razorpay_webhook(event)
+    # v2.3 step 7a: the referral pipeline rides the same verified webhook
+    # (enqueue + consume against the live stores). It NEVER affects
+    # fulfillment: failures are audited and retried on the next delivery
+    # because the inbox cursor holds. Inert until RAZORPAY_WEBHOOK_SECRET
+    # is configured; payouts stay OFF regardless.
+    try:
+        import referral_bind as RB
+        _rb = RB.wire_webhook(raw, sig, request.headers.get("X-Razorpay-Event-Id", ""),
+                              users=DB_USERS, orders=PP.PAY_ORDERS, payouts=REFERRAL.PAYOUTS)
+        if not _rb.get("ok"):
+            MAUD.audit("referral_webhook_deferred", "razorpay",
+                       {"stage": str(_rb.get("stage", "")), "error": str(_rb.get("error", ""))})
+    except Exception as _e:
+        MAUD.audit("referral_webhook_deferred", "razorpay",
+                   {"stage": "route", "error": str(_e)[:120]})
     if res.get("ok") and not res.get("duplicate") and not res.get("ignored"):
         _rc = res.get("receipt", {}) or {}
         MAUD.audit("webhook_fulfilled", "razorpay", {"order_id": _rc.get("pay_order_id", ""),
@@ -12478,6 +12493,8 @@ def api_admin_backup_export(request: Request):
         # leaves in an HTTP response, so the route serves the redacted
         # variant; internal snapshots keep full fidelity (Arena PR #269).
         blob, name = backup39.export_zip_api()
+    except backup39.RedactionRefused as exc:
+        raise HTTPException(503, "backup export refused: the core database could not be redacted safely; no archive was served") from exc
     except (OSError, RuntimeError) as exc:
         raise HTTPException(503, "complete backup unavailable; the configured core database could not be read") from exc
     return Response(content=blob, media_type="application/zip",

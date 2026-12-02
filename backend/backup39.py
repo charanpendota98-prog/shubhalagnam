@@ -13,10 +13,13 @@ marina — ee zip + code + .env unte anni 5 mins lo malli vastayi.
 import glob
 import io
 import json
+import logging
 import os
 import tempfile
 import zipfile
 from datetime import datetime
+
+_log = logging.getLogger(__name__)
 
 APP_MARKER = "mana-vivaha-backup"
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +58,10 @@ CORE_COLLECTIONS = {
 }
 CORE_ROW_COLLECTIONS = ("users", "interests", "payments", "views", "saves", "digest")
 CORE_STORAGE_FORMAT = "mana-vivaha-core-db-v1"
+
+
+class RedactionRefused(RuntimeError):
+    """The core database could not be redacted, so no API archive was served."""
 
 
 class DestructiveRestoreRequired(ValueError):
@@ -258,9 +265,10 @@ def export_zip_api() -> tuple:
                     # byte check, and member text may legitimately contain
                     # the word. The core database aborts the export instead.
                     if fname == CANONICAL_DB:
-                        raise RuntimeError(
+                        raise RedactionRefused(
                             "core database could not be redacted; refusing to export over the API")
                     omitted.add(fname)
+                    _log.warning("backup export omitted unredactable JSON entry: %s", fname)
                     continue
             elif fname.endswith(".jsonl"):
                 # state_files() archives *.jsonl too (Arena PR #269 round 3):
@@ -274,10 +282,12 @@ def export_zip_api() -> tuple:
                     text = data.decode("utf-8")
                 except UnicodeDecodeError:
                     if fname == CANONICAL_DB:
-                        raise RuntimeError(
+                        raise RedactionRefused(
                             "core database could not be redacted; refusing to export over the API")
                     omitted.add(fname)
+                    _log.warning("backup export omitted undecodable JSONL entry: %s", fname)
                     continue
+                dropped = 0
                 out = []
                 for piece in text.split("\n"):
                     core = piece[:-1] if piece.endswith("\r") else piece
@@ -288,8 +298,12 @@ def export_zip_api() -> tuple:
                                 _redact_device_hashes(json.loads(core)),
                                 ensure_ascii=False)
                         except (ValueError, RecursionError):
+                            dropped += 1
                             continue
                     out.append(core + ending)
+                if dropped:
+                    _log.warning("backup export dropped %d unredactable JSONL line(s) from %s",
+                                 dropped, fname)
                 data = "\n".join(out).encode("utf-8")
             if fname == "meta.json":
                 try:
@@ -297,6 +311,8 @@ def export_zip_api() -> tuple:
                     meta["files"] = {k: new_sizes.get(k, v)
                                      for k, v in (meta.get("files") or {}).items()
                                      if k not in omitted}
+                    if omitted:
+                        meta["omitted_files"] = sorted(omitted)
                     meta["device_hash_redacted"] = True
                     data = json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8")
                 except (ValueError, UnicodeDecodeError):
