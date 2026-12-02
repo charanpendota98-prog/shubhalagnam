@@ -226,6 +226,8 @@ class LedgerBasics(unittest.TestCase):
                                  settled_at=T0, now=T0)
         self.assertFalse(r2["created"])
         self.assertEqual(r2["reason"], "live_bonus_exists")
+        self.assertIsNotNone(r2["row"])
+        self.assertEqual(r2["row"]["key"], "achievement:TSAP1:5:1")
         # count drops below 5 -> full reversal -> generation 2 can mint
         RL.post_reversal(conn=self.conn, refund_id="rfnd_9", payment_id="pay_TSAP1_0", now=T0)
         rr = RL.reverse_achievement(conn=self.conn, referrer="TSAP1", n=5,
@@ -259,6 +261,55 @@ class LedgerBasics(unittest.TestCase):
                                 settled_at=T0, now=T0)
         self.assertFalse(r["created"])
         self.assertEqual(r["reason"], "count_below_threshold")
+
+    def test_writer_rolls_back_on_in_transaction_error(self):
+        # An exception raised INSIDE the writer transaction (here from a
+        # patched count_qualifying) must roll back: the connection is never
+        # left inside a failed transaction and later writes succeed.
+        post_n_commissions(self.conn, "TSAP1", 5)
+        orig = RL.count_qualifying
+        RL.count_qualifying = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            with self.assertRaises(RuntimeError):
+                RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
+                                    settled_at=T0, now=T0)
+        finally:
+            RL.count_qualifying = orig
+        self.assertFalse(self.conn.in_transaction)
+        r = RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_after",
+                               referrer="TSAP1", referred="TSAP7777",
+                               amount_paise=5000, settled_at=T0, now=T0)
+        self.assertTrue(r["created"])
+        self.assertEqual(self.conn.execute(
+            "SELECT COUNT(*) c FROM entries WHERE type='milestone_bonus'").fetchone()["c"], 0)
+
+    def test_count_check_holds_writer_lock(self):
+        # The achievement count check must run while the BEGIN IMMEDIATE
+        # write lock is held: a second connection attempting a write during
+        # the count must get 'database is locked'.
+        post_n_commissions(self.conn, "TSAP1", 5)
+        orig = RL.count_qualifying
+        holder = {}
+
+        def spy(conn, referrer):
+            other = sqlite3.connect(self.path, timeout=0.1)
+            try:
+                with self.assertRaises(sqlite3.OperationalError):
+                    other.execute("BEGIN IMMEDIATE")
+                    other.execute("ROLLBACK")   # only reached if the lock was NOT held
+            finally:
+                other.close()
+            holder["called"] = True
+            return orig(conn, referrer)
+
+        RL.count_qualifying = spy
+        try:
+            r = RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
+                                    settled_at=T0, now=T0)
+        finally:
+            RL.count_qualifying = orig
+        self.assertTrue(holder.get("called"))
+        self.assertTrue(r["created"])
 
     def test_reverse_achievement_requires_dropped_count(self):
         post_n_commissions(self.conn, "TSAP1", 5)

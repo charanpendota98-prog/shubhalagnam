@@ -439,9 +439,10 @@ def post_achievement(conn, *, referrer: str, n: int, amount_paise: int,
             elif _bonus_fully_reversed(conn, referrer, n, latest):
                 generation = latest + 1
             else:
+                key = achievement_key(referrer, n, latest)
                 conn.execute("ROLLBACK")
-                return {"created": False, "key": achievement_key(referrer, n, latest),
-                        "reason": "live_bonus_exists"}
+                return {"created": False, "key": key, "reason": "live_bonus_exists",
+                        "row": get_by_key(conn, key)}
             key = achievement_key(referrer, n, generation)
             st = _parse_iso(settled)
             available_at = (st + timedelta(days=AVAILABLE_DAYS)).isoformat(timespec="seconds")
@@ -456,7 +457,14 @@ def post_achievement(conn, *, referrer: str, n: int, amount_paise: int,
             return {"created": True, "key": key, "reason": None}
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
-            return {"created": False, "key": None, "reason": "duplicate"}
+            live = conn.execute(
+                "SELECT * FROM entries WHERE type='milestone_bonus' AND member=?"
+                " AND achievement_n=? ORDER BY generation DESC LIMIT 1",
+                (referrer, n)).fetchone()
+            return {"created": False,
+                    "key": live["key"] if live else None,
+                    "reason": "duplicate",
+                    "row": _row_to_dict(live) if live else None}
 
 
 def reverse_achievement(conn, *, referrer: str, n: int,
