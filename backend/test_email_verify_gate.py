@@ -141,6 +141,14 @@ check("5c new member gated immediately even inside the legacy window", gated(mem
 mem["created_at"] = ""
 check("5d unknown created_at counts as legacy", gated(mem, H, peer["tsap_id"], OID) == [])
 
+# Explicitly gated state for 5e: flag on, delivery on, unverified, NOT legacy (positive control first).
+os.environ.pop("EMAIL_GATE_LEGACY_BEFORE", None)
+os.environ.pop("EMAIL_GATE_LEGACY_FROM", None)
+os.environ["REQUIRE_VERIFIED_EMAIL"] = "true"
+email_channel.EMAIL_MODE = "mock"
+mem["email_verified"] = False
+mem["created_at"] = "2026-12-02T00:00:00"
+check("5e-0 control: this exact member state IS gated on the other routes", gated(mem, H, peer["tsap_id"], OID) == ALL)
 # claim of an order that already exists is NEVER gated: that member may have paid already
 r = client.post("/api/pay/claim", json={"order_id": OID, "utr": "123456789012"}, headers=H)
 try:
@@ -148,7 +156,7 @@ try:
 except Exception:
     det = None
 check("5e /api/pay/claim is not gated for an existing order (member may have already paid)",
-      not (r.status_code == 403 and isinstance(det, dict) and det.get("reason") == "email_verification_required"),
+      r.status_code == 200 and r.json().get("success") is True,
       (r.status_code, r.text[:160]))
 check("5f extreme offset timestamps cannot raise out of the gate helper",
       main._iso_to_naive_utc("0001-01-01T00:00:00+14:00") is None
