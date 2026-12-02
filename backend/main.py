@@ -8495,7 +8495,7 @@ def _email_user(addr: str) -> Optional[Dict[str, Any]]:
 def send_verify_email(payload: dict, request: Request):
     """(Re)send the email verification code. Fresh password re-auth REQUIRED —
     email binding must never ride on a session alone (session-forgery guard)."""
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
         raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
     d = payload or {}
@@ -8520,7 +8520,7 @@ def send_verify_email(payload: dict, request: Request):
 @app.post("/api/auth/verify-email")
 def verify_email(payload: dict, request: Request):
     """Mark the account email verified with the emailed 8-digit code."""
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
         raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
     d = payload or {}
@@ -8559,7 +8559,7 @@ def verify_email(payload: dict, request: Request):
 def forgot_email(payload: dict, request: Request):
     """Start password recovery via a VERIFIED email. Always a generic response —
     never reveals whether the email belongs to an account."""
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
         raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
     d = payload or {}
@@ -8578,7 +8578,7 @@ def forgot_email(payload: dict, request: Request):
 def reset_email(payload: dict, response: Response, request: Request):
     """Complete password recovery via verified email. Mirrors the phone OTP reset:
     fresh hash, every prior token revoked, new session issued."""
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)  # F2: honor TRUSTED_PROXY_CIDRS; bare client.host buckets all users behind Caddy
     if not _email_ip_allow(ip):
         raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
     d = payload or {}
