@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 from datetime import datetime, timezone
 from typing import Dict, Optional
 
@@ -31,8 +32,10 @@ def migrate_shadow(shadow_path: Optional[str] = None,
                    now: Optional[datetime] = None) -> Dict:
     """Import every complete shadow JSONL row into the archive table.
     Idempotent: rows already archived (same key) are skipped. A missing or
-    empty shadow file is a clean no-op. Malformed lines stop the import and
-    are reported, never silently skipped."""
+    empty shadow file is a clean no-op. A malformed line is recorded in
+    errors and counted malformed, and the import CONTINUES with the next
+    line (an unterminated final line is a crash fragment: counted malformed
+    with no error). Nothing malformed is ever silently skipped."""
     path = shadow_path or SHADOW_FILE
     at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="seconds")
     result = {"shadow_file": path, "found": False, "imported": 0,
@@ -70,13 +73,13 @@ def migrate_shadow(shadow_path: Optional[str] = None,
             continue
         seq = row.get("seq")
         try:
-            RL._begin(conn)
+            RL.begin_immediate(conn)
             conn.execute(
                 "INSERT INTO archived_shadow_entries (seq,key,raw,imported_at) VALUES (?,?,?,?)",
                 (seq if isinstance(seq, int) else i + 1, row["key"], line.decode("utf-8"), at))
             conn.execute("COMMIT")
             result["imported"] += 1
-        except RL.sqlite3.IntegrityError:
+        except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
             result["skipped_existing"] += 1
     conn.close()

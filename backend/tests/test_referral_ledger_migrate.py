@@ -63,6 +63,27 @@ class ShadowMigration(unittest.TestCase):
         self.assertEqual(RL.count_qualifying(conn, "TSAP1"), 0)
         conn.close()
 
+    def test_mid_file_corruption_recorded_and_import_continues(self):
+        good1 = {"seq": 1, "key": "k1", "member": "TSAP1", "kind": "welcome_credit",
+                 "amount": 50, "from": "external", "to": "locked",
+                 "at": "2026-11-01T00:00:00+00:00"}
+        good2 = {"seq": 3, "key": "k3", "member": "TSAP2", "kind": "referral_pending",
+                 "amount": 50, "from": "external", "to": "pending",
+                 "at": "2026-11-03T00:00:00+00:00"}
+        with open(self.shadow, "w") as fh:
+            fh.write(json.dumps({"format": M.SHADOW_FORMAT}) + "\n")
+            fh.write(json.dumps(good1) + "\n")
+            fh.write("{not valid json}\n")          # corruption mid-file
+            fh.write(json.dumps(good2) + "\n")
+        r = M.migrate_shadow(shadow_path=self.shadow, ledger_path=self.ledger)
+        self.assertEqual((r["imported"], r["malformed"]), (2, 1))
+        self.assertEqual(len(r["errors"]), 1)
+        conn = RL.connect(self.ledger)
+        keys = [row["key"] for row in
+                conn.execute("SELECT key FROM archived_shadow_entries ORDER BY seq")]
+        self.assertEqual(keys, ["k1", "k3"])
+        conn.close()
+
     def test_crash_fragment_tolerated(self):
         with open(self.shadow, "w") as fh:
             fh.write(json.dumps({"format": M.SHADOW_FORMAT}) + "\n")

@@ -65,6 +65,7 @@ backend/ecosystem3_state.json*
 backend/phase2_state.json*
 backend/identity_phase2.sqlite3*
 backend/enterprise_state.json*
+backend/referral_ledger.sqlite3*
 
 backend/.venv/
 .venv/

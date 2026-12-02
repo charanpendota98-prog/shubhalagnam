@@ -2,12 +2,14 @@
 
 Covers the plan's step-3 acceptance: idempotency keys, append-only
 enforcement, one entitlement per referred member, achievement generations,
-refund-first ordering, and the two-worker race (unique index as backstop
-under BEGIN IMMEDIATE).
+refund-first ordering, reversal caps, and the two-worker race (unique index
+as backstop, with a trace assertion that writers really issue
+BEGIN IMMEDIATE).
 """
 import json
 import multiprocessing
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -64,6 +66,8 @@ class LedgerBasics(unittest.TestCase):
                                 amount_paise=5000, settled_at=T0, now=T0)
         self.assertFalse(r2["created"])
         self.assertEqual(r2["reason"], "duplicate")
+        self.assertIsNotNone(r2["row"])
+        self.assertEqual(r2["row"]["amount_paise"], 5000)
         rows = self.conn.execute("SELECT * FROM entries").fetchall()
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["amount_paise"], 5000)
@@ -90,13 +94,37 @@ class LedgerBasics(unittest.TestCase):
         RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_1",
                            referrer="TSAP1", referred="TSAP2",
                            amount_paise=5000, settled_at=T0, now=T0)
-        import sqlite3
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute("UPDATE entries SET amount_paise=1")
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute("DELETE FROM entries")
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute("UPDATE entitlements SET referrer='X'")
+
+    def test_insert_or_replace_blocked_by_trigger(self):
+        # recursive_triggers=ON: REPLACE must fire the append-only DELETE
+        # trigger instead of silently overwriting the committed money row.
+        RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_1",
+                           referrer="TSAP1", referred="TSAP2",
+                           amount_paise=5000, settled_at=T0, now=T0)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute(
+                "INSERT OR REPLACE INTO entries (key,type,member,amount_paise,created_at)"
+                " VALUES ('commission:razorpay:pay_1','referral_commission','TSAP1',1,'x')")
+        row = RL.get_by_key(self.conn, "commission:razorpay:pay_1")
+        self.assertEqual(row["amount_paise"], 5000)
+
+    def test_connection_usable_after_ledger_error(self):
+        # Validation runs before BEGIN, and any in-transaction failure rolls
+        # back: the connection must never be left inside a transaction.
+        with self.assertRaises(RL.LedgerError):
+            RL.post_reversal(conn=self.conn, refund_id="r1", payment_id="p1",
+                             amount_paise=0, now=T0)
+        self.assertFalse(self.conn.in_transaction)
+        r = RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_1",
+                               referrer="TSAP1", referred="TSAP2",
+                               amount_paise=5000, settled_at=T0, now=T0)
+        self.assertTrue(r["created"])
 
     def test_availability_is_time_derived(self):
         RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_1",
@@ -121,9 +149,31 @@ class LedgerBasics(unittest.TestCase):
         b = RL.balance_paise(self.conn, "TSAP1", now=T0)
         self.assertEqual(b["pending_paise"], 5000)
         self.assertEqual(b["reversed_paise"], 5000)
-        # replayed refund id is a no-op
+        # replayed refund id is a no-op returning the existing row
         r2 = RL.post_reversal(conn=self.conn, refund_id="rfnd_1", payment_id="pay_TSAP1_0", now=T0)
         self.assertFalse(r2["created"])
+        self.assertIsNotNone(r2["row"])
+
+    def test_reversal_amount_capped_at_remaining(self):
+        RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_1",
+                           referrer="TSAP1", referred="TSAP2",
+                           amount_paise=5000, settled_at=T0, now=T0)
+        r = RL.post_reversal(conn=self.conn, refund_id="rfnd_big", payment_id="pay_1",
+                             amount_paise=9000, now=T0)
+        self.assertFalse(r["created"])
+        self.assertEqual(r["reason"], "amount_exceeds_remaining")
+        r = RL.post_reversal(conn=self.conn, refund_id="rfnd_a", payment_id="pay_1",
+                             amount_paise=4000, now=T0)
+        self.assertTrue(r["created"])
+        r = RL.post_reversal(conn=self.conn, refund_id="rfnd_b", payment_id="pay_1",
+                             amount_paise=2000, now=T0)
+        self.assertFalse(r["created"])
+        self.assertEqual(r["reason"], "amount_exceeds_remaining")
+        r = RL.post_reversal(conn=self.conn, refund_id="rfnd_c", payment_id="pay_1", now=T0)
+        self.assertTrue(r["created"])      # default = remaining 1000
+        r = RL.post_reversal(conn=self.conn, refund_id="rfnd_d", payment_id="pay_1", now=T0)
+        self.assertFalse(r["created"])
+        self.assertEqual(r["reason"], "already_fully_reversed")
 
     def test_refund_before_credit_stored_then_applies(self):
         r = RL.post_reversal(conn=self.conn, refund_id="rfnd_early", payment_id="pay_late",
@@ -138,15 +188,42 @@ class LedgerBasics(unittest.TestCase):
         self.assertEqual(b["pending_paise"], 0)
         self.assertEqual(b["reversed_paise"], 5000)
 
+    def test_refund_first_bucket_split_at_day31(self):
+        # Fold order must not depend on the query plan: at day 31 the credit
+        # splits 4000 available / 1000 holdback and the refund-first reversal
+        # then eats both, leaving all-zero buckets (not -1000/+1000).
+        RL.post_reversal(conn=self.conn, refund_id="rfnd_first", payment_id="pay_x",
+                         amount_paise=5000, now=T0)
+        RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_x",
+                           referrer="TSAP1", referred="TSAP2",
+                           amount_paise=5000, settled_at=T0, now=T0 + timedelta(minutes=5))
+        b = RL.balance_paise(self.conn, "TSAP1", now=T0 + timedelta(days=31))
+        self.assertEqual((b["pending_paise"], b["available_paise"], b["holdback_paise"]),
+                         (0, 0, 0))
+        self.assertEqual(b["reversed_paise"], 5000)
+
+    def test_refund_first_over_amount_clamped_at_fold(self):
+        # A refund-first row written for MORE than the eventual credit can
+        # never take more than the credit minted.
+        RL.post_reversal(conn=self.conn, refund_id="rfnd_over", payment_id="pay_y",
+                         amount_paise=9000, now=T0)
+        RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_y",
+                           referrer="TSAP1", referred="TSAP2",
+                           amount_paise=5000, settled_at=T0, now=T0 + timedelta(minutes=5))
+        b = RL.balance_paise(self.conn, "TSAP1", now=T0 + timedelta(days=31))
+        self.assertEqual((b["pending_paise"], b["available_paise"], b["holdback_paise"]),
+                         (0, 0, 0))
+        self.assertEqual(b["reversed_paise"], 5000)   # clamped to the credit
+        self.assertEqual(RL.count_qualifying(self.conn, "TSAP1"), 0)
+
     def test_achievement_one_live_per_threshold_and_reearn(self):
         post_n_commissions(self.conn, "TSAP1", 5)
-        n = RL.count_qualifying(self.conn, "TSAP1")
         r1 = RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
-                                 qualifying_count=n, settled_at=T0, now=T0)
+                                 settled_at=T0, now=T0)
         self.assertTrue(r1["created"])
         self.assertEqual(r1["key"], "achievement:TSAP1:5:1")
         r2 = RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
-                                 qualifying_count=n, settled_at=T0, now=T0)
+                                 settled_at=T0, now=T0)
         self.assertFalse(r2["created"])
         self.assertEqual(r2["reason"], "live_bonus_exists")
         # count drops below 5 -> full reversal -> generation 2 can mint
@@ -159,19 +236,57 @@ class LedgerBasics(unittest.TestCase):
             referrer="TSAP1", referred="TSAP9500",
             amount_paise=5000, settled_at=T0, now=T0)
         assert r_extra["created"], r_extra
-        n = RL.count_qualifying(self.conn, "TSAP1")
-        self.assertEqual(n, 5)
+        self.assertEqual(RL.count_qualifying(self.conn, "TSAP1"), 5)
         r3 = RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
-                                 qualifying_count=n, settled_at=T0, now=T0)
+                                 settled_at=T0, now=T0)
         self.assertTrue(r3["created"])
         self.assertEqual(r3["key"], "achievement:TSAP1:5:2")
 
-    def test_achievement_refuses_when_count_short(self):
+    def test_achievement_count_checked_inside_lock(self):
+        # A caller working from a stale count (5 qualifying, then one
+        # reversed) must not mint: the count is re-derived inside the writer
+        # transaction.
         post_n_commissions(self.conn, "TSAP1", 4)
         r = RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
-                                qualifying_count=4, settled_at=T0, now=T0)
+                                settled_at=T0, now=T0)
         self.assertFalse(r["created"])
         self.assertEqual(r["reason"], "count_below_threshold")
+        RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_TSAP1_4",
+                           referrer="TSAP1", referred="TSAP9004",
+                           amount_paise=5000, settled_at=T0, now=T0)
+        RL.post_reversal(conn=self.conn, refund_id="rfnd_stale", payment_id="pay_TSAP1_4", now=T0)
+        r = RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
+                                settled_at=T0, now=T0)
+        self.assertFalse(r["created"])
+        self.assertEqual(r["reason"], "count_below_threshold")
+
+    def test_reverse_achievement_requires_dropped_count(self):
+        post_n_commissions(self.conn, "TSAP1", 5)
+        RL.post_achievement(conn=self.conn, referrer="TSAP1", n=5, amount_paise=10000,
+                            settled_at=T0, now=T0)
+        # count still 5: reversal refused
+        rr = RL.reverse_achievement(conn=self.conn, referrer="TSAP1", n=5,
+                                    refund_id="rfnd_x", now=T0)
+        self.assertFalse(rr["created"])
+        self.assertEqual(rr["reason"], "count_still_supports")
+        # count drops: reversal allowed; replay of the same refund id is a
+        # duplicate carrying the stored row
+        RL.post_reversal(conn=self.conn, refund_id="rfnd_x", payment_id="pay_TSAP1_0", now=T0)
+        rr = RL.reverse_achievement(conn=self.conn, referrer="TSAP1", n=5,
+                                    refund_id="rfnd_x", now=T0)
+        self.assertTrue(rr["created"])
+        rr2 = RL.reverse_achievement(conn=self.conn, referrer="TSAP1", n=5,
+                                     refund_id="rfnd_x", now=T0)
+        self.assertFalse(rr2["created"])
+        self.assertEqual(rr2["reason"], "duplicate")
+        self.assertIsNotNone(rr2["row"])
+
+    def test_reverse_achievement_validates_n(self):
+        for bad in (0, -1, True, "5"):
+            with self.assertRaises(RL.LedgerError):
+                RL.reverse_achievement(conn=self.conn, referrer="TSAP1", n=bad,
+                                       refund_id="rfnd_bad", now=T0)
+        self.assertFalse(self.conn.in_transaction)
 
     def test_negative_balance_after_late_reversal(self):
         RL.post_commission(conn=self.conn, provider="razorpay", payment_id="pay_1",
@@ -186,36 +301,46 @@ class LedgerBasics(unittest.TestCase):
 
 
 def _worker_post(path, barrier, results, idx):
-    """Two-process race target: both post the SAME commission key."""
+    """Two-process race target: both post the SAME commission key. The trace
+    log proves the writer really issued BEGIN IMMEDIATE."""
     import referral_ledger as RL2
     conn = RL2.connect(path)
+    trace = []
+    conn.set_trace_callback(trace.append)
     barrier.wait()
     r = RL2.post_commission(conn=conn, provider="razorpay", payment_id="pay_race",
                             referrer="TSAP1", referred="TSAP2",
                             amount_paise=5000, settled_at=T0, now=T0)
     results[idx] = r["created"]
+    with open(f"{path}.trace{idx}", "w") as fh:
+        fh.write("\n".join(trace))
     conn.close()
 
 
 def _worker_achievement(path, barrier, results, idx):
     import referral_ledger as RL2
     conn = RL2.connect(path)
+    trace = []
+    conn.set_trace_callback(trace.append)
     barrier.wait()
     r = RL2.post_achievement(conn=conn, referrer="TSAP1", n=5, amount_paise=10000,
-                             qualifying_count=5, settled_at=T0, now=T0)
+                             settled_at=T0, now=T0)
     results[idx] = r["created"]
+    with open(f"{path}.trace{idx}", "w") as fh:
+        fh.write("\n".join(trace))
     conn.close()
 
 
 class TwoWorkerRace(unittest.TestCase):
     """The unique index is the backstop: two workers racing the same mint
-    produce exactly one row, and both callers get a consistent answer."""
+    produce exactly one row, both callers get a consistent answer, and both
+    workers provably ran their check-then-insert under BEGIN IMMEDIATE."""
 
     def setUp(self):
         self.path = fresh_db()
 
     def tearDown(self):
-        for suffix in ("", "-wal", "-shm"):
+        for suffix in ("", "-wal", "-shm", ".trace0", ".trace1"):
             try:
                 os.remove(self.path + suffix)
             except OSError:
@@ -233,9 +358,18 @@ class TwoWorkerRace(unittest.TestCase):
             self.assertFalse(p.is_alive(), "worker hung")
         return list(results)
 
+    def _assert_begin_immediate(self):
+        for idx in (0, 1):
+            with open(f"{self.path}.trace{idx}") as fh:
+                statements = fh.read().splitlines()
+            self.assertTrue(
+                any(s.strip().upper() == "BEGIN IMMEDIATE" for s in statements),
+                f"worker {idx} did not issue BEGIN IMMEDIATE: {statements!r}")
+
     def test_two_workers_one_commission(self):
         outcomes = self._race(_worker_post)
         self.assertEqual(sorted(outcomes), [False, True])
+        self._assert_begin_immediate()
         conn = RL.connect(self.path)
         self.assertEqual(conn.execute("SELECT COUNT(*) c FROM entries").fetchone()["c"], 1)
         self.assertEqual(conn.execute("SELECT COUNT(*) c FROM entitlements").fetchone()["c"], 1)
@@ -247,6 +381,7 @@ class TwoWorkerRace(unittest.TestCase):
         conn.close()
         outcomes = self._race(_worker_achievement)
         self.assertEqual(sorted(outcomes), [False, True])
+        self._assert_begin_immediate()
         conn = RL.connect(self.path)
         rows = conn.execute(
             "SELECT * FROM entries WHERE type='milestone_bonus'").fetchall()
