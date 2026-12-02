@@ -94,7 +94,8 @@ class LiveStoreMappingTest(unittest.TestCase):
         # float rounding), and unparseable amounts map to 0 so the gate
         # blocks them as amount_too_small instead of poisoning the queue.
         cases = [(199, 19900), (99, 9900), ("99", 9900), ("199.99", 19999),
-                 (0, 0), (None, 0), ("", 0), ("garbage", 0), ("1,999", 0)]
+                 (0, 0), (None, 0), ("", 0), ("garbage", 0), ("1,999", 0),
+                 ("Infinity", 0), ("-Infinity", 0), (float("inf"), 0)]
         for raw, expected in cases:
             self.assertEqual(RB.LiveStore._paise(raw), expected, repr(raw))
         self.order["final_amount"] = "garbage"

@@ -50,7 +50,7 @@ class LiveStore:
         # so missing data never convicts and the queue is never poisoned.
         try:
             return int(Decimal(str(rupees if rupees not in (None, "") else 0)) * 100)
-        except (InvalidOperation, ValueError):
+        except (InvalidOperation, ValueError, OverflowError):
             return 0
 
     def order_for_payment(self, payment_id: str) -> Optional[Dict]:
