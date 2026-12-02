@@ -2,7 +2,7 @@
 
 import "@/components/partner-workspace.css";
 
-import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { apiDisplayMessage, getVendorToken, setVendorToken, readApiJson } from "@/lib/api";
 /**
  * 📢 WAVE 13 — VENDOR CAMPAIGN (ad create + live quote)
  * Vendor ID + token tho campaign request → UTR pay → admin approve → LIVE.
@@ -34,7 +34,7 @@ export default function VendorCampaignPage() {
     fetch("/api/ads/rates").then((r) => readApiJson(r)).then((d) => d.success && setRates(d.rates)).catch(() => {});
     try {
       setVendorId(localStorage.getItem("tsap_vendor_id") || "");
-      setVToken(localStorage.getItem("tsap_vendor_token") || "");
+      setVToken(getVendorToken());
     } catch { /* ignore */ }
   }, []);
 
@@ -66,7 +66,8 @@ export default function VendorCampaignPage() {
       const d = await readApiJson(r);
       if (!r.ok || !d.success || !d.campaign) throw new Error("Unavailable");
       setMsg(apiDisplayMessage(d, te, te ? "ప్రచార అభ్యర్థన నమోదు అయింది." : "Campaign request recorded.") + ` (ID: ${d.campaign.id} - ₹${d.campaign.amount})`);
-      try { localStorage.setItem("tsap_vendor_id", vendorId.trim()); if (vToken.trim()) localStorage.setItem("tsap_vendor_token", vToken.trim()); } catch {}
+      try { localStorage.setItem("tsap_vendor_id", vendorId.trim()); } catch {}
+      if (vToken.trim()) setVendorToken(vToken.trim());
       void loadMine();
     } catch { setMsg(te ? "ప్రచార అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు campaigns జాబితాను చూడండి." : "The campaign request could not be confirmed. Check your campaigns before retrying."); }
     finally { setBusy(false); }

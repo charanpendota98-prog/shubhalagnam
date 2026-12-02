@@ -3,7 +3,7 @@
 import "@/components/partner-workspace.css";
 
 
-import { readApiJson } from "@/lib/api";
+import { getVendorToken, setVendorToken, readApiJson } from "@/lib/api";
 import { useEffect, useState, useRef } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
@@ -66,8 +66,8 @@ export default function VendorShareKitPage() {
       setKit(data);
       try {
         localStorage.setItem("tsap_vendor_id", cleanId);
-        localStorage.setItem("tsap_vendor_token", cleanToken);
-      } catch { /* the form remains usable without browser storage */ }
+      } catch { /* non-secret id only */ }
+      setVendorToken(cleanToken);
     } catch {
       setKit(null);
       setError(te ? "Server నుంచి promo kit రాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load the promo kit. Please try again.");
@@ -81,7 +81,7 @@ export default function VendorShareKitPage() {
     let savedToken = "";
     try {
       savedId = localStorage.getItem("tsap_vendor_id") || "";
-      savedToken = localStorage.getItem("tsap_vendor_token") || "";
+      savedToken = getVendorToken();
     } catch { /* use the explicit form below */ }
     const queryId = new URLSearchParams(window.location.search).get("vendor") || "";
     const id = queryId || savedId;

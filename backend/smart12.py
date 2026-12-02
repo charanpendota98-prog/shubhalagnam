@@ -388,12 +388,20 @@ def mark_order_paid(order_id: str, utr: str) -> Dict:
     if int(o.get("amount", 0) or 0) != ASSISTED_PRICE:
         return {"success": False, "reason": "amount_mismatch",
                 "message_telugu": f"⚠️ Assisted service ధర ₹{ASSISTED_PRICE} మాత్రమే"}
-    if not (utr or "").strip():
+    utr_clean = (utr or "").strip()
+    if not utr_clean:
         return {"success": False,
                 "message_telugu": "⚠️ UTR/reference lekunda paid cheyyakoodadu (audit కి)"}
+    # Duplicate-UTR guard (same pattern as member activation, main.py): one payment
+    # reference must never confirm two orders; refunded/reversed rows don't count.
+    if any(str(o2.get("utr", "") or "").strip().upper() == utr_clean.upper()
+           and str(o2.get("status", "")).lower() not in {"refunded", "reversed"}
+           for o2 in ORDERS if o2 is not o):
+        return {"success": False, "reason": "duplicate_utr",
+                "message_telugu": "⚠️ ఈ UTR/reference ఇప్పటికే మరో order కి వాడబడింది — correct receipt ని verify చేయండి"}
     previous = copy.deepcopy(o)
     o["status"] = "paid"
-    o["utr"] = utr.strip()
+    o["utr"] = utr_clean
     o["paid_at"] = _now_iso()
     if not _persist():
         o.clear()
