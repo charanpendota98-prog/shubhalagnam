@@ -73,7 +73,6 @@ def gated(u, hdr, peer, order_id=""):
         ("boost_buy", "/api/boost/buy", {"tsap_id": tid, "pack": "B_1"}),
         ("unlock", "/api/unlock", {"viewer_id": tid, "target_id": peer}),
         ("contact_token", "/api/contact/token", {"viewer_id": tid, "target_id": peer}),
-        ("pay_claim", "/api/pay/claim", {"order_id": order_id, "utr": "123456789012"}),
     ]
     hit = []
     for label, url, body in calls:
@@ -88,7 +87,7 @@ def gated(u, hdr, peer, order_id=""):
     return hit
 
 
-ALL = ["interest", "pay_order", "credits_buy", "boost_buy", "unlock", "contact_token", "pay_claim"]
+ALL = ["interest", "pay_order", "credits_buy", "boost_buy", "unlock", "contact_token"]
 print("\n📧 VERIFIED-EMAIL GATE")
 peer, _ = make("Gate Peer", "Groom", "Kasyapa", "")
 mem, H = make("Gate Member", "Bride", "Bharadwaj", "gate.member@example.test")
@@ -117,7 +116,7 @@ check("2 flag on + EMAIL_MODE off: no endpoint is gated", gated(mem, H, peer["ts
 for mode in ("mock", "resend"):
     email_channel.EMAIL_MODE = mode
     g = gated(mem, H, peer["tsap_id"], OID)
-    check(f"3 flag on + EMAIL_MODE {mode}: all 7 endpoints gated", g == ALL, g)
+    check(f"3 flag on + EMAIL_MODE {mode}: all 6 endpoints gated", g == ALL, g)
 
 # 4. exemptions
 email_channel.EMAIL_MODE = "mock"
@@ -141,6 +140,19 @@ mem["created_at"] = "2026-12-02T00:00:00"
 check("5c new member gated immediately even inside the legacy window", gated(mem, H, peer["tsap_id"], OID) == ALL)
 mem["created_at"] = ""
 check("5d unknown created_at counts as legacy", gated(mem, H, peer["tsap_id"], OID) == [])
+
+# claim of an order that already exists is NEVER gated: that member may have paid already
+r = client.post("/api/pay/claim", json={"order_id": OID, "utr": "123456789012"}, headers=H)
+try:
+    det = r.json().get("detail")
+except Exception:
+    det = None
+check("5e /api/pay/claim is not gated for an existing order (member may have already paid)",
+      not (r.status_code == 403 and isinstance(det, dict) and det.get("reason") == "email_verification_required"),
+      (r.status_code, r.text[:160]))
+check("5f extreme offset timestamps cannot raise out of the gate helper",
+      main._iso_to_naive_utc("0001-01-01T00:00:00+14:00") is None
+      and main._iso_to_naive_utc("9999-12-31T23:59:59-14:00") is None)
 
 # 6. offsets are converted, not dropped
 mem["created_at"] = "2026-05-31T23:30:00-05:00"  # = 2026-06-01T04:30Z, AFTER LEGACY_BEFORE 2026-06-01T00:00Z

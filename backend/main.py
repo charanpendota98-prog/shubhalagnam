@@ -2334,10 +2334,10 @@ def _iso_to_naive_utc(raw):
     are taken as UTC, which is how created_at is written (datetime.utcnow)."""
     try:
         dt = datetime.fromisoformat(str(raw or "").strip().replace("Z", "+00:00"))
-    except ValueError:
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    except (ValueError, OverflowError):
         return None
-    if dt.tzinfo is not None:
-        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt
 
 
@@ -2351,6 +2351,10 @@ def _email_gate_applies(u: dict) -> bool:
 
     Off unless REQUIRE_VERIFIED_EMAIL is true AND email delivery works (EMAIL_MODE resend or
     mock); with delivery off nobody could verify, so the gate must not lock members out.
+    Operator-mediated grants are deliberately OUTSIDE the gate: admin-assisted orders and the
+    staff/control and admin manual plan-activation routes (an operator confirms the payment and
+    the buyer). So are /api/pay/claim, /api/pay/verify and the payment webhook (the member may
+    already have paid). Only member-initiated interest sends, new orders and contact reveals gate.
     Members with no email on file are never gated (they cannot verify and can do these
     actions today). Members created before EMAIL_GATE_LEGACY_BEFORE (ISO) are legacy and are
     gated only from EMAIL_GATE_LEGACY_FROM (ISO); if LEGACY_BEFORE is unset there is no
@@ -12101,11 +12105,10 @@ def api_pay_claim(payload: dict, request: Request):
     if not po:
         raise HTTPException(404, "Order dorakaledu")
     require_owner(request, po.get("tsap_id", ""))
-    # Gate NEW claims only. /api/pay/verify and the webhook are never gated: that money is
-    # already taken, so blocking fulfilment would charge a member and give them nothing.
-    _claim_user = _find_user(po.get("tsap_id", ""))
-    if _claim_user:
-        _require_verified_email(_claim_user)
+    # NOT behind the verified-email gate, deliberately: an order can only exist because order
+    # creation (/api/pay/order) passed the gate, or it predates the gate. Either way the member
+    # may already have paid by UPI, and claim_utr is how they report it, so blocking it could
+    # leave a paid member without fulfilment. /api/pay/verify and the webhook are the same.
     res = PP.claim_utr(oid, po.get("tsap_id", ""), str(d.get("utr", "") or ""))
     if not res.get("success"):
         raise HTTPException(400, res.get("message_telugu"))
