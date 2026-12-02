@@ -11,7 +11,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/lib/lang";
 import { apiGet, apiPost } from "@/lib/api";
-import RewardsPanel from "@/components/RewardsPanel";
 import { validStatement, validEarnings, validInsights, validInvites } from "@/lib/referral-payload";
 
 type Entry = {
@@ -215,7 +214,6 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
 
   return (
     <div className="space-y-3">
-      <RewardsPanel tsapId={tsapId} />
       <button type="button" onClick={() => void load()} className={`${BTN} border border-gold/40 text-[#7A0C2E]`} aria-label="Refresh advanced details">{te ? "Refresh వివరాలు" : "Refresh advanced details"}</button>
       <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={te ? "వాలెట్ మరియు పంపే విభాగాలు" : "Wallet and sending sections"}>
         {([
