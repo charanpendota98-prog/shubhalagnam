@@ -46,7 +46,7 @@ class ProfileInputCoverage(unittest.TestCase):
                        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)}
         writable = set(ast.literal_eval(assignments['updatable_fields']))
         free_text = set(ast.literal_eval(assignments['_free_text_max']))
-        specialized = {'dob', 'state', 'children', 'profile_for', 'diet', 'photo_private', 'is_nri'}
+        specialized = {'dob', 'state', 'children', 'profile_for', 'diet', 'photo_private', 'voice_private', 'is_nri'}
         self.assertEqual(writable, free_text | specialized)
 
     def test_six_text_fields_strip_markup_controls_and_cap_lengths(self):
