@@ -28,4 +28,4 @@ Both commands are local. The self-test uses a fake Telegram API client and does 
 
 Do not seed fictional members, copy sample profile details into public channels, invent payment references, or send test posts to production channels. Use isolated backend fixtures for local workflow tests and the payment provider's official sandbox for payment tests. Repository tests do not prove external channel uptime, bot permissions, payment settlement, or message delivery.
 
-For current safe validation commands, see [`TEST-2-CHANNELS-NORMAL.md`](TEST-2-CHANNELS-NORMAL.md) and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md).
+For current safe validation commands, see [`TEST-2-CHANNELS-NORMAL.md`](../../TEST-2-CHANNELS-NORMAL.md) and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md).

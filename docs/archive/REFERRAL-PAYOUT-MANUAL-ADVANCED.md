@@ -14,4 +14,4 @@ Referral eligibility, qualifying plan payments, anti-abuse review, and reward ac
 - Keep test fixtures and payment-sandbox data isolated from live member and referral records.
 - Do not run a payout smoke test against production or use fabricated transaction references.
 
-For current validation limits, see [`README.md`](README.md) and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md). Local tests do not prove that any transfer settled.
+For current validation limits, see [`README.md`](../../README.md) and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md). Local tests do not prove that any transfer settled.

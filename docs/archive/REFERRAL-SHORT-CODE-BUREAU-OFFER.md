@@ -6,6 +6,6 @@ Use the implemented sources instead:
 
 - Referral terms and share features: `/referral`, `backend/referral.py`, and `GET /api/referral/terms`.
 - Bureau plans and registration: `/bureau` and the current backend package catalogue.
-- Current consumer plan prices and credits: [`PRICING-AUDIT-TELUGU.md`](PRICING-AUDIT-TELUGU.md).
+- Current consumer plan prices and credits: [`PRICING-AUDIT-TELUGU.md`](../../PRICING-AUDIT-TELUGU.md).
 
 Do not promise commissions, payouts, verification badges, leads, channel reach, or custom domains unless the implemented terms and the actual deployed configuration explicitly support the claim. Never publish invented referral codes, business contact details, or channel destinations.

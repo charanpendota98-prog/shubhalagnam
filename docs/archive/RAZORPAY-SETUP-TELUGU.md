@@ -12,4 +12,4 @@
 4. Manual UPI enable చేయాలంటే owner నిర్ధారించిన merchant UPI ID మాత్రమే `PAY_UPI_ID`లో ఇవ్వాలి. ఈ repositoryలో లేదా ఈ పత్రంలో ఎటువంటి recipient, UTR, payment reference, లేదా fallback number అందించబడదు.
 5. Owner sign-off, verified provider configuration, amount/currency and refund review, backup/restore checks పూర్తయ్యే వరకు `PAYMENTS_LIVE=false`గానే ఉంచాలి. Real-money test payment‌ను staging/sandbox verification లేకుండా చేయకండి.
 
-తాజా release blockers మరియు storage/deployment checks‌కు [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md), staging sequence‌కు [`PRODUCTION-DEPLOY.md`](PRODUCTION-DEPLOY.md) చూడండి. Provider credential values లేదా real customer/payment data‌ను chat‌లో లేదా source control‌లో ఎప్పుడూ పంచకండి.
+తాజా release blockers మరియు storage/deployment checks‌కు [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md), staging sequence‌కు [`PRODUCTION-DEPLOY.md`](../../PRODUCTION-DEPLOY.md) చూడండి. Provider credential values లేదా real customer/payment data‌ను chat‌లో లేదా source control‌లో ఎప్పుడూ పంచకండి.

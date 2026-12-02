@@ -11,4 +11,4 @@ The repository contains a bilingual matrimony web application with registration,
 - The channel registry has 64 configured directory entries. No external channel availability, ownership, permissions, uptime, or delivery is established by local tests.
 - WhatsApp support remains hidden until the real business number is configured. Do not invent recipients, support numbers, payment references, or member examples.
 
-For current routes and safe validation, see [`ROUTE_MAP.md`](ROUTE_MAP.md), [`README.md`](README.md), and [`TEST-2-CHANNELS-NORMAL.md`](TEST-2-CHANNELS-NORMAL.md). A local check is not proof of production or external service health.
+For current routes and safe validation, see [`ROUTE_MAP.md`](ROUTE_MAP.md), [`README.md`](../../README.md), and [`TEST-2-CHANNELS-NORMAL.md`](../../TEST-2-CHANNELS-NORMAL.md). A local check is not proof of production or external service health.

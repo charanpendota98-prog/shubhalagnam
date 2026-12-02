@@ -11,4 +11,4 @@ No production deployment, external channel availability, bot-admin permissions, 
 - Use isolated fixtures for local workflow tests and the payment provider's official sandbox for payment checks. Never fabricate a UTR or webhook event.
 - Local build/typecheck/tests prove only those local checks passed; they do not prove production deployment or external service health.
 
-For current instructions, see [`README.md`](README.md), [`TEST-2-CHANNELS-NORMAL.md`](TEST-2-CHANNELS-NORMAL.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md).
+For current instructions, see [`README.md`](../../README.md), [`TEST-2-CHANNELS-NORMAL.md`](../../TEST-2-CHANNELS-NORMAL.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md).

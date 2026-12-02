@@ -7,7 +7,7 @@ Updated: 2026-10-15 · Scope: the homepage (`/`) only.
 > primitives from `frontend/src/components/ui/`, and its loading/empty states use
 > `CardSkeletonList` / `EmptyState`. The page-level `hp-*` rules that remain are
 > layout only and read from the shared tokens. See
-> [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md).
+> [`DESIGN-SYSTEM.md`](../../DESIGN-SYSTEM.md).
 
 This pass refreshes how the homepage looks. It does not change what the homepage
 does, what it collects, or where it sends anyone.

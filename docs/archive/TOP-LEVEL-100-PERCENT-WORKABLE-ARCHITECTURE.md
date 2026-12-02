@@ -18,10 +18,10 @@ The canonical channel registry has 64 configured entries. That count does not me
 
 ## Current references
 
-- [`README.md`](README.md) — setup and safe validation
+- [`README.md`](../../README.md) — setup and safe validation
 - [`ROUTE_MAP.md`](ROUTE_MAP.md) — application routes
 - [`LIVE-CHANNELS-CONFIG.md`](LIVE-CHANNELS-CONFIG.md) — channel configuration semantics
-- [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md) — local vs. external validation
+- [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md) — local vs. external validation
 - `backend/interest.py` — current pricing catalogue
 
 Production readiness must be assessed separately by an authorized operator. This document makes no claim that the full product is “fully advanced,” deployed, or externally verified.

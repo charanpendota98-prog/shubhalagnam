@@ -8,4 +8,4 @@ This note replaces the former “live MVP” status claims. `@TSBRIDE` and `@TSG
 - The optional `backend/test_channels.py` path is read-only and requires explicit operator opt-in. Its default invocation performs no network request.
 - `backend/setup_channels.py --apply` is a separate operation that can modify Telegram metadata and send/pin a welcome message; it is not a smoke test.
 
-See [`LAUNCH-KIT-2-CHANNELS.md`](LAUNCH-KIT-2-CHANNELS.md) for safe local commands and [`CHANNELS-MASTER-LIST-TELUGU.md`](CHANNELS-MASTER-LIST-TELUGU.md) for the generated registry list. Neither document claims external channel availability.
+See [`LAUNCH-KIT-2-CHANNELS.md`](LAUNCH-KIT-2-CHANNELS.md) for safe local commands and [`CHANNELS-MASTER-LIST-TELUGU.md`](../../CHANNELS-MASTER-LIST-TELUGU.md) for the generated registry list. Neither document claims external channel availability.

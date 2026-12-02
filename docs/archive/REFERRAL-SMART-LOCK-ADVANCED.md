@@ -6,4 +6,4 @@ The current source of truth for referral code generation, eligibility, reward ac
 
 Any referral action affecting rewards or member records must retain the owner-session authorization and CSRF checks required by the current workflow. Do not weaken authorization, bypass review, or invent recipients, UPI IDs, payment references, names, or contact numbers. Use the payment provider's official sandbox and isolated test fixtures for local validation.
 
-For current scope, see [`README.md`](README.md), [`ROUTE_MAP.md`](ROUTE_MAP.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md).
+For current scope, see [`README.md`](../../README.md), [`ROUTE_MAP.md`](ROUTE_MAP.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md).

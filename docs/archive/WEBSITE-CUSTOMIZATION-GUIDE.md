@@ -30,4 +30,4 @@ This replaces an older guide that contained fabricated support numbers, obsolete
 
 ## Validation
 
-Run the frontend checks defined by its package scripts and backend tests that use isolated fixtures. Do not describe local typecheck/build/test success as proof of external service health or production deployment. See [`README.md`](README.md) and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md).
+Run the frontend checks defined by its package scripts and backend tests that use isolated fixtures. Do not describe local typecheck/build/test success as proof of external service health or production deployment. See [`README.md`](../../README.md) and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md).

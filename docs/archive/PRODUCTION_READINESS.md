@@ -75,7 +75,7 @@ The preview and local tests use disposable state and do not prove that external 
 4. Provision secrets, control accounts, and provider sandbox settings out of band. Verify all owner/worker permissions, OTP single-use, payment lifecycle, and disabled-by-default messaging.
 5. Complete responsive/accessibility/security/performance review, record results, obtain operator approval, and deploy only the reviewed commit.
 
-See [`PRODUCTION-DEPLOY.md`](PRODUCTION-DEPLOY.md) for the current release checklist. Keep the repository private; never run `docker compose down -v` against live data or put secrets/backup archives in Git or chat.
+See [`PRODUCTION-DEPLOY.md`](../../PRODUCTION-DEPLOY.md) for the current release checklist. Keep the repository private; never run `docker compose down -v` against live data or put secrets/backup archives in Git or chat.
 
 ## Latest local verification — 2026-10-18 continuation
 

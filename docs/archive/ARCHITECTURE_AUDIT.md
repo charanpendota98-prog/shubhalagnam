@@ -1,7 +1,7 @@
 # మన వివాహ (Mana Vivaha) — ARCHITECTURE AUDIT
 **Historical Phase 0 snapshot — generated 2026-10-01.**
 
-> **Not a current status or release report.** Endpoint/route counts, dependency versions, risk findings, test totals, and words such as “today” below refer only to the 2026-10-01 audit snapshot. For current local verification and the production go/no-go decision, see [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md) and [`PRODUCTION-DEPLOY.md`](PRODUCTION-DEPLOY.md).
+> **Not a current status or release report.** Endpoint/route counts, dependency versions, risk findings, test totals, and words such as “today” below refer only to the 2026-10-01 audit snapshot. For current local verification and the production go/no-go decision, see [`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md) and [`PRODUCTION-DEPLOY.md`](../../PRODUCTION-DEPLOY.md).
 
 Status legend used throughout the original audit docs: `PASS` / `PASS WITH NOTES` / `NEEDS FIX`.
 

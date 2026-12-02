@@ -28,4 +28,4 @@ WhatsApp support stays hidden until the business configures its real number. Aut
 
 ## Developer checks
 
-Use isolated test storage and fixtures for workflow tests. Do not use public member accounts, seeded live profiles, fabricated UTR/payment references, or production webhooks for tests. For routes and test safety, see [`README.md`](README.md) and [`TEST-2-CHANNELS-NORMAL.md`](TEST-2-CHANNELS-NORMAL.md).
+Use isolated test storage and fixtures for workflow tests. Do not use public member accounts, seeded live profiles, fabricated UTR/payment references, or production webhooks for tests. For routes and test safety, see [`README.md`](../../README.md) and [`TEST-2-CHANNELS-NORMAL.md`](../../TEST-2-CHANNELS-NORMAL.md).

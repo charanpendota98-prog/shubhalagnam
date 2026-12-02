@@ -9,4 +9,4 @@ The current application is defined by the repository source and its tests. It in
 - The channel registry has 64 configured entries, not 64 externally verified channels. No guessed alternate usernames are used.
 - Do not publish fictional member data, synthetic trust/popularity scores, fake testimonials, fabricated payment references, or a made-up support number.
 
-See [`README.md`](README.md), [`ROUTE_MAP.md`](ROUTE_MAP.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md) for current references and validation limits.
+See [`README.md`](../../README.md), [`ROUTE_MAP.md`](ROUTE_MAP.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md) for current references and validation limits.

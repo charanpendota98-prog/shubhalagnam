@@ -7,7 +7,7 @@ This file replaces an older aspirational plan containing unverified channel dest
 - Channel routing configuration: `backend/channels_config.py` and [`LIVE-CHANNELS-CONFIG.md`](LIVE-CHANNELS-CONFIG.md)
 - Interest plans and add-ons: `backend/interest.py`
 - Public UI and route behavior: current frontend source and [`ROUTE_MAP.md`](ROUTE_MAP.md)
-- Safe local checks: [`README.md`](README.md), [`TEST-2-CHANNELS-NORMAL.md`](TEST-2-CHANNELS-NORMAL.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md)
+- Safe local checks: [`README.md`](../../README.md), [`TEST-2-CHANNELS-NORMAL.md`](../../TEST-2-CHANNELS-NORMAL.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md)
 
 ## Important boundaries
 

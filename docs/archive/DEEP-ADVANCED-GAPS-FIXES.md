@@ -6,4 +6,4 @@ The repository contains a bilingual Telugu/English matrimony web application wit
 
 The changes in this branch focus on accurate public copy, unsupported popularity/value-label removal, safer read-only channel checks, removal of guessed channel destinations, demo/verification wording, and the vendor administration authorization boundary. This is not a claim that the website is “fully advanced,” production-ready, deployed, or externally verified.
 
-See [`README.md`](README.md), [`ROUTE_MAP.md`](ROUTE_MAP.md), [`LIVE-CHANNELS-CONFIG.md`](LIVE-CHANNELS-CONFIG.md), and `backend/test_copy_truth.py` for current references.
+See [`README.md`](../../README.md), [`ROUTE_MAP.md`](ROUTE_MAP.md), [`LIVE-CHANNELS-CONFIG.md`](LIVE-CHANNELS-CONFIG.md), and `backend/test_copy_truth.py` for current references.

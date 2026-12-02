@@ -21,4 +21,4 @@ The canonical registry has 64 configured directory entries. Its routing flags ar
 
 Before any real deployment, an authorized operator must separately review production secrets and access, backups and retention, consent and privacy behavior, database/network exposure, payment-provider sandbox and reconciliation, and external messaging integrations. This repository does not name a cloud provider or claim that production has been deployed or validated.
 
-Use [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md) for safe local validation guidance. Do not run a payment test using a fabricated UTR/webhook or a public member account. Use isolated backend fixtures and the payment provider's official sandbox.
+Use [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](../../LOCAL-TEST-VS-ORACLE-DEPLOY.md) for safe local validation guidance. Do not run a payment test using a fabricated UTR/webhook or a public member account. Use isolated backend fixtures and the payment provider's official sandbox.
