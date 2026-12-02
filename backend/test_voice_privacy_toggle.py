@@ -144,6 +144,27 @@ check("7a _voice_is_private missing flag → True", main._voice_is_private(user)
 r = client.get(f"/api/voice/{BID}")
 check("7b legacy record anonymous metadata 404", r.status_code == 404, r.status_code)
 
+# ── 8. top-matches must not leak private intros to other members ───────────
+main.DB_BLOCKS[:] = [b for b in main.DB_BLOCKS if not (b.get("owner") == BID and b.get("blocked") == VID)]
+user["voice_private"] = True
+viewer = next(u for u in main.DB_USERS if u["tsap_id"] == VID)
+viewer["is_approved"] = True
+user["is_approved"] = True
+def _top_entry():
+    rr = client.get(f"/api/top-matches/{VID}", params={"min_score": 0, "limit": 50},
+                    headers={"X-Tsap-Token": VTOK})
+    rows = rr.json().get("matches") or rr.json().get("results") or []
+    return rr, next((m for m in rows if m.get("tsap_id") == BID), None)
+rr, entry = _top_entry()
+check("8a bride present in groom's top-matches (test is not vacuous)", rr.status_code == 200 and entry is not None,
+      (rr.status_code, rr.text[:200]))
+check("8b private intro: top-matches hides voice_url and has_voice",
+      entry is not None and entry.get("voice_url") == "" and entry.get("has_voice") is False, entry)
+client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": False}, headers=HDR)
+rr, entry = _top_entry()
+check("8c opted-in intro: top-matches shows voice_url and has_voice",
+      entry is not None and entry.get("voice_url") == VURL and entry.get("has_voice") is True, entry)
+
 print(f"\n{'=' * 72}\nRESULT: {PASS} pass / {FAIL} fail")
 if FAILED:
     print("FAILED:", FAILED)
