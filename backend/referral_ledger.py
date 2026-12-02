@@ -192,6 +192,8 @@ class LedgerError(ValueError):
 
 def _now_iso(now: Optional[datetime] = None) -> str:
     d = now or datetime.now(timezone.utc)
+    if not isinstance(d, datetime):
+        raise LedgerError("now_must_be_datetime")
     if d.tzinfo is None:
         raise LedgerError("timestamp_needs_timezone")
     return d.astimezone(timezone.utc).isoformat(timespec="seconds")
