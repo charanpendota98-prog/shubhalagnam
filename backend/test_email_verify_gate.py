@@ -94,14 +94,16 @@ mem, H = make("Gate Member", "Bride", "Bharadwaj", "gate.member@example.test")
 check("0 fixture: member has an unverified email", mem.get("email") and mem.get("email_verified") is False,
       (mem.get("email"), mem.get("email_verified")))
 
+# Clear the gate env and force delivery off first, so an inherited runner env cannot block fixture setup.
+for k in ("REQUIRE_VERIFIED_EMAIL", "EMAIL_GATE_LEGACY_BEFORE", "EMAIL_GATE_LEGACY_FROM"):
+    os.environ.pop(k, None)
+email_channel.EMAIL_MODE = "off"
+
 # A real pending order, created while the gate is off, so /api/pay/claim has something to claim.
 OID = ""
 rr = client.post("/api/pay/order", json={"tsap_id": mem["tsap_id"], "purpose": "credits", "ref": "S_99"}, headers=H)
 OID = ((rr.json() or {}).get("pay_order") or {}).get("id") or ""
 check("0b fixture: pending pay order exists for the claim test", bool(OID), (rr.status_code, rr.text[:160]))
-
-for k in ("REQUIRE_VERIFIED_EMAIL", "EMAIL_GATE_LEGACY_BEFORE", "EMAIL_GATE_LEGACY_FROM"):
-    os.environ.pop(k, None)
 
 # 1. default off
 email_channel.EMAIL_MODE = "mock"
