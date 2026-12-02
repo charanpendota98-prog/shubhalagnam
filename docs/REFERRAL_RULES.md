@@ -1,134 +1,169 @@
-# Referral Rules v2.2 (rules memo)
+# Referral Rules v2.3 (rules memo)
 
 Status: rules written down before any money logic is built. Constants live in
 `backend/referral_rules.py`. This PR changes no runtime behavior.
-Supersedes the v2.1 ladder memo: the per-sale ladder (50/55/60/65/70) was
-dropped by the owner on 2026-12-02 in favour of a flat commission plus a
-milestone bonus.
+Supersedes the v2.2 memo: the repeating Rs.100-per-5 milestone bonus was
+replaced by the owner on 2026-12-02 with one-time achievement bonuses
+(v2.3, owner-approved, design delegated).
 
 ## 1. Purpose and status
 
-These rules govern the Manavivaha referral program upgrade (plan v2.2, locked
+These rules govern the Manavivaha referral program upgrade (plan v2.3, locked
 by the owner on 2026-12-02). **Payouts stay OFF until all three gates pass:
 (1) payment-gateway approval that explicitly covers referral payouts, (2) CA
 sign-off on TDS/GST/wording, (3) the owner's explicit go.** Nothing in the
 program may turn on cash payout before then. Until payments are live
 (checkout OFF), referrals only track; nothing credits.
 
-## 2. Commission and milestone bonus
+## 2. Commission and achievements
 
-- **Commission: flat Rs.50 per paid referral.** No ladder; the amount never
-  changes with count.
-- **Milestone bonus: +Rs.100 each time the paid-referral count reaches a
-  multiple of 5** (5, 10, 15, 20, ...). The bonus is Rs.100 for EACH
-  completed block of 5, so the running bonus total is 100, 200, 300 and so
-  on. An escalating bonus (100, then 200, then 300 per block) is
-  unsustainable (negative margin from 15 referrals) and is NOT planned.
+- **Commission: flat Rs.50 per paid referral at every level.** No ladder;
+  the amount never changes with count. (A Rs.60 step-up past 10 referrals
+  was considered and rejected: negative margin with bonuses.)
+- **Achievement bonus: a ONE-TIME wallet bonus when the paid-referral count
+  first reaches each threshold:**
+
+  | Paid referrals | 5 | 10 | 15 | 25 | 50 | 100 |
+  |---|---|---|---|---|---|---|
+  | Bonus | Rs.100 | Rs.150 | Rs.200 | Rs.300 | Rs.500 | Rs.1,000 |
+
+  One achievement per threshold per verified person. No repeating bonus;
+  nothing beyond 100 unless a new tier is added later.
 - A "paid referral" is a distinct referred member with a captured,
   non-reversed, first qualifying plan payment
   (`S_99`/`S_199`/`S_299`/`S_499`, amount at least Rs.99).
-- Both amounts are code constants (`COMMISSION_HARD_CAP_PAISE`,
-  `MILESTONE_BONUS_HARD_CAP_PAISE`). Admin configuration may only **lower**
-  them, applies from the next day, and never rewrites past ledger rows.
-- Examples: 5 paying friends = Rs.250 + Rs.100 = Rs.350. 10 = Rs.500 +
-  Rs.200 = Rs.700. 20 = Rs.1,000 + Rs.400 = Rs.1,400.
+- All amounts are code constants (`COMMISSION_HARD_CAP_PAISE`,
+  `ACHIEVEMENT_HARD_CAPS_PAISE`). Admin configuration may only **lower**
+  them, never raise, never add thresholds; changes apply from the next day
+  and never rewrite past ledger rows.
+- Examples: 5 paying friends = Rs.250 + Rs.100 = Rs.350. 15 = Rs.750 +
+  Rs.450 = Rs.1,200. 100 = Rs.5,000 + Rs.2,250 = Rs.7,250 (the lifetime
+  reward cap per referrer).
 
 ### Margin (Rs.99 sale = Rs.83.90 + GST; gateway ~Rs.2.3; net ~Rs.81.6)
 
-Effective cost per paid referral = Rs.50 + Rs.100/5 = Rs.70. Margin stays
-about Rs.11.6 per sale at every bonus checkpoint, before payout fees,
-refunds and support:
+Margin = 81.6 x N - 50 x N - cumulative bonuses, before payout fees,
+refunds and support. Checked by test for every count 1 to 1,000: the margin
+never goes negative.
 
-| Paid referrals | Net revenue | Commission | Bonus (cumulative) | Margin | Per sale |
-|---|---|---|---|---|---|
-| 5 | 408 | 250 | 100 | 58 | 11.6 |
-| 10 | 816 | 500 | 200 | 116 | 11.6 |
-| 15 | 1,224 | 750 | 300 | 174 | 11.6 |
-| 25 | 2,040 | 1,250 | 500 | 290 | 11.6 |
-| 50 | 4,080 | 2,500 | 1,000 | 580 | 11.6 |
-| 100 | 8,160 | 5,000 | 2,000 | 1,160 | 11.6 |
+| Paid referrals | Net revenue | Commission | Bonus (cumulative) | Margin | Per sale | Avg cost per sale |
+|---|---|---|---|---|---|---|
+| 5 | 408 | 250 | 100 | 58 | 11.6 | 70.0 |
+| 10 | 816 | 500 | 250 | 66 | 6.6 | 75.0 |
+| 15 | 1,224 | 750 | 450 | 24 | 1.6 | 80.0 |
+| 25 | 2,040 | 1,250 | 750 | 40 | 1.6 | 80.0 |
+| 50 | 4,080 | 2,500 | 1,250 | 330 | 6.6 | 75.0 |
+| 100 | 8,160 | 5,000 | 2,250 | 910 | 9.1 | 72.5 |
 
-Between checkpoints the margin is higher, never lower. This thin margin
-leaves no room for fraud loss, so every fraud guard in section 9 is
-mandatory.
+**The thinnest points are exactly 15 and 25 referrals (Rs.1.6 per sale).**
+A refunded sale also removes its revenue, so a cohort is recomputed at
+reversal; at 15/25 one unrecovered reversal wipes the whole tier margin.
+That is why every fraud guard in section 9 is mandatory and the bonus
+amounts are lower-only config constants. Between checkpoints the margin is
+higher. Rs.81.6 net must be validated against the actual gateway fee,
+GST/ITC and payout costs before launch; this table excludes payout fees,
+chargeback fees and support.
 
 ### Levels are badges only
 
-Levels (Starter 0-4, Rising 5-14, Pro 15-39, Elite 40-99, Legend 100+) are
+Levels (Starter 0-4, Rising 5-14, Pro 15-24, Elite 25-99, Legend 100+) are
 display tiers computed from the ledger. They never change any amount.
-Leaderboard and profile frames use them. Copy calls milestones "bonus",
-never "level".
+Badges unlock at the same counts as achievements (5, 15, 25, 100); 10 and
+50 are bonus-only celebrations. Copy calls achievements "bonus", never
+"level".
 
-### Bonus lifecycle
+### Achievement lifecycle
 
-- The bonus row is created in the SAME transaction as the commission of the
-  N-th paid referral (budget reserved there too), and starts PENDING.
+- The achievement row is created in the SAME transaction as the commission
+  of the N-th paid referral (budget reserved there too), and starts
+  PENDING.
 - It becomes AVAILABLE only when, inside one writer transaction, all N
   counted sales are re-read as not reversed and each is past T+30 measured
-  from its own settlement time. The 20% holdback applies to the bonus too,
-  with a stated release date.
+  from its own settlement time (not the job's clock). The 20% holdback
+  applies to the bonus too, with a stated release date.
 - If a counted sale is reversed (before or after release) and the count
   drops below N, the bonus gets a milestone_reversal row (full amount) in
   the same transaction as the payment reversal. The wallet may go negative;
-  no new credits or payouts until recovered.
+  no new credits or payouts until recovered, and the cluster (phone, payer
+  instrument, payout destination) is flagged.
 - When the count reaches N again with new valid sales, a NEW generation row
-  is created (re-earn). Idempotency key `bonus:{referrer}:{N}:{generation}`;
-  a partial unique index allows only one pending/available row per
-  (referrer, N).
+  is created (re-earn). Idempotency key
+  `achievement:{referrer}:{N}:{generation}`; a partial unique index allows
+  only one pending/available row per (referrer, N). Re-earn follows the
+  verified person across accounts; no re-earn of a threshold while the
+  balance is negative from its reversal.
+- If enough other valid sales still support N after a reversal, no bonus
+  reversal is needed.
 - One count function feeds badges, bonuses and reconciliation: distinct
-  referred members with a qualifying payment that has not been reversed.
+  referred members with a qualifying payment that has not been reversed. A
+  reversal lowers the count whenever it happens.
 
 ## 3. Credit rule
 
 - A registration with a referral code only **tracks** the link.
 - Commission is created only by a **signature-verified gateway webhook** for
-  a **captured** payment of a first qualifying plan. The webhook handler only
-  enqueues; a single consumer mints.
+  a **captured** payment of a first qualifying plan. The webhook handler
+  only enqueues; a single consumer mints.
 - Failed, abandoned or refunded payments never credit.
-- **One commission per referred member.** Repeats and add-ons pay 0.
+- **One commission per referred member.** Repurchases, renewals, upgrades
+  and add-ons pay 0. A partial refund that takes the net payment below
+  Rs.99 disqualifies the sale; a later profile deletion does not revoke a
+  legitimately paid referral.
+- One eligibility decision per referred sale applies to commission, count,
+  achievement and payout alike: a blocked sale earns none and counts for
+  none.
 - The wallet shows commission and bonus instantly as **PENDING** (not
   withdrawable).
 
 ## 4. Ledger rules
 
 - Separate SQLite (WAL) database for money. **Integer paise** everywhere.
-- **Append-only** rows; balance is derived as a fold of rows, never a stored
-  counter. Uniqueness is enforced by DB constraints, not "search then
-  append". `BEGIN IMMEDIATE` before reading the count; the unique index is
-  the backstop, not the check.
+- **Immutable events and compensating entries only**; balance and
+  PENDING/AVAILABLE/CANCELLED states are derived from events, never edited
+  or deleted. "Cancel the row" means writing a compensating row.
+  Uniqueness is enforced by DB constraints, not "search then append".
+  `BEGIN IMMEDIATE` before reading the count; the unique index is the
+  backstop, not the check.
 - Row fields: id, user, type, amount_paise, state, idempotency_key (unique),
   ref, level_at_time, rule_version, created_at.
 - Types: `referral_commission`, `milestone_bonus`, `reversal`,
   `payout_reserve`, `payout_success`, `payout_return`, `admin_adjust`
-  (two-step, alerted).
+  (two-person approval, alerted), plus `signup_credit` and its expiry and
+  `budget_release` when those ship (each with its own idempotency key).
 - Idempotency keys: `commission:{provider}:{payment_id}`,
-  `bonus:{referrer}:{N}:{generation}`, `reversal:{refund_id}`,
-  `payout:{payout_id}`.
+  `achievement:{referrer}:{N}:{generation}`, `reversal:{refund_id}`,
+  `payout:{payout_id}`. Refund/dispute IDs are provider-scoped.
 - One entitlement per referred member, enforced by its own unique key.
   Entitlement, count read, budget reservation and ledger row commit in **one
   transaction**.
-- Monthly budget Rs.50,000 (about 714 paid referrals at the Rs.70 effective
-  cost). Commission and bonus are both reserved atomically in the credit
-  transaction. Budget exhausted = no credit and no pending line. Raise it
-  deliberately before it runs out.
+- Monthly budget Rs.50,000 (about 600 paid referrals at the worst-case
+  Rs.81.33 cost of the 15-25 cohort). Commission and bonus are both
+  reserved atomically in the credit transaction. At 80% of the monthly
+  budget, referral prompts and share CTAs auto-hide and admin is alerted.
+  Budget exhausted = no new credit, and referrals already made stay honored
+  in a disclosed queue (no silent denial). Raise it deliberately before it
+  runs out.
 - The existing R2-R5 reward ledger (JSONL, whole-rupee amounts, shadow flag)
-  must be mapped and replaced or migrated by PR 3.
+  must be mapped and replaced or migrated by PR 3, with a reconciliation
+  checkpoint before cutover. Never run both as spendable.
 
 ## 5. States and timing
 
 `PENDING` (visible now) → `AVAILABLE` at T+30 after settlement (80% of the
-amount; the other 20% holdback releases 30 days later) → `RESERVED` → `PAID`.
-Side states: `REVIEW`, `REVERSED`, `REJECTED`.
+amount; the other 20% holdback releases 30 days later; the holdback window
+is a config constant, pending the CA call on dispute exposure) → `RESERVED`
+→ `PAID`. Side states: `REVIEW`, `REVERSED`, `REJECTED`.
 
 ## 6. Refund and dispute handling
 
-- Refund while PENDING: the row is cancelled.
+- Refund while PENDING: a compensating cancel entry.
 - Refund after release: a reversal row; a negative balance blocks withdrawal
-  and new credits until recovered.
+  and new credits until recovered. Cash already paid is recovered only by
+  offset against future credits.
 - A late refund event arriving before the credit must still win (store the
   refund, apply when the credit lands).
-- Refunded/disputed buyers drop out of the paid count (which can un-hit a
-  milestone; see section 2).
+- Refunded/disputed buyers drop out of the paid count (which can un-hit an
+  achievement; see section 2).
 - If the refund rate over the last 30 qualified sales exceeds 20%, the
   referrer's level freezes and goes to review. Early-cohort trigger: 2
   refunds/disputes within a referrer's first 10 sales goes to review
@@ -156,8 +191,9 @@ Side states: `REVIEW`, `REVERSED`, `REJECTED`.
 - User copy never promises "zero loss". Say the balance is safe and a failed
   transfer is retried after confirmation.
 - TDS: payouts pause at Rs.12,000 per PAN per financial year (commission +
-  bonus aggregated) until a TDS process exists. PAN is collected only then,
-  encrypted, not in profile JSON.
+  bonus + crystallized signup credit aggregated) until a TDS process exists.
+  The stop-line is an internal control, not a tax rule. PAN is collected
+  only then, encrypted, not in profile JSON.
 
 ## 9. Fraud rules
 
@@ -170,59 +206,137 @@ Side states: `REVIEW`, `REVERSED`, `REJECTED`.
   release time;
 - test/staff phones;
 - same payer instrument or device across several referred members of one
-  referrer FAILS the milestone insert (block, not a review queue);
+  referrer FAILS the achievement insert (block, not a review queue);
 - reward-funded or discounted purchases do not count.
 
 **REVIEW (held, cannot reach AVAILABLE until cleared):**
 
-- same IP /24 or household cluster (mobile CGNAT and families are real
-  customers, so never auto-block);
+- same IP /24 or household cluster (mobile CGNAT and shared family
+  phones/devices are real customers, so review with a reason shown to admin
+  and an appeal path, never auto-block);
 - more than 5 qualified credits per referrer per day; spike versus 7-day
   average;
 - same payout destination used by more than one account;
-- a milestone reached with unusually fast or clustered paid referrals;
+- an achievement reached with unusually fast or clustered paid referrals;
 - early-cohort trigger (section 6).
 
-One milestone schedule per verified person (phone + payout destination +
-PAN once known), not per account. Bans follow phone, payout instrument and
+One achievement schedule per verified person (phone + payout destination +
+PAN once known), not per account, so splitting one farm across two
+referrers earns nothing extra. Bans follow phone, payout instrument and
 payer instrument to new accounts. Site-wide daily mint cap inside the
 monthly budget. The old soft "flag but still credit" behavior is removed.
 
-## 10. Influencer rules
+## 10. Signup credit (separate flag, OFF by default)
+
+- On phone-verified registration (18+, one per verified person and per
+  device/payer cluster), the wallet gets a **random Rs.10-Rs.20 credit**
+  (whole rupees, server-side CSPRNG, drawn once, never re-rolled, never
+  client-supplied), shown as PENDING with the note "unlocks after your
+  first paying friend's commission clears".
+- Withdrawable only together with the member's first PAID referral
+  commission, after that sale clears T+30, plus every existing withdrawal
+  rule. Never withdrawable alone, never buys plans, never transfers.
+- Expires after 90 days if the member never converts a paid referral
+  (idempotent expiry row releasing the exposure). The credit does NOT
+  expire while a qualifying paid referral captured within the 90 days is
+  still clearing T+30. A deleted/expired account cannot re-register with
+  the same verified phone/device/payer cluster and draw again.
+- Reversed only if the qualifying first sale is reversed and no other
+  cleared paid referral remains - not for an unrelated later refund.
+- Exposure: reserve capacity BEFORE displaying a credit (no redraw, no
+  silent denial; when the cap is reached the signup screen simply shows no
+  credit). Issuance cap Rs.10,000/month
+  (`SIGNUP_CREDIT_MONTHLY_EXPOSURE_CAP_PAISE`); outstanding conditional
+  credits across the 90-day window count toward a rolling exposure ceiling;
+  the main budget reserves the amount at crystallization, inside the same
+  transaction as that commission.
+- Margin with the credit stays non-negative for every count 1..1,000
+  (script-tested; worst case +Rs.4 total at 15 referrals).
+- Ships as its own feature flag, OFF by default, first as a capped pilot
+  with a holdout group; success measured by incremental retained paid
+  referrals, not registrations. Disclosure: "Signup credit is a promotional
+  wallet credit, subject to verification and the first paid referral. Not
+  withdrawable on its own." No "free money" copy. Counsel reviews the
+  random promotion terms before it ships.
+
+## 11. Shop QR program (flag OFF)
+
+- Each shop is an admin-approved influencer-track partner: unique code and
+  QR (`/r/SHOP-<id>?c=qr`), printable Telugu/English poster and table card,
+  no rupee amounts printed.
+- Same flat Rs.50, same achievement table, same holds and fraud rules. One
+  achievement schedule per approved legal payee (not per branch, employee
+  or QR).
+- **Buyer-led registration and direct gateway payment only**: no
+  shop-created accounts, no collected cash, no pay-on-behalf. The rule is
+  stated in the shop agreement, the poster and the onboarding kit, with a
+  revoke clause.
+- A shop owner cannot be the payer or share a device/payer instrument with
+  referred buyers; scan bursts from one device are throttled; IP rules are
+  off for shop traffic (every shop shares Wi-Fi), device and
+  payer-instrument rules carry the load; admin can pause a shop; the
+  refund-rate freeze applies only above a minimum sample size.
+- The shop dashboard shows counts only; shops never see buyer identities.
+- KYC (owner PAN, bank, GST status) before the first QR goes live. CA
+  sign-off (TDS/GST) before any shop payout.
+
+## 12. Influencer rules
 
 Admin approves. Vanity code plus campaign links (`/r/CODE?c=reel1`). The
 dashboard shows counts only: clicks, registered, verified, paid,
 pending/available commission, progress to the next bonus. No buyer names,
-cities or contact data. Same Rs.50 + Rs.100-per-5 rules, same holds, same
-fraud rules. KYC (PAN) before first payout.
+cities or contact data. Same flat Rs.50 + achievement table, same holds,
+same fraud rules. KYC (PAN) before first payout.
 
-## 11. Copy rules
+## 13. Touchpoints and prompts (north star: every eligible adult may opt in)
+
+- Show referral surfaces only to verified, 18+, non-restricted members.
+- Prompts only on neutral, user-initiated surfaces: post-registration,
+  dashboard, settings, wallet. **Never** on accepted-interest or
+  first-match-view moments, and never inside match, chat, payment, support,
+  refund or grievance flows.
+- One prompt per session, an account-wide frequency cap across all channels
+  (email, push, in-app), dismiss = 14-day snooze, and a persistent one-tap
+  **"never show again"** that is permanent. A persistent referral entry
+  lives in settings regardless of prompts.
+- The leaderboard is **OPT-IN** with masked names and paid counts only, no
+  rupee amounts.
+- CTA wording: "Rs.50 when a friend you invite completes a paid plan,
+  subject to verification and refund checks." No "earn money" headlines.
+- Disclose the 30-day attribution cookie and event tracking; no
+  recipient-level tracking.
+- Every touchpoint is a feature flag gated by the referral master flag and
+  logged (shown, tapped, shared, registered, paid). If complaints or the
+  dismiss rate exceed a threshold, the touchpoint auto-snoozes.
+
+## 14. Copy rules
 
 - Say "referral commission" and "bonus", never "income", "earn money" or
-  "zero loss". Do not call milestones "levels"; levels are badges.
+  "zero loss". Do not call achievements "levels"; levels are badges.
 - Under every shown amount: "Total gross rewards earned, not all
   withdrawable yet. Subject to verification, refund checks, holds and
   applicable tax."
-- No rupee amounts in WhatsApp/Telegram share text.
+- No rupee amounts in WhatsApp/Telegram share text or printed QR material.
 - Telugu terms must match the English terms.
 
-## 12. Out of scope / not allowed
+## 15. Out of scope / not allowed
 
 - No payout path live before the gates in section 1.
-- No welcome cash under this program.
+- No welcome cash beyond the flagged, capped signup credit of section 10.
 - No chain or upline payout, ever. One hop only.
 - No contact-list import.
-- No collecting Rs.99 outside an approved gateway.
+- No collecting Rs.99 outside an approved gateway (explicitly binding on
+  shops).
 - No rupee-amount public leaderboard, no user-to-user transfers.
 
-## 13. Legal checklist before payouts
+## 16. Legal checklist before payouts
 
-- CA confirmation on TDS (194H/194R, bonus included), GST invoicing
-  (commission does not reduce GST on the Rs.99 invoice) and
-  commission/bonus wording.
-- Counsel review of count-based milestone rewards against money-circulation
-  and direct-selling rules (single hop, tied to real paid sales, no entry
-  fee).
+- CA confirmation on TDS (194H/194R, bonus and crystallized signup credit
+  included), GST invoicing (commission does not reduce GST on the Rs.99
+  invoice) and commission/bonus wording.
+- Counsel review of count-based achievement rewards and the random signup
+  credit against money-circulation, prize-chit and direct-selling rules
+  (single hop, tied to real paid sales, no entry fee).
 - Gateway approval must explicitly cover referral payouts.
 - Off-box encrypted backup of the money DB, restore-tested, before the
   ledger carries real balances.

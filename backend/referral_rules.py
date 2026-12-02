@@ -1,9 +1,10 @@
 """
-MANA VIVAHA — REFERRAL RULES v2.2 (constants only)
+MANA VIVAHA — REFERRAL RULES v2.3 (constants only)
 ==================================================
-Single source of truth for the referral-program rules locked in plan v2.2
-(flat Rs.50 per paid referral + Rs.100 bonus per completed block of 5).
-This module defines constants and pure helper functions ONLY:
+Single source of truth for the referral-program rules locked in plan v2.3
+(flat Rs.50 per paid referral at every level + one-time achievement bonuses
+at 5/10/15/25/50/100 paid referrals). This module defines constants and pure
+helper functions ONLY:
 
 - no imports from referral.py or any other runtime state
 - no file, network, environment or database access
@@ -11,17 +12,20 @@ This module defines constants and pure helper functions ONLY:
 
 Nothing in this module credits, reserves or pays anything. The payout path
 stays OFF until gateway approval, CA sign-off and the owner's explicit go.
+The signup-credit and shop-QR surfaces are constants only here and ship
+behind their own flags, OFF by default.
 
 All money amounts are integer paise (Rs.1 = 100 paise).
 """
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 # ------------------------------------------------------------------ COMMISSION
-# Flat commission per paid referral (no ladder). A "paid referral" is a
-# distinct referred member with a captured, non-reversed, first qualifying
-# plan payment (S_99/S_199/S_299/S_499, amount >= Rs.99).
+# Flat commission per paid referral at EVERY level (no ladder, no step-up).
+# A "paid referral" is a distinct referred member with a captured,
+# non-reversed, first qualifying plan payment
+# (S_99/S_199/S_299/S_499, amount >= Rs.99).
 COMMISSION_PER_PAID_REFERRAL_PAISE = 5000   # Rs.50 flat
 
 # Hard cap on commission per paid referral. CODE CONSTANT: admin config may
@@ -29,33 +33,65 @@ COMMISSION_PER_PAID_REFERRAL_PAISE = 5000   # Rs.50 flat
 # rewrite past ledger rows.
 COMMISSION_HARD_CAP_PAISE = 5000
 
-# ------------------------------------------------------------------ MILESTONE BONUS
-# +Rs.100 wallet bonus each time the paid-referral count reaches a multiple
-# of 5 (5, 10, 15, ...). Cumulative: 10 referrals = +Rs.200 total bonus.
-MILESTONE_BLOCK_SIZE = 5
-MILESTONE_BONUS_PAISE = 10000               # Rs.100 per completed block
-MILESTONE_BONUS_HARD_CAP_PAISE = 10000      # config may lower, never raise
+# ------------------------------------------------------------------ ACHIEVEMENTS
+# ONE-TIME wallet bonus when the paid-referral count first reaches each
+# threshold. One achievement per threshold per verified person. No repeating
+# bonus; nothing beyond 100 unless a new tier is added later.
+ACHIEVEMENTS_PAISE: Dict[int, int] = {
+    5: 10000,      # Rs.100
+    10: 15000,     # Rs.150
+    15: 20000,     # Rs.200
+    25: 30000,     # Rs.300
+    50: 50000,     # Rs.500
+    100: 100000,   # Rs.1,000
+}
 
-# Idempotency key for a bonus row: N is the multiple of 5; generation starts
-# at 1 and increments only after a full bonus reversal, so a re-earned bonus
-# never collides with the reversed row. One live row per (referrer, N).
-BONUS_KEY_FORMAT = "bonus:{referrer}:{N}:{generation}"
+# Hard caps per threshold. CODE CONSTANTS: admin config may only LOWER a
+# threshold's amount, never raise it, and may never add thresholds.
+ACHIEVEMENT_HARD_CAPS_PAISE: Dict[int, int] = dict(ACHIEVEMENTS_PAISE)
+
+# Idempotency key for an achievement row: N is the threshold; generation
+# starts at 1 and increments only after a full bonus reversal, so a
+# re-earned bonus never collides with the reversed row. One live row per
+# (referrer, N), enforced by a partial unique index on pending/available.
+ACHIEVEMENT_KEY_FORMAT = "achievement:{referrer}:{N}:{generation}"
 
 # ------------------------------------------------------------------ ECONOMICS (docs/tests only)
-# Effective reward cost per paid referral = 5000 + 10000/5 = 7000 paise.
-EFFECTIVE_COST_PER_PAID_REFERRAL_PAISE = 7000
 # Approx net revenue per Rs.99 sale (GST 18% inclusive, gateway ~Rs.2.3).
 NET_REVENUE_PER_S99_PAISE = 8160
 
 # ------------------------------------------------------------------ BADGES (display only, no money)
 # (name, min_paid_referrals, max_paid_referrals). Levels never change amounts.
+# Badges unlock at the same counts as achievements (5, 15, 25, 100);
+# 10 and 50 are bonus-only celebrations.
 LEVEL_BADGES: List[Tuple[str, int, Optional[int]]] = [
     ("Starter", 0, 4),
     ("Rising", 5, 14),
-    ("Pro", 15, 39),
-    ("Elite", 40, 99),
+    ("Pro", 15, 24),
+    ("Elite", 25, 99),
     ("Legend", 100, None),
 ]
+
+# ------------------------------------------------------- SIGNUP CREDIT (flag OFF)
+# Random Rs.10-Rs.20 wallet credit on phone-verified registration, shown as
+# PENDING, withdrawable only together with the member's first PAID referral
+# commission after that sale clears T+30. Ships behind its own flag, OFF by
+# default, as a capped pilot with a holdout group.
+SIGNUP_CREDIT_MIN_PAISE = 1000          # Rs.10
+SIGNUP_CREDIT_MAX_PAISE = 2000          # Rs.20
+SIGNUP_CREDIT_KEY_FORMAT = "signup:{member_id}:{generation}"
+SIGNUP_CREDIT_EXPIRY_DAYS = 90
+SIGNUP_CREDIT_VESTS_WITH_FIRST_PAID_REFERRAL = True
+SIGNUP_CREDIT_STANDALONE_WITHDRAWABLE = False
+# Separate issuance cap on awards per month; charged to the main budget only
+# when the credit crystallizes (at the first paid referral).
+SIGNUP_CREDIT_MONTHLY_EXPOSURE_CAP_PAISE = 1_000_000   # Rs.10,000
+SIGNUP_CREDIT_FEATURE_FLAG_DEFAULT = False
+
+# ------------------------------------------------------- SHOP QR (flag OFF)
+# Offline shops are admin-approved partners on the influencer track: same
+# commission and achievement constants, same holds and fraud rules.
+SHOP_REFERRAL_TRACK = "influencer"
 
 # ------------------------------------------------------- QUALIFYING SALES
 QUALIFYING_PLANS = frozenset({"S_99", "S_199", "S_299", "S_499"})
@@ -75,9 +111,9 @@ PAYOUT_MAX_PER_USER_PER_DAYS = 7
 NEW_DESTINATION_COOLDOWN_HOURS = 72
 
 # ------------------------------------------------------- BUDGET AND CAPS
-MONTHLY_BUDGET_PAISE = 5_000_000    # Rs.50,000 per month (~714 paid referrals
-                                    # at the Rs.70 effective cost), reserved
-                                    # atomically in the credit transaction
+MONTHLY_BUDGET_PAISE = 5_000_000    # Rs.50,000 per month (~600 paid referrals
+                                    # at the worst-case Rs.81.33 cost),
+                                    # reserved atomically in the credit txn
 DAILY_QUALIFIED_CREDITS_PER_REFERRER = 5  # over this -> REVIEW, never auto-block
 
 # ------------------------------------------------------- FRAUD / QUALITY
@@ -90,7 +126,7 @@ EARLY_COHORT_REFUND_REVIEW_COUNT = 2
 
 # ------------------------------------------------------- TAX STOP-LINE
 # Pause payouts at Rs.12,000 per PAN per financial year (commission + bonus
-# aggregated) until a TDS process exists.
+# + crystallized signup credit aggregated) until a TDS process exists.
 TDS_PAYOUT_PAUSE_PAISE_PER_FY = 1_200_000
 
 
@@ -103,51 +139,85 @@ def _check_count(value, name: str) -> int:
     return value
 
 
-def _check_override(value, name: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool):
-        raise TypeError("%s must be an int" % name)
-    if value < 0:
-        raise ValueError("%s must be >= 0" % name)
-    return value
-
-
 def commission_for(paid_count_before_sale: int, config_override: Optional[int] = None) -> int:
     """Flat commission in paise for one paid referral.
 
     ``paid_count_before_sale`` is validated but does not change the amount:
-    the commission is flat. ``config_override`` is the admin-configured
-    amount, which may only LOWER the code amount and may not be negative;
-    nothing may exceed COMMISSION_HARD_CAP_PAISE.
+    the commission is flat at every level. ``config_override`` is the
+    admin-configured amount, which may only LOWER the code amount and may
+    not be negative; nothing may exceed COMMISSION_HARD_CAP_PAISE.
     """
     _check_count(paid_count_before_sale, "paid_count_before_sale")
     base = min(COMMISSION_PER_PAID_REFERRAL_PAISE, COMMISSION_HARD_CAP_PAISE)
     if config_override is None:
         return base
-    return min(base, _check_override(config_override, "config_override"))
+    if not isinstance(config_override, int) or isinstance(config_override, bool):
+        raise TypeError("config_override must be an int")
+    if config_override < 0:
+        raise ValueError("config_override must be >= 0")
+    return min(base, config_override)
 
 
-def milestone_bonus_due(paid_count_after_sale: int, config_override: Optional[int] = None) -> int:
-    """Bonus in paise due when a sale brings the count to a multiple of 5.
-
-    Returns MILESTONE_BONUS_PAISE (clamped to the bonus hard cap) when
-    ``paid_count_after_sale`` is a positive multiple of MILESTONE_BLOCK_SIZE,
-    else 0. ``config_override`` may only lower the amount.
-    """
-    n = _check_count(paid_count_after_sale, "paid_count_after_sale")
-    if n == 0 or n % MILESTONE_BLOCK_SIZE != 0:
-        return 0
-    base = min(MILESTONE_BONUS_PAISE, MILESTONE_BONUS_HARD_CAP_PAISE)
+def _achievement_amount(threshold: int, config_override: Optional[Dict[int, int]]) -> int:
+    base = min(ACHIEVEMENTS_PAISE[threshold], ACHIEVEMENT_HARD_CAPS_PAISE[threshold])
     if config_override is None:
         return base
-    return min(base, _check_override(config_override, "config_override"))
+    # Config may only LOWER a known threshold, never raise, never add one.
+    override = config_override.get(threshold)
+    if override is None:
+        return base
+    if not isinstance(override, int) or isinstance(override, bool):
+        raise TypeError("config_override amounts must be ints")
+    if override < 0:
+        raise ValueError("config_override amounts must be >= 0")
+    return min(base, override)
 
 
-def bonuses_expected(paid_count: int) -> int:
-    """Number of live milestone-bonus rows a referrer should have.
+def achievement_due(paid_count_after_sale: int,
+                    config_override: Optional[Dict[int, int]] = None) -> int:
+    """One-time achievement bonus in paise due at an exact threshold.
 
-    Reconciliation invariant: active bonus rows == bonuses_expected(count).
+    Returns the achievement amount (clamped to that threshold's hard cap)
+    when ``paid_count_after_sale`` is exactly one of the achievement
+    thresholds, else 0.
     """
-    return _check_count(paid_count, "paid_count") // MILESTONE_BLOCK_SIZE
+    n = _check_count(paid_count_after_sale, "paid_count_after_sale")
+    if n not in ACHIEVEMENTS_PAISE:
+        return 0
+    return _achievement_amount(n, config_override)
+
+
+def achievements_expected(paid_count: int) -> List[int]:
+    """Thresholds a referrer should have live achievement rows for.
+
+    Reconciliation invariant: live achievement rows per referrer ==
+    achievements_expected(paid_count).
+    """
+    n = _check_count(paid_count, "paid_count")
+    return [t for t in sorted(ACHIEVEMENTS_PAISE) if t <= n]
+
+
+def total_bonus_for(paid_count: int) -> int:
+    """Cumulative one-time achievement bonuses in paise up to a count."""
+    return sum(ACHIEVEMENTS_PAISE[t] for t in achievements_expected(paid_count))
+
+
+def total_earned_for(paid_count: int) -> int:
+    """Gross rewards in paise for a paid-referral count (docs/tests only)."""
+    n = _check_count(paid_count, "paid_count")
+    return COMMISSION_PER_PAID_REFERRAL_PAISE * n + total_bonus_for(n)
+
+
+def next_achievement(paid_count: int) -> Optional[Tuple[int, int]]:
+    """(threshold, bonus_paise) of the next unhit achievement, else None.
+
+    Drives the "x of N to your next Rs.B bonus" progress bar.
+    """
+    n = _check_count(paid_count, "paid_count")
+    for t in sorted(ACHIEVEMENTS_PAISE):
+        if t > n:
+            return (t, ACHIEVEMENTS_PAISE[t])
+    return None
 
 
 def badge_for(paid_count: int) -> str:
@@ -160,8 +230,28 @@ def badge_for(paid_count: int) -> str:
     return name
 
 
-def total_earned_for(paid_count: int) -> int:
-    """Gross rewards in paise for a paid-referral count (docs/tests only)."""
+def signup_credit_amount(rand_int: int) -> int:
+    """Clamp a CSPRNG draw to the signup-credit range, whole rupees.
+
+    The draw itself (server-side CSPRNG, exactly once per verified person)
+    lives in a later PR; this helper only enforces the bounds: the result is
+    always within [SIGNUP_CREDIT_MIN_PAISE, SIGNUP_CREDIT_MAX_PAISE] and a
+    whole-rupee multiple of 100 paise.
+    """
+    if not isinstance(rand_int, int) or isinstance(rand_int, bool):
+        raise TypeError("rand_int must be an int")
+    clamped = max(SIGNUP_CREDIT_MIN_PAISE, min(SIGNUP_CREDIT_MAX_PAISE, rand_int))
+    return clamped - (clamped % 100)
+
+
+def worst_case_lifetime_cost_paise(paid_count: int) -> int:
+    """Worst-case reward cost of one referrer over their lifetime, in paise.
+
+    Commission + one-time achievements + the maximum signup credit (the
+    credit is drawn at most once per verified person and only crystallizes
+    with a first paid referral). Zero before the first paid referral.
+    """
     n = _check_count(paid_count, "paid_count")
-    return (COMMISSION_PER_PAID_REFERRAL_PAISE * n
-            + MILESTONE_BONUS_PAISE * (n // MILESTONE_BLOCK_SIZE))
+    if n < 1:
+        return 0
+    return total_earned_for(n) + SIGNUP_CREDIT_MAX_PAISE
