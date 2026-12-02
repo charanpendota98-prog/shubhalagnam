@@ -5,7 +5,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiGet, apiPost, clearAuth, getToken, getTsapId, setToken } from "./api";
+import { apiGet, apiPost, clearAuth, getCsrfToken, getToken, getTsapId, setToken } from "./api";
 
 export type Session = { tsapId: string; token: string; authenticated: boolean; ready: boolean };
 
@@ -18,6 +18,15 @@ export function useSession(): Session {
     let active = true;
     const legacyToken = getToken();
     setTok(legacyToken);
+    // Anonymous visitors have no legacy token, no profile-id hint and no member CSRF
+    // cookie (set together with the HttpOnly session cookie), so a verify call can only
+    // answer 401. Skip it and settle as signed out without a network round trip.
+    if (!legacyToken && !getTsapId() && !getCsrfToken()) {
+      setTsapId("");
+      setAuthenticated(false);
+      setReady(true);
+      return () => { active = false; };
+    }
     apiGet<{ valid?: boolean; tsap_id?: string }>("/api/auth/verify").then(({ ok, data }) => {
       if (!active) return;
       const verifiedId = ok && data?.valid ? String(data.tsap_id || "") : "";
