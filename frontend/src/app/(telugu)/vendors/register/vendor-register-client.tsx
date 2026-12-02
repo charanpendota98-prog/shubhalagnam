@@ -2,7 +2,7 @@
 
 import "@/components/partner-workspace.css";
 
-import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { apiDisplayMessage, readApiJson, setVendorToken } from "@/lib/api";
 /**
  * 🏪 VENDOR REGISTER — mee business ni మన వివాహ lo promote cheyyandi
  * ==================================================================
@@ -83,7 +83,7 @@ export default function VendorRegisterPage() {
         setRes(d);
         try {
           localStorage.setItem("tsap_vendor_id", String(d.vendor_id || d.vendor?.id || ""));
-          if (d.vendor_token) localStorage.setItem("tsap_vendor_token", String(d.vendor_token));
+          if (d.vendor_token) setVendorToken(String(d.vendor_token));
         } catch { /* the access code remains available to copy below */ }
       }
     } catch {

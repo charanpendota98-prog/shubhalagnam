@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useParams } from "next/navigation";
 import { useLang } from "@/lib/lang";
-import { apiDisplayMessage, readApiJson} from "@/lib/api";
+import { apiDisplayMessage, getVendorToken, setVendorToken, readApiJson} from "@/lib/api";
 import { safeWhatsAppPhoneLink, whatsappPhoneLink } from "@/lib/wa";
 import VendorVerifiedReviews from "@/components/VendorVerifiedReviews";
 
@@ -45,8 +45,7 @@ export default function VendorDetailPage() {
       setData(d);
     }).catch(() => { if (active) setErr(te ? "Vendor వివరాలు నిర్ధారించలేకపోయాం" : "Vendor details could not be confirmed"); });
     // 🐞 FIX: vendor dashboard (impressions/clicks/leads) public ga chupinchakoodadu — vendor token kavali
-    let vtok = "";
-    try { vtok = localStorage.getItem("tsap_vendor_token") || ""; } catch { /* ignore */ }
+    const vtok = getVendorToken();
     if (vtok) {
       setOwnerCode(vtok);
       fetch(`/api/vendors/${id}/dashboard`, { headers: { "X-Vendor-Token": vtok } })
@@ -127,8 +126,8 @@ export default function VendorDetailPage() {
       }
       try {
         localStorage.setItem("tsap_vendor_id", id);
-        localStorage.setItem("tsap_vendor_token", token);
-      } catch { /* dashboard remains usable in this view */ }
+      } catch { /* non-secret id only */ }
+      setVendorToken(token);
       setDash(result);
     } catch {
       setOwnerError(te ? "Dashboard data పొందలేకపోయాం" : "Could not load the private dashboard");

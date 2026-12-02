@@ -206,6 +206,9 @@ def build_masked_whatsapp(profile: Dict, tsap_id: str = "", score: int | None = 
 # The entitlement and reveal log share one JSON checkpoint. Serialize the
 # read-modify-persist transition so account deletion cannot race a new grant.
 _UNLOCK_STATE_LOCK = threading.RLock()
+# Serializes assisted-order payment confirmation: the duplicate-UTR check and
+# the paid-state mutation + persist must be atomic (one reference, one order).
+_ORDERS_LOCK = threading.Lock()
 
 
 def is_entitled(viewer_id: str, target_id: str) -> bool:
@@ -379,29 +382,38 @@ def get_order(order_id: str) -> Optional[Dict]:
 
 
 def mark_order_paid(order_id: str, utr: str) -> Dict:
-    o = get_order(order_id)
-    if not o:
-        return {"success": False, "message_telugu": "⚠️ Order దొరకలేదు"}
-    if o.get("status") != "requested":
-        return {"success": False, "reason": "order_not_payable",
-                "message_telugu": f"⚠️ Order status {o.get('status')} — payment state మార్చలేము"}
-    if int(o.get("amount", 0) or 0) != ASSISTED_PRICE:
-        return {"success": False, "reason": "amount_mismatch",
-                "message_telugu": f"⚠️ Assisted service ధర ₹{ASSISTED_PRICE} మాత్రమే"}
-    if not (utr or "").strip():
-        return {"success": False,
-                "message_telugu": "⚠️ UTR/reference lekunda paid cheyyakoodadu (audit కి)"}
-    previous = copy.deepcopy(o)
-    o["status"] = "paid"
-    o["utr"] = utr.strip()
-    o["paid_at"] = _now_iso()
-    if not _persist():
-        o.clear()
-        o.update(previous)
-        return {"success": False, "reason": "persistence_failed",
-                "message_telugu": "⚠️ Assisted payment could not be saved safely. Please try again."}
-    return {"success": True, "order": o,
-            "message_telugu": f"✅ {order_id} paid (₹{o['amount']}) — ఇప్పుడు profiles attach + send చెయ్యొచ్చు"}
+    with _ORDERS_LOCK:
+        o = get_order(order_id)
+        if not o:
+            return {"success": False, "message_telugu": "⚠️ Order దొరకలేదు"}
+        if o.get("status") != "requested":
+            return {"success": False, "reason": "order_not_payable",
+                    "message_telugu": f"⚠️ Order status {o.get('status')} — payment state మార్చలేము"}
+        if int(o.get("amount", 0) or 0) != ASSISTED_PRICE:
+            return {"success": False, "reason": "amount_mismatch",
+                    "message_telugu": f"⚠️ Assisted service ధర ₹{ASSISTED_PRICE} మాత్రమే"}
+        utr_clean = (utr or "").strip()
+        if not utr_clean:
+            return {"success": False,
+                    "message_telugu": "⚠️ UTR/reference lekunda paid cheyyakoodadu (audit కి)"}
+        # Duplicate-UTR guard (same pattern as member activation, main.py): one payment
+        # reference must never confirm two orders; refunded/reversed rows don't count.
+        if any(str(o2.get("utr", "") or "").strip().upper() == utr_clean.upper()
+               and str(o2.get("status", "")).lower() not in {"refunded", "reversed"}
+               for o2 in ORDERS if o2 is not o):
+            return {"success": False, "reason": "duplicate_utr",
+                    "message_telugu": "⚠️ ఈ UTR/reference ఇప్పటికే మరో order కి వాడబడింది — correct receipt ని verify చేయండి"}
+        previous = copy.deepcopy(o)
+        o["status"] = "paid"
+        o["utr"] = utr_clean
+        o["paid_at"] = _now_iso()
+        if not _persist():
+            o.clear()
+            o.update(previous)
+            return {"success": False, "reason": "persistence_failed",
+                    "message_telugu": "⚠️ Assisted payment could not be saved safely. Please try again."}
+        return {"success": True, "order": o,
+                "message_telugu": f"✅ {order_id} paid (₹{o['amount']}) — ఇప్పుడు profiles attach + send చెయ్యొచ్చు"}
 
 
 def attach_order_profiles(order_id: str, profile_ids: List[str]) -> Dict:

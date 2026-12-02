@@ -166,6 +166,34 @@ export function setToken(token: string, tsapId?: string, keep = true) {
   } catch { /* private mode */ }
 }
 
+const VENDOR_TOKEN_KEY = "tsap_vendor_token";
+
+// Vendor bearer tokens follow the member rule: sessionStorage only, never a
+// persistent localStorage credential. Reads one-time-migrate any legacy copy.
+export function getVendorToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const session = sessionStorage.getItem(VENDOR_TOKEN_KEY);
+    if (session) return session;
+    const legacy = localStorage.getItem(VENDOR_TOKEN_KEY);
+    if (legacy) {
+      sessionStorage.setItem(VENDOR_TOKEN_KEY, legacy);
+      localStorage.removeItem(VENDOR_TOKEN_KEY);
+      return legacy;
+    }
+  } catch { /* private mode */ }
+  return "";
+}
+
+export function setVendorToken(token: string) {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) sessionStorage.setItem(VENDOR_TOKEN_KEY, token);
+    else sessionStorage.removeItem(VENDOR_TOKEN_KEY);
+    localStorage.removeItem(VENDOR_TOKEN_KEY);
+  } catch { /* private mode */ }
+}
+
 export function getCsrfToken(): string {
   if (typeof document === "undefined") return "";
   try {

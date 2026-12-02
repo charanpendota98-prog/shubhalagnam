@@ -7,7 +7,7 @@ visitor analytics, with regression coverage. The focused photo-upload
 path-traversal check is covered by Wave 23; a complete review of every
 file-processing boundary is still required. Broader XSS taint/sink analysis
 also remains open. The production release gate is in
-[`PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md); this file is not a release
+[`PRODUCTION_READINESS.md`](docs/archive/PRODUCTION_READINESS.md); this file is not a release
 approval.
 
 > **Credential redaction notice:** the current working copy redacts a

@@ -21,7 +21,6 @@ import hashlib
 import copy
 import json
 import os
-import random
 import re
 import secrets
 import string
@@ -244,7 +243,7 @@ def generate_short_code(name: str, existing_codes: Optional[list] = None) -> str
         if code not in existing:
             return code
         n += 1
-    return "%s%04d" % (base, random.randint(1000, 9999))
+    return "%s%04d" % (base, 1000 + secrets.randbelow(9000))
 
 
 def generate_referral_code(tsap_id: str, existing_codes: Optional[list] = None) -> str:
@@ -253,9 +252,9 @@ def generate_referral_code(tsap_id: str, existing_codes: Optional[list] = None) 
         return generate_short_code("MVX", existing_codes)
     try:
         seq = str(tsap_id).split("-")[-1]
-        return "%s%s" % (random.choice(["LAK", "RAJ", "SAI", "SRI", "POO", "KAR"]), seq[-2:])
+        return "%s%s" % (secrets.choice(["LAK", "RAJ", "SAI", "SRI", "POO", "KAR"]), seq[-2:])
     except Exception:
-        return "%s%02d" % (random.choice(["LAK", "RAJ", "SAI"]), random.randint(10, 99))
+        return "%s%02d" % (secrets.choice(["LAK", "RAJ", "SAI"]), 10 + secrets.randbelow(90))
 
 
 def generate_broker_code(name: str) -> str:
@@ -264,7 +263,7 @@ def generate_broker_code(name: str) -> str:
 
 def generate_bureau_code(name: str) -> str:
     clean = "".join(c for c in str(name or "") if c.isalpha()).upper()
-    return "BUREAU-" + ((clean[:3] or "BRU") + str(random.randint(1, 9)))
+    return "BUREAU-" + ((clean[:3] or "BRU") + str(1 + secrets.randbelow(9)))
 
 
 # ------------------------------------------------------------------ state (durability)
@@ -329,7 +328,7 @@ def ensure_referrer_profile(user: Dict, all_users: Optional[List[Dict]] = None,
         user["referral_code"] = short
     # pretty alias (TSAP-REF-xxxx) — purathana format kooda pani chestundi
     if not user.get("referral_alias"):
-        digits = "".join(ch for ch in str(user.get("tsap_id", "")) if ch.isdigit())[-5:] or "%05d" % random.randint(1, 99999)
+        digits = "".join(ch for ch in str(user.get("tsap_id", "")) if ch.isdigit())[-5:] or "%05d" % (1 + secrets.randbelow(99999))
         alias = "TSAP-REF-" + digits
         taken = {str(u.get("referral_alias", "")).upper() for u in all_users if u is not user}
         if alias.upper() in taken:                  # alias kooda unique ga undali
