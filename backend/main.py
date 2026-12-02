@@ -12481,11 +12481,17 @@ async def api_admin_backup_import(request: Request):
             data, allow_destructive=allow_destructive, current_counts=current_counts
         )
     except backup39.DestructiveRestoreRequired as e:
-        raise HTTPException(409, {
+        detail = {
             "code": "restore_requires_confirmation",
             "message": str(e),
             "decreases": e.decreases,
-        })
+        }
+        if getattr(e, "device_hash_redacted", False):
+            # Dedicated flag, not a fake decreases record (Arena PR #269
+            # round 6): clients get a machine-readable reason and a message
+            # that states the clearing.
+            detail["device_hash_redacted"] = True
+        raise HTTPException(409, detail)
     except ValueError as e:
         raise HTTPException(400, "backup reject: %s" % e)
     except (OSError, RuntimeError) as e:

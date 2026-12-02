@@ -72,6 +72,12 @@ check("register response carries no device_hash", "device_hash" not in r.text)
 user = M.DB_USERS[-1]
 tid = user["tsap_id"]
 check("hash stored on the member profile", bool(user.get("device_hash")))
+dh = user.get("device_hash")   # the stored VALUE: responses must not carry it either
+check("register response carries no hash value", dh not in r.text)
+
+def noleak(label, resp):
+    check(label + " carries no device_hash", "device_hash" not in resp.text)
+    check(label + " carries no hash value", dh not in resp.text)
 
 tok = H.sign_token(tid)
 AUTH = dict(UA)
@@ -82,24 +88,24 @@ o = client.post("/api/pay/order",
                 json={"tsap_id": tid, "purpose": "credits", "ref": "S_99"},
                 headers=AUTH)
 check("order created", o.status_code == 200, (o.status_code, o.text[:200]))
-check("order payload carries no device_hash", "device_hash" not in o.text)
+noleak("order payload", o)
 oid = PP.PAY_ORDERS[-1]["id"]
 check("hash stored on the payment order",
       PP.PAY_ORDERS[-1].get("device_hash") == user.get("device_hash"),
       PP.PAY_ORDERS[-1])
 s = client.get(f"/api/pay/status/{oid}", headers=AUTH)
 check("pay status 200", s.status_code == 200, (s.status_code, s.text[:150]))
-check("pay status carries no device_hash", "device_hash" not in s.text)
+noleak("pay status", s)
 
 # 3. Admin payments ledger view.
 ap = client.get("/api/admin/payments", headers=ADMIN)
 check("admin payments 200", ap.status_code == 200, (ap.status_code, ap.text[:150]))
-check("admin payments carries no device_hash", "device_hash" not in ap.text)
+noleak("admin payments", ap)
 
 # 4. Owner profile view.
 p = client.get(f"/api/profile/{tid}", headers=AUTH)
 check("profile 200", p.status_code == 200, (p.status_code, p.text[:150]))
-check("profile carries no device_hash", "device_hash" not in p.text)
+noleak("profile", p)
 
 # 5. Admin backup export archive.
 b = client.get("/api/admin/backup/export", headers=ADMIN)
@@ -109,6 +115,8 @@ z = zipfile.ZipFile(io.BytesIO(b.content))
 # archived state files themselves.
 leaks = [n for n in z.namelist() if n != "meta.json" and b"device_hash" in z.read(n)]
 check("backup archive carries no device_hash", not leaks, leaks)
+value_leaks = [n for n in z.namelist() if n != "meta.json" and dh.encode() in z.read(n)]
+check("backup archive carries no hash value", not value_leaks, value_leaks)
 
 print(f"\nRESULT: {PASS} pass / {FAIL} fail")
 sys.exit(1 if FAIL else 0)

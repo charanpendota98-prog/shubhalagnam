@@ -161,9 +161,12 @@ section("B2 - backup import")
 # confirmation, and an unconfirmed attempt must refuse with 409 first.
 i0 = client.post("/api/admin/backup/import", content=zbytes,
                  headers={**H_ADMIN, "Content-Type": "application/zip"})
+d0 = i0.json().get("detail", {}) if i0.status_code == 409 else {}
 check("B2 redacted archive refuses without confirmation",
-      i0.status_code == 409 and i0.json().get("detail", {}).get("code") == "restore_requires_confirmation",
-      (i0.status_code, i0.text[:160]))
+      i0.status_code == 409 and d0.get("code") == "restore_requires_confirmation"
+      and d0.get("device_hash_redacted") is True
+      and "device_hash" not in d0.get("decreases", {}),
+      (i0.status_code, i0.text[:200]))
 i1 = client.post("/api/admin/backup/import", content=zbytes,
                  headers={**H_ADMIN, "Content-Type": "application/zip",
                           "x-confirm-destructive-restore": "confirm"})

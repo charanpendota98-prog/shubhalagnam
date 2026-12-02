@@ -60,8 +60,14 @@ CORE_STORAGE_FORMAT = "mana-vivaha-core-db-v1"
 class DestructiveRestoreRequired(ValueError):
     """Raised when a restore would reduce active core records without confirmation."""
 
-    def __init__(self, decreases: dict):
+    def __init__(self, decreases: dict, device_hash_redacted: bool = False):
         self.decreases = decreases
+        self.device_hash_redacted = device_hash_redacted
+        if device_hash_redacted:
+            super().__init__(
+                "the API-served archive carries no device hashes; restoring it "
+                "permanently clears the hashes stored on live members/orders")
+            return
         summary = ", ".join(
             "%s %s -> %s" % (name, values["current"], values["backup"])
             for name, values in decreases.items()
@@ -244,37 +250,47 @@ def export_zip_api() -> tuple:
                     data = json.dumps(
                         _redact_device_hashes(json.loads(data.decode("utf-8"))),
                         ensure_ascii=False, indent=1).encode("utf-8")
-                except (ValueError, UnicodeDecodeError):
-                    pass   # not parseable here: the fail-closed check below decides
+                except (ValueError, UnicodeDecodeError, RecursionError):
+                    # Unparseable entry (damaged, hand-edited or hostile):
+                    # redaction cannot be verified, so the entry NEVER ships.
+                    # No content matching here (Arena PR #269 round 6):
+                    # escaped spellings ("\u0064evice_hash") would bypass a
+                    # byte check, and member text may legitimately contain
+                    # the word. The core database aborts the export instead.
+                    if fname == CANONICAL_DB:
+                        raise RuntimeError(
+                            "core database could not be redacted; refusing to export over the API")
+                    omitted.add(fname)
+                    continue
             elif fname.endswith(".jsonl"):
                 # state_files() archives *.jsonl too (Arena PR #269 round 3):
-                # redact every line that parses as JSON, keep any other line
-                # byte-for-byte. Split on "\n" only: splitlines() also cuts
-                # U+2028/U+2029, which would smuggle a hash past the filter.
+                # redact every line that parses as JSON; a torn or hostile
+                # line is DROPPED (round 6: raw passthrough could carry an
+                # escaped hash). Blank lines keep their exact bytes so clean
+                # files round-trip. Split on "\n" only: splitlines() also
+                # cuts U+2028/U+2029, which would smuggle a hash past the
+                # filter.
                 try:
-                    out = []
-                    for piece in data.decode("utf-8").split("\n"):
-                        core = piece[:-1] if piece.endswith("\r") else piece
-                        ending = "\r" if piece.endswith("\r") else ""
+                    text = data.decode("utf-8")
+                except UnicodeDecodeError:
+                    if fname == CANONICAL_DB:
+                        raise RuntimeError(
+                            "core database could not be redacted; refusing to export over the API")
+                    omitted.add(fname)
+                    continue
+                out = []
+                for piece in text.split("\n"):
+                    core = piece[:-1] if piece.endswith("\r") else piece
+                    ending = "\r" if piece.endswith("\r") else ""
+                    if core.strip():
                         try:
                             core = json.dumps(
                                 _redact_device_hashes(json.loads(core)),
                                 ensure_ascii=False)
-                        except ValueError:
-                            pass
-                        out.append(core + ending)
-                    data = "\n".join(out).encode("utf-8")
-                except UnicodeDecodeError:
-                    pass
-            if fname != "meta.json" and b"device_hash" in data:
-                # Fail closed (Arena PR #269 round 5): a damaged or
-                # hand-edited state file - exactly the disaster-recovery
-                # case this route exists for - must not leak the hash.
-                if fname == CANONICAL_DB:
-                    raise RuntimeError(
-                        "core database redaction incomplete; refusing to export over the API")
-                omitted.add(fname)
-                continue
+                        except (ValueError, RecursionError):
+                            continue
+                    out.append(core + ending)
+                data = "\n".join(out).encode("utf-8")
             if fname == "meta.json":
                 try:
                     meta = json.loads(data.decode("utf-8"))
@@ -385,9 +401,7 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
         # The API-served archive deliberately carries no device hashes; a
         # restore cannot bring them back, so it takes the same explicit
         # second confirmation as a destructive restore (Arena PR #269).
-        raise DestructiveRestoreRequired({
-            "device_hash": {"current": "stored on live members/orders",
-                            "backup": "redacted from this archive"}})
+        raise DestructiveRestoreRequired({}, device_hash_redacted=True)
 
     restored, skipped, validated = [], [], {}
     actual_uncompressed = len(meta_blob)

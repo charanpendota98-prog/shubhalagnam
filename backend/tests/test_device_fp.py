@@ -106,8 +106,10 @@ class TestBackupRedaction(unittest.TestCase):
         self.assertNotIn("device_hash", json.loads(z.read("state.json"))["k"][0])
         lines = z.read("ledger.jsonl").decode("utf-8").splitlines()
         self.assertNotIn("device_hash", json.loads(lines[0]))       # redacted
-        self.assertEqual(lines[1], "not-json-line")                 # preserved
-        self.assertEqual(json.loads(lines[2]), {"entry": 2, "keep": True})
+        # Non-JSON lines are DROPPED, not passed through (Arena round 6:
+        # a torn/hostile line could carry an escaped hash spelling).
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(json.loads(lines[1]), {"entry": 2, "keep": True})
         self.assertEqual(z.read("blob.bin"), b"\x00\x01")
         meta = json.loads(z.read("meta.json"))
         self.assertEqual(meta["files"]["data_db.json"],
@@ -150,6 +152,51 @@ class TestBackupRedaction(unittest.TestCase):
         meta = json.loads(z.read("meta.json"))
         self.assertNotIn("state.json", meta["files"])
 
+    def test_escaped_key_in_unparseable_json_is_omitted(self):
+        # Arena PR #269 round 6: a BOM-damaged file whose key is the
+        # escaped spelling "\u0064evice_hash" would bypass a byte-literal
+        # check. Unparseable entries ship nothing at all.
+        bom_state = b"\xef\xbb\xbf" + b'{"\\\\u0064evice_hash": "aaa"}'
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("state.json", bom_state),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        self.assertNotIn("state.json", z.namelist())
+        # ...and when it PARSES, the decoded key redacts normally.
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("state.json", b'{"k": "ok", "\\u0064evice_hash": "aaa"}'),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        self.assertEqual(json.loads(z.read("state.json")), {"k": "ok"})
+
+    def test_member_text_containing_the_word_does_not_break_export(self):
+        # Arena PR #269 round 6, finding 1: a member-written VALUE that
+        # contains the word must not trip the fail-closed path - only keys
+        # named device_hash are redacted.
+        state = json.dumps({"k": [{"note": "asked about device_hash settings"}]})
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("state.json", state.encode()),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        self.assertEqual(json.loads(z.read("state.json"))["k"][0]["note"],
+                         "asked about device_hash settings")
+
+    def test_deeply_nested_noncore_entry_is_omitted_not_503(self):
+        # Arena PR #269 round 6, finding 3: RecursionError while parsing a
+        # deep file must count as unparseable (omitted), not bubble up as a
+        # RuntimeError that aborts the whole export.
+        deep = b"[" * 200000 + b"]" * 200000
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("state.json", deep),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        self.assertNotIn("state.json", z.namelist())
+        self.assertIn("data_db.json", z.namelist())
+
     def test_torn_jsonl_line_with_hash_omits_entry(self):
         torn = '{"entry": 1, "device_hash": "eee"}\n{"entry": 2, "device_hash": "ff'
         blob, _ = self._zip_with([
@@ -157,9 +204,12 @@ class TestBackupRedaction(unittest.TestCase):
             ("ledger.jsonl", torn.encode()),
         ])
         z = zipfile.ZipFile(io.BytesIO(blob))
-        # Line 1 redacts cleanly; the torn line cannot expose the entry's
-        # other lines either: any surviving hash drops the whole entry.
-        self.assertNotIn("ledger.jsonl", z.namelist())
+        # Round 6: unparseable lines are dropped individually - line 1
+        # redacts cleanly and survives, the torn line is gone.
+        lines = z.read("ledger.jsonl").decode("utf-8").split("\n")
+        self.assertEqual(len(lines), 1)
+        self.assertNotIn("device_hash", json.loads(lines[0]))
+        self.assertEqual(json.loads(lines[0])["entry"], 1)
 
     def test_clean_jsonl_entry_survives(self):
         clean = '{"entry": 1, "keep": true}\nplain-note\n'
@@ -170,7 +220,8 @@ class TestBackupRedaction(unittest.TestCase):
         z = zipfile.ZipFile(io.BytesIO(blob))
         lines = z.read("ledger.jsonl").decode().split("\n")
         self.assertEqual(json.loads(lines[0]), {"entry": 1, "keep": True})
-        self.assertEqual(lines[1], "plain-note")
+        # Non-JSON lines are dropped (round 6); the blank tail is untouched.
+        self.assertEqual(lines[1:], [""])
 
     def test_redacted_archive_restore_needs_confirmation(self):
         blob, _ = self._zip_with([

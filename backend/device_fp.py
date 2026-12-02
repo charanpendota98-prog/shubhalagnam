@@ -33,7 +33,13 @@ def device_hash_from_headers(headers) -> str:
         # Plain dicts are case-sensitive; normalize so {"User-Agent": ...}
         # hashes the same as Starlette's case-insensitive Headers.
         try:
-            lowered = {str(k).lower(): v for k, v in items}
+            # First occurrence wins, matching Headers.get semantics for
+            # duplicate header names (Arena PR #269 round 6 note).
+            lowered = {}
+            for k, v in items:
+                lk = str(k).lower()
+                if lk not in lowered:
+                    lowered[lk] = v
         except Exception:
             return ""
         values = [str(lowered.get(name) or "").strip() for name in _HEADERS]
