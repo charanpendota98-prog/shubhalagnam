@@ -5,18 +5,18 @@ create spendable money, and gate the smallest set of functions so that holds by
 construction. Scope: existing R2-R5 reward ledger (`backend/referral.py` +
 `backend/rewards_*.py`), payout queue, and every caller. No new features.
 
-Audited commit: `f043e57` (main after PR #259 merge; audit performed against `36e154d`, PR #259 touched no runtime files — docs/constants only — so the mapping is unchanged).
+Audited commit: `f043e57` (main after PR #259 merge; audit performed against `36e154d`, PR #259 touched no runtime files — docs/constants only — so the mapping is unchanged). File:line references below are the post-gate (this branch) line numbers; the audit itself was read against the pre-gate code, functions shifted only by the added gate lines.
 
 ## 1. Money write paths
 
 | # | Function (file:line) | Writes | Callers | Guards today | Flag gate today | Verdict |
 |---|---|---|---|---|---|---|
-| 1 | `referral.py:_process_referral_payment_locked` (~L512) | wallet, lifetime_earned, ledger RC/MB rows, paid_count, referee markers, credits (milestone) | `main.py:961` admin plan activate; `main.py:6380` admin grant plan; `paypro.py:666 _fire_referral_commission` (Razorpay webhook fulfill + `confirm_manual`) | plan/amount/referrer checks; soft fraud flags only | NONE | **P0 — gate with rewards flag** |
-| 2 | `referral.py:reverse_referral_payment` (L649) | wallet debit, RV ledger row | `main.py:6194` admin refund; `paypro.refund_order` | admin token / Razorpay refund | NONE (intentional) | OK — clawbacks must never be flag-blocked |
-| 3 | `referral.py:payout_request` (L754) | PAYOUTS row, PR ledger row, wallet→pending_payout | `main.py:5477` user route; `main.py:5556` partner route | owner/partner auth, min amount | `payouts_enabled()` (L757) | OK |
-| 4 | `referral.py:payout_action` (L828) | wallet→paid_out (PD row) or wallet re-credit (PB row) | `main.py:1237` control finance; `main.py:6145` admin | admin/finance role + token guard | **NONE** | **P1 — gate with `payouts_enabled()`** |
-| 5 | `referral.py:pay_wallet_full` (L903) | wallet→0, PA row, payout record | `main.py:6163` admin | admin token | `payouts_enabled()` (L910) | OK |
-| 6 | `referral.py:invite_mark_paid` (L1815) | per-person invite reward state | `referral.py:615` inside commission credit | runs only inside a successful commission | inherits caller | OK after #1 gated |
+| 1 | `referral.py:_process_referral_payment_locked` (L534) | wallet, lifetime_earned, ledger RC/MB rows, paid_count, referee markers, credits (milestone) | `main.py:961` admin plan activate; `main.py:6380` admin grant plan; `paypro.py:666 _fire_referral_commission` (Razorpay webhook fulfill + `confirm_manual`) | plan/amount/referrer checks; soft fraud flags only | NONE | **P0 — gate with rewards flag** |
+| 2 | `referral.py:reverse_referral_payment` (L671) | wallet debit, RV ledger row | `main.py:6194` admin refund; `paypro.refund_order` | admin token / Razorpay refund | NONE (intentional) | OK — clawbacks must never be flag-blocked |
+| 3 | `referral.py:payout_request` (L776) | PAYOUTS row, PR ledger row, wallet→pending_payout | `main.py:5477` user route; `main.py:5556` partner route | owner/partner auth, min amount | `payouts_enabled()` (L779) | OK |
+| 4 | `referral.py:payout_action` (L850) | wallet→paid_out (PD row) or wallet re-credit (PB row) | `main.py:1237` control finance; `main.py:6145` admin | admin/finance role + token guard | **NONE** | **P1 — gate with `payouts_enabled()`** |
+| 5 | `referral.py:pay_wallet_full` (L929) | wallet→0, PA row, payout record | `main.py:6163` admin | admin token | `payouts_enabled()` (L934) | OK |
+| 6 | `referral.py:invite_mark_paid` (L1841) | per-person invite reward state | `referral.py:615` inside commission credit | runs only inside a successful commission | inherits caller | OK after #1 gated |
 | 7 | `rewards_wiring.on_register/sweep` → `rewards_engine` → `rewards_ledger.post` | shadow ledger file (not spendable) | register hook; `_rewards_sweep_loop` (main.py:417, every 900s) | `MANA_VIVAHA_REWARDS_SHADOW=1` per call, default OFF | yes | OK (shadow only, never spendable) |
 | 8 | `interest.py:apply_payment` (L195) | interest-request credits only (not wallet/money) | compat purchase route fixture path; paypro fulfill | fixture fail-closed / verified payment | n/a | OK — not money |
 
