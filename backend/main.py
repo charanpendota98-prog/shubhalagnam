@@ -5013,14 +5013,17 @@ def referral_leaderboard_opt_in(tsap_id: str, payload: dict = Body(default={}), 
     """🔒 R2.3 (REFERRAL_RULES.md §13): leaderboard visibility is OPT-IN.
     Owner matrame తమ referral leaderboard visibility ni on/off cheyagalaru."""
     clean_id = str(tsap_id or "").strip().upper()
+    require_owner(request, clean_id)  # auth first: anon/non-owner get 401 regardless of existence (no oracle)
     user = _find_user(clean_id)
     if not user:
         raise HTTPException(404, f"Profile {clean_id} not found")
-    require_owner(request, clean_id)
-    opt_in = bool((payload or {}).get("opt_in"))
+    opt_in = req_bool_strict((payload or {}).get("opt_in") if isinstance(payload, dict) else None, "opt_in")
     stats = user.setdefault("referral_stats", {})
+    previous_opt_in = bool(stats.get("leaderboard_opt_in"))
     stats["leaderboard_opt_in"] = opt_in
-    _persist_core_state()
+    if not _persist_core_state():
+        stats["leaderboard_opt_in"] = previous_opt_in
+        raise HTTPException(503, "Leaderboard preference could not be saved safely. Please try again.")
     return {"success": True, "tsap_id": clean_id, "leaderboard_opt_in": opt_in,
             "message_en": ("You are now visible on the referral leaderboard with a masked name."
                            if opt_in else "You have been removed from the referral leaderboard."),

@@ -1339,7 +1339,7 @@ def get_leaderboard(all_users: List[Dict], limit: int = 10, period: str = "all",
             if not paid and not int(st.get("registrations", 0) or 0):
                 continue
             rows.append({
-                "name": str(u.get("name") or "Partner").split()[0],
+                "name": _mask_display_name(str(u.get("name") or "Partner")),
                 "paid": paid,
                 "tier": tier_of(paid)["key"],
                 "icon": tier_of(paid)["icon"],

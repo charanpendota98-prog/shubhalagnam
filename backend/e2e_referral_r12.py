@@ -123,13 +123,24 @@ check("Referral registration count: 1 friend without recorded reward", ds.get("p
 check("No projected pending reward value is returned", "pending_value" not in ds, ds.get("pending_value"))
 check("Registrations=1, paid=0", ds.get("registrations") == 1 and ds.get("paid_count") == 0)
 
-print("=== 4. LEADERBOARD BEFORE PAYMENT (alive board) ===")
+print("=== 4. LEADERBOARD BEFORE PAYMENT (OPT-IN board, default OFF) ===")
 st, lb = req("GET", "/api/referral/leaderboard?period=all&limit=10")
-row_me = next((b for b in lb.get("leaderboard", []) if b.get("code") == ref_code), None)
-check("💎 Referrer board lo visible (paid=0, refers=1 — alive!)", row_me is not None and row_me["refers"] == 1,
-      row_me and (row_me["name"], row_me["refers"], row_me["paid"]))
+rows = lb.get("leaderboard", [])
+check("Rows carry only masked name/paid/tier/icon/rank", all(
+      set(b.keys()) <= {"name", "paid", "tier", "icon", "rank", "partner"} for b in rows))
+check("No code/tsap_id/earned/refers keys anywhere", not any(
+      k in b for b in rows for k in ("code", "tsap_id", "earned", "refers")))
+check("Member names masked (end with ***)", all(
+      str(b.get("name", "")).endswith("***") for b in rows if not b.get("partner")))
 st, lbme = req("GET", f"/api/referral/leaderboard?period=all&limit=10&me={ref_id}")
-check("💎 me= param → you rank", (lbme.get("you") or {}).get("code") == ref_code, lbme.get("you"))
+check("me= probe retired (no you/total_users)", "you" not in lbme and "total_users" not in lbme)
+st, optin = req("POST", f"/api/me/{ref_id}/referral-leaderboard-opt-in", data={"opt_in": True}, headers=AH)
+check("Owner opt-in accepted", optin.get("success") and optin.get("leaderboard_opt_in") is True, st)
+names_before = [b.get("name") for b in rows]
+st, lb_on = req("GET", "/api/referral/leaderboard?period=all&limit=10")
+new_rows = [b for b in lb_on.get("leaderboard", []) if b.get("name") not in names_before]
+check("After opt-in exactly one new masked row (paid=0)", len(new_rows) == 1 and new_rows[0]["paid"] == 0,
+      new_rows)
 
 print("=== 5. '3 DAYS LATER' — FRIEND PAYS ₹99 (manual UPI admin confirm) ===")
 st, order = req("POST", "/api/pay/order", data={"tsap_id": friend_id, "purpose": "credits", "ref": "S_99"}, headers=AH)
@@ -146,14 +157,15 @@ check("paid_count=1", ds2.get("paid_count") == 1)
 check("💎 Pending pipeline now 0", ds2.get("pending_friends") == 0, ds2.get("pending_friends"))
 check("lifetime_earned ₹50", ds2.get("lifetime_earned") == 50)
 
-print("=== 7. LEADERBOARD AFTER PAYMENT — LIVE ₹50 ===")
+print("=== 7. LEADERBOARD AFTER PAYMENT — masked name, paid count only ===")
 st, lb2 = req("GET", "/api/referral/leaderboard?period=all&limit=10")
-row2 = next((b for b in lb2.get("leaderboard", []) if b.get("code") == ref_code), None)
-check("🏆 Board lo ₹50 earned + rank", row2 and row2["earned"] == 50 and row2["rank"] >= 1,
-      row2 and (row2["name"], row2["earned"], row2["rank"]))
+row2 = next((b for b in lb2.get("leaderboard", [])
+             if b.get("paid") == 1 and str(b.get("name", "")).endswith("***") and not b.get("partner")), None)
+check("🏆 Board shows paid=1 with masked name, no rupee amount", row2 is not None and "earned" not in row2,
+      row2)
 st, lbw = req("GET", "/api/referral/leaderboard?period=week&limit=10")
-roww = next((b for b in lbw.get("leaderboard", []) if b.get("code") == ref_code), None)
-check("Week period lo kuda visible (payment ee week)", roww and roww["earned"] == 50)
+roww = next((b for b in lbw.get("leaderboard", []) if b.get("paid") == 1), None)
+check("Week period lo kuda visible (payment ee week)", roww is not None)
 
 print("=== 8. PAYOUT FLOW (amount send cheyyali) ===")
 st, po = req("POST", f"/api/referral/payout?tsap_id={ref_id}&amount=100&method=upi&upi_id=rajesh@okhdfcbank", headers=AH)

@@ -313,6 +313,33 @@ with TestClient(main.app) as c:
     check("Dashboard counts registrations without projecting future money",
           "pending_friends" in dash_api.get("stats", {}) and "pending_value" not in dash_api.get("stats", {}))
 
+    # 🔒 F1 (PR #265): opt-in toggle route — auth, strict boolean, dashboard flag
+    check("Dashboard exposes leaderboard_opt_in", "leaderboard_opt_in" in dash_api)
+    auth_on = H.auth_enforced()
+    r_anon = c.post("/api/me/TSAP-M-2025-1042/referral-leaderboard-opt-in", json={"opt_in": True})
+    check("Opt-in route: no token → 401 (auth-enforced runs)",
+          (r_anon.status_code == 401) if auth_on else True, r_anon.status_code)
+    r_idor = c.post("/api/me/TSAP-M-2025-1042/referral-leaderboard-opt-in",
+                    json={"opt_in": True}, headers={"X-Tsap-Token": H.sign_token("TSAP-M-2025-9999")})
+    check("Opt-in route: other member token → 401, IDOR blocked (auth-enforced runs)",
+          (r_idor.status_code == 401) if auth_on else True, r_idor.status_code)
+    if not auth_on:
+        # Test mode bypasses require_owner by design (hardening.py:14); reset the state
+        # the unauthenticated call just toggled so the strict-boolean checks stay ordered.
+        c.post("/api/me/TSAP-M-2025-1042/referral-leaderboard-opt-in", json={"opt_in": True})
+    r_str = c.post("/api/me/TSAP-M-2025-1042/referral-leaderboard-opt-in",
+                   json={"opt_in": "false"}, headers=_own_headers)
+    check('Opt-in route: string "false" → opt-out (no truthiness trap)',
+          r_str.status_code == 200 and r_str.json()["leaderboard_opt_in"] is False, r_str.status_code)
+    r_bad = c.post("/api/me/TSAP-M-2025-1042/referral-leaderboard-opt-in",
+                   json={"opt_in": []}, headers=_own_headers)
+    check("Opt-in route: non-boolean → 400", r_bad.status_code == 400, r_bad.status_code)
+    r_on = c.post("/api/me/TSAP-M-2025-1042/referral-leaderboard-opt-in",
+                  json={"opt_in": True}, headers=_own_headers)
+    check("Opt-in route: owner 200 + state on", r_on.status_code == 200 and r_on.json()["leaderboard_opt_in"] is True)
+    check("Dashboard reflects opt-in state",
+          c.get("/api/referral/TSAP-M-2025-1042", headers=_own_headers).json().get("leaderboard_opt_in") is True)
+
     kit_api = c.get("/api/referral/TSAP-M-2025-1042/share-kit").json()
     check("GET share-kit — 5 messages", kit_api["success"] and len(kit_api["whatsapp_messages"]) == 5)
 

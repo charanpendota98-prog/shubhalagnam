@@ -233,8 +233,10 @@ export default function ReferralPage() {
   }, []);
 
   useEffect(() => {
+    // Fetch the public board only when the member opens the leaderboard tab.
+    if (activeTab !== "leaderboard") return;
     loadBoard(lbPeriod);
-  }, [lbPeriod, loadBoard]);
+  }, [lbPeriod, loadBoard, activeTab]);
 
   // 🔒 R2.3 leaderboard opt-in (owner-gated route; default OFF)
   const toggleLeaderboardOptIn = async () => {
@@ -250,8 +252,14 @@ export default function ReferralPage() {
       if (res.ok && data.success) {
         setLbOptIn(!!data.leaderboard_opt_in);
         loadBoard(lbPeriod);
+      } else {
+        setErr(apiDisplayMessage(data, te, te
+          ? "Leaderboard సెట్టింగ్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి."
+          : "The leaderboard setting could not be saved. Please retry."));
       }
-    } catch { /* leave state unchanged */ }
+    } catch {
+      setErr(te ? "కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network error. Please retry.");
+    }
     setLbOptBusy(false);
   };
 
