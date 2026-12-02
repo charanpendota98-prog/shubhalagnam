@@ -15,6 +15,7 @@ import os
 import sys
 
 os.environ.setdefault("WA_TEST_FAST", "1")
+os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"  # PR-2: credit gate opt-in for this suite
 os.environ.setdefault("OTP_DEV_MODE", "true")
 os.environ.setdefault("WA_LONG_PAUSE_CHANCE", "0")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

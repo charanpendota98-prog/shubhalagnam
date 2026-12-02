@@ -17,6 +17,7 @@ import json
 import os
 # Legacy payout machinery under test: payouts are closed by default (rewards R1).
 os.environ["MANA_VIVAHA_PAYOUTS_ENABLED"] = "1"
+os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"  # PR-2: credit gate opt-in for this suite
 os.environ["MANA_VIVAHA_MIN_PAYOUT"] = "50"
 import sys
 import threading

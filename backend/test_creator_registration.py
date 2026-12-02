@@ -1,6 +1,7 @@
 """Actual multipart signup, campaign and unchanged reward ledger in isolated stores."""
 import os,socket
 os.environ.update(APP_ENV='test',ENV='test',TSAP_AUTH_MODE='enforce',TSAP_AUTH_SECRET='creator-registration-isolated-secret',WA_MODE='off')
+os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"  # PR-2: credit gate opt-in for this suite
 from test_storage import isolate_test_stores
 isolate_test_stores('creator-registration')
 # This acceptance test must never contact a provider or messaging service.
