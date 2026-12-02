@@ -2215,7 +2215,7 @@ function Wizard() {
                 />
                 <div className="space-y-1.5 relative">
                   <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-                    <span>{T("పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు)", "Password (minimum 6 characters)")} <span className="text-rose-600 font-black">*</span></span>
+                    <span>{T("పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)", "Password (minimum 8 characters)")} <span className="text-rose-600 font-black">*</span></span>
                     <button
                       type="button"
                       onClick={() => setShowPw(!showPw)}
@@ -2226,11 +2226,11 @@ function Wizard() {
                       {showPw ? T("దాచు", "Hide") : T("చూపించు", "Show")}
                     </button>
                   </label>
-                  <input aria-label={T("పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు)", "Password (minimum 6 characters)")}
+                  <input aria-label={T("పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)", "Password (minimum 8 characters)")}
                     type={showPw ? "text" : "password"}
                     value={f.password || ""}
                     onChange={(e) => set("password", e.target.value)}
-                    placeholder={T("కనీసం 6 అక్షరాలు", "At least 6 characters")}
+                    placeholder={T("కనీసం 8 అక్షరాలు", "At least 8 characters")}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-maroon"
                   />
                 </div>
@@ -2866,7 +2866,7 @@ function Wizard() {
                         onChange={(v) => set("password", v)}
                         required
                         type="password"
-                        placeholder="కనీసం 6 అక్షరాలు"
+                        placeholder="కనీసం 8 అక్షరాలు"
                       />
                     </div>
                   </div>

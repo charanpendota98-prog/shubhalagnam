@@ -61,3 +61,36 @@ r = client.post("/api/auth/login-password", json={"phone": phone, "password": "N
 check("login works with reset password", r.status_code == 200, r.status_code)
 
 print("ALL PASSWORD POLICY AUDIT TESTS PASSED")
+
+# ── Email-recovery reset path (Arena re-review finding 4) ──
+import re as _re
+import email_channel as _ec
+_captured = []
+def _mock_send(to, subject, text):
+    _captured.append({"to": to, "subject": subject, "text": text})
+    return {"ok": True, "channel": "email", "detail": "mock_sent"}
+_ec.send_email = _mock_send
+_ec.EMAIL_MODE = "mock"
+
+e_phone, e_addr = "9000000014", "policy-audit@example.com"
+r = register("Str0ng-Email-2026!", phone=e_phone, name="Policy Email Bride")
+assert r.status_code in (200, 201), r.status_code
+# add email + mark verified (policy test, not a verification-flow test)
+u = next(x for x in M.DB_USERS if x.get("phone") == e_phone)
+u["email"] = e_addr
+u["email_verified"] = True
+
+r = client.post("/api/auth/forgot-email", json={"email": e_addr})
+check("forgot-email accepted", r.status_code == 200, r.status_code)
+code = _re.search(r"\b(\d{8})\b", _captured[-1]["text"]).group(1)
+
+# 9. email-recovery reset rejects weak new password
+r = client.post("/api/auth/reset-email", json={"email": e_addr, "code": code, "new_password": "password1"})
+check("reset-email rejects weak new password", r.status_code == 400, r.status_code)
+# 10. email-recovery reset accepts strong new password
+r = client.post("/api/auth/reset-email", json={"email": e_addr, "code": code, "new_password": "Em41l-Reset-Str0ng!"})
+check("reset-email accepts strong new password", r.status_code == 200, r.status_code)
+r = client.post("/api/auth/login-password", json={"phone": e_phone, "password": "Em41l-Reset-Str0ng!"})
+check("login works with email-reset password", r.status_code == 200, r.status_code)
+
+print("ALL PASSWORD POLICY AUDIT TESTS PASSED (incl. email-recovery path)")
