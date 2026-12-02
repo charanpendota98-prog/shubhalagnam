@@ -102,8 +102,14 @@ check("Terms lo 'no fixed referral-count cap' line (kani eligibility/review unta
 check("Terms: duplicate/self-referral block kaadu — review matrame (soft rule)",
       any("duplicate" in r and "review" in r and "బ్లాక్" not in r
           for r in _telugu_terms["rules_telugu"]))
-check("Daily/lifetime caps SOFT (block undi kaadu)",
-      R.DAILY_PAYING_SOFT_CAP >= 50 and R.LIFETIME_SOFT_CAP >= 500)
+check("v2.3: daily/lifetime SOFT caps removed (hard gates in referral_attribute)",
+      not hasattr(R, "DAILY_PAYING_SOFT_CAP") and not hasattr(R, "LIFETIME_SOFT_CAP"))
+check("v2.3: legacy money path hard-blocks test phones",
+      R.process_referral_payment({"tsap_id": "TSAP-T-0001", "phone": "0001234567"},
+                                 me["referral_code"], 99, users, plan_code="S_99")["reason"] == "test_phone")
+_fam_pay = R.process_referral_payment(_same_phone_user, me["referral_code"], 99, users, plan_code="S_99")
+check("v2.3: legacy money path hard-blocks same phone (attach soft flag unchanged)",
+      _fam_pay["success"] is False and _fam_pay["reason"] == "same_phone", _fam_pay.get("reason"))
 check("Validate endpoint message lo peru + credit", "Ravi Kumar" in R.validate_referral(me["referral_code"], users)["message_telugu"])
 
 print("=== 2b. NOTIFICATION LOOP (WhatsApp texts) ===")

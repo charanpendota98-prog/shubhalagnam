@@ -72,6 +72,14 @@ def member_progress(conn, referrer: str) -> Dict:
 def member_statement(conn, member: str, limit: int = 100,
                      now: Optional[datetime] = None) -> List[Dict]:
     """Ledger rows newest-first, each with its time-derived display state
-    (the wallet statement the UI renders, plan section 9)."""
+    (the wallet statement the UI renders, plan section 9).
+
+    Known blind spot (Arena PR #266 minor, owned by the step-11 UI PR):
+    refund-first reversal rows (member NULL until their credit lands) are
+    folded by balance_paise but not listed by list_entries, so they do not
+    appear here yet."""
+    member = RL._check_text(member, "member")
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raise ValueError("limit must be a non-negative int")
     return [{**row, "state": RL.row_state(row, now=now)}
             for row in RL.list_entries(conn, member, limit=limit)]

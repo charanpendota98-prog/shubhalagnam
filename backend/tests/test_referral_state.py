@@ -184,6 +184,17 @@ class TestReversalMatrix(StateCase):
         self.assertEqual((w["available_paise"], w["holdback_paise"],
                           w["reversed_paise"]), (0, 0, MINT))
 
+    def test_partial_reversal_in_window_drains_available_first(self):
+        # Pins the ledger's drain order: a reversal eats the available bucket
+        # before touching the holdback (Arena PR #266 minor).
+        self.mint()
+        now = T0 + 31 * D
+        RL.post_reversal(conn=self.conn, refund_id="rf_1", payment_id="pay_1",
+                         amount_paise=2000, now=now)
+        w = RS.member_wallet(self.conn, "TSAP1", now=now)
+        self.assertEqual((w["available_paise"], w["holdback_paise"],
+                          w["reversed_paise"]), (2000, 1000, 2000))
+
     def test_refund_after_full_release(self):
         self.mint()
         now = T0 + 61 * D
@@ -286,12 +297,25 @@ class TestStatement(StateCase):
 
     def test_statement_is_read_only(self):
         self.mint()
-        before = self.conn.execute("SELECT COUNT(*) AS c FROM entries").fetchone()["c"]
+        rows_before = self.conn.execute("SELECT * FROM entries ORDER BY id").fetchall()
+        fingerprint = repr([tuple(r) for r in rows_before])
         RS.member_statement(self.conn, "TSAP1")
         RS.member_wallet(self.conn, "TSAP1")
         RS.member_progress(self.conn, "TSAP1")
-        after = self.conn.execute("SELECT COUNT(*) AS c FROM entries").fetchone()["c"]
-        self.assertEqual(before, after)
+        rows_after = self.conn.execute("SELECT * FROM entries ORDER BY id").fetchall()
+        self.assertEqual(fingerprint, repr([tuple(r) for r in rows_after]))
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_statement_validates_member_and_limit(self):
+        self.mint()
+        with self.assertRaises(RL.LedgerError):
+            RS.member_statement(self.conn, "")
+        with self.assertRaises(RL.LedgerError):
+            RS.member_statement(self.conn, None)
+        for bad in (-1, True, 2.9, "3"):
+            with self.assertRaises(ValueError):
+                RS.member_statement(self.conn, "TSAP1", limit=bad)
+        self.assertEqual(len(RS.member_statement(self.conn, "TSAP1", limit=0)), 0)
 
 
 if __name__ == "__main__":
