@@ -207,6 +207,9 @@ try:
     sk = client.get(f"/api/share/kit/{U1['tsap_id']}").json()
     check("R7 share kit links", sk.get("whatsapp_share", "").startswith("https://wa.me/")
           and "caption" in sk, list(sk.keys())[:8])
+    # Voice intros are private-by-default: anonymous metadata 404s until the owner opts in.
+    assert client.get(f"/api/voice/{U1['tsap_id']}").status_code == 404
+    client.post("/api/profile/update", json={"tsap_id": U1["tsap_id"], "voice_private": False}, headers=H1)
     vv = client.get(f"/api/voice/{U1['tsap_id']}").json()
     check("R7 voice shape", "has_voice" in vv and "voice_url" in vv, vv)
     st = client.get(f"/api/streak/{U1['tsap_id']}", headers=H1).json()

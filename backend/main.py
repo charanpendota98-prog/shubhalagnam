@@ -2329,6 +2329,11 @@ def guarded_profile_card(filename: str, request: Request):
                                                                  "X-Content-Type-Options": "nosniff"})
 
 
+def _voice_is_private(u: dict) -> bool:
+    """Voice intros are private-by-default: missing flag counts as private."""
+    return bool(u.get("voice_private", True))
+
+
 @app.get("/voice/{filename}")
 def guarded_voice_intro(filename: str, request: Request):
     """Serve a voice intro only for an active approved public profile, its owner, or staff.
@@ -2340,10 +2345,10 @@ def guarded_voice_intro(filename: str, request: Request):
         raise HTTPException(404, "Voice intro not found")
     owners = [u for u in DB_USERS
               if isinstance(u, dict) and _media_filename(u.get("voice_url"), "/voice/") == filename]
-    # Voice intros have no per-member privacy toggle: the product promise is that
-    # matches can hear them, so visibility follows profile approval/activity only
-    # (photo privacy flags govern photos, a separate feature).
-    has_public_voice = any(_is_approved_profile(u) for u in owners)
+    # Voice intros are private-by-default (Cherry decision 2026-12-02): the member
+    # opts in to letting matches hear them via the voice_private flag. When private,
+    # only the owner and staff can fetch the clip, same as a hidden profile.
+    has_public_voice = any(_is_approved_profile(u) and not _voice_is_private(u) for u in owners)
     identity = token_from_request(request)
     owner_ids = {str(u.get("tsap_id", "")).strip().upper() for u in owners}
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
@@ -3081,6 +3086,7 @@ async def register(
     referral_campaign: str = Form(""),
     referral_invite: str = Form(""),   # 💎 per-person invite token from /r/<code>?inv=TOKEN
     photo_private: bool = Form(True),
+    voice_private: bool = Form(True),
     expectations: str = Form(""),
     # Advanced fields - optional for backward compat
     full_name: str = Form(""),
@@ -3558,6 +3564,8 @@ async def register(
             "is_approved": False,
             "photo_private": bool(photo_private),
             "privacy_mode": "private" if photo_private else "public",
+            # Voice intros are private-by-default (owner + staff only) until the member opts in.
+            "voice_private": bool(voice_private),
             "credits": 3,
             "plan": "FREE",
             "created_at": datetime.utcnow().isoformat(),
@@ -3969,6 +3977,8 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["photo_urls"] = list(dict.fromkeys(visible_photos))
     pub["has_photo"] = bool(public_photos) if not is_owner else bool(visible_photos)
     # Review state and rejection reasons are available only through the owner-gated status route.
+    if is_owner:
+        pub["voice_private"] = _voice_is_private(user)
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
@@ -4581,13 +4591,16 @@ def _update_user_profile(payload: dict, request: Request):
         # Photo bytes and media paths are changed only through the authenticated
         # /api/photo/upload flow.  Accepting photo_url/photo_urls here would let
         # an owner point their profile at another member's approved media.
-        "photo_private", "blood_group", "complexion", "body_type"
+        "photo_private", "voice_private", "blood_group", "complexion", "body_type"
     ]
     # Normalize before mutating the profile so an invalid string cannot leave a
     # partially changed in-memory record behind a 400 response.
     photo_private_value = None
     if "photo_private" in payload and payload["photo_private"] is not None:
         photo_private_value = req_bool_strict(payload["photo_private"], "photo_private")
+    voice_private_value = None
+    if "voice_private" in payload and payload["voice_private"] is not None:
+        voice_private_value = req_bool_strict(payload["voice_private"], "voice_private")
     is_nri_value = None
     if "is_nri" in payload and payload["is_nri"] is not None:
         is_nri_value = req_bool_strict(payload["is_nri"], "is_nri")
@@ -4638,6 +4651,8 @@ def _update_user_profile(payload: dict, request: Request):
     if photo_private_value is not None:
         user["photo_private"] = photo_private_value
         user["privacy_mode"] = "private" if photo_private_value else "public"
+    if voice_private_value is not None:
+        user["voice_private"] = voice_private_value
 
     if is_nri_value is not None:
         user["is_nri"] = is_nri_value
@@ -10872,7 +10887,7 @@ async def voice_upload(request: Request, file: UploadFile = File(...), tsap_id: 
         # closed (owner/staff only). The bytes are preserved; storage cleanup is
         # a separate owner-approved operation, not an implicit side effect.
     return {"success": True, "url": url, "tsap_id": tid, "bytes": len(data),
-            "message_telugu": f"🎙️ Voice intro upload అయ్యింది! Matches లో మీ voice vintaru ({round(len(data)/1024)} KB)"}
+            "message_telugu": f"🎙️ Voice intro upload అయ్యింది ({round(len(data)/1024)} KB). Default ga PRIVATE - మీరు + staff మాత్రమే వినగలరు; matches వినాలంటే Voice tab లో toggle ఆన్ చేయండి."}
 
 
 @app.get("/api/voice/{tsap_id}")
@@ -10886,11 +10901,12 @@ def voice_get(tsap_id: str, request: Request):
     target_id = str(u.get("tsap_id", "")).strip().upper()
     is_owner = bool(viewer_id and viewer_id == target_id)
     if not is_owner:
-        if not _is_approved_profile(u) or (viewer_id and safety.is_blocked(viewer_id, target_id, DB_BLOCKS)):
-            # Uniform 404: do not confirm whether a hidden/deactivated recording exists.
+        if _voice_is_private(u) or not _is_approved_profile(u) or (viewer_id and safety.is_blocked(viewer_id, target_id, DB_BLOCKS)):
+            # Uniform 404: do not confirm whether a hidden/private/deactivated recording exists.
             raise HTTPException(404, "Voice intro dorakaledu")
     url = str(u.get("voice_url", "") or "")
     return {"success": True, "tsap_id": tsap_id, "voice_url": url, "has_voice": bool(url),
+            **({"voice_private": _voice_is_private(u)} if is_owner else {}),
             "uploaded_at": str(u.get("voice_at", "") or ""),
             "note_telugu": "🎙️ Voice clip వినడం pronunciation గురించి తెలియజేయవచ్చు; replies లేదా matches హామీ కాదు." if url
                            else "ℹ️ Voice intro లేదు — 30 sec record చేసి పంపండి"}
