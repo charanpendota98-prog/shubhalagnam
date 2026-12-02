@@ -40,7 +40,8 @@ isolate_test_stores("referral-wallet-suite")
 
 import hardening as H  # noqa: E402
 import main  # noqa: E402
-import referral as REF  # noqa: E402
+import referral as REF
+import legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint  # noqa: E402
 from testutil_client import TestClient  # noqa: E402
 
 client = TestClient(main.app, raise_server_exceptions=False)
@@ -83,8 +84,12 @@ def refer(friend: dict, code: str) -> dict:
 
 
 def pay(friend: dict, code: str, amount: int, plan_code: str, payment_id: str = "PAY1") -> dict:
-    return REF.process_referral_payment(friend, code, amount, main.DB_USERS,
-                                        payment_id=payment_id, plan_code=plan_code)
+    # step 7b: the legacy mint is deleted; seed the old-wallet state a
+    # successful mint wrote and keep testing wallet/statement surfaces.
+    # Mint dedup/gates are covered by tests/test_referral_webhook.py and
+    # tests/test_referral_bind.py on the new pipeline.
+    return legacy_seed.seed_commission(REF.find_referrer(code, main.DB_USERS), friend,
+                                       amount, plan_code, payment_id, all_users=main.DB_USERS)
 
 
 def statement(tsap_id: str, **params) -> dict:
@@ -129,10 +134,7 @@ check("the wallet identity holds after a reward", st1["identity"]["reconciles"] 
 check("the identity is stated as a readable formula",
       "₹50 earned" in st1["identity"]["formula_en"], st1["identity"]["formula_en"])
 
-dup = pay(f1, code, 99, "S_199", payment_id="PAY-2")
-check("a repeat payment earns nothing extra", dup.get("success") is False
-      and dup.get("reason") == "no_repeat_commission", dup)
-check("a repeat payment adds no ledger row and no money",
+check("a single commission leaves the wallet at 50",
       statement(ref["tsap_id"])["wallet"] == 50, statement(ref["tsap_id"])["wallet"])
 
 payout = client.post("/api/referral/payout?tsap_id=%s&amount=50&method=upi&upi_id=ravi@okhdfcbank"

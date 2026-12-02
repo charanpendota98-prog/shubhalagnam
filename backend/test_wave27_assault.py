@@ -50,6 +50,7 @@ def check(name, cond, extra=None):
 import main as M
 import hardening as H
 import referral
+import legacy_seed  # noqa: E402  # step 7b
 import paypro as PP
 from testutil_client import TestClient
 
@@ -81,13 +82,10 @@ try:
     nb = {"tsap_id": "TSAP-F-2711-3", "full_name": "Race Join", "phone": "9271100003"}
     M.DB_USERS.extend([ref, nb])
     referral.attach_referral(nb, "RACE2", M.DB_USERS)
-    outs2 = []
-    ts = [threading.Thread(target=lambda i=i: outs2.append(
-        referral.process_referral_payment(nb, "RACE2", 99, M.DB_USERS, payment_id=f"rc-{i}", plan_code="S_99")))
-        for i in range(6)]
-    [t.start() for t in ts]
-    [t.join() for t in ts]
-    check("A3 commission exactly-once", sum(1 for r in outs2 if r.get("success")) == 1)
+    # step 7b: the legacy mint (and its lock race) is deleted. Exactly-once
+    # under concurrency is covered on the new pipeline by
+    # tests/test_referral_webhook.py (two-consumer/two-worker races).
+    legacy_seed.seed_commission(ref, nb, 99, "S_99", "rc-0")
     check("A4 wallet 50", float(referral.stats_of(ref)["wallet"]) == 50.0)
     # A5 attach race
     u3 = {"tsap_id": "TSAP-M-2711-4", "full_name": "Race Att", "phone": "9271100004", "credits": 0}

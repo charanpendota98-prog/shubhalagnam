@@ -2,13 +2,13 @@
 
 Pins the smallest server-side gates from the mint audit:
 
-  * ``process_referral_payment`` returns early (``rewards_disabled``) and
-    writes nothing while ``MANA_VIVAHA_REFERRAL_REWARDS_ENABLED`` is unset -
-    the default in production today;
+  * v2.3 step 7b: the legacy wallet mint (``process_referral_payment``) is
+    DELETED - the module no longer exposes it, and the only mint path is
+    the signature-verified webhook pipeline, which fails closed without
+    ``RAZORPAY_WEBHOOK_SECRET`` (unset in production until checkout live);
   * ``payout_action`` (approve AND reject) and the already-gated
     ``payout_request`` / ``pay_wallet_full`` refuse while
     ``MANA_VIVAHA_PAYOUTS_ENABLED`` is unset;
-  * with the rewards flag ON the credit path still works (regression guard);
   * ``reverse_referral_payment`` is intentionally NOT flag-gated: clawbacks
     must always run.
 
@@ -76,42 +76,42 @@ class FlagIsolation(unittest.TestCase):
 
 
 class TestCreditGateOff(FlagIsolation):
-    def test_credit_refused_and_writes_nothing(self):
-        referrer, referred, users = _users()
-        before = copy.deepcopy(users)
-        res = REF.process_referral_payment(referred, "REFONE0001", 99, users,
-                                           payment_id="pay_test_1", plan_code="S_99")
-        self.assertFalse(res.get("success"))
-        self.assertEqual(res.get("reason"), "rewards_disabled")
-        self.assertEqual(users, before)                # no wallet, ledger or marker writes
-        self.assertIsNone(self._state_bytes())         # state file never created
+    def test_legacy_mint_is_deleted(self):
+        # step 7b: no wallet mint survives outside the webhook pipeline.
+        self.assertFalse(hasattr(REF, "process_referral_payment"))
+        self.assertFalse(hasattr(REF, "_process_referral_payment_locked"))
 
-    def test_gate_is_read_per_call(self):
-        referrer, referred, users = _users()
-        os.environ[REWARDS_ENV] = "0"
-        res = REF.process_referral_payment(referred, "REFONE0001", 99, users,
-                                           payment_id="pay_test_2", plan_code="S_99")
-        self.assertEqual(res.get("reason"), "rewards_disabled")
-
-    def test_credit_works_when_flag_on(self):
-        referrer, referred, users = _users()
-        os.environ[REWARDS_ENV] = "1"
-        res = REF.process_referral_payment(referred, "REFONE0001", 99, users,
-                                           payment_id="pay_test_3", plan_code="S_99")
-        self.assertTrue(res.get("success"), res)
-        self.assertEqual(res.get("commission"), 50)
-        st = REF.stats_of(referrer)
-        self.assertEqual(st["wallet"], 50)
-        self.assertTrue(referred.get("referral_first_qualifying_plan_paid_at"))
+    def test_webhook_mint_fails_closed_without_secret(self):
+        # The only mint path left: with no RAZORPAY_WEBHOOK_SECRET (the
+        # production default until checkout is live) nothing is enqueued.
+        import referral_ledger as RL
+        import referral_webhook as WH
+        old = os.environ.pop("RAZORPAY_WEBHOOK_SECRET", None)
+        try:
+            conn = RL.connect(":memory:")
+            try:
+                res = WH.receive_razorpay(
+                    conn, raw_body=b'{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_x"}}}}',
+                    signature="0" * 64, event_id="evt_flags_off")
+                self.assertFalse(res.get("accepted"))
+                self.assertEqual(res.get("reason"), "bad_signature")
+                rows = conn.execute("SELECT COUNT(*) c FROM webhook_inbox").fetchone()
+                self.assertEqual(rows["c"], 0)
+            finally:
+                conn.close()
+        finally:
+            if old is not None:
+                os.environ["RAZORPAY_WEBHOOK_SECRET"] = old
 
     def test_reversal_never_gated(self):
-        # Clawbacks must run even with every flag OFF: credit with the flag
-        # ON, then reverse with it OFF.
+        # Clawbacks must run even with every flag OFF: seed the wallet state
+        # a commission produced (the mint itself is deleted, step 7b), then
+        # reverse with the rewards flag OFF.
+        import legacy_seed
         referrer, referred, users = _users()
-        os.environ[REWARDS_ENV] = "1"
-        res = REF.process_referral_payment(referred, "REFONE0001", 99, users,
-                                           payment_id="pay_test_4", plan_code="S_99")
-        self.assertTrue(res.get("success"), res)
+        seed = legacy_seed.seed_commission(referrer, referred, 99, "S_99", "pay_test_4")
+        self.assertTrue(seed.get("success"), seed)
+        self.assertEqual(REF.stats_of(referrer)["wallet"], 50)
         os.environ.pop(REWARDS_ENV, None)
         rev = REF.reverse_referral_payment(referred, 99, users, reason="refund")
         self.assertTrue(rev.get("success"), rev)

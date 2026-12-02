@@ -657,35 +657,6 @@ def _rzp_payment_status(payment_id: str) -> Dict:
         return {"captured": False, "amount": 0, "status": "", "error": str(e)[:100]}
 
 
-def _fire_referral_commission(user: Dict, po: Dict, payment_id: str) -> None:
-    """Pay a referral reward only for a qualifying paid consumer request plan."""
-    try:
-        plan_code = str(po.get("ref") or "").strip().upper()
-        if po.get("purpose") != "credits" or plan_code not in {"S_99", "S_199", "S_299", "S_499"}:
-            return
-        if not user.get("referred_by"):
-            return
-        import main as MAIN  # lazy
-        from referral import process_referral_payment
-        try:
-            amt = int(po.get("final_amount", 0) or 0)
-        except Exception:
-            amt = 0
-        res = process_referral_payment(
-            user, user["referred_by"], amt, MAIN.DB_USERS,
-            payment_id=payment_id or po.get("utr", ""), plan_code=plan_code,
-        )
-        po["referral"] = {"success": bool(res.get("success")),
-                          "commission": res.get("commission", 0),
-                          "reason": res.get("reason", "")}
-    except Exception as e:
-        # Referral accounting must not break already-verified fulfillment; keep an audit note.
-        try:
-            po["referral"] = {"success": False, "reason": "error", "error": str(e)[:100]}
-        except Exception:
-            pass
-
-
 def fulfill_order(po: Dict, payment_id: str, via: str) -> Dict:
     """Apply one verified benefit and make its owning store durable before success."""
     import main as MAIN  # lazy: circles avoid (paypro ← main import, runtime only)
@@ -713,13 +684,14 @@ def fulfill_order(po: Dict, payment_id: str, via: str) -> Dict:
         applied = apply_payment(user, expected["amount"], ref)
         if not applied.get("ok"):
             return {"ok": False, "message_telugu": "⚠️ Plan apply fail — admin chusthadu"}
-        _fire_referral_commission(user, po, payment_id)
+        # v2.3 step 7b: no legacy referral mint here. Commissions mint ONLY
+        # from the signature-verified webhook pipeline (referral_webhook +
+        # referral_bind), into the append-only ledger (plan section 1.2).
         _upsert_core_payment_record(po, payment_id=payment_id, via=via)
         if not persist_core_or_restore(before_users, before_refs):
             return {"ok": False, "reason": "persistence_failed",
                     "message_telugu": "⚠️ Payment benefit could not be saved safely. Please contact support; no duplicate credit was issued."}
         return {"ok": True, "credits": user.get("credits", 0), "plan": user.get("plan"),
-                "referral": po.get("referral"),
                 "message_telugu": f"✅ ₹{po['final_amount']} success — {applied.get('profiles_added', 0)} credits add! Balance: {user.get('credits', 0)} 🎉"}
     if purpose == "assisted":
         import smart12 as S12
