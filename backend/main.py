@@ -12450,7 +12450,10 @@ def api_admin_backup_export(request: Request):
     import backup39
     from fastapi.responses import Response
     try:
-        blob, name = backup39.export_zip()
+        # API-served archive: device_hash is fraud-gate material and never
+        # leaves in an HTTP response, so the route serves the redacted
+        # variant; internal snapshots keep full fidelity (Arena PR #269).
+        blob, name = backup39.export_zip_api()
     except (OSError, RuntimeError) as exc:
         raise HTTPException(503, "complete backup unavailable; the configured core database could not be read") from exc
     return Response(content=blob, media_type="application/zip",

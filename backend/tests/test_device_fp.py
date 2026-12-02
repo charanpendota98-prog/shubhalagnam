@@ -41,6 +41,27 @@ class TestDeviceHash(unittest.TestCase):
         self.assertEqual(DF.device_hash_from_headers(None), "")
         self.assertEqual(DF.device_hash_from_headers({"accept-language": "te"}), "")
 
+    def test_plain_dict_mixed_case_keys(self):
+        # Spec is case-insensitive: a plain dict with "User-Agent" must
+        # hash exactly like the lowercase spelling (Arena PR #269 round 5).
+        h = DF.device_hash_from_headers({"User-Agent": UA1["user-agent"],
+                                         "Accept-Language": "te-IN"})
+        self.assertEqual(h, DF.device_hash_from_headers(UA1))
+
+    def test_hostile_mapping_never_raises(self):
+        class Exploding:
+            def get(self, key, default=None):
+                raise TypeError("boom")
+        self.assertEqual(DF.device_hash_from_headers(Exploding()), "")
+
+        class ExplodingItems:
+            def items(self):
+                raise TypeError("boom")
+
+            def get(self, key, default=None):
+                raise TypeError("boom")
+        self.assertEqual(DF.device_hash_from_headers(ExplodingItems()), "")
+
     def test_header_mapping_case_insensitive(self):
         class Starletteish(dict):
             def __init__(self, raw):
@@ -91,6 +112,76 @@ class TestBackupRedaction(unittest.TestCase):
         meta = json.loads(z.read("meta.json"))
         self.assertEqual(meta["files"]["data_db.json"],
                          len(z.read("data_db.json")))
+        self.assertTrue(meta["device_hash_redacted"])
+
+    def _zip_with(self, entries):
+        inner = io.BytesIO()
+        with zipfile.ZipFile(inner, "w") as z:
+            for fname, payload in entries:
+                z.writestr(fname, payload)
+            z.writestr("meta.json", json.dumps(
+                {"app": backup39.APP_MARKER,
+                 "files": {f: len(p) for f, p in entries}}))
+        original = backup39.export_zip
+        backup39.export_zip = lambda: (inner.getvalue(), "t.zip")
+        try:
+            return backup39.export_zip_api()
+        finally:
+            backup39.export_zip = original
+
+    def test_redaction_fails_closed_on_damaged_core(self):
+        # Arena PR #269 round 5: a BOM-prefixed (hand-edited, damaged) core
+        # DB does not parse, so the hash would survive - abort the export.
+        bom_db = b"\xef\xbb\xbf" + json.dumps(
+            {"users": [{"device_hash": "aaa"}]}).encode("utf-8")
+        with self.assertRaises(RuntimeError):
+            self._zip_with([("data_db.json", bom_db)])
+
+    def test_unredactable_noncore_entry_is_omitted(self):
+        # A damaged non-core entry that still carries a hash is dropped
+        # from the archive AND from meta files, never shipped.
+        bom_state = b"\xef\xbb\xbf{" + b'"k": [{"device_hash": "ddd"}]}'
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("state.json", bom_state),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        self.assertNotIn("state.json", z.namelist())
+        meta = json.loads(z.read("meta.json"))
+        self.assertNotIn("state.json", meta["files"])
+
+    def test_torn_jsonl_line_with_hash_omits_entry(self):
+        torn = '{"entry": 1, "device_hash": "eee"}\n{"entry": 2, "device_hash": "ff'
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("ledger.jsonl", torn.encode()),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        # Line 1 redacts cleanly; the torn line cannot expose the entry's
+        # other lines either: any surviving hash drops the whole entry.
+        self.assertNotIn("ledger.jsonl", z.namelist())
+
+    def test_clean_jsonl_entry_survives(self):
+        clean = '{"entry": 1, "keep": true}\nplain-note\n'
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({"users": []}).encode()),
+            ("ledger.jsonl", clean.encode()),
+        ])
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        lines = z.read("ledger.jsonl").decode().split("\n")
+        self.assertEqual(json.loads(lines[0]), {"entry": 1, "keep": True})
+        self.assertEqual(lines[1], "plain-note")
+
+    def test_redacted_archive_restore_needs_confirmation(self):
+        blob, _ = self._zip_with([
+            ("data_db.json", json.dumps({
+                "storage_format": "mana-vivaha-core-db-v1",
+                "users": [], "interests": [], "payments": [], "otps": {},
+                "verified_phones": [], "views": [], "saves": [],
+                "digest": []}).encode()),
+        ])
+        with self.assertRaises(backup39.DestructiveRestoreRequired):
+            backup39.import_zip(blob)
 
 
 class TestOrderCapture(unittest.TestCase):

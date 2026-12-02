@@ -26,9 +26,22 @@ def device_hash_from_headers(headers) -> str:
     if headers is None:
         return ""
     try:
-        values = [str(headers.get(name) or "").strip() for name in _HEADERS]
-    except AttributeError:
-        return ""
+        items = headers.items()
+    except Exception:
+        items = None
+    if items is not None:
+        # Plain dicts are case-sensitive; normalize so {"User-Agent": ...}
+        # hashes the same as Starlette's case-insensitive Headers.
+        try:
+            lowered = {str(k).lower(): v for k, v in items}
+        except Exception:
+            return ""
+        values = [str(lowered.get(name) or "").strip() for name in _HEADERS]
+    else:
+        try:
+            values = [str(headers.get(name) or "").strip() for name in _HEADERS]
+        except Exception:
+            return ""
     if not values[0]:
         return ""
     material = "\x1f".join(values)

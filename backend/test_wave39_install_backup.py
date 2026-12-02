@@ -156,8 +156,17 @@ finally:
 # B2 - backup import
 # ===========================================================================
 section("B2 - backup import")
-i1 = client.post("/api/admin/backup/import", content=zbytes,
+# The API-served archive is device_hash-redacted (Arena PR #269): restoring it
+# cannot bring the hashes back, so the roundtrip takes the explicit second
+# confirmation, and an unconfirmed attempt must refuse with 409 first.
+i0 = client.post("/api/admin/backup/import", content=zbytes,
                  headers={**H_ADMIN, "Content-Type": "application/zip"})
+check("B2 redacted archive refuses without confirmation",
+      i0.status_code == 409 and i0.json().get("detail", {}).get("code") == "restore_requires_confirmation",
+      (i0.status_code, i0.text[:160]))
+i1 = client.post("/api/admin/backup/import", content=zbytes,
+                 headers={**H_ADMIN, "Content-Type": "application/zip",
+                          "x-confirm-destructive-restore": "confirm"})
 j1 = i1.json() if i1.status_code == 200 else {}
 check("B2 roundtrip ok", i1.status_code == 200 and j1.get("success")
       and "data_db.json" in j1.get("restored", []), (i1.status_code, j1))
