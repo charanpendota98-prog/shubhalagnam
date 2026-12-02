@@ -19,8 +19,8 @@ from fastapi.testclient import TestClient
 
 c = TestClient(M.app)
 
-user1 = {"tsap_id": "PKEY-1", "phone": "1234567890", "password_hash": M._hash_password("password123"), "passkeys": []}
-user2 = {"tsap_id": "PKEY-2", "phone": "0987654321", "password_hash": M._hash_password("password123"), "passkeys": []}
+user1 = {"tsap_id": "PKEY-1", "phone": "1234567890", "password_hash": M._hash_password("Test-passw0rd-2026!"), "passkeys": []}
+user2 = {"tsap_id": "PKEY-2", "phone": "0987654321", "password_hash": M._hash_password("Test-passw0rd-2026!"), "passkeys": []}
 M.DB_USERS.extend([user1, user2])
 token1 = M.sign_token("PKEY-1")
 token2 = M.sign_token("PKEY-2")
@@ -52,7 +52,7 @@ r_wrongpw = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-1"
 assert r_wrongpw.status_code == 401
 
 # 2. Register passkey and verify persistence
-r1 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-1", "password": "password123"}, headers={"X-Tsap-Token": token1})
+r1 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-1", "password": "Test-passw0rd-2026!"}, headers={"X-Tsap-Token": token1})
 assert r1.status_code == 200
 challenge_id = r1.json()["challenge_id"]
 challenge_b64 = r1.json()["options"]["challenge"]
@@ -66,36 +66,36 @@ r2_wrongpw = c.post("/api/auth/passkey/register/finish", json={
 assert r2_wrongpw.status_code == 401
 
 r2 = c.post("/api/auth/passkey/register/finish", json={
-    "tsap_id": "PKEY-1", "password": "password123", "challenge_id": challenge_id, "response": response_payload
+    "tsap_id": "PKEY-1", "password": "Test-passw0rd-2026!", "challenge_id": challenge_id, "response": response_payload
 }, headers={"X-Tsap-Token": token1})
 assert r2.status_code == 200
 
 # 3. Reject duplicate credential id across users
-r3 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-2", "password": "password123"}, headers={"X-Tsap-Token": token2})
+r3 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-2", "password": "Test-passw0rd-2026!"}, headers={"X-Tsap-Token": token2})
 assert r3.status_code == 200
 challenge_id_2 = r3.json()["challenge_id"]
 response_payload_2, priv_key_2 = gen_reg_response(r3.json()["options"]["challenge"], force_cred_id=b"test-cred-id-123")
 r4 = c.post("/api/auth/passkey/register/finish", json={
-    "tsap_id": "PKEY-2", "password": "password123", "challenge_id": challenge_id_2, "response": response_payload_2
+    "tsap_id": "PKEY-2", "password": "Test-passw0rd-2026!", "challenge_id": challenge_id_2, "response": response_payload_2
 }, headers={"X-Tsap-Token": token2})
 assert r4.status_code == 409
 
 # 4. Reject expired challenge
-r5 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-2", "password": "password123"}, headers={"X-Tsap-Token": token2})
+r5 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-2", "password": "Test-passw0rd-2026!"}, headers={"X-Tsap-Token": token2})
 c5_id = r5.json()["challenge_id"]
 M._PASSKEY_CHALLENGES[c5_id]["time"] = time.time() - 601
 response_payload_5, priv_key_5 = gen_reg_response(r5.json()["options"]["challenge"])
 r6 = c.post("/api/auth/passkey/register/finish", json={
-    "tsap_id": "PKEY-2", "password": "password123", "challenge_id": c5_id, "response": response_payload_5
+    "tsap_id": "PKEY-2", "password": "Test-passw0rd-2026!", "challenge_id": c5_id, "response": response_payload_5
 }, headers={"X-Tsap-Token": token2})
 assert r6.status_code == 400
 
 # 5. Negative Test: Wrong origin
-r7 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-2", "password": "password123"}, headers={"X-Tsap-Token": token2})
+r7 = c.post("/api/auth/passkey/register/begin", json={"tsap_id": "PKEY-2", "password": "Test-passw0rd-2026!"}, headers={"X-Tsap-Token": token2})
 c7_id = r7.json()["challenge_id"]
 response_payload_7, _ = gen_reg_response(r7.json()["options"]["challenge"], origin="https://evil.com")
 r8 = c.post("/api/auth/passkey/register/finish", json={
-    "tsap_id": "PKEY-2", "password": "password123", "challenge_id": c7_id, "response": response_payload_7
+    "tsap_id": "PKEY-2", "password": "Test-passw0rd-2026!", "challenge_id": c7_id, "response": response_payload_7
 }, headers={"X-Tsap-Token": token2})
 assert r8.status_code == 400
 assert "origin" in r8.text.lower()

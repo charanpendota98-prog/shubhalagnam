@@ -168,7 +168,7 @@ def run_suite():
         "gender": "Groom", "religion": "Hindu", "state": "TS", "district": "Hyderabad",
         "marital_status": "Never Married", "full_name": "Photo Text Test", "profile_for": "Self",
         "dob": "1995-01-01", "height": "5ft 6in", "caste": "Reddy",
-        "phone": "9844444444", "password": "password123", "email": "photo-text@manavivaha.com",
+        "phone": "9844444444", "password": "Test-passw0rd-2026!", "email": "photo-text@manavivaha.com",
         "photo_private": "true", "consent_confirmed": "true", "photo_consent_confirmed": "true",
     }
     r = c.post("/api/register", data=payload,

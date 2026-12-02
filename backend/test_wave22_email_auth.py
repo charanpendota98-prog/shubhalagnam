@@ -49,7 +49,7 @@ email_channel.EMAIL_MODE = "mock"
 payload = {
     "gender": "Groom", "religion": "Hindu", "state": "TS", "district": "Hyderabad", "marital_status": "Never Married", "full_name": "Test User", "profile_for": "Self",
     "dob": "1995-01-01", "height": "5ft 6in", "caste": "Reddy",
-    "phone": "9876543210", "password": "password123", "email": "test@manavivaha.com",
+    "phone": "9876543210", "password": "Test-passw0rd-2026!", "email": "test@manavivaha.com",
     "photo_private": "true", "consent_confirmed": "true", "photo_consent_confirmed": "true"
 }
 from testutil_photos import TEST_PROFILE_PHOTO
@@ -80,7 +80,7 @@ u = next((x for x in M.DB_USERS if x.get("tsap_id") == tsap_id), None)
 check("3b. User email_verified is True in DB", u and u.get("email_verified") is True)
 
 # 4. Login with phone (as email login wasn't added)
-r3 = c.post("/api/auth/login-password", json={"phone": "9876543210", "password": "password123"})
+r3 = c.post("/api/auth/login-password", json={"phone": "9876543210", "password": "Test-passw0rd-2026!"})
 check("4. Phone + Password Login -> 200", r3.status_code == 200)
 
 # 5. Forgot Password with Email

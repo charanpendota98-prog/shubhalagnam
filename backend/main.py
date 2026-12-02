@@ -3305,10 +3305,9 @@ async def register(
         if _email_clash:
             raise HTTPException(409, "ఈ email already మరో account తో verify అయ్యింది — మరో email వాడండి")
     password = str(password or "").strip()
-    if len(password) < 6:
-        raise HTTPException(400, "🔑 Password minimum 6 characters")
-    if len(password) > 72:
-        raise HTTPException(400, "🔑 Password maximum 72 characters")
+    _pw_err = _password_policy_error(password, str(phone or "").strip())
+    if _pw_err:
+        raise HTTPException(400, _pw_err)
     full_name = req_text(full_name, "full_name", 2, 60, required=True,
                          pattern=NAME_RE, pattern_msg="⚠️ Name లో letters మాత్రమే (2-60 chars)")
 
@@ -8136,6 +8135,33 @@ PBKDF2_ITERATIONS = 600_000
 PBKDF2_ITERATIONS_LEGACY = 120_000  # 🛡️ pre-Phase-15 hashes (3-part format, no stamped count)
 
 
+# 🔐 Audit M1 — uniform password strength policy (registration + both reset paths).
+_COMMON_PASSWORDS = frozenset({
+    "123456", "password", "12345678", "qwerty", "123456789", "12345",
+    "111111", "1234567", "dragon", "123123", "baseball", "iloveyou", "trustno1",
+    "sunshine", "master", "welcome", "shadow", "ashley", "football", "jesus",
+    "michael", "ninja", "mustang", "password1", "password123", "admin123",
+    "letmein", "monkey", "abc123", "qwerty123", "1q2w3e4r", "passw0rd",
+    "p@ssw0rd", "india123", "andhra123", "telangana", "namaste", "jai1234",
+})
+
+
+def _password_policy_error(password: str, phone: str = "") -> str:
+    """Audit M1: return a Telugu-English error when a password fails policy, else ''."""
+    pw = str(password or "").strip()
+    if len(pw) < 8:
+        return "🔑 Password minimum 8 characters"
+    if len(pw) > 72:
+        return "🔑 Password maximum 72 characters"
+    if phone and pw == phone:
+        return "🔑 Mee phone number నే password గా పెట్టకూడదు"
+    if pw.isdigit():
+        return "🔑 Numbers మాత్రమే password గా వాడకూడదు — letters కూడా కలపండి"
+    if pw.lower() in _COMMON_PASSWORDS:
+        return "🔑 ఈ password చాలా common — కొంచెం కష్టమైనది ఎంచుకోండి"
+    return ""
+
+
 def _check_password(pw: str, stored: str) -> bool:
     try:
         parts = (stored or "").split("$")
@@ -8233,8 +8259,9 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     new_pw = str(d.get("new_password", ""))
     if not re.fullmatch(r"\d{4}", code):
         raise HTTPException(400, "Enter the four-digit OTP")
-    if len(new_pw) < 8 or len(new_pw) > 72:
-        raise HTTPException(400, "Password must be between 8 and 72 characters")
+    _pw_err = _password_policy_error(new_pw, phone)
+    if _pw_err:
+        raise HTTPException(400, _pw_err)
     rec = DB_OTPS.get(phone)
     if not rec or rec.get("purpose") != "reset":
         raise HTTPException(400, "மుందు password reset OTP పంపండి")
@@ -8565,8 +8592,9 @@ def reset_email(payload: dict, response: Response, request: Request):
     new_pw = str(d.get("new_password", ""))
     if not re.fullmatch(r"\d{8}", code):
         raise HTTPException(400, "Enter the eight-digit code")
-    if len(new_pw) < 8 or len(new_pw) > 72:
-        raise HTTPException(400, "Password must be between 8 and 72 characters")
+    _pw_err = _password_policy_error(new_pw)
+    if _pw_err:
+        raise HTTPException(400, _pw_err)
     u = _email_user(addr)
     if not u:
         # Generic: account existence must not leak through a different error.

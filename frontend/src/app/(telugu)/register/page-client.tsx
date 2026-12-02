@@ -113,15 +113,15 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "10 అంకెల మొబైల్ నంబర్": "10-digit mobile number",
   "10 అంకెల మొబైల్ (WhatsApp Number)": "Mobile number (10 digits)",
   "10 అంకెల మొబైల్ (WhatsApp No)": "Mobile number (10 digits)",
-  "పాస్‌వర్డ్ (Password - Minimum 6 characters)": "Password (minimum 6 characters)",
+  "పాస్‌వర్డ్ (Password - Minimum 8 characters)": "Password (minimum 8 characters)",
   "పాస్‌వర్డ్ (Password)": "Password",
   "జిల్లా / నగరం (District / City)": "District / city",
   "జిల్లా (District)": "District",
   "కులం / సంఘం (Caste / Community)": "Community",
   "ఉపకులం (Sub-caste - Optional)": "Sub-community (optional)",
   "ఉపకులం / ఉపసంఘం (Optional)": "Sub-community (optional)",
-  "కనీసం 6 అక్షరాలు (min 6 chars)": "At least 6 characters",
-  "కనీసం 6 అక్షరాలు": "At least 6 characters",
+  "కనీసం 8 అక్షరాలు (min 8 chars)": "At least 8 characters",
+  "కనీసం 8 అక్షరాలు": "At least 8 characters",
   "రాష్ట్రం ఎంచుకోండి (Select state)": "Select a state",
   "విద్యార్హత ఎంచుకోండి (Optional)": "Select education (optional)",
   "ఉద్యోగం ఎంచుకోండి (Optional)": "Select an occupation (optional)",
@@ -1221,7 +1221,7 @@ function Wizard() {
     if (!f.state) e.push(T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region"));
     if (!f.district) e.push(T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city"));
     if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
-    if (String(f.password || "").length < 6) e.push(T("పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి", "Password must contain at least 6 characters"));
+    if (String(f.password || "").length < 8) e.push(T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters"));
     if (!photoFile) e.push(T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing"));
     if (!f.photo_consent_confirmed) e.push(T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo"));
     if (photoPreparing) e.push(T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait"));
@@ -1263,7 +1263,7 @@ function Wizard() {
       if (!f.state) e.push(T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state)", "Select state"));
       if (!f.district) e.push(T("జిల్లా / దేశం ఎంచుకోండి (Select district / location)", "Select district / location"));
       if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
-      if (String(f.password || "").length < 6) e.push(T("పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి", "Password must contain at least 6 characters"));
+      if (String(f.password || "").length < 8) e.push(T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters"));
     }
     if (s === 5) {
       if (!photoFile) e.push(T("నమోదుకు ముందు తప్పనిసరిగా స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "A clear profile photo is required before registration"));
