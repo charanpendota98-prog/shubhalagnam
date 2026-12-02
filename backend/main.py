@@ -358,6 +358,7 @@ def _prof_label(u: Dict) -> str:
     """Return the member-entered profession without inferring a job category."""
     return str((u or {}).get("job") or "").strip()
 import paypro as PP        # 🌊 WAVE 14: safe-pay + festival offers
+from device_fp import device_hash_from_headers  # v2.3 step 6b: store-only device signal
 import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
 from interest import ADDONS, RENEWALS, is_addon, get_addon, get_renewal, plan_list_with_free, addon_list, renewal_offer, bureau_list
@@ -3541,6 +3542,9 @@ async def register(
             # Store only the digest; the raw browser retry capability never enters
             # the profile or any API response.
             "registration_key_hash": registration_key_hash,
+            # v2.3 step 6b: pseudonymous device hash for the referral fraud gate.
+            # Store-only; never in any API response (RegisterResponse filters).
+            "device_hash": device_hash_from_headers(request.headers) if request else "",
             "photo_url": photo_url,
             "photo_urls": [photo_url] if photo_url else [],
             "photo_status": "pending",
@@ -4432,7 +4436,7 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # 🛡️ Defense-in-depth: even for the verified owner, never echo the
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
-                    if k not in ("password_hash", "auth_token", "registration_key_hash")}
+                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
     safe_profile["phone_verified"] = bool(user.get("phone_verified"))
@@ -6791,7 +6795,8 @@ def credits_buy(payload: dict, request: Request):
         return {"success": True, "order": order, "credits_now": user.get("credits", 0),
                 "plan": plan, "message_telugu": applied.get("message_telugu", "Development payment applied.")}
 
-    result = PP.create_pay_order(tsap_id, "credits", plan_code)
+    result = PP.create_pay_order(tsap_id, "credits", plan_code,
+                                 device_hash=device_hash_from_headers(request.headers))
     if not result.get("success"):
         raise HTTPException(503, result.get("message_telugu", "Payment is not configured."))
     pay_order = result["pay_order"]
@@ -10950,7 +10955,8 @@ def boost_buy(payload: dict, request: Request):
         return {"success": True, "order": order, "boost_until": str(user.get("boost_until", "") or ""),
                 "boosted": A11.is_boosted(user), "message_telugu": effect.get("message_telugu", "Development boost applied.")}
 
-    result = PP.create_pay_order(tsap_id, "boost", pack_code)
+    result = PP.create_pay_order(tsap_id, "boost", pack_code,
+                                 device_hash=device_hash_from_headers(request.headers))
     if not result.get("success"):
         raise HTTPException(503, result.get("message_telugu", "Payment is not configured."))
     order = result["pay_order"]
@@ -11966,7 +11972,8 @@ def api_pay_order(payload: dict, request: Request):
     if not _find_user(tsap):  # 🌊 WAVE 34: fail fast — user lekapothe dangling paid order vaddu
         raise HTTPException(404, "⚠️ User దొరకలేదు — ముందు register చెయ్యండి")
     res = PP.create_pay_order(tsap, str(d.get("purpose", "credits")),
-                              str(d.get("ref", "")), str(d.get("offer_code", "") or ""))
+                              str(d.get("ref", "")), str(d.get("offer_code", "") or ""),
+                              device_hash=device_hash_from_headers(request.headers))
     if not res.get("success"):
         raise HTTPException(400, res.get("message_telugu"))
     return res
@@ -11999,7 +12006,7 @@ def api_pay_status(order_id: str, request: Request):
     if not po:
         raise HTTPException(404, "Order dorakaledu")
     require_owner(request, po.get("tsap_id", ""))  # 🛡️ WAVE 25: order enum + UTR scrape ban
-    safe = {k: v for k, v in po.items() if k not in ("signature", "payment_id")}
+    safe = {k: v for k, v in po.items() if k not in ("signature", "payment_id", "device_hash")}
     return {"success": True, "order": safe}
 
 
@@ -12043,6 +12050,8 @@ async def api_pay_webhook(request: Request):
 def api_admin_payments(request: Request, status: str = ""):
     require_admin(request)
     items = [o for o in PP.PAY_ORDERS if not status or o.get("status") == status]
+    # device_hash is fraud-gate material, never API output (Arena PR #269 round 1).
+    items = [{k: v for k, v in o.items() if k != "device_hash"} for o in items]
     return {"success": True, "count": len(items), "orders": list(reversed(items)),
             "stats": PP.pay_stats()}
 
@@ -12441,7 +12450,10 @@ def api_admin_backup_export(request: Request):
     import backup39
     from fastapi.responses import Response
     try:
-        blob, name = backup39.export_zip()
+        # API-served archive: device_hash is fraud-gate material and never
+        # leaves in an HTTP response, so the route serves the redacted
+        # variant; internal snapshots keep full fidelity (Arena PR #269).
+        blob, name = backup39.export_zip_api()
     except (OSError, RuntimeError) as exc:
         raise HTTPException(503, "complete backup unavailable; the configured core database could not be read") from exc
     return Response(content=blob, media_type="application/zip",
@@ -12469,11 +12481,17 @@ async def api_admin_backup_import(request: Request):
             data, allow_destructive=allow_destructive, current_counts=current_counts
         )
     except backup39.DestructiveRestoreRequired as e:
-        raise HTTPException(409, {
+        detail = {
             "code": "restore_requires_confirmation",
             "message": str(e),
             "decreases": e.decreases,
-        })
+        }
+        if getattr(e, "device_hash_redacted", False):
+            # Dedicated flag, not a fake decreases record (Arena PR #269
+            # round 6): clients get a machine-readable reason and a message
+            # that states the clearing.
+            detail["device_hash_redacted"] = True
+        raise HTTPException(409, detail)
     except ValueError as e:
         raise HTTPException(400, "backup reject: %s" % e)
     except (OSError, RuntimeError) as e:

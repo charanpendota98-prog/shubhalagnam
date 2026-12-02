@@ -60,8 +60,14 @@ CORE_STORAGE_FORMAT = "mana-vivaha-core-db-v1"
 class DestructiveRestoreRequired(ValueError):
     """Raised when a restore would reduce active core records without confirmation."""
 
-    def __init__(self, decreases: dict):
+    def __init__(self, decreases: dict, device_hash_redacted: bool = False):
         self.decreases = decreases
+        self.device_hash_redacted = device_hash_redacted
+        if device_hash_redacted:
+            super().__init__(
+                "the API-served archive carries no device hashes; restoring it "
+                "permanently clears the hashes stored on live members/orders")
+            return
         summary = ", ".join(
             "%s %s -> %s" % (name, values["current"], values["backup"])
             for name, values in decreases.items()
@@ -208,6 +214,98 @@ def export_zip() -> tuple:
     return buf.getvalue(), "mana-vivaha-backup-%s.zip" % _stamp()
 
 
+def _redact_device_hashes(node):
+    """Recursively strip device_hash from every JSON object. The fraud
+    gate's same-device material is never API output (Arena PR #269)."""
+    if isinstance(node, dict):
+        return {k: _redact_device_hashes(v) for k, v in node.items()
+                if k != "device_hash"}
+    if isinstance(node, list):
+        return [_redact_device_hashes(v) for v in node]
+    return node
+
+
+def export_zip_api() -> tuple:
+    """API-served variant of export_zip(). /api/admin/backup/export is an
+    HTTP response, so its archive redacts device_hash from every JSON
+    state file (member profiles and payment orders included) and FAILS
+    CLOSED: an entry that still carries a hash after redaction is never
+    written - the core database aborts the export (the route maps that to
+    503), any other entry is omitted from the archive and from meta. The
+    meta flag makes a restore from a redacted archive require the
+    destructive-restore confirmation (it cannot carry the hashes back).
+    Internal snapshots (auto_snapshot / pre-restore) keep full fidelity:
+    a restore must get the real bytes."""
+    blob, name = export_zip()
+    src = zipfile.ZipFile(io.BytesIO(blob))
+    buf = io.BytesIO()
+    new_sizes = {}
+    omitted = set()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for info in src.infolist():
+            fname = info.filename
+            data = src.read(fname)
+            if fname.endswith(".json") and fname != "meta.json":
+                try:
+                    data = json.dumps(
+                        _redact_device_hashes(json.loads(data.decode("utf-8"))),
+                        ensure_ascii=False, indent=1).encode("utf-8")
+                except (ValueError, UnicodeDecodeError, RecursionError):
+                    # Unparseable entry (damaged, hand-edited or hostile):
+                    # redaction cannot be verified, so the entry NEVER ships.
+                    # No content matching here (Arena PR #269 round 6):
+                    # escaped spellings ("\u0064evice_hash") would bypass a
+                    # byte check, and member text may legitimately contain
+                    # the word. The core database aborts the export instead.
+                    if fname == CANONICAL_DB:
+                        raise RuntimeError(
+                            "core database could not be redacted; refusing to export over the API")
+                    omitted.add(fname)
+                    continue
+            elif fname.endswith(".jsonl"):
+                # state_files() archives *.jsonl too (Arena PR #269 round 3):
+                # redact every line that parses as JSON; a torn or hostile
+                # line is DROPPED (round 6: raw passthrough could carry an
+                # escaped hash). Blank lines keep their exact bytes so clean
+                # files round-trip. Split on "\n" only: splitlines() also
+                # cuts U+2028/U+2029, which would smuggle a hash past the
+                # filter.
+                try:
+                    text = data.decode("utf-8")
+                except UnicodeDecodeError:
+                    if fname == CANONICAL_DB:
+                        raise RuntimeError(
+                            "core database could not be redacted; refusing to export over the API")
+                    omitted.add(fname)
+                    continue
+                out = []
+                for piece in text.split("\n"):
+                    core = piece[:-1] if piece.endswith("\r") else piece
+                    ending = "\r" if piece.endswith("\r") else ""
+                    if core.strip():
+                        try:
+                            core = json.dumps(
+                                _redact_device_hashes(json.loads(core)),
+                                ensure_ascii=False)
+                        except (ValueError, RecursionError):
+                            continue
+                    out.append(core + ending)
+                data = "\n".join(out).encode("utf-8")
+            if fname == "meta.json":
+                try:
+                    meta = json.loads(data.decode("utf-8"))
+                    meta["files"] = {k: new_sizes.get(k, v)
+                                     for k, v in (meta.get("files") or {}).items()
+                                     if k not in omitted}
+                    meta["device_hash_redacted"] = True
+                    data = json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8")
+                except (ValueError, UnicodeDecodeError):
+                    pass
+            z.writestr(fname, data)
+            new_sizes[fname] = len(data)
+    return buf.getvalue(), name
+
+
 def auto_snapshot(tag="auto") -> str:
     os.makedirs(BACKUP_DIR, mode=0o700, exist_ok=True)
     # Backups contain personal and payment-related data. Keep snapshots private
@@ -299,6 +397,11 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
         raise ValueError("vere app backup — reject")
     if "data_db.json" not in by_name:
         raise ValueError("data_db.json ledu — incomplete backup")
+    if meta.get("device_hash_redacted") and not allow_destructive:
+        # The API-served archive deliberately carries no device hashes; a
+        # restore cannot bring them back, so it takes the same explicit
+        # second confirmation as a destructive restore (Arena PR #269).
+        raise DestructiveRestoreRequired({}, device_hash_redacted=True)
 
     restored, skipped, validated = [], [], {}
     actual_uncompressed = len(meta_blob)
