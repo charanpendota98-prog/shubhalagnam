@@ -111,7 +111,7 @@ def test_valid_cookie_and_explicit_header_auth_reach_payment_action(monkeypatch,
     monkeypatch.setattr(M, "DB_USERS", [{"tsap_id": "FICTIONAL-CSRF"}])
     M._USERS_ID_MAP.clear()
     calls = []
-    monkeypatch.setattr(P, "create_pay_order", lambda *args: calls.append(args) or {"success": True})
+    monkeypatch.setattr(P, "create_pay_order", lambda *args, **kwargs: calls.append((args, kwargs)) or {"success": True})
     c = client(cookie=auth_mode != "legacy")
     headers = {"x-csrf-token": "fixture-csrf"} if auth_mode == "cookie" else {
         "x-tsap-token": H.sign_token("FICTIONAL-CSRF")}
