@@ -281,6 +281,16 @@ monthly budget. The old soft "flag but still credit" behavior is removed.
 - The shop dashboard shows counts only; shops never see buyer identities.
 - KYC (owner PAN, bank, GST status) before the first QR goes live. CA
   sign-off (TDS/GST) before any shop payout.
+- Payout details: the shop's UPI ID is collected ONLY at the first
+  withdrawal request, never upfront. The account-holder name must match the
+  approved shop owner or business name (mismatch goes to admin review); the
+  72-hour new-destination cooldown and PAN/KYC rules apply as usual.
+- Shopkeeper onboarding is Telugu-first and big-button (English toggle):
+  phone number + shop name only, admin approval via call/WhatsApp before
+  the QR goes live, then a printable A4/A5 poster and table card (no rupee
+  amounts). Whether phone OTP for shops needs a paid SMS/WhatsApp provider
+  is an open decision for the owner before build step 15; no paid provider
+  without his yes.
 
 ## 12. Influencer rules
 
