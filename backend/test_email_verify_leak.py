@@ -53,7 +53,7 @@ def _payload(phone, email="leak-test@manavivaha.com", name="Leak Test", dob="199
         "gender": "Groom", "religion": "Hindu", "state": "TS", "district": "Hyderabad",
         "marital_status": "Never Married", "full_name": name, "profile_for": "Self",
         "dob": dob, "height": "5ft 6in", "caste": "Reddy",
-        "phone": phone, "password": "password123", "email": email,
+        "phone": phone, "password": "Test-passw0rd-2026!", "email": email,
         "photo_private": "true", "consent_confirmed": "true", "photo_consent_confirmed": "true",
     }
 

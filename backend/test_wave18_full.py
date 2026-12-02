@@ -159,9 +159,9 @@ section("E. FRONTEND STATIC")
 # ═══════════════════════════════════════════════════════════════════════════
 F = os.path.join(ROOT, "frontend")
 reg_src = src_page("frontend/src/app/(telugu)/register/page.tsx")
-check("E1 register password field+show/hide", "Minimum 6 characters" in reg_src and "Show" in reg_src)
+check("E1 register password field+show/hide", "Minimum 8 characters" in reg_src and "Show" in reg_src)
 check("E2 registration validates password length and submits it",
-      "Password must contain at least 6 characters" in reg_src
+      "Password must contain at least 8 characters" in reg_src
       and '"password"' in reg_src)
 check("E3 99 nudge → pricing", "₹99 Sambandham" in reg_src and 'href="/pricing"' in reg_src)
 lg_src = src_page("frontend/src/app/(telugu)/login/page.tsx")
