@@ -26,7 +26,7 @@ def isolate_test_stores(suite: str = "backend-test") -> str:
         "MANA_VIVAHA_CMS_FILE": "cms15.json",
         "MANA_VIVAHA_CHANMAP_FILE": "chanmap15.json",
         "MANA_VIVAHA_REFERRAL_FILE": "referral_state.json",
-        "MANA_VIVAHA_REWARDS_LEDGER_FILE": "rewards_ledger.json",
+        "MANA_VIVAHA_REFERRAL_LEDGER_FILE": "referral_ledger.sqlite3",
         "MANA_VIVAHA_SMART12_FILE": "unlocks12.json",
         "MANA_VIVAHA_VENDOR_STATE_FILE": "vendor_state.json",
         "MANA_VIVAHA_ASTRO_FILE": "astro13.json",

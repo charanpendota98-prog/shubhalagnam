@@ -53,6 +53,7 @@ class FlagIsolation(unittest.TestCase):
         os.close(fd)
         os.unlink(self._state)  # the gate must not even create it
         os.environ["MANA_VIVAHA_REFERRAL_FILE"] = self._state
+        self._old_state_file = REF.STATE_FILE
         REF.STATE_FILE = self._state
         REF.PAYOUTS.clear()
         REF.CLICKS.clear()
@@ -63,6 +64,7 @@ class FlagIsolation(unittest.TestCase):
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
+        REF.STATE_FILE = self._old_state_file
         if os.path.exists(self._state):
             os.unlink(self._state)
 

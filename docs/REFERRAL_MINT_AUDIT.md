@@ -17,7 +17,7 @@ Audited commit: `f043e57` (main after PR #259 merge; audit performed against `36
 | 4 | `referral.py:payout_action` (L850) | wallet→paid_out (PD row) or wallet re-credit (PB row) | `main.py:1237` control finance; `main.py:6145` admin | admin/finance role + token guard | **NONE** | **P1 — gate with `payouts_enabled()`** |
 | 5 | `referral.py:pay_wallet_full` (L929) | wallet→0, PA row, payout record | `main.py:6163` admin | admin token | `payouts_enabled()` (L934) | OK |
 | 6 | `referral.py:invite_mark_paid` (L1841) | per-person invite reward state | `referral.py:615` inside commission credit | runs only inside a successful commission | inherits caller | OK after #1 gated |
-| 7 | `rewards_wiring.on_register/sweep` → `rewards_engine` → `rewards_ledger.post` | shadow ledger file (not spendable) | register hook; `_rewards_sweep_loop` (main.py:417, every 900s) | `MANA_VIVAHA_REWARDS_SHADOW=1` per call, default OFF | yes | OK (shadow only, never spendable) |
+| 7 | ~~`rewards_wiring.on_register/sweep` → `rewards_engine` → `rewards_ledger.post`~~ **RETIRED in PR 3** (modules, hook, sweep loop and `/api/rewards` route removed; replaced by `referral_ledger.py`, and `referral_ledger_migrate.py` archives any shadow file verbatim as non-money) | shadow ledger file (not spendable) | register hook; `_rewards_sweep_loop` (main.py:417, every 900s) | `MANA_VIVAHA_REWARDS_SHADOW=1` per call, default OFF | yes | OK (shadow only, never spendable) |
 | 8 | `interest.py:apply_payment` (L195) | interest-request credits only (not wallet/money) | compat purchase route fixture path; paypro fulfill | fixture fail-closed / verified payment | n/a | OK — not money |
 
 ## 2. Entry points that reach #1

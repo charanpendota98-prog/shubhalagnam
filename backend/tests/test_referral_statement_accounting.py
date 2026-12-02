@@ -11,6 +11,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from test_storage import isolate_test_stores
 isolate_test_stores('statement-accounting')
 import referral as R
+# referral.MIN_PAYOUT is frozen at import; when another suite imported referral first,
+# the env line above has no effect. Set the constant directly so the suite is
+# order-independent (CI runs suites in isolated processes; local runs combine them).
+R.MIN_PAYOUT = 50
 
 
 def user(ledger,wallet,pending=0,paid=0):
