@@ -1,4 +1,4 @@
-"""Tests for backend/referral_rules.py (plan v2.1 constants, no behavior change)."""
+"""Tests for backend/referral_rules.py (plan v2.2 constants, no behavior change)."""
 import importlib
 import sys
 from pathlib import Path
@@ -10,84 +10,150 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import referral_rules as rr
 
 
-# ------------------------------------------------------------ level ladder
-@pytest.mark.parametrize(
-    "paid_count,expected",
-    [
-        (0, 1),
-        (4, 1),
-        (5, 2),
-        (14, 2),
-        (15, 3),
-        (39, 3),
-        (40, 4),
-        (99, 4),
-        (100, 5),
-        (10_000, 5),
-    ],
-)
-def test_level_for_boundaries(paid_count, expected):
-    assert rr.level_for(paid_count) == expected
-
-
-def test_level_for_rejects_negative_and_non_int():
-    with pytest.raises(ValueError):
-        rr.level_for(-1)
-    with pytest.raises(TypeError):
-        rr.level_for(1.5)
-    with pytest.raises(TypeError):
-        rr.level_for(True)
-
-
-def test_levels_cover_every_count_without_gaps():
-    for n in range(0, 200):
-        assert rr.level_for(n) in {1, 2, 3, 4, 5}
-
-
-# ------------------------------------------------------------ commission
-def test_commission_for_each_level_matches_ladder():
-    assert rr.commission_for(1) == 5000
-    assert rr.commission_for(2) == 5500
-    assert rr.commission_for(3) == 6000
-    assert rr.commission_for(4) == 6500
-    assert rr.commission_for(5) == 7000
+# ------------------------------------------------------------ commission (flat)
+def test_commission_is_flat_5000_for_every_count():
+    for n in range(0, 1001):
+        assert rr.commission_for(n) == 5000
 
 
 def test_commission_never_exceeds_hard_cap():
-    for level, _name, _lo, _hi, _amt in rr.LEVELS:
-        assert rr.commission_for(level) <= rr.COMMISSION_HARD_CAP_PAISE
-        # even if a raised config is passed in
-        assert rr.commission_for(level, configured_paise=10_000_000) <= rr.COMMISSION_HARD_CAP_PAISE
+    assert rr.COMMISSION_PER_PAID_REFERRAL_PAISE <= rr.COMMISSION_HARD_CAP_PAISE
+    for n in (0, 1, 5, 100, 1000):
+        assert rr.commission_for(n) <= rr.COMMISSION_HARD_CAP_PAISE
+        assert rr.commission_for(n, config_override=10_000_000) <= rr.COMMISSION_HARD_CAP_PAISE
 
 
-def test_config_can_lower_but_not_raise():
-    # lowering applies
-    assert rr.commission_for(1, configured_paise=4000) == 4000
-    assert rr.commission_for(5, configured_paise=6500) == 6500
-    # raising above the level's code amount is ignored
-    assert rr.commission_for(1, configured_paise=6000) == 5000
-    assert rr.commission_for(5, configured_paise=9000) == 7000
-    # zero is a valid lowering
-    assert rr.commission_for(3, configured_paise=0) == 0
+def test_commission_override_can_lower_but_not_raise():
+    assert rr.commission_for(0, config_override=4000) == 4000
+    assert rr.commission_for(7, config_override=0) == 0
+    assert rr.commission_for(7, config_override=9000) == 5000  # raise ignored
 
 
-def test_commission_rejects_unknown_level_and_negative_config():
+def test_commission_rejects_bad_input():
     with pytest.raises(ValueError):
-        rr.commission_for(6)
+        rr.commission_for(-1)
+    with pytest.raises(TypeError):
+        rr.commission_for(1.5)
+    with pytest.raises(TypeError):
+        rr.commission_for(True)
     with pytest.raises(ValueError):
-        rr.commission_for(1, configured_paise=-1)
+        rr.commission_for(0, config_override=-1)
+    with pytest.raises(TypeError):
+        rr.commission_for(0, config_override="5000")
 
 
-# ------------------------------------------------------------ constants
-def test_ladder_amounts_and_thresholds_locked():
-    assert rr.LEVELS == [
-        (1, "Starter", 0, 4, 5000),
-        (2, "Rising", 5, 14, 5500),
-        (3, "Pro", 15, 39, 6000),
-        (4, "Elite", 40, 99, 6500),
-        (5, "Legend", 100, None, 7000),
+# ------------------------------------------------------------ milestone bonus
+@pytest.mark.parametrize(
+    "count,expected",
+    [
+        (0, 0), (1, 0), (2, 0), (3, 0), (4, 0),
+        (5, 10000),
+        (6, 0), (7, 0), (8, 0), (9, 0),
+        (10, 10000), (11, 0), (15, 10000),
+        (99, 0), (100, 10000),
+    ],
+)
+def test_milestone_bonus_due(count, expected):
+    assert rr.milestone_bonus_due(count) == expected
+
+
+def test_milestone_bonus_never_exceeds_cap():
+    assert rr.MILESTONE_BONUS_PAISE <= rr.MILESTONE_BONUS_HARD_CAP_PAISE
+    for n in range(5, 505, 5):
+        assert rr.milestone_bonus_due(n) <= rr.MILESTONE_BONUS_HARD_CAP_PAISE
+        assert rr.milestone_bonus_due(n, config_override=10_000_000) <= rr.MILESTONE_BONUS_HARD_CAP_PAISE
+
+
+def test_milestone_bonus_override_can_lower_but_not_raise():
+    assert rr.milestone_bonus_due(5, config_override=5000) == 5000
+    assert rr.milestone_bonus_due(10, config_override=25000) == 10000
+    with pytest.raises(ValueError):
+        rr.milestone_bonus_due(5, config_override=-1)
+
+
+def test_milestone_bonus_rejects_bad_input():
+    with pytest.raises(ValueError):
+        rr.milestone_bonus_due(-5)
+    with pytest.raises(TypeError):
+        rr.milestone_bonus_due(5.0)
+
+
+# ------------------------------------------------------------ bonuses_expected
+def test_bonuses_expected_counts_live_rows():
+    assert rr.bonuses_expected(0) == 0
+    assert rr.bonuses_expected(4) == 0
+    assert rr.bonuses_expected(5) == 1
+    assert rr.bonuses_expected(9) == 1
+    assert rr.bonuses_expected(10) == 2
+    assert rr.bonuses_expected(15) == 3
+    assert rr.bonuses_expected(100) == 20
+    with pytest.raises(ValueError):
+        rr.bonuses_expected(-1)
+
+
+def test_bonus_key_format_has_generation():
+    # generation segment means a re-earned bonus after reversal never collides
+    key = rr.BONUS_KEY_FORMAT.format(referrer="TSAP1", N=10, generation=2)
+    assert key == "bonus:TSAP1:10:2"
+    assert "{generation}" in rr.BONUS_KEY_FORMAT
+
+
+# ------------------------------------------------------------ totals and margin
+def test_total_earned_for_checkpoints():
+    assert rr.total_earned_for(0) == 0
+    assert rr.total_earned_for(4) == 20000
+    assert rr.total_earned_for(5) == 35000
+    assert rr.total_earned_for(10) == 70000
+    assert rr.total_earned_for(15) == 105000
+    assert rr.total_earned_for(20) == 140000
+    assert rr.total_earned_for(100) == 700000
+
+
+def test_effective_cost_invariant_at_checkpoints():
+    for k in range(1, 201):
+        assert rr.total_earned_for(5 * k) == rr.EFFECTIVE_COST_PER_PAID_REFERRAL_PAISE * 5 * k
+
+
+def test_margin_never_negative_before_fees():
+    for k in range(1, 201):
+        assert rr.total_earned_for(5 * k) < rr.NET_REVENUE_PER_S99_PAISE * 5 * k
+
+
+# ------------------------------------------------------------ badges (display only)
+@pytest.mark.parametrize(
+    "count,expected",
+    [
+        (0, "Starter"), (4, "Starter"),
+        (5, "Rising"), (14, "Rising"),
+        (15, "Pro"), (39, "Pro"),
+        (40, "Elite"), (99, "Elite"),
+        (100, "Legend"), (10_000, "Legend"),
+    ],
+)
+def test_badge_boundaries(count, expected):
+    assert rr.badge_for(count) == expected
+
+
+def test_badge_rejects_bad_input():
+    with pytest.raises(ValueError):
+        rr.badge_for(-1)
+    with pytest.raises(TypeError):
+        rr.badge_for("5")
+
+
+# ------------------------------------------------------------ constants locked
+def test_constants_locked():
+    assert rr.COMMISSION_PER_PAID_REFERRAL_PAISE == 5000
+    assert rr.COMMISSION_HARD_CAP_PAISE == 5000
+    assert rr.MILESTONE_BLOCK_SIZE == 5
+    assert rr.MILESTONE_BONUS_PAISE == 10000
+    assert rr.MILESTONE_BONUS_HARD_CAP_PAISE == 10000
+    assert rr.EFFECTIVE_COST_PER_PAID_REFERRAL_PAISE == 7000
+    assert rr.NET_REVENUE_PER_S99_PAISE == 8160
+    assert rr.LEVEL_BADGES == [
+        ("Starter", 0, 4), ("Rising", 5, 14), ("Pro", 15, 39),
+        ("Elite", 40, 99), ("Legend", 100, None),
     ]
-    assert rr.COMMISSION_HARD_CAP_PAISE == 7000
     assert rr.QUALIFYING_PLANS == frozenset({"S_99", "S_199", "S_299", "S_499"})
     assert rr.MIN_QUALIFYING_AMOUNT_PAISE == 9900
     assert rr.ONE_COMMISSION_PER_REFERRED_MEMBER is True
@@ -102,23 +168,21 @@ def test_ladder_amounts_and_thresholds_locked():
     assert rr.MONTHLY_BUDGET_PAISE == 5_000_000
     assert rr.DAILY_QUALIFIED_CREDITS_PER_REFERRER == 5
     assert rr.REFUND_RATE_FREEZE == 0.20
-    assert rr.REFUND_RATE_WINDOW_SALES == 30
+    assert rr.LAST_N_SALES == 30
+    assert rr.EARLY_COHORT_SALES == 10
+    assert rr.EARLY_COHORT_REFUND_REVIEW_COUNT == 2
     assert rr.TDS_PAYOUT_PAUSE_PAISE_PER_FY == 1_200_000
 
 
 def test_helpers_are_pure():
-    # repeated calls return identical results and do not mutate module state
-    snapshot = list(rr.LEVELS)
     for _ in range(3):
-        assert rr.level_for(7) == rr.level_for(7)
-        assert rr.commission_for(2, configured_paise=100) == rr.commission_for(2, configured_paise=100)
-    assert rr.LEVELS == snapshot
+        assert rr.commission_for(9) == rr.commission_for(9)
+        assert rr.milestone_bonus_due(10) == rr.milestone_bonus_due(10)
+        assert rr.badge_for(40) == rr.badge_for(40)
+        assert rr.total_earned_for(15) == rr.total_earned_for(15)
 
 
-def test_import_has_no_side_effects(tmp_path, monkeypatch):
-    # Importing the module in a clean interpreter must not read or write any
-    # file, so run it with the working directory swapped to an empty tmp dir
-    # and assert nothing appears there.
+def test_import_has_no_side_effects(tmp_path):
     import subprocess
 
     code = "import sys; sys.path.insert(0, %r); import referral_rules" % str(
@@ -130,4 +194,5 @@ def test_import_has_no_side_effects(tmp_path, monkeypatch):
 
 def test_module_reloads_cleanly():
     importlib.reload(rr)
-    assert rr.commission_for(5) == 7000
+    assert rr.commission_for(0) == 5000
+    assert rr.milestone_bonus_due(5) == 10000
