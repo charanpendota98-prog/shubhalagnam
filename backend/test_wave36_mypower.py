@@ -207,8 +207,13 @@ try:
     sk = client.get(f"/api/share/kit/{U1['tsap_id']}").json()
     check("R7 share kit links", sk.get("whatsapp_share", "").startswith("https://wa.me/")
           and "caption" in sk, list(sk.keys())[:8])
-    vv = client.get(f"/api/voice/{U1['tsap_id']}").json()
-    check("R7 voice shape", "has_voice" in vv and "voice_url" in vv, vv)
+    # Voice intros are private-by-default: anonymous metadata 404s until the owner opts in.
+    assert client.get(f"/api/voice/{U1['tsap_id']}").status_code == 404
+    client.post("/api/profile/update", json={"tsap_id": U1["tsap_id"], "voice_private": False}, headers=H1)
+    # No clip uploaded: non-owners get the same 404 as a private intro; the owner sees the shape.
+    assert client.get(f"/api/voice/{U1['tsap_id']}").status_code == 404
+    vv = client.get(f"/api/voice/{U1['tsap_id']}", headers=H1).json()
+    check("R7 voice shape", "has_voice" in vv and "voice_url" in vv and vv.get("voice_private") is False, vv)
     st = client.get(f"/api/streak/{U1['tsap_id']}", headers=H1).json()
     check("R7 streak shape", "count" in st and "claimed_today" in st, st)
     cl = client.post("/api/streak/claim", json={"tsap_id": U1["tsap_id"]}, headers=H1).json()

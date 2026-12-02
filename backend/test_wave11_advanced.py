@@ -306,6 +306,13 @@ r = client.post("/api/voice/upload", files={"file": ("intro.mp3", FAKE_MP3, "aud
                 data={"tsap_id": BID})
 check("G6 upload mp3 200 + /voice/ url", r.status_code == 200 and r.json()["url"].startswith("/voice/"), r.json())
 VURL = r.json().get("url", "")
+# Voice intros are private-by-default: anonymous metadata fails closed until the
+# owner opts in (matches-can-hear toggle).
+r = client.get(f"/api/voice/{BID}")
+check("G6b default private: anonymous voice metadata 404", r.status_code == 404, r.status_code)
+r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": False},
+                headers={"X-Tsap-Token": BTOK})
+check("G6c owner opts in to matches hearing the intro", r.status_code == 200 and r.json().get("success") is True, r.json())
 r = client.get(f"/api/voice/{BID}")
 check("G7 /api/voice/{id} has_voice True", r.json().get("has_voice") is True and r.json().get("voice_url") == VURL, r.json())
 r = client.get(VURL)

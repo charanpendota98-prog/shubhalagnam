@@ -2275,6 +2275,43 @@ function VoicePanel({ myId }: { myId: string }) {
   const te = lang === "te";
   const [uploading, setUploading] = useState(false);
   const [msg, setMsgState] = useState<{ ok: boolean; text: string } | null>(null);
+  // Voice privacy: private-by-default (owner + staff only). The toggle opts in to
+  // letting approved matches hear the intro. State comes from the owner-only
+  // voice_private flag on GET /api/voice/{tsap_id}.
+  const [voicePrivate, setVoicePrivate] = useState<boolean | null>(null);
+  const [toggling, setToggling] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/voice/${encodeURIComponent(myId)}`, { headers: authHeaders(false, false), credentials: "same-origin" })
+      .then((r) => readApiJson(r))
+      .then((d) => { if (active && d && d.success && typeof d.voice_private === "boolean") setVoicePrivate(d.voice_private); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [myId]);
+  const toggleVoicePrivacy = async () => {
+    if (voicePrivate === null || toggling) return;
+    setToggling(true); setMsg(null);
+    try {
+      const res = await fetch("/api/profile/update", {
+        method: "POST",
+        headers: authHeaders(),
+        credentials: "same-origin",
+        body: JSON.stringify({ tsap_id: myId, voice_private: !voicePrivate }),
+      });
+      const d = await readApiJson(res);
+      if (res.ok && d && d.success) {
+        setVoicePrivate(!voicePrivate);
+        setMsg({ ok: true, text: !voicePrivate
+          ? (te ? "వాయిస్ ఇప్పుడు PRIVATE - మీరు + staff మాత్రమే వినగలరు." : "Voice intro is now PRIVATE - only you and authorized staff can hear it.")
+          : (te ? "ఇప్పుడు approved matches మీ వాయిస్ వినగలరు." : "Approved matches can now hear your voice intro.") });
+      } else {
+        setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "సెట్టింగ్ మార్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The setting could not be changed. Please try again.") });
+      }
+    } catch {
+      setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again." });
+    }
+    setToggling(false);
+  };
   // Same rule as the other /me panels: the note is composed in the language active when the
   // upload finishes, and the header toggle swaps the document in place. Drop the note on a
   // toggle, and drop a late note from an upload that started before it.
@@ -2316,6 +2353,20 @@ function VoicePanel({ myId }: { myId: string }) {
         <input type="file" accept="audio/*" onChange={handleVoiceUpload} className="max-w-full text-xs pt-2" />
       </label>
       {uploading && <div className="text-xs text-slate-500" role="status">{te ? "అప్‌లోడ్ అవుతోంది…" : "Uploading…"}</div>}
+      {voicePrivate !== null && (
+        <div className="mx-auto max-w-xs rounded-xl border border-slate-200 p-3 text-left">
+          <div className="text-xs font-bold text-slate-700">{te ? "ఎవరు వినగలరు?" : "Who can hear it?"}</div>
+          <p className="mt-1 text-[11px] text-slate-500">{voicePrivate
+            ? (te ? "PRIVATE (default): మీరు + staff మాత్రమే వినగలరు." : "PRIVATE (default): only you and authorized staff can hear it.")
+            : (te ? "Approved matches వినగలరు." : "Approved matches can hear it.")}</p>
+          <button type="button" onClick={toggleVoicePrivacy} disabled={toggling}
+            className="mt-2 w-full rounded-lg bg-[#7A0C2E] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+            {toggling ? (te ? "మారుతోంది…" : "Updating…") : voicePrivate
+              ? (te ? "Matches కి అనుమతించండి" : "Let matches hear it")
+              : (te ? "PRIVATE చేయండి" : "Make private")}
+          </button>
+        </div>
+      )}
       <Msg m={msg} />
     </section>
   );
