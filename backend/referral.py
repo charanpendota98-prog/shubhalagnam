@@ -78,8 +78,9 @@ def _payouts_closed_result() -> Dict:
     return {"ok": False, "reason": "payouts_closed", "message_en": PAYOUTS_CLOSED_EN,
             "message_telugu": PAYOUTS_CLOSED_TE}
 # Review is manual. Do not expose a fixed payout ETA unless an enforceable SLA is introduced.
-DAILY_PAYING_SOFT_CAP = 50         # high volume is flagged for review; not a public earning limit
-LIFETIME_SOFT_CAP = 500            # high volume is flagged for review; not a public earning limit
+# v2.3 (build step 6): the daily/lifetime SOFT caps are removed - soft
+# "flag but still credit" is gone. Hard gates live in referral_attribute.py;
+# this legacy path hard-blocks what it can check (test phone, same phone).
 SAME_PHONE_SOFT_LIMIT = 3          # family/shared-phone pattern is flagged for review
 
 TIERS: List[Dict] = [
@@ -490,23 +491,6 @@ def _attach_referral_locked(user: Dict, code: str, all_users: List[Dict]) -> Dic
 
 
 # ------------------------------------------------------------------ payment → commission
-def _fraud_flags(referrer: Dict, referred_user: Dict, all_users: List[Dict]) -> List[str]:
-    st = stats_of(referrer)
-    flags = []
-    if st.get("paid_today_date") != _today():
-        return flags
-    if int(st.get("paid_today", 0)) >= DAILY_PAYING_SOFT_CAP:
-        flags.append("daily_soft_cap:%d" % st["paid_today"])
-    if int(st.get("paid_count", 0)) >= LIFETIME_SOFT_CAP:
-        flags.append("lifetime_soft_cap")
-    if referred_user.get("phone") and str(referred_user["phone"]).startswith(("000", "111")):
-        flags.append("test_phone")
-    if referrer.get("phone") and referred_user.get("phone") and \
-            str(referrer["phone"]) == str(referred_user["phone"]):
-        flags.append("same_phone_family")      # block ledu — review flag matrame
-    return flags
-
-
 def process_referral_payment(referred_user: Dict, referrer_code: str, plan_amount: int,
                              all_users: List[Dict], payment_id: str = "", plan_code: str = "") -> Dict:
     """Credit a referrer only for the referee's first qualifying consumer-plan payment."""
@@ -558,13 +542,19 @@ def _process_referral_payment_locked(referred_user: Dict, referrer_code: str, pl
     ref_before = copy.deepcopy(ref)
     referred_before = copy.deepcopy(referred_user)
     st = stats_of(ref)
-    flags = _fraud_flags(ref, referred_user, all_users)
-    if flags:
-        flag = "fraud_review:" + ",".join(flags)
-        if flag not in st["flags"]:
-            st["flags"].append(flag)
-        # 🚦 SOFT mode: commission ippude wallet lo pothundi (aapemu) — admin review flag matrame.
-        #    Fraud proof ayithe /api/admin/refund tho clawback chestham.
+    # 🚫 v2.3 HARD gate (build step 6): soft "flag but still credit" is removed.
+    #    Test phones and same-phone referrals never credit, even on this legacy
+    #    path (rewards flag still gates all mints). The full hard-gate matrix
+    #    (email root, device, payer-instrument, 18+/verified) lives in
+    #    referral_attribute.py and drives the webhook consumer.
+    _ref_phone = str(referred_user.get("phone") or "")
+    _rrr_phone = str(ref.get("phone") or "")
+    if _ref_phone.startswith(("000", "111")) or _rrr_phone.startswith(("000", "111")):
+        return {"success": False, "reason": "test_phone",
+                "message_telugu": "ℹ️ ఈ payment referral reward కి అర్హత లేదు"}
+    if _ref_phone and _rrr_phone and _ref_phone == _rrr_phone:
+        return {"success": False, "reason": "same_phone",
+                "message_telugu": "ℹ️ ఒకే phone నుంచి referral reward లేదు"}
 
     # First *qualifying consumer-plan* payment: persist a referee marker as well as
     # checking the referrer's ledger so a retry/restart cannot issue a second reward.
