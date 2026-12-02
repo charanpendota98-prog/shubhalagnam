@@ -4436,7 +4436,7 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # 🛡️ Defense-in-depth: even for the verified owner, never echo the
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
-                    if k not in ("password_hash", "auth_token", "registration_key_hash")}
+                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
     safe_profile["phone_verified"] = bool(user.get("phone_verified"))
@@ -12006,7 +12006,7 @@ def api_pay_status(order_id: str, request: Request):
     if not po:
         raise HTTPException(404, "Order dorakaledu")
     require_owner(request, po.get("tsap_id", ""))  # 🛡️ WAVE 25: order enum + UTR scrape ban
-    safe = {k: v for k, v in po.items() if k not in ("signature", "payment_id")}
+    safe = {k: v for k, v in po.items() if k not in ("signature", "payment_id", "device_hash")}
     return {"success": True, "order": safe}
 
 
@@ -12050,6 +12050,8 @@ async def api_pay_webhook(request: Request):
 def api_admin_payments(request: Request, status: str = ""):
     require_admin(request)
     items = [o for o in PP.PAY_ORDERS if not status or o.get("status") == status]
+    # device_hash is fraud-gate material, never API output (Arena PR #269 round 1).
+    items = [{k: v for k, v in o.items() if k != "device_hash"} for o in items]
     return {"success": True, "count": len(items), "orders": list(reversed(items)),
             "stats": PP.pay_stats()}
 

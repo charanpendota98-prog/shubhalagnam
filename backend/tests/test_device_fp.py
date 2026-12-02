@@ -8,6 +8,7 @@ with hashes.
 """
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -52,9 +53,26 @@ class TestOrderCapture(unittest.TestCase):
         self._cfg = PP.pay_config
         PP.pay_config = lambda: {"ok": True, "mode": "manual_upi",
                                  "upi_id": "test@upi", "key_id": ""}
+        # Isolate the payment store: create_pay_order persists the full
+        # ledger, and the default PERSIST_FILE is the tracked
+        # backend/paypro14.json (Arena PR #269 round 1).
+        fd, self._tmp = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        os.unlink(self._tmp)
+        self._persist_file = PP.PERSIST_FILE
+        self._orders = PP.PAY_ORDERS
+        PP.PERSIST_FILE = self._tmp
+        PP.PAY_ORDERS = []
 
     def tearDown(self):
         PP.pay_config = self._cfg
+        PP.PERSIST_FILE = self._persist_file
+        PP.PAY_ORDERS = self._orders
+        for suffix in ("", ".tmp", ".bak"):
+            try:
+                os.remove(self._tmp + suffix)
+            except OSError:
+                pass
 
     def test_order_stores_hash_but_never_returns_it(self):
         h = DF.device_hash_from_headers(UA1)

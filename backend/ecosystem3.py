@@ -1711,7 +1711,7 @@ def list_vendor_reviews(vendor_id: str) -> Dict[str, Any]:
 # ============================================================================
 # 8. DPDP SELF-SERVICE DATA EXPORT
 # ============================================================================
-_SENSITIVE_PROFILE_KEYS = {"password_hash", "password_salt", "passkeys", "totp_secret", "reset_token"}
+_SENSITIVE_PROFILE_KEYS = {"password_hash", "password_salt", "passkeys", "totp_secret", "reset_token", "device_hash"}
 
 
 def build_member_data_export(
