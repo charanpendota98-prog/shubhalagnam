@@ -2329,6 +2329,52 @@ def guarded_profile_card(filename: str, request: Request):
                                                                  "X-Content-Type-Options": "nosniff"})
 
 
+def _env_iso(name: str):
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00")).replace(tzinfo=None)
+    except ValueError:
+        return None
+
+
+def _email_gate_applies(u: dict) -> bool:
+    """Verified-email gate for interests and paid actions. SHIPS DARK.
+
+    Off unless REQUIRE_VERIFIED_EMAIL is true AND email delivery works (EMAIL_MODE resend or
+    mock); with delivery off nobody could verify, so the gate must not lock members out.
+    Members with no email on file are never gated (they cannot verify and can do these
+    actions today). Members created before EMAIL_GATE_LEGACY_BEFORE (ISO) are legacy and are
+    gated only from EMAIL_GATE_LEGACY_FROM (ISO); if LEGACY_BEFORE is unset there is no
+    legacy class and every member with an unverified email is gated.
+    """
+    if os.getenv("REQUIRE_VERIFIED_EMAIL", "false").strip().lower() not in {"1", "true", "yes", "on"}:
+        return False
+    if email_channel.EMAIL_MODE not in {"resend", "mock"}:
+        return False
+    if u.get("email_verified") is True or not str(u.get("email") or "").strip():
+        return False
+    legacy_before = _env_iso("EMAIL_GATE_LEGACY_BEFORE")
+    if legacy_before is not None:
+        try:
+            created = datetime.fromisoformat(str(u.get("created_at") or "").replace("Z", "+00:00")).replace(tzinfo=None)
+        except ValueError:
+            created = datetime.min  # unknown age counts as legacy
+        if created < legacy_before:
+            legacy_from = _env_iso("EMAIL_GATE_LEGACY_FROM")
+            if legacy_from is None or datetime.utcnow() < legacy_from:
+                return False
+    return True
+
+
+def _require_verified_email(u: dict) -> None:
+    if _email_gate_applies(u):
+        raise HTTPException(403, {"reason": "email_verification_required",
+                                  "en": "Verify your email first (we sent a code, or request a new one) to send interests or pay.",
+                                  "te": "ముందు మీ email verify చేయండి (code పంపాం, లేదా కొత్తది అడగండి) - interests పంపడానికి లేదా pay చేయడానికి."})
+
+
 def _voice_is_private(u: dict) -> bool:
     """Voice intros are private-by-default: missing flag counts as private."""
     return bool(u.get("voice_private", True))
@@ -6788,6 +6834,7 @@ def credits_buy(payload: dict, request: Request):
     user = _find_user(tsap_id)
     if not user:
         raise HTTPException(404, "User not found — register first.")
+    _require_verified_email(user)
     plan_code = str(d.get("plan") or d.get("plan_id") or "S_99").strip().upper()
     plan = get_plan(plan_code)
     if plan.get("code") == "FREE" or int(plan.get("price", 0) or 0) <= 0:
@@ -6845,6 +6892,7 @@ async def interest_send(payload: dict, request: Request = None):
         raise HTTPException(404, f"Profile దొరకలేదు: {to_id}")
     if not _is_approved_profile(frm):
         raise HTTPException(403, "Only an approved active member can send an interest request")
+    _require_verified_email(frm)
     if not _is_approved_profile(to):
         # Do not let guessed IDs send requests to hidden, pending, or synthetic profiles.
         raise HTTPException(404, f"Active approved profile not found: {to_id}")
@@ -10957,6 +11005,7 @@ def boost_buy(payload: dict, request: Request):
     user = _find_user(tsap_id)
     if not user:
         raise HTTPException(404, "User not found — register first.")
+    _require_verified_email(user)
     pack_code = str(d.get("pack") or d.get("pack_id") or "B_1").strip().upper()
     if pack_code not in A11.BOOST_PACKS:
         raise HTTPException(400, "Choose boost pack B_1, B_3, or B_7.")
@@ -11039,6 +11088,7 @@ def api_unlock(payload: dict, request: Request = None):
         raise HTTPException(404, "మీ profile దొరకలేదు — /link తో link చెయ్యండి")
     if not target:
         raise HTTPException(404, f"ID దొరకలేదు: {d.get('target_id', '')}")
+    _require_verified_email(viewer)
     viewer_id = str(viewer.get("tsap_id", "")).upper()
     target_id = str(target.get("tsap_id", "")).upper()
     target_status = str(target.get("status") or "").strip().lower()
@@ -11993,8 +12043,10 @@ def api_pay_order(payload: dict, request: Request):
     d = payload or {}
     tsap = str(d.get("tsap_id", "")).upper()
     require_owner(request, tsap)  # 🛡️ WAVE 25: vere vaalla peruna orders vaddu
-    if not _find_user(tsap):  # 🌊 WAVE 34: fail fast — user lekapothe dangling paid order vaddu
+    _pay_user = _find_user(tsap)
+    if not _pay_user:  # 🌊 WAVE 34: fail fast — user lekapothe dangling paid order vaddu
         raise HTTPException(404, "⚠️ User దొరకలేదు — ముందు register చెయ్యండి")
+    _require_verified_email(_pay_user)
     res = PP.create_pay_order(tsap, str(d.get("purpose", "credits")),
                               str(d.get("ref", "")), str(d.get("offer_code", "") or ""),
                               device_hash=device_hash_from_headers(request.headers))
