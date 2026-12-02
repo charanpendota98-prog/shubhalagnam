@@ -494,8 +494,12 @@ def _rzp_create_order(pay_order_id: str, amount_rs: int, label: str) -> Dict:
         return {"ok": False, "message_telugu": "⚠️ Razorpay reach avvatledu — network/మళ్లీ try (UPI manual కూడా ఉంది)"}
 
 
-def create_pay_order(tsap_id: str, purpose: str, ref: str, offer_code: str = "") -> Dict:
-    """Pay order create — amount server-side + offer apply + Razorpay/manual mode."""
+def create_pay_order(tsap_id: str, purpose: str, ref: str, offer_code: str = "",
+                     device_hash: str = "") -> Dict:
+    """Pay order create — amount server-side + offer apply + Razorpay/manual mode.
+
+    ``device_hash`` is the payer's pseudonymous device fingerprint (device_fp),
+    stored on the order for the referral fraud gate; never returned to clients."""
     global _SEQ
     exp = _expected_amount(purpose, ref)
     if not exp.get("ok"):
@@ -540,9 +544,10 @@ def create_pay_order(tsap_id: str, purpose: str, ref: str, offer_code: str = "")
     if not saved:
         return {"success": False, "reason": "persistence_failed",
                 "message_telugu": "⚠️ Payment order could not be saved safely. Please try again."}
+    po["device_hash"] = str(device_hash or "")[:64]
     out = {"success": True, "pay_order": {k: po[k] for k in
            ("id", "purpose", "ref", "amount", "final_amount", "discount", "offer_code",
-            "label", "mode", "status")},
+            "label", "mode", "status")},   # device_hash deliberately excluded
            "message_telugu": (f"✅ Order {po['id']} — ₹{po['final_amount']} pay చెయ్యండి"
                                + (f" (offer {off['code']}: -₹{off['discount']})" if off.get("code") else ""))}
     if cfg["mode"] == "razorpay":

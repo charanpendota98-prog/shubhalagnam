@@ -358,6 +358,7 @@ def _prof_label(u: Dict) -> str:
     """Return the member-entered profession without inferring a job category."""
     return str((u or {}).get("job") or "").strip()
 import paypro as PP        # 🌊 WAVE 14: safe-pay + festival offers
+from device_fp import device_hash_from_headers  # v2.3 step 6b: store-only device signal
 import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
 from interest import ADDONS, RENEWALS, is_addon, get_addon, get_renewal, plan_list_with_free, addon_list, renewal_offer, bureau_list
@@ -3541,6 +3542,9 @@ async def register(
             # Store only the digest; the raw browser retry capability never enters
             # the profile or any API response.
             "registration_key_hash": registration_key_hash,
+            # v2.3 step 6b: pseudonymous device hash for the referral fraud gate.
+            # Store-only; never in any API response (RegisterResponse filters).
+            "device_hash": device_hash_from_headers(request.headers) if request else "",
             "photo_url": photo_url,
             "photo_urls": [photo_url] if photo_url else [],
             "photo_status": "pending",
@@ -6791,7 +6795,8 @@ def credits_buy(payload: dict, request: Request):
         return {"success": True, "order": order, "credits_now": user.get("credits", 0),
                 "plan": plan, "message_telugu": applied.get("message_telugu", "Development payment applied.")}
 
-    result = PP.create_pay_order(tsap_id, "credits", plan_code)
+    result = PP.create_pay_order(tsap_id, "credits", plan_code,
+                                 device_hash=device_hash_from_headers(request.headers))
     if not result.get("success"):
         raise HTTPException(503, result.get("message_telugu", "Payment is not configured."))
     pay_order = result["pay_order"]
@@ -10950,7 +10955,8 @@ def boost_buy(payload: dict, request: Request):
         return {"success": True, "order": order, "boost_until": str(user.get("boost_until", "") or ""),
                 "boosted": A11.is_boosted(user), "message_telugu": effect.get("message_telugu", "Development boost applied.")}
 
-    result = PP.create_pay_order(tsap_id, "boost", pack_code)
+    result = PP.create_pay_order(tsap_id, "boost", pack_code,
+                                 device_hash=device_hash_from_headers(request.headers))
     if not result.get("success"):
         raise HTTPException(503, result.get("message_telugu", "Payment is not configured."))
     order = result["pay_order"]
@@ -11966,7 +11972,8 @@ def api_pay_order(payload: dict, request: Request):
     if not _find_user(tsap):  # 🌊 WAVE 34: fail fast — user lekapothe dangling paid order vaddu
         raise HTTPException(404, "⚠️ User దొరకలేదు — ముందు register చెయ్యండి")
     res = PP.create_pay_order(tsap, str(d.get("purpose", "credits")),
-                              str(d.get("ref", "")), str(d.get("offer_code", "") or ""))
+                              str(d.get("ref", "")), str(d.get("offer_code", "") or ""),
+                              device_hash=device_hash_from_headers(request.headers))
     if not res.get("success"):
         raise HTTPException(400, res.get("message_telugu"))
     return res
