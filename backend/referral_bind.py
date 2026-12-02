@@ -16,6 +16,7 @@ mints ledger entitlements. Amounts are integer paise where money appears.
 from __future__ import annotations
 
 import os
+from decimal import Decimal, InvalidOperation
 from typing import Dict, List, Optional
 
 import referral_attribute as RA
@@ -41,6 +42,17 @@ class LiveStore:
         self._payouts = payouts
         self._ledger_path = ledger_path
 
+    @staticmethod
+    def _paise(rupees) -> int:
+        # Exact decimal conversion at this one seam (never binary float: a
+        # boundary amount must not change eligibility). An unparseable
+        # legacy amount maps to 0 - the gate blocks it as amount_too_small,
+        # so missing data never convicts and the queue is never poisoned.
+        try:
+            return int(Decimal(str(rupees if rupees not in (None, "") else 0)) * 100)
+        except (InvalidOperation, ValueError):
+            return 0
+
     def order_for_payment(self, payment_id: str) -> Optional[Dict]:
         pid = str(payment_id or "").strip()
         if not pid:
@@ -52,8 +64,7 @@ class LiveStore:
                 "status": po.get("status"),
                 "purpose": po.get("purpose"),
                 "plan_code": po.get("ref"),
-                # Legacy orders carry whole rupees; the gate wants paise.
-                "final_amount_paise": int(round(float(po.get("final_amount") or 0) * 100)),
+                "final_amount_paise": self._paise(po.get("final_amount")),
                 "member": po.get("tsap_id"),
                 "discounted": bool(po.get("discount") or po.get("offer_code")),
                 "reward_funded": bool(po.get("reward_funded")),

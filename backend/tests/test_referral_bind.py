@@ -89,6 +89,17 @@ class LiveStoreMappingTest(unittest.TestCase):
         self.assertEqual(o["member"], "TSAPB")
         self.assertFalse(o["discounted"])
 
+    def test_paise_conversion_boundary_values_exact(self):
+        # Decimal seam: boundary amounts must convert exactly (no binary
+        # float rounding), and unparseable amounts map to 0 so the gate
+        # blocks them as amount_too_small instead of poisoning the queue.
+        cases = [(199, 19900), (99, 9900), ("99", 9900), ("199.99", 19999),
+                 (0, 0), (None, 0), ("", 0), ("garbage", 0), ("1,999", 0)]
+        for raw, expected in cases:
+            self.assertEqual(RB.LiveStore._paise(raw), expected, repr(raw))
+        self.order["final_amount"] = "garbage"
+        self.assertEqual(self.store().order_for_payment("pay_BIND1")["final_amount_paise"], 0)
+
     def test_order_mapping_discount_blocks(self):
         self.order["discount"] = 20
         self.assertTrue(self.store().order_for_payment("pay_BIND1")["discounted"])
