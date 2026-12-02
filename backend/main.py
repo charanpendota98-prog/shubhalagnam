@@ -2329,14 +2329,21 @@ def guarded_profile_card(filename: str, request: Request):
                                                                  "X-Content-Type-Options": "nosniff"})
 
 
-def _env_iso(name: str):
-    raw = os.getenv(name, "").strip()
-    if not raw:
-        return None
+def _iso_to_naive_utc(raw):
+    """Parse an ISO timestamp to naive UTC. Offsets are converted (not dropped); naive values
+    are taken as UTC, which is how created_at is written (datetime.utcnow)."""
     try:
-        return datetime.fromisoformat(raw.replace("Z", "+00:00")).replace(tzinfo=None)
+        dt = datetime.fromisoformat(str(raw or "").strip().replace("Z", "+00:00"))
     except ValueError:
         return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
+def _env_iso(name: str):
+    raw = os.getenv(name, "").strip()
+    return _iso_to_naive_utc(raw) if raw else None
 
 
 def _email_gate_applies(u: dict) -> bool:
@@ -2357,10 +2364,7 @@ def _email_gate_applies(u: dict) -> bool:
         return False
     legacy_before = _env_iso("EMAIL_GATE_LEGACY_BEFORE")
     if legacy_before is not None:
-        try:
-            created = datetime.fromisoformat(str(u.get("created_at") or "").replace("Z", "+00:00")).replace(tzinfo=None)
-        except ValueError:
-            created = datetime.min  # unknown age counts as legacy
+        created = _iso_to_naive_utc(u.get("created_at")) or datetime.min  # unknown age counts as legacy
         if created < legacy_before:
             legacy_from = _env_iso("EMAIL_GATE_LEGACY_FROM")
             if legacy_from is None or datetime.utcnow() < legacy_from:
@@ -11170,6 +11174,7 @@ def api_contact_token(payload: dict, request: Request = None):
     target = _find_user(target_id)
     if not viewer or not target or _is_synthetic_profile(target):
         raise HTTPException(404, "Profile దొరకలేదు — TSAP ID check చెయ్యండి")
+    _require_verified_email(viewer)  # same contact-reveal outcome as /api/unlock
     if str(target.get("status") or "").strip().lower() in _INACTIVE_STATUSES or target.get("is_active") is False:
         err = contact_reveal.message("target_unavailable")
         raise HTTPException(410, err)
@@ -11239,6 +11244,7 @@ def api_contact_resolve(payload: dict, request: Request = None):
 @app.post("/api/admin/assist-orders")
 def api_assist_create(payload: dict, request: Request):
     require_admin(request)  # financial order creation is owner-only
+    # Deliberately NOT behind the verified-email gate: admin-mediated, operator confirms the buyer.
     d = payload or {}
     buyer = _find_user(str(d.get("buyer_id", "")).upper())
     if not buyer:
@@ -12095,6 +12101,11 @@ def api_pay_claim(payload: dict, request: Request):
     if not po:
         raise HTTPException(404, "Order dorakaledu")
     require_owner(request, po.get("tsap_id", ""))
+    # Gate NEW claims only. /api/pay/verify and the webhook are never gated: that money is
+    # already taken, so blocking fulfilment would charge a member and give them nothing.
+    _claim_user = _find_user(po.get("tsap_id", ""))
+    if _claim_user:
+        _require_verified_email(_claim_user)
     res = PP.claim_utr(oid, po.get("tsap_id", ""), str(d.get("utr", "") or ""))
     if not res.get("success"):
         raise HTTPException(400, res.get("message_telugu"))

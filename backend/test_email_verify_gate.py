@@ -20,6 +20,7 @@ os.environ.setdefault("AUTO_POST_ON_REGISTER", "false")
 os.environ.setdefault("WA_ENABLED", "false")
 os.environ.setdefault("PAYMENTS_LIVE", "false")
 os.environ.setdefault("WA_TEST_FAST", "1")
+os.environ.setdefault("PAY_UPI_ID", "mana-vivaha-tests@upi")  # lets /api/pay/order create a pending order
 
 from test_storage import isolate_test_stores  # noqa: E402
 
@@ -62,7 +63,7 @@ def make(name, gender, gothram, email):
     return u, {"X-Tsap-Token": j.get("auth_token", "")}
 
 
-def gated(u, hdr, peer):
+def gated(u, hdr, peer, order_id=""):
     """Return the list of endpoints that answer the email-verification 403."""
     tid = u["tsap_id"]
     calls = [
@@ -71,6 +72,8 @@ def gated(u, hdr, peer):
         ("credits_buy", "/api/credits/buy", {"tsap_id": tid, "plan": "S_99"}),
         ("boost_buy", "/api/boost/buy", {"tsap_id": tid, "pack": "B_1"}),
         ("unlock", "/api/unlock", {"viewer_id": tid, "target_id": peer}),
+        ("contact_token", "/api/contact/token", {"viewer_id": tid, "target_id": peer}),
+        ("pay_claim", "/api/pay/claim", {"order_id": order_id, "utr": "123456789012"}),
     ]
     hit = []
     for label, url, body in calls:
@@ -85,53 +88,72 @@ def gated(u, hdr, peer):
     return hit
 
 
-ALL = ["interest", "pay_order", "credits_buy", "boost_buy", "unlock"]
+ALL = ["interest", "pay_order", "credits_buy", "boost_buy", "unlock", "contact_token", "pay_claim"]
 print("\n📧 VERIFIED-EMAIL GATE")
 peer, _ = make("Gate Peer", "Groom", "Kasyapa", "")
 mem, H = make("Gate Member", "Bride", "Bharadwaj", "gate.member@example.test")
 check("0 fixture: member has an unverified email", mem.get("email") and mem.get("email_verified") is False,
       (mem.get("email"), mem.get("email_verified")))
 
+# A real pending order, created while the gate is off, so /api/pay/claim has something to claim.
+OID = ""
+rr = client.post("/api/pay/order", json={"tsap_id": mem["tsap_id"], "purpose": "credits", "ref": "S_99"}, headers=H)
+OID = ((rr.json() or {}).get("pay_order") or {}).get("id") or ""
+check("0b fixture: pending pay order exists for the claim test", bool(OID), (rr.status_code, rr.text[:160]))
+
 for k in ("REQUIRE_VERIFIED_EMAIL", "EMAIL_GATE_LEGACY_BEFORE", "EMAIL_GATE_LEGACY_FROM"):
     os.environ.pop(k, None)
 
 # 1. default off
 email_channel.EMAIL_MODE = "mock"
-check("1 flag unset: no endpoint is gated", gated(mem, H, peer["tsap_id"]) == [], gated(mem, H, peer["tsap_id"]))
+check("1 flag unset: no endpoint is gated", gated(mem, H, peer["tsap_id"], OID) == [], gated(mem, H, peer["tsap_id"], OID))
 
 # 2. flag on, delivery off
 os.environ["REQUIRE_VERIFIED_EMAIL"] = "true"
 email_channel.EMAIL_MODE = "off"
-check("2 flag on + EMAIL_MODE off: no endpoint is gated", gated(mem, H, peer["tsap_id"]) == [])
+check("2 flag on + EMAIL_MODE off: no endpoint is gated", gated(mem, H, peer["tsap_id"], OID) == [])
 
 # 3. flag on + delivery on
 for mode in ("mock", "resend"):
     email_channel.EMAIL_MODE = mode
-    g = gated(mem, H, peer["tsap_id"])
-    check(f"3 flag on + EMAIL_MODE {mode}: all 5 endpoints gated", g == ALL, g)
+    g = gated(mem, H, peer["tsap_id"], OID)
+    check(f"3 flag on + EMAIL_MODE {mode}: all 7 endpoints gated", g == ALL, g)
 
 # 4. exemptions
 email_channel.EMAIL_MODE = "mock"
 mem["email_verified"] = True
-check("4a verified member is not gated", gated(mem, H, peer["tsap_id"]) == [])
+check("4a verified member is not gated", gated(mem, H, peer["tsap_id"], OID) == [])
 mem["email_verified"] = False
 saved = mem["email"]
 mem["email"] = ""
-check("4b member with no email on file is not gated", gated(mem, H, peer["tsap_id"]) == [])
+check("4b member with no email on file is not gated", gated(mem, H, peer["tsap_id"], OID) == [])
 mem["email"] = saved
 
 # 5. legacy window
 mem["created_at"] = "2026-01-01T00:00:00"
 os.environ["EMAIL_GATE_LEGACY_BEFORE"] = "2026-06-01T00:00:00"
 os.environ["EMAIL_GATE_LEGACY_FROM"] = "2999-01-01T00:00:00"
-check("5a legacy member exempt before LEGACY_FROM", gated(mem, H, peer["tsap_id"]) == [])
+check("5a legacy member exempt before LEGACY_FROM", gated(mem, H, peer["tsap_id"], OID) == [])
 os.environ["EMAIL_GATE_LEGACY_FROM"] = "2020-01-01T00:00:00"
-check("5b legacy member gated after LEGACY_FROM", gated(mem, H, peer["tsap_id"]) == ALL)
+check("5b legacy member gated after LEGACY_FROM", gated(mem, H, peer["tsap_id"], OID) == ALL)
 os.environ["EMAIL_GATE_LEGACY_FROM"] = "2999-01-01T00:00:00"
 mem["created_at"] = "2026-12-02T00:00:00"
-check("5c new member gated immediately even inside the legacy window", gated(mem, H, peer["tsap_id"]) == ALL)
+check("5c new member gated immediately even inside the legacy window", gated(mem, H, peer["tsap_id"], OID) == ALL)
 mem["created_at"] = ""
-check("5d unknown created_at counts as legacy", gated(mem, H, peer["tsap_id"]) == [])
+check("5d unknown created_at counts as legacy", gated(mem, H, peer["tsap_id"], OID) == [])
+
+# 6. offsets are converted, not dropped
+mem["created_at"] = "2026-05-31T23:30:00-05:00"  # = 2026-06-01T04:30Z, AFTER LEGACY_BEFORE 2026-06-01T00:00Z
+os.environ["EMAIL_GATE_LEGACY_BEFORE"] = "2026-06-01T00:00:00"
+os.environ["EMAIL_GATE_LEGACY_FROM"] = "2999-01-01T00:00:00"
+check("6a offset created_at past the cutoff in UTC is NEW (gated), not legacy",
+      gated(mem, H, peer["tsap_id"], OID) == ALL)
+mem["created_at"] = "2026-06-01T00:30:00+05:30"  # = 2026-05-31T19:00Z, BEFORE the cutoff
+check("6b offset created_at before the cutoff in UTC is legacy (exempt)",
+      gated(mem, H, peer["tsap_id"], OID) == [])
+os.environ["EMAIL_GATE_LEGACY_BEFORE"] = "2026-06-01T05:30:00+05:30"  # = 2026-06-01T00:00Z
+mem["created_at"] = "2026-06-01T00:30:00"
+check("6c offset-bearing env cutoff is honored as an instant", gated(mem, H, peer["tsap_id"], OID) == ALL)
 
 print(f"\n{'=' * 72}\nRESULT: {PASS} pass / {FAIL} fail")
 if FAILED:
