@@ -2,7 +2,7 @@
 
 This file replaces an old proposal that invented Telegram usernames, promised automatic cross-posting, and recommended seeding channels with member profiles. Those claims and proposed destinations are not current configuration.
 
-Use the canonical registry in [`backend/channels_config.py`](backend/channels_config.py) and the operator-facing [`CHANNELS-MASTER-LIST-TELUGU.md`](../../CHANNELS-MASTER-LIST-TELUGU.md) for the exact configured primary usernames. Do not add state splits, religion splits, interfaith destinations, alternate handles, or other destinations unless the operator independently confirms control of the exact destination and approves a registry change.
+Use the canonical registry in [`backend/channels_config.py`](../../backend/channels_config.py) and the operator-facing [`CHANNELS-MASTER-LIST-TELUGU.md`](../../CHANNELS-MASTER-LIST-TELUGU.md) for the exact configured primary usernames. Do not add state splits, religion splits, interfaith destinations, alternate handles, or other destinations unless the operator independently confirms control of the exact destination and approves a registry change.
 
 ## What configuration means
 

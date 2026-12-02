@@ -4,8 +4,8 @@ Status: support-mediated for anything beyond the existing self-service
 export. Decision: Cherry, 2026-12-02.
 
 Support mailbox: the configured SUPPORT_EMAIL (backend/advanced11.py,
-env `SUPPORT_EMAIL`; today manavivaha@gmail.com). Use the configured
-value, not a hard-coded address.
+env `SUPPORT_EMAIL`). Use the configured value - see the env, not this
+file.
 
 ## Data export (self-service, already live)
 
@@ -51,13 +51,28 @@ member (their TSAP ID) lives in:
 - media directories: their photos, generated cards, and voice intro
   files (VOICE_MEDIA_DIR etc.); remove the files, not just the URLs.
 - vendor records if they registered as a vendor (vendors stores).
+- saved_searches_state.json (backend/quality.py) and push
+  subscriptions (push_state.json) keyed by their TSAP ID.
+
+Cross-member stores - rewrite, don't delete (their rows belong to
+other members' history):
+
+- DB_INTERESTS (backend/interest.py): rows where the member is
+  from_id or to_id - strip from_name/to_name, blank the free-text
+  note field.
+- ecosystem3 state: moderation appeals, photo-access grants, family
+  invites/collaborators/suggestions, vendor quotes and reviews that
+  name the member.
+- consent ledger rows naming the member: keep the row only with the
+  note cleared and names removed (see retention).
 
 Retained, with personal identifiers removed where possible:
 
 - payment/order ledger entries needed for accounting (order id,
   amount, UTR). Strip name/phone/TSAP ID from the row copy.
-- audit/consent entries the law or dispute handling requires, kept
-  anonymized.
+- audit/consent entries the law or dispute handling requires - kept
+  only with the note field cleared and any names removed (the consent
+  note can carry names, quality.py).
 
 Backup caveat: off-host backups may still contain the erased data
 until they rotate out under the backup retention window. Tell the

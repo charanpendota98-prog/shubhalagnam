@@ -4,7 +4,7 @@ This file replaces an older list that included guessed backup usernames, state-s
 
 ## Source of truth
 
-- Canonical registry: [`backend/channels_config.py`](backend/channels_config.py)
+- Canonical registry: [`backend/channels_config.py`](../../backend/channels_config.py)
 - Current human-readable list: [`CHANNELS-MASTER-LIST-TELUGU.md`](../../CHANNELS-MASTER-LIST-TELUGU.md)
 - Setup checklist: [`CHANNELS-SETUP-CHECKLIST.md`](../../CHANNELS-SETUP-CHECKLIST.md)
 - Safe test instructions: [`TEST-2-CHANNELS-NORMAL.md`](../../TEST-2-CHANNELS-NORMAL.md)

@@ -7,7 +7,7 @@ Use the generated registry outputs instead:
 - [`CHANNELS-MASTER-LIST-TELUGU.md`](../../CHANNELS-MASTER-LIST-TELUGU.md) — current configured listings and routing flags.
 - [`CHANNEL-CREATE-LIST-TELUGU.md`](../../CHANNEL-CREATE-LIST-TELUGU.md) — current setup checklist.
 - [`CHANNELS-SETUP-CHECKLIST.md`](../../CHANNELS-SETUP-CHECKLIST.md) — generated channel descriptions and operator setup notes.
-- [`channel-kits/`](channel-kits/) — per-listing copy and setup material.
+- [`channel-kits/`](../../channel-kits/) — per-listing copy and setup material.
 
 The canonical configuration is `backend/channels_config.py`. The legacy `live` flag means **routing eligibility in code only**. No repository test proves that a Telegram destination exists, belongs to the operator, or allows the bot to post.
 
