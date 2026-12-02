@@ -547,6 +547,9 @@ def _process_referral_payment_locked(referred_user: Dict, referrer_code: str, pl
     #    path (rewards flag still gates all mints). The full hard-gate matrix
     #    (email root, device, payer-instrument, 18+/verified) lives in
     #    referral_attribute.py and drives the webhook consumer.
+    #    NOTE: these legacy comparisons are raw strings (no digit-fold /
+    #    country-code tolerance) - intentionally not equivalent coverage;
+    #    this path is dead code behind the permanently-OFF rewards flag.
     _ref_phone = str(referred_user.get("phone") or "")
     _rrr_phone = str(ref.get("phone") or "")
     if _ref_phone.startswith(("000", "111")) or _rrr_phone.startswith(("000", "111")):

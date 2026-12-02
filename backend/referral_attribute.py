@@ -25,6 +25,8 @@ BLOCK reasons (no commission, no count):
   same_device                payer device hash == referrer device hash
   payer_matches_destination  payer VPA/card fingerprint == a referrer
                              payout destination (fuzzy-normalized)
+  repeat_commission          referred member already earned a referral
+                             commission (ONE_COMMISSION_PER_REFERRED_MEMBER)
 
 Missing data never convicts: a member without a device hash or a payment
 without an instrument fingerprint cannot match on that axis. Store
@@ -37,6 +39,7 @@ cutover step (7+). Amounts are integer paise where money appears.
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Protocol, Tuple
 
@@ -52,6 +55,7 @@ BLOCK_REASONS = (
     "referrer_not_found", "test_phone", "referred_not_verified",
     "referred_underage", "referred_inactive", "same_phone",
     "same_email_root", "same_device", "payer_matches_destination",
+    "repeat_commission",
 )
 
 
@@ -80,6 +84,13 @@ class AttributionStore(Protocol):
         fingerprints), normalized lowercase. Empty when none."""
         ...
 
+    def has_prior_commission(self, referred_id: str) -> bool:
+        """True when this referred member already earned a referral
+        commission. referral_rules.ONE_COMMISSION_PER_REFERRED_MEMBER:
+        a paid referral is a member's FIRST qualifying plan payment, so a
+        second qualifying purchase by the same member mints nothing."""
+        ...
+
     def is_test_or_staff_phone(self, phone: str) -> bool:
         """True for test ranges and staff phones."""
         ...
@@ -88,8 +99,14 @@ class AttributionStore(Protocol):
 # ------------------------------------------------------------------ normalizers
 
 def norm_phone(phone) -> str:
-    """Digits only, last 10 (country-code tolerant)."""
-    digits = re.sub(r"\D", "", str(phone or ""))
+    """Digits only, last 10 (country-code tolerant). Unicode decimal
+    digits (e.g. full-width U+FF10-FF19) are folded to their ASCII value
+    first: Python's default \D treats them as digits but leaves them
+    unconverted, so two spellings of one real number would fail to match
+    and bypass the same_phone / test_phone gates (Arena PR #268 round 1).
+    """
+    digits = "".join(str(unicodedata.decimal(ch))
+                     for ch in str(phone or "") if ch.isdecimal())
     return digits[-10:] if len(digits) >= 10 else digits
 
 
@@ -226,6 +243,9 @@ def evaluate(event: Dict, store: AttributionStore,
         prefixed = {"upi:" + d for d in destinations} | {"card:" + d for d in destinations}
         if instrument in prefixed or value in destinations:
             return None, "payer_matches_destination"
+
+    if store.has_prior_commission(str(referred.get("tsap_id") or "")):
+        return None, "repeat_commission"
 
     return {
         "referrer": str(referrer["tsap_id"]),

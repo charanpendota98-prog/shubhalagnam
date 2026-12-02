@@ -43,6 +43,19 @@ def post_n_commissions(conn, referrer, n, base_tsap=9000):
     return keys
 
 
+class NowIso(unittest.TestCase):
+    def test_now_iso_rejects_non_datetime(self):
+        # Step-5 Arena minor fix: a non-datetime `now` must raise LedgerError,
+        # not an AttributeError (regression pin, Arena PR #268 round 1).
+        for bad in ("2026-12-01T09:00:00+00:00", 1, object()):
+            with self.assertRaises(RL.LedgerError, msg=repr(bad)):
+                RL._now_iso(bad)
+        naive = datetime(2026, 12, 1, 9, 0, 0)
+        with self.assertRaises(RL.LedgerError):
+            RL._now_iso(naive)
+        self.assertEqual(RL._now_iso(T0), "2026-12-01T09:00:00+00:00")
+
+
 class LedgerBasics(unittest.TestCase):
     def setUp(self):
         self.path = fresh_db()

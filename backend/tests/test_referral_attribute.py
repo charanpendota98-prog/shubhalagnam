@@ -47,12 +47,13 @@ def make_referrer(tsap="TSAP-R-1", phone="9000000002", email="referrer@gmail.com
 
 class FakeStore:
     def __init__(self, order=None, referred=None, referrer=None,
-                 destinations=(), test_phones=()):
+                 destinations=(), test_phones=(), prior_commission=False):
         self._order = order
         self._referred = referred
         self._referrer = referrer
         self._destinations = list(destinations)
         self._test_phones = {RA.norm_phone(p) for p in test_phones}
+        self._prior_commission = prior_commission
 
     def order_for_payment(self, payment_id):
         return self._order
@@ -68,6 +69,9 @@ class FakeStore:
 
     def is_test_or_staff_phone(self, phone):
         return RA.norm_phone(phone) in self._test_phones
+
+    def has_prior_commission(self, referred_id):
+        return self._prior_commission
 
 
 def good_order(**over):
@@ -203,6 +207,20 @@ class TestHardGates(unittest.TestCase):
         _, reason = RA.evaluate(event(), store, now=NOW)
         self.assertEqual(reason, "same_phone")
 
+    def test_unicode_fullwidth_digits_cannot_bypass_phone_gates(self):
+        # Arena PR #268 round 1: Python's non-ASCII \D leaves full-width
+        # digits (U+FF10-FF19) unconverted, so one real phone number in two
+        # spellings failed to match and slipped both hard gates.
+        fw = "\uff19\uff10\uff10\uff10\uff10\uff10\uff10\uff10\uff10\uff11"  # "9000000001"
+        self.assertEqual(RA.norm_phone(fw), "9000000001")
+        store = ok_store(referrer=make_referrer(phone=fw))
+        _, reason = RA.evaluate(event(), store, now=NOW)
+        self.assertEqual(reason, "same_phone")
+        fw_test = "\uff10\uff10\uff10\uff11\uff12\uff13\uff14\uff15\uff16\uff17"  # "0001234567"
+        store = ok_store(referred=make_member(phone=fw_test))
+        _, reason = RA.evaluate(event(), store, now=NOW)
+        self.assertEqual(reason, "test_phone")
+
     def test_same_email_root_blocked(self):
         for eq in ("payer+offer@gmail.com", "p.a.y.e.r@gmail.com", "PAYER@googlemail.com"):
             store = ok_store(referrer=make_referrer(email=eq))
@@ -226,6 +244,13 @@ class TestHardGates(unittest.TestCase):
         store = ok_store(referrer=make_referrer(device_hash=""))
         _, reason = RA.evaluate(event(), store, now=NOW)
         self.assertEqual(reason, "ok")
+
+    def test_repeat_commission_blocked(self):
+        # ONE_COMMISSION_PER_REFERRED_MEMBER: the referred member's second
+        # qualifying purchase (a different payment_id) mints nothing.
+        store = ok_store(prior_commission=True)
+        _, reason = RA.evaluate(event(payment_id="pay_second"), store, now=NOW)
+        self.assertEqual(reason, "repeat_commission")
 
     def test_payer_instrument_matches_destination(self):
         store = ok_store(destinations=["payer@okhdfc"])
