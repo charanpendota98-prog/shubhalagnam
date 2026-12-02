@@ -332,6 +332,65 @@ class LedgerBasics(unittest.TestCase):
         self.assertEqual(rr2["reason"], "duplicate")
         self.assertIsNotNone(rr2["row"])
 
+    def _collision_proxy(self, target_key, state):
+        """A connection wrapper whose INSERT of target_key raises
+        IntegrityError once, as if a concurrent worker committed the same
+        key first (the race the unique index backstops)."""
+        test = self
+
+        class Proxy:
+            def __init__(self, real):
+                self._real = real
+
+            def __getattr__(self, name):
+                return getattr(self._real, name)
+
+            def execute(self, sql, params=()):
+                if (not state["fired"] and isinstance(sql, str)
+                        and sql.lstrip().startswith("INSERT INTO entries")
+                        and params and params[0] == target_key):
+                    state["fired"] = True
+                    raise sqlite3.IntegrityError("UNIQUE constraint failed: entries.key")
+                return self._real.execute(sql, params)
+
+        return Proxy(self.conn)
+
+    def test_achievement_integrity_error_returns_colliding_row(self):
+        # Backstop path: the generation check passes but the INSERT collides.
+        # The duplicate return carries the existing row for that exact key.
+        post_n_commissions(self.conn, "TSAP1", 5)
+        target_key = "achievement:TSAP1:5:1"
+        planted = {"key": target_key, "type": "milestone_bonus", "member": "TSAP1",
+                   "amount_paise": 10000, "achievement_n": 5, "generation": 1}
+        state = {"fired": False}
+        proxy = self._collision_proxy(target_key, state)
+        orig_get = RL.get_by_key
+        RL.get_by_key = lambda conn, key: planted if key == target_key else orig_get(conn, key)
+        try:
+            r = RL.post_achievement(conn=proxy, referrer="TSAP1", n=5, amount_paise=10000,
+                                    settled_at=T0, now=T0)
+        finally:
+            RL.get_by_key = orig_get
+        self.assertTrue(state["fired"])
+        self.assertFalse(r["created"])
+        self.assertEqual(r["reason"], "duplicate")
+        self.assertIsNotNone(r["row"])
+        self.assertEqual(r["row"]["key"], target_key)
+        self.assertFalse(self.conn.in_transaction)
+
+    def test_achievement_integrity_error_reraises_when_not_duplicate(self):
+        # An IntegrityError NOT explained by the key we tried to insert is a
+        # real error and must propagate, not be mislabelled a duplicate.
+        post_n_commissions(self.conn, "TSAP1", 5)
+        target_key = "achievement:TSAP1:5:1"
+        state = {"fired": False}
+        proxy = self._collision_proxy(target_key, state)
+        with self.assertRaises(sqlite3.IntegrityError):
+            RL.post_achievement(conn=proxy, referrer="TSAP1", n=5, amount_paise=10000,
+                                settled_at=T0, now=T0)
+        self.assertTrue(state["fired"])
+        self.assertFalse(self.conn.in_transaction)
+
     def test_reverse_achievement_validates_n(self):
         for bad in (0, -1, True, "5"):
             with self.assertRaises(RL.LedgerError):

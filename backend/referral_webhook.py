@@ -1,0 +1,264 @@
+"""Signed-webhook inbox + single ordered consumer (plan v2.3, build step 4).
+
+Plan rules implemented here:
+  * Section 1.2: a commission is created ONLY by a signature-verified
+    gateway webhook for a captured payment. Failed/abandoned/refunded
+    payments never credit.
+  * Section 4: the webhook handler only ENQUEUES; a single consumer mints.
+  * Section 5: no request field may carry referrer, amount or count at
+    credit time. The mint amount is the referral_rules constant, never the
+    event amount; attribution comes from the injected attribute_fn (the
+    user-store seam), never from the event payload.
+
+Flow:
+  1. receive_razorpay() verifies the HMAC-SHA256 signature over the raw
+     body (fail-closed: missing secret, body or signature rejects), parses
+     the event, and enqueues capture/refund events into webhook_inbox
+     (append-only, UNIQUE (provider, event_id): a replayed delivery is a
+     duplicate no-op). It never touches money.
+  2. consume_pending() processes enqueued events in receipt order (the
+     inbox row id). Captures mint via referral_ledger.post_commission when
+     attribute_fn says the payment is an eligible qualifying referral sale;
+     refunds reverse via referral_ledger.post_reversal. A refund that
+     arrives before its capture is stored refund-first by the ledger and
+     applies when the capture lands.
+
+Refund semantics: a counted sale is binary. ANY provider refund event for a
+counted payment reverses that commission for its full remaining amount
+(post_reversal with no explicit amount once the commission exists; the
+current commission constant when the refund arrives first, capped at fold
+time by the ledger if the eventual credit is smaller). Partial gateway
+refunds are not modelled in v2.3.
+
+Ordering / concurrency: one consumer processes events strictly in receipt
+order and advances the consumer_state cursor after each event's own
+idempotent ledger transaction. Correctness never depends on consumer
+exclusivity: a crashed or raced consumer replays events whose money effects
+are duplicates refused by the ledger's unique keys. If two consumers race,
+the worst case is duplicate no-ops, never double money.
+
+This module is wiring machinery only. Nothing in production calls it yet:
+the route binding and the consumer loop are later build steps, and the
+legacy rewards flag in referral.py stays the live guard until step 7.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import sqlite3
+from datetime import datetime
+from typing import Callable, Dict, Optional
+
+import referral_ledger as RL
+import referral_rules as RR
+
+PROVIDER_RAZORPAY = "razorpay"
+
+# Only a CAPTURED payment can mint (plan section 1.2). order.paid and
+# payment.authorized are deliberately not mint events: authorized money is
+# not the merchant's yet, and order.paid duplicates payment.captured.
+CAPTURE_EVENTS = frozenset({"payment.captured"})
+REFUND_EVENTS = frozenset({"payment.refunded", "refund.created", "refund.processed"})
+KNOWN_EVENTS = CAPTURE_EVENTS | REFUND_EVENTS
+
+CONSUMER_FLOW = "referral_webhook"
+
+
+class WebhookError(ValueError):
+    pass
+
+
+# ------------------------------------------------------------------ signature
+
+def verify_signature(provider: str, raw_body: bytes, signature: str) -> bool:
+    """HMAC-SHA256(raw_body, webhook secret), constant-time compare.
+    Fail-closed: unknown provider, missing secret, empty body or empty
+    signature all reject. The secret is read per call so key rotation and
+    tests never fight a cached value."""
+    if provider != PROVIDER_RAZORPAY:
+        return False
+    secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET", "").strip()
+    if not secret or not raw_body or not signature:
+        return False
+    mac = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(mac, str(signature).strip())
+
+
+# ------------------------------------------------------------------ enqueue
+
+def enqueue(conn, *, provider: str, event_id: str, event_type: str,
+            payment_id: Optional[str] = None, refund_id: Optional[str] = None,
+            order_id: Optional[str] = None, amount_paise: Optional[int] = None,
+            payload: str, now: Optional[datetime] = None) -> Dict:
+    """Store one verified event. Idempotent on (provider, event_id): a
+    replayed delivery returns the existing row. NEVER mints — the handler
+    only enqueues (plan section 4)."""
+    provider = RL._check_text(provider, "provider")
+    event_id = RL._check_text(event_id, "event_id")
+    event_type = RL._check_text(event_type, "event_type")
+    if payment_id is not None:
+        payment_id = RL._check_text(payment_id, "payment_id")
+    if refund_id is not None:
+        refund_id = RL._check_text(refund_id, "refund_id")
+    if order_id is not None:
+        order_id = RL._check_text(order_id, "order_id")
+    if amount_paise is not None:
+        amount_paise = RL._check_paise(amount_paise)
+        if amount_paise < 0:
+            raise WebhookError("amount_must_be_positive")
+    payload = RL._check_text(payload, "payload")
+    at = RL._now_iso(now)
+
+    with RL.writer(conn):
+        try:
+            conn.execute(
+                "INSERT INTO webhook_inbox (provider,event_id,event_type,payment_id,refund_id,"
+                " order_id,amount_paise,payload,received_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                (provider, event_id, event_type, payment_id, refund_id,
+                 order_id, amount_paise, payload, at))
+            conn.execute("COMMIT")
+            row = conn.execute("SELECT * FROM webhook_inbox WHERE provider=? AND event_id=?",
+                               (provider, event_id)).fetchone()
+            return {"created": True, "id": row["id"], "reason": None}
+        except sqlite3.IntegrityError:
+            conn.execute("ROLLBACK")
+            row = conn.execute("SELECT * FROM webhook_inbox WHERE provider=? AND event_id=?",
+                               (provider, event_id)).fetchone()
+            return {"created": False, "id": row["id"] if row else None,
+                    "reason": "duplicate"}
+
+
+def receive_razorpay(conn, *, raw_body: bytes, signature: str, event_id: str,
+                     now: Optional[datetime] = None) -> Dict:
+    """The route-facing entry: verify, parse, enqueue. Returns a plain dict;
+    the route (a later build step) maps it to HTTP. A bad signature or
+    unparseable body is NOT enqueued (nothing unverified enters the inbox).
+    Unknown-but-verified event types are acknowledged and ignored.
+    event_id is the provider delivery id (X-Razorpay-Event-Id header),
+    required so redeliveries dedupe."""
+    event_id = RL._check_text(event_id, "event_id")
+    if not verify_signature(PROVIDER_RAZORPAY, raw_body, signature):
+        return {"accepted": False, "reason": "bad_signature"}
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return {"accepted": False, "reason": "bad_payload"}
+    if not isinstance(event, dict):
+        return {"accepted": False, "reason": "bad_payload"}
+    event_type = str(event.get("event", "") or "")
+    if event_type not in KNOWN_EVENTS:
+        return {"accepted": True, "ignored": True, "reason": "unknown_event"}
+
+    payload = event.get("payload", {}) or {}
+    payment_ent = ((payload.get("payment", {}) or {}).get("entity", {}) or {})
+    refund_ent = ((payload.get("refund", {}) or {}).get("entity", {}) or {})
+    if event_type in CAPTURE_EVENTS:
+        payment_id = str(payment_ent.get("id", "") or "")
+        order_id = str(payment_ent.get("order_id", "") or "")
+        amount = payment_ent.get("amount")
+        if not payment_id:
+            return {"accepted": False, "reason": "payment_id_missing"}
+        r = enqueue(conn, provider=PROVIDER_RAZORPAY, event_id=event_id,
+                    event_type=event_type, payment_id=payment_id,
+                    order_id=order_id or None,
+                    amount_paise=int(amount) if isinstance(amount, int) else None,
+                    payload=raw_body.decode("utf-8"), now=now)
+    else:
+        refund_id = str(refund_ent.get("id", "") or "")
+        payment_id = str(refund_ent.get("payment_id", "") or payment_ent.get("id", "") or "")
+        if not payment_id:
+            return {"accepted": False, "reason": "payment_id_missing"}
+        r = enqueue(conn, provider=PROVIDER_RAZORPAY, event_id=event_id,
+                    event_type=event_type, payment_id=payment_id,
+                    refund_id=refund_id or f"auto:{event_id}",
+                    payload=raw_body.decode("utf-8"), now=now)
+    return {"accepted": True, "ignored": False, **r}
+
+
+# ------------------------------------------------------------------ consumer
+
+def _cursor(conn, flow: str) -> int:
+    r = conn.execute("SELECT last_seq FROM consumer_state WHERE flow=?", (flow,)).fetchone()
+    return int(r["last_seq"]) if r else 0
+
+
+def _advance_cursor(conn, flow: str, seq: int) -> None:
+    with RL.writer(conn):
+        conn.execute(
+            "INSERT INTO consumer_state (flow,last_seq) VALUES (?,?)"
+            " ON CONFLICT(flow) DO UPDATE SET last_seq=excluded.last_seq",
+            (flow, int(seq)))
+        conn.execute("COMMIT")
+
+
+def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
+                    limit: int = 200, now: Optional[datetime] = None) -> Dict:
+    """Single consumer: process enqueued events in receipt order.
+
+    attribute_fn(event) is the user-store seam. It is called ONLY for
+    capture events, with {"provider","event_id","payment_id","order_id",
+    "amount_paise","payload"(parsed dict)}. It returns None when the payment
+    is not an eligible qualifying referral sale (wrong plan, reward-funded,
+    not referred, self-referral, ...), else {"referrer","referred",
+    "settled_at"}. The mint amount is the referral_rules constant, never
+    the event amount.
+
+    A LedgerError from a mint is deterministic bad data: the event is
+    recorded in errors and skipped (the queue is not held hostage). Any
+    other exception from attribute_fn propagates so a transient user-store
+    failure retries on the next run instead of being skipped.
+    """
+    flow = CONSUMER_FLOW
+    after = _cursor(conn, flow)
+    rows = conn.execute(
+        "SELECT * FROM webhook_inbox WHERE id > ? ORDER BY id LIMIT ?",
+        (after, int(limit))).fetchall()
+    result = {"processed": 0, "minted": 0, "reversed": 0, "skipped": 0,
+              "duplicates": 0, "errors": [], "last_seq": after}
+    for row in rows:
+        seq = row["id"]
+        try:
+            if row["event_type"] in CAPTURE_EVENTS:
+                attr = attribute_fn({
+                    "provider": row["provider"],
+                    "event_id": row["event_id"],
+                    "payment_id": row["payment_id"],
+                    "order_id": row["order_id"],
+                    "amount_paise": row["amount_paise"],
+                    "payload": json.loads(row["payload"]),
+                })
+                if attr is None:
+                    result["skipped"] += 1
+                else:
+                    r = RL.post_commission(
+                        conn, provider=row["provider"], payment_id=row["payment_id"],
+                        referrer=attr["referrer"], referred=attr["referred"],
+                        amount_paise=RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
+                        settled_at=attr["settled_at"], now=now)
+                    if r["created"]:
+                        result["minted"] += 1
+                    else:
+                        result["duplicates"] += 1
+            elif row["event_type"] in REFUND_EVENTS:
+                # Any provider refund reverses the commission for its full
+                # remaining amount; refund-first uses the current constant
+                # (the ledger caps applied reversals at the eventual credit).
+                comm = conn.execute(
+                    "SELECT 1 FROM entries WHERE type='referral_commission' AND payment_id=?",
+                    (row["payment_id"],)).fetchone()
+                r = RL.post_reversal(
+                    conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
+                    amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
+                    now=now)
+                if r["created"]:
+                    result["reversed"] += 1
+                else:
+                    result["duplicates"] += 1
+        except RL.LedgerError as exc:
+            result["errors"].append({"id": seq, "reason": str(exc)})
+        _advance_cursor(conn, flow, seq)
+        result["processed"] += 1
+        result["last_seq"] = seq
+    return result
