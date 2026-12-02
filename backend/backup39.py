@@ -208,6 +208,71 @@ def export_zip() -> tuple:
     return buf.getvalue(), "mana-vivaha-backup-%s.zip" % _stamp()
 
 
+def _redact_device_hashes(node):
+    """Recursively strip device_hash from every JSON object. The fraud
+    gate's same-device material is never API output (Arena PR #269)."""
+    if isinstance(node, dict):
+        return {k: _redact_device_hashes(v) for k, v in node.items()
+                if k != "device_hash"}
+    if isinstance(node, list):
+        return [_redact_device_hashes(v) for v in node]
+    return node
+
+
+def export_zip_api() -> tuple:
+    """API-served variant of export_zip(). /api/admin/backup/export is an
+    HTTP response, so its archive redacts device_hash from every JSON
+    state file (member profiles and payment orders included). Internal
+    snapshots (auto_snapshot / pre-restore) keep full fidelity: a restore
+    must get the real bytes."""
+    blob, name = export_zip()
+    src = zipfile.ZipFile(io.BytesIO(blob))
+    buf = io.BytesIO()
+    new_sizes = {}
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for info in src.infolist():
+            data = src.read(info.filename)
+            if info.filename.endswith(".json"):
+                try:
+                    redacted = json.dumps(
+                        _redact_device_hashes(json.loads(data.decode("utf-8"))),
+                        ensure_ascii=False, indent=1).encode("utf-8")
+                    data = redacted
+                except (ValueError, UnicodeDecodeError):
+                    pass   # not JSON text: leave the bytes untouched
+            elif info.filename.endswith(".jsonl"):
+                # state_files() archives *.jsonl too (Arena PR #269 round 3):
+                # redact every line that parses as JSON, keep any other line
+                # byte-for-byte.
+                try:
+                    lines = data.decode("utf-8").splitlines(keepends=True)
+                    out = []
+                    for line in lines:
+                        body = line.rstrip("\r\n")
+                        ending = line[len(body):]
+                        try:
+                            body = json.dumps(
+                                _redact_device_hashes(json.loads(body)),
+                                ensure_ascii=False)
+                        except ValueError:
+                            pass
+                        out.append(body + ending)
+                    data = "".join(out).encode("utf-8")
+                except UnicodeDecodeError:
+                    pass
+            if info.filename == "meta.json":
+                try:
+                    meta = json.loads(data.decode("utf-8"))
+                    meta["files"] = {k: new_sizes.get(k, v)
+                                     for k, v in (meta.get("files") or {}).items()}
+                    data = json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8")
+                except (ValueError, UnicodeDecodeError):
+                    pass
+            z.writestr(info.filename, data)
+            new_sizes[info.filename] = len(data)
+    return buf.getvalue(), name
+
+
 def auto_snapshot(tag="auto") -> str:
     os.makedirs(BACKUP_DIR, mode=0o700, exist_ok=True)
     # Backups contain personal and payment-related data. Keep snapshots private
