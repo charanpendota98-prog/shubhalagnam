@@ -45,12 +45,19 @@ Fold rules (balance_paise), fixed by review:
     reversals already posted for that payment (amount_exceeds_remaining).
 
 Writer safety: every writer validates its arguments BEFORE BEGIN IMMEDIATE
-and runs its body inside the _writer context manager, which rolls back and
+and runs its body inside the writer() context manager, which rolls back and
 re-raises on any exception — a connection is never left inside a failed
 transaction. The qualifying-count checks for milestone bonuses run INSIDE
 the writer transaction (count_qualifying), so a caller working from a
 stale count can neither mint a bonus below threshold nor reverse one that
 is still supported.
+
+Two non-money tables share the database (added in schema v2, build step 4):
+webhook_inbox (append-only audit of signature-verified gateway events,
+UNIQUE on (provider, event_id)) and consumer_state (the webhook consumer's
+processing cursor — deliberately NOT append-only: it is processing state,
+not money; every money effect of re-processing is idempotent on the
+entries keys, so a cursor replay is a harmless duplicate no-op).
 
 This module is storage and folds only. It decides no amounts, reads no user
 store and calls no route. Wiring (webhook consumer, state machine sweep,
@@ -85,7 +92,7 @@ AVAILABLE_DAYS = 30        # commission AVAILABLE at settlement + 30 days (80%)
 HOLDBACK_DAYS = 30         # remaining 20% releases 30 days after that
 HOLDBACK_PERCENT = 20
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
@@ -145,6 +152,33 @@ CREATE TRIGGER IF NOT EXISTS archived_no_update BEFORE UPDATE ON archived_shadow
   BEGIN SELECT RAISE(ABORT, 'append_only'); END;
 CREATE TRIGGER IF NOT EXISTS archived_no_delete BEFORE DELETE ON archived_shadow_entries
   BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+
+-- Build step 4: signature-verified gateway events, in receipt order.
+-- Audit log: append-only like the money tables.
+CREATE TABLE IF NOT EXISTS webhook_inbox (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider     TEXT NOT NULL,
+  event_id     TEXT NOT NULL,
+  event_type   TEXT NOT NULL,
+  payment_id   TEXT,
+  refund_id    TEXT,
+  order_id     TEXT,
+  amount_paise INTEGER,              -- event amount, audit only; never a mint amount
+  payload      TEXT NOT NULL,        -- raw event JSON, verbatim
+  received_at  TEXT NOT NULL,
+  UNIQUE (provider, event_id)
+);
+CREATE TRIGGER IF NOT EXISTS webhook_inbox_no_update BEFORE UPDATE ON webhook_inbox
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER IF NOT EXISTS webhook_inbox_no_delete BEFORE DELETE ON webhook_inbox
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+
+-- The consumer's processing cursor. Mutable by design: it is processing
+-- state, not money. See the module docstring.
+CREATE TABLE IF NOT EXISTS consumer_state (
+  flow     TEXT PRIMARY KEY,
+  last_seq INTEGER NOT NULL
+);
 """
 
 # Serialize schema setup within this process; the SQL itself is IF NOT EXISTS
@@ -242,7 +276,7 @@ def begin_immediate(conn) -> None:
     """Open a write transaction: take the write lock before any read in the
     transaction, so a check-then-insert can never interleave with another
     writer. Public for one-shot tools (the migrator); module writers use
-    the _writer context manager instead."""
+    the writer() context manager instead."""
     conn.execute("BEGIN IMMEDIATE")
 
 
@@ -251,7 +285,7 @@ def _begin(conn) -> None:
 
 
 @contextlib.contextmanager
-def _writer(conn):
+def writer(conn):
     """One BEGIN IMMEDIATE transaction. Any exception rolls back and
     re-raises, so a failed writer never leaves the connection inside a
     transaction (sqlite3 would then refuse the next BEGIN)."""
@@ -298,7 +332,7 @@ def post_commission(conn, *, provider: str, payment_id: str, referrer: str,
     at = _now_iso(now)
     key = commission_key(provider, payment_id)
 
-    with _writer(conn):
+    with writer(conn):
         try:
             existing = get_by_key(conn, key)
             if existing is not None:
@@ -352,7 +386,7 @@ def post_reversal(conn, *, refund_id: str, payment_id: str,
     at = _now_iso(now)
     key = reversal_key(refund_id)
 
-    with _writer(conn):
+    with writer(conn):
         try:
             existing = get_by_key(conn, key)
             if existing is not None:
@@ -424,7 +458,7 @@ def post_achievement(conn, *, referrer: str, n: int, amount_paise: int,
     settled = _now_iso(_parse_iso(settled_at))
     at = _now_iso(now)
 
-    with _writer(conn):
+    with writer(conn):
         try:
             if count_qualifying(conn, referrer) < n:
                 conn.execute("ROLLBACK")
@@ -457,14 +491,12 @@ def post_achievement(conn, *, referrer: str, n: int, amount_paise: int,
             return {"created": True, "key": key, "reason": None}
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
-            live = conn.execute(
-                "SELECT * FROM entries WHERE type='milestone_bonus' AND member=?"
-                " AND achievement_n=? ORDER BY generation DESC LIMIT 1",
-                (referrer, n)).fetchone()
-            return {"created": False,
-                    "key": live["key"] if live else None,
-                    "reason": "duplicate",
-                    "row": _row_to_dict(live) if live else None}
+            # Only a collision on the very key we tried to insert is a
+            # duplicate; any other constraint failure is a real error.
+            row = get_by_key(conn, key)
+            if row is None:
+                raise
+            return {"created": False, "key": key, "reason": "duplicate", "row": row}
 
 
 def reverse_achievement(conn, *, referrer: str, n: int,
@@ -484,7 +516,7 @@ def reverse_achievement(conn, *, referrer: str, n: int,
     at = _now_iso(now)
     key = f"{reversal_key(refund_id)}:achievement:{n}"
 
-    with _writer(conn):
+    with writer(conn):
         try:
             existing = get_by_key(conn, key)
             if existing is not None:
