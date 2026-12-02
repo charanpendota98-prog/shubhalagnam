@@ -24,6 +24,11 @@ isolate_test_stores("wave24")
 # mode still requires an operator to verify the submitted reference — no money moves in tests.
 os.environ.setdefault("PAY_UPI_ID", "mana-vivaha-tests@upi")
 
+# PR-2 mint gates: this suite exercises the referral credit path end-to-end (webhook
+# fulfill). It must run with the rewards gate ON; the gate is a per-call env read,
+# default OFF in production.
+os.environ.setdefault("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", "1")
+
 PASS, FAIL, FAILED = 0, 0, []
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
