@@ -3920,7 +3920,9 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     user = _find_user(tsap_id)
     if not user or _is_synthetic_profile(user):
         # Never expose a deleted/fictional record through an ID-guessable public route.
-        raise HTTPException(404, f"Profile ID దొరకలేదు: {tsap_id} — ID correct గా unda check చెయ్యండి")
+        # Anti-enumeration: identical 404 for missing/unapproved/blocked (was a
+        # distinct "ID dorakaledu" message here = live ID-existence oracle).
+        raise HTTPException(404, "Approved active profile not found")
 
     identity = token_from_request(request) if request else None
     authenticated_id = str((identity or {}).get("tsap_id", "")).strip().upper()
