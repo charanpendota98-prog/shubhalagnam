@@ -4993,18 +4993,39 @@ async def payment_webhook(request: Request = None):
     })
 
 @app.get("/api/referral/leaderboard")
-def leaderboard(period: str = "all", limit: int = 10, me: str = ""):
+def leaderboard(period: str = "all", limit: int = 10):
     """🏆 Top referrers — period: all | week | month | today (telugu labels తో).
-    💎 R12 — me=TSAP-ID iste 'you' lo mee rank kuda (board lo lekapoyna)."""
+    🔒 R2.3 privacy lock (REFERRAL_RULES.md §13/§15): public board is OPT-IN,
+    masked names + paid counts only — no tsap_id, no referral codes, no rupee
+    amounts, no member-count leak, and the any-member ?me= probe is retired."""
     # 🐞 FIX (B08): period='JUNK' accept ayye (empty board) + limit=-5/1e9 unvalidated
     period = req_choice(period or "all", "period", ("all", "today", "week", "month"), required=False, default="all")
     limit = clamp_int(limit, "limit", 1, 50, 10)
-    board, you = get_leaderboard(DB_USERS, limit=limit, period=period, me=(me or "").strip(), full=True)
-    return {"success": True, "period": period, "leaderboard": board, "total_users": len(DB_USERS),
-            "you": you,
+    board = get_leaderboard(DB_USERS, limit=limit, period=period)
+    return {"success": True, "period": period, "leaderboard": board,
             "reward_note": "Leaderboard is for recognition; no additional cash prize is promised.",
             # 🏆 Telugu lo kuda ade honest line — leaderboard recognition eh, cash prize kaadu.
             "prize_telugu": "ఈ leaderboard గుర్తింపు కోసం మాత్రమే. దీని వల్ల అదనపు నగదు బహుమతి లేదా హామీ ఏదీ లేదు."}
+
+
+@app.post("/api/me/{tsap_id}/referral-leaderboard-opt-in")
+def referral_leaderboard_opt_in(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """🔒 R2.3 (REFERRAL_RULES.md §13): leaderboard visibility is OPT-IN.
+    Owner matrame తమ referral leaderboard visibility ni on/off cheyagalaru."""
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    require_owner(request, clean_id)
+    opt_in = bool((payload or {}).get("opt_in"))
+    stats = user.setdefault("referral_stats", {})
+    stats["leaderboard_opt_in"] = opt_in
+    _persist_core_state()
+    return {"success": True, "tsap_id": clean_id, "leaderboard_opt_in": opt_in,
+            "message_en": ("You are now visible on the referral leaderboard with a masked name."
+                           if opt_in else "You have been removed from the referral leaderboard."),
+            "message_telugu": ("మీరు ఇప్పుడు referral leaderboard లో masked పేరుతో కనిపిస్తారు."
+                               if opt_in else "మిమ్మల్ని referral leaderboard నుండి తొలగించాం.")}
 
 
 # ═══════════════════ 🤝 REFERRAL 2.0 — DASHBOARD / SHARE / PAYOUT ═══════════════════

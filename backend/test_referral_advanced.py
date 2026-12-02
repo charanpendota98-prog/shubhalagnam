@@ -260,11 +260,18 @@ try:
 finally:
     shutil.rmtree(tmpd, ignore_errors=True)
 
-print("=== 8. LEADERBOARD ===")
+print("=== 8. LEADERBOARD (R2.3 opt-in privacy lock) ===")
+lb_hidden = R.get_leaderboard(users, limit=5)
+check("Opt-in lekunda board lo evaru undaru (default OFF)", not lb_hidden, lb_hidden)
+me["referral_stats"]["leaderboard_opt_in"] = True
 lb = R.get_leaderboard(users, limit=5)
-check("Leaderboard first-name only (privacy — surname hidden)", lb and lb[0]["name"] == "Ravi", lb[0] if lb else None)
+check("Opt-in member masked name tho kanipistadu", lb and lb[0]["name"] == "R***", lb[0] if lb else None)
 check("Rank + tier + icon unnai", lb[0]["rank"] == 1 and lb[0]["tier"] in ("GOLD", "SILVER", "BRONZE") and lb[0]["icon"])
-check("Earned > 0", lb[0]["earned"] > 0, lb[0]["earned"])
+check("Row lo tsap_id/code/earned/refers levu (privacy strip)",
+      not any(k in lb[0] for k in ("tsap_id", "code", "earned", "refers", "partner_id")), lb[0])
+me["referral_stats"]["leaderboard_opt_in"] = False
+check("Opt-out ventane board nunchi mayam", not R.get_leaderboard(users, limit=5))
+me["referral_stats"]["leaderboard_opt_in"] = True
 check("Week period filter pani chestundi", isinstance(R.get_leaderboard(users, period="week"), list))
 check("Month period filter pani chestundi", isinstance(R.get_leaderboard(users, period="month"), list))
 

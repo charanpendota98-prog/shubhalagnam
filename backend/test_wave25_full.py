@@ -264,8 +264,8 @@ try:
     M.DB_INTERESTS.append(rec)
     lb = referral.get_leaderboard([{"tsap_id": "X", "full_name": "Ramesh Kumar Reddy",
                                     "referral_stats": {"paid_count": 1, "lifetime_earned": 50,
-                                                       "registrations": 1}}])
-    check("I1 leaderboard first-name only", lb and lb[0]["name"] == "Ramesh", lb)
+                                                       "registrations": 1, "leaderboard_opt_in": True}}])
+    check("I1 leaderboard masked name (R2.3 opt-in privacy)", lb and lb[0]["name"] == "R***", lb)
     import refpartners as RP19B
     _pp = list(RP19B.PARTNERS)
     rrp = RP19B.register_partner(name=" sweep partner", phone="9250000099", state="TS", district="Hyd")
