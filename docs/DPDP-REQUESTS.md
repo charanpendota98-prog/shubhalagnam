@@ -64,8 +64,9 @@ other members' history):
   invites/collaborators/suggestions, vendor quotes and reviews that
   name the member.
 - ecosystem3 verification_records (backend/ecosystem3.py): clear
-  detail_summary and rejection_reason. Keep a status-only marker if an
-  audit trail is needed.
+  detail_summary and rejection_reason, and also the reason text copied
+  into each history[] entry. Keep a status-only marker (decision, at,
+  reviewer) if an audit trail is needed.
 - consent ledger rows naming the member: keep the row only with the
   note cleared and names removed (see retention).
 

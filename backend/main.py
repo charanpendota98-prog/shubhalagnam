@@ -2364,7 +2364,8 @@ def guarded_voice_intro(filename: str, request: Request):
             # A uniform 404 avoids confirming whether a hidden/deactivated recording exists.
             raise HTTPException(404, "Voice intro not found")
     path = _media_file(VOICE_MEDIA_DIR, filename)
-    cache = "public, max-age=300" if has_public_voice else "private, no-store"
+    # Never cacheable by shared caches: a member can flip the clip to private at any time.
+    cache = "private, no-store"
     return FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
 
 
@@ -4599,8 +4600,11 @@ def _update_user_profile(payload: dict, request: Request):
     if "photo_private" in payload and payload["photo_private"] is not None:
         photo_private_value = req_bool_strict(payload["photo_private"], "photo_private")
     voice_private_value = None
-    if "voice_private" in payload and payload["voice_private"] is not None:
-        voice_private_value = req_bool_strict(payload["voice_private"], "voice_private")
+    if "voice_private" in payload:
+        # Privacy flag: only a real JSON boolean is accepted (no null, "false", 0/1 coercion).
+        if not isinstance(payload["voice_private"], bool):
+            validation_error("voice_private", "voice_private must be true or false")
+        voice_private_value = payload["voice_private"]
     is_nri_value = None
     if "is_nri" in payload and payload["is_nri"] is not None:
         is_nri_value = req_bool_strict(payload["is_nri"], "is_nri")
@@ -9613,8 +9617,10 @@ def api_top_matches(tsap_id: str, limit: int = 10, min_score: int = 65, include_
         r["star"] = prof.get("star")
         r["verification"] = safety.verification_badge(prof)["level"]
         r["boosted"] = A11.is_boosted(prof)
-        r["voice_url"] = prof.get("voice_url", "")
-        r["has_voice"] = bool(prof.get("voice_url"))
+        # Private-by-default voice intros must not leak a URL or has_voice to other members.
+        _vis_voice = "" if _voice_is_private(prof) else prof.get("voice_url", "")
+        r["voice_url"] = _vis_voice
+        r["has_voice"] = bool(_vis_voice)
         r["children"] = "" if is_never_married_status(prof.get("marital_status")) else prof.get("children", "")
         r["is_nri"] = _is_nri(prof)
         r["profession_label"] = _prof_label(prof)
@@ -10901,7 +10907,9 @@ def voice_get(tsap_id: str, request: Request):
     target_id = str(u.get("tsap_id", "")).strip().upper()
     is_owner = bool(viewer_id and viewer_id == target_id)
     if not is_owner:
-        if _voice_is_private(u) or not _is_approved_profile(u) or (viewer_id and safety.is_blocked(viewer_id, target_id, DB_BLOCKS)):
+        if (_voice_is_private(u) or not _is_approved_profile(u)
+                or not str(u.get("voice_url", "") or "").strip()
+                or (viewer_id and safety.is_blocked(viewer_id, target_id, DB_BLOCKS))):
             # Uniform 404: do not confirm whether a hidden/private/deactivated recording exists.
             raise HTTPException(404, "Voice intro dorakaledu")
     url = str(u.get("voice_url", "") or "")

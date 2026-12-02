@@ -106,7 +106,11 @@ check("2f owner media fetch 200 while private", r.status_code == 200 and len(r.c
 r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": "not-a-bool"}, headers=HDR)
 check("3a invalid voice_private 400", r.status_code == 400, r.status_code)
 r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": None}, headers=HDR)
-check("3b null voice_private is a no-op (not a 400)", r.status_code == 200, (r.status_code, r.text[:120]))
+check("3b null voice_private rejected (400/422)", r.status_code in (400, 422), (r.status_code, r.text[:120]))
+
+for bad in ("false", 0, 1):
+    r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": bad}, headers=HDR)
+    check(f"3c non-bool voice_private {bad!r} rejected", r.status_code in (400, 422), r.status_code)
 
 # ── 4. opt-in restores matches-can-hear ────────────────────────────────────
 r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": False}, headers=HDR)

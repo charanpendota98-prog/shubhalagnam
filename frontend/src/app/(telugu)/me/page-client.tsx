@@ -2302,7 +2302,7 @@ function VoicePanel({ myId }: { myId: string }) {
       if (res.ok && d && d.success) {
         setVoicePrivate(!voicePrivate);
         setMsg({ ok: true, text: !voicePrivate
-          ? (te ? "వాయిస్ ఇప్పుడు PRIVATE - మీరు మాత్రమే వినగలరు." : "Voice intro is now PRIVATE - only you can hear it.")
+          ? (te ? "వాయిస్ ఇప్పుడు PRIVATE - మీరు + staff మాత్రమే వినగలరు." : "Voice intro is now PRIVATE - only you and authorized staff can hear it.")
           : (te ? "ఇప్పుడు approved matches మీ వాయిస్ వినగలరు." : "Approved matches can now hear your voice intro.") });
       } else {
         setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "సెట్టింగ్ మార్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The setting could not be changed. Please try again.") });
@@ -2357,7 +2357,7 @@ function VoicePanel({ myId }: { myId: string }) {
         <div className="mx-auto max-w-xs rounded-xl border border-slate-200 p-3 text-left">
           <div className="text-xs font-bold text-slate-700">{te ? "ఎవరు వినగలరు?" : "Who can hear it?"}</div>
           <p className="mt-1 text-[11px] text-slate-500">{voicePrivate
-            ? (te ? "PRIVATE (default): మీరు మాత్రమే వినగలరు." : "PRIVATE (default): only you can hear it.")
+            ? (te ? "PRIVATE (default): మీరు + staff మాత్రమే వినగలరు." : "PRIVATE (default): only you and authorized staff can hear it.")
             : (te ? "Approved matches వినగలరు." : "Approved matches can hear it.")}</p>
           <button type="button" onClick={toggleVoicePrivacy} disabled={toggling}
             className="mt-2 w-full rounded-lg bg-[#7A0C2E] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
