@@ -525,6 +525,10 @@ def create_pay_order(tsap_id: str, purpose: str, ref: str, offer_code: str = "",
           # High-entropy capability for the QR image; order IDs alone are not
           # sufficient to disclose a merchant amount/order reference.
           "qr_token": secrets.token_urlsafe(32),
+          # Payer device fingerprint for the referral fraud gate. Assigned
+          # BEFORE the persist boundary so the payment ledger snapshot
+          # carries it; never returned to clients.
+          "device_hash": str(device_hash or "")[:64],
           "paid_at": "", "receipt": None}
     if cfg["mode"] == "razorpay":
         # 🌊 WAVE 25: RZP order server-side MUST succeed — lekapothe dangling order vaddu
@@ -544,7 +548,6 @@ def create_pay_order(tsap_id: str, purpose: str, ref: str, offer_code: str = "",
     if not saved:
         return {"success": False, "reason": "persistence_failed",
                 "message_telugu": "⚠️ Payment order could not be saved safely. Please try again."}
-    po["device_hash"] = str(device_hash or "")[:64]
     out = {"success": True, "pay_order": {k: po[k] for k in
            ("id", "purpose", "ref", "amount", "final_amount", "discount", "offer_code",
             "label", "mode", "status")},   # device_hash deliberately excluded

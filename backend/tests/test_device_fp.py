@@ -58,10 +58,21 @@ class TestOrderCapture(unittest.TestCase):
 
     def test_order_stores_hash_but_never_returns_it(self):
         h = DF.device_hash_from_headers(UA1)
-        r = PP.create_pay_order("TSAP-T-1", "credits", "S_99", device_hash=h)
+        persisted = []
+        real_persist = PP._persist
+        PP._persist = lambda: persisted.append(dict(PP.PAY_ORDERS[-1])) or real_persist()
+        try:
+            r = PP.create_pay_order("TSAP-T-1", "credits", "S_99", device_hash=h)
+        finally:
+            PP._persist = real_persist
         self.assertTrue(r["success"], r)
         po = PP.PAY_ORDERS[-1]
         self.assertEqual(po["device_hash"], h)
+        # The hash must be present AT the persist boundary, not patched on
+        # after (Arena PR #269 round 1: assigned-after-save never reaches the
+        # payment ledger snapshot).
+        self.assertTrue(persisted, "persist was not called")
+        self.assertEqual(persisted[0].get("device_hash"), h)
         self.assertNotIn("device_hash", r["pay_order"])  # client view stays clean
 
     def test_order_without_header_stores_empty(self):
