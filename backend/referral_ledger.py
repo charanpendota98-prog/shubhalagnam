@@ -92,7 +92,7 @@ AVAILABLE_DAYS = 30        # commission AVAILABLE at settlement + 30 days (80%)
 HOLDBACK_DAYS = 30         # remaining 20% releases 30 days after that
 HOLDBACK_PERCENT = 20
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
@@ -178,6 +178,18 @@ CREATE TRIGGER IF NOT EXISTS webhook_inbox_no_delete BEFORE DELETE ON webhook_in
 CREATE TABLE IF NOT EXISTS consumer_state (
   flow     TEXT PRIMARY KEY,
   last_seq INTEGER NOT NULL
+);
+
+-- Build step 8: engine flags per member (refund-rate freeze, early-cohort
+-- review). Mutable processing state like consumer_state: flags gate future
+-- minting; they are not money and never appear in the balance fold.
+CREATE TABLE IF NOT EXISTS member_flags (
+  member     TEXT NOT NULL,
+  flag       TEXT NOT NULL,
+  note       TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  cleared_at TEXT,
+  PRIMARY KEY (member, flag)
 );
 """
 
@@ -311,6 +323,33 @@ def get_by_key(conn, key: str) -> Optional[Dict]:
 
 # ---- writers (each is one BEGIN IMMEDIATE transaction) ----
 
+def _insert_commission_txn(conn, *, key, provider, payment_id, referrer,
+                           referred, amount_paise, settled, at, meta) -> Dict:
+    """Commission insert, run INSIDE an existing writer transaction.
+    Returns the same shape post_commission returns; never commits/rolls back.
+    """
+    existing = get_by_key(conn, key)
+    if existing is not None:
+        return {"created": False, "key": key, "reason": "duplicate", "row": existing}
+    ent = conn.execute("SELECT * FROM entitlements WHERE referred=?", (referred,)).fetchone()
+    if ent is not None:
+        return {"created": False, "key": key, "reason": "entitlement_exists"}
+    st = _parse_iso(settled)
+    available_at = (st + timedelta(days=AVAILABLE_DAYS)).isoformat(timespec="seconds")
+    holdback_at = (st + timedelta(days=AVAILABLE_DAYS + HOLDBACK_DAYS)).isoformat(timespec="seconds")
+    conn.execute(
+        "INSERT INTO entries (key,type,member,counterparty,amount_paise,provider,payment_id,"
+        " settled_at,available_at,holdback_at,created_at,meta)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (key, "referral_commission", referrer, referred, amount_paise,
+         provider, payment_id, settled, available_at, holdback_at, at, meta))
+    conn.execute(
+        "INSERT INTO entitlements (referred,referrer,provider,payment_id,settled_at,created_at)"
+        " VALUES (?,?,?,?,?,?)",
+        (referred, referrer, provider, payment_id, settled, at))
+    return {"created": True, "key": key, "reason": None}
+
+
 def post_commission(conn, *, provider: str, payment_id: str, referrer: str,
                     referred: str, amount_paise: int, settled_at,
                     now: Optional[datetime] = None, meta: str = "{}") -> Dict:
@@ -336,34 +375,49 @@ def post_commission(conn, *, provider: str, payment_id: str, referrer: str,
 
     with writer(conn):
         try:
-            existing = get_by_key(conn, key)
-            if existing is not None:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": key, "reason": "duplicate", "row": existing}
-            ent = conn.execute("SELECT * FROM entitlements WHERE referred=?", (referred,)).fetchone()
-            if ent is not None:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": key, "reason": "entitlement_exists"}
-            st = _parse_iso(settled)
-            available_at = (st + timedelta(days=AVAILABLE_DAYS)).isoformat(timespec="seconds")
-            holdback_at = (st + timedelta(days=AVAILABLE_DAYS + HOLDBACK_DAYS)).isoformat(timespec="seconds")
-            conn.execute(
-                "INSERT INTO entries (key,type,member,counterparty,amount_paise,provider,payment_id,"
-                " settled_at,available_at,holdback_at,created_at,meta)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                (key, "referral_commission", referrer, referred, amount_paise,
-                 provider, payment_id, settled, available_at, holdback_at, at, meta))
-            conn.execute(
-                "INSERT INTO entitlements (referred,referrer,provider,payment_id,settled_at,created_at)"
-                " VALUES (?,?,?,?,?,?)",
-                (referred, referrer, provider, payment_id, settled, at))
+            res = _insert_commission_txn(
+                conn, key=key, provider=provider, payment_id=payment_id,
+                referrer=referrer, referred=referred, amount_paise=amount_paise,
+                settled=settled, at=at, meta=meta)
             conn.execute("COMMIT")
-            return {"created": True, "key": key, "reason": None}
+            return res
         except sqlite3.IntegrityError:
             # Unique-index backstop fired (concurrent worker won the race).
             conn.execute("ROLLBACK")
             return {"created": False, "key": key, "reason": "duplicate",
                     "row": get_by_key(conn, key)}
+
+
+def _insert_reversal_txn(conn, *, key, refund_id, payment_id, amount_paise,
+                         at, meta) -> Dict:
+    """Reversal insert, run INSIDE an existing writer transaction."""
+    existing = get_by_key(conn, key)
+    if existing is not None:
+        return {"created": False, "key": key, "reason": "duplicate", "row": existing}
+    comm = conn.execute(
+        "SELECT * FROM entries WHERE type='referral_commission' AND payment_id=?",
+        (payment_id,)).fetchone()
+    prior = 0
+    if comm is not None:
+        prior = conn.execute(
+            "SELECT COALESCE(SUM(-amount_paise),0) AS rev FROM entries"
+            " WHERE type='reversal' AND payment_id=?", (payment_id,)).fetchone()["rev"]
+    if amount_paise is None:
+        if comm is None:
+            return {"created": False, "key": key, "reason": "amount_required_refund_first"}
+        amount_paise = comm["amount_paise"] - prior
+        if amount_paise <= 0:
+            return {"created": False, "key": key, "reason": "already_fully_reversed"}
+    elif comm is not None and amount_paise > comm["amount_paise"] - prior:
+        return {"created": False, "key": key, "reason": "amount_exceeds_remaining"}
+    member = comm["member"] if comm is not None else None
+    counterparty = comm["counterparty"] if comm is not None else None
+    provider = comm["provider"] if comm is not None else None
+    conn.execute(
+        "INSERT INTO entries (key,type,member,counterparty,amount_paise,provider,payment_id,created_at,meta)"
+        " VALUES (?,?,?,?,?,?,?,?,?)",
+        (key, "reversal", member, counterparty, -amount_paise, provider, payment_id, at, meta))
+    return {"created": True, "key": key, "reason": None}
 
 
 def post_reversal(conn, *, refund_id: str, payment_id: str,
@@ -390,38 +444,11 @@ def post_reversal(conn, *, refund_id: str, payment_id: str,
 
     with writer(conn):
         try:
-            existing = get_by_key(conn, key)
-            if existing is not None:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": key, "reason": "duplicate", "row": existing}
-            comm = conn.execute(
-                "SELECT * FROM entries WHERE type='referral_commission' AND payment_id=?",
-                (payment_id,)).fetchone()
-            prior = 0
-            if comm is not None:
-                prior = conn.execute(
-                    "SELECT COALESCE(SUM(-amount_paise),0) AS rev FROM entries"
-                    " WHERE type='reversal' AND payment_id=?", (payment_id,)).fetchone()["rev"]
-            if amount_paise is None:
-                if comm is None:
-                    conn.execute("ROLLBACK")
-                    return {"created": False, "key": key, "reason": "amount_required_refund_first"}
-                amount_paise = comm["amount_paise"] - prior
-                if amount_paise <= 0:
-                    conn.execute("ROLLBACK")
-                    return {"created": False, "key": key, "reason": "already_fully_reversed"}
-            elif comm is not None and amount_paise > comm["amount_paise"] - prior:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": key, "reason": "amount_exceeds_remaining"}
-            member = comm["member"] if comm is not None else None
-            counterparty = comm["counterparty"] if comm is not None else None
-            provider = comm["provider"] if comm is not None else None
-            conn.execute(
-                "INSERT INTO entries (key,type,member,counterparty,amount_paise,provider,payment_id,created_at,meta)"
-                " VALUES (?,?,?,?,?,?,?,?,?)",
-                (key, "reversal", member, counterparty, -amount_paise, provider, payment_id, at, meta))
+            res = _insert_reversal_txn(
+                conn, key=key, refund_id=refund_id, payment_id=payment_id,
+                amount_paise=amount_paise, at=at, meta=meta)
             conn.execute("COMMIT")
-            return {"created": True, "key": key, "reason": None}
+            return res
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
             return {"created": False, "key": key, "reason": "duplicate",
@@ -440,6 +467,38 @@ def _bonus_fully_reversed(conn, member: str, n: int, generation: int) -> bool:
         " WHERE type='reversal' AND counterparty=?",
         (bonus["key"],)).fetchone()["rev"]
     return rev >= bonus["amount_paise"]
+
+
+def _insert_achievement_txn(conn, *, referrer, n, amount_paise, settled, at, meta) -> Dict:
+    """Milestone bonus insert, run INSIDE an existing writer transaction.
+    The qualifying count is re-derived inside the transaction."""
+    if count_qualifying(conn, referrer) < n:
+        return {"created": False, "key": None, "reason": "count_below_threshold"}
+    row = conn.execute(
+        "SELECT MAX(generation) AS g FROM entries"
+        " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
+        (referrer, n)).fetchone()
+    latest = row["g"] if row and row["g"] is not None else 0
+    if latest == 0:
+        generation = 1
+    elif _bonus_fully_reversed(conn, referrer, n, latest):
+        generation = latest + 1
+    else:
+        key = achievement_key(referrer, n, latest)
+        return {"created": False, "key": key, "reason": "live_bonus_exists",
+                "row": get_by_key(conn, key)}
+    key = achievement_key(referrer, n, generation)
+    st = _parse_iso(settled)
+    available_at = (st + timedelta(days=AVAILABLE_DAYS)).isoformat(timespec="seconds")
+    holdback_at = (st + timedelta(days=AVAILABLE_DAYS + HOLDBACK_DAYS)).isoformat(timespec="seconds")
+    conn.execute(
+        "INSERT INTO entries (key,type,member,amount_paise,achievement_n,generation,"
+        " settled_at,available_at,holdback_at,created_at,meta)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (key, "milestone_bonus", referrer, amount_paise, n, generation,
+         settled, available_at, holdback_at, at, meta))
+    return {"created": True, "key": key, "reason": None, "generation": generation,
+            "amount_paise": amount_paise}
 
 
 def post_achievement(conn, *, referrer: str, n: int, amount_paise: int,
@@ -462,43 +521,57 @@ def post_achievement(conn, *, referrer: str, n: int, amount_paise: int,
 
     with writer(conn):
         try:
-            if count_qualifying(conn, referrer) < n:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": None, "reason": "count_below_threshold"}
-            row = conn.execute(
-                "SELECT MAX(generation) AS g FROM entries"
-                " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
-                (referrer, n)).fetchone()
-            latest = row["g"] if row and row["g"] is not None else 0
-            if latest == 0:
-                generation = 1
-            elif _bonus_fully_reversed(conn, referrer, n, latest):
-                generation = latest + 1
-            else:
-                key = achievement_key(referrer, n, latest)
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": key, "reason": "live_bonus_exists",
-                        "row": get_by_key(conn, key)}
-            key = achievement_key(referrer, n, generation)
-            st = _parse_iso(settled)
-            available_at = (st + timedelta(days=AVAILABLE_DAYS)).isoformat(timespec="seconds")
-            holdback_at = (st + timedelta(days=AVAILABLE_DAYS + HOLDBACK_DAYS)).isoformat(timespec="seconds")
-            conn.execute(
-                "INSERT INTO entries (key,type,member,amount_paise,achievement_n,generation,"
-                " settled_at,available_at,holdback_at,created_at,meta)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (key, "milestone_bonus", referrer, amount_paise, n, generation,
-                 settled, available_at, holdback_at, at, meta))
+            res = _insert_achievement_txn(
+                conn, referrer=referrer, n=n, amount_paise=amount_paise,
+                settled=settled, at=at, meta=meta)
+            res.pop("generation", None)
+            res.pop("amount_paise", None)
             conn.execute("COMMIT")
-            return {"created": True, "key": key, "reason": None}
+            return res
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
             # Only a collision on the very key we tried to insert is a
             # duplicate; any other constraint failure is a real error.
-            row = get_by_key(conn, key)
-            if row is None:
+            key = achievement_key(referrer, n, 1)
+            row = conn.execute(
+                "SELECT MAX(generation) AS g FROM entries"
+                " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
+                (referrer, n)).fetchone()
+            if row and row["g"] is not None:
+                key = achievement_key(referrer, n, row["g"] + 1)
+            existing = get_by_key(conn, key)
+            if existing is None:
                 raise
-            return {"created": False, "key": key, "reason": "duplicate", "row": row}
+            return {"created": False, "key": key, "reason": "duplicate", "row": existing}
+
+
+def _insert_achievement_reversal_txn(conn, *, referrer, n, refund_id, at, meta) -> Dict:
+    """Milestone-bonus reversal insert, run INSIDE an existing writer
+    transaction. Re-derives the qualifying count inside the transaction."""
+    key = f"{reversal_key(refund_id)}:achievement:{n}"
+    existing = get_by_key(conn, key)
+    if existing is not None:
+        return {"created": False, "key": key, "reason": "duplicate", "row": existing}
+    row = conn.execute(
+        "SELECT MAX(generation) AS g FROM entries"
+        " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
+        (referrer, n)).fetchone()
+    latest = row["g"] if row and row["g"] is not None else 0
+    if latest == 0:
+        return {"created": False, "key": None, "reason": "no_bonus"}
+    if _bonus_fully_reversed(conn, referrer, n, latest):
+        return {"created": False, "key": None, "reason": "already_reversed"}
+    if count_qualifying(conn, referrer) >= n:
+        return {"created": False, "key": None, "reason": "count_still_supports"}
+    bonus = conn.execute(
+        "SELECT * FROM entries WHERE type='milestone_bonus' AND member=?"
+        " AND achievement_n=? AND generation=?",
+        (referrer, n, latest)).fetchone()
+    conn.execute(
+        "INSERT INTO entries (key,type,member,counterparty,amount_paise,achievement_n,"
+        " generation,created_at,meta) VALUES (?,?,?,?,?,?,?,?,?)",
+        (key, "reversal", referrer, bonus["key"], -bonus["amount_paise"], n, latest, at, meta))
+    return {"created": True, "key": key, "reason": None}
 
 
 def reverse_achievement(conn, *, referrer: str, n: int,
@@ -520,37 +593,13 @@ def reverse_achievement(conn, *, referrer: str, n: int,
 
     with writer(conn):
         try:
-            existing = get_by_key(conn, key)
-            if existing is not None:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": key, "reason": "duplicate", "row": existing}
-            row = conn.execute(
-                "SELECT MAX(generation) AS g FROM entries"
-                " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
-                (referrer, n)).fetchone()
-            latest = row["g"] if row and row["g"] is not None else 0
-            if latest == 0:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": None, "reason": "no_bonus"}
-            if _bonus_fully_reversed(conn, referrer, n, latest):
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": None, "reason": "already_reversed"}
-            if count_qualifying(conn, referrer) >= n:
-                conn.execute("ROLLBACK")
-                return {"created": False, "key": None, "reason": "count_still_supports"}
-            bonus = conn.execute(
-                "SELECT * FROM entries WHERE type='milestone_bonus' AND member=?"
-                " AND achievement_n=? AND generation=?",
-                (referrer, n, latest)).fetchone()
-            conn.execute(
-                "INSERT INTO entries (key,type,member,counterparty,amount_paise,achievement_n,"
-                " generation,created_at,meta) VALUES (?,?,?,?,?,?,?,?,?)",
-                (key, "reversal", referrer, bonus["key"], -bonus["amount_paise"], n, latest, at, meta))
+            res = _insert_achievement_reversal_txn(
+                conn, referrer=referrer, n=n, refund_id=refund_id, at=at, meta=meta)
             conn.execute("COMMIT")
-            return {"created": True, "key": key, "reason": None}
+            return res
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
-            return {"created": False, "key": None, "reason": "duplicate",
+            return {"created": False, "key": key, "reason": "duplicate",
                     "row": get_by_key(conn, key)}
 
 

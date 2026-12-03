@@ -74,10 +74,25 @@ class LiveStoreMappingTest(unittest.TestCase):
         self.order = paid_order()
         self.payouts = [{"tsap_id": "TSAPA", "upi_id": "referrer@okhdfcbank",
                          "bank": {"account_no": "1234567890"}}]
+        # Isolate from the default ledger file: has_prior_commission reads it
+        # when no explicit path is given, and leftovers from other suites
+        # (e.g. RouteReplayTest before this fix) poisoned this test.
+        fd, self._ledger_path = tempfile.mkstemp(suffix=".sqlite3")
+        os.close(fd)
+        os.unlink(self._ledger_path)
+        self.addCleanup(self._remove_ledger)
+
+    def _remove_ledger(self):
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.remove(self._ledger_path + suffix)
+            except OSError:
+                pass
 
     def store(self, ledger_path=None):
         return RB.LiveStore([self.referrer, self.referred], [self.order],
-                            self.payouts, ledger_path=ledger_path)
+                            self.payouts,
+                            ledger_path=ledger_path or self._ledger_path)
 
     def test_order_mapping_rupees_to_paise(self):
         o = self.store().order_for_payment("pay_BIND1")
@@ -363,6 +378,22 @@ class RouteReplayTest(unittest.TestCase):
         ])
         PP.PAY_ORDERS.clear()
         PP.PAY_ORDERS.append(paid_order())
+        # The live route and ledger_rows() both connect through
+        # RL.LEDGER_FILE; point it at a fresh temp file per test so no state
+        # survives across tests or leaks into the developer's default file.
+        fd, self._ledger_path = tempfile.mkstemp(suffix=".sqlite3")
+        os.close(fd)
+        os.unlink(self._ledger_path)
+        self._old_ledger_file = RL.LEDGER_FILE
+        RL.LEDGER_FILE = self._ledger_path
+
+    def tearDown(self):
+        RL.LEDGER_FILE = self._old_ledger_file
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.remove(self._ledger_path + suffix)
+            except OSError:
+                pass
 
     def ledger_rows(self):
         conn = RL.connect()
