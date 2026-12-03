@@ -1362,24 +1362,39 @@ def control_referral_adjust(payload: dict, request: Request):
     d = payload or {}
     amount = d.get("amount_paise")
     if isinstance(amount, bool) or not isinstance(amount, int):
+        CONTROL_AUTH.audit("control_referral_adjust_rejected", item["username"], request,
+                           member_id=str(d.get("member_id", "")),
+                           reason="amount_paise must be integer paise")
         raise HTTPException(400, "amount_paise must be integer paise")
-    if not referral_find_referrer(str(d.get("member_id", "")), DB_USERS):
+    resolved = referral_find_referrer(str(d.get("member_id", "")), DB_USERS)
+    # Canonical wallet key: the resolved member's tsap_id (partner_id for
+    # referral partners). An alias/phone/case-variant must credit the SAME
+    # wallet the engine mints to, never a shadow key under the raw string.
+    canonical = str((resolved or {}).get("tsap_id") or (resolved or {}).get("partner_id") or "").strip()
+    if not canonical:
         # Ghost-recipient guard: never post a wallet entry to a member id
         # that resolves to nobody (typo protection on a money write).
+        CONTROL_AUTH.audit("control_referral_adjust_rejected", item["username"], request,
+                           member_id=str(d.get("member_id", "")), amount_paise=amount,
+                           reason="unknown member_id")
         raise HTTPException(400, "unknown member_id")
     conn = _referral_conn()
     try:
         try:
             res = RAdmin.post_admin_adjust(
-                conn, member=str(d.get("member_id", "")), amount_paise=amount,
+                conn, member=canonical, amount_paise=amount,
                 reason=str(d.get("reason", "")), admin=item["username"],
                 adjust_id=(str(d["adjust_id"]).strip() or None) if d.get("adjust_id") else None)
         except RL.LedgerError as exc:
+            # Rejected money writes are audited too (9b config pattern): an
+            # admin attempting an out-of-policy adjustment leaves a trace.
+            CONTROL_AUTH.audit("control_referral_adjust_rejected", item["username"], request,
+                               member_id=canonical, amount_paise=amount, reason=str(exc))
             raise HTTPException(400, str(exc))
     finally:
         conn.close()
     CONTROL_AUTH.audit("control_referral_adjust", item["username"], request,
-                       member_id=str(d.get("member_id", "")),
+                       member_id=str(d.get("member_id", "")), canonical=canonical,
                        amount_paise=amount, created=res["created"], key=res["key"])
     return {"success": True, **res}
 
@@ -1408,6 +1423,8 @@ def control_referral_kill_set(payload: dict, request: Request):
     killed = d.get("killed")
     if not isinstance(killed, bool):
         # Strict boolean: a truthy string/int must not silently pause mints.
+        CONTROL_AUTH.audit("control_referral_kill_set_rejected", item["username"], request,
+                           killed=killed)
         raise HTTPException(400, "killed must be a boolean")
     conn = _referral_conn()
     try:
