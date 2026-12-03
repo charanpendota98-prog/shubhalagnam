@@ -48,7 +48,7 @@ import hmac
 import json
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, Optional
 
 import referral_ledger as RL
@@ -103,6 +103,15 @@ def skip_baseline(conn) -> int:
 
 class WebhookError(ValueError):
     pass
+
+
+# How long a capture may be held for its order to turn paid before the
+# consumer records an aged skip and moves on (Arena #293 R5: an order that
+# never pays - e.g. fulfilment refused an amount mismatch - must not stall
+# every later event forever). Reconciliation still flags an aged skip whose
+# order is later paid (order_never_paid below).
+ORDER_HOLD_GRACE = timedelta(hours=24)
+AGED_SKIP_REASON = "order_never_paid"
 
 
 class OrderNotPaid(Exception):
@@ -294,6 +303,26 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                         # exactly like BudgetExhausted; a recorded skip
                         # here becomes a lost mint nothing can see (Arena
                         # #293 R4).
+                        received = None
+                        try:
+                            received = datetime.fromisoformat(str(row["received_at"]))
+                        except (TypeError, ValueError):
+                            pass
+                        at = now or datetime.now(timezone.utc)
+                        if received is not None and received.tzinfo is not None \
+                                and received + ORDER_HOLD_GRACE <= at:
+                            # Aged out: record, advance. Later paid =
+                            # reconciliation mismatch (never silent).
+                            _record_skip(conn, row, AGED_SKIP_REASON, now)
+                            result["skipped"] += 1
+                            _advance_cursor(conn, flow, seq)
+                            result["processed"] += 1
+                            result["last_seq"] = seq
+                            continue
+                        # Clawbacks never wait behind an unpaid order: post
+                        # refund reversals past the held row without moving
+                        # the cursor (idempotent), then hold.
+                        post_pending_reversals(conn, now=now)
                         raise OrderNotPaid(
                             "capture %s held: order %s not paid yet"
                             % (row["event_id"], row["order_id"]))

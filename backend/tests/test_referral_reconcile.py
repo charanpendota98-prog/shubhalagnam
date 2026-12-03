@@ -181,6 +181,52 @@ class TestReconciliation(unittest.TestCase):
         r = _consume_all(self.conn, attribute_fn=store_fn(_orders()), ledger_path=self.path)
         self.assertEqual(r["minted"], 1, r)
 
+    def test_held_unpaid_order_is_visible_and_clawbacks_flow(self):
+        """B1 (Arena #293 R5): an unpaid order holds the cursor but is
+        surfaced (ok False, no freeze); a refund behind it still posts."""
+        _capture_row(self.conn, payment_id="pay_ok", event_seq=1)
+        _consume_all(self.conn, attribute_fn=_attribute_fn(
+            orders=_orders(payment_id="pay_ok"), ledger_path=self.path),
+            ledger_path=self.path)                          # mint pay_ok
+        _capture_row(self.conn, payment_id="pay_unpaid", event_seq=2)
+        self.conn.execute(
+            "INSERT INTO webhook_inbox (provider,event_id,event_type,payment_id,refund_id,"
+            "order_id,amount_paise,payload,received_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            ("razorpay", "evt_ref", "payment.refunded", "pay_ok", "rfnd_ok",
+             None, 9900, json.dumps({}), RL._now_iso(NOW)))
+        self.conn.commit()
+        unpaid = _orders(payment_id="pay_unpaid"); unpaid[0]["status"] = "created"
+        orders = _orders(payment_id="pay_ok") + unpaid
+        fn = _attribute_fn(orders=orders, ledger_path=self.path)
+        with self.assertRaises(RW.OrderNotPaid):
+            _consume_all(self.conn, attribute_fn=fn, ledger_path=self.path)
+        rev = self.conn.execute(
+            "SELECT count(*) FROM entries WHERE type='reversal' AND payment_id='pay_ok'").fetchone()[0]
+        self.assertEqual(rev, 1)                              # clawback not stuck
+        res = REC.run_reconciliation(self.conn, attribute_fn=fn, orders=orders, now=NOW)
+        chk = res["checks"]["captures_vs_orders"]
+        self.assertIn("capture_order_unpaid", [p["kind"] for p in chk["pending"]])
+        self.assertFalse(chk["ok"])
+        self.assertFalse(res["froze_mints"])
+
+    def test_aged_unpaid_order_skips_then_late_paid_is_flagged(self):
+        """B1: after ORDER_HOLD_GRACE the capture records an aged skip and
+        the queue flows; if the order later turns paid it is a mismatch."""
+        from datetime import timedelta
+        _capture_row(self.conn, payment_id="pay_slow", event_seq=1)
+        created = _orders(payment_id="pay_slow"); created[0]["status"] = "created"
+        late = NOW + RW.ORDER_HOLD_GRACE + timedelta(hours=1)
+        fn = _attribute_fn(orders=created, ledger_path=self.path)
+        r = RW.consume_pending(self.conn, attribute_fn=fn, now=late)
+        self.assertEqual(r["skipped"], 1, r)
+        self.assertEqual(RW._cursor(self.conn, RW.CONSUMER_FLOW), 1)
+        paid_fn = _attribute_fn(orders=_orders(payment_id="pay_slow"), ledger_path=self.path)
+        res = REC.run_reconciliation(self.conn, attribute_fn=paid_fn,
+                                     orders=_orders(payment_id="pay_slow"), now=late)
+        kinds = [m["kind"] for m in res["checks"]["eligible_vs_entitlements"]["mismatches"]]
+        self.assertIn("eligible_without_pair", kinds)
+        self.assertTrue(res["froze_mints"])
+
     def test_duplicate_clawback_is_flagged(self):
         """Cumulative cap per bonus key (Arena #293 R4)."""
         REC.ensure_schema(self.conn)
@@ -220,7 +266,9 @@ class TestReconciliation(unittest.TestCase):
         res = REC.run_reconciliation(self.conn, attribute_fn=eligible_fn, orders=None, now=NOW)
         chk = res["checks"]["eligible_vs_entitlements"]
         self.assertEqual(chk["mismatches"], [])
-        self.assertEqual([i["kind"] for i in chk["info"]], ["pre_baseline_skip_unrecorded"])
+        # Visible to the operator (ok False), never a freeze (Arena #293 R5).
+        self.assertFalse(chk["ok"])
+        self.assertEqual([i["kind"] for i in chk["pending"]], ["pre_baseline_skip_unrecorded"])
         self.assertFalse(res["froze_mints"])
 
     def test_reconciliation_triggers_are_part_of_ledger_schema(self):

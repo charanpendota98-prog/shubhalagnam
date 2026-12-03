@@ -130,6 +130,21 @@ def _check_captures_vs_orders(conn, orders: Optional[List[Dict]],
                 v = str(o.get(k) or "").strip()
                 if v:
                     order_pids.add(v)
+        unpaid = {}
+        for o in orders:
+            if str(o.get("status") or "") in ("created", "claimed"):
+                for k in ("payment_id", "utr"):
+                    v = str(o.get(k) or "").strip()
+                    if v:
+                        unpaid[v] = str(o.get("status"))
+        for row in captures:
+            pid = str(row["payment_id"] or "").strip()
+            if pid in unpaid:
+                # Held (or aged-skipped) capture whose order never turned
+                # paid: visible, never a freeze (Arena #293 R5).
+                pending.append({"kind": "capture_order_unpaid", "payment_id": pid,
+                                "order_status": unpaid[pid],
+                                "received_at": row["received_at"]})
         for pid in sorted(capture_pids):
             if pid not in order_pids:
                 mismatches.append({"kind": "capture_unknown_order", "payment_id": pid})
@@ -164,7 +179,7 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
     if attribute_fn is None:
         return {"ok": False, "error": "attribute_fn not wired", "mismatches": []}
     mismatches = []
-    info = []
+    pending = []
     baseline = RW.skip_baseline(conn)
     row = conn.execute(
         "SELECT last_seq FROM consumer_state WHERE flow=?", (CONSUMER_FLOW,)).fetchone()
@@ -231,12 +246,22 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
             skip = conn.execute(
                 "SELECT 1 FROM consumer_skips WHERE payment_id=? LIMIT 1",
                 (pid,)).fetchone()
-            if not skip:
+            aged = conn.execute(
+                "SELECT 1 FROM consumer_skips WHERE payment_id=? AND reason=? LIMIT 1",
+                (pid, RW.AGED_SKIP_REASON)).fetchone()
+            if aged:
+                # An aged-out unpaid-order skip whose order is NOW eligible
+                # is a lost mint, not a designed skip.
+                mismatches.append({"kind": "eligible_without_pair", "payment_id": pid,
+                                   "detail": "order paid after the hold grace"})
+            elif not skip:
                 if row["id"] <= baseline:
                     # Consumed by the pre-consumer_skips consumer: its
                     # designed skips were never recorded (Arena #293 R4).
-                    # Report as INFO, never a lost mint.
-                    info.append({"kind": "pre_baseline_skip_unrecorded",
+                    # Surfaced as PENDING (ok False, never a freeze): it
+                    # may be a real pre-deploy lost mint the operator must
+                    # review/backfill (Arena #293 R5).
+                    pending.append({"kind": "pre_baseline_skip_unrecorded",
                                  "payment_id": pid, "inbox_id": row["id"]})
                 else:
                     mismatches.append({"kind": "eligible_without_pair", "payment_id": pid})
@@ -252,8 +277,8 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
             " AND NOT EXISTS(SELECT 1 FROM entitlements e WHERE e.payment_id=c.payment_id)").fetchall():
         mismatches.append({"kind": "commission_without_entitlement",
                            "payment_id": row["payment_id"]})
-    return {"ok": not mismatches, "mismatches": mismatches[:50],
-            "info": info[:50]}
+    return {"ok": not mismatches and not pending, "mismatches": mismatches[:50],
+            "pending": pending[:50]}
 
 
 def _check_milestones_vs_paid_counts(conn) -> Dict:
