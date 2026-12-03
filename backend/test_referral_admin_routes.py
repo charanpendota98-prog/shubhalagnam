@@ -118,6 +118,25 @@ okaudits = [e for e in control_auth.audit_recent(200)
             if e.get("action") == "control_referral_adjust" and e.get("meta", {}).get("canonical") == "TSAP-HARD2"]
 check("accepted alias adjust audits the canonical key", bool(okaudits), okaudits)
 
+# ---- step 10: reconciliation routes --------------------------------------------
+recon = client.post("/api/control/referral/reconcile", json={}, headers=csrf)
+body = recon.json() if recon.status_code == 200 else {}
+check("reconcile run succeeds (owner)",
+      recon.status_code == 200 and body.get("ok") is True and "run_id" in body,
+      (recon.status_code, body))
+check("reconcile run covers all six checks",
+      set((body.get("checks") or {}).keys()) >= {
+          "captures_vs_orders", "eligible_vs_entitlements", "milestones_vs_paid_counts",
+          "ledger_rows", "derived_balances", "payout_rows_absent_while_off"},
+      set((body.get("checks") or {}).keys()))
+latest = client.get("/api/control/referral/reconcile", headers=csrf)
+check("latest run reads back the persisted run",
+      latest.status_code == 200 and latest.json().get("run_id") == body.get("run_id"),
+      latest.json())
+# A mismatch freezes mints via the run itself (route-independent behavior is
+# covered in the pytest suite); here: the route reports froze_mints honestly.
+check("clean run does not freeze mints", body.get("froze_mints") is False, body)
+
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
     print(f"FAILED: {FAILED}")
