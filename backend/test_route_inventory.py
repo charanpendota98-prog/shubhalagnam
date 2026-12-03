@@ -32,8 +32,37 @@ committed = open(gen.OUT, encoding="utf-8").read() if os.path.exists(gen.OUT) el
 check("1 docs/ROUTE_INVENTORY.md matches the code (run gen_route_inventory.py to refresh)", committed == fresh,
       "stale or missing")
 rows = gen.backend_routes()
-check("2 inventory covers include_router() routes, not only @app decorators", len({m for *_x, m in rows}) > 1 and
-      any(mod != "main" for _p, _m, _n, mod in rows), sorted({mod for *_x, mod in rows})[:6])
+mods = {mod for _p, _m, _n, mod in rows}
+check("2 inventory covers include_router() routes, not only @app decorators",
+      any(mod.startswith("routers.") for mod in mods), sorted(mods))
+# Generator unit controls: prefix, nested include and websocket handling must not drop routes.
+from fastapi import APIRouter, FastAPI  # noqa: E402
+_a, _r, _inner = FastAPI(), APIRouter(), APIRouter()
+
+
+@_inner.get("/inner")
+def _i():
+    return {}
+
+
+@_r.get("/x")
+def _x():
+    return {}
+
+
+_r.include_router(_inner, prefix="/o")
+_a.include_router(_r, prefix="/api")
+
+
+@_a.websocket("/ws")
+async def _w(ws):
+    return None
+
+
+_got = {(m, p) for m, p, _e, _rt in gen._walk(_a.routes)}
+check("2b include-time prefix applied", ("GET", "/api/x") in _got, sorted(_got))
+check("2c nested include_router routes kept", ("GET", "/api/o/inner") in _got, sorted(_got))
+check("2d websocket routes listed", ("WS", "/ws") in _got, sorted(_got))
 check("3 sanity floor: >=400 backend registrations and >=100 frontend pages",
       len(rows) >= 400 and len(gen.frontend_pages()) >= 100, (len(rows), len(gen.frontend_pages())))
 print(f"\nRESULT: {PASS} pass / {FAIL} fail")

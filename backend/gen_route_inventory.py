@@ -13,7 +13,6 @@ test_route_inventory.py runs the same check in CI, so a new route without a rege
 inventory fails the Backend job.
 """
 import os
-import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,21 +21,41 @@ OUT = os.path.join(ROOT, "docs", "ROUTE_INVENTORY.md")
 sys.path.insert(0, HERE)
 
 
+def _walk(routes, prefix=""):
+    """Yield (method, full_path, endpoint_or_None, route) for every served route.
+
+    Follows include_router() entries recursively (nested routers) and applies the
+    include-time prefix. WebSocket routes and mounts have no HTTP methods and are
+    listed as WS / MOUNT so they cannot be invisible to the staleness gate.
+    """
+    for route in routes:
+        original = getattr(route, "original_router", None)
+        if original is not None:
+            ctx = getattr(route, "include_context", None)
+            yield from _walk(original.routes, prefix + (getattr(ctx, "prefix", "") or ""))
+            continue
+        path = prefix + (getattr(route, "path", "") or "")
+        if not getattr(route, "path", None):
+            continue
+        methods = getattr(route, "methods", None)
+        endpoint = getattr(route, "endpoint", None)
+        if methods:
+            for method in sorted(m for m in methods if m not in ("HEAD", "OPTIONS")):
+                yield method, path, endpoint, route
+        elif type(route).__name__ == "APIWebSocketRoute" or hasattr(route, "path_regex") and endpoint is not None:
+            yield "WS", path, endpoint, route
+        else:
+            yield "MOUNT", path, getattr(route, "app", None), route
+
+
 def backend_routes():
     import main as app_main
     rows = {}
-    for entry in app_main.app.routes:
-        router = getattr(entry, "original_router", None)
-        for route in (router.routes if router is not None else [entry]):
-            path = getattr(route, "path", "")
-            methods = getattr(route, "methods", None)
-            if not path or not methods:
-                continue
-            endpoint = getattr(route, "endpoint", None)
-            name = getattr(endpoint, "__name__", "") or getattr(route, "name", "")
-            module = getattr(endpoint, "__module__", "") or ""
-            for method in sorted(m for m in methods if m not in ("HEAD", "OPTIONS")):
-                rows[(path, method)] = (name, module)
+    for method, path, endpoint, route in _walk(app_main.app.routes):
+        name = getattr(endpoint, "__name__", "") or getattr(route, "name", "") or ""
+        module = getattr(endpoint, "__module__", "") or ""
+        # Starlette serves the FIRST registration of a duplicate path+method; keep that one.
+        rows.setdefault((path, method), (name, module))
     return sorted((p, m, n, mod) for (p, m), (n, mod) in rows.items())
 
 
@@ -76,6 +95,8 @@ def build():
 
 
 if __name__ == "__main__":
+    for _k, _v in (("AUTO_POST_ON_REGISTER", "false"), ("WA_ENABLED", "false"), ("PAYMENTS_LIVE", "false")):
+        os.environ.setdefault(_k, _v)
     from test_storage import isolate_test_stores
     isolate_test_stores("route-inventory")
     text = build()
@@ -86,6 +107,10 @@ if __name__ == "__main__":
             sys.exit(1)
         print("docs/ROUTE_INVENTORY.md is current")
     else:
-        with open(OUT, "w", encoding="utf-8") as fh:
-            fh.write(text)
-        print(f"wrote {OUT}")
+        current = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None
+        if current != text:
+            tmp = OUT + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            os.replace(tmp, OUT)
+        print(f"wrote {OUT}" if current != text else f"{OUT} already current")
