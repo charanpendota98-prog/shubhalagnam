@@ -78,6 +78,10 @@ def month_key(now: Optional[datetime] = None) -> str:
     return RL._now_iso(now)[:7]   # UTC "YYYY-MM" from the entry clock
 
 
+def day_key(now: Optional[datetime] = None) -> str:
+    return RL._now_iso(now)[:10]  # UTC "YYYY-MM-DD" from the entry clock
+
+
 def month_usage_paise(conn, month: str) -> int:
     """Reserved (minted) reward money in one UTC month: commissions and
     milestone bonuses. The rows themselves are the reservation."""
@@ -89,11 +93,29 @@ def month_usage_paise(conn, month: str) -> int:
     return int(row["s"])
 
 
+def day_usage_paise(conn, day: str) -> int:
+    """Minted reward money in one UTC day (commissions + bonuses): the
+    site-wide daily mint cap."""
+    row = conn.execute(
+        "SELECT COALESCE(SUM(amount_paise),0) AS s FROM entries"
+        " WHERE type IN ('referral_commission','milestone_bonus')"
+        " AND substr(created_at,1,10) = ?",
+        (day,)).fetchone()
+    return int(row["s"])
+
+
 def budget_remaining_paise(conn, now: Optional[datetime] = None,
                            cap: Optional[int] = None) -> int:
     if cap is None:
         cap = RR.MONTHLY_BUDGET_PAISE   # read at call time, not def time
     return cap - month_usage_paise(conn, month_key(now))
+
+
+def daily_remaining_paise(conn, now: Optional[datetime] = None,
+                          cap: Optional[int] = None) -> int:
+    if cap is None:
+        cap = RR.DAILY_MINT_CAP_PAISE   # read at call time, not def time
+    return cap - day_usage_paise(conn, day_key(now))
 
 
 # ---- refund-rate / early-cohort evaluation ----
@@ -224,6 +246,11 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
                     if RL._bonus_fully_reversed(conn, referrer, n, row["g"]):
                         new_ns.append(n)
             total = amount_paise + sum(RR.ACHIEVEMENTS_PAISE[n] for n in new_ns)
+            if total > daily_remaining_paise(conn, now):
+                conn.execute("ROLLBACK")
+                raise BudgetExhausted(
+                    "daily mint cap exhausted: need %d, left %d (drains next day)"
+                    % (total, daily_remaining_paise(conn, now)))
             if total > budget_remaining_paise(conn, now):
                 conn.execute("ROLLBACK")
                 raise BudgetExhausted(

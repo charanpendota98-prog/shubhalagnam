@@ -140,6 +140,39 @@ class MintWithMilestonesTest(EngineTestBase):
         self.assertEqual(self.conn.execute(
             "SELECT COUNT(*) c FROM entries").fetchone()["c"], 4)
 
+    def test_daily_cap_exhausted_writes_nothing_and_raises(self):
+        self.mint(n=4)
+        orig = RR.DAILY_MINT_CAP_PAISE
+        try:
+            RR.DAILY_MINT_CAP_PAISE = 4 * RR.COMMISSION_PER_PAID_REFERRAL_PAISE + 1
+            with self.assertRaises(RM.BudgetExhausted):
+                RM.mint_with_milestones(
+                    self.conn, provider="razorpay", payment_id="pay_4",
+                    referrer="TSAPREF", referred="TSAP4", settled_at=T0, now=NOW)
+        finally:
+            RR.DAILY_MINT_CAP_PAISE = orig
+        n = self.conn.execute("SELECT COUNT(*) c FROM entries").fetchone()["c"]
+        self.assertEqual(n, 4)
+
+    def test_daily_cap_drains_next_day(self):
+        self.mint(n=4)
+        orig = RR.DAILY_MINT_CAP_PAISE
+        next_day = datetime(2026, 12, 2, 10, 0, tzinfo=timezone.utc)
+        try:
+            RR.DAILY_MINT_CAP_PAISE = 4 * RR.COMMISSION_PER_PAID_REFERRAL_PAISE + 1
+            with self.assertRaises(RM.BudgetExhausted):
+                RM.mint_with_milestones(
+                    self.conn, provider="razorpay", payment_id="pay_4",
+                    referrer="TSAPREF", referred="TSAP4", settled_at=T0, now=NOW)
+            # Same tiny cap, next UTC day: the queue drains.
+            r = RM.mint_with_milestones(
+                self.conn, provider="razorpay", payment_id="pay_4",
+                referrer="TSAPREF", referred="TSAP4", settled_at=T0, now=next_day)
+            self.assertTrue(r["created"])
+            self.assertEqual(len(r["achievements"]), 1)  # count hit 5
+        finally:
+            RR.DAILY_MINT_CAP_PAISE = orig
+
     def test_month_rollover_renews_budget(self):
         self.assertEqual(RM.month_key(None)[:4].isdigit(), True)
         jan = RM.month_usage_paise(self.conn, "2026-01")
