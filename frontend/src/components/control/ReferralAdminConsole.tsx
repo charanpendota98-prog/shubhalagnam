@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useLocaleRouter } from "@/lib/locale-navigation";
 import { useLang } from "@/lib/lang";
 import { readApiJson } from "@/lib/api";
 
@@ -47,7 +47,7 @@ const BAN_KINDS = ["member", "phone", "device_hash", "payer_instrument", "payout
 export default function ReferralAdminConsole({ me }: { me: Me }) {
   const te = useLang().lang === "te";
   const tr = useCallback((a: string, b: string) => (te ? a : b), [te]);
-  const router = useRouter();
+  const router = useLocaleRouter();
   const owner = me.role === "owner";
   const financeAccess = owner || me.role === "finance";
   const canWrite = ["owner", "worker", "moderator", "support"].includes(me.role);
@@ -287,7 +287,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-mono font-semibold">{f.member}</span>
               <span className="text-xs text-slate-500">
-                {tr("అర్హత referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("holdback", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
+                {tr("అర్హత referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("హోల్డ్‌బ్యాక్", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
               </span>
             </div>
             {f.flags.map((fl) => {

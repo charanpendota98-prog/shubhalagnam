@@ -43,6 +43,24 @@ test("flag clear requires a reason and is keyed member:flag", () => {
   assert.match(console_, /!\(flagReasons\[fkey\] \|\| ""\)\.trim\(\)/);
 });
 
+test("expired sessions route to the locale-aware control login", () => {
+  assert.match(console_, /import \{ useLocaleRouter \} from "@\/lib\/locale-navigation"/);
+  assert.doesNotMatch(console_, /import \{ useRouter \} from "next\/navigation"/);
+  assert.match(console_, /if \(r\.status === 401\) \{\s*\/\/[^\n]*\n\s*router\.push\("\/control\/login"\)/);
+});
+
+test("holdback renders from holdback_paise, never a phantom key", () => {
+  assert.match(console_, /f\.balance\.holdback_paise \?\? 0/);
+  assert.doesNotMatch(console_, /held_paise/);
+});
+
+test("wallet adjustment is confirmed before the money write", () => {
+  const confirmAt = console_.indexOf("window.confirm(");
+  const postAt = console_.indexOf('post("/api/control/referral/adjust"');
+  assert.ok(confirmAt > -1, "adjust must ask first");
+  assert.ok(postAt > confirmAt, "the confirm must gate the POST");
+});
+
 test("the console tab is only in the owner and finance tab lists", () => {
   const ownerBlock = dashboard.match(/const ownerTabs = \[[^]*?\];/);
   const financeBlock = dashboard.match(/const financeTabs = \[[^]*?\];/);
