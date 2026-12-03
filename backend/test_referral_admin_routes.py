@@ -16,8 +16,12 @@ import control_auth
 
 OWNER_USERNAME = "owner"
 OWNER_PASSWORD = "Owner@RefAdmin2026!"
+WORKER_USERNAME = "worker"
+WORKER_PASSWORD = "Worker@RefAdmin2026!"
 os.environ["CONTROL_OWNER_USERNAME"] = OWNER_USERNAME
 os.environ["CONTROL_OWNER_PASSWORD_HASH"] = control_auth.password_hash(OWNER_PASSWORD)
+os.environ["CONTROL_WORKER_USERNAME"] = WORKER_USERNAME
+os.environ["CONTROL_WORKER_PASSWORD_HASH"] = control_auth.password_hash(WORKER_PASSWORD)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from test_storage import isolate_test_stores  # noqa: E402
@@ -136,6 +140,24 @@ check("latest run reads back the persisted run",
 # A mismatch freezes mints via the run itself (route-independent behavior is
 # covered in the pytest suite); here: the route reports froze_mints honestly.
 check("clean run does not freeze mints", body.get("froze_mints") is False, body)
+
+# GET detail scoping (Arena #293 R1): a non-finance role reads the run
+# summary only - per-member balances and payment/referrer ids stay with
+# owner|finance.
+rw = client.post("/api/control/login", json={"username": WORKER_USERNAME, "password": WORKER_PASSWORD})
+worker_session = rw.json()
+check("worker session is a worker", worker_session.get("role") == "worker", worker_session)
+worker_csrf = {"X-Control-CSRF": worker_session["csrf"]}
+wl = client.get("/api/control/referral/reconcile", headers=worker_csrf)
+wbody = wl.json() if wl.status_code == 200 else {}
+check("worker GET reconcile: summary only, no mismatch detail",
+      wl.status_code == 200 and wbody.get("detail_restricted") is True
+      and all(set(c.keys()) == {"ok"} for c in (wbody.get("checks") or {}).values()),
+      (wl.status_code, wbody))
+check("owner GET reconcile keeps full detail",
+      latest.status_code == 200 and latest.json().get("detail_restricted") is not True
+      and "mismatches" in (latest.json().get("checks", {}).get("derived_balances") or {}),
+      latest.json())
 
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:

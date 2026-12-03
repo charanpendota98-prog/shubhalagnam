@@ -28,6 +28,7 @@ from typing import Callable, Dict, List, Optional
 import referral_ledger as RL
 import referral_rules as RR
 import referral_admin as RAdmin
+import referral_milestones as RM
 from referral_webhook import CAPTURE_EVENTS, REFUND_EVENTS, CONSUMER_FLOW
 
 SCHEMA = """
@@ -134,16 +135,38 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
         tuple(sorted(CAPTURE_EVENTS)) + (cursor,)).fetchall()
     for row in consumed:
         pid = str(row["payment_id"] or "").strip()
-        ent = conn.execute("SELECT 1 FROM entitlements WHERE payment_id=?", (pid,)).fetchone()
+        ent = conn.execute("SELECT * FROM entitlements WHERE payment_id=?", (pid,)).fetchone()
         comm = conn.execute(
-            "SELECT 1 FROM entries WHERE type='referral_commission' AND payment_id=?",
+            "SELECT * FROM entries WHERE type='referral_commission' AND payment_id=?",
             (pid,)).fetchone()
         if bool(ent) != bool(comm):
             mismatches.append({"kind": "split_pair", "payment_id": pid,
                                "entitlement": bool(ent), "commission": bool(comm)})
             continue
+        if ent and comm:
+            # A pair that EXISTS is not enough: it must be the SAME pair
+            # (Arena #293 R1 - a misattributed pair passed). The amount is
+            # re-derived at the row's own mint day so a later admin lowering
+            # (effective next UTC day) never flags older rows.
+            pair_diff = {}
+            if ent["referrer"] != comm["member"]:
+                pair_diff["referrer"] = [ent["referrer"], comm["member"]]
+            if ent["referred"] != comm["counterparty"]:
+                pair_diff["referred"] = [ent["referred"], comm["counterparty"]]
+            if ent["provider"] != comm["provider"]:
+                pair_diff["provider"] = [ent["provider"], comm["provider"]]
+            if ent["settled_at"] != comm["settled_at"]:
+                pair_diff["settled_at"] = [ent["settled_at"], comm["settled_at"]]
+            expected_amt = RM.effective_amounts(
+                conn, RL._parse_iso(comm["created_at"]))["commission_paise"]
+            if comm["amount_paise"] != expected_amt:
+                pair_diff["amount_paise"] = [comm["amount_paise"], expected_amt]
+            if pair_diff:
+                mismatches.append({"kind": "pair_field_drift", "payment_id": pid,
+                                   "fields": pair_diff})
+                continue
         try:
-            attr = attribute_fn({
+            out = attribute_fn({
                 "provider": row["provider"], "event_id": row["event_id"],
                 "payment_id": pid, "order_id": row["order_id"],
                 "amount_paise": row["amount_paise"],
@@ -152,10 +175,21 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
         except Exception as exc:   # transient store trouble: the check errored
             return {"ok": False, "error": "attribute_fn raised: %s" % str(exc)[:120],
                     "mismatches": mismatches[:50]}
+        # The seam may return attr, or (attr, reason): the reason matters.
+        # 'repeat_commission' against an existing pair is the CONSISTENT
+        # state (the pair is that prior mint), never a mismatch.
+        attr, reason = (out if isinstance(out, tuple) else (out, None))
         if attr is not None and not ent:
             mismatches.append({"kind": "eligible_without_pair", "payment_id": pid})
-        elif attr is None and ent:
-            mismatches.append({"kind": "pair_without_eligibility", "payment_id": pid})
+        elif attr is None and ent and reason != "repeat_commission":
+            mismatches.append({"kind": "pair_without_eligibility", "payment_id": pid,
+                               "reason": reason})
+        elif attr is not None and ent and (
+                attr.get("referrer") != ent["referrer"]
+                or attr.get("referred") != ent["referred"]):
+            mismatches.append({"kind": "attribution_drift", "payment_id": pid,
+                               "attr": [attr.get("referrer"), attr.get("referred")],
+                               "pair": [ent["referrer"], ent["referred"]]})
     # Global 1:1 both directions, independent of the consumed window.
     for row in conn.execute(
             "SELECT e.payment_id FROM entitlements e WHERE NOT EXISTS("
@@ -204,8 +238,8 @@ def _check_ledger_rows(conn) -> Dict:
         if not str(r["payment_id"] or "").strip():
             mismatches.append({"kind": "commission_missing_payment", "key": r["key"]})
         if not settled or not avail or not hold \
-                or avail != settled + timedelta(days=30) \
-                or hold != avail + timedelta(days=30):
+                or avail != settled + timedelta(days=RL.AVAILABLE_DAYS) \
+                or hold != avail + timedelta(days=RL.HOLDBACK_DAYS):
             mismatches.append({"kind": "commission_deadline_drift", "key": r["key"]})
     for r in conn.execute(
             "SELECT * FROM entries WHERE type='milestone_bonus'").fetchall():
@@ -215,6 +249,20 @@ def _check_ledger_rows(conn) -> Dict:
             mismatches.append({"kind": "bonus_bad_generation", "key": r["key"]})
         if r["amount_paise"] <= 0:
             mismatches.append({"kind": "bonus_nonpositive", "key": r["key"]})
+        # Bonus rows carry the same immutable deadlines as commissions
+        # (settled + 30d / +60d): check the arithmetic, not just presence.
+        bset, bavail, bhold = _iso(r["settled_at"]), _iso(r["available_at"]), _iso(r["holdback_at"])
+        if not bset or not bavail or not bhold \
+                or bavail != bset + timedelta(days=RL.AVAILABLE_DAYS) \
+                or bhold != bavail + timedelta(days=RL.HOLDBACK_DAYS):
+            mismatches.append({"kind": "bonus_deadline_drift", "key": r["key"]})
+        expected_bonus = RM.effective_amounts(
+            conn, RL._parse_iso(r["created_at"]))["achievements_paise"].get(
+                r["achievement_n"], None)
+        if expected_bonus is not None and r["amount_paise"] != expected_bonus:
+            mismatches.append({"kind": "bonus_amount_drift", "key": r["key"],
+                               "amount_paise": r["amount_paise"],
+                               "expected_paise": expected_bonus})
     capture_pids = {str(r[0]).strip() for r in conn.execute(
         "SELECT DISTINCT payment_id FROM webhook_inbox WHERE event_type IN (%s)" %
         ",".join("?" * len(CAPTURE_EVENTS)), tuple(sorted(CAPTURE_EVENTS))).fetchall()}
@@ -235,47 +283,56 @@ def _check_ledger_rows(conn) -> Dict:
 
 
 def _expected_balance(conn, member: str, at: str) -> Dict:
-    """Second implementation of the fold (reconciliation, not the fold itself):
-    bucket credits by deadline, apply capped reversals most-liquid-first."""
-    pending = available = holdback = 0
-    for c in conn.execute(
-            "SELECT amount_paise, available_at, holdback_at FROM entries"
-            " WHERE member=? AND type IN ('referral_commission','milestone_bonus')"
-            " ORDER BY id", (member,)).fetchall():
-        amt = c["amount_paise"]
-        if at >= c["holdback_at"]:
-            available += amt
-        elif at >= c["available_at"]:
-            part80 = amt * (100 - RL.HOLDBACK_PERCENT) // 100
-            available += part80
-            holdback += amt - part80
-        else:
-            pending += amt
-    for r in conn.execute(
-            "SELECT amount_paise FROM entries WHERE member=?"
-            " AND type IN ('payout_reserve','payout_success','payout_return','admin_adjust')",
-            (member,)).fetchall():
-        available += r["amount_paise"]
-    comm = {r["payment_id"]: r["amount_paise"] for r in conn.execute(
-        "SELECT payment_id, amount_paise FROM entries"
-        " WHERE member=? AND type='referral_commission'", (member,)).fetchall()}
+    """Second implementation of the fold (reconciliation, not the fold itself).
+
+    The merged fold DEFINES the bucket semantics — including that admin /
+    payout debits may push `available` negative (recovery owed back), and
+    that each reversal row then clamps available at 0 and eats the remainder
+    from holdback, then pending, then available again. An aggregated
+    re-aggregation cannot reproduce that: min() over a negative available
+    un-applies the debit (Arena #293 R1: pending 10,000 with a −2,500 debit
+    recomputed to 7,500/0). So this mirrors the fold ROW BY ROW in its exact
+    order — an independent transcription, so row drift (tampered, missing or
+    re-ordered rows) still diverges and freezes. It intentionally shares
+    HOLDBACK_PERCENT with the fold: a shared RULE change is a deploy event,
+    not ledger drift."""
+    rows = conn.execute(
+        "SELECT * FROM entries WHERE member=? OR (type='reversal' AND payment_id IN"
+        " (SELECT payment_id FROM entries WHERE member=? AND type='referral_commission'))"
+        " ORDER BY CASE WHEN type='reversal' THEN 1 ELSE 0 END, id",
+        (member, member)).fetchall()
+    comm = {r["payment_id"]: r["amount_paise"] for r in rows
+            if r["type"] == "referral_commission" and r["payment_id"] is not None}
     applied: Dict[str, int] = {}
-    total_rev = 0
-    for r in conn.execute(
-            "SELECT payment_id AS pid, -amount_paise AS mag FROM entries"
-            " WHERE type='reversal' AND (member=? OR payment_id IN"
-            "  (SELECT payment_id FROM entries WHERE member=? AND type='referral_commission'))"
-            " ORDER BY id", (member, member)).fetchall():
-        pid, mag = r["pid"], r["mag"]
-        if pid is not None and pid in comm:
-            mag = max(0, min(mag, comm[pid] - applied.get(pid, 0)))
-            applied[pid] = applied.get(pid, 0) + mag
-        total_rev += mag
-    take = min(available, total_rev); available -= take; rem = total_rev - take
-    take = min(holdback, rem); holdback -= take; rem -= take
-    take = min(pending, rem); pending -= take; rem -= take
-    if rem:
-        available -= rem       # negative is intentional (recovery owed back)
+    pending = available = holdback = 0
+    for r in rows:
+        t, amt = r["type"], r["amount_paise"]
+        if t in ("referral_commission", "milestone_bonus"):
+            part80 = amt * (100 - RL.HOLDBACK_PERCENT) // 100
+            if at >= r["holdback_at"]:
+                available += amt
+            elif at >= r["available_at"]:
+                available += part80
+                holdback += amt - part80
+            else:
+                pending += amt
+        elif t == "reversal":
+            mag = -amt
+            pid = r["payment_id"]
+            if pid is not None and pid in comm:
+                mag = max(0, min(mag, comm[pid] - applied.get(pid, 0)))
+                applied[pid] = applied.get(pid, 0) + mag
+            if available >= mag:
+                available -= mag
+            else:
+                rest = mag - available
+                available = 0
+                take = min(holdback, rest); holdback -= take; rest -= take
+                take = min(pending, rest); pending -= take; rest -= take
+                if rest:
+                    available -= rest   # negative is intentional (owed back)
+        elif t in ("payout_reserve", "payout_success", "admin_adjust", "payout_return"):
+            available += amt
     return {"pending_paise": pending, "available_paise": available,
             "holdback_paise": holdback}
 
@@ -325,6 +382,8 @@ def run_reconciliation(conn, *, attribute_fn: Optional[Callable] = None,
         "derived_balances": _check_derived_balances(conn, now),
         "payout_rows_absent_while_off": _check_payout_rows_absent_while_off(conn),
     }
+    mint_fail = any(not checks[name]["ok"] for name in MINT_SIDE)
+    froze = False
     with RL.writer(conn):
         try:
             for name, res in checks.items():
@@ -334,14 +393,27 @@ def run_reconciliation(conn, *, attribute_fn: Optional[Callable] = None,
                     (run_id, name, 1 if res["ok"] else 0,
                      json.dumps({k: v for k, v in res.items() if k != "ok"},
                                 ensure_ascii=False), at))
+            if mint_fail:
+                # The freeze lands in the SAME transaction as the run record
+                # (Arena #293 R1: a failure between the two left a failed run
+                # with no freeze). An existing freeze keeps its original
+                # set_by: the kill switch re-arms admin-clear only, and an
+                # owner freeze must never be rewritten as 'reconciliation'.
+                existing = conn.execute(
+                    "SELECT value FROM admin_settings WHERE key=?",
+                    (RAdmin.REWARDS_KILL_KEY,)).fetchone()
+                if not (existing and existing["value"] == "1"):
+                    conn.execute(
+                        "INSERT INTO admin_settings (key,value,set_by,set_at)"
+                        " VALUES (?,?,?,?)"
+                        " ON CONFLICT(key) DO UPDATE SET value=excluded.value,"
+                        " set_by=excluded.set_by, set_at=excluded.set_at",
+                        (RAdmin.REWARDS_KILL_KEY, "1", "reconciliation", at))
+                froze = True
             conn.execute("COMMIT")
         except Exception:
             conn.execute("ROLLBACK")
             raise
-    froze = False
-    if any(not checks[name]["ok"] for name in MINT_SIDE):
-        RAdmin.set_rewards_kill(conn, killed=True, admin="reconciliation", now=now)
-        froze = True
     return {"run_id": run_id, "at": at, "ok": all(c["ok"] for c in checks.values()),
             "froze_mints": froze, "checks": checks}
 
@@ -353,7 +425,9 @@ def latest_run(conn) -> Dict:
         "SELECT run_id, at FROM reconciliation_runs ORDER BY at DESC, run_id DESC LIMIT 1"
     ).fetchone()
     if row is None:
-        return {"run_id": None, "at": None, "ok": True, "checks": {}}
+        # No run yet: the state is UNKNOWN, not healthy (Arena #293 R1 -
+        # ok:true here would tell the console a never-checked ledger is fine).
+        return {"run_id": None, "at": None, "ok": None, "checks": {}}
     checks = {}
     for r in conn.execute(
             "SELECT check_name, ok, detail FROM reconciliation_runs WHERE run_id=?",

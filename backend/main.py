@@ -1494,8 +1494,10 @@ def control_referral_reconcile_run(request: Request):
     conn = _referral_conn()
     try:
         store = RBmod.LiveStore(DB_USERS, PP.PAY_ORDERS, REFERRAL.PAYOUTS)
+        # Reason-preserving attribution seam: 'repeat_commission' against an
+        # existing pair is the consistent state, and the check reads why.
         res = REC.run_reconciliation(
-            conn, attribute_fn=RA.make_attribute_fn(store), orders=PP.PAY_ORDERS)
+            conn, attribute_fn=lambda ev: RA.evaluate(ev, store), orders=PP.PAY_ORDERS)
     finally:
         conn.close()
     CONTROL_AUTH.audit("control_referral_reconcile", item["username"], request,
@@ -1505,7 +1507,10 @@ def control_referral_reconcile_run(request: Request):
 
 @app.get("/api/control/referral/reconcile")
 def control_referral_reconcile_latest(request: Request):
-    """Latest persisted reconciliation run (any control role)."""
+    """Latest persisted reconciliation run. Any control role reads the
+    summary; mismatch DETAIL (per-member balances, payment/referrer ids) is
+    owner|finance only (Arena #293 R1: worker/moderator/support must not
+    read wallet internals)."""
     item = CONTROL_AUTH.require(request)
     import referral_reconcile as REC
     conn = _referral_conn()
@@ -1513,6 +1518,10 @@ def control_referral_reconcile_latest(request: Request):
         res = REC.latest_run(conn)
     finally:
         conn.close()
+    if item["role"] not in _CONTROL_FINANCE_ROLES:
+        res = {"run_id": res["run_id"], "at": res["at"], "ok": res["ok"],
+               "checks": {name: {"ok": c["ok"]} for name, c in res["checks"].items()},
+               "detail_restricted": True}
     CONTROL_AUTH.audit("control_referral_reconcile_get", item["username"], request)
     return {"success": True, **res, "role": item["role"]}
 
