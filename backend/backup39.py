@@ -23,8 +23,10 @@ import io
 import json
 import logging
 import os
+import re
 import sqlite3
 import tempfile
+import time
 import zipfile
 from datetime import datetime
 
@@ -71,6 +73,13 @@ CORE_STORAGE_FORMAT = "mana-vivaha-core-db-v1"
 
 class RedactionRefused(RuntimeError):
     """The core database could not be redacted, so no API archive was served."""
+
+
+class MoneyDbBusy(Exception):
+    """The live money DB is locked by another writer (transient). This is
+    NEVER "damaged": renaming a merely-locked ledger aside and replacing it
+    orphans the lock holder's next commit on a nameless inode (Arena #294
+    round 3). Callers refuse the operation (route maps to 409) and retry."""
 
 
 class DestructiveRestoreRequired(ValueError):
@@ -163,47 +172,212 @@ def _money_db_file() -> str:
     return os.path.abspath(RL.LEDGER_FILE)
 
 
-# Append-only armour: trigger name -> the table it must protect (Arena #294:
-# a same-named trigger on a dummy table must NOT pass verification).
-_MONEY_REQUIRED_TRIGGERS = {
-    "entries_no_update": "entries", "entries_no_delete": "entries",
-    "entitlements_no_update": "entitlements", "entitlements_no_delete": "entitlements",
-    "webhook_inbox_no_update": "webhook_inbox", "webhook_inbox_no_delete": "webhook_inbox",
-}
-_MONEY_REQUIRED_TABLES = ("entries", "entitlements", "webhook_inbox")
-# Minimum entries schema (plan v2.3). Additive migrations stay verifiable:
-# a restored DB may carry MORE columns, never fewer.
-_MONEY_ENTRIES_COLUMNS = {
-    "id", "key", "type", "member", "counterparty", "amount_paise",
-    "achievement_n", "generation", "provider", "payment_id", "settled_at",
-    "available_at", "holdback_at", "created_at", "meta",
-}
+# The expected money-DB shape is DERIVED from the ledger's own schema
+# (referral_ledger._SCHEMA), so verification can never drift from the schema
+# it protects (Arena #294 round 3): the full table set is required, per-table
+# columns are required (additive migrations may ADD columns, never remove),
+# every append-only trigger must match its canonical DDL (a same-named
+# neutered trigger is refused) and NO extra trigger may exist (an added
+# AFTER INSERT trigger turns the app's own writes into a minting primitive),
+# unique constraints must be present AS constraints (a same-named non-unique
+# index pre-empts CREATE UNIQUE INDEX IF NOT EXISTS and kills the idempotency
+# backstop), and CHECK clauses must survive.
+_MONEY_BUSY_MS = 10000      # live-DB probes wait out ordinary writer transactions
+_BACKUP_DEADLINE_S = 30.0   # hard cap for any sqlite backup() against the live DB
+_MONEY_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+# Tables whose row counts gate a destructive restore (money + fraud/audit
+# state; the mutable config tables admin_settings/admin_config/member_flags/
+# consumer_state are shape-required but not count-gated).
+_GATED_MONEY_TABLES = ("entries", "entitlements", "archived_shadow_entries",
+                       "webhook_inbox", "cluster_bans")
+_REF_CACHE = None
 
 
-def _verify_money_db(path: str) -> int:
-    """integrity_check + expected schema + append-only armour on the right
-    tables; returns the entries count. Raises ValueError on a structurally
-    wrong DB; sqlite3.DatabaseError propagates for a non-SQLite file."""
-    conn = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
+def _norm_sql(sql: str) -> str:
+    return re.sub(r"\s+", " ", sql or "").strip().upper()
+
+
+def _check_clauses(sql: str) -> list:
+    """Normalized CHECK(...) clauses from a CREATE TABLE statement (balanced
+    parens, whitespace/case-insensitive)."""
+    out = []
+    for m in re.finditer(r"\bCHECK\s*\(", sql or "", re.IGNORECASE):
+        depth, i = 0, m.end() - 1
+        for j in range(i, len(sql)):
+            if sql[j] == "(":
+                depth += 1
+            elif sql[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    out.append(_norm_sql(sql[m.start():j + 1]))
+                    break
+    return out
+
+
+def _unique_sets(conn, table: str) -> list:
+    """[(columns, partial)] for every UNIQUE index on the table (PK
+    auto-indexes included; rowid-alias INTEGER PRIMARY KEYs have no index
+    and carry no protective value here)."""
+    out = []
+    for row in conn.execute("PRAGMA index_list(%s)" % table).fetchall():
+        # (seq, name, unique, origin, partial)
+        if not row[2]:
+            continue
+        cols = tuple(r[2] for r in conn.execute(
+            "PRAGMA index_info(%s)" % row[1]).fetchall())
+        if cols:
+            out.append((cols, bool(row[4]) if len(row) > 4 else False))
+    return out
+
+
+def _money_reference():
+    """Expected shape from a fresh in-memory build of referral_ledger._SCHEMA:
+    (tables {name: columns}, triggers {name: normalized sql},
+    uniques {table: [(cols, partial)]}, checks {table: [normalized CHECK]})."""
+    global _REF_CACHE
+    if _REF_CACHE is not None:
+        return _REF_CACHE
+    import referral_ledger as RL
+    mem = sqlite3.connect(":memory:")
     try:
-        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise ValueError("money DB failed integrity_check")
-        tables = {r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        missing_tables = [t for t in _MONEY_REQUIRED_TABLES if t not in tables]
-        if missing_tables:
-            raise ValueError("money DB missing tables: %s" % ",".join(missing_tables))
-        columns = {r[1] for r in conn.execute("PRAGMA table_info(entries)").fetchall()}
-        missing_cols = sorted(_MONEY_ENTRIES_COLUMNS - columns)
-        if missing_cols:
-            raise ValueError("money DB entries missing columns: %s" % ",".join(missing_cols))
-        triggers = {r[0]: r[1] for r in conn.execute(
-            "SELECT name, tbl_name FROM sqlite_master WHERE type='trigger'").fetchall()}
-        bad = [t for t, tbl in _MONEY_REQUIRED_TRIGGERS.items()
-               if triggers.get(t) != tbl]
-        if bad:
-            raise ValueError("money DB missing append-only triggers: %s" % ",".join(bad))
-        return int(conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0])
+        mem.executescript(RL._SCHEMA)
+        tables, triggers, uniques, checks = {}, {}, {}, {}
+        for name, sql in mem.execute(
+                "SELECT name, sql FROM sqlite_master WHERE type='table'").fetchall():
+            if name.startswith("sqlite_"):
+                continue
+            tables[name] = {r[1] for r in mem.execute(
+                "PRAGMA table_info(%s)" % name).fetchall()}
+            uniques[name] = _unique_sets(mem, name)
+            checks[name] = _check_clauses(sql)
+        for name, sql in mem.execute(
+                "SELECT name, sql FROM sqlite_master WHERE type='trigger'").fetchall():
+            triggers[name] = _norm_sql(sql).replace("IF NOT EXISTS ", "")
+        _REF_CACHE = (tables, triggers, uniques, checks)
+        return _REF_CACHE
+    finally:
+        mem.close()
+
+
+def _verify_money_db(path: str, busy_timeout_ms: int = _MONEY_BUSY_MS) -> dict:
+    """Full structural verification; returns a stats dict
+    {entries, sum_paise, user_version, tables:{name: count}}.
+
+    Raises ValueError on a structurally wrong DB and sqlite3.DatabaseError on
+    a non-SQLite file (both mean DAMAGED: restore replaces/preserves). A
+    merely LOCKED database raises MoneyDbBusy instead (transient: refuse,
+    never reclassify as damaged - Arena #294 round 3)."""
+    wait_s = max(int(busy_timeout_ms), 1) / 1000.0
+    try:
+        conn = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=wait_s)
+    except sqlite3.OperationalError as exc:
+        raise MoneyDbBusy("money DB cannot be opened right now: %s" % exc) from None
+    try:
+        conn.execute("PRAGMA busy_timeout=%d" % max(int(busy_timeout_ms), 1))
+        try:
+            if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError("money DB failed integrity_check")
+            ref_tables, ref_triggers, ref_uniques, ref_checks = _money_reference()
+            rows = conn.execute(
+                "SELECT name, tbl_name, sql, type FROM sqlite_master").fetchall()
+            tables = {r[0]: r[2] for r in rows if r[3] == "table"}
+            missing_tables = [t for t in ref_tables if t not in tables]
+            if missing_tables:
+                raise ValueError("money DB missing tables: %s" % ",".join(missing_tables))
+            for tbl, ref_cols in ref_tables.items():
+                cols = {r[1] for r in conn.execute(
+                    "PRAGMA table_info(%s)" % tbl).fetchall()}
+                missing_cols = sorted(ref_cols - cols)
+                if missing_cols:
+                    raise ValueError(
+                        "money DB %s missing columns: %s" % (tbl, ",".join(missing_cols)))
+                # CHECK constraints survive (a rebuilt table without them
+                # accepts garbage types forever).
+                cand_norm = _norm_sql(tables[tbl])
+                for clause in ref_checks.get(tbl, []):
+                    if clause not in cand_norm:
+                        raise ValueError(
+                            "money DB %s lost a CHECK constraint" % tbl)
+                # Unique constraints present AS unique indexes: a same-named
+                # NON-unique index would pre-empt the schema's CREATE UNIQUE
+                # INDEX IF NOT EXISTS and kill the idempotency backstop.
+                cand_uq = _unique_sets(conn, tbl)
+                for cols, partial in ref_uniques.get(tbl, []):
+                    if (cols, partial) not in cand_uq and \
+                            not any(c == cols for c, _ in cand_uq):
+                        raise ValueError(
+                            "money DB %s lost a UNIQUE constraint on (%s)"
+                            % (tbl, ",".join(cols)))
+            triggers = {r[0]: _norm_sql(r[2]).replace("IF NOT EXISTS ", "")
+                        for r in rows if r[3] == "trigger"}
+            bad = [t for t, ddl in ref_triggers.items()
+                   if triggers.get(t) != ddl]
+            if bad:
+                raise ValueError(
+                    "money DB append-only triggers missing or altered: %s"
+                    % ",".join(sorted(bad)))
+            extra = sorted(set(triggers) - set(ref_triggers))
+            if extra:
+                raise ValueError(
+                    "money DB carries unexpected triggers: %s" % ",".join(extra))
+            user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            if user_version < 1:
+                # A genuine ledger was stamped by connect(); a hand-built
+                # sqlite that never went through the app is not restorable.
+                raise ValueError("money DB is not a stamped ledger (user_version 0)")
+            counts = {}
+            for tbl in ref_tables:
+                counts[tbl] = int(conn.execute(
+                    "SELECT COUNT(*) FROM %s" % tbl).fetchone()[0])
+            return {
+                "entries": counts["entries"],
+                "sum_paise": int(conn.execute(
+                    "SELECT COALESCE(SUM(amount_paise),0) FROM entries").fetchone()[0]),
+                "user_version": user_version,
+                "tables": counts,
+            }
+        except sqlite3.OperationalError as exc:
+            msg = str(exc).lower()
+            if "lock" in msg or "busy" in msg or "readonly" in msg or "unable to open" in msg:
+                raise MoneyDbBusy(
+                    "money DB is locked by another writer; retry shortly") from None
+            raise
+    finally:
+        conn.close()
+
+
+def _backup_bounded(src, dst, deadline_s: float = None) -> None:
+    """sqlite backup with a hard deadline. CPython's Connection.backup()
+    retries SQLITE_BUSY/LOCKED internally FOREVER, ignoring busy_timeout
+    (Arena #294 round 3: auto_snapshot('startup') could wedge boot on a held
+    lock); raising from the progress callback is the only way out."""
+    deadline = time.monotonic() + (deadline_s if deadline_s is not None else _BACKUP_DEADLINE_S)
+
+    def _progress(status, remaining, total):
+        if time.monotonic() > deadline:
+            raise MoneyDbBusy("money DB backup exceeded its lock deadline")
+
+    src.backup(dst, pages=256, progress=_progress, sleep=0.05)
+
+
+def _probe_money_db_writable(path: str, busy_timeout_ms: int = _MONEY_BUSY_MS) -> None:
+    """Take and release the live ledger's write lock BEFORE a restore writes
+    anything (Arena #294 round 3): a read probe passes under another writer's
+    RESERVED lock and the install would then block mid-restore. BEGIN
+    IMMEDIATE + ROLLBACK changes nothing."""
+    wait_s = max(int(busy_timeout_ms), 1) / 1000.0
+    try:
+        conn = sqlite3.connect(path, timeout=wait_s, isolation_level=None)
+    except sqlite3.OperationalError as exc:
+        raise MoneyDbBusy("money DB cannot be opened right now: %s" % exc) from None
+    try:
+        conn.execute("PRAGMA busy_timeout=%d" % max(int(busy_timeout_ms), 1))
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            raise MoneyDbBusy(
+                "money DB is locked by another writer; retry shortly") from None
+        conn.execute("ROLLBACK")
     finally:
         conn.close()
 
@@ -225,7 +399,7 @@ def _money_db_snapshot_bytes():
             try:
                 dst = sqlite3.connect(tmp)
                 try:
-                    src.backup(dst)
+                    _backup_bounded(src, dst)
                 finally:
                     dst.close()
             finally:
@@ -236,6 +410,12 @@ def _money_db_snapshot_bytes():
             # #294): the rest of state still exports, the member is omitted,
             # and restore treats the damaged file as uncountable/preserved.
             _log.warning("referral ledger unreadable; omitted from export: %s", exc)
+            return None
+        except MoneyDbBusy as exc:
+            # Locked by a writer past the deadline: omit the member (meta
+            # marks it) rather than wedge an export, and NEVER treat the
+            # locked file as damaged (Arena #294 round 3).
+            _log.warning("referral ledger busy; omitted from export: %s", exc)
             return None
         with open(tmp, "rb") as f:
             return f.read()
@@ -283,6 +463,8 @@ def export_zip() -> tuple:
     buf = io.BytesIO()
     db_file = _live_db_file()
     db_in_base = os.path.abspath(db_file) == os.path.join(BASE, CANONICAL_DB)
+    money_path = os.path.abspath(_money_db_file())
+    money_name = os.path.basename(money_path)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for fp in files:
             bn = os.path.basename(fp)
@@ -293,6 +475,13 @@ def export_zip() -> tuple:
             if not db_in_base and (os.path.abspath(fp) == db_file or bn == CANONICAL_DB):
                 # An external DB_FILE is the source of truth. Do not let a stale
                 # backend/data_db.json occupy the canonical archive name first.
+                continue
+            if os.path.abspath(fp) == money_path or bn == money_name:
+                # The money DB enters ONLY via its consistent, verified
+                # snapshot below — never as a raw glob copy, and never twice
+                # (Arena #294 round 3: a ledger named *.json in the state dir
+                # otherwise produced duplicate members and the backup rejected
+                # its own output).
                 continue
             with open(fp, "rb") as f:
                 blob = f.read()
@@ -316,8 +505,15 @@ def export_zip() -> tuple:
         # Step 10: the SQLite money DB rides the same archive (consistent
         # snapshot, restore-verified). Absent only before any referral
         # activity; the meta flag makes that explicit, never silent.
-        money_name = os.path.basename(_money_db_file())
-        money_snap = _money_db_snapshot_bytes()
+        if money_name in (CANONICAL_DB, "meta.json"):
+            # Pathological configuration: the ledger basename collides with a
+            # reserved archive member. Skip the money member rather than emit
+            # a corrupt/conflicting archive.
+            _log.warning("configured ledger name %s collides with a reserved "
+                         "archive member; money DB not archived", money_name)
+            money_snap = None
+        else:
+            money_snap = _money_db_snapshot_bytes()
         if money_snap is not None:
             z.writestr(money_name, money_snap)
             meta_files[money_name] = len(money_snap)
@@ -499,19 +695,24 @@ def _read_bounded(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> byt
                 raise ValueError("backup exceeds uncompressed size limit")
 
 
-def _install_money_db(blob: bytes, dest: str) -> None:
+def _install_money_db(blob: bytes, dest: str,
+                      busy_timeout_ms: int = _MONEY_BUSY_MS) -> None:
     """Install a validated money DB without orphaning live connections
     (Arena #294).
 
     A healthy live DB is restored IN PLACE through the SQLite backup API:
-    one destination transaction (pages=-1), same inode, so connections the
-    app already holds keep working and see the restored content — a path
-    swap would strand them on a nameless old inode and silently lose their
-    next commit. A missing or unreadable live DB is replaced atomically;
-    a damaged live file is preserved next to it for forensics, never
-    silently overwritten, and stale WAL sidecars are removed only on this
-    fresh-install path (in-place restore keeps WAL consistent by
-    construction)."""
+    one destination transaction, same inode, so connections the app already
+    holds keep working and see the restored content — a path swap would
+    strand them on a nameless old inode and silently lose their next commit.
+    A missing or unreadable live DB is replaced atomically; a GENUINELY
+    damaged live file (integrity/schema/not-a-database) is preserved next to
+    it for forensics, never silently overwritten, and stale WAL sidecars are
+    removed only on this fresh-install path (in-place restore keeps WAL
+    consistent by construction).
+
+    A merely LOCKED live DB is not "damaged" (Arena #294 round 3):
+    MoneyDbBusy propagates and the restore refuses — renaming the healthy
+    file aside would re-create the orphaned-inode commit loss on this path."""
     fd, src_tmp = tempfile.mkstemp(prefix=".ledger-restore-src-", suffix=".sqlite3")
     try:
         with os.fdopen(fd, "wb") as f:
@@ -519,7 +720,7 @@ def _install_money_db(blob: bytes, dest: str) -> None:
         live_ok = False
         if os.path.isfile(dest):
             try:
-                _verify_money_db(dest)
+                _verify_money_db(dest, busy_timeout_ms=busy_timeout_ms)
                 live_ok = True
             except (ValueError, sqlite3.DatabaseError):
                 live_ok = False
@@ -528,8 +729,8 @@ def _install_money_db(blob: bytes, dest: str) -> None:
             try:
                 dst = sqlite3.connect(dest)
                 try:
-                    dst.execute("PRAGMA busy_timeout=10000")
-                    src.backup(dst)  # one destination transaction
+                    dst.execute("PRAGMA busy_timeout=%d" % max(int(busy_timeout_ms), 1))
+                    _backup_bounded(src, dst)  # one destination transaction
                 finally:
                     dst.close()
             finally:
@@ -588,7 +789,8 @@ def _install_money_db(blob: bytes, dest: str) -> None:
 
 
 def import_zip(data: bytes, *, allow_destructive: bool = False,
-               current_counts: dict | None = None) -> dict:
+               current_counts: dict | None = None,
+               busy_timeout_ms: int = _MONEY_BUSY_MS) -> dict:
     if not data or len(data) > MAX_IMPORT_BYTES:
         raise ValueError("bad size (empty or >20MB)")
     try:
@@ -644,17 +846,33 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
     money_name = os.path.basename(_money_db_file())
     money_meta = meta.get("money_db")
     meta_money_name = money_meta.get("name") if isinstance(money_meta, dict) else None
-    if meta_money_name:
+    meta_archived = isinstance(money_meta, dict) and money_meta.get("archived") is True
+    meta_omitted = isinstance(money_meta, dict) and money_meta.get("omitted") is True
+    if meta_money_name is not None:
+        # The meta-recorded SOURCE name only selects which member holds the
+        # ledger; it is archive-supplied, never trusted (Arena #294 round 3):
+        # a strict safe bare filename, never the core DB or the manifest, and
+        # never a JSON-ish name that could shadow a state file — unless it IS
+        # the currently configured ledger basename (a ledger configured as
+        # *.json must still restore its own backups).
         if (not isinstance(meta_money_name, str)
-                or meta_money_name != os.path.basename(meta_money_name)
-                or meta_money_name in ("", ".", "..")):
+                or "/" in meta_money_name or "\\" in meta_money_name
+                or not _MONEY_NAME_RE.match(meta_money_name)
+                or meta_money_name in (CANONICAL_DB, "meta.json")):
+            raise ValueError("unsafe money_db name in meta — restore refused")
+        if (meta_money_name != money_name
+                and meta_money_name.endswith((".json", ".jsonl"))):
             raise ValueError("unsafe money_db name in meta — restore refused")
         money_member = meta_money_name
     else:
         money_member = money_name
     money_blob = None
-    money_entries = 0
+    money_stats = None
     if money_member in by_name:
+        if meta_omitted:
+            # The manifest says the money DB was deliberately omitted; a
+            # member under its name contradicts the manifest (Arena #294 r3).
+            raise ValueError("meta/archive disagree: omitted money DB present — restore refused")
         money_blob = _read_bounded(
             zf, by_name[money_member], MAX_IMPORT_UNCOMPRESSED_BYTES - actual_uncompressed)
         actual_uncompressed += len(money_blob)
@@ -663,7 +881,7 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
             with os.fdopen(fd, "wb") as f:
                 f.write(money_blob)
             try:
-                money_entries = _verify_money_db(tmp_money)
+                money_stats = _verify_money_db(tmp_money)
             except (ValueError, sqlite3.DatabaseError):
                 raise ValueError("referral ledger sqlite invalid — restore refused") from None
         finally:
@@ -671,6 +889,10 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
                 os.unlink(tmp_money)
             except OSError:
                 pass
+    elif meta_archived:
+        # The manifest claims a money DB was archived but the member is
+        # absent: refuse rather than report a silent money no-op (#294 r3).
+        raise ValueError("meta/archive disagree: archived money DB missing — restore refused")
     for info in infos:
         name = info.filename
         if name == "meta.json" or "/" in name or "\\" in name or name.startswith("."):
@@ -734,22 +956,41 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
     if decreases and not allow_destructive:
         raise DestructiveRestoreRequired(decreases)
     if money_blob is not None:
-        # Restoring a money DB with FEWER ledger entries than live is the
-        # same class of destructive as a core count drop: explicit second
-        # confirmation. A damaged live DB is what restore exists for.
+        # Restoring a money DB that shrinks any money/audit table, the total
+        # minted amount, or the schema version is the same class of
+        # destructive as a core count drop: explicit second confirmation.
+        # Count-only gating is not enough (Arena #294 round 3): an archive
+        # padded with 1-paise filler rows otherwise passes while entitlements
+        # and device-hash bans are wiped. A GENUINELY damaged live DB is what
+        # restore exists for; a LOCKED one refuses (MoneyDbBusy -> 409).
         live_money = _money_db_file()
-        live_entries = None
+        live_stats = None
         if os.path.isfile(live_money):
             try:
-                live_entries = _verify_money_db(live_money)
+                live_stats = _verify_money_db(live_money, busy_timeout_ms=busy_timeout_ms)
             except (ValueError, sqlite3.DatabaseError):
-                # A damaged live DB is what restore exists for: uncountable,
-                # never a blocker (Arena #294).
-                live_entries = None
-        if live_entries is not None and money_entries < live_entries \
-                and not allow_destructive:
-            raise DestructiveRestoreRequired(
-                {"referral_ledger_entries": {"current": live_entries, "backup": money_entries}})
+                live_stats = None
+        if live_stats is not None:
+            money_decreases = {}
+            for tbl in _GATED_MONEY_TABLES:
+                cur = live_stats["tables"].get(tbl, 0)
+                new = money_stats["tables"].get(tbl, 0)
+                if new < cur:
+                    money_decreases["referral_ledger_%s" % tbl] = {
+                        "current": cur, "backup": new}
+            if money_stats["sum_paise"] < live_stats["sum_paise"]:
+                money_decreases["referral_ledger_amount_paise"] = {
+                    "current": live_stats["sum_paise"], "backup": money_stats["sum_paise"]}
+            if money_stats["user_version"] < live_stats["user_version"]:
+                money_decreases["referral_ledger_schema_version"] = {
+                    "current": live_stats["user_version"],
+                    "backup": money_stats["user_version"]}
+            if money_decreases and not allow_destructive:
+                raise DestructiveRestoreRequired(money_decreases)
+            # Lockability probe BEFORE anything is written (satellites first
+            # in the install order): the in-place restore needs the write
+            # lock, and discovering a busy ledger mid-restore is too late.
+            _probe_money_db_writable(live_money, busy_timeout_ms=busy_timeout_ms)
 
     # Snapshot is made only after the archive is fully validated and any
     # reduction in the active core store has been explicitly confirmed.
@@ -772,7 +1013,7 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
                 if name == money_member else _creator_campaign_file()
                 if name == os.path.basename(_creator_campaign_file()) else os.path.join(_state_root(), name))
         if name == money_member:
-            _install_money_db(validated[name], dest)
+            _install_money_db(validated[name], dest, busy_timeout_ms=busy_timeout_ms)
             continue
         dest_dir = os.path.dirname(os.path.abspath(dest))
         os.makedirs(dest_dir, mode=0o700, exist_ok=True)
@@ -816,5 +1057,5 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
     return {"restored": restored, "skipped": skipped,
             "pre_restore": os.path.basename(pre), "db_file": db_file,
             "core_counts": incoming_core_counts,
-            "money_db_entries": money_entries if money_blob is not None else None,
+            "money_db_entries": (money_stats["entries"] if money_blob is not None else None),
             "destructive_restore": bool(decreases)}

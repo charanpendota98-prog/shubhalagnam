@@ -67,6 +67,7 @@ calls it; the rewards flag gate in referral.py stays the live guard.
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import sqlite3
 import threading
@@ -237,6 +238,8 @@ CREATE TABLE IF NOT EXISTS admin_config (
 # so two processes can also race it safely.
 _INIT_LOCK = threading.Lock()
 
+_log = logging.getLogger(__name__)
+
 
 class LedgerError(ValueError):
     pass
@@ -312,7 +315,13 @@ def connect(path: Optional[str] = None) -> sqlite3.Connection:
     connection; sqlite3 connections are not shared across workers."""
     conn = sqlite3.connect(path or LEDGER_FILE, timeout=30, isolation_level=None)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    _journal = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+    if str(_journal).lower() != "wal":
+        # WAL can be unavailable (some network volumes). The ledger still
+        # works, but a writer then BLOCKS readers — restore verification
+        # treats that as MoneyDbBusy, never as damage (Arena #294 round 3).
+        _log.warning("referral ledger journal_mode=%s (WAL unavailable); "
+                     "writers will block readers on this volume", _journal)
     conn.execute("PRAGMA busy_timeout=30000")
     conn.execute("PRAGMA synchronous=NORMAL")
     # Without this, INSERT OR REPLACE deletes the old row WITHOUT firing the

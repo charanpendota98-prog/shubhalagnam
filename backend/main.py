@@ -12920,6 +12920,13 @@ async def api_admin_backup_import(request: Request):
             # that states the clearing.
             detail["device_hash_redacted"] = True
         raise HTTPException(409, detail)
+    except backup39.MoneyDbBusy as e:
+        # Locked by another writer: transient, retry; never treated as
+        # damage or as a confirmation case (Arena #294 round 3).
+        raise HTTPException(409, {
+            "code": "money_db_busy",
+            "message": "the referral ledger is busy with another write; retry the restore in a few seconds",
+        }) from e
     except ValueError as e:
         raise HTTPException(400, "backup reject: %s" % e)
     except (OSError, RuntimeError) as e:

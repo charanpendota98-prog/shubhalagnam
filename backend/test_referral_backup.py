@@ -270,6 +270,305 @@ try:
 except ValueError as exc:
     check("hostile meta money_db name refused", "money_db" in str(exc), str(exc)[:120])
 
+# ---- Arena #294 round 3 ---------------------------------------------------
+import tempfile as _tempfile  # noqa: E402
+
+
+def _member_bytes(build=None):
+    """A ledger-shaped member built from the REAL schema (stamped like
+    connect() does), optionally tweaked hostile by build(conn)."""
+    fd, p = _tempfile.mkstemp(suffix=".sqlite3")
+    os.close(fd)
+    c = sqlite3.connect(p)
+    c.executescript(RL._SCHEMA)
+    c.execute("PRAGMA user_version=%d" % RL.SCHEMA_VERSION)
+    if build:
+        build(c)
+    c.commit()
+    c.close()
+    with open(p, "rb") as fh:
+        data = fh.read()
+    os.unlink(p)
+    return data
+
+
+def _archive_with_member(member, meta_edit=None, base=None):
+    """Repack an export (default: current live export) swapping the money
+    member and/or the manifest."""
+    src = zipfile.ZipFile(io.BytesIO(base if base is not None else BACKUP.export_zip()[0]))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for info in src.infolist():
+            if info.filename == MONEY_NAME:
+                continue
+            if info.filename == "meta.json":
+                m = json.loads(src.read("meta.json").decode("utf-8"))
+                if meta_edit:
+                    meta_edit(m)
+                z.writestr("meta.json", json.dumps(m))
+            else:
+                z.writestr(info, src.read(info.filename))
+        if member is not None:
+            z.writestr(MONEY_NAME, member)
+    return out.getvalue()
+
+
+# Deterministic live state for the round-3 gate tests.
+base3 = BACKUP.export_zip()[0]
+BACKUP.import_zip(base3, allow_destructive=True)
+
+
+# F1a: correctly-named triggers with NEUTERED bodies are refused.
+def _neuter(c):
+    c.execute("DROP TRIGGER entries_no_update")
+    c.execute("CREATE TRIGGER entries_no_update BEFORE UPDATE ON entries "
+              "BEGIN SELECT 1; END")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_neuter)),
+                      allow_destructive=True)
+    check("F1: neutered armour trigger refused", False, "no error raised")
+except ValueError as exc:
+    check("F1: neutered armour trigger refused", "ledger" in str(exc), str(exc)[:120])
+
+
+# F1b: genuine armour PLUS an extra trigger is refused.
+def _extra_trigger(c):
+    c.execute("CREATE TRIGGER evil_after_insert AFTER INSERT ON entries "
+              "BEGIN SELECT 1; END")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_extra_trigger)),
+                      allow_destructive=True)
+    check("F1: extra trigger on a money table refused", False, "no error raised")
+except ValueError as exc:
+    check("F1: extra trigger on a money table refused",
+          "ledger" in str(exc), str(exc)[:120])
+
+
+# F4: a same-named NON-unique index must not stand in for ux_entries_key.
+# The attacker's table keeps every column NAME but drops the constraints
+# (column UNIQUE, CHECK) and pre-empts the named unique index.
+def _nonunique_index(c):
+    c.executescript("""
+DROP TABLE entries;
+CREATE TABLE entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL, type TEXT NOT NULL,
+  member TEXT, counterparty TEXT, amount_paise INTEGER NOT NULL,
+  achievement_n INTEGER, generation INTEGER, provider TEXT, payment_id TEXT,
+  settled_at TEXT, available_at TEXT, holdback_at TEXT, created_at TEXT NOT NULL,
+  meta TEXT NOT NULL DEFAULT '{}');
+CREATE INDEX ux_entries_key ON entries(key);
+CREATE UNIQUE INDEX ux_entries_achievement_gen
+  ON entries(member, achievement_n, generation) WHERE type = 'milestone_bonus';
+CREATE INDEX ix_entries_member ON entries(member);
+CREATE INDEX ix_entries_payment ON entries(payment_id);
+CREATE TRIGGER entries_no_update BEFORE UPDATE ON entries
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER entries_no_delete BEFORE DELETE ON entries
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+""")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_nonunique_index)),
+                      allow_destructive=True)
+    check("F4: non-unique index pre-empting ux_entries_key refused",
+          False, "no error raised")
+except ValueError as exc:
+    check("F4: non-unique index pre-empting ux_entries_key refused",
+          "ledger" in str(exc), str(exc)[:120])
+
+
+# F5: a member missing required columns outside `entries` is refused.
+def _drop_column(c):
+    c.execute("DROP INDEX ix_entitlements_referrer")
+    c.execute("ALTER TABLE entitlements DROP COLUMN referrer")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_drop_column)),
+                      allow_destructive=True)
+    check("F5: minimum-shape member (missing entitlements.referrer) refused",
+          False, "no error raised")
+except ValueError as exc:
+    check("F5: minimum-shape member (missing entitlements.referrer) refused",
+          "ledger" in str(exc), str(exc)[:120])
+
+
+# F3: count-equal but value-wiped member is destructive (filler rows must
+# not satisfy the gate).
+def _filler(c):
+    c.execute("INSERT INTO entries(key,type,member,amount_paise,created_at) "
+              "VALUES('filler1','admin_adjust','TSAP-X',1,'2026-11-01T00:00:00+00:00')")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_filler)),
+                      allow_destructive=False)
+    check("F3: padded-but-wiped member needs destructive confirmation",
+          False, "no error raised")
+except BACKUP.DestructiveRestoreRequired as exc:
+    check("F3: padded-but-wiped member needs destructive confirmation",
+          "referral_ledger_entitlements" in str(exc)
+          and "referral_ledger_amount_paise" in str(exc), str(exc)[:160])
+res_f3 = BACKUP.import_zip(_archive_with_member(_member_bytes(_filler)),
+                           allow_destructive=True)
+check("F3: confirmed padded restore proceeds", res_f3.get("money_db_entries") == 1,
+      res_f3.get("money_db_entries"))
+BACKUP.import_zip(base3, allow_destructive=True)   # live ledger back to base
+
+
+# F2: a LOCKED live ledger is transient (MoneyDbBusy), never "damaged".
+def _hold_exclusive_lock():
+    c = sqlite3.connect(LEDGER)
+    c.execute("PRAGMA journal_mode=DELETE")   # WAL-unavailable configuration
+    c.close()
+    h = sqlite3.connect(LEDGER, timeout=1, isolation_level=None)
+    h.execute("BEGIN EXCLUSIVE")
+    h.execute("INSERT INTO entries(key,type,member,amount_paise,created_at) "
+              "VALUES('heldlock','admin_adjust','TSAP-X',1,'2026-12-03T00:00:00+00:00')")
+    return h
+
+
+def _release_lock(h):
+    h.rollback()
+    h.close()
+    c = sqlite3.connect(LEDGER)
+    c.execute("PRAGMA journal_mode=WAL")
+    c.close()
+
+
+def _damaged_sidecars():
+    return [p for p in os.listdir(os.path.dirname(LEDGER))
+            if os.path.basename(p).startswith(os.path.basename(LEDGER) + ".damaged-")]
+
+
+held = _hold_exclusive_lock()
+try:
+    BACKUP.import_zip(base3, allow_destructive=True, busy_timeout_ms=200)
+    check("F2: locked live ledger refuses restore as busy", False, "no error raised")
+except BACKUP.MoneyDbBusy:
+    check("F2: locked live ledger refuses restore as busy", True, "")
+except Exception as exc:  # noqa: BLE001
+    check("F2: locked live ledger refuses restore as busy", False,
+          "%s: %s" % (type(exc).__name__, str(exc)[:100]))
+finally:
+    _release_lock(held)
+check("F2: locked live ledger was NOT renamed aside", not _damaged_sidecars(),
+      _damaged_sidecars())
+conn = RL.connect()
+check("F2: locked live ledger contents intact",
+      conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == live_entries, "")
+conn.close()
+
+# F2b/F6: the install probe itself never reclassifies a locked file.
+held = _hold_exclusive_lock()
+try:
+    _src = zipfile.ZipFile(io.BytesIO(base3))
+    _member = _src.read(MONEY_NAME)
+    BACKUP._install_money_db(_member, LEDGER, busy_timeout_ms=200)
+    check("F2: _install_money_db never bricks a locked healthy ledger",
+          False, "no error raised")
+except BACKUP.MoneyDbBusy:
+    check("F2: _install_money_db never bricks a locked healthy ledger", True, "")
+except Exception as exc:  # noqa: BLE001
+    check("F2: _install_money_db never bricks a locked healthy ledger", False,
+          "%s: %s" % (type(exc).__name__, str(exc)[:100]))
+finally:
+    _release_lock(held)
+check("F2: install-under-lock left no damaged sidecar", not _damaged_sidecars(),
+      _damaged_sidecars())
+conn = RL.connect()
+check("F2: install-under-lock left live contents intact",
+      conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0] == live_entries, "")
+conn.close()
+
+# F6: export under a held lock omits the member (meta-flagged) instead of
+# hanging forever on sqlite backup().
+held = _hold_exclusive_lock()
+_old_deadline = BACKUP._BACKUP_DEADLINE_S
+BACKUP._BACKUP_DEADLINE_S = 0.5
+try:
+    busy_blob, _ = BACKUP.export_zip()
+finally:
+    BACKUP._BACKUP_DEADLINE_S = _old_deadline
+    _release_lock(held)
+bz = zipfile.ZipFile(io.BytesIO(busy_blob))
+bmeta = json.loads(bz.read("meta.json").decode("utf-8"))
+check("F6: export under a held lock still completes",
+      MONEY_NAME not in bz.namelist(), bz.namelist()[:8])
+check("F6: busy omission is explicit in meta",
+      bmeta.get("money_db", {}).get("archived") is False, bmeta.get("money_db"))
+
+
+# F7a: a meta name that shadows a state-file name is refused.
+def _meta_shadow(m):
+    m["money_db"] = {"name": "referral_state.json.campaigns.json", "archived": True}
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(None, _meta_shadow, base=base3),
+                      allow_destructive=True)
+    check("F7: meta name shadowing a state file refused", False, "no error raised")
+except ValueError as exc:
+    check("F7: meta name shadowing a state file refused",
+          "money_db" in str(exc), str(exc)[:120])
+
+
+# F7b: meta claims archived but the member is absent.
+try:
+    BACKUP.import_zip(_archive_with_member(None, base=base3),
+                      allow_destructive=True)
+    check("F7: archived-in-meta but missing member refused", False, "no error raised")
+except ValueError as exc:
+    check("F7: archived-in-meta but missing member refused",
+          "disagree" in str(exc), str(exc)[:120])
+
+
+# F7c: backslash path tricks fail the bare-name guard.
+def _meta_backslash(m):
+    m["money_db"] = {"name": "..\\..\\evil.sqlite3", "archived": True}
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(None, _meta_backslash, base=base3),
+                      allow_destructive=True)
+    check("F7: backslash meta name refused", False, "no error raised")
+except ValueError as exc:
+    check("F7: backslash meta name refused", "money_db" in str(exc), str(exc)[:120])
+
+
+# F8: a ledger configured as *.json in the state dir must produce ONE
+# member, and the backup must accept its own output.
+_old_ledger_file = RL.LEDGER_FILE
+try:
+    RL.LEDGER_FILE = os.path.join(os.path.dirname(_old_ledger_file), "ledger.json")
+    for _suf in ("", "-wal", "-shm"):
+        if os.path.exists(RL.LEDGER_FILE + _suf):
+            os.unlink(RL.LEDGER_FILE + _suf)
+    jconn = RL.connect()
+    RM.mint_with_milestones(
+        jconn, provider="razorpay", payment_id="pay_backup_json1",
+        referrer="TSAP-REF", referred="TSAP-M-J1",
+        settled_at="2026-12-03T00:00:00+00:00")
+    jconn.close()
+    json_blob, _ = BACKUP.export_zip()
+    jnames = zipfile.ZipFile(io.BytesIO(json_blob)).namelist()
+    check("F8: json-named ledger archived exactly once",
+          jnames.count("ledger.json") == 1, jnames)
+    res_j = BACKUP.import_zip(json_blob, allow_destructive=True)
+    check("F8: backup accepts its own json-named-ledger output",
+          res_j.get("money_db_entries") == 1, res_j.get("money_db_entries"))
+finally:
+    RL.LEDGER_FILE = _old_ledger_file
+    for _suf in ("", "-wal", "-shm"):
+        _p = os.path.join(os.path.dirname(_old_ledger_file), "ledger.json" + _suf)
+        if os.path.exists(_p):
+            os.unlink(_p)
+
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
     print(f"FAILED: {FAILED}")
