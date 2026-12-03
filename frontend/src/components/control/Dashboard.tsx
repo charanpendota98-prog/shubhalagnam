@@ -28,6 +28,7 @@ import ChannelsConsole from "@/components/ChannelsConsole";
 import WANumbersConsole from "@/components/WANumbersConsole";
 import WorkerOpsPanel from "@/components/WorkerOpsPanel";
 import ReferralReport from "@/components/ReferralReport";
+import ReferralAdminConsole from "./ReferralAdminConsole";
 import DataTools from "@/components/DataTools";
 import DailyMatches from "@/components/DailyMatches";
 import AdsConsole from "@/components/AdsConsole";
@@ -250,6 +251,7 @@ export default function Dashboard() {
     | "spotlight"
     | "stories"
     | "referrals"
+    | "referralAdmin"
     | "reports"
     | "revenue"
     | "audit"
@@ -1293,6 +1295,7 @@ export default function Dashboard() {
   const financeTabs = [
     { k: "overview" as const, label: L.tabOverview },
     { k: "referrals" as const, label: L.tabReferrals },
+    { k: "referralAdmin" as const, label: tr("🎁 రిఫరల్ అడ్మిన్", "🎁 Referral admin") },
     { k: "revenue" as const, label: L.tabRevenue },
   ];
   const ownerTabs = [
@@ -1313,6 +1316,7 @@ export default function Dashboard() {
     { k: "spotlight" as const, label: L.tabSpotlight },
     { k: "stories" as const, label: L.tabStories },
     { k: "referrals" as const, label: L.tabReferrals },
+    { k: "referralAdmin" as const, label: tr("🎁 రిఫరల్ అడ్మిన్", "🎁 Referral admin") },
     { k: "reports" as const, label: `${L.tabReports} (${t.open_reports})` },
     { k: "revenue" as const, label: L.tabRevenue },
     { k: "audit" as const, label: L.tabAudit },
@@ -3562,6 +3566,14 @@ export default function Dashboard() {
             <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gold/30 shadow-sm">
               <ReferralReport />
             </div>
+          </div>
+        )}
+
+        {/* Referral program admin (plan v2.3 step 9c): overview, review queue,
+            cluster bans, adjustments, kill switch, lower-only amount config. */}
+        {tab === "referralAdmin" && me && (
+          <div className="rounded-3xl border border-gold/30 bg-white/60 p-4 shadow-sm sm:p-5">
+            <ReferralAdminConsole me={me} />
           </div>
         )}
 
