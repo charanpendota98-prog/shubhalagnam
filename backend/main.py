@@ -1411,6 +1411,54 @@ def control_referral_kill_set(payload: dict, request: Request):
     return {"success": True, **res}
 
 
+@app.get("/api/control/referral/config")
+def control_referral_config_get(request: Request):
+    """Amount config: hard caps, amounts effective today, scheduled
+    lower-only overrides (effective the next UTC day)."""
+    item = CONTROL_AUTH.require(request)
+    import referral_admin as RAdmin
+    conn = _referral_conn()
+    try:
+        res = RAdmin.get_config(conn)
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_config_get", item["username"], request)
+    return {"success": True, **res, "role": item["role"]}
+
+
+@app.post("/api/control/referral/config")
+def control_referral_config_set(payload: dict, request: Request):
+    """Owner-only: schedule a LOWER-ONLY amount override (integer paise,
+    strictly below the current effective value, effective the next UTC
+    day; past ledger rows never change). CSRF protected."""
+    item = _control_write_guard(request, roles=_CONTROL_OWNER_ROLES)
+    import referral_admin as RAdmin
+    import referral_ledger as RL
+    d = payload or {}
+    value = d.get("value_paise")
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise HTTPException(400, "value_paise must be integer paise")
+    conn = _referral_conn()
+    try:
+        try:
+            res = RAdmin.set_config(
+                conn, key=str(d.get("key", "")), value_paise=value,
+                reason=str(d.get("reason", "")), admin=item["username"])
+        except RL.LedgerError as exc:
+            # Rejected config writes are audited too (Arena R1): an admin
+            # attempting an out-of-policy amount must leave a trace.
+            CONTROL_AUTH.audit("control_referral_config_set_rejected",
+                               item["username"], request,
+                               key=str(d.get("key", "")), value_paise=value,
+                               reason=str(exc))
+            raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_config_set", item["username"], request,
+                       key=str(d.get("key", "")), value_paise=value)
+    return {"success": True, **res}
+
+
 @app.get("/api/control/castes")
 def control_castes_list(request: Request):
     """Control Portal: Castes & Community Hubs overview with counts and subcastes."""

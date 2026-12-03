@@ -106,6 +106,35 @@ def day_usage_paise(conn, day: str) -> int:
     return int(row["s"])
 
 
+def effective_amounts(conn, now: Optional[datetime] = None) -> Dict:
+    """Commission + achievement amounts effective on this UTC day (step 9b).
+
+    Admin config (admin_config) is LOWER-ONLY against the code hard caps
+    and applies from the NEXT UTC day; unset keys use the code constants.
+    Past ledger rows are never rewritten - this only shapes NEW mints,
+    and a refund-first reversal sized from "the current constant" reads
+    the same effective value. NOTE (Arena R1): a refund-first reversal row
+    written before an amount was lowered keeps its original magnitude; the
+    balance fold caps applied reversals at the eventual credit, so
+    balances stay correct and only the ROW amount can look stale to
+    reconciliation (step 10 reconciles rows, not just balances).
+    """
+    day = day_key(now)
+    commission = RR.COMMISSION_PER_PAID_REFERRAL_PAISE
+    achievements = dict(RR.ACHIEVEMENTS_PAISE)
+    rows = conn.execute(
+        "SELECT key, value_paise FROM admin_config WHERE effective_day<=?"
+        " ORDER BY effective_day", (day,)).fetchall()
+    for r in rows:
+        if r["key"] == "commission_paise":
+            commission = int(r["value_paise"])
+        elif r["key"].startswith("achievement:"):
+            n = int(r["key"].split(":", 1)[1])
+            if n in achievements:
+                achievements[n] = int(r["value_paise"])
+    return {"commission_paise": commission, "achievements_paise": achievements}
+
+
 def budget_remaining_paise(conn, now: Optional[datetime] = None,
                            cap: Optional[int] = None) -> int:
     if cap is None:
@@ -194,10 +223,16 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
     settled = RL._now_iso(RL._parse_iso(settled_at))
     at = RL._now_iso(now)
     key = RL.commission_key(provider, payment_id)
-    amount_paise = RR.COMMISSION_PER_PAID_REFERRAL_PAISE
 
     with RL.writer(conn):
         try:
+            # Effective amounts are resolved INSIDE the writer transaction
+            # (step 9b): the check-then-insert stays atomic, and admin
+            # lower-only overrides apply to new mints from their effective
+            # UTC day without rewriting past rows.
+            amounts = effective_amounts(conn, RL._parse_iso(at))
+            amount_paise = amounts["commission_paise"]
+            achievements_paise = amounts["achievements_paise"]
             # Duplicate / entitlement answers first so replays stay cheap
             # and truthful, then the freeze / recovery gates: a
             # refund-rate-frozen referrer and a negative wallet get no new
@@ -239,7 +274,7 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
                 " WHERE type='reversal' AND payment_id=?", (payment_id,)).fetchone()["rev"]
             will_qualify = prior_reversed < amount_paise
             count_after = RL.count_qualifying(conn, referrer) + (1 if will_qualify else 0)
-            due = [n for n in sorted(RR.ACHIEVEMENTS_PAISE) if n <= count_after]
+            due = [n for n in sorted(achievements_paise) if n <= count_after]
             new_ns = []
             for n in due:
                 row = conn.execute(
@@ -248,7 +283,7 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
                     (referrer, n)).fetchone()
                 if row["g"] is None or RL._bonus_fully_reversed(conn, referrer, n, row["g"]):
                     new_ns.append(n)
-            total = amount_paise + sum(RR.ACHIEVEMENTS_PAISE[n] for n in new_ns)
+            total = amount_paise + sum(achievements_paise[n] for n in new_ns)
             at_dt = RL._parse_iso(at)
             if total > daily_remaining_paise(conn, at_dt):
                 conn.execute("ROLLBACK")
@@ -273,7 +308,7 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
             for n in new_ns:
                 ach = RL._insert_achievement_txn(
                     conn, referrer=referrer, n=n,
-                    amount_paise=RR.ACHIEVEMENTS_PAISE[n],
+                    amount_paise=achievements_paise[n],
                     settled=settled, at=at,
                     meta=json.dumps({"trigger_payment_id": payment_id}))
                 if ach["created"]:
