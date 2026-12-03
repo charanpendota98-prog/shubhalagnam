@@ -1,5 +1,7 @@
 # ROUTE_MAP.md — Full Route Inventory (Frontend + Backend)
 
+> **Archived and out of date** (counts below predate the current 479 backend registrations and 112 frontend pages). The current inventory is generated from code: see [`../ROUTE_INVENTORY.md`](../ROUTE_INVENTORY.md). The access and robots notes below are hand-written context only.
+
 Covers all 46 `frontend/src/app/**/page.tsx` routes and all 328 backend
 `@app.get/post/put/patch/delete` registrations in `backend/main.py`
 (~300 distinct endpoints; some paths have both a canonical route and a
