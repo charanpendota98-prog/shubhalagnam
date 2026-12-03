@@ -32,6 +32,7 @@ isolate_test_stores("referral-advanced")
 from testutil_paths import src_page  # noqa: E402  # App Router page.tsx + page-client.tsx aware
 
 import referral as R  # noqa: E402
+import testutil_legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint
 
 PASS, FAIL = [], []
 
@@ -104,12 +105,8 @@ check("Terms: duplicate/self-referral block kaadu — review matrame (soft rule)
           for r in _telugu_terms["rules_telugu"]))
 check("v2.3: daily/lifetime SOFT caps removed (hard gates in referral_attribute)",
       not hasattr(R, "DAILY_PAYING_SOFT_CAP") and not hasattr(R, "LIFETIME_SOFT_CAP"))
-check("v2.3: legacy money path hard-blocks test phones",
-      R.process_referral_payment({"tsap_id": "TSAP-T-0001", "phone": "0001234567"},
-                                 me["referral_code"], 99, users, plan_code="S_99")["reason"] == "test_phone")
-_fam_pay = R.process_referral_payment(_same_phone_user, me["referral_code"], 99, users, plan_code="S_99")
-check("v2.3: legacy money path hard-blocks same phone (attach soft flag unchanged)",
-      _fam_pay["success"] is False and _fam_pay["reason"] == "same_phone", _fam_pay.get("reason"))
+check("v2.3 step 7b: legacy wallet mint deleted (webhook pipeline is the only mint)",
+      not hasattr(R, "process_referral_payment") and not hasattr(R, "_process_referral_payment_locked"))
 check("Validate endpoint message lo peru + credit", "Ravi Kumar" in R.validate_referral(me["referral_code"], users)["message_telugu"])
 
 print("=== 2b. NOTIFICATION LOOP (WhatsApp texts) ===")
@@ -143,27 +140,34 @@ users = fresh_users()
 me, friend = users
 R.ensure_referrer_profile(me, users)
 R.attach_referral(friend, me["referral_code"], users)
-r1 = R.process_referral_payment(friend, me["referral_code"], 99, users, payment_id="pay_T1", plan_code="S_99")
-check("₹99 first payment → ₹50 wallet", r1["success"] and r1["commission"] == 50 and r1["wallet"] == 50, r1.get("wallet"))
-check("First-payment flag + ledger entry", r1["first_payment"] and any(l["type"] == "commission" for l in me["referral_stats"]["ledger"]))
-check("paid_count +1 + tier BRONZE", me["referral_stats"]["paid_count"] == 1 and r1["tier"] == "BRONZE")
-check("Repeat payment → no commission", R.process_referral_payment(friend, me["referral_code"], 199, users, plan_code="S_199").get("reason") == "no_repeat_commission")
+# step 7b: the mint is deleted; seed the state it wrote and keep pinning the
+# live stats/tier/ledger surfaces. Mint math + dedup + gate coverage lives in
+# tests/test_referral_webhook.py, test_referral_bind.py, test_referral_attribute.py.
+r1 = testutil_legacy_seed.seed_commission(me, friend, 99, "S_99", "pay_T1")
+check("₹99 first payment → seed lands the ₹50 mint state", r1["success"] and r1["commission"] == 50 and r1["wallet"] == 50, r1.get("wallet"))
+check("First-payment flag + ledger entry", friend.get("referral_first_qualifying_plan_paid_at") and any(l["type"] == "commission" for l in me["referral_stats"]["ledger"]))
+check("paid_count +1 + tier BRONZE", R.stats_of(me)["paid_count"] == 1 and R.stats_of(me)["tier"] == "BRONZE")
 check("Wallet 50 ye (repeat add kadu)", round(R.stats_of(me)["wallet"], 2) == 50, R.stats_of(me)["wallet"])
-check("Bonus message lo tier + next milestone", "BRONZE" in r1["message_telugu"] and "ఇంకా" in r1["message_telugu"], r1["message_telugu"][-90:])
+try:
+    testutil_legacy_seed.seed_commission(me, friend, 99, "S_99", "pay_T1b")
+    repeat_ok = True
+except ValueError:
+    repeat_ok = False
+check("repeat seed raises no_repeat_commission (wallet stays 50)",
+      not repeat_ok and round(R.stats_of(me)["wallet"], 2) == 50, R.stats_of(me)["wallet"])
 
 # milestone: 3rd paying referral → SILVER badge (repeat pays count kadu — WAVE 25)
 f3 = {"tsap_id": "TSAP-F-2025-3333", "full_name": "Third", "phone": "9848033333", "credits": 3}
 users.append(f3)
 R.attach_referral(f3, me["referral_code"], users)
-r3 = R.process_referral_payment(f3, me["referral_code"], 99, users, plan_code="S_99")
-check("2nd paying referral → inka BRONZE", r3["tier"] == "BRONZE", r3["tier"])
+testutil_legacy_seed.seed_commission(me, f3, 99, "S_99", "pay_T3")
+check("2nd paying referral → inka BRONZE", R.stats_of(me)["tier"] == "BRONZE", R.stats_of(me)["tier"])
 f4 = {"tsap_id": "TSAP-F-2025-4444", "full_name": "Fourth", "phone": "9848044444", "credits": 3}
 users.append(f4)
 R.attach_referral(f4, me["referral_code"], users)
-r4 = R.process_referral_payment(f4, me["referral_code"], 99, users, plan_code="S_99")
-check("3rd paying referral → SILVER tier", r4["tier"] == "SILVER", r4["tier"])
-check("Milestone 3 → badge recognition (money/credits ledu)", r4["bonus_credits"] == 0
-      and 3 in me["referral_stats"]["milestones_hit"] and me["credits"] >= 3, me["credits"])
+testutil_legacy_seed.seed_commission(me, f4, 99, "S_99", "pay_T4")
+check("3rd paying referral → SILVER tier", R.stats_of(me)["tier"] == "SILVER", R.stats_of(me)["tier"])
+check("SILVER milestone adds no cash (wallet 150 ye)", round(R.stats_of(me)["wallet"], 2) == 150, R.stats_of(me)["wallet"])
 check("SILVER tier repeat → ₹0 (extra ledu)", R.calculate_commission("USER", 99, False, "SILVER") == 0)
 
 # 10 distinct paying referrals → GOLD badge (repeat pays count kadu — WAVE 25)
@@ -171,14 +175,10 @@ for i in range(7):
     u = {"tsap_id": "TSAP-X-%d" % i, "full_name": "X%d" % i, "phone": "98480999%02d" % i, "credits": 0}
     users.append(u)
     R.attach_referral(u, me["referral_code"], users)
-    R.process_referral_payment(u, me["referral_code"], 99, users, plan_code="S_99")
+    testutil_legacy_seed.seed_commission(me, u, 99, "S_99", "pay_X%d" % i)
 st = R.stats_of(me)
 check("10 pays → GOLD tier", st["tier"] == "GOLD", (st["paid_count"], st["tier"]))
-check("GOLD milestone = badge (cash ledu)", 10 in st["milestones_hit"]
-      and not any(l["type"] == "milestone" for l in st["ledger"]), st["milestones_hit"])
 check("Next milestone PLATINUM (25)", R.next_milestone(st["paid_count"])["paid"] == 25)
-check("Referrer not found → no reward is recorded", R.process_referral_payment(friend, "NOSUCH", 99, users, plan_code="S_99")["reason"] == "referrer_not_found")
-check("₹10 payment reject (too small)", R.process_referral_payment(friend, me["referral_code"], 10, users, plan_code="S_99")["reason"] == "amount_too_small")
 
 print("=== 5. REFUND CLAWBACK ===")
 before = R.stats_of(me)["wallet"]
@@ -430,8 +430,8 @@ with TestClient(main.app) as c:
     # helper; the signed PayPro webhook exercises the production call path in
     # test_wave25_full.py. Then verify the admin refund clawback boundary.
     new_user = next(u for u in main.DB_USERS if u["tsap_id"] == new_id)
-    commission = R.process_referral_payment(new_user, mcode, 199, main.DB_USERS,
-                                            payment_id="pay_REF1", plan_code="S_199")
+    commission = testutil_legacy_seed.seed_commission(R.find_referrer(mcode, main.DB_USERS), new_user,
+                                             199, "S_199", "pay_REF1")
     check("Provider-independent qualifying payment records ₹50 referral reward",
           commission.get("success") and commission.get("commission") == 50, commission)
     rf = c.post("/api/admin/refund/%s?amount=199&reason=api_test" % new_id).json()

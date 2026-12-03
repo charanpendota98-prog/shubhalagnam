@@ -8,7 +8,7 @@ Website → Refer → profile create (name, phone, PhonePe number, address, stat
  → anni data manaki: JSON + **referral_partners.csv SHEET** + admin report.
 
 Partner dict = referrer-compatible (referral_code/stats/wallet) → find_referrer/
-attach_referral/process_referral_payment anni automatic ga pani chestayi.
+attach_referral anni automatic ga pani chestayi.
 """
 from __future__ import annotations
 from atomic_store import atomic_json_dump

@@ -1,5 +1,12 @@
 # Referral Mint Audit (PR 2)
 
+> **Superseded by v2.3 step 7b.** The legacy mint (`_process_referral_payment_locked`,
+> item 1 below) is DELETED - no wallet mint survives outside the signature-verified
+> webhook pipeline (`referral_webhook.py` + `referral_bind.py`), which is gated on
+> `RAZORPAY_WEBHOOK_SECRET` configured AND `rewards_enabled()`. Grants and seed
+> paths can no longer mint by construction. This audit remains as the historical
+> record of the write-path survey that motivated the gates.
+
 Goal: with all feature flags OFF, prove no reachable code path in production can
 create spendable money, and gate the smallest set of functions so that holds by
 construction. Scope: existing R2-R5 reward ledger (`backend/referral.py` +

@@ -47,7 +47,7 @@ from models import RegisterRequest, RegisterResponse, SearchResponse, MatchResul
 from card_generator import generate_profile_id
 from credits import PLANS, can_view_number, deduct_credit, add_credits
 from referral import (
-    generate_referral_code, process_referral_payment, get_leaderboard, parse_referral_type,
+    generate_referral_code, get_leaderboard, parse_referral_type,
     ensure_referrer_profile, validate_referral, attach_referral, referral_dashboard,
     share_kit as referral_share_kit,
     payout_request, payout_action, payout_queue, pay_wallet_full, track_click, referral_terms_telugu,
@@ -862,7 +862,6 @@ def control_profile_upgrade(tsap_id: str, payload: dict, request: Request):
         raise HTTPException(400, "Payment amount must be a number")
     if not is_comped and submitted_amount != amount:
         raise HTTPException(400, f"{plan_code} price is ₹{amount}; amount mismatch")
-    trigger_referral = bool(d.get("trigger_referral", True)) and not is_comped
     # A staff activation is an accounting action, not a free-form status toggle.
     # Paid/manual modes need a non-placeholder UTR, receipt, or proof reference;
     # complimentary grants require an explicit reason instead.
@@ -936,16 +935,6 @@ def control_profile_upgrade(tsap_id: str, payload: dict, request: Request):
     PP.PAY_ORDERS.append(pay_order)
     DB_PAYMENTS.append(pay_order)
 
-    ref_msg = ""
-    if trigger_referral and user.get("referred_by"):
-        try:
-            r_res = process_referral_payment(user, user["referred_by"], amount, DB_USERS,
-                                             payment_id=order_id, plan_code=plan_code)
-            if r_res.get("success"):
-                ref_msg = f" • Referrer ({user['referred_by']}) కి ₹50 wallet reward జమైంది."
-        except Exception:
-            pass
-
     plan_title = f"{plan['label']} (₹{plan['price']})"
     wa_text = (
         f"💐 నమస్కారం {user.get('full_name')} గారు!\n\n"
@@ -980,7 +969,7 @@ def control_profile_upgrade(tsap_id: str, payload: dict, request: Request):
         "credits_added": expected_credits, "plan_expiry": user.get("plan_expiry"),
         "comped": is_comped, "verification": safety.verification_badge(user),
         "wa_message": wa_text, "wa_message_en": wa_text_en,
-        "message_telugu": f"{user.get('tsap_id')} కి {plan_title} active అయ్యింది (+{expected_credits} interest-request credits, {plan['validity_days']} రోజులు). Profile approval / identity verification వేరుగా ఉంటుంది.{ref_msg}",
+        "message_telugu": f"{user.get('tsap_id')} కి {plan_title} active అయ్యింది (+{expected_credits} interest-request credits, {plan['validity_days']} రోజులు). Profile approval / identity verification వేరుగా ఉంటుంది.",
     }
 
 
@@ -6447,16 +6436,8 @@ def api_admin_grant_plan(payload: dict, request: Request = None):
         "receipt": None, "operator": role,
     })
 
-    ref_msg = ""
-    if not is_comped and bool(d.get("trigger_referral", True)) and user.get("referred_by"):
-        try:
-            r_res = process_referral_payment(user, user["referred_by"], amount, DB_USERS,
-                                             payment_id=order_id, plan_code=plan_code)
-            if r_res.get("success"):
-                ref_msg = f" • Referrer ({user['referred_by']}) కి ₹50 wallet reward జమైంది."
-        except Exception:
-            pass
-
+    # v2.3 step 7b: operator-recorded grants no longer mint referral rewards.
+    # Commissions mint ONLY from signature-verified gateway webhooks (plan 1.2).
     if not _persist_core_state() or not PP._persist():
         _restore_user_snapshot(users_before, user_refs_before)
         DB_PAYMENTS[:] = payments_before
@@ -6473,7 +6454,7 @@ def api_admin_grant_plan(payload: dict, request: Request = None):
         "plan_expiry": user.get("plan_expiry"), "comped": is_comped,
         "is_verified": safety.has_verification_evidence(user),
         "verification": safety.verification_badge(user),
-        "message_telugu": f"{user.get('tsap_id')} కి {plan['label']} (₹{plan['price']}) plan active అయ్యింది (+{credits_to_add} interest-request credits). Verification వేరుగా ఉంటుంది.{ref_msg}",
+        "message_telugu": f"{user.get('tsap_id')} కి {plan['label']} (₹{plan['price']}) plan active అయ్యింది (+{credits_to_add} interest-request credits). Verification వేరుగా ఉంటుంది.",
         "message": f"Activated {plan_code} for {user.get('tsap_id')} (+{credits_to_add} interest-request credits)",
     }
 

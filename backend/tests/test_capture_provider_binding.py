@@ -24,7 +24,8 @@ def order(monkeypatch):
     monkeypatch.setattr(P, '_secret', lambda: 'fixture-secret')
     monkeypatch.setattr(M, 'DB_PAYMENTS', [])
     monkeypatch.setattr(M, '_persist_core_state', lambda: True)
-    monkeypatch.setattr(P, '_fire_referral_commission', lambda *args: None)
+    # step 7b: paypro._fire_referral_commission is deleted; fulfill_order no
+    # longer mints referrals, so there is nothing to stub here.
     monkeypatch.setattr(P, '_persist', lambda: True)
     user = {'tsap_id': 'FICTIONAL-CAPTURE', 'credits': 0, 'plan': 'FREE'}
     monkeypatch.setattr(M, 'DB_USERS', [user])

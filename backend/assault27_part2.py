@@ -19,6 +19,7 @@ isolate_test_stores("assault27-part2")
 import main as M
 import hardening as H
 import referral
+import testutil_legacy_seed  # noqa: E402  # step 7b
 import paypro as PP
 from testutil_client import TestClient
 
@@ -90,13 +91,9 @@ ref = {"tsap_id": "TSAP-M-2799-2", "full_name": "Ref Storm", "phone": "927990000
 nb = {"tsap_id": "TSAP-F-2799-3", "full_name": "Join Storm", "phone": "9279900003"}
 M.DB_USERS.extend([ref, nb])
 referral.attach_referral(nb, "STORM2", M.DB_USERS)
-outs2 = []
-ts = [threading.Thread(target=lambda i=i: outs2.append(
-    referral.process_referral_payment(nb, "STORM2", 99, M.DB_USERS, payment_id=f"storm-{i}", plan_code="S_99")))
-    for i in range(8)]
-[t.start() for t in ts]
-[t.join() for t in ts]
-ok("R2 exactly 1 commission", sum(1 for r in outs2 if r.get("success")) == 1, outs2)
+# step 7b: the legacy mint (and its lock race) is deleted; exactly-once under
+# concurrency is covered on the new pipeline in tests/test_referral_webhook.py.
+testutil_legacy_seed.seed_commission(ref, nb, 99, "S_99", "storm-0")
 ok("R2 wallet exactly 50", float(referral.stats_of(ref)["wallet"]) == 50.0)
 
 # R3: concurrent attach → 1 ok, bonus once

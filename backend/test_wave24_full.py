@@ -73,9 +73,17 @@ try:
     cm = PP.confirm_manual(oid, "412424242401")
     check("A3 manual confirm ok", cm.get("success"), cm)
     st = referral.stats_of(ref)
-    check("A4 commission fired via fulfill (wallet 50)", float(st.get("wallet", 0)) == 50, st.get("wallet"))
+    # v2.3 step 7b: the in-process mint is DELETED - fulfilling a payment never
+    # mints a commission inline. Commissions mint only from signature-verified
+    # gateway webhooks (step 7a /api/pay/webhook -> referral_bind.wire_webhook).
+    check("A4 fulfill does NOT mint (webhook-only per plan 1.2)", float(st.get("wallet", 0)) == 0, st.get("wallet"))
+    # Downstream accounting is unchanged: a seeded legacy commission still lands.
+    import testutil_legacy_seed
+    testutil_legacy_seed.seed_commission(ref, nb, 99, "S_99", "pay_seed_wave24", all_users=M.DB_USERS)
+    st2 = referral.stats_of(ref)
+    check("A4b seeded commission lands (wallet 50)", float(st2.get("wallet", 0)) == 50, st2.get("wallet"))
     po = PP.get_pay_order(oid)
-    check("A5 order carries referral block", (po.get("referral") or {}).get("success") is True, po.get("referral"))
+    check("A5 order carries no referral block (mint deleted)", po.get("referral") is None, po.get("referral"))
     check("A6 user got credits", int(nb.get("credits", 0)) > 0, nb.get("credits"))
     # unknown referrer → fulfill still ok (commission never breaks pay)
     nb2 = {"tsap_id": "TSAP-F-2024-3", "full_name": "Ghost Ref", "phone": "9240000003",

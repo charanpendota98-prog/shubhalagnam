@@ -205,6 +205,8 @@ class WireWebhookTest(unittest.TestCase):
         os.unlink(self.path)
         self._old_secret = os.environ.get("RAZORPAY_WEBHOOK_SECRET")
         os.environ["RAZORPAY_WEBHOOK_SECRET"] = SECRET
+        self._old_rewards = os.environ.get("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED")
+        os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"
         self.users = [make_user("TSAPA", "9000000001", code="REFA"),
                       make_user("TSAPB", "9000000002", referred_by="REFA")]
         self.orders = [paid_order()]
@@ -214,6 +216,10 @@ class WireWebhookTest(unittest.TestCase):
             os.environ.pop("RAZORPAY_WEBHOOK_SECRET", None)
         else:
             os.environ["RAZORPAY_WEBHOOK_SECRET"] = self._old_secret
+        if self._old_rewards is None:
+            os.environ.pop("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", None)
+        else:
+            os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = self._old_rewards
         for suffix in ("", "-wal", "-shm"):
             try:
                 os.remove(self.path + suffix)
@@ -225,6 +231,14 @@ class WireWebhookTest(unittest.TestCase):
         try:
             return conn.execute(
                 "SELECT * FROM entries WHERE type='referral_commission'").fetchall()
+        finally:
+            conn.close()
+
+    def reversals(self):
+        conn = RL.connect(self.path)
+        try:
+            return conn.execute(
+                "SELECT * FROM entries WHERE type='reversal'").fetchall()
         finally:
             conn.close()
 
@@ -273,6 +287,60 @@ class WireWebhookTest(unittest.TestCase):
         self.assertFalse(r["received"]["accepted"])
         self.assertEqual(self.commissions(), [])
 
+    def test_rewards_disabled_gate(self):
+        """Kill switch (v2.3 step 7b, Arena finding 3): with the rewards flag
+        off the delivery is still enqueued but the drain is skipped - nothing
+        mints; turning the flag on drains the held event."""
+        os.environ.pop("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", None)
+        body = capture_body()
+        r1 = RB.wire_webhook(body, sign(body), "evt_BIND1", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertTrue(r1["ok"])
+        self.assertTrue(r1["received"]["accepted"])
+        self.assertIsNone(r1["consumed"])
+        self.assertEqual(r1.get("drained"), "rewards_disabled")
+        self.assertEqual(self.commissions(), [])
+        # Flag on: a fresh delivery drains the held event and mints once.
+        os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"
+        r2 = RB.wire_webhook(body, sign(body), "evt_BIND2", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertTrue(r2["ok"])
+        self.assertEqual(r2["consumed"]["minted"], 1)
+        rows = self.commissions()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["amount_paise"], 5000)
+
+    def test_rewards_disabled_still_reverses(self):
+        """Clawbacks are never flag-gated (Arena round-2 finding 1): the
+        capture mints with the flag on; the refund arrives with the flag
+        off and the reversal still posts; when the flag turns back on the
+        drain sees a duplicate, never a second reversal."""
+        body = capture_body()
+        r1 = RB.wire_webhook(body, sign(body), "evt_BIND1", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertEqual(r1["consumed"]["minted"], 1)
+        os.environ.pop("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", None)
+        rbody = json.dumps({
+            "event": "payment.refunded",
+            "payload": {"refund": {"entity": {
+                "id": "rfnd_BIND1", "payment_id": "pay_BIND1", "amount": 19900}}},
+        }).encode()
+        r2 = RB.wire_webhook(rbody, sign(rbody), "evt_BINDR", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertTrue(r2["ok"])
+        self.assertEqual(r2.get("drained"), "rewards_disabled")
+        self.assertEqual(r2["reversals"]["reversed"], 1)
+        self.assertEqual(len(self.reversals()), 1)
+        # Flag back on: the next delivery drains the held refund event as a
+        # duplicate - still exactly one reversal.
+        os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"
+        body2 = capture_body(payment_id="pay_BINDX", order_id="order_BINDX")
+        r3 = RB.wire_webhook(body2, sign(body2), "evt_BIND2", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertTrue(r3["ok"])
+        self.assertEqual(r3["consumed"]["duplicates"], 1)
+        self.assertEqual(len(self.reversals()), 1)
+
 
 class RouteReplayTest(unittest.TestCase):
     """HTTP: the live /api/pay/webhook route wires the referral pipeline."""
@@ -280,6 +348,8 @@ class RouteReplayTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ["RAZORPAY_WEBHOOK_SECRET"] = SECRET
+        cls._old_rewards = os.environ.get("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED")
+        os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"
         import main as M
         from fastapi.testclient import TestClient
         cls.M = M
@@ -305,6 +375,13 @@ class RouteReplayTest(unittest.TestCase):
     def post(self, body, sig, event_id):
         return self.client.post("/api/pay/webhook", content=body, headers={
             "X-Razorpay-Signature": sig, "X-Razorpay-Event-Id": event_id})
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._old_rewards is None:
+            os.environ.pop("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", None)
+        else:
+            os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = cls._old_rewards
 
     def test_replay_mints_exactly_once(self):
         # Event order_id matches no paypro rzp_order_id: PP ignores it

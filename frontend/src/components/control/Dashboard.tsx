@@ -411,7 +411,6 @@ export default function Dashboard() {
   const [grantUtr, setGrantUtr] = useState<string>("");
   const [grantNotes, setGrantNotes] = useState<string>("");
   const [grantAmount, setGrantAmount] = useState<number>(0);
-  const [grantTriggerRef, setGrantTriggerRef] = useState<boolean>(false);
 
   // Success Activation Modal
   const [activatedSuccessModal, setActivatedSuccessModal] = useState<{
@@ -462,7 +461,6 @@ export default function Dashboard() {
     setGrantUtr("");
     setGrantNotes("");
     setGrantAmount(0);
-    setGrantTriggerRef(false);
   };
 
   const flash = useCallback((message: string) => {
@@ -1024,7 +1022,6 @@ export default function Dashboard() {
     id: string,
     plan: "S_99" | "S_199" | "S_299" | "S_499" = "S_99",
     credits?: number,
-    triggerRef: boolean = true,
     payMode: string = "UPI_QR",
     utrNum: string = "",
     noteText: string = "",
@@ -1039,7 +1036,6 @@ export default function Dashboard() {
         body: JSON.stringify({
           plan,
           credits,
-          trigger_referral: triggerRef,
           payment_mode: payMode,
           utr: utrNum,
           notes: noteText,
@@ -3916,7 +3912,6 @@ export default function Dashboard() {
                   setGrantPayMode(mode);
                   if (mode === "ADMIN_COMPLIMENTARY") {
                     setGrantAmount(0);
-                    setGrantTriggerRef(false);
                   } else if (grantPlanCode) {
                     setGrantAmount(({ S_99: 99, S_199: 199, S_299: 299, S_499: 499 } as Record<string, number>)[grantPlanCode] || 0);
                   }
@@ -3965,21 +3960,6 @@ export default function Dashboard() {
                 />
               </div>
 
-            {/* Referral trigger */}
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="triggerRef"
-                checked={grantTriggerRef}
-                disabled={grantPayMode === "ADMIN_COMPLIMENTARY"}
-                onChange={(e) => setGrantTriggerRef(e.target.checked)}
-                className="w-4 h-4 rounded accent-[#7A0C2E] cursor-pointer"
-              />
-              <label htmlFor="triggerRef" className="text-xs font-medium text-slate-700 cursor-pointer">
-                {tr("మొదటి అర్హత కలిగిన చెల్లింపు ప్లాన్‌కే ₹50 రిఫరల్ వాలెట్ రివార్డు వర్తిస్తుంది; ఉచిత ప్రోత్సాహం లేదా పునరావృత చెల్లింపులకు కాదు.", "The ₹50 referral wallet reward applies only to the first eligible paid plan, not complimentary grants or repeat payments.")}
-              </label>
-            </div>
-
             {/* Action buttons */}
             <div className="flex gap-2 pt-2 border-t border-slate-100">
               <button
@@ -3998,7 +3978,6 @@ export default function Dashboard() {
                     upgradeModal.tsapId,
                     grantPlanCode,
                     grantCredits,
-                    grantTriggerRef,
                     grantPayMode,
                     grantUtr,
                     grantNotes,
