@@ -2645,11 +2645,12 @@ label {
 .mv-ambience__veil {
   position: absolute;
   border-radius: 50%;
-  /* M4: no filter: blur() here. A blurred, continuously transformed layer is
-     re-rasterised on the CPU on phones without a GPU raster path (Lighthouse
-     mobile: ~650ms of main-thread script/raster per page). The gradients below
-     already fall off to transparent, so a multi-stop eased falloff gives the
-     same soft edge with a static, cheap layer. */
+  /* M4: no filter: blur() here. In a local 4x-CPU-throttled mobile run the
+     blurred, continuously transformed layer cost roughly 650ms of main-thread
+     time per page; removing only the filter recovered all of it. The gradients
+     below reach transparent at 48% of the farthest-corner radius, which is
+     inside the veil box (its nearest edge is at about 51%), so there is no
+     hard edge without the blur. */
   opacity: 0.5;
   will-change: transform;
 }
@@ -2660,7 +2661,7 @@ label {
   min-height: 20rem;
   left: -14vw;
   top: 4vh;
-  background: radial-gradient(circle at 40% 45%, rgba(160, 20, 58, 0.16) 0%, rgba(160, 20, 58, 0.12) 18%, rgba(160, 20, 58, 0.06) 36%, rgba(160, 20, 58, 0.02) 52%, transparent 70%);
+  background: radial-gradient(circle at 40% 45%, rgba(160, 20, 58, 0.16) 0%, rgba(160, 20, 58, 0.120) 13%, rgba(160, 20, 58, 0.060) 26%, rgba(160, 20, 58, 0.020) 37%, transparent 48%);
   animation: mvAmbienceA 34s var(--ds-ease-in-out) infinite alternate;
 }
 .mv-ambience__veil--b {
@@ -2670,7 +2671,7 @@ label {
   min-height: 19rem;
   right: -16vw;
   top: 26vh;
-  background: radial-gradient(circle at 55% 50%, rgba(15, 118, 110, 0.14) 0%, rgba(15, 118, 110, 0.10) 18%, rgba(15, 118, 110, 0.05) 36%, rgba(15, 118, 110, 0.015) 52%, transparent 70%);
+  background: radial-gradient(circle at 55% 50%, rgba(15, 118, 110, 0.14) 0%, rgba(15, 118, 110, 0.105) 13%, rgba(15, 118, 110, 0.053) 26%, rgba(15, 118, 110, 0.018) 37%, transparent 48%);
   animation: mvAmbienceB 41s var(--ds-ease-in-out) infinite alternate;
 }
 

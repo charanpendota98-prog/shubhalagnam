@@ -153,13 +153,13 @@ test("primitives: the barrel re-exports every component", () => {
   assert.deepEqual(missing, [], `index.ts is missing: ${missing.join(", ")}`);
 });
 
-test("perf: the site-wide ambience veils never use filter: blur()", () => {
+test("perf: the site-wide ambience layer never uses filter: blur()", () => {
   // M4: a blurred, continuously animated fixed layer cost ~650ms of mobile
   // main-thread work on every page (4x CPU throttle). Softness comes from the
   // eased radial-gradient stops instead.
-  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(\.mv-ambience__veil[^{]*)\{([^}]*)\}/g)];
-  assert.ok(rules.length >= 2, "expected the ambience veil rules to exist");
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(\.mv-ambience[^{]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length >= 2, "expected the ambience rules to exist");
   for (const [, selector, body] of rules) {
-    assert.ok(!/(^|[;\s])filter\s*:/.test(body), `${selector.trim()} must not declare filter`);
+    assert.ok(!/(^|[;\s])(-webkit-)?filter\s*:/.test(body), `${selector.trim()} must not declare filter`);
   }
 });
