@@ -43,6 +43,33 @@ test("flag clear requires a reason and is keyed member:flag", () => {
   assert.match(console_, /!\(flagReasons\[fkey\] \|\| ""\)\.trim\(\)/);
 });
 
+test("expired sessions route to the locale-aware control login", () => {
+  assert.match(console_, /import \{ useLocaleRouter \} from "@\/lib\/locale-navigation"/);
+  assert.doesNotMatch(console_, /import \{ useRouter \} from "next\/navigation"/);
+  assert.match(console_, /if \(r\.status === 401\) \{\s*\/\/[^\n]*\n\s*router\.push\("\/control\/login"\)/);
+});
+
+test("holdback renders from holdback_paise, never a phantom key", () => {
+  assert.match(console_, /f\.balance\.holdback_paise \?\? 0/);
+  assert.doesNotMatch(console_, /held_paise/);
+});
+
+test("wallet adjustment is confirmed before the money write", () => {
+  // Scoped to submitAdjust and ordered confirm -> gate -> POST: hoisting
+  // the confirm out of the function or dropping the gate fails closed.
+  const body = console_.match(/const submitAdjust = \(\) => \{[^]*?\n  \};/)?.[0];
+  assert.ok(body, "submitAdjust must exist");
+  const confirmAt = body.indexOf("window.confirm(");
+  const gateAt = body.indexOf("if (!ok) return;");
+  const postAt = body.indexOf('post("/api/control/referral/adjust"');
+  assert.ok(confirmAt > -1 && gateAt > confirmAt && postAt > gateAt,
+    "confirm -> gate -> POST, in that order, inside submitAdjust");
+});
+
+test("the holdback label is real Telugu in the te slot", () => {
+  assert.match(console_, /tr\("హోల్డ్‌బ్యాక్", "holdback"\)/);
+});
+
 test("the console tab is only in the owner and finance tab lists", () => {
   const ownerBlock = dashboard.match(/const ownerTabs = \[[^]*?\];/);
   const financeBlock = dashboard.match(/const financeTabs = \[[^]*?\];/);
