@@ -1219,6 +1219,198 @@ def control_payout_action(request_id: str, payload: dict, request: Request):
     return {"success": True, **res}
 
 
+# ---------------------------------------------------------------- referral admin (plan v2.3 step 9)
+
+def _referral_conn():
+    import referral_ledger as RL
+    return RL.connect()
+
+
+@app.get("/api/control/referral/overview")
+def control_referral_overview(request: Request):
+    """Referral program overview: budget + daily-cap usage, pending totals,
+    active bans, flagged members, kill-switch state."""
+    item = CONTROL_AUTH.require(request)
+    import referral_admin as RAdmin
+    conn = _referral_conn()
+    try:
+        res = {
+            "budget": RAdmin.budget_status(conn),
+            "pending": RAdmin.pending_summary(conn),
+            "active_bans": len(RAdmin.list_bans(conn, active_only=True)),
+            "flagged_members": RAdmin.review_queue(conn)["count"],
+            "rewards_killed": RAdmin.rewards_killed(conn),
+        }
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_overview", item["username"], request)
+    return {"success": True, **res, "role": item["role"]}
+
+
+@app.get("/api/control/referral/review")
+def control_referral_review(request: Request):
+    """Review queue: members with an active engine flag (refund-rate freeze,
+    early-cohort review) awaiting admin clear."""
+    item = CONTROL_AUTH.require(request)
+    import referral_admin as RAdmin
+    conn = _referral_conn()
+    try:
+        res = RAdmin.review_queue(conn)
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_review", item["username"], request, count=res["count"])
+    return {"success": True, **res, "role": item["role"]}
+
+
+@app.post("/api/control/referral/member/{member_id}/flag-action")
+def control_referral_flag_action(member_id: str, payload: dict, request: Request):
+    """Admin clears an engine flag (freeze release / early-cohort clear).
+    The engine re-arms on the next threshold crossing (CSRF protected)."""
+    item = _control_write_guard(request, roles=_CONTROL_WRITE_ROLES)
+    import referral_admin as RAdmin
+    import referral_ledger as RL
+    d = payload or {}
+    action = str(d.get("action", "clear_flag")).strip().lower()
+    flag = str(d.get("flag", "")).strip()
+    reason = str(d.get("reason", "")).strip()
+    if action != "clear_flag":
+        raise HTTPException(400, "unknown flag action")
+    conn = _referral_conn()
+    try:
+        try:
+            res = RAdmin.admin_clear_flag(
+                conn, member=member_id, flag=flag,
+                admin=item["username"], reason=reason)
+        except RL.LedgerError as exc:
+            raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_flag_action", item["username"], request,
+                       member_id=member_id, flag=flag, cleared=res["cleared"])
+    return {"success": True, **res}
+
+
+@app.get("/api/control/referral/bans")
+def control_referral_bans(request: Request, active: str = ""):
+    """Cluster bans (active by default; active=all includes lifted)."""
+    item = CONTROL_AUTH.require(request)
+    import referral_admin as RAdmin
+    conn = _referral_conn()
+    try:
+        bans = RAdmin.list_bans(conn, active_only=(active != "all"))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_bans", item["username"], request, count=len(bans))
+    return {"success": True, "bans": bans, "count": len(bans), "role": item["role"]}
+
+
+@app.post("/api/control/referral/bans")
+def control_referral_ban_create(payload: dict, request: Request):
+    """Ban one cluster identifier (member / phone / device_hash /
+    payer_instrument / payout_destination). Bans follow the identifier to
+    any account that shares it (CSRF protected)."""
+    item = _control_write_guard(request, roles=_CONTROL_WRITE_ROLES)
+    import referral_admin as RAdmin
+    import referral_ledger as RL
+    d = payload or {}
+    conn = _referral_conn()
+    try:
+        try:
+            res = RAdmin.ban_cluster(
+                conn, kind=str(d.get("kind", "")), value=str(d.get("value", "")),
+                reason=str(d.get("reason", "")), admin=item["username"])
+        except RL.LedgerError as exc:
+            raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_ban_create", item["username"], request,
+                       kind=str(d.get("kind", "")), created=res["created"],
+                       ban_id=res["ban"]["ban_id"])
+    return {"success": True, **res}
+
+
+@app.post("/api/control/referral/bans/{ban_id}/lift")
+def control_referral_ban_lift(ban_id: str, payload: dict, request: Request):
+    """Lift an active cluster ban (CSRF protected)."""
+    item = _control_write_guard(request, roles=_CONTROL_WRITE_ROLES)
+    import referral_admin as RAdmin
+    import referral_ledger as RL
+    d = payload or {}
+    conn = _referral_conn()
+    try:
+        try:
+            res = RAdmin.lift_ban(
+                conn, ban_id=ban_id, admin=item["username"],
+                reason=str(d.get("reason", "")))
+        except RL.LedgerError as exc:
+            raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_ban_lift", item["username"], request,
+                       ban_id=ban_id, lifted=res["lifted"])
+    return {"success": True, **res}
+
+
+@app.post("/api/control/referral/adjust")
+def control_referral_adjust(payload: dict, request: Request):
+    """Finance-only signed wallet adjustment in integer paise (positive
+    credits, negative debits; applies to available immediately). Idempotent
+    on adjust_id when the client supplies one (CSRF protected)."""
+    item = _control_write_guard(request, roles=_CONTROL_FINANCE_ROLES)
+    import referral_admin as RAdmin
+    import referral_ledger as RL
+    d = payload or {}
+    amount = d.get("amount_paise")
+    if isinstance(amount, bool) or not isinstance(amount, int):
+        raise HTTPException(400, "amount_paise must be integer paise")
+    conn = _referral_conn()
+    try:
+        try:
+            res = RAdmin.post_admin_adjust(
+                conn, member=str(d.get("member_id", "")), amount_paise=amount,
+                reason=str(d.get("reason", "")), admin=item["username"],
+                adjust_id=(str(d["adjust_id"]).strip() or None) if d.get("adjust_id") else None)
+        except RL.LedgerError as exc:
+            raise HTTPException(400, str(exc))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_adjust", item["username"], request,
+                       member_id=str(d.get("member_id", "")),
+                       amount_paise=amount, created=res["created"], key=res["key"])
+    return {"success": True, **res}
+
+
+@app.get("/api/control/referral/kill-switch")
+def control_referral_kill_state(request: Request):
+    """Kill-switch state: the admin pause on reward MINTS (clawbacks are
+    never gated). The env flag stays the master enable."""
+    item = CONTROL_AUTH.require(request)
+    import referral_admin as RAdmin
+    conn = _referral_conn()
+    try:
+        killed = RAdmin.rewards_killed(conn)
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_kill_state", item["username"], request)
+    return {"success": True, "killed": killed, "role": item["role"]}
+
+
+@app.post("/api/control/referral/kill-switch")
+def control_referral_kill_set(payload: dict, request: Request):
+    """Owner-only: pause or resume reward mints (CSRF protected)."""
+    item = _control_write_guard(request, roles=_CONTROL_OWNER_ROLES)
+    import referral_admin as RAdmin
+    d = payload or {}
+    killed = bool(d.get("killed"))
+    conn = _referral_conn()
+    try:
+        res = RAdmin.set_rewards_kill(conn, killed=killed, admin=item["username"])
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_kill_set", item["username"], request, killed=killed)
+    return {"success": True, **res}
+
+
 @app.get("/api/control/castes")
 def control_castes_list(request: Request):
     """Control Portal: Castes & Community Hubs overview with counts and subcastes."""

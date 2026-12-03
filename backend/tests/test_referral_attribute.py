@@ -47,13 +47,15 @@ def make_referrer(tsap="TSAP-R-1", phone="9000000002", email="referrer@gmail.com
 
 class FakeStore:
     def __init__(self, order=None, referred=None, referrer=None,
-                 destinations=(), test_phones=(), prior_commission=False):
+                 destinations=(), test_phones=(), prior_commission=False,
+                 bans=()):
         self._order = order
         self._referred = referred
         self._referrer = referrer
         self._destinations = list(destinations)
         self._test_phones = {RA.norm_phone(p) for p in test_phones}
         self._prior_commission = prior_commission
+        self._bans = list(bans)
 
     def order_for_payment(self, payment_id):
         return self._order
@@ -72,6 +74,10 @@ class FakeStore:
 
     def has_prior_commission(self, referred_id):
         return self._prior_commission
+
+    def ban_matches(self, *, members=(), phones=(), devices=(),
+                    instruments=(), destinations=()):
+        return list(self._bans)
 
 
 def good_order(**over):

@@ -25,6 +25,11 @@ BLOCK reasons (no commission, no count):
   same_device                payer device hash == referrer device hash
   payer_matches_destination  payer VPA/card fingerprint == a referrer
                              payout destination (fuzzy-normalized)
+  banned_cluster             any identifier in the payment cluster
+                             (referrer/referred member id, phone, device
+                             hash, referrer payout destination, payer
+                             instrument) has an active admin ban (step 9);
+                             bans follow identifiers to new accounts
   repeat_commission          referred member already earned a referral
                              commission (ONE_COMMISSION_PER_REFERRED_MEMBER)
 
@@ -55,7 +60,7 @@ BLOCK_REASONS = (
     "referrer_not_found", "test_phone", "referred_not_verified",
     "referred_underage", "referred_inactive", "same_phone",
     "same_email_root", "same_device", "payer_matches_destination",
-    "repeat_commission",
+    "banned_cluster", "repeat_commission",
 )
 
 
@@ -89,6 +94,13 @@ class AttributionStore(Protocol):
         commission. referral_rules.ONE_COMMISSION_PER_REFERRED_MEMBER:
         a paid referral is a member's FIRST qualifying plan payment, so a
         second qualifying purchase by the same member mints nothing."""
+        ...
+
+    def ban_matches(self, *, members=(), phones=(), devices=(),
+                    instruments=(), destinations=()) -> List[Dict]:
+        """Active cluster bans touching any of these identifiers (step 9).
+        Empty list means not banned; a store failure RAISES (the consumer
+        retries), it never guesses 'not banned'."""
         ...
 
     def is_test_or_staff_phone(self, phone: str) -> bool:
@@ -236,13 +248,27 @@ def evaluate(event: Dict, store: AttributionStore,
         return None, "same_device"
 
     instrument = payer_instrument(payload)
+    destinations_list = store.payout_destinations(str(referrer.get("tsap_id") or ""))
     if instrument:
-        destinations = {norm_instrument(d) for d in store.payout_destinations(
-            str(referrer.get("tsap_id") or ""))}
+        destinations = {norm_instrument(d) for d in destinations_list}
         kind, _, value = instrument.partition(":")
         prefixed = {"upi:" + d for d in destinations} | {"card:" + d for d in destinations}
         if instrument in prefixed or value in destinations:
             return None, "payer_matches_destination"
+
+    # Step 9: an active admin ban on ANY identifier in this payment's
+    # cluster blocks the mint (plan section 6: bans follow phone, payout
+    # instrument and payer instrument to new accounts). Evaluated on every
+    # drain attempt, so a ban landing while an event is held by the budget
+    # still blocks before the mint.
+    if store.ban_matches(
+            members=[str(referrer.get("tsap_id") or ""),
+                     str(referred.get("tsap_id") or "")],
+            phones=[referrer.get("phone"), referred.get("phone")],
+            devices=[referrer.get("device_hash"), referred.get("device_hash")],
+            instruments=[instrument] if instrument else [],
+            destinations=destinations_list):
+        return None, "banned_cluster"
 
     if store.has_prior_commission(str(referred.get("tsap_id") or "")):
         return None, "repeat_commission"
