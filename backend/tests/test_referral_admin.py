@@ -378,3 +378,61 @@ class TestAmountConfig(unittest.TestCase):
         self.assertEqual(rev["reversed"], 1)
         row = RL.get_by_key(self.conn, RL.reversal_key("rfnd_rf"))
         self.assertEqual(row["amount_paise"], -4000)
+
+
+class TestAmountConfigR1Fixes(unittest.TestCase):
+    def setUp(self):
+        self.conn, self.path = fresh_conn()
+
+    def tearDown(self):
+        self.conn.close()
+        os.unlink(self.path)
+
+    def test_same_day_reset_replaces_upward_and_downward(self):
+        # Arena R1 finding 1: a same-day re-set must REPLACE the scheduled
+        # row, including upward toward (never above) the code cap.
+        RAdmin.set_config(self.conn, key="commission_paise", value_paise=4000,
+                          reason="margin", admin="owner1", now=NOW)
+        r = RAdmin.set_config(self.conn, key="commission_paise", value_paise=4500,
+                              reason="corrected", admin="owner1", now=NOW)
+        self.assertEqual(r["previous_paise"], 5000)   # base excludes the replaced row
+        self.assertEqual(r["value_paise"], 4500)
+        rows = [x for x in RAdmin.get_config(self.conn, now=NOW)["scheduled"]]
+        self.assertEqual(len(rows), 1)                # replaced, not duplicated
+        self.assertEqual(rows[0]["value_paise"], 4500)
+        # Downward re-set the same day also replaces.
+        r2 = RAdmin.set_config(self.conn, key="commission_paise", value_paise=3000,
+                               reason="corrected again", admin="owner1", now=NOW)
+        self.assertEqual(r2["value_paise"], 3000)
+        rows = RAdmin.get_config(self.conn, now=NOW)["scheduled"]
+        self.assertEqual(len(rows), 1)
+        # Above the base cap still rejected.
+        with self.assertRaises(RL.LedgerError):
+            RAdmin.set_config(self.conn, key="commission_paise", value_paise=5000,
+                              reason="too high", admin="owner1", now=NOW)
+
+    def test_refund_first_reversal_capped_at_later_lower_mint(self):
+        # Arena R1 finding 2 (documented behavior): a refund-first reversal
+        # sized at the OLD amount, followed by a mint at the NEW lower
+        # amount, leaves a larger reversal ROW, but the fold caps the
+        # applied reversal at the credit - balances stay correct.
+        import referral_webhook as RW
+        DAY2 = datetime(2026, 12, 4, 0, 0, 1, tzinfo=timezone.utc)
+        # Refund-first while commission is still 5000.
+        self.conn.execute(
+            "INSERT INTO webhook_inbox (provider,event_id,event_type,payment_id,"
+            "order_id,refund_id,amount_paise,payload,received_at) VALUES"
+            " ('razorpay','evt_rf2','refund.processed','pay_rf2','order_rf2','rfnd_rf2',9900,'{}',?)",
+            (RL._now_iso(NOW),))
+        rev = RW.post_pending_reversals(self.conn, now=NOW)
+        self.assertEqual(rev["reversed"], 1)
+        row = RL.get_by_key(self.conn, RL.reversal_key("rfnd_rf2"))
+        self.assertEqual(row["amount_paise"], -5000)
+        # Lower the commission effective tomorrow; the later mint is 4000.
+        RAdmin.set_config(self.conn, key="commission_paise", value_paise=4000,
+                          reason="margin", admin="owner1", now=NOW)
+        mint(self.conn, "pay_rf2", settled="2026-12-04T00:00:00+00:00", now=DAY2)
+        bal = RL.balance_paise(self.conn, "TSAP-REF", now=DAY2)
+        # 4000 minted, reversal capped at 4000: nothing pending, nothing negative.
+        self.assertEqual(bal["pending_paise"], 0)
+        self.assertEqual(bal["available_paise"], 0)

@@ -375,11 +375,14 @@ def set_config(conn, *, key: str, value_paise: int, reason: str, admin: str,
     eff_day = (RL._parse_iso(at) + timedelta(days=1)).date().isoformat()
     with RL.writer(conn):
         try:
-            current = RM.effective_amounts(conn, RL._parse_iso(at) + timedelta(days=1))
-            if key == "commission_paise":
-                cur_val = current["commission_paise"]
-            else:
-                cur_val = current["achievements_paise"][int(key.split(":", 1)[1])]
+            # Compare against the BASE value: the latest override effective
+            # BEFORE the new row's effective day (the row a same-day re-set
+            # replaces does not count against itself), else the code cap.
+            row = conn.execute(
+                "SELECT value_paise FROM admin_config WHERE key=?"
+                " AND effective_day<? ORDER BY effective_day DESC LIMIT 1",
+                (key, eff_day)).fetchone()
+            cur_val = int(row["value_paise"]) if row is not None else caps[key]
             if value_paise >= cur_val:
                 conn.execute("ROLLBACK")
                 raise RL.LedgerError("config_must_be_lower_than_current")

@@ -1445,6 +1445,12 @@ def control_referral_config_set(payload: dict, request: Request):
                 conn, key=str(d.get("key", "")), value_paise=value,
                 reason=str(d.get("reason", "")), admin=item["username"])
         except RL.LedgerError as exc:
+            # Rejected config writes are audited too (Arena R1): an admin
+            # attempting an out-of-policy amount must leave a trace.
+            CONTROL_AUTH.audit("control_referral_config_set_rejected",
+                               item["username"], request,
+                               key=str(d.get("key", "")), value_paise=value,
+                               reason=str(exc))
             raise HTTPException(400, str(exc))
     finally:
         conn.close()

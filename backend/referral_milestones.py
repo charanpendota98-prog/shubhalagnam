@@ -113,7 +113,11 @@ def effective_amounts(conn, now: Optional[datetime] = None) -> Dict:
     and applies from the NEXT UTC day; unset keys use the code constants.
     Past ledger rows are never rewritten - this only shapes NEW mints,
     and a refund-first reversal sized from "the current constant" reads
-    the same effective value.
+    the same effective value. NOTE (Arena R1): a refund-first reversal row
+    written before an amount was lowered keeps its original magnitude; the
+    balance fold caps applied reversals at the eventual credit, so
+    balances stay correct and only the ROW amount can look stale to
+    reconciliation (step 10 reconciles rows, not just balances).
     """
     day = day_key(now)
     commission = RR.COMMISSION_PER_PAID_REFERRAL_PAISE
