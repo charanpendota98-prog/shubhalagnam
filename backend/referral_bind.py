@@ -135,7 +135,8 @@ def wire_webhook(raw_body: bytes, signature: str, event_id: str, *,
     The rewards kill switch stays the live guard (v2.3 step 7b, plan owner
     call): with MANA_VIVAHA_REFERRAL_REWARDS_ENABLED off the delivery is
     still enqueued (nothing lost) but the drain is skipped, so nothing
-    mints until the flag is on AND the signature verifies.
+    mints until the flag is on AND the signature verifies. Clawbacks are
+    never flag-gated: refund reversals still post while the switch is off.
     """
     try:
         conn = RL.connect(ledger_path)
@@ -148,8 +149,9 @@ def wire_webhook(raw_body: bytes, signature: str, event_id: str, *,
             return {"ok": True, "received": received, "consumed": None}
         import referral as _R
         if not _R.rewards_enabled():
+            reversals = RW.post_pending_reversals(conn, now=now)
             return {"ok": True, "received": received, "consumed": None,
-                    "drained": "rewards_disabled"}
+                    "drained": "rewards_disabled", "reversals": reversals}
         store = LiveStore(users, orders, payouts, ledger_path=ledger_path)
         consumed = RW.consume_pending(
             conn, attribute_fn=RA.make_attribute_fn(store, now=now), now=now)

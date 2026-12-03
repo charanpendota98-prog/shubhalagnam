@@ -28,8 +28,8 @@ os.environ.update(APP_ENV="test", ENV="test")
 import control_auth as CA  # noqa: E402
 import hardening as H  # noqa: E402
 import main as M  # noqa: E402
-import referral as REF  # noqa: E402
 import referral_ledger as RL  # noqa: E402
+import tempfile  # noqa: E402
 from testutil_client import TestClient  # noqa: E402
 
 REF_CODE = "GRREFCODE1"
@@ -52,6 +52,14 @@ class TestGrantsNoMint(unittest.TestCase):
         cls._old_env = {k: os.environ.get(k) for k in
                         (REWARDS_ENV, "CONTROL_ACCOUNTS_JSON")}
         os.environ[REWARDS_ENV] = "1"
+        # Isolate the ledger file: RL.LEDGER_FILE is fixed at import time,
+        # so a combined pytest run would otherwise share the real path
+        # (Arena round-2 finding 3). RL.connect() reads it on each call.
+        cls._old_ledger_file = RL.LEDGER_FILE
+        fd, cls._ledger_path = tempfile.mkstemp(suffix=".sqlite3")
+        os.close(fd)
+        os.unlink(cls._ledger_path)
+        RL.LEDGER_FILE = cls._ledger_path
         cls.password = "GrantNoMintOwner2026!"
         os.environ["CONTROL_ACCOUNTS_JSON"] = json.dumps(
             {"owner": {"username": "grant-owner",
@@ -60,6 +68,12 @@ class TestGrantsNoMint(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        RL.LEDGER_FILE = cls._old_ledger_file
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.remove(cls._ledger_path + suffix)
+            except OSError:
+                pass
         for k, v in cls._old_env.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -91,8 +105,8 @@ class TestGrantsNoMint(unittest.TestCase):
     def _referrer_wallet(self):
         return [u for u in M.DB_USERS if u.get("tsap_id") == REF_ID][0].get("wallet", 0)
 
-    def _stamps(self):
-        return REF.load_state().get("referral_first_qualifying_plan_paid_at", {})
+    def _grantee(self, tsap_id):
+        return [u for u in M.DB_USERS if u.get("tsap_id") == tsap_id][0]
 
     def _control_auth(self):
         r = self.client.post("/api/control/login", json={
@@ -107,12 +121,13 @@ class TestGrantsNoMint(unittest.TestCase):
                                    "utr": "UTRGRANTA123", "trigger_referral": True},
                              headers=headers)
         self.assertEqual(r.status_code, 200, r.text)
-        grantee = [u for u in M.DB_USERS if u.get("tsap_id") == GRANT_A][0]
+        grantee = self._grantee(GRANT_A)
         self.assertEqual(grantee.get("plan"), "S_99")   # grant landed - not vacuous
         self.assertTrue(grantee.get("has_paid"))
         self.assertEqual(self._referrer_wallet(), 0)
         self.assertEqual(self._commissions(), [])
-        self.assertNotIn(GRANT_A, self._stamps())
+        # The first-paid stamp lives on the user record, not the state file.
+        self.assertFalse(grantee.get("referral_first_qualifying_plan_paid_at"))
 
     def test_admin_grant_plan_never_mints(self):
         r = self.client.post("/api/admin/grant-plan",
@@ -121,12 +136,12 @@ class TestGrantsNoMint(unittest.TestCase):
                                    "trigger_referral": True},
                              headers={"X-Admin-Key": H.ADMIN_KEY})
         self.assertEqual(r.status_code, 200, r.text)
-        grantee = [u for u in M.DB_USERS if u.get("tsap_id") == GRANT_B][0]
+        grantee = self._grantee(GRANT_B)
         self.assertEqual(grantee.get("plan"), "S_99")   # grant landed - not vacuous
         self.assertTrue(grantee.get("has_paid"))
         self.assertEqual(self._referrer_wallet(), 0)
         self.assertEqual(self._commissions(), [])
-        self.assertNotIn(GRANT_B, self._stamps())
+        self.assertFalse(grantee.get("referral_first_qualifying_plan_paid_at"))
 
 
 if __name__ == "__main__":

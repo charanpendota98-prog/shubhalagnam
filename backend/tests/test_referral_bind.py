@@ -234,6 +234,14 @@ class WireWebhookTest(unittest.TestCase):
         finally:
             conn.close()
 
+    def reversals(self):
+        conn = RL.connect(self.path)
+        try:
+            return conn.execute(
+                "SELECT * FROM entries WHERE type='reversal'").fetchall()
+        finally:
+            conn.close()
+
     def test_mint_once_and_replay_dedupes(self):
         body = capture_body()
         sig = sign(body)
@@ -301,6 +309,37 @@ class WireWebhookTest(unittest.TestCase):
         rows = self.commissions()
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["amount_paise"], 5000)
+
+    def test_rewards_disabled_still_reverses(self):
+        """Clawbacks are never flag-gated (Arena round-2 finding 1): the
+        capture mints with the flag on; the refund arrives with the flag
+        off and the reversal still posts; when the flag turns back on the
+        drain sees a duplicate, never a second reversal."""
+        body = capture_body()
+        r1 = RB.wire_webhook(body, sign(body), "evt_BIND1", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertEqual(r1["consumed"]["minted"], 1)
+        os.environ.pop("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", None)
+        rbody = json.dumps({
+            "event": "payment.refunded",
+            "payload": {"refund": {"entity": {
+                "id": "rfnd_BIND1", "payment_id": "pay_BIND1", "amount": 19900}}},
+        }).encode()
+        r2 = RB.wire_webhook(rbody, sign(rbody), "evt_BINDR", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertTrue(r2["ok"])
+        self.assertEqual(r2.get("drained"), "rewards_disabled")
+        self.assertEqual(r2["reversals"]["reversed"], 1)
+        self.assertEqual(len(self.reversals()), 1)
+        # Flag back on: the next delivery drains the held refund event as a
+        # duplicate - still exactly one reversal.
+        os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"
+        body2 = capture_body(payment_id="pay_BINDX", order_id="order_BINDX")
+        r3 = RB.wire_webhook(body2, sign(body2), "evt_BIND2", users=self.users,
+                             orders=self.orders, payouts=[], ledger_path=self.path)
+        self.assertTrue(r3["ok"])
+        self.assertEqual(r3["consumed"]["duplicates"], 1)
+        self.assertEqual(len(self.reversals()), 1)
 
 
 class RouteReplayTest(unittest.TestCase):

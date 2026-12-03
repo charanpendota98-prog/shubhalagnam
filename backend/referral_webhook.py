@@ -262,3 +262,41 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
         result["processed"] += 1
         result["last_seq"] = seq
     return result
+
+
+def post_pending_reversals(conn, *, now: Optional[datetime] = None) -> Dict:
+    """Post reversals for refund events already in the inbox, WITHOUT
+    moving the consume cursor.
+
+    Backs the rewards kill switch in referral_bind.wire_webhook: minting
+    pauses while the flag is off, but clawbacks are never flag-gated - a
+    refund must always debit (v2.3 step 7b contract; referral.py's
+    "clawbacks stay ungated" rule). post_reversal is idempotent on
+    reversal:{refund_id}, so when the flag turns back on the drain sees
+    duplicates, never a second reversal. A refund that arrives before its
+    capture uses the current constant; the ledger caps applied reversals
+    at the eventual credit, exactly as consume_pending does.
+    """
+    after = _cursor(conn, CONSUMER_FLOW)
+    rows = conn.execute(
+        "SELECT * FROM webhook_inbox WHERE id > ? ORDER BY id",
+        (after,)).fetchall()
+    result = {"reversed": 0, "duplicates": 0, "errors": []}
+    for row in rows:
+        if row["event_type"] not in REFUND_EVENTS:
+            continue
+        try:
+            comm = conn.execute(
+                "SELECT 1 FROM entries WHERE type='referral_commission' AND payment_id=?",
+                (row["payment_id"],)).fetchone()
+            r = RL.post_reversal(
+                conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
+                amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
+                now=now)
+            if r["created"]:
+                result["reversed"] += 1
+            else:
+                result["duplicates"] += 1
+        except RL.LedgerError as exc:
+            result["errors"].append({"id": row["id"], "reason": str(exc)})
+    return result
