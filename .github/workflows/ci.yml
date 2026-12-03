@@ -10,8 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}
-  # Supersede stale runs on PR/arena refs, but let every commit on main finish its own run.
+  group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  # Supersede stale runs on PR/arena refs. Each main commit gets its own group (its sha): a shared main group
+  # would still keep only one pending run, silently dropping the middle commit of a burst of three merges.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
