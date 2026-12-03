@@ -92,7 +92,7 @@ AVAILABLE_DAYS = 30        # commission AVAILABLE at settlement + 30 days (80%)
 HOLDBACK_DAYS = 30         # remaining 20% releases 30 days after that
 HOLDBACK_PERCENT = 20
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
@@ -190,6 +190,32 @@ CREATE TABLE IF NOT EXISTS member_flags (
   created_at TEXT NOT NULL,
   cleared_at TEXT,
   PRIMARY KEY (member, flag)
+);
+
+-- Build step 9: cluster bans + admin settings (referral_admin). Bans key
+-- on one normalized identifier (phone / device hash / payer instrument /
+-- payout destination / member id) and follow that identifier to any
+-- account that shares it; lifting keeps the row (audit), never deletes.
+-- admin_settings holds mutable processing state (the rewards kill
+-- switch); neither table is money and neither enters the balance fold.
+CREATE TABLE IF NOT EXISTS cluster_bans (
+  ban_id      TEXT PRIMARY KEY,
+  kind        TEXT NOT NULL,
+  value       TEXT NOT NULL,
+  reason      TEXT NOT NULL DEFAULT '',
+  banned_by   TEXT NOT NULL,
+  created_at  TEXT NOT NULL,
+  lifted_at   TEXT,
+  lifted_by   TEXT,
+  lift_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_cluster_bans_value ON cluster_bans(kind, value);
+
+CREATE TABLE IF NOT EXISTS admin_settings (
+  key     TEXT PRIMARY KEY,
+  value   TEXT NOT NULL,
+  set_by  TEXT NOT NULL,
+  set_at  TEXT NOT NULL
 );
 """
 

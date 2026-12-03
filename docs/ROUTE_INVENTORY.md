@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 480 method+path registrations. Frontend: 112 page routes.
+Backend: 489 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -227,6 +227,15 @@ Backend: 480 method+path registrations. Frontend: 112 page routes.
 | GET | `/api/control/profile/{tsap_id}/counselor-notes` | `control_get_counselor_notes` | `main` |
 | POST | `/api/control/profile/{tsap_id}/upgrade` | `control_profile_upgrade` | `main` |
 | POST | `/api/control/profiles/add` | `control_add_profile` | `main` |
+| POST | `/api/control/referral/adjust` | `control_referral_adjust` | `main` |
+| GET | `/api/control/referral/bans` | `control_referral_bans` | `main` |
+| POST | `/api/control/referral/bans` | `control_referral_ban_create` | `main` |
+| POST | `/api/control/referral/bans/{ban_id}/lift` | `control_referral_ban_lift` | `main` |
+| GET | `/api/control/referral/kill-switch` | `control_referral_kill_state` | `main` |
+| POST | `/api/control/referral/kill-switch` | `control_referral_kill_set` | `main` |
+| POST | `/api/control/referral/member/{member_id}/flag-action` | `control_referral_flag_action` | `main` |
+| GET | `/api/control/referral/overview` | `control_referral_overview` | `main` |
+| GET | `/api/control/referral/review` | `control_referral_review` | `main` |
 | GET | `/api/control/reports` | `control_reports` | `main` |
 | POST | `/api/control/reports/{report_id}/resolve` | `control_report_resolve` | `main` |
 | GET | `/api/control/spotlight/queue` | `control_spotlight_queue` | `main` |
