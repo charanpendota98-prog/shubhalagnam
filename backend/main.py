@@ -8422,6 +8422,7 @@ _EMAIL_CODE_LEN = 8   # email codes are 8 digits (defensible entropy; phone OTP 
 _EMAIL_IP_HITS: Dict[str, list] = {}
 _EMAIL_IP_LOCK = threading.Lock()
 _EMAIL_SEND_LOCK = threading.Lock()    # one email-code issue per address at a time
+_ADD_EMAIL_LOCK = threading.Lock()     # add-email: check, send and bind are one step
 _EMAIL_VERIFY_LOCK = threading.Lock()  # code consume is atomic (single-use under concurrency)
 
 
@@ -8630,16 +8631,35 @@ def add_email(payload: dict, request: Request):
                   and x.get("email_verified")), None)
     if clash:
         raise HTTPException(409, "ఈ email already మరో account తో verify అయ్యింది — మరో email వాడండి")
-    user_before = copy.deepcopy(u)
-    u["email"] = addr
-    u["email_verified"] = False
-    try:
-        _email_otp_issue(addr, "email_verify")  # persists state (incl. the new email) on success
-    except Exception:
-        u.clear()
-        u.update(user_before)
-        _persist_core_state()
-        raise
+    # Serialized: the empty-email check, the code send and the bind are one step per request, so two
+    # add-email calls cannot interleave. Send FIRST, bind AFTER: a failed send or save never leaves
+    # the new email on the record (durably or in memory), and on a failed bind only the two fields
+    # this endpoint owns are restored, never a whole-record snapshot that could revert concurrent edits.
+    with _ADD_EMAIL_LOCK:
+        if str(u.get("email", "")).strip():
+            raise HTTPException(409, "ఈ account కి ఇప్పటికే email ఉంది — మార్చడానికి support కి చెప్పండి")
+        key = _EMAIL_KEY_PREFIX + addr
+        otp_before = copy.deepcopy(DB_OTPS.get(key))
+        had_email, had_verified = ("email" in u), ("email_verified" in u)
+        prev_email, prev_verified = u.get("email"), u.get("email_verified")
+        _email_otp_issue(addr, "email_verify")  # persists only the code; raises (and rolls its own record back) on failure
+        u["email"] = addr
+        u["email_verified"] = False
+        if not _persist_core_state():
+            if had_email:
+                u["email"] = prev_email
+            else:
+                u.pop("email", None)
+            if had_verified:
+                u["email_verified"] = prev_verified
+            else:
+                u.pop("email_verified", None)
+            if otp_before is None:
+                DB_OTPS.pop(key, None)
+            else:
+                DB_OTPS[key] = otp_before
+            _persist_core_state()
+            raise HTTPException(503, "Email could not be saved safely. Please try again.")
     return {"success": True, "sent": True,
             "message_telugu": "📧 మీ email కి verification code పంపించాం (10 min valid)"}
 

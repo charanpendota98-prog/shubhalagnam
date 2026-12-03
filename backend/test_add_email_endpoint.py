@@ -13,6 +13,9 @@ Spec under test (POST /api/auth/add-email, then the unchanged /api/auth/verify-e
 7. Gate interplay (REQUIRE_VERIFIED_EMAIL on, EMAIL_MODE mock): a phone-only member is never gated;
    after add-email they are gated until verified; after verify they are not.
 8. The per-IP email-auth limit applies.
+9. Fail closed and no clobbering: a failed send never persists the new email; a failed bind save restores only
+   email/email_verified (a concurrent edit to another field survives); two concurrent add-email calls for one
+   member produce exactly one code and one binding.
 """
 import os
 import random
@@ -160,6 +163,87 @@ codes = []
 for i in range(11):
     codes.append(add(eve, "bad-address-%d" % i).status_code)
 check("8. 11th call from one IP in an hour -> 429", codes[:10] == [400] * 10 and codes[10] == 429, codes)
+
+# --- 9: transactional behavior ---
+import threading
+import time
+
+reset_limits()
+SENT.clear()
+fay, _ = make("Fay Phone", "Bride", "Kaushika")
+
+# 9a: a failed send never persists the new email (spy on every durable save during the call)
+real_persist = main._persist_core_state
+saw_email = []
+
+
+def _spy_persist():
+    saw_email.append(bool(str(fay.get("email", "")).strip()))
+    return real_persist()
+
+
+main._persist_core_state = _spy_persist
+SEND_OK["ok"] = False
+r = add(fay, "fay.new@example.com")
+SEND_OK["ok"] = True
+main._persist_core_state = real_persist
+check("9a. failed send -> 503", r.status_code == 503, r.text)
+check("9b. no durable save ever carried the new email", saw_email and not any(saw_email), saw_email)
+check("9c. record has no email afterwards", not fay.get("email"), fay.get("email"))
+
+# 9d: failed bind save restores only email fields; a concurrent edit to another field survives
+reset_limits()
+SENT.clear()
+
+
+def _send_with_concurrent_edit(to, subject, text):
+    fay["full_name"] = "Fay Edited Concurrently"
+    SENT.append({"to": to, "text": text})
+    return {"ok": True, "channel": "email", "detail": "mock_sent"}
+
+
+def _persist_fails_when_bound():
+    if str(fay.get("email", "")).strip():
+        return False
+    return real_persist()
+
+
+email_channel.send_email = _send_with_concurrent_edit
+main._persist_core_state = _persist_fails_when_bound
+r = add(fay, "fay.new@example.com")
+main._persist_core_state = real_persist
+email_channel.send_email = _send
+check("9d. failed bind save -> 503", r.status_code == 503, r.text)
+check("9e. email fields restored", not fay.get("email") and fay.get("email_verified") is not True, (fay.get("email"), fay.get("email_verified")))
+check("9f. concurrent edit to another field survives the rollback", fay.get("full_name") == "Fay Edited Concurrently", fay.get("full_name"))
+
+# 9h: two concurrent add-email calls -> one 200, one 409, one code
+reset_limits()
+SENT.clear()
+gus, _ = make("Gus Phone", "Groom", "Bhrigu")
+SENT.clear()
+
+
+def _slow_send(to, subject, text):
+    time.sleep(0.4)
+    SENT.append({"to": to, "text": text})
+    return {"ok": True, "channel": "email", "detail": "mock_sent"}
+
+
+email_channel.send_email = _slow_send
+results = []
+
+
+def _worker(addr):
+    results.append(add(gus, addr).status_code)
+
+
+ts = [threading.Thread(target=_worker, args=(a,)) for a in ("gus.one@example.com", "gus.two@example.com")]
+[t.start() for t in ts]
+[t.join() for t in ts]
+email_channel.send_email = _send
+check("9h. concurrent add-email: exactly one 200 and one 409", sorted(results) == [200, 409], results)
+check("9i. exactly one code sent and the bound email is the one that got it", len(SENT) == 1 and gus.get("email") == SENT[0]["to"], (SENT, gus.get("email")))
 
 print(f"\nPASS {PASS}  FAIL {FAIL}")
 if FAIL:
