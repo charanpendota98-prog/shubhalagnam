@@ -24,7 +24,7 @@ async function open(page: Page, mode: Mode, seen: Seen, over: Record<string, (bo
     if (req.method() === 'POST' && p.startsWith('/api/auth/')) {
       const body = req.postDataJSON();
       seen.push({path: p, body});
-      if (over[p]) { const o = over[p](body); return r.fulfill({status: o.status, json: o.json}); }
+      if (over[p]) { const o = over[p](body); if (o.status === 0) return r.abort('failed'); await new Promise((x) => setTimeout(x, o.json?.delay_ms || 0)); return r.fulfill({status: o.status, json: o.json}); }
       return r.fulfill({json: {success: true}});
     }
     return r.fulfill({json: {success: true, items: [], entries: [], receipts: []}});
@@ -115,8 +115,52 @@ test('profile read failure shows retry and no write form, retry recovers', async
   await expect(panel.getByLabel('Email address')).toBeVisible();
 });
 
-test('320px layout does not overflow in any stage', async ({page}) => {
-  const panel = await open(page, {email: '', verified: false, readFail: false}, [], {}, 320);
-  await expect(panel.getByLabel('Email address')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+test('lost add-email response: panel re-reads the account and moves to the code stage', async ({page}) => {
+  const seen: Seen = [];
+  const mode: Mode = {email: '', verified: false, readFail: false};
+  const panel = await open(page, mode, seen, {'/api/auth/add-email': () => { mode.email = 'lost@b.co'; return {status: 0, json: {}}; }});
+  await panel.getByLabel('Email address').fill('lost@b.co');
+  await panel.getByLabel('Password (to confirm)').fill('pw');
+  await panel.getByRole('button', {name: 'Send code'}).click();
+  await expect(panel.getByText('Email not verified yet:')).toBeVisible();
+  await expect(panel.getByLabel('8-digit code')).toBeVisible();
+  await expect(panel.getByLabel('Email address')).toHaveCount(0);
 });
+
+test('409 on add-email (account already has an email) re-reads instead of leaving a stale form', async ({page}) => {
+  const mode: Mode = {email: '', verified: false, readFail: false};
+  const panel = await open(page, mode, [], {'/api/auth/add-email': () => { mode.email = 'x@b.co'; return {status: 409, json: {detail: 'Already has email'}}; }});
+  await panel.getByLabel('Email address').fill('x@b.co');
+  await panel.getByLabel('Password (to confirm)').fill('pw');
+  await panel.getByRole('button', {name: 'Send code'}).click();
+  await expect(panel.getByLabel('8-digit code')).toBeVisible();
+});
+
+test('double click sends one add-email request', async ({page}) => {
+  const seen: Seen = [];
+  const panel = await open(page, {email: '', verified: false, readFail: false}, seen, {'/api/auth/add-email': () => ({status: 200, json: {success: true, sent: true, delay_ms: 600}})});
+  await panel.getByLabel('Email address').fill('d@b.co');
+  await panel.getByLabel('Password (to confirm)').fill('pw');
+  await panel.getByRole('button', {name: 'Send code'}).dblclick();
+  await expect(panel.getByLabel('8-digit code')).toBeVisible();
+  expect(seen.filter((x) => x.path === '/api/auth/add-email').length).toBe(1);
+});
+
+test('client email check matches the server pattern (one-letter TLD rejected, no request)', async ({page}) => {
+  const seen: Seen = [];
+  const panel = await open(page, {email: '', verified: false, readFail: false}, seen);
+  await panel.getByLabel('Email address').fill('a@b.c');
+  await panel.getByLabel('Password (to confirm)').fill('pw');
+  await panel.getByRole('button', {name: 'Send code'}).click();
+  await expect(panel.getByRole('alert')).toHaveText('Enter a valid email address.');
+  expect(seen.length).toBe(0);
+});
+
+for (const [name, mode] of [['no email', {email: '', verified: false, readFail: false}], ['unverified', {email: 'a@b.co', verified: false, readFail: false}], ['verified', {email: 'a@b.co', verified: true, readFail: false}], ['read error', {email: '', verified: false, readFail: true}]] as [string, Mode][]) {
+  test(`320px layout does not overflow: ${name}`, async ({page}) => {
+    const panel = await open(page, mode, [], {}, 320);
+    await expect(panel.locator('h2')).toBeVisible();
+    await expect(panel.getByRole('status').filter({hasText: 'Loading'})).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  });
+}

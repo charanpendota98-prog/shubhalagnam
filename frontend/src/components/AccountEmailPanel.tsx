@@ -6,9 +6,11 @@ import { useLang } from "@/lib/lang";
 import { confirmedEmailResend, confirmedEmailVerification } from "@/lib/email-verification-confirmation";
 
 type Stage = "loading" | "error" | "none" | "unverified" | "verified";
-type Notice = { kind: "ok" | "err"; text: string } | null;
+// Own copy is stored as a te/en pair so it follows an in-place language switch; server text is raw and cleared on a switch.
+type Notice = { kind: "ok" | "err"; te: string; en: string } | { kind: "err"; raw: string } | null;
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Same pattern as backend _EMAIL_RE (fullmatch). */
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const INPUT = "min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]";
 const BTN = "min-h-11 rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#7A0C2E]";
 
@@ -51,6 +53,8 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
   }, [myId]);
 
   useEffect(() => { if (myId) void load(); }, [myId, load]);
+  // Server-provided notice text is in the language it was fetched in: drop it on an in-place language switch.
+  useEffect(() => { setNotice((n) => (n && "raw" in n ? null : n)); }, [lang]);
 
   const run = async (work: () => Promise<void>) => {
     if (lock.current) return;
@@ -63,14 +67,18 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
     }
   };
 
-  const fail = (res: { error: string; errorTelugu: string }) =>
-    setNotice({ kind: "err", text: te ? (res.errorTelugu || res.error) : res.error || T("", "The request could not be completed. Please try again.") });
+  // A lost response, timeout, 5xx or 409 can mean the server already changed the account, so re-read it
+  // instead of leaving a stale form on screen.
+  const fail = (res: { status: number; error: string; errorTelugu: string }) => {
+    setNotice({ kind: "err", raw: te ? (res.errorTelugu || res.error) : res.error || "The request could not be completed. Please try again." });
+    if (res.status === 0 || res.status === 409 || res.status >= 500) void load();
+  };
 
   const addEmail = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const addr = email.trim().toLowerCase();
-    if (!EMAIL_RE.test(addr) || addr.length > 254) { setNotice({ kind: "err", text: T("సరైన ఈమెయిల్ చిరునామా ఇవ్వండి.", "Enter a valid email address.") }); return; }
-    if (!password) { setNotice({ kind: "err", text: T("నిర్ధారణ కోసం మీ పాస్‌వర్డ్ ఇవ్వండి.", "Enter your password to confirm.") }); return; }
+    if (!EMAIL_RE.test(addr) || addr.length > 254) { setNotice({ kind: "err", te: "సరైన ఈమెయిల్ చిరునామా ఇవ్వండి.", en: "Enter a valid email address." }); return; }
+    if (!password) { setNotice({ kind: "err", te: "నిర్ధారణ కోసం మీ పాస్‌వర్డ్ ఇవ్వండి.", en: "Enter your password to confirm." }); return; }
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/add-email", { tsap_id: myId, password, email: addr });
       if (!active.current) return;
@@ -78,35 +86,35 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
       setEmail(addr);
       setCode("");
       setStage("unverified");
-      setNotice({ kind: "ok", text: T("కోడ్ పంపమని అభ్యర్థించాం. మీ ఇన్‌బాక్స్ చూసి 8 అంకెల కోడ్ ఇవ్వండి.", "We asked for a code to be sent. Check your inbox and enter the 8-digit code.") });
+      setNotice({ kind: "ok", te: "కోడ్ పంపమని అభ్యర్థించాం. మీ ఇన్‌బాక్స్ చూసి 8 అంకెల కోడ్ ఇవ్వండి.", en: "We asked for a code to be sent. Check your inbox and enter the 8-digit code." });
     });
   };
 
   const verify = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const c = code.trim();
-    if (!/^\d{8}$/.test(c)) { setNotice({ kind: "err", text: T("8 అంకెల కోడ్ ఇవ్వండి.", "Enter the 8-digit code.") }); return; }
+    if (!/^\d{8}$/.test(c)) { setNotice({ kind: "err", te: "8 అంకెల కోడ్ ఇవ్వండి.", en: "Enter the 8-digit code." }); return; }
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/verify-email", { tsap_id: myId, code: c });
       if (!active.current) return;
       if (!res.ok) { fail(res); return; }
-      if (!confirmedEmailVerification(res.status, res.data)) { setNotice({ kind: "err", text: T("ధృవీకరణ నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.", "Verification could not be confirmed. Please try again.") }); return; }
+      if (!confirmedEmailVerification(res.status, res.data)) { void load(); setNotice({ kind: "err", te: "ధృవీకరణ నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.", en: "Verification could not be confirmed. Please try again." }); return; }
       setCode("");
       setStage("verified");
-      setNotice({ kind: "ok", text: T("ఈమెయిల్ ధృవీకరించబడింది.", "Email verified.") });
+      setNotice({ kind: "ok", te: "ఈమెయిల్ ధృవీకరించబడింది.", en: "Email verified." });
     });
   };
 
   const resend = () => {
-    if (!password) { setNotice({ kind: "err", text: T("కోడ్ మళ్లీ పంపడానికి పాస్‌వర్డ్ ఇవ్వండి.", "Enter your password to resend the code.") }); return; }
+    if (!password) { setNotice({ kind: "err", te: "కోడ్ మళ్లీ పంపడానికి పాస్‌వర్డ్ ఇవ్వండి.", en: "Enter your password to resend the code." }); return; }
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/send-verify-email", { tsap_id: myId, password });
       if (!active.current) return;
       if (!res.ok) { fail(res); return; }
       const out = confirmedEmailResend(res.status, res.data);
-      if (out === "verified") { setStage("verified"); setNotice({ kind: "ok", text: T("ఈమెయిల్ ఇప్పటికే ధృవీకరించబడింది.", "Email is already verified.") }); return; }
-      if (out !== "sent") { setNotice({ kind: "err", text: T("కోడ్ పంపడం నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.", "Sending the code could not be confirmed. Please try again.") }); return; }
-      setNotice({ kind: "ok", text: T("కొత్త కోడ్ పంపమని అభ్యర్థించాం.", "We asked for a new code to be sent.") });
+      if (out === "verified") { setStage("verified"); setNotice({ kind: "ok", te: "ఈమెయిల్ ఇప్పటికే ధృవీకరించబడింది.", en: "Email is already verified." }); return; }
+      if (out !== "sent") { void load(); setNotice({ kind: "err", te: "కోడ్ పంపడం నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.", en: "Sending the code could not be confirmed. Please try again." }); return; }
+      setNotice({ kind: "ok", te: "కొత్త కోడ్ పంపమని అభ్యర్థించాం.", en: "We asked for a new code to be sent." });
     });
   };
 
@@ -152,7 +160,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
       {stage === "verified" && (
         <p className="text-sm leading-relaxed text-slate-700">{T("ధృవీకరించిన ఈమెయిల్:", "Verified email:")} <strong className="break-all">{email}</strong></p>
       )}
-      {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={`text-sm font-bold ${notice.kind === "err" ? "text-rose-800" : "text-emerald-800"}`}>{notice.text}</p>}
+      {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={`text-sm font-bold ${notice.kind === "err" ? "text-rose-800" : "text-emerald-800"}`}>{"raw" in notice ? notice.raw : te ? notice.te : notice.en}</p>}
     </section>
   );
 }
