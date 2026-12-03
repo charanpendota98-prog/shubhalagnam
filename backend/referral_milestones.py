@@ -48,9 +48,11 @@ class BudgetExhausted(RL.LedgerError):
 def set_flag(conn, member: str, flag: str, *, note: str = "",
              now: Optional[datetime] = None) -> None:
     at = RL._now_iso(now)
+    # Re-arm a previously-cleared flag (cleared_at back to NULL); an active
+    # flag keeps its original created_at.
     conn.execute(
         "INSERT INTO member_flags (member,flag,note,created_at) VALUES (?,?,?,?)"
-        " ON CONFLICT(member,flag) DO NOTHING",
+        " ON CONFLICT(member,flag) DO UPDATE SET cleared_at=NULL, note=excluded.note",
         (member, flag, (note or "")[:200], at))
 
 
@@ -143,12 +145,15 @@ def _sales_and_refunds(conn, referrer: str) -> List[Dict]:
 
 def evaluate_quality_flags(conn, referrer: str, *, now: Optional[datetime] = None) -> Dict:
     """Recompute the refund-rate freeze and early-cohort review flags from
-    the ledger. The freeze sets when the rate reaches the threshold and
-    clears itself once enough clean sales dilute it; the review flag is
-    recorded once and stays for the step-9 admin queue (review, not
-    confiscation)."""
+    the ledger. The freeze SETS when the rate reaches the threshold; it is
+    lifted by admin action (step 9 surface, clear_flag), never by the
+    engine itself: the rate can only dilute through new clean sales, and
+    those cannot be minted while the freeze blocks credits, so an
+    engine-side auto-clear would be unreachable in normal operation
+    (Arena R1 finding). The review flag is recorded once and stays for
+    the step-9 admin queue (review, not confiscation)."""
     sales = _sales_and_refunds(conn, referrer)
-    result = {"freeze_set": False, "freeze_cleared": False, "review_set": False}
+    result = {"freeze_set": False, "review_set": False}
     # Early cohort: 2 refunds within the first 10 sales -> review flag.
     early = sales[:RR.EARLY_COHORT_SALES]
     if sum(1 for s in early if s["reversed"]) >= RR.EARLY_COHORT_REFUND_REVIEW_COUNT:
@@ -160,14 +165,10 @@ def evaluate_quality_flags(conn, referrer: str, *, now: Optional[datetime] = Non
     recent = sales[-RR.LAST_N_SALES:]
     if len(recent) >= RR.LAST_N_SALES:
         rate = sum(1 for s in recent if s["reversed"]) / float(len(recent))
-        frozen = is_frozen(conn, referrer)
-        if rate >= RR.REFUND_RATE_FREEZE and not frozen:
+        if rate >= RR.REFUND_RATE_FREEZE and not is_frozen(conn, referrer):
             set_flag(conn, referrer, FLAG_FREEZE_REFUND_RATE,
                      note="refund rate %.2f over last %d sales" % (rate, len(recent)), now=now)
             result["freeze_set"] = True
-        elif rate < RR.REFUND_RATE_FREEZE and frozen:
-            clear_flag(conn, referrer, FLAG_FREEZE_REFUND_RATE, now=now)
-            result["freeze_cleared"] = True
     return result
 
 
@@ -197,25 +198,61 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
 
     with RL.writer(conn):
         try:
-            # Freeze / recovery gates: a refund-rate-frozen referrer and a
-            # negative wallet get no new credits (plan sections 4 and 6).
-            # Duplicate / entitlement checks still answer first so replays
-            # stay cheap and truthful.
+            # Duplicate / entitlement answers first so replays stay cheap
+            # and truthful, then the freeze / recovery gates: a
+            # refund-rate-frozen referrer and a negative wallet get no new
+            # credits (plan sections 4 and 6).
             existing = RL.get_by_key(conn, key)
-            if existing is None:
-                ent = conn.execute("SELECT 1 FROM entitlements WHERE referred=?",
-                                   (referred,)).fetchone()
-                if ent is None:
-                    if is_frozen(conn, referrer):
-                        conn.execute("COMMIT")
-                        return {"created": False, "key": key, "reason": "frozen",
-                                "achievements": [],
-                                "count": RL.count_qualifying(conn, referrer)}
-                    if RL.balance_paise(conn, referrer, now=now)["available_paise"] < 0:
-                        conn.execute("COMMIT")
-                        return {"created": False, "key": key, "reason": "blocked_recovery",
-                                "achievements": [],
-                                "count": RL.count_qualifying(conn, referrer)}
+            if existing is not None:
+                conn.execute("COMMIT")
+                return {"created": False, "key": key, "reason": "duplicate",
+                        "row": existing, "achievements": [],
+                        "count": RL.count_qualifying(conn, referrer)}
+            ent = conn.execute("SELECT 1 FROM entitlements WHERE referred=?",
+                               (referred,)).fetchone()
+            if ent is not None:
+                conn.execute("COMMIT")
+                return {"created": False, "key": key, "reason": "entitlement_exists",
+                        "achievements": [],
+                        "count": RL.count_qualifying(conn, referrer)}
+            if is_frozen(conn, referrer):
+                conn.execute("COMMIT")
+                return {"created": False, "key": key, "reason": "frozen",
+                        "achievements": [],
+                        "count": RL.count_qualifying(conn, referrer)}
+            if RL.balance_paise(conn, referrer, now=now)["available_paise"] < 0:
+                conn.execute("COMMIT")
+                return {"created": False, "key": key, "reason": "blocked_recovery",
+                        "achievements": [],
+                        "count": RL.count_qualifying(conn, referrer)}
+            # Budget: the commission plus every newly-due achievement must
+            # fit inside the remaining daily + monthly reservations,
+            # checked BEFORE the insert so the uncommitted rows are not
+            # double-counted, and anchored to `at` - the very timestamp the
+            # rows will carry - so a UTC rollover during the writer-lock
+            # wait cannot split the check from the charge (Arena R1).
+            count_after = RL.count_qualifying(conn, referrer) + 1
+            due = [n for n in sorted(RR.ACHIEVEMENTS_PAISE) if n <= count_after]
+            new_ns = []
+            for n in due:
+                row = conn.execute(
+                    "SELECT MAX(generation) AS g FROM entries"
+                    " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
+                    (referrer, n)).fetchone()
+                if row["g"] is None or RL._bonus_fully_reversed(conn, referrer, n, row["g"]):
+                    new_ns.append(n)
+            total = amount_paise + sum(RR.ACHIEVEMENTS_PAISE[n] for n in new_ns)
+            at_dt = RL._parse_iso(at)
+            if total > daily_remaining_paise(conn, at_dt):
+                conn.execute("ROLLBACK")
+                raise BudgetExhausted(
+                    "daily mint cap exhausted: need %d, left %d (drains next day)"
+                    % (total, daily_remaining_paise(conn, at_dt)))
+            if total > budget_remaining_paise(conn, at_dt):
+                conn.execute("ROLLBACK")
+                raise BudgetExhausted(
+                    "monthly budget exhausted: need %d, left %d"
+                    % (total, budget_remaining_paise(conn, at_dt)))
             res = RL._insert_commission_txn(
                 conn, key=key, provider=provider, payment_id=payment_id,
                 referrer=referrer, referred=referred, amount_paise=amount_paise,
@@ -225,37 +262,6 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
                 conn.execute("COMMIT")
                 res["count"] = RL.count_qualifying(conn, referrer)
                 return res
-            count = RL.count_qualifying(conn, referrer)
-            # Budget: this commission plus every newly-due achievement must
-            # fit inside the month's remaining reservation, atomically.
-            due = [n for n in sorted(RR.ACHIEVEMENTS_PAISE) if n <= count]
-            live = {r["achievement_n"] for r in conn.execute(
-                "SELECT DISTINCT achievement_n FROM entries"
-                " WHERE type='milestone_bonus' AND member=?", (referrer,)).fetchall()}
-            # A fully-reversed threshold re-earns (new generation); count
-            # it as due again.
-            new_ns = []
-            for n in due:
-                if n not in live:
-                    new_ns.append(n)
-                else:
-                    row = conn.execute(
-                        "SELECT MAX(generation) AS g FROM entries"
-                        " WHERE type='milestone_bonus' AND member=? AND achievement_n=?",
-                        (referrer, n)).fetchone()
-                    if RL._bonus_fully_reversed(conn, referrer, n, row["g"]):
-                        new_ns.append(n)
-            total = amount_paise + sum(RR.ACHIEVEMENTS_PAISE[n] for n in new_ns)
-            if total > daily_remaining_paise(conn, now):
-                conn.execute("ROLLBACK")
-                raise BudgetExhausted(
-                    "daily mint cap exhausted: need %d, left %d (drains next day)"
-                    % (total, daily_remaining_paise(conn, now)))
-            if total > budget_remaining_paise(conn, now):
-                conn.execute("ROLLBACK")
-                raise BudgetExhausted(
-                    "monthly budget exhausted: need %d, left %d"
-                    % (total, budget_remaining_paise(conn, now)))
             minted = []
             for n in new_ns:
                 ach = RL._insert_achievement_txn(
@@ -267,14 +273,26 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
                     minted.append({"n": n, "key": ach["key"],
                                    "amount_paise": ach["amount_paise"],
                                    "generation": ach["generation"]})
+            # Refund-first: if reversals for this payment already exist,
+            # the sale just became attributable - re-evaluate the quality
+            # flags so a threshold crossing is not missed (Arena R1).
+            if conn.execute("SELECT 1 FROM entries WHERE type='reversal' AND payment_id=?",
+                            (payment_id,)).fetchone() is not None:
+                evaluate_quality_flags(conn, referrer, now=now)
             conn.execute("COMMIT")
             res["achievements"] = minted
-            res["count"] = count
+            res["count"] = count_after
             return res
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
+            # Only a collision on the very key we tried to insert is a
+            # duplicate; any other constraint failure is a real error and
+            # must propagate so the consumer holds the cursor (Arena R1).
+            row = RL.get_by_key(conn, key)
+            if row is None:
+                raise
             return {"created": False, "key": key, "reason": "duplicate",
-                    "row": RL.get_by_key(conn, key), "achievements": [],
+                    "row": row, "achievements": [],
                     "count": RL.count_qualifying(conn, referrer)}
 
 
@@ -304,8 +322,7 @@ def reverse_with_milestones(conn, *, refund_id: str, payment_id: str,
                 conn, key=key, refund_id=refund_id, payment_id=payment_id,
                 amount_paise=amount_paise, at=at, meta=meta)
             res["achievements_reversed"] = []
-            res["flags"] = {"freeze_set": False, "freeze_cleared": False,
-                            "review_set": False}
+            res["flags"] = {"freeze_set": False, "review_set": False}
             if not res["created"]:
                 conn.execute("COMMIT")
                 return res
@@ -329,7 +346,12 @@ def reverse_with_milestones(conn, *, refund_id: str, payment_id: str,
             return res
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
+            # Only a collision on the very key we tried to insert is a
+            # duplicate; any other constraint failure is a real error and
+            # must propagate so the consumer holds the cursor (Arena R1).
+            row = RL.get_by_key(conn, key)
+            if row is None:
+                raise
             return {"created": False, "key": key, "reason": "duplicate",
-                    "row": RL.get_by_key(conn, key), "achievements_reversed": [],
-                    "flags": {"freeze_set": False, "freeze_cleared": False,
-                              "review_set": False}}
+                    "row": row, "achievements_reversed": [],
+                    "flags": {"freeze_set": False, "review_set": False}}

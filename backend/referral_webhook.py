@@ -305,7 +305,10 @@ def post_pending_reversals(conn, *, now: Optional[datetime] = None) -> Dict:
             comm = conn.execute(
                 "SELECT 1 FROM entries WHERE type='referral_commission' AND payment_id=?",
                 (row["payment_id"],)).fetchone()
-            r = RL.post_reversal(
+            # Milestone-aware even while rewards are off (Arena R1 finding):
+            # the same transaction reverses unsupported achievements and
+            # re-evaluates quality flags. Clawbacks stay ungated.
+            r = RM.reverse_with_milestones(
                 conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
                 amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
                 now=now)
