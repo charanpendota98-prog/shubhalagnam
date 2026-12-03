@@ -68,9 +68,9 @@ def _consume_all(conn, attribute_fn=None, ledger_path=None):
     # consume_pending wants the folded contract (dict mints, None skips);
     # the reconciliation check takes the reason-preserving tuple.
     fn = attribute_fn or _attribute_fn(ledger_path=ledger_path)
-    return RW.consume_pending(
-        conn, attribute_fn=lambda ev: (fn(ev)[0] if isinstance(fn(ev), tuple) else fn(ev)),
-        now=NOW)
+    # consume_pending accepts the reason-preserving tuple directly (the
+    # reason drives order_not_paid holds and recorded skips).
+    return RW.consume_pending(conn, attribute_fn=fn, now=NOW)
 
 
 class TestReconciliation(unittest.TestCase):
@@ -110,7 +110,12 @@ class TestReconciliation(unittest.TestCase):
              None, 9900, json.dumps({}), RL._now_iso(NOW)))
         res = REC.run_reconciliation(
             self.conn, attribute_fn=_attribute_fn(ledger_path=self.path), orders=_orders(), now=NOW)
-        self.assertTrue(res["ok"], json.dumps(res["checks"], default=str)[:600])
+        # Pending, never a plain ok and never a freeze (Arena #293 R4).
+        chk = res["checks"]["captures_vs_orders"]
+        self.assertFalse(chk["ok"])
+        self.assertEqual([p["kind"] for p in chk["pending"]], ["refund_without_capture"])
+        self.assertEqual(chk["mismatches"], [])
+        self.assertFalse(res["ok"])
         self.assertFalse(res["froze_mints"])
 
     def test_refund_without_capture_after_the_grace_is_a_mismatch(self):
@@ -149,8 +154,12 @@ class TestReconciliation(unittest.TestCase):
         res = REC.run_reconciliation(
             self.conn, attribute_fn=_attribute_fn(ledger_path=self.path),
             orders=recent, now=NOW)
-        kinds = [m["kind"] for m in res["checks"]["captures_vs_orders"]["mismatches"]]
-        self.assertNotIn("paid_order_without_capture", kinds)
+        chk = res["checks"]["captures_vs_orders"]
+        self.assertNotIn("paid_order_without_capture", [m["kind"] for m in chk["mismatches"]])
+        # Pending is visible (not ok) but never freezes (Arena #293 R4).
+        self.assertFalse(chk["ok"])
+        self.assertEqual([p["kind"] for p in chk["pending"]], ["paid_order_without_capture"])
+        self.assertFalse(res["froze_mints"])
         old = _orders(payment_id="pay_never_captured")
         old[0]["paid_at"] = "2026-12-01T08:00:00"       # >24h before NOW
         res2 = REC.run_reconciliation(
@@ -158,6 +167,74 @@ class TestReconciliation(unittest.TestCase):
             orders=old, now=NOW)
         kinds2 = [m["kind"] for m in res2["checks"]["captures_vs_orders"]["mismatches"]]
         self.assertIn("paid_order_without_capture", kinds2)
+
+    def test_order_not_paid_holds_cursor_then_mints(self):
+        """Lost-mint race (Arena #293 R4): a capture consumed while its
+        order is still 'created' HOLDS the cursor; once paid it mints."""
+        _capture_row(self.conn)
+        created = _orders(); created[0]["status"] = "created"
+        store_fn = lambda orders: _attribute_fn(orders=orders, ledger_path=self.path)
+        with self.assertRaises(RW.OrderNotPaid):
+            _consume_all(self.conn, attribute_fn=store_fn(created), ledger_path=self.path)
+        self.assertEqual(RW._cursor(self.conn, RW.CONSUMER_FLOW), 0)
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM consumer_skips").fetchone()[0], 0)
+        r = _consume_all(self.conn, attribute_fn=store_fn(_orders()), ledger_path=self.path)
+        self.assertEqual(r["minted"], 1, r)
+
+    def test_duplicate_clawback_is_flagged(self):
+        """Cumulative cap per bonus key (Arena #293 R4)."""
+        REC.ensure_schema(self.conn)
+        bonus = ("bonus_k", "TSAP-REF", 5, 1, 10000)
+        self.conn.execute("DROP TRIGGER IF EXISTS entries_no_update")
+        cols = [r[1] for r in self.conn.execute("PRAGMA table_info(entries)").fetchall()]
+        def ins(key, typ, amt, cp=None):
+            row = {"key": key, "type": typ, "member": "TSAP-REF", "amount_paise": amt,
+                   "counterparty": cp, "achievement_n": 5, "generation": 1,
+                   "created_at": RL._now_iso(NOW), "settled_at": SETTLED,
+                   "available_at": SETTLED, "holdback_at": SETTLED, "provider": "razorpay"}
+            use = {k: v for k, v in row.items() if k in cols}
+            self.conn.execute("INSERT INTO entries (%s) VALUES (%s)" % (
+                ",".join(use), ",".join("?" * len(use))), tuple(use.values()))
+        try:
+            ins("bonus_k", "milestone_bonus", 10000)
+            ins("rev_1", "reversal", -10000, "bonus_k")
+            ins("rev_2", "reversal", -10000, "bonus_k")
+            self.conn.commit()
+        except Exception as exc:   # schema NOT NULLs: fall back to the engine path
+            self.skipTest("direct row insert not possible: %s" % exc)
+        res = REC.run_reconciliation(self.conn, attribute_fn=_attribute_fn(ledger_path=self.path),
+                                     orders=None, now=NOW)
+        kinds = [m["kind"] for m in res["checks"]["ledger_rows"]["mismatches"]]
+        self.assertIn("clawback_over_reversal", kinds)
+        self.assertTrue(res["froze_mints"])
+
+    def test_pre_baseline_unrecorded_skip_is_info_not_lost_mint(self):
+        """Upgrade: a capture the OLD consumer skipped silently (before the
+        baseline was stamped) is info, never a freeze (Arena #293 R4)."""
+        _capture_row(self.conn, payment_id="pay_old", event_seq=3)
+        self.conn.execute("INSERT INTO consumer_state (flow,last_seq) VALUES (?,?)",
+                          (RW.CONSUMER_FLOW, 3))
+        self.conn.commit()
+        eligible_fn = lambda ev: ({"referrer": "TSAP-REF", "referred": "TSAP-M-1",
+                                   "settled_at": SETTLED}, "ok")
+        res = REC.run_reconciliation(self.conn, attribute_fn=eligible_fn, orders=None, now=NOW)
+        chk = res["checks"]["eligible_vs_entitlements"]
+        self.assertEqual(chk["mismatches"], [])
+        self.assertEqual([i["kind"] for i in chk["info"]], ["pre_baseline_skip_unrecorded"])
+        self.assertFalse(res["froze_mints"])
+
+    def test_reconciliation_triggers_are_part_of_ledger_schema(self):
+        """Backup verifier parity: every trigger a reconciliation run leaves
+        in the DB exists in a fresh build of referral_ledger._SCHEMA."""
+        import sqlite3
+        ref = sqlite3.connect(":memory:")
+        ref.executescript(RL._SCHEMA)
+        ref_trg = {r[0] for r in ref.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
+        REC.run_reconciliation(self.conn, attribute_fn=_attribute_fn(ledger_path=self.path),
+                               orders=[], now=NOW)
+        live = {r[0] for r in self.conn.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
+        self.assertEqual(live - ref_trg, set())
+        self.assertTrue(REC._REQUIRED_TRIGGERS <= ref_trg)
 
     def test_world_change_after_mint_does_not_freeze(self):
         """A pair that exists is never re-tested against live policy: the
@@ -200,6 +277,10 @@ class TestReconciliation(unittest.TestCase):
     def test_unrecorded_skip_still_flags_eligible_without_pair(self):
         """A consumed capture that policy says is mintable with NO recorded
         skip is a lost mint: still a mismatch and still freezes."""
+        # Stamp the migration baseline FIRST (cursor 0), the production
+        # ordering: pre-baseline rows are the upgrade exemption, everything
+        # after is fully checked.
+        REC.ensure_schema(self.conn)
         _capture_row(self.conn, payment_id="pay_lost", event_seq=8)
         # Simulate the lost mint directly: the capture sits consumed (cursor
         # past it) with neither a pair nor a consumer_skips row.

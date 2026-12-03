@@ -134,7 +134,13 @@ class TestQualifying(unittest.TestCase):
         _, r1 = RA.evaluate(event(), ok_store(order=None), now=NOW)
         _, r2 = RA.evaluate(event(), ok_store(order=good_order(status="created")), now=NOW)
         _, r3 = RA.evaluate(event(payment_id=""), ok_store(), now=NOW)
-        self.assertEqual((r1, r2, r3), ("not_a_qualifying_payment",) * 3)
+        # An existing-but-unpaid order is TRANSIENT (order_not_paid: the
+        # consumer holds the cursor), not a designed skip (Arena #293 R4).
+        self.assertEqual((r1, r2, r3),
+                         ("not_a_qualifying_payment", "order_not_paid",
+                          "not_a_qualifying_payment"))
+        _, r4 = RA.evaluate(event(), ok_store(order=good_order(status="expired")), now=NOW)
+        self.assertEqual(r4, "not_a_qualifying_payment")
 
     def test_ineligible_plans(self):
         for bad in ("ADDON", "BUREAU", "BOOST", "", "s_99x"):

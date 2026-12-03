@@ -118,6 +118,26 @@ CREATE TRIGGER IF NOT EXISTS consumer_skips_no_delete BEFORE DELETE ON consumer_
   BEGIN SELECT RAISE(ABORT, 'append_only'); END;
 """
 
+# reconciliation_runs (Arena #293 R4): the reconciler's own append-only run
+# log. It lives in the ledger schema - like consumer_skips - so the backup
+# verifier's reference build knows the table and its append-only triggers;
+# otherwise every restore verification refuses the money DB after the first
+# reconciliation run.
+RECONCILE_RUNS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS reconciliation_runs (
+  run_id  TEXT NOT NULL,
+  check_name TEXT NOT NULL,
+  ok      INTEGER NOT NULL,
+  detail  TEXT NOT NULL DEFAULT '{}',
+  at      TEXT NOT NULL,
+  PRIMARY KEY (run_id, check_name)
+);
+CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_update BEFORE UPDATE ON reconciliation_runs
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_delete BEFORE DELETE ON reconciliation_runs
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+"""
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -255,7 +275,7 @@ CREATE TABLE IF NOT EXISTS admin_config (
   reason        TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (key, effective_day)
 );
-""" + SKIP_SCHEMA
+""" + SKIP_SCHEMA + RECONCILE_RUNS_SCHEMA
 
 # Serialize schema setup within this process; the SQL itself is IF NOT EXISTS
 # so two processes can also race it safely.

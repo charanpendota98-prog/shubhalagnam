@@ -36,21 +36,13 @@ import referral_rules as RR
 import referral_admin as RAdmin
 import referral_milestones as RM
 from referral_webhook import CAPTURE_EVENTS, REFUND_EVENTS, CONSUMER_FLOW, SKIP_SCHEMA
+import referral_webhook as RW
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS reconciliation_runs (
-  run_id  TEXT NOT NULL,
-  check_name TEXT NOT NULL,
-  ok      INTEGER NOT NULL,
-  detail  TEXT NOT NULL DEFAULT '{}',
-  at      TEXT NOT NULL,
-  PRIMARY KEY (run_id, check_name)
-);
-CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_update BEFORE UPDATE ON reconciliation_runs
-  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
-CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_delete BEFORE DELETE ON reconciliation_runs
-  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
-"""
+# The runs-table DDL lives in referral_ledger (part of _SCHEMA) so the
+# backup verifier's reference build knows the table and its append-only
+# triggers (Arena #293 R4: a run left the money DB carrying triggers the
+# reference did not, and restore verification refused it).
+SCHEMA = RL.RECONCILE_RUNS_SCHEMA
 
 MINT_SIDE = ("captures_vs_orders", "eligible_vs_entitlements",
              "milestones_vs_paid_counts", "ledger_rows", "derived_balances")
@@ -61,6 +53,8 @@ _REQUIRED_TRIGGERS = {
     "entitlements_no_update", "entitlements_no_delete",
     "webhook_inbox_no_update", "webhook_inbox_no_delete",
     "archived_no_update", "archived_no_delete",
+    "consumer_skips_no_update", "consumer_skips_no_delete",
+    "reconciliation_runs_no_update", "reconciliation_runs_no_delete",
 }
 
 
@@ -72,10 +66,11 @@ REFUND_FIRST_GRACE = timedelta(hours=24)
 
 def ensure_schema(conn) -> None:
     """Create the runs table (idempotent; rides the ledger connection). Also
-    ensures the consumer skip ledger (referral_webhook owns its DDL) so the
-    checks can read it even before the first consume run."""
+    ensures the consumer skip ledger (referral_webhook owns its DDL and the
+    migration baseline) so the checks can read it even before the first
+    consume run."""
     conn.executescript(SCHEMA)
-    conn.executescript(SKIP_SCHEMA)
+    RW.ensure_skip_schema(conn)
 
 
 def _iso(s) -> Optional[datetime]:
@@ -96,6 +91,7 @@ def _check_captures_vs_orders(conn, orders: Optional[List[Dict]],
     PENDING inside REFUND_FIRST_GRACE, mismatches only after it."""
     at = now or datetime.now(timezone.utc)
     mismatches = []
+    pending = []
     captures = conn.execute(
         "SELECT * FROM webhook_inbox WHERE event_type IN (%s)" %
         ",".join("?" * len(CAPTURE_EVENTS)),
@@ -121,7 +117,10 @@ def _check_captures_vs_orders(conn, orders: Optional[List[Dict]],
             received = _iso(row["received_at"])
             if received is not None and received.tzinfo is not None \
                     and received + REFUND_FIRST_GRACE > at:
-                continue   # refund-first: the capture may still be in flight
+                # refund-first: the capture may still be in flight
+                pending.append({"kind": "refund_without_capture", "payment_id": pid,
+                                "inbox_id": row["id"], "received_at": row["received_at"]})
+                continue
             mismatches.append({"kind": "refund_without_capture", "payment_id": pid,
                                "inbox_id": row["id"]})
     if orders is not None:
@@ -145,9 +144,16 @@ def _check_captures_vs_orders(conn, orders: Optional[List[Dict]],
                         # paypro._now() stamps UTC-naive ISO seconds.
                         paid_at = paid_at.replace(tzinfo=timezone.utc)
                     if paid_at + REFUND_FIRST_GRACE > at:
-                        continue   # the capture webhook can still be in flight
+                        # the capture webhook can still be in flight
+                        pending.append({"kind": "paid_order_without_capture",
+                                        "payment_id": pid, "paid_at": o.get("paid_at")})
+                        continue
                 mismatches.append({"kind": "paid_order_without_capture", "payment_id": pid})
-    return {"ok": not mismatches, "mismatches": mismatches[:50]}
+    # Pending items are VISIBLE (Arena #293 R4): a grace-window race must
+    # not report a plain ok - but it never freezes mints (the runner
+    # freezes on mismatches/errors only).
+    return {"ok": not mismatches and not pending,
+            "mismatches": mismatches[:50], "pending": pending[:50]}
 
 
 def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
@@ -158,6 +164,8 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
     if attribute_fn is None:
         return {"ok": False, "error": "attribute_fn not wired", "mismatches": []}
     mismatches = []
+    info = []
+    baseline = RW.skip_baseline(conn)
     row = conn.execute(
         "SELECT last_seq FROM consumer_state WHERE flow=?", (CONSUMER_FLOW,)).fetchone()
     cursor = int(row["last_seq"]) if row else 0
@@ -224,7 +232,14 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
                 "SELECT 1 FROM consumer_skips WHERE payment_id=? LIMIT 1",
                 (pid,)).fetchone()
             if not skip:
-                mismatches.append({"kind": "eligible_without_pair", "payment_id": pid})
+                if row["id"] <= baseline:
+                    # Consumed by the pre-consumer_skips consumer: its
+                    # designed skips were never recorded (Arena #293 R4).
+                    # Report as INFO, never a lost mint.
+                    info.append({"kind": "pre_baseline_skip_unrecorded",
+                                 "payment_id": pid, "inbox_id": row["id"]})
+                else:
+                    mismatches.append({"kind": "eligible_without_pair", "payment_id": pid})
     # Global 1:1 both directions, independent of the consumed window.
     for row in conn.execute(
             "SELECT e.payment_id FROM entitlements e WHERE NOT EXISTS("
@@ -237,7 +252,8 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
             " AND NOT EXISTS(SELECT 1 FROM entitlements e WHERE e.payment_id=c.payment_id)").fetchall():
         mismatches.append({"kind": "commission_without_entitlement",
                            "payment_id": row["payment_id"]})
-    return {"ok": not mismatches, "mismatches": mismatches[:50]}
+    return {"ok": not mismatches, "mismatches": mismatches[:50],
+            "info": info[:50]}
 
 
 def _check_milestones_vs_paid_counts(conn) -> Dict:
@@ -266,6 +282,7 @@ def _check_ledger_rows(conn, now: Optional[datetime] = None) -> Dict:
     """Per-row invariants + append-only armour. Rows, not balances."""
     at = now or datetime.now(timezone.utc)
     mismatches = []
+    pending = []
     for r in conn.execute(
             "SELECT * FROM entries WHERE type='referral_commission'").fetchall():
         settled, avail, hold = _iso(r["settled_at"]), _iso(r["available_at"]), _iso(r["holdback_at"])
@@ -302,37 +319,60 @@ def _check_ledger_rows(conn, now: Optional[datetime] = None) -> Dict:
     capture_pids = {str(r[0]).strip() for r in conn.execute(
         "SELECT DISTINCT payment_id FROM webhook_inbox WHERE event_type IN (%s)" %
         ",".join("?" * len(CAPTURE_EVENTS)), tuple(sorted(CAPTURE_EVENTS))).fetchall()}
+    # Achievement clawbacks carry payment_id NULL by DESIGN
+    # (_insert_achievement_reversal_txn): the counterparty is the reversed
+    # bonus row's key. A clawback group is exempt only when EVERY row
+    # matches the bonus row's member, achievement number and generation
+    # AND the group's cumulative reversed total does not exceed the bonus
+    # (Arena #293 R4: per-row exemptions let a duplicate clawback debit a
+    # member twice).
+    clawbacks = {}
     for r in conn.execute("SELECT * FROM entries WHERE type='reversal'").fetchall():
         if r["amount_paise"] >= 0:
             mismatches.append({"kind": "reversal_not_negative", "key": r["key"]})
         pid = str(r["payment_id"] or "").strip()
         if not pid:
-            # Achievement clawbacks carry payment_id NULL by DESIGN
-            # (_insert_achievement_reversal_txn): the counterparty is the
-            # reversed bonus row's key. Exempt a reversal that names an
-            # existing milestone_bonus row with matching member, achievement
-            # number, generation and (mirrored) amount (Arena #293 R3).
-            bonus = conn.execute(
-                "SELECT 1 FROM entries WHERE type='milestone_bonus' AND key=?"
-                " AND member=? AND achievement_n=? AND generation=? AND amount_paise=?",
-                (str(r["counterparty"] or ""), r["member"], r["achievement_n"],
-                 r["generation"], -r["amount_paise"])).fetchone()
-            if not bonus:
-                mismatches.append({"kind": "reversal_missing_payment", "key": r["key"]})
-        elif pid not in capture_pids:
+            clawbacks.setdefault(str(r["counterparty"] or ""), []).append(r)
+            continue
+        if pid not in capture_pids:
             # Refund-first: the reversal landed before its capture; PENDING
             # inside the grace window, a mismatch after it (#293 R3).
             created = _iso(r["created_at"])
             if created is not None and created.tzinfo is not None \
                     and created + REFUND_FIRST_GRACE > at:
+                pending.append({"kind": "reversal_unknown_capture",
+                                "key": r["key"], "payment_id": pid,
+                                "created_at": r["created_at"]})
                 continue
             mismatches.append({"kind": "reversal_unknown_capture", "key": r["key"],
                                "payment_id": pid})
+    for bonus_key, rows in clawbacks.items():
+        bonus = conn.execute(
+            "SELECT * FROM entries WHERE type='milestone_bonus' AND key=?",
+            (bonus_key,)).fetchone()
+        if not bonus:
+            for r in rows:
+                mismatches.append({"kind": "reversal_missing_payment", "key": r["key"]})
+            continue
+        for r in rows:
+            if not (r["member"] == bonus["member"]
+                    and r["achievement_n"] == bonus["achievement_n"]
+                    and r["generation"] == bonus["generation"]):
+                mismatches.append({"kind": "reversal_missing_payment",
+                                   "key": r["key"]})
+        total = sum(-int(r["amount_paise"]) for r in rows)
+        if total > int(bonus["amount_paise"]):
+            mismatches.append({"kind": "clawback_over_reversal",
+                               "bonus_key": bonus_key,
+                               "reversed_paise": total,
+                               "bonus_paise": int(bonus["amount_paise"]),
+                               "rows": [r["key"] for r in rows]})
     triggers = {r[0] for r in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()}
     for t in sorted(_REQUIRED_TRIGGERS - triggers):
         mismatches.append({"kind": "append_only_trigger_missing", "trigger": t})
-    return {"ok": not mismatches, "mismatches": mismatches[:50]}
+    return {"ok": not mismatches and not pending,
+            "mismatches": mismatches[:50], "pending": pending[:50]}
 
 
 def _expected_balance(conn, member: str, at: str) -> Dict:
@@ -435,7 +475,11 @@ def run_reconciliation(conn, *, attribute_fn: Optional[Callable] = None,
         "derived_balances": _check_derived_balances(conn, now),
         "payout_rows_absent_while_off": _check_payout_rows_absent_while_off(conn),
     }
-    mint_fail = any(not checks[name]["ok"] for name in MINT_SIDE)
+    # Freeze on real failures only: a mismatch or a check error. A check
+    # reporting only grace-window PENDING items (ok False, no mismatches)
+    # never freezes mints (Arena #293 R4).
+    mint_fail = any((checks[name].get("mismatches") or checks[name].get("error"))
+                    for name in MINT_SIDE)
     froze = False
     with RL.writer(conn):
         try:

@@ -71,9 +71,46 @@ CONSUMER_FLOW = "referral_webhook"
 # so the backup verifier's reference build knows its table and triggers.
 SKIP_SCHEMA = RL.SKIP_SCHEMA
 
+# admin_settings key holding the migration baseline (Arena #293 R4): the
+# consume cursor position at the moment consumer_skips first existed on
+# this DB. The pre-consumer_skips consumer already advanced past captures
+# it skipped silently; those ids are reported as INFO by reconciliation,
+# never flagged as lost mints. Stamped once (INSERT OR IGNORE).
+SKIP_BASELINE_KEY = "consumer_skips_baseline_seq"
+
+
+def ensure_skip_schema(conn) -> None:
+    """Create consumer_skips (idempotent; rides the ledger file) and stamp
+    the migration baseline once from the current consume cursor."""
+    conn.executescript(SKIP_SCHEMA)
+    conn.execute(
+        "INSERT OR IGNORE INTO admin_settings (key,value,set_by,set_at)"
+        " VALUES (?,?,?,?)",
+        (SKIP_BASELINE_KEY, str(_cursor(conn, CONSUMER_FLOW)), "migration",
+         RL._now_iso(None)))
+
+
+def skip_baseline(conn) -> int:
+    """The migration baseline seq (0 when never stamped: fresh install,
+    nothing exempt)."""
+    r = conn.execute("SELECT value FROM admin_settings WHERE key=?",
+                     (SKIP_BASELINE_KEY,)).fetchone()
+    try:
+        return int(r[0]) if r else 0
+    except (TypeError, ValueError):
+        return 0
+
 
 class WebhookError(ValueError):
     pass
+
+
+class OrderNotPaid(Exception):
+    """The capture's order exists but is not paid yet (checkout verify or a
+    transient webhook fulfillment failure marks it paid later, Arena #293
+    R4). Propagates out of consume_pending like BudgetExhausted: the cursor
+    HOLDS and the next drain re-evaluates - a permanent skip here is a lost
+    mint the reconciliation can never see."""
 
 
 # ------------------------------------------------------------------ signature
@@ -227,7 +264,7 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
     failure retries on the next run instead of being skipped.
     """
     flow = CONSUMER_FLOW
-    conn.executescript(SKIP_SCHEMA)   # idempotent; rides the ledger file
+    ensure_skip_schema(conn)   # idempotent; rides the ledger file
     after = _cursor(conn, flow)
     rows = conn.execute(
         "SELECT * FROM webhook_inbox WHERE id > ? ORDER BY id LIMIT ?",
@@ -251,6 +288,15 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                 # it ((attr, reason)); the skip record wants the reason.
                 attr, skip_reason = (out if isinstance(out, tuple) else (out, None))
                 if attr is None:
+                    if skip_reason == "order_not_paid":
+                        # Transient: the verify path (or a webhook retry)
+                        # marks the order paid later. Hold the cursor
+                        # exactly like BudgetExhausted; a recorded skip
+                        # here becomes a lost mint nothing can see (Arena
+                        # #293 R4).
+                        raise OrderNotPaid(
+                            "capture %s held: order %s not paid yet"
+                            % (row["event_id"], row["order_id"]))
                     _record_skip(conn, row, skip_reason or "not_eligible", now)
                     result["skipped"] += 1
                 else:
