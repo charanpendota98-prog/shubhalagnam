@@ -52,6 +52,7 @@ from datetime import datetime
 from typing import Callable, Dict, Optional
 
 import referral_ledger as RL
+import referral_milestones as RM
 import referral_rules as RR
 
 PROVIDER_RAZORPAY = "razorpay"
@@ -216,7 +217,8 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
         "SELECT * FROM webhook_inbox WHERE id > ? ORDER BY id LIMIT ?",
         (after, int(limit))).fetchall()
     result = {"processed": 0, "minted": 0, "reversed": 0, "skipped": 0,
-              "duplicates": 0, "errors": [], "last_seq": after}
+              "duplicates": 0, "bonuses": 0, "bonus_reversals": 0,
+              "errors": [], "last_seq": after}
     for row in rows:
         seq = row["id"]
         try:
@@ -232,15 +234,23 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                 if attr is None:
                     result["skipped"] += 1
                 else:
-                    r = RL.post_commission(
+                    # Step 8: the milestone engine mints the commission and
+                    # any newly-reached achievement in ONE transaction, with
+                    # the monthly budget reserved atomically. BudgetExhausted
+                    # propagates: the cursor holds and the next delivery
+                    # retries (a deliberate budget raise drains the queue).
+                    r = RM.mint_with_milestones(
                         conn, provider=row["provider"], payment_id=row["payment_id"],
                         referrer=attr["referrer"], referred=attr["referred"],
-                        amount_paise=RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
                         settled_at=attr["settled_at"], now=now)
                     if r["created"]:
                         result["minted"] += 1
-                    else:
+                        result["bonuses"] += len(r["achievements"])
+                    elif r["reason"] == "duplicate":
                         result["duplicates"] += 1
+                    else:
+                        # entitlement_exists / frozen / blocked_recovery
+                        result["skipped"] += 1
             elif row["event_type"] in REFUND_EVENTS:
                 # Any provider refund reverses the commission for its full
                 # remaining amount; refund-first uses the current constant
@@ -248,15 +258,21 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                 comm = conn.execute(
                     "SELECT 1 FROM entries WHERE type='referral_commission' AND payment_id=?",
                     (row["payment_id"],)).fetchone()
-                r = RL.post_reversal(
+                # Step 8: the same transaction reverses every live
+                # achievement the lowered count no longer supports and
+                # re-evaluates the quality flags.
+                r = RM.reverse_with_milestones(
                     conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
                     amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
                     now=now)
                 if r["created"]:
                     result["reversed"] += 1
+                    result["bonus_reversals"] += len(r["achievements_reversed"])
                 else:
                     result["duplicates"] += 1
         except RL.LedgerError as exc:
+            if isinstance(exc, RM.BudgetExhausted):
+                raise
             result["errors"].append({"id": seq, "reason": str(exc)})
         _advance_cursor(conn, flow, seq)
         result["processed"] += 1
@@ -289,7 +305,10 @@ def post_pending_reversals(conn, *, now: Optional[datetime] = None) -> Dict:
             comm = conn.execute(
                 "SELECT 1 FROM entries WHERE type='referral_commission' AND payment_id=?",
                 (row["payment_id"],)).fetchone()
-            r = RL.post_reversal(
+            # Milestone-aware even while rewards are off (Arena R1 finding):
+            # the same transaction reverses unsupported achievements and
+            # re-evaluates quality flags. Clawbacks stay ungated.
+            r = RM.reverse_with_milestones(
                 conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
                 amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
                 now=now)

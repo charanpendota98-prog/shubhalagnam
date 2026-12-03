@@ -114,6 +114,10 @@ NEW_DESTINATION_COOLDOWN_HOURS = 72
 MONTHLY_BUDGET_PAISE = 5_000_000    # Rs.50,000 per month (~600 paid referrals
                                     # at the worst-case Rs.81.33 cost),
                                     # reserved atomically in the credit txn
+DAILY_MINT_CAP_PAISE = 500_000      # Rs.5,000 per UTC day, site-wide: stops a
+                                    # fraud burst draining the month in a day.
+                                    # Exhaustion HOLDS the queue (retry next
+                                    # day), never blocks minting permanently.
 DAILY_QUALIFIED_CREDITS_PER_REFERRER = 5  # over this -> REVIEW, never auto-block
 
 # ------------------------------------------------------- FRAUD / QUALITY
