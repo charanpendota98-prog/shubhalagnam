@@ -263,7 +263,11 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                 # re-evaluates the quality flags.
                 r = RM.reverse_with_milestones(
                     conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
-                    amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
+                    # Refund-first: size from the CURRENT effective
+                    # commission (step 9b lower-only config), exactly as
+                    # a fresh mint would mint today; the ledger caps the
+                    # applied reversal at the eventual credit.
+                    amount_paise=None if comm is not None else RM.effective_amounts(conn, now)["commission_paise"],
                     now=now)
                 if r["created"]:
                     result["reversed"] += 1
@@ -310,7 +314,7 @@ def post_pending_reversals(conn, *, now: Optional[datetime] = None) -> Dict:
             # re-evaluates quality flags. Clawbacks stay ungated.
             r = RM.reverse_with_milestones(
                 conn, refund_id=row["refund_id"], payment_id=row["payment_id"],
-                amount_paise=None if comm is not None else RR.COMMISSION_PER_PAID_REFERRAL_PAISE,
+                amount_paise=None if comm is not None else RM.effective_amounts(conn, now)["commission_paise"],
                 now=now)
             if r["created"]:
                 result["reversed"] += 1

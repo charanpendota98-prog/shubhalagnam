@@ -92,7 +92,7 @@ AVAILABLE_DAYS = 30        # commission AVAILABLE at settlement + 30 days (80%)
 HOLDBACK_DAYS = 30         # remaining 20% releases 30 days after that
 HOLDBACK_PERCENT = 20
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
@@ -216,6 +216,20 @@ CREATE TABLE IF NOT EXISTS admin_settings (
   value   TEXT NOT NULL,
   set_by  TEXT NOT NULL,
   set_at  TEXT NOT NULL
+);
+
+-- Build step 9b: admin amount config (referral_admin.set_config). LOWER-ONLY
+-- overrides of the code constants, effective from the NEXT UTC day; past
+-- ledger rows are never rewritten. Not money itself: the engine resolves
+-- effective amounts from these rows at mint time.
+CREATE TABLE IF NOT EXISTS admin_config (
+  key           TEXT NOT NULL,   -- 'commission_paise' | 'achievement:{N}'
+  value_paise   INTEGER NOT NULL,
+  effective_day TEXT NOT NULL,   -- UTC YYYY-MM-DD, first day it applies
+  set_by        TEXT NOT NULL,
+  set_at        TEXT NOT NULL,
+  reason        TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (key, effective_day)
 );
 """
 

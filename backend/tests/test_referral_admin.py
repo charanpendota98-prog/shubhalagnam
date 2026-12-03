@@ -24,10 +24,10 @@ def fresh_conn():
 
 
 def mint(conn, payment_id, referrer="TSAP-REF", referred="TSAP-M-1",
-         settled="2026-12-01T00:00:00+00:00"):
+         settled="2026-12-01T00:00:00+00:00", now=None):
     return RM.mint_with_milestones(
         conn, provider="razorpay", payment_id=payment_id, referrer=referrer,
-        referred=referred, settled_at=settled, now=NOW)
+        referred=referred, settled_at=settled, now=now or NOW)
 
 
 class TestClusterBans(unittest.TestCase):
@@ -287,3 +287,94 @@ class TestBudgetStatus(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAmountConfig(unittest.TestCase):
+    def setUp(self):
+        self.conn, self.path = fresh_conn()
+
+    def tearDown(self):
+        self.conn.close()
+        os.unlink(self.path)
+
+    def test_set_config_validation(self):
+        # Unknown key, zero, negative, bool: rejected.
+        for bad_key in ("commission", "achievement:7", "achievement:abc"):
+            with self.assertRaises(RL.LedgerError):
+                RAdmin.set_config(self.conn, key=bad_key, value_paise=100,
+                                  reason="r", admin="a", now=NOW)
+        for bad_val in (0, -5, True, "100"):
+            with self.assertRaises(RL.LedgerError):
+                RAdmin.set_config(self.conn, key="commission_paise",
+                                  value_paise=bad_val, reason="r", admin="a", now=NOW)
+        # Not lower than the current effective value: rejected.
+        with self.assertRaises(RL.LedgerError):
+            RAdmin.set_config(self.conn, key="commission_paise", value_paise=5000,
+                              reason="r", admin="a", now=NOW)
+        with self.assertRaises(RL.LedgerError):
+            RAdmin.set_config(self.conn, key="commission_paise", value_paise=6000,
+                              reason="r", admin="a", now=NOW)
+
+    def test_lower_only_effective_next_day(self):
+        DAY2 = datetime(2026, 12, 4, 0, 0, 1, tzinfo=timezone.utc)
+        r = RAdmin.set_config(self.conn, key="commission_paise", value_paise=4000,
+                              reason="margin", admin="owner1", now=NOW)
+        self.assertEqual(r["previous_paise"], 5000)
+        self.assertEqual(r["effective_day"], "2026-12-04")
+        # Today's mint still uses the code constant.
+        mint(self.conn, "pay_1")
+        bal = RL.balance_paise(self.conn, "TSAP-REF", now=NOW)
+        self.assertEqual(bal["pending_paise"], 5000)
+        # Tomorrow's mint uses the override.
+        mint(self.conn, "pay_2", referred="TSAP-M-2", settled="2026-12-04T00:00:00+00:00", now=DAY2)
+        bal2 = RL.balance_paise(self.conn, "TSAP-REF", now=DAY2)
+        self.assertEqual(bal2["pending_paise"], 9000)   # 5000 + 4000
+        # Raising back toward the cap is rejected (lower-only).
+        with self.assertRaises(RL.LedgerError):
+            RAdmin.set_config(self.conn, key="commission_paise", value_paise=4500,
+                              reason="up", admin="owner1", now=DAY2)
+
+    def test_achievement_override_and_thresholds_fixed(self):
+        DAY2 = datetime(2026, 12, 4, 0, 0, 1, tzinfo=timezone.utc)
+        RAdmin.set_config(self.conn, key="achievement:5", value_paise=5000,
+                          reason="trim", admin="owner1", now=NOW)
+        for i in range(5):
+            mint(self.conn, "pay_%d" % i, referred="TSAP-M-%d" % i,
+                 settled="2026-12-04T00:00:00+00:00", now=DAY2)
+        bal = RL.balance_paise(self.conn, "TSAP-REF", now=DAY2)
+        self.assertEqual(bal["pending_paise"], 5 * 5000 + 5000)   # new bonus amount
+        # Cannot configure a threshold that does not exist.
+        with self.assertRaises(RL.LedgerError):
+            RAdmin.set_config(self.conn, key="achievement:7", value_paise=100,
+                              reason="new tier", admin="owner1", now=NOW)
+
+    def test_get_config_reports_effective_and_scheduled(self):
+        RAdmin.set_config(self.conn, key="commission_paise", value_paise=4000,
+                          reason="margin", admin="owner1", now=NOW)
+        cfg = RAdmin.get_config(self.conn, now=NOW)
+        self.assertEqual(cfg["effective_today_paise"]["commission_paise"], 5000)
+        self.assertEqual(cfg["hard_caps_paise"]["commission_paise"], 5000)
+        self.assertEqual(len(cfg["scheduled"]), 1)
+        self.assertEqual(cfg["scheduled"][0]["value_paise"], 4000)
+        DAY2 = datetime(2026, 12, 4, 0, 0, 1, tzinfo=timezone.utc)
+        cfg2 = RAdmin.get_config(self.conn, now=DAY2)
+        self.assertEqual(cfg2["effective_today_paise"]["commission_paise"], 4000)
+        self.assertEqual(cfg2["scheduled"], [])
+
+    def test_refund_first_reversal_uses_effective_constant(self):
+        # A refund arrives BEFORE the capture (refund-first). With a lower
+        # commission effective today, the provisional reversal is sized by
+        # the effective constant, and the eventual mint nets out.
+        import referral_webhook as RW
+        DAY2 = datetime(2026, 12, 4, 0, 0, 1, tzinfo=timezone.utc)
+        RAdmin.set_config(self.conn, key="commission_paise", value_paise=4000,
+                          reason="margin", admin="owner1", now=NOW)
+        self.conn.execute(
+            "INSERT INTO webhook_inbox (provider,event_id,event_type,payment_id,"
+            "order_id,refund_id,amount_paise,payload,received_at) VALUES"
+            " ('razorpay','evt_rf','refund.processed','pay_rf','order_rf','rfnd_rf',9900,'{}',?)",
+            (RL._now_iso(NOW),))
+        rev = RW.post_pending_reversals(self.conn, now=DAY2)
+        self.assertEqual(rev["reversed"], 1)
+        row = RL.get_by_key(self.conn, RL.reversal_key("rfnd_rf"))
+        self.assertEqual(row["amount_paise"], -4000)

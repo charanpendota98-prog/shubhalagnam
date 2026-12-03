@@ -49,7 +49,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 import referral_ledger as RL
@@ -339,6 +339,85 @@ def set_rewards_kill(conn, *, killed: bool, admin: str,
         except Exception:
             conn.execute("ROLLBACK")
             raise
+
+
+# ------------------------------------------------------------------ amount config (step 9b)
+
+def _config_caps() -> Dict[str, int]:
+    caps = {"commission_paise": RR.COMMISSION_HARD_CAP_PAISE}
+    for n, cap in RR.ACHIEVEMENT_HARD_CAPS_PAISE.items():
+        caps["achievement:%d" % n] = cap
+    return caps
+
+
+def set_config(conn, *, key: str, value_paise: int, reason: str, admin: str,
+               now: Optional[datetime] = None) -> Dict:
+    """Schedule a LOWER-ONLY amount override, effective the NEXT UTC day.
+
+    key: 'commission_paise' or 'achievement:{N}' for an existing threshold
+    N (thresholds can never be added or raised; the value must be strictly
+    lower than what would otherwise be effective that day, which also
+    keeps it at/below the code hard cap). Past ledger rows are never
+    rewritten - the override only shapes new mints. Re-setting the same
+    key for the same effective day replaces that scheduled row (it has
+    not taken effect yet).
+    """
+    key = RL._check_text(key, "key")
+    caps = _config_caps()
+    if key not in caps:
+        raise RL.LedgerError("bad_config_key")
+    if isinstance(value_paise, bool) or not isinstance(value_paise, int) \
+            or value_paise <= 0:
+        raise RL.LedgerError("config_value_must_be_positive_paise")
+    reason = RL._check_text(reason, "reason")
+    admin = RL._check_text(admin, "admin")
+    at = RL._now_iso(now)
+    eff_day = (RL._parse_iso(at) + timedelta(days=1)).date().isoformat()
+    with RL.writer(conn):
+        try:
+            current = RM.effective_amounts(conn, RL._parse_iso(at) + timedelta(days=1))
+            if key == "commission_paise":
+                cur_val = current["commission_paise"]
+            else:
+                cur_val = current["achievements_paise"][int(key.split(":", 1)[1])]
+            if value_paise >= cur_val:
+                conn.execute("ROLLBACK")
+                raise RL.LedgerError("config_must_be_lower_than_current")
+            conn.execute(
+                "INSERT INTO admin_config (key,value_paise,effective_day,set_by,set_at,reason)"
+                " VALUES (?,?,?,?,?,?)"
+                " ON CONFLICT(key,effective_day) DO UPDATE SET"
+                " value_paise=excluded.value_paise, set_by=excluded.set_by,"
+                " set_at=excluded.set_at, reason=excluded.reason",
+                (key, value_paise, eff_day, admin, at, reason))
+            conn.execute("COMMIT")
+            return {"set": True, "key": key, "value_paise": value_paise,
+                    "previous_paise": cur_val, "effective_day": eff_day}
+        except RL.LedgerError:
+            raise
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
+
+def get_config(conn, *, now: Optional[datetime] = None) -> Dict:
+    """Hard caps, amounts effective today, and scheduled future overrides."""
+    at = RL._now_iso(now)
+    day = RM.day_key(now)
+    effective = RM.effective_amounts(conn, RL._parse_iso(at))
+    scheduled = [dict(r) for r in conn.execute(
+        "SELECT * FROM admin_config WHERE effective_day>?"
+        " ORDER BY effective_day, key", (day,)).fetchall()]
+    return {
+        "as_of": at,
+        "hard_caps_paise": _config_caps(),
+        "effective_today_paise": {
+            "commission_paise": effective["commission_paise"],
+            **{"achievement:%d" % n: v
+               for n, v in effective["achievements_paise"].items()},
+        },
+        "scheduled": scheduled,
+    }
 
 
 # ------------------------------------------------------------------ overview
