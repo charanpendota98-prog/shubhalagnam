@@ -5,6 +5,9 @@
     `killed` - a truthy string/int is a 400, never a silent pause.
   • POST /api/control/referral/adjust refuses a ghost member_id that
     resolves to nobody, and still posts to a real member.
+  • Adjustments addressed by alias / phone / case-variant post under the
+    resolved CANONICAL key (tsap_id / partner_id), never a shadow wallet.
+  • Rejected adjust/kill payloads are audit-logged (9b config pattern).
 """
 import os
 import sys
@@ -46,6 +49,10 @@ csrf = {"X-Control-CSRF": session["csrf"]}
 
 # A real member the ghost-check can resolve (tsap_id match in find_referrer).
 main.DB_USERS.append({"tsap_id": "TSAP-HARD1", "full_name": "Hardening Test", "phone": "9000000001"})
+# A member reached by alias / case-variant: adjustments must land on the
+# CANONICAL tsap_id wallet, never a shadow key under the raw input string.
+main.DB_USERS.append({"tsap_id": "TSAP-HARD2", "full_name": "Alias Test",
+                      "phone": "9000000002", "referral_alias": "HARDALIAS"})
 
 # ---- kill switch: strict boolean ------------------------------------------------
 bad = client.post("/api/control/referral/kill-switch", json={"killed": "yes"}, headers=csrf)
@@ -68,6 +75,48 @@ real = client.post("/api/control/referral/adjust",
                    json={"member_id": "TSAP-HARD1", "amount_paise": 100, "reason": "goodwill"},
                    headers=csrf)
 check("real member adjustment posts", real.status_code == 200 and real.json().get("created") is True, real.json())
+
+# ---- canonical wallet key: alias / case-variant land on tsap_id ------------------
+import referral_ledger as RL  # noqa: E402
+
+def _balance(member: str) -> int:
+    conn = main._referral_conn()
+    try:
+        return RL.balance_paise(conn, member)["available_paise"]
+    finally:
+        conn.close()
+
+alias = client.post("/api/control/referral/adjust",
+                    json={"member_id": "hardalias", "amount_paise": 250, "reason": "alias credit"},
+                    headers=csrf)
+check("alias adjustment posts (200)", alias.status_code == 200 and alias.json().get("created") is True, alias.json())
+check("alias credits the canonical tsap_id wallet", _balance("TSAP-HARD2") == 250, _balance("TSAP-HARD2"))
+check("no shadow wallet under the raw alias string", _balance("hardalias") == 0, _balance("hardalias"))
+
+lower = client.post("/api/control/referral/adjust",
+                    json={"member_id": "tsap-hard1", "amount_paise": 50, "reason": "case variant"},
+                    headers=csrf)
+check("case-variant member_id posts (200)", lower.status_code == 200 and lower.json().get("created") is True, lower.json())
+check("case-variant folds into the same wallet", _balance("TSAP-HARD1") == 150, _balance("TSAP-HARD1"))
+check("no shadow wallet under the lowercase string", _balance("tsap-hard1") == 0, _balance("tsap-hard1"))
+
+# ---- rejected adjust/kill payloads leave an audit trace (9b pattern) --------------
+audits = [e for e in control_auth.audit_recent(200) if e.get("action") == "control_referral_adjust_rejected"]
+check("ghost adjust is audit-logged",
+      any(e.get("actor") == OWNER_USERNAME and e.get("meta", {}).get("reason") == "unknown member_id" for e in audits),
+      audits[-1:] if audits else "none")
+bad_amt = client.post("/api/control/referral/adjust",
+                      json={"member_id": "TSAP-HARD1", "amount_paise": "100", "reason": "string amount"},
+                      headers=csrf)
+check("string amount refused (400)", bad_amt.status_code == 400, bad_amt.status_code)
+audits = [e for e in control_auth.audit_recent(200) if e.get("action") == "control_referral_adjust_rejected"]
+check("non-integer amount is audit-logged",
+      any("integer paise" in e.get("meta", {}).get("reason", "") for e in audits), audits[-1:])
+kills = [e for e in control_auth.audit_recent(200) if e.get("action") == "control_referral_kill_set_rejected"]
+check("non-boolean kill payloads are audit-logged", len(kills) >= 2, kills)
+okaudits = [e for e in control_auth.audit_recent(200)
+            if e.get("action") == "control_referral_adjust" and e.get("meta", {}).get("canonical") == "TSAP-HARD2"]
+check("accepted alias adjust audits the canonical key", bool(okaudits), okaudits)
 
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
