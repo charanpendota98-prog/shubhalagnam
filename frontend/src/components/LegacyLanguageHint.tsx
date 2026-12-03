@@ -12,6 +12,14 @@ export default function LegacyLanguageHint() {
  useEffect(()=>{
   try {setShow(!path.startsWith("/en") && hasEnglishRoute(path) && localStorage.getItem("tsap_lang")==="en" && sessionStorage.getItem("mv-language-hint-dismissed")!=="1");} catch {setShow(false);}
  },[path]);
+ useEffect(()=>{
+  if(!show)return;
+  const onScroll=()=>{if(window.scrollY>80){setShow(false);try{sessionStorage.setItem("mv-language-hint-dismissed","1");}catch{}}};
+  onScroll(); // restored scroll position or anchor landing: no scroll event fires on mount
+  window.addEventListener("scroll",onScroll,{passive:true});
+  return ()=>window.removeEventListener("scroll",onScroll);
+ },[show]);
  if(!show || lang === "en")return null;
- return <aside aria-label="Language preference" className="fixed bottom-20 left-3 z-40 max-w-[calc(100vw-1.5rem)] rounded-xl border border-maroon/20 bg-white p-3 text-sm shadow-md flex items-center gap-4"><a href={localeHref(path,"en")} onClick={event=>{if(usesInPlaceLanguage(path)){event.preventDefault();setLang("en");}}} className="font-semibold text-maroon underline">View in English</a><button type="button" aria-label="Dismiss language suggestion" onClick={()=>{setShow(false);try{sessionStorage.setItem("mv-language-hint-dismissed","1");}catch{}}} className="min-h-11 min-w-11 rounded-lg border">Close</button></aside>;
+ const dismiss=()=>{setShow(false);try{sessionStorage.setItem("mv-language-hint-dismissed","1");}catch{}};
+ return <aside aria-label="Language preference" className="fixed bottom-[calc(4.2rem+env(safe-area-inset-bottom))] lg:bottom-20 left-3 z-40 max-w-[calc(100vw-1.5rem)] rounded-xl border border-maroon/20 bg-white pl-3 text-[13px] shadow-md flex items-center gap-1"><a href={localeHref(path,"en")} onClick={event=>{if(usesInPlaceLanguage(path)){event.preventDefault();setLang("en");}}} className="font-semibold text-maroon underline">View in English</a><button type="button" aria-label="Dismiss language suggestion" onClick={dismiss} className="min-h-11 min-w-11 rounded-lg">✕</button></aside>;
 }
