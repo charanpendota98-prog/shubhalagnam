@@ -2645,7 +2645,11 @@ label {
 .mv-ambience__veil {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
+  /* M4: no filter: blur() here. A blurred, continuously transformed layer is
+     re-rasterised on the CPU on phones without a GPU raster path (Lighthouse
+     mobile: ~650ms of main-thread script/raster per page). The gradients below
+     already fall off to transparent, so a multi-stop eased falloff gives the
+     same soft edge with a static, cheap layer. */
   opacity: 0.5;
   will-change: transform;
 }
@@ -2656,7 +2660,7 @@ label {
   min-height: 20rem;
   left: -14vw;
   top: 4vh;
-  background: radial-gradient(circle at 40% 45%, rgba(160, 20, 58, 0.16), transparent 62%);
+  background: radial-gradient(circle at 40% 45%, rgba(160, 20, 58, 0.16) 0%, rgba(160, 20, 58, 0.12) 18%, rgba(160, 20, 58, 0.06) 36%, rgba(160, 20, 58, 0.02) 52%, transparent 70%);
   animation: mvAmbienceA 34s var(--ds-ease-in-out) infinite alternate;
 }
 .mv-ambience__veil--b {
@@ -2666,7 +2670,7 @@ label {
   min-height: 19rem;
   right: -16vw;
   top: 26vh;
-  background: radial-gradient(circle at 55% 50%, rgba(15, 118, 110, 0.14), transparent 62%);
+  background: radial-gradient(circle at 55% 50%, rgba(15, 118, 110, 0.14) 0%, rgba(15, 118, 110, 0.10) 18%, rgba(15, 118, 110, 0.05) 36%, rgba(15, 118, 110, 0.015) 52%, transparent 70%);
   animation: mvAmbienceB 41s var(--ds-ease-in-out) infinite alternate;
 }
 
@@ -2725,7 +2729,7 @@ label {
 
 /* Phones: thinner blurs, fewer motes. The layer must stay nearly free. */
 @media (max-width: 640px) {
-  .mv-ambience__veil { filter: blur(42px); opacity: 0.4; }
+  .mv-ambience__veil { opacity: 0.4; }
   .mv-ambience__motes i:nth-child(n + 5) { display: none; }
 }
 
