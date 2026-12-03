@@ -214,20 +214,52 @@ def _norm_predicate(sql: str) -> str:
 
 
 def _check_clauses(sql: str) -> list:
-    """Normalized CHECK(...) clauses from a CREATE TABLE statement (balanced
-    parens, whitespace/case-insensitive, comments stripped)."""
-    sql = _strip_sql_comments(sql)
-    out = []
-    for m in re.finditer(r"\bCHECK\s*\(", sql or "", re.IGNORECASE):
-        depth, i = 0, m.end() - 1
-        for j in range(i, len(sql)):
-            if sql[j] == "(":
-                depth += 1
-            elif sql[j] == ")":
-                depth -= 1
-                if depth == 0:
-                    out.append(_norm_sql(sql[m.start():j + 1]))
-                    break
+    """Normalized CHECK(...) clauses from a CREATE TABLE statement.
+
+    Quote-aware scan: comments are stripped first, and 'strings',
+    "identifiers", `backticks` and [brackets] are skipped, so a clause-
+    shaped text inside a quoted identifier or literal is not a constraint
+    (Arena #294 round 5). Clause bodies are extracted with balanced parens
+    that also respect quoting, then whitespace/case-normalized."""
+    sql = _strip_sql_comments(sql) or ""
+    out, i, n = [], 0, len(sql)
+    while i < n:
+        ch = sql[i]
+        if ch in "'\"`":
+            q = ch
+            i += 1
+            while i < n and sql[i] != q:
+                i += 1
+            i += 1
+            continue
+        if ch == "[":
+            j = sql.find("]", i)
+            i = n if j < 0 else j + 1
+            continue
+        m = re.match(r"CHECK\s*\(", sql[i:], re.IGNORECASE)
+        if m and (i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] == "_")):
+            k = i + m.end() - 1   # at the opening paren
+            depth = 0
+            while k < n:
+                c2 = sql[k]
+                if c2 in "'\"`":
+                    q = c2
+                    k += 1
+                    while k < n and sql[k] != q:
+                        k += 1
+                    k += 1
+                    continue
+                if c2 == "(":
+                    depth += 1
+                elif c2 == ")":
+                    depth -= 1
+                    if depth == 0:
+                        out.append(_norm_sql(sql[i:k + 1]))
+                        break
+                k += 1
+            i = k + 1
+            continue
+        i += 1
     return out
 
 
@@ -322,10 +354,12 @@ def _verify_money_db(path: str, busy_timeout_ms: int = _MONEY_BUSY_MS) -> dict:
                     raise ValueError(
                         "money DB %s missing columns: %s" % (tbl, ",".join(missing_cols)))
                 # CHECK constraints survive (a rebuilt table without them
-                # accepts garbage types forever).
-                cand_norm = _norm_sql(tables[tbl])
+                # accepts garbage types forever). Compared as EXTRACTED
+                # clause sets - never substring matching, which quoted
+                # identifiers and comments can spoof (Arena #294 r4/r5).
+                cand_checks = set(_check_clauses(tables[tbl]))
                 for clause in ref_checks.get(tbl, []):
-                    if clause not in cand_norm:
+                    if clause not in cand_checks:
                         raise ValueError(
                             "money DB %s lost a CHECK constraint" % tbl)
                 # Unique constraints present AS unique indexes with their
