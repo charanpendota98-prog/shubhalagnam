@@ -21,6 +21,7 @@ const MemberEcosystemHub = dynamic(() => import("@/components/MemberEcosystemHub
 const Phase2MemberWorkspace = dynamic(() => import("@/components/Phase2MemberWorkspace"), { ssr: false });
 import AuthGate from "@/components/AuthGate";
 import PushBell from "@/components/PushBell";
+import AccountEmailPanel from "@/components/AccountEmailPanel";
 import PayBox from "@/components/PayBox";
 import MatchAssistant from "@/components/MatchAssistant";
 import StoryNudge from "@/components/StoryNudge";
@@ -221,6 +222,8 @@ export default function MePage() {
             {tab === "share" && <SharePanel />}
             {tab === "alerts" && <Phase2MemberWorkspace key={`${myId}:alerts`} myId={myId} mode="alerts" />}
           </div>
+          {/* Outside #account-task-panel: its own load/error state must not leak into the task panel's. */}
+          {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
 
           <details className="account-activity">
             <summary>{te ? "మీ ఖాతా కార్యకలాపాలు, సూచనలు" : "Your account activity and suggestions"}</summary>
