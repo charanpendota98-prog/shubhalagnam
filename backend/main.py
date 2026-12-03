@@ -1363,6 +1363,10 @@ def control_referral_adjust(payload: dict, request: Request):
     amount = d.get("amount_paise")
     if isinstance(amount, bool) or not isinstance(amount, int):
         raise HTTPException(400, "amount_paise must be integer paise")
+    if not referral_find_referrer(str(d.get("member_id", "")), DB_USERS):
+        # Ghost-recipient guard: never post a wallet entry to a member id
+        # that resolves to nobody (typo protection on a money write).
+        raise HTTPException(400, "unknown member_id")
     conn = _referral_conn()
     try:
         try:
@@ -1401,7 +1405,10 @@ def control_referral_kill_set(payload: dict, request: Request):
     item = _control_write_guard(request, roles=_CONTROL_OWNER_ROLES)
     import referral_admin as RAdmin
     d = payload or {}
-    killed = bool(d.get("killed"))
+    killed = d.get("killed")
+    if not isinstance(killed, bool):
+        # Strict boolean: a truthy string/int must not silently pause mints.
+        raise HTTPException(400, "killed must be a boolean")
     conn = _referral_conn()
     try:
         res = RAdmin.set_rewards_kill(conn, killed=killed, admin=item["username"])
