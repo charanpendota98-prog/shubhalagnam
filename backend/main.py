@@ -6350,7 +6350,7 @@ def api_admin_grant_plan(payload: dict, request: Request = None):
     ident = str(d.get("tsap_id") or d.get("id") or d.get("user_id") or d.get("phone") or "").strip()
     if not ident:
         raise HTTPException(400, "tsap_id / profile ID is required")
-    user = _find_user(ident)
+    user = _admin_find_user(ident)
     if not user:
         raise HTTPException(404, f"Profile ID / User '{ident}' not found")
 
@@ -6747,31 +6747,42 @@ def _reindex_users():
     _USERS_PHONE_MAP = {str(u.get("phone", "")).strip(): u for u in real_users if u.get("phone")}
 
 def _find_user(tsap_id: str):
+    """Exact profile-ID lookup (case-insensitive). Nothing else.
+
+    This used to fall back to digit-suffix, phone-substring and name-substring matching. Behind public,
+    ID-guessable routes (GET /api/search/{id}) that made a phone number, a phone fragment or even one letter
+    of a name resolve a member: a reverse-lookup oracle that contradicts the anti-enumeration contract.
+    Staff lookups by phone use _admin_find_user (exact full number only)."""
     if not tsap_id:
         return None
     _ensure_db_initialized()
     raw = str(tsap_id).strip().upper()
+    if not raw:
+        return None
     if raw in _USERS_ID_MAP:
         return _USERS_ID_MAP[raw]
-    # 1. Exact match on tsap_id
     found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and str(u.get("tsap_id", "")).upper() == raw), None)
     if found:
         _USERS_ID_MAP[raw] = found
-        return found
-    # 2. Number-only match (e.g. searching '1001' or '5059')
-    if raw.isdigit():
-        found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and (str(u.get("tsap_id", "")).endswith(raw) or raw in str(u.get("phone", "")))), None)
-        if found:
-            return found
-    # 3. Match with MV prefix or strip non-alphanumeric
-    if raw.startswith("MV") and raw[2:].isdigit():
-        num_part = raw[2:]
-        found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and str(u.get("tsap_id", "")).endswith(num_part)), None)
-        if found:
-            return found
-    # 4. Phone or Name match
-    found = next((u for u in DB_USERS if not _is_synthetic_profile(u) and (raw in str(u.get("phone", "")) or raw.lower() in str(u.get("full_name", "")).lower())), None)
     return found
+
+
+def _phone_digits(value: Any) -> str:
+    digits = re.sub(r"\D", "", str(value or ""))
+    return digits[-10:] if len(digits) >= 10 else ""
+
+
+def _admin_find_user(ident: str):
+    """Staff lookup: exact profile ID, else the member's exact full phone number (last 10 digits).
+    Never a substring, suffix or name match: a staff action (plan grant) must not land on a near miss."""
+    found = _find_user(ident)
+    if found:
+        return found
+    want = _phone_digits(ident)
+    if not want:
+        return None
+    matches = [u for u in DB_USERS if not _is_synthetic_profile(u) and _phone_digits(u.get("phone")) == want]
+    return matches[0] if len(matches) == 1 else None
 
 
 @app.get("/api/plans")
