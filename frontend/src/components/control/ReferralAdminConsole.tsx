@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/lang";
 import { readApiJson } from "@/lib/api";
 
@@ -24,10 +25,10 @@ type Overview = {
   budget: Budget; pending: Pending; active_bans: number;
   flagged_members: number; rewards_killed: boolean; role: string;
 };
-type FlagRow = { member: string; flag: string; created_at: string; cleared_at: string | null; cleared_by: string | null; reason: string | null };
+type FlagRow = { member: string; flag: string; note: string | null; created_at: string; cleared_at: string | null };
 type FlaggedMember = {
   member: string; flags: FlagRow[]; count: number;
-  balance: { available_paise: number; pending_paise: number; held_paise?: number };
+  balance: { available_paise: number; pending_paise: number; holdback_paise?: number };
 };
 type Ban = {
   ban_id: string; kind: string; value: string; reason: string;
@@ -46,6 +47,7 @@ const BAN_KINDS = ["member", "phone", "device_hash", "payer_instrument", "payout
 export default function ReferralAdminConsole({ me }: { me: Me }) {
   const te = useLang().lang === "te";
   const tr = useCallback((a: string, b: string) => (te ? a : b), [te]);
+  const router = useRouter();
   const owner = me.role === "owner";
   const financeAccess = owner || me.role === "finance";
   const canWrite = ["owner", "worker", "moderator", "support"].includes(me.role);
@@ -65,13 +67,18 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
 
   const api = useCallback(async <T,>(path: string, init?: RequestInit): Promise<T> => {
     const r = await fetch(path, { credentials: "include", cache: "no-store", ...init });
+    if (r.status === 401) {
+      // Expired session: back to the control login, never a dead panel.
+      router.push("/control/login");
+      throw new Error("session expired");
+    }
     const d = await readApiJson<Record<string, unknown>>(r);
     if (!r.ok || d.success !== true) {
       const detail = typeof d.detail === "string" ? d.detail : `HTTP ${r.status}`;
       throw new Error(detail);
     }
     return d as T;
-  }, []);
+  }, [router]);
 
   const post = useCallback(<T,>(path: string, body: Record<string, unknown>) =>
     api<T>(path, {
@@ -127,18 +134,43 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
   const [adjMember, setAdjMember] = useState("");
   const [adjRupees, setAdjRupees] = useState("");
   const [adjReason, setAdjReason] = useState("");
+  // One adjust_id per INTENT: regenerated when member/amount changes, reused
+  // across retries (a lost response must never double-credit), regenerated
+  // on success. crypto.randomUUID needs a secure context; fall back on LAN.
+  const adjustId = useRef("");
+  const newAdjustId = () => {
+    adjustId.current = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `adj-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  };
+  useEffect(() => { newAdjustId(); }, [adjMember, adjRupees]);
   const submitAdjust = () => {
     const rupees = Number(adjRupees);
-    if (!adjMember.trim() || !Number.isFinite(rupees) || rupees === 0) {
+    const paise = Math.round(rupees * 100);
+    if (!adjMember.trim() || !Number.isFinite(rupees) || paise === 0) {
       setNote(tr("సభ్యుడు మరియు సున్నా కాని మొత్తం ఇవ్వండి", "Enter a member and a non-zero amount")); return;
     }
-    void act("adjust", () => post("/api/control/referral/adjust", {
-      member_id: adjMember.trim(), amount_paise: Math.round(rupees * 100),
-      reason: adjReason.trim(), adjust_id: crypto.randomUUID(),
-    }), tr("సర్దుబాటు నమోదైంది", "Adjustment recorded"));
+    const ok = window.confirm(tr(
+      `${adjMember.trim()} wallet లోకి ₹${(paise / 100).toFixed(2)} ${paise > 0 ? "credit" : "debit"} చేయాలా? ఇది వెంటనే available లోకి వస్తుంది.`,
+      `${paise > 0 ? "Credit" : "Debit"} ₹${(paise / 100).toFixed(2)} to ${adjMember.trim()}? It folds into available immediately.`));
+    if (!ok) return;
+    void act("adjust", async () => {
+      await post("/api/control/referral/adjust", {
+        member_id: adjMember.trim(), amount_paise: paise,
+        reason: adjReason.trim(), adjust_id: adjustId.current,
+      });
+      newAdjustId();
+    }, tr("సర్దుబాటు నమోదైంది", "Adjustment recorded"));
   };
 
+  // Keyed member:flag - the same engine flag lands on many members at once,
+  // so a per-flag key would cross-submit reasons and cross-disable buttons.
   const [flagReasons, setFlagReasons] = useState<Record<string, string>>({});
+
+  const configLabel = (k: string) =>
+    k === "commission_paise"
+      ? tr("commission (చెల్లింపు referral)", "commission (per paid referral)")
+      : tr(`బోనస్ ${k.split(":")[1]} చెల్లింపు referrals వద్ద`, `bonus at ${k.split(":")[1]} paid referrals`);
 
   if (loadError) {
     return (
@@ -161,10 +193,10 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
         {[
           [tr("నెల బడ్జెట్ వాడుక", "Month budget used"), `${inr(overview.budget.month_used_paise)} / ${inr(overview.budget.month_cap_paise)}`],
           [tr("ఈ రోజు cap వాడుక (UTC)", "Today cap used (UTC)"), `${inr(overview.budget.day_used_paise)} / ${inr(overview.budget.day_cap_paise)}`],
-          [tr("Pending rewards", "Pending rewards"), `${overview.pending.pending_count} · ${inr(overview.pending.pending_paise)}`],
+          [tr("పెండింగ్ రివార్డులు", "Pending rewards"), `${overview.pending.pending_count} · ${inr(overview.pending.pending_paise)}`],
           [tr("చురుకు bans", "Active bans"), String(overview.active_bans)],
           [tr("Review లో సభ్యులు", "Members in review"), String(overview.flagged_members)],
-          [tr("Rewards kill switch", "Rewards kill switch"), overview.rewards_killed ? tr("ఆపివేయబడింది", "PAUSED") : tr("అమలులో", "Active")],
+          [tr("రివార్డుల kill switch", "Rewards kill switch"), overview.rewards_killed ? tr("ఆపివేయబడింది", "PAUSED") : tr("అమలులో", "Active")],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-gold/30 bg-white p-3">
             <div className="text-xs text-slate-500">{label}</div>
@@ -175,10 +207,10 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
 
       {/* Kill switch (owner) */}
       <section className="rounded-xl border border-gold/30 bg-white p-4">
-        <h3 className="text-sm font-semibold">{tr("Rewards kill switch", "Rewards kill switch")}</h3>
+        <h3 className="text-sm font-semibold">{tr("రివార్డుల kill switch", "Rewards kill switch")}</h3>
         <p className="mt-1 text-xs text-slate-500">
-          {tr("కొత్త rewards mint అవడం ఆపివేస్తుంది. Clawbacks ఎప్పుడూ ఆగవు. Checkout లైవ్ అయ్యే వరకు rewards ఏమీ credit కావు.",
-              "Pauses new reward mints. Clawbacks are never gated. Until checkout is live, referrals only track and nothing credits.")}
+          {tr("ఇది admin switch స్థితి మాత్రమే: కొత్త rewards mint అవడం ఆపివేస్తుంది, clawbacks ఎప్పుడూ ఆగవు. ప్రధాన env flag ఆఫ్ లో ఉంటే ఈ switch తెరిచినా rewards mint అవ్వు. Checkout లైవ్ అయ్యే వరకు referrals కేవలం track మాత్రమే.",
+              "This is the admin switch only: it pauses new reward mints and never gates clawbacks. When the master env flag is off, nothing mints even with this switch on. Until checkout is live, referrals only track and nothing credits.")}
         </p>
         {owner && (
           <button type="button" disabled={busy === "kill"} onClick={() =>
@@ -204,7 +236,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
           <tbody>
             {CONFIG_KEYS.map((k) => (
               <tr key={k} className="border-t border-slate-100">
-                <td className="py-1 font-mono text-xs">{k === "commission_paise" ? tr("commission (చెల్లింపు referral)", "commission (per paid referral)") : tr(`బోనస్ ${k.split(":")[1]} referrals`, `bonus at ${k.split(":")[1]} referrals`)}</td>
+                <td className="py-1 font-mono text-xs">{configLabel(k)}</td>
                 <td>{inr(config.effective_today_paise[k] ?? config.hard_caps_paise[k])}</td>
                 <td className="text-slate-500">{inr(config.hard_caps_paise[k])}</td>
               </tr>
@@ -216,7 +248,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             <div className="text-xs font-semibold text-slate-600">{tr("షెడ్యూల్ చేసిన మార్పులు", "Scheduled changes")}</div>
             {config.scheduled.map((s) => (
               <div key={`${s.key}-${s.effective_day}`} className="mt-1 text-xs text-slate-600">
-                {s.key} → {inr(s.value_paise)} {tr("నుండి", "from")} {s.effective_day} · {s.set_by}{s.reason ? ` · ${s.reason}` : ""}
+                {configLabel(s.key)} → {inr(s.value_paise)} {tr("నుండి", "from")} {s.effective_day} · {s.set_by}{s.reason ? ` · ${s.reason}` : ""}
               </div>
             ))}
           </div>
@@ -244,7 +276,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
 
       {/* Review queue */}
       <section className="rounded-xl border border-gold/30 bg-white p-4">
-        <h3 className="text-sm font-semibold">{tr("Review queue (engine flags)", "Review queue (engine flags)")}</h3>
+        <h3 className="text-sm font-semibold">{tr("Review క్యూ (engine flags)", "Review queue (engine flags)")}</h3>
         <p className="mt-1 text-xs text-slate-500">
           {tr("Refund-rate freeze లేదా early-cohort review లో ఉన్న సభ్యులు. Clear చేసినా threshold మళ్లీ దాటితే engine మళ్లీ flag వేస్తుంది.",
               "Members under a refund-rate freeze or early-cohort review. Clearing is manual; the engine re-arms on the next threshold crossing.")}
@@ -255,28 +287,31 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-mono font-semibold">{f.member}</span>
               <span className="text-xs text-slate-500">
-                {tr("qualifying referrals", "qualifying referrals")}: {f.count} · {tr("available", "available")} {inr(f.balance.available_paise)} · {tr("pending", "pending")} {inr(f.balance.pending_paise)}
+                {tr("అర్హత referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("holdback", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
               </span>
             </div>
-            {f.flags.map((fl) => (
-              <div key={fl.flag} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded bg-amber-100 px-2 py-1 font-semibold text-amber-900">{fl.flag}</span>
-                <span className="text-slate-500">{fl.created_at}{fl.reason ? ` · ${fl.reason}` : ""}</span>
-                {canWrite && (
-                  <>
-                    <input value={flagReasons[fl.flag] || ""} onChange={(e) => setFlagReasons((s) => ({ ...s, [fl.flag]: e.target.value }))}
-                      placeholder={tr("కారణం", "Reason")} className="min-h-11 flex-1 rounded-lg border border-slate-300 px-2" />
-                    <button type="button" disabled={busy === `flag-${fl.flag}`} onClick={() =>
-                      void act(`flag-${fl.flag}`, () => post(`/api/control/referral/member/${encodeURIComponent(f.member)}/flag-action`, {
-                        action: "clear_flag", flag: fl.flag, reason: (flagReasons[fl.flag] || "").trim(),
-                      }), tr("Flag clear చేయబడింది", "Flag cleared"))}
-                      className="min-h-11 rounded-lg bg-slate-800 px-3 font-semibold text-white disabled:opacity-50">
-                      {tr("Clear", "Clear")}
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
+            {f.flags.map((fl) => {
+              const fkey = `${f.member}:${fl.flag}`;
+              return (
+                <div key={fkey} className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded bg-amber-100 px-2 py-1 font-semibold text-amber-900">{fl.flag}</span>
+                  <span className="text-slate-500">{fl.created_at}{fl.note ? ` · ${fl.note}` : ""}</span>
+                  {canWrite && (
+                    <>
+                      <input value={flagReasons[fkey] || ""} onChange={(e) => setFlagReasons((s) => ({ ...s, [fkey]: e.target.value }))}
+                        placeholder={tr("కారణం", "Reason")} className="min-h-11 flex-1 rounded-lg border border-slate-300 px-2" />
+                      <button type="button" disabled={busy === `flag-${fkey}` || !(flagReasons[fkey] || "").trim()} onClick={() =>
+                        void act(`flag-${fkey}`, () => post(`/api/control/referral/member/${encodeURIComponent(f.member)}/flag-action`, {
+                          action: "clear_flag", flag: fl.flag, reason: (flagReasons[fkey] || "").trim(),
+                        }), tr("Flag clear చేయబడింది", "Flag cleared"))}
+                        className="min-h-11 rounded-lg bg-slate-800 px-3 font-semibold text-white disabled:opacity-50">
+                        {tr("Clear", "Clear")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ))}
       </section>
@@ -284,7 +319,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
       {/* Cluster bans */}
       <section className="rounded-xl border border-gold/30 bg-white p-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">{tr("Cluster bans", "Cluster bans")}</h3>
+          <h3 className="text-sm font-semibold">{tr("క్లస్టర్ bans", "Cluster bans")}</h3>
           <label className="flex items-center gap-1 text-xs text-slate-600">
             <input type="checkbox" checked={showAllBans} onChange={(e) => setShowAllBans(e.target.checked)} />
             {tr("Lifted కూడా చూపండి", "Show lifted too")}
@@ -298,10 +333,11 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
         {bans.map((b) => (
           <div key={b.ban_id} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-3 text-xs">
             <span className="rounded bg-slate-100 px-2 py-1 font-mono font-semibold">{b.kind}</span>
-            <span className="font-mono">{b.value}</span>
+            {/* device_hash is fraud-gate material, never shown raw (house rule): mask it; lifting works by ban_id. */}
+            <span className="font-mono">{b.kind === "device_hash" ? `${b.value.slice(0, 6)}…` : b.value}</span>
             <span className="text-slate-500">{b.reason} · {b.created_by} · {b.created_at}</span>
             {b.lifted_at
-              ? <span className="rounded bg-emerald-100 px-2 py-1 text-emerald-900">{tr("Lifted", "Lifted")} {b.lifted_at}</span>
+              ? <span className="rounded bg-emerald-100 px-2 py-1 text-emerald-900">{tr("తొలగించబడింది", "Lifted")} {b.lifted_at}</span>
               : canWrite && (
                 <button type="button" disabled={busy === `lift-${b.ban_id}`} onClick={() =>
                   void act(`lift-${b.ban_id}`, () => post(`/api/control/referral/bans/${encodeURIComponent(b.ban_id)}/lift`, { reason: "lifted via console" }),
