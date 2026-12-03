@@ -166,6 +166,110 @@ res3 = BACKUP.import_zip(blob2)
 check("pre-step10 archive restores without a money member",
       res3.get("money_db_entries") is None, res3.get("money_db_entries"))
 
+# ---- Arena #294 round 2 ---------------------------------------------------
+# (a) A corrupt LIVE ledger must not block recovery from a valid backup.
+with open(LEDGER, "wb") as f:
+    f.write(b"garbage, not sqlite")
+res4 = BACKUP.import_zip(blob, allow_destructive=True)
+check("corrupt live ledger still restores from a valid backup",
+      res4.get("money_db_entries") == live_entries, res4.get("money_db_entries"))
+damaged = [p for p in os.listdir(os.path.dirname(LEDGER))
+           if os.path.basename(p).startswith(os.path.basename(LEDGER) + ".damaged-")]
+check("damaged live ledger is preserved, not overwritten", len(damaged) == 1, damaged)
+conn = RL.connect()
+check("restored-after-corruption entries match", conn.execute(
+    "SELECT COUNT(*) FROM entries").fetchone()[0] == live_entries, "")
+conn.close()
+for p in damaged:
+    os.unlink(os.path.join(os.path.dirname(LEDGER), p))
+
+# (b) In-place restore: a connection held across the restore keeps working.
+held = RL.connect()
+held.execute("SELECT COUNT(*) FROM entries").fetchone()
+BACKUP.import_zip(blob, allow_destructive=True)
+try:
+    seen = held.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
+    check("connection held across restore sees restored rows",
+          seen == live_entries, seen)
+except Exception as exc:
+    check("connection held across restore sees restored rows", False, str(exc)[:100])
+finally:
+    held.close()
+
+# (c) Member found by the meta-recorded source name when the configured
+# filename differs.
+buf2 = io.BytesIO()
+zf2 = zipfile.ZipFile(io.BytesIO(blob))
+with zipfile.ZipFile(buf2, "w", zipfile.ZIP_DEFLATED) as z:
+    for info in zf2.infolist():
+        if info.filename == MONEY_NAME:
+            z.writestr("old_ledger.sqlite3", zf2.read(info.filename))
+        elif info.filename == "meta.json":
+            m = json.loads(zf2.read("meta.json").decode("utf-8"))
+            m["money_db"] = {"name": "old_ledger.sqlite3", "archived": True}
+            m["files"]["old_ledger.sqlite3"] = m["files"].pop(MONEY_NAME)
+            z.writestr("meta.json", json.dumps(m))
+        else:
+            z.writestr(info, zf2.read(info.filename))
+os.unlink(LEDGER)
+res5 = BACKUP.import_zip(buf2.getvalue())
+check("renamed member restores via meta-recorded name",
+      res5.get("money_db_entries") == live_entries, res5.get("money_db_entries"))
+
+# (d) A spoofed sqlite (entries(x) + same-named triggers on a dummy table)
+# is NOT restorable.
+fd, spoof = __import__("tempfile").mkstemp(suffix=".sqlite3")
+os.close(fd)
+sp = sqlite3.connect(spoof)
+sp.execute("CREATE TABLE entries (x INTEGER)")
+sp.execute("CREATE TABLE dummy (y INTEGER)")
+for tn in ("entries_no_update", "entries_no_delete", "entitlements_no_update",
+           "entitlements_no_delete", "webhook_inbox_no_update", "webhook_inbox_no_delete"):
+    _, op = tn.rsplit("_no_", 1)
+    sp.execute(f"CREATE TRIGGER {tn} BEFORE {op.upper()} ON dummy BEGIN SELECT RAISE(ABORT,'x'); END")
+sp.commit()
+sp.close()
+buf3 = io.BytesIO()
+zf3 = zipfile.ZipFile(io.BytesIO(blob))
+with zipfile.ZipFile(buf3, "w", zipfile.ZIP_DEFLATED) as z:
+    for info in zf3.infolist():
+        if info.filename == MONEY_NAME:
+            z.writestr(MONEY_NAME, open(spoof, "rb").read())
+        else:
+            z.writestr(info, zf3.read(info.filename))
+os.unlink(spoof)
+try:
+    BACKUP.import_zip(buf3.getvalue(), allow_destructive=True)
+    check("spoofed schema + dummy triggers refused", False, "no error raised")
+except ValueError as exc:
+    check("spoofed schema + dummy triggers refused", "ledger" in str(exc), str(exc)[:120])
+
+# (e) API manifest never claims the omitted member was archived.
+api_blob2, _ = BACKUP.export_zip_api()
+ameta = json.loads(zipfile.ZipFile(io.BytesIO(api_blob2)).read("meta.json").decode("utf-8"))
+check("API meta marks the money DB omitted, not archived",
+      ameta.get("money_db", {}).get("archived") is False
+      and ameta.get("money_db", {}).get("omitted") is True, ameta.get("money_db"))
+check("API meta count matches the files it lists",
+      ameta.get("count") == len(ameta.get("files") or {}), ameta.get("count"))
+
+# (f) A hostile meta money_db name refuses the restore.
+buf4 = io.BytesIO()
+zf4 = zipfile.ZipFile(io.BytesIO(blob))
+with zipfile.ZipFile(buf4, "w", zipfile.ZIP_DEFLATED) as z:
+    for info in zf4.infolist():
+        if info.filename == "meta.json":
+            m = json.loads(zf4.read("meta.json").decode("utf-8"))
+            m["money_db"] = {"name": "../evil.sqlite3", "archived": True}
+            z.writestr("meta.json", json.dumps(m))
+        else:
+            z.writestr(info, zf4.read(info.filename))
+try:
+    BACKUP.import_zip(buf4.getvalue(), allow_destructive=True)
+    check("hostile meta money_db name refused", False, "no error raised")
+except ValueError as exc:
+    check("hostile meta money_db name refused", "money_db" in str(exc), str(exc)[:120])
+
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
     print(f"FAILED: {FAILED}")

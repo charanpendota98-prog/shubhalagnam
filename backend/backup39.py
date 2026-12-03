@@ -163,28 +163,46 @@ def _money_db_file() -> str:
     return os.path.abspath(RL.LEDGER_FILE)
 
 
-_MONEY_REQUIRED_TRIGGERS = (
-    "entries_no_update", "entries_no_delete",
-    "entitlements_no_update", "entitlements_no_delete",
-    "webhook_inbox_no_update", "webhook_inbox_no_delete",
-)
+# Append-only armour: trigger name -> the table it must protect (Arena #294:
+# a same-named trigger on a dummy table must NOT pass verification).
+_MONEY_REQUIRED_TRIGGERS = {
+    "entries_no_update": "entries", "entries_no_delete": "entries",
+    "entitlements_no_update": "entitlements", "entitlements_no_delete": "entitlements",
+    "webhook_inbox_no_update": "webhook_inbox", "webhook_inbox_no_delete": "webhook_inbox",
+}
+_MONEY_REQUIRED_TABLES = ("entries", "entitlements", "webhook_inbox")
+# Minimum entries schema (plan v2.3). Additive migrations stay verifiable:
+# a restored DB may carry MORE columns, never fewer.
+_MONEY_ENTRIES_COLUMNS = {
+    "id", "key", "type", "member", "counterparty", "amount_paise",
+    "achievement_n", "generation", "provider", "payment_id", "settled_at",
+    "available_at", "holdback_at", "created_at", "meta",
+}
 
 
 def _verify_money_db(path: str) -> int:
-    """integrity_check + append-only armour; returns the entries count."""
+    """integrity_check + expected schema + append-only armour on the right
+    tables; returns the entries count. Raises ValueError on a structurally
+    wrong DB; sqlite3.DatabaseError propagates for a non-SQLite file."""
     conn = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
     try:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("money DB failed integrity_check")
         tables = {r[0] for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        if "entries" not in tables:
-            raise ValueError("money DB has no entries table")
-        triggers = {r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()}
-        missing = [t for t in _MONEY_REQUIRED_TRIGGERS if t not in triggers]
-        if missing:
-            raise ValueError("money DB missing append-only triggers: %s" % ",".join(missing))
+        missing_tables = [t for t in _MONEY_REQUIRED_TABLES if t not in tables]
+        if missing_tables:
+            raise ValueError("money DB missing tables: %s" % ",".join(missing_tables))
+        columns = {r[1] for r in conn.execute("PRAGMA table_info(entries)").fetchall()}
+        missing_cols = sorted(_MONEY_ENTRIES_COLUMNS - columns)
+        if missing_cols:
+            raise ValueError("money DB entries missing columns: %s" % ",".join(missing_cols))
+        triggers = {r[0]: r[1] for r in conn.execute(
+            "SELECT name, tbl_name FROM sqlite_master WHERE type='trigger'").fetchall()}
+        bad = [t for t, tbl in _MONEY_REQUIRED_TRIGGERS.items()
+               if triggers.get(t) != tbl]
+        if bad:
+            raise ValueError("money DB missing append-only triggers: %s" % ",".join(bad))
         return int(conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0])
     finally:
         conn.close()
@@ -202,16 +220,23 @@ def _money_db_snapshot_bytes():
     fd, tmp = tempfile.mkstemp(prefix=".ledger-snapshot-", suffix=".sqlite3")
     os.close(fd)
     try:
-        src = sqlite3.connect("file:%s?mode=ro" % src_file, uri=True)
         try:
-            dst = sqlite3.connect(tmp)
+            src = sqlite3.connect("file:%s?mode=ro" % src_file, uri=True)
             try:
-                src.backup(dst)
+                dst = sqlite3.connect(tmp)
+                try:
+                    src.backup(dst)
+                finally:
+                    dst.close()
             finally:
-                dst.close()
-        finally:
-            src.close()
-        _verify_money_db(tmp)
+                src.close()
+            _verify_money_db(tmp)
+        except (ValueError, sqlite3.DatabaseError) as exc:
+            # A damaged live ledger must not kill the WHOLE backup (Arena
+            # #294): the rest of state still exports, the member is omitted,
+            # and restore treats the damaged file as uncountable/preserved.
+            _log.warning("referral ledger unreadable; omitted from export: %s", exc)
+            return None
         with open(tmp, "rb") as f:
             return f.read()
     finally:
@@ -401,8 +426,15 @@ def export_zip_api() -> tuple:
                     meta["files"] = {k: new_sizes.get(k, v)
                                      for k, v in (meta.get("files") or {}).items()
                                      if k not in omitted}
+                    meta["count"] = len(meta["files"])
                     if omitted:
                         meta["omitted_files"] = sorted(omitted)
+                    money_meta = meta.get("money_db")
+                    if isinstance(money_meta, dict) and money_meta.get("name") in omitted:
+                        # The manifest must not claim an omitted member was
+                        # archived (Arena #294): contents and meta agree.
+                        meta["money_db"] = {"name": money_meta.get("name"),
+                                            "archived": False, "omitted": True}
                     meta["device_hash_redacted"] = True
                     data = json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8")
                 except (ValueError, UnicodeDecodeError):
@@ -467,6 +499,94 @@ def _read_bounded(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> byt
                 raise ValueError("backup exceeds uncompressed size limit")
 
 
+def _install_money_db(blob: bytes, dest: str) -> None:
+    """Install a validated money DB without orphaning live connections
+    (Arena #294).
+
+    A healthy live DB is restored IN PLACE through the SQLite backup API:
+    one destination transaction (pages=-1), same inode, so connections the
+    app already holds keep working and see the restored content — a path
+    swap would strand them on a nameless old inode and silently lose their
+    next commit. A missing or unreadable live DB is replaced atomically;
+    a damaged live file is preserved next to it for forensics, never
+    silently overwritten, and stale WAL sidecars are removed only on this
+    fresh-install path (in-place restore keeps WAL consistent by
+    construction)."""
+    fd, src_tmp = tempfile.mkstemp(prefix=".ledger-restore-src-", suffix=".sqlite3")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(blob)
+        live_ok = False
+        if os.path.isfile(dest):
+            try:
+                _verify_money_db(dest)
+                live_ok = True
+            except (ValueError, sqlite3.DatabaseError):
+                live_ok = False
+        if live_ok:
+            src = sqlite3.connect("file:%s?mode=ro" % src_tmp, uri=True)
+            try:
+                dst = sqlite3.connect(dest)
+                try:
+                    dst.execute("PRAGMA busy_timeout=10000")
+                    src.backup(dst)  # one destination transaction
+                finally:
+                    dst.close()
+            finally:
+                src.close()
+            return
+        if os.path.isfile(dest):
+            damaged = "%s.damaged-%s" % (dest, _stamp())
+            os.replace(dest, damaged)
+            _log.warning("unreadable referral ledger preserved as %s", damaged)
+        for suffix in ("-wal", "-shm"):
+            try:
+                os.unlink(dest + suffix)
+            except OSError:
+                pass
+        dest_dir = os.path.dirname(os.path.abspath(dest))
+        os.makedirs(dest_dir, mode=0o700, exist_ok=True)
+        fd2, tmp = tempfile.mkstemp(
+            prefix=".%s.restore-" % os.path.basename(dest), suffix=".tmp", dir=dest_dir)
+        try:
+            if hasattr(os, "fchmod"):
+                os.fchmod(fd2, 0o600)
+            with os.fdopen(fd2, "wb") as f:
+                fd2 = None
+                f.write(blob)
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, dest)
+            tmp = None
+            if os.name == "posix":
+                try:
+                    dir_fd = os.open(dest_dir, os.O_RDONLY)
+                    try:
+                        os.fsync(dir_fd)
+                    finally:
+                        os.close(dir_fd)
+                except OSError:
+                    pass
+        except Exception:
+            if fd2 is not None:
+                try:
+                    os.close(fd2)
+                except OSError:
+                    pass
+            if tmp is not None:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+            raise
+    finally:
+        try:
+            os.unlink(src_tmp)
+        except OSError:
+            pass
+
+
 def import_zip(data: bytes, *, allow_destructive: bool = False,
                current_counts: dict | None = None) -> dict:
     if not data or len(data) > MAX_IMPORT_BYTES:
@@ -516,12 +636,27 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
     # anything is installed. A corrupt or unarmoured member refuses the whole
     # restore (money never half-restores); archives from before step 10
     # simply have no member and skip this path.
+    # The member is found by the meta-recorded SOURCE name (validated as a
+    # bare filename: meta is archive-supplied, never trusted), falling back
+    # to the current configured basename for archives without the flag
+    # (Arena #294: the configured filename can change between backup and
+    # restore; the install destination is ALWAYS the current live path).
     money_name = os.path.basename(_money_db_file())
+    money_meta = meta.get("money_db")
+    meta_money_name = money_meta.get("name") if isinstance(money_meta, dict) else None
+    if meta_money_name:
+        if (not isinstance(meta_money_name, str)
+                or meta_money_name != os.path.basename(meta_money_name)
+                or meta_money_name in ("", ".", "..")):
+            raise ValueError("unsafe money_db name in meta — restore refused")
+        money_member = meta_money_name
+    else:
+        money_member = money_name
     money_blob = None
     money_entries = 0
-    if money_name in by_name:
+    if money_member in by_name:
         money_blob = _read_bounded(
-            zf, by_name[money_name], MAX_IMPORT_UNCOMPRESSED_BYTES - actual_uncompressed)
+            zf, by_name[money_member], MAX_IMPORT_UNCOMPRESSED_BYTES - actual_uncompressed)
         actual_uncompressed += len(money_blob)
         fd, tmp_money = tempfile.mkstemp(prefix=".ledger-import-", suffix=".sqlite3")
         try:
@@ -540,7 +675,7 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
         name = info.filename
         if name == "meta.json" or "/" in name or "\\" in name or name.startswith("."):
             continue
-        if name == money_name:
+        if name == money_member:
             continue
         if not (name.endswith(".json") or name.endswith(".jsonl")):
             skipped.append(name)
@@ -607,7 +742,9 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
         if os.path.isfile(live_money):
             try:
                 live_entries = _verify_money_db(live_money)
-            except ValueError:
+            except (ValueError, sqlite3.DatabaseError):
+                # A damaged live DB is what restore exists for: uncountable,
+                # never a blocker (Arena #294).
                 live_entries = None
         if live_entries is not None and money_entries < live_entries \
                 and not allow_destructive:
@@ -621,10 +758,10 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
     # last. If an I/O error interrupts restore, the current registration
     # store remains authoritative.
     if money_blob is not None:
-        validated[money_name] = money_blob
-        restored.append(money_name)
-    write_order = ([name for name in restored if name not in (CANONICAL_DB, money_name)]
-                   + ([money_name] if money_blob is not None else [])
+        validated[money_member] = money_blob
+        restored.append(money_member)
+    write_order = ([name for name in restored if name not in (CANONICAL_DB, money_member)]
+                   + ([money_member] if money_blob is not None else [])
                    + [CANONICAL_DB])
     for name in write_order:
         # 🛡️ Core DB ni the configured DB_FILE ki restore cheyyali (BASE ki kaadu)
@@ -632,8 +769,11 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
         # lo write cheste running app dani ni chadavadu (restore vyarham).
         # Same for the money DB: MANA_VIVAHA_REFERRAL_LEDGER_FILE ki.
         dest = (db_file if name == CANONICAL_DB else _money_db_file()
-                if name == money_name else _creator_campaign_file()
+                if name == money_member else _creator_campaign_file()
                 if name == os.path.basename(_creator_campaign_file()) else os.path.join(_state_root(), name))
+        if name == money_member:
+            _install_money_db(validated[name], dest)
+            continue
         dest_dir = os.path.dirname(os.path.abspath(dest))
         os.makedirs(dest_dir, mode=0o700, exist_ok=True)
         fd, tmp = tempfile.mkstemp(
@@ -652,14 +792,6 @@ def import_zip(data: bytes, *, allow_destructive: bool = False,
             os.chmod(tmp, 0o600)
             os.replace(tmp, dest)
             tmp = None
-            if name == money_name:
-                # A replaced live DB must not keep stale WAL sidecars: the
-                # next connection would replay them over the restored file.
-                for suffix in ("-wal", "-shm"):
-                    try:
-                        os.unlink(dest + suffix)
-                    except OSError:
-                        pass
             if os.name == "posix":
                 try:
                     dir_fd = os.open(dest_dir, os.O_RDONLY)
