@@ -69,7 +69,13 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
 
   // A lost response, timeout, 5xx or 409 can mean the server already changed the account, so re-read it
   // instead of leaving a stale form on screen.
-  const fail = (res: { status: number; error: string; errorTelugu: string }) => {
+  const fail = (res: { status: number; error: string; errorTelugu: string }, passwordCheck = false) => {
+    // add-email and send-verify-email answer 401 for a wrong password, with mixed-language text the shared client
+    // replaces by a generic "sign in again" message. Say what actually happened.
+    if (res.status === 401 && passwordCheck) {
+      setNotice({ kind: "err", te: "పాస్‌వర్డ్ సరిగా లేదు. మళ్లీ ప్రయత్నించండి.", en: "That password is incorrect. Try again." });
+      return;
+    }
     setNotice({ kind: "err", raw: te ? (res.errorTelugu || res.error) : res.error || "The request could not be completed. Please try again." });
     if (res.status === 0 || res.status === 409 || res.status >= 500) void load();
   };
@@ -82,7 +88,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/add-email", { tsap_id: myId, password, email: addr });
       if (!active.current) return;
-      if (!res.ok || res.data?.success !== true || res.data?.sent !== true) { fail(res); return; }
+      if (!res.ok || res.data?.success !== true || res.data?.sent !== true) { fail(res, true); return; }
       setEmail(addr);
       setCode("");
       setStage("unverified");
@@ -110,7 +116,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/send-verify-email", { tsap_id: myId, password });
       if (!active.current) return;
-      if (!res.ok) { fail(res); return; }
+      if (!res.ok) { fail(res, true); return; }
       const out = confirmedEmailResend(res.status, res.data);
       if (out === "verified") { setStage("verified"); setNotice({ kind: "ok", te: "ఈమెయిల్ ఇప్పటికే ధృవీకరించబడింది.", en: "Email is already verified." }); return; }
       if (out !== "sent") { void load(); setNotice({ kind: "err", te: "కోడ్ పంపడం నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.", en: "Sending the code could not be confirmed. Please try again." }); return; }

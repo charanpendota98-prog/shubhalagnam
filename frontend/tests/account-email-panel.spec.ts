@@ -38,7 +38,7 @@ async function open(page: Page, mode: Mode, seen: Seen, over: Record<string, (bo
 test('phone-only member adds an email, verifies it, and nothing is claimed early', async ({page}) => {
   const seen: Seen = [];
   const panel = await open(page, {email: '', verified: false, readFail: false}, seen, {
-    '/api/auth/add-email': (b) => b.password === 'right-pass' ? {status: 200, json: {success: true, sent: true}} : {status: 401, json: {detail: 'Wrong password'}},
+    '/api/auth/add-email': (b) => b.password === 'right-pass' ? {status: 200, json: {success: true, sent: true}} : {status: 401, json: {detail: '❌ Password సరిగా లేదు'}},
     '/api/auth/verify-email': (b) => b.code === '12345678' ? {status: 200, json: {success: true, email_verified: true}} : {status: 400, json: {detail: 'Invalid code'}},
   });
   await expect(panel.getByLabel('Email address')).toBeVisible();
@@ -52,7 +52,7 @@ test('phone-only member adds an email, verifies it, and nothing is claimed early
   await panel.getByLabel('Email address').fill('Member@Example.com');
   await panel.getByLabel('Password (to confirm)').fill('wrong');
   await panel.getByRole('button', {name: 'Send code'}).click();
-  await expect(panel.getByRole('alert')).toBeVisible();
+  await expect(panel.getByRole('alert')).toHaveText('That password is incorrect. Try again.');
   await expect(panel.getByLabel('8-digit code')).toHaveCount(0);
   await expect(panel.getByLabel('Password (to confirm)')).toHaveValue('');
   expect(seen[0]).toEqual({path: '/api/auth/add-email', body: {tsap_id: ID, password: 'wrong', email: 'member@example.com'}});
