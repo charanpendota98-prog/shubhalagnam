@@ -313,6 +313,47 @@ class ReverseWithMilestonesTest(EngineTestBase):
         self.assertTrue(r["created"])
         self.assertEqual(r["achievements_reversed"], [])
 
+    def test_refund_first_fully_reversed_sale_reserves_no_bonus(self):
+        # Arena R2: 4 valid commissions + a full refund-first reversal for
+        # the 5th payment. The capture must mint ONLY the commission (the
+        # sale never qualifies), fit in commission-only headroom, and
+        # report the true count.
+        self.mint(n=4)
+        r = RM.reverse_with_milestones(
+            self.conn, refund_id="rfnd_4", payment_id="pay_4",
+            amount_paise=RR.COMMISSION_PER_PAID_REFERRAL_PAISE, now=NOW)
+        self.assertTrue(r["created"])
+        orig = RR.DAILY_MINT_CAP_PAISE
+        try:
+            # Headroom for the commission alone, not commission + bonus.
+            RR.DAILY_MINT_CAP_PAISE = 5 * RR.COMMISSION_PER_PAID_REFERRAL_PAISE
+            r = RM.mint_with_milestones(
+                self.conn, provider="razorpay", payment_id="pay_4",
+                referrer="TSAPREF", referred="TSAP4", settled_at=T0, now=NOW)
+            self.assertTrue(r["created"])
+            self.assertEqual(r["achievements"], [])
+            self.assertEqual(r["count"], 4)
+        finally:
+            RR.DAILY_MINT_CAP_PAISE = orig
+        n = self.conn.execute(
+            "SELECT COUNT(*) c FROM entries WHERE type='milestone_bonus'").fetchone()["c"]
+        self.assertEqual(n, 0)
+
+    def test_refund_first_partial_reversal_still_qualifies(self):
+        # A partial refund-first reversal leaves the sale qualifying: the
+        # 5th-sale bonus is still earned and reserved.
+        self.mint(n=4)
+        r = RM.reverse_with_milestones(
+            self.conn, refund_id="rfnd_4", payment_id="pay_4",
+            amount_paise=RR.COMMISSION_PER_PAID_REFERRAL_PAISE // 2, now=NOW)
+        self.assertTrue(r["created"])
+        r = RM.mint_with_milestones(
+            self.conn, provider="razorpay", payment_id="pay_4",
+            referrer="TSAPREF", referred="TSAP4", settled_at=T0, now=NOW)
+        self.assertTrue(r["created"])
+        self.assertEqual(len(r["achievements"]), 1)
+        self.assertEqual(r["count"], 5)
+
     def test_refund_first_crossing_sets_freeze_on_capture(self):
         # 29 sales, 5 refunds; the 6th refund arrives BEFORE its capture.
         self.mint(n=RR.LAST_N_SALES - 1)

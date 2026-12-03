@@ -231,7 +231,14 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
             # double-counted, and anchored to `at` - the very timestamp the
             # rows will carry - so a UTC rollover during the writer-lock
             # wait cannot split the check from the charge (Arena R1).
-            count_after = RL.count_qualifying(conn, referrer) + 1
+            # A refund-first payment whose existing reversals already cover
+            # the full commission never qualifies (Arena R2): it must not
+            # inflate the projected count or reserve a bonus it cannot earn.
+            prior_reversed = conn.execute(
+                "SELECT COALESCE(SUM(-amount_paise),0) AS rev FROM entries"
+                " WHERE type='reversal' AND payment_id=?", (payment_id,)).fetchone()["rev"]
+            will_qualify = prior_reversed < amount_paise
+            count_after = RL.count_qualifying(conn, referrer) + (1 if will_qualify else 0)
             due = [n for n in sorted(RR.ACHIEVEMENTS_PAISE) if n <= count_after]
             new_ns = []
             for n in due:
@@ -281,7 +288,7 @@ def mint_with_milestones(conn, *, provider: str, payment_id: str,
                 evaluate_quality_flags(conn, referrer, now=now)
             conn.execute("COMMIT")
             res["achievements"] = minted
-            res["count"] = count_after
+            res["count"] = RL.count_qualifying(conn, referrer)
             return res
         except sqlite3.IntegrityError:
             conn.execute("ROLLBACK")
