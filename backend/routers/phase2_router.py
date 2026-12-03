@@ -14,6 +14,7 @@ from typing import Any, Callable, Dict
 from fastapi import APIRouter, HTTPException, Request, Response
 
 import identity_repo as IDENTITY_REPO
+from hardening import client_ip
 import phase2_store as PHASE2
 
 
@@ -91,7 +92,7 @@ def build_phase2_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
         enable_cookie = bool(d.get("enable_cookie", True))
         tv = int(token_version(tid))
         ua = request.headers.get("user-agent", "") if request else ""
-        ip_addr = (request.client.host if request and request.client else "") or ""
+        ip_addr = (client_ip(request) if request and request.client else "") or ""  # honor TRUSTED_PROXY_CIDRS
         rec = IDENTITY_REPO.register_session(
             u,
             device_label=str(d.get("device_label") or "Web Browser"),

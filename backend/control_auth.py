@@ -103,9 +103,20 @@ def _accounts() -> Dict[str, Dict[str, str]]:
     return out
 
 
+def _audit_client_ip(request: Optional[Request]) -> str:
+    """Audit IP honoring TRUSTED_PROXY_CIDRS (bare client.host is the proxy behind Caddy)."""
+    if not request or not request.client:
+        return "unknown"
+    try:
+        from hardening import client_ip  # lazy: hardening imports this module
+        return client_ip(request)
+    except Exception:
+        return str(request.client.host or "unknown")
+
+
 def audit(action: str, actor: str = "system", request: Optional[Request] = None, **meta: Any) -> None:
     event = {"at": datetime.now(timezone.utc).isoformat(), "action": action, "actor": actor,
-             "ip": (request.client.host if request and request.client else "unknown"),
+             "ip": _audit_client_ip(request),
              "meta": {k: str(v)[:160] for k, v in meta.items() if k not in {"password", "token", "otp"}}}
     with _LOCK:
         _AUDIT.append(event)
