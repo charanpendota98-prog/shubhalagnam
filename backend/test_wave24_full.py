@@ -78,8 +78,8 @@ try:
     # gateway webhooks (step 7a /api/pay/webhook -> referral_bind.wire_webhook).
     check("A4 fulfill does NOT mint (webhook-only per plan 1.2)", float(st.get("wallet", 0)) == 0, st.get("wallet"))
     # Downstream accounting is unchanged: a seeded legacy commission still lands.
-    import legacy_seed
-    legacy_seed.seed_commission(ref, nb, 99, "S_99", "pay_seed_wave24", all_users=M.DB_USERS)
+    import testutil_legacy_seed
+    testutil_legacy_seed.seed_commission(ref, nb, 99, "S_99", "pay_seed_wave24", all_users=M.DB_USERS)
     st2 = referral.stats_of(ref)
     check("A4b seeded commission lands (wallet 50)", float(st2.get("wallet", 0)) == 50, st2.get("wallet"))
     po = PP.get_pay_order(oid)

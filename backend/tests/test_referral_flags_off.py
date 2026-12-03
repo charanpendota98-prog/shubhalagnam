@@ -86,13 +86,20 @@ class TestCreditGateOff(FlagIsolation):
         # production default until checkout is live) nothing is enqueued.
         import referral_ledger as RL
         import referral_webhook as WH
+        import hashlib
+        import hmac
+        body = b'{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_x"}}}}'
+        # A signature that WOULD verify if the code fell back to an empty
+        # secret key - rejected anyway, proving the gate is the missing
+        # secret itself, not a signature mismatch (Arena round-1 finding 2).
+        empty_key_sig = hmac.new(b"", body, hashlib.sha256).hexdigest()
         old = os.environ.pop("RAZORPAY_WEBHOOK_SECRET", None)
         try:
             conn = RL.connect(":memory:")
             try:
                 res = WH.receive_razorpay(
-                    conn, raw_body=b'{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_x"}}}}',
-                    signature="0" * 64, event_id="evt_flags_off")
+                    conn, raw_body=body,
+                    signature=empty_key_sig, event_id="evt_flags_off")
                 self.assertFalse(res.get("accepted"))
                 self.assertEqual(res.get("reason"), "bad_signature")
                 rows = conn.execute("SELECT COUNT(*) c FROM webhook_inbox").fetchone()
@@ -107,9 +114,9 @@ class TestCreditGateOff(FlagIsolation):
         # Clawbacks must run even with every flag OFF: seed the wallet state
         # a commission produced (the mint itself is deleted, step 7b), then
         # reverse with the rewards flag OFF.
-        import legacy_seed
+        import testutil_legacy_seed
         referrer, referred, users = _users()
-        seed = legacy_seed.seed_commission(referrer, referred, 99, "S_99", "pay_test_4")
+        seed = testutil_legacy_seed.seed_commission(referrer, referred, 99, "S_99", "pay_test_4")
         self.assertTrue(seed.get("success"), seed)
         self.assertEqual(REF.stats_of(referrer)["wallet"], 50)
         os.environ.pop(REWARDS_ENV, None)

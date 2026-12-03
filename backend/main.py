@@ -862,7 +862,6 @@ def control_profile_upgrade(tsap_id: str, payload: dict, request: Request):
         raise HTTPException(400, "Payment amount must be a number")
     if not is_comped and submitted_amount != amount:
         raise HTTPException(400, f"{plan_code} price is ₹{amount}; amount mismatch")
-    trigger_referral = bool(d.get("trigger_referral", True)) and not is_comped
     # A staff activation is an accounting action, not a free-form status toggle.
     # Paid/manual modes need a non-placeholder UTR, receipt, or proof reference;
     # complimentary grants require an explicit reason instead.

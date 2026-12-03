@@ -43,7 +43,7 @@ def check(name, cond, extra=None):
 
 section("A. partner payout approve")
 import referral
-import legacy_seed  # noqa: E402  # step 7b
+import testutil_legacy_seed  # noqa: E402  # step 7b
 import refpartners as RP19
 
 _p_snap = list(RP19.PARTNERS)
@@ -92,7 +92,7 @@ try:
     section("C. joins name + commission")
     nb = {"tsap_id": "TSAP-F-2021-7", "full_name": "Commission Join", "phone": "9210000023"}
     referral.attach_referral(nb, pid, [])
-    legacy_seed.seed_commission(referral.find_referrer(pid, []), nb, 99, "S_99", "pw21c")  # step 7b (find_referrer resolves partner codes)
+    testutil_legacy_seed.seed_commission(referral.find_referrer(pid, []), nb, 99, "S_99", "pw21c")  # step 7b (find_referrer resolves partner codes)
     d = RP19.partner_public(pid, [nb])
     j = d["joins"][0]
     # 🔒 R13: the public partner feed is anonymous now — no name, phone, TSAP ID or
@@ -105,7 +105,7 @@ try:
             "referral_code": "ROWN21", "referral_stats": {}}
     nb2 = {"tsap_id": "TSAP-F-2021-5", "full_name": "User Join", "phone": "9210000025"}
     referral.attach_referral(nb2, "ROWN21", [uref])
-    legacy_seed.seed_commission(uref, nb2, 199, "S_199", "pw21u")  # step 7b
+    testutil_legacy_seed.seed_commission(uref, nb2, 199, "S_199", "pw21u")  # step 7b
     dash = referral.referral_dashboard(uref, [uref, nb2])
     rr = dash["recent_registrations"][0]
     check("C3 user dash join name+commission", rr["name"] == "User Join" and rr["commission"] == 50

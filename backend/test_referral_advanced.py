@@ -32,7 +32,7 @@ isolate_test_stores("referral-advanced")
 from testutil_paths import src_page  # noqa: E402  # App Router page.tsx + page-client.tsx aware
 
 import referral as R  # noqa: E402
-import legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint
+import testutil_legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint
 
 PASS, FAIL = [], []
 
@@ -143,23 +143,31 @@ R.attach_referral(friend, me["referral_code"], users)
 # step 7b: the mint is deleted; seed the state it wrote and keep pinning the
 # live stats/tier/ledger surfaces. Mint math + dedup + gate coverage lives in
 # tests/test_referral_webhook.py, test_referral_bind.py, test_referral_attribute.py.
-r1 = legacy_seed.seed_commission(me, friend, 99, "S_99", "pay_T1")
-check("₹99 first payment → ₹50 wallet", r1["success"] and r1["commission"] == 50 and r1["wallet"] == 50, r1.get("wallet"))
+r1 = testutil_legacy_seed.seed_commission(me, friend, 99, "S_99", "pay_T1")
+check("₹99 first payment → seed lands the ₹50 mint state", r1["success"] and r1["commission"] == 50 and r1["wallet"] == 50, r1.get("wallet"))
 check("First-payment flag + ledger entry", friend.get("referral_first_qualifying_plan_paid_at") and any(l["type"] == "commission" for l in me["referral_stats"]["ledger"]))
 check("paid_count +1 + tier BRONZE", R.stats_of(me)["paid_count"] == 1 and R.stats_of(me)["tier"] == "BRONZE")
 check("Wallet 50 ye (repeat add kadu)", round(R.stats_of(me)["wallet"], 2) == 50, R.stats_of(me)["wallet"])
+try:
+    testutil_legacy_seed.seed_commission(me, friend, 99, "S_99", "pay_T1b")
+    repeat_ok = True
+except ValueError:
+    repeat_ok = False
+check("repeat seed raises no_repeat_commission (wallet stays 50)",
+      not repeat_ok and round(R.stats_of(me)["wallet"], 2) == 50, R.stats_of(me)["wallet"])
 
 # milestone: 3rd paying referral → SILVER badge (repeat pays count kadu — WAVE 25)
 f3 = {"tsap_id": "TSAP-F-2025-3333", "full_name": "Third", "phone": "9848033333", "credits": 3}
 users.append(f3)
 R.attach_referral(f3, me["referral_code"], users)
-legacy_seed.seed_commission(me, f3, 99, "S_99", "pay_T3")
+testutil_legacy_seed.seed_commission(me, f3, 99, "S_99", "pay_T3")
 check("2nd paying referral → inka BRONZE", R.stats_of(me)["tier"] == "BRONZE", R.stats_of(me)["tier"])
 f4 = {"tsap_id": "TSAP-F-2025-4444", "full_name": "Fourth", "phone": "9848044444", "credits": 3}
 users.append(f4)
 R.attach_referral(f4, me["referral_code"], users)
-legacy_seed.seed_commission(me, f4, 99, "S_99", "pay_T4")
+testutil_legacy_seed.seed_commission(me, f4, 99, "S_99", "pay_T4")
 check("3rd paying referral → SILVER tier", R.stats_of(me)["tier"] == "SILVER", R.stats_of(me)["tier"])
+check("SILVER milestone adds no cash (wallet 150 ye)", round(R.stats_of(me)["wallet"], 2) == 150, R.stats_of(me)["wallet"])
 check("SILVER tier repeat → ₹0 (extra ledu)", R.calculate_commission("USER", 99, False, "SILVER") == 0)
 
 # 10 distinct paying referrals → GOLD badge (repeat pays count kadu — WAVE 25)
@@ -167,7 +175,7 @@ for i in range(7):
     u = {"tsap_id": "TSAP-X-%d" % i, "full_name": "X%d" % i, "phone": "98480999%02d" % i, "credits": 0}
     users.append(u)
     R.attach_referral(u, me["referral_code"], users)
-    legacy_seed.seed_commission(me, u, 99, "S_99", "pay_X%d" % i)
+    testutil_legacy_seed.seed_commission(me, u, 99, "S_99", "pay_X%d" % i)
 st = R.stats_of(me)
 check("10 pays → GOLD tier", st["tier"] == "GOLD", (st["paid_count"], st["tier"]))
 check("Next milestone PLATINUM (25)", R.next_milestone(st["paid_count"])["paid"] == 25)
@@ -422,7 +430,7 @@ with TestClient(main.app) as c:
     # helper; the signed PayPro webhook exercises the production call path in
     # test_wave25_full.py. Then verify the admin refund clawback boundary.
     new_user = next(u for u in main.DB_USERS if u["tsap_id"] == new_id)
-    commission = legacy_seed.seed_commission(R.find_referrer(mcode, main.DB_USERS), new_user,
+    commission = testutil_legacy_seed.seed_commission(R.find_referrer(mcode, main.DB_USERS), new_user,
                                              199, "S_199", "pay_REF1")
     check("Provider-independent qualifying payment records ₹50 referral reward",
           commission.get("success") and commission.get("commission") == 50, commission)

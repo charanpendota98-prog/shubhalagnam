@@ -11,7 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from test_storage import isolate_test_stores
 isolate_test_stores('statement-accounting')
 import referral as R
-import legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint
+import testutil_legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint
 # referral.MIN_PAYOUT is frozen at import; when another suite imported referral first,
 # the env line above has no effect. Set the constant directly so the suite is
 # order-independent (CI runs suites in isolated processes; local runs combine them).
@@ -92,7 +92,7 @@ def test_existing_mutators_keep_statement_identity(monkeypatch, action):
     assert R.attach_referral(friend,ref['referral_code'],users)['ok']
     # step 7b: the legacy mint is deleted; seed the old-wallet state it would
     # have written (one Rs.50 commission) and keep testing payout mutators.
-    reward=legacy_seed.seed_commission(ref,friend,99,'S_99','SYN-NO-PROVIDER')
+    reward=testutil_legacy_seed.seed_commission(ref,friend,99,'S_99','SYN-NO-PROVIDER')
     assert reward.get('success') or reward.get('ok')
     if action=='reverse':
         assert R.reverse_referral_payment(friend,99,users)['success']

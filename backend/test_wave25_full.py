@@ -55,7 +55,7 @@ def check(name, cond, extra=None):
 
 section("A. flat ₹50-only")
 import referral
-import legacy_seed  # noqa: E402  # step 7b
+import testutil_legacy_seed  # noqa: E402  # step 7b
 
 check("A1 first payment (99) = 50", referral.calculate_commission("USER", 99, True) == 50)
 check("A2 first payment (499) = 50 (plan tho sambandham ledu)",
@@ -85,14 +85,20 @@ try:
               "phone": f"925000001{i}"}
         M.DB_USERS.append(nb)
         referral.attach_referral(nb, "REF25", M.DB_USERS)
-        r = legacy_seed.seed_commission(ref, nb, 99, "S_99", f"pay25-{i}")  # step 7b: seed replaces deleted mint
+        r = testutil_legacy_seed.seed_commission(ref, nb, 99, "S_99", f"pay25-{i}")  # step 7b: seed replaces deleted mint
         assert r.get("success"), r
     st = referral.stats_of(ref)
     check("A8 3 pays → wallet exactly 150", float(st["wallet"]) == 150, st["wallet"])
     # step 7b: milestone bookkeeping + repeat-dedup lived in the deleted mint;
     # dedup/gate coverage moved to tests/test_referral_webhook.py + test_referral_bind.py.
     nb0 = M.DB_USERS[1]
-    check("A11 repeat tarvata wallet 150 ye", float(referral.stats_of(ref)["wallet"]) == 150)
+    try:
+        testutil_legacy_seed.seed_commission(ref, nb0, 99, "S_99", "pay25-0b")
+        repeat_ok = True
+    except ValueError:
+        repeat_ok = False
+    check("A11 repeat seed raises no_repeat_commission (wallet stays 150)",
+          not repeat_ok and float(referral.stats_of(ref)["wallet"]) == 150)
     check("A12 has_paid intact", nb0.get("has_paid") is True)
 
     section("B. payout PAID lifecycle")
@@ -103,7 +109,7 @@ try:
         nb = {"tsap_id": f"TSAP-F-2025-{20 + i}", "full_name": f"Ej{i}", "phone": f"925000002{i}"}
         M.DB_USERS.append(nb)
         referral.attach_referral(nb, "ERN25", M.DB_USERS)
-        legacy_seed.seed_commission(me, nb, 99, "S_99", f"epay-{i}")  # step 7b
+        testutil_legacy_seed.seed_commission(me, nb, 99, "S_99", f"epay-{i}")  # step 7b
     check("B1 wallet 100 (2x50)", float(referral.stats_of(me)["wallet"]) == 100)
     pr = referral.payout_request(me, 100, method="upi", upi_id="earner@okhdfcbank")
     check("B2 payout request ok", pr.get("ok"), pr)
@@ -125,7 +131,7 @@ try:
         nb = {"tsap_id": f"TSAP-F-2025-{30 + i}", "full_name": f"Rj{i}", "phone": f"925000003{i}"}
         M.DB_USERS.append(nb)
         referral.attach_referral(nb, "ERN25", M.DB_USERS)
-        legacy_seed.seed_commission(me, nb, 99, "S_99", f"rpay-{i}")  # step 7b
+        testutil_legacy_seed.seed_commission(me, nb, 99, "S_99", f"rpay-{i}")  # step 7b
     pr2 = referral.payout_request(me, 100, method="upi", upi_id="earner@okhdfcbank")
     rj = referral.payout_action(pr2["request"]["id"], "reject", M.DB_USERS, reason="wrong_upi")
     check("B10 reject → wallet malli 100", rj.get("ok") and float(referral.stats_of(me)["wallet"]) == 100)

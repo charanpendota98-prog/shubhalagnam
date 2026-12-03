@@ -41,7 +41,8 @@ isolate_test_stores("referral-wallet-suite")
 import hardening as H  # noqa: E402
 import main  # noqa: E402
 import referral as REF
-import legacy_seed  # noqa: E402  # step 7b: seeds old-wallet state without the deleted mint  # noqa: E402
+# step 7b: seeds old-wallet state without the deleted mint
+import testutil_legacy_seed  # noqa: E402
 from testutil_client import TestClient  # noqa: E402
 
 client = TestClient(main.app, raise_server_exceptions=False)
@@ -88,7 +89,7 @@ def pay(friend: dict, code: str, amount: int, plan_code: str, payment_id: str = 
     # successful mint wrote and keep testing wallet/statement surfaces.
     # Mint dedup/gates are covered by tests/test_referral_webhook.py and
     # tests/test_referral_bind.py on the new pipeline.
-    return legacy_seed.seed_commission(REF.find_referrer(code, main.DB_USERS), friend,
+    return testutil_legacy_seed.seed_commission(REF.find_referrer(code, main.DB_USERS), friend,
                                        amount, plan_code, payment_id, all_users=main.DB_USERS)
 
 
@@ -121,8 +122,9 @@ check("an empty wallet returns no entries", empty["entries"] == [], empty["entri
 f1 = {"tsap_id": "TSAP-W-F1", "full_name": "Sita Devi", "phone": "9000000011", "credits": 0}
 refer(f1, code)
 res1 = pay(f1, code, 99, "S_99", payment_id="PAY-1")
-check("first qualifying payment earns the one-time reward",
-      res1.get("success") is True and res1.get("commission") == 50, res1)
+check("a first-payment seed lands the old-wallet state a mint wrote",
+      res1.get("seeded") is True and res1.get("success") is True
+      and res1.get("commission") == 50, res1)
 
 st1 = statement(ref["tsap_id"])
 check("the statement shows the reward with a running balance",

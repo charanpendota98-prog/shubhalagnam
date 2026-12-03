@@ -31,11 +31,12 @@ class CreatorRegistration(unittest.TestCase):
   token=self.campaign('Signup reward video');before=self.owner['credits'];r=self.signup(token);self.assertEqual(r.status_code,200,r.text);j=r.json();u=next(x for x in main.DB_USERS if x['tsap_id']==j['tsap_id']);self.assertEqual(u.get('referral_campaign'),token);self.assertEqual(u['credits'],4);self.assertEqual(self.owner['credits'],before+2);self.assertEqual(main.REFERRAL.stats_of(self.owner)['wallet'],0)
   raw=json.loads(Path(main.DBSTORE.DB_FILE).read_text());self.assertEqual(next(x for x in raw['users'] if x['tsap_id']==u['tsap_id'])['referral_campaign'],token)
   # Only a real qualifying ledger entry can increment rewards; not campaign clicks.
-  import legacy_seed
-  result=legacy_seed.seed_commission(self.owner,u,99,'S_99','SYN-CAMPAIGN-PAY')
+  import testutil_legacy_seed
+  result=testutil_legacy_seed.seed_commission(self.owner,u,99,'S_99','SYN-CAMPAIGN-PAY')
   self.assertTrue(result.get('success'),result)
   rows=main._creator_store().report(self.code,main.DB_USERS,main.REFERRAL.qualifying_commission_entries(self.owner['referral_stats']),main.REFERRAL.SITE_URL);self.assertEqual(next(x for x in rows if x['id']==token)['eligible_rewards'],1)
-  # step 7b: the legacy mint is deleted; one seeded commission = wallet 50.
+  # step 7b: the legacy mint is deleted; the seed only lands the wallet state
+  # a mint wrote (one seeded commission = wallet 50).
   self.assertEqual(main.REFERRAL.stats_of(self.owner)['wallet'],50)
   rows=main._creator_store().report(self.code,main.DB_USERS,main.REFERRAL.qualifying_commission_entries(self.owner['referral_stats']),main.REFERRAL.SITE_URL);self.assertEqual(next(x for x in rows if x['id']==token)['recorded_earnings_inr'],50)
   reverse=main.REFERRAL.reverse_referral_payment(u,99,main.DB_USERS);self.assertTrue(reverse.get('success'),reverse)
