@@ -66,6 +66,11 @@ KNOWN_EVENTS = CAPTURE_EVENTS | REFUND_EVENTS
 
 CONSUMER_FLOW = "referral_webhook"
 
+# Designed consumer skips, append-only (Arena #293 R3): when the consumer
+# consumer_skips DDL lives in referral_ledger (SKIP_SCHEMA, part of _SCHEMA)
+# so the backup verifier's reference build knows its table and triggers.
+SKIP_SCHEMA = RL.SKIP_SCHEMA
+
 
 class WebhookError(ValueError):
     pass
@@ -180,6 +185,16 @@ def receive_razorpay(conn, *, raw_body: bytes, signature: str, event_id: str,
 
 # ------------------------------------------------------------------ consumer
 
+def _record_skip(conn, row, reason: str, now: Optional[datetime]) -> None:
+    """Persist a designed skip (append-only; INSERT OR IGNORE makes consumer
+    replays idempotent, matching the cursor/idempotency doctrine)."""
+    conn.execute(
+        "INSERT OR IGNORE INTO consumer_skips (provider,event_id,payment_id,reason,created_at)"
+        " VALUES (?,?,?,?,?)",
+        (row["provider"], row["event_id"], str(row["payment_id"] or ""),
+         str(reason), RL._now_iso(now)))
+
+
 def _cursor(conn, flow: str) -> int:
     r = conn.execute("SELECT last_seq FROM consumer_state WHERE flow=?", (flow,)).fetchone()
     return int(r["last_seq"]) if r else 0
@@ -212,6 +227,7 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
     failure retries on the next run instead of being skipped.
     """
     flow = CONSUMER_FLOW
+    conn.executescript(SKIP_SCHEMA)   # idempotent; rides the ledger file
     after = _cursor(conn, flow)
     rows = conn.execute(
         "SELECT * FROM webhook_inbox WHERE id > ? ORDER BY id LIMIT ?",
@@ -223,7 +239,7 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
         seq = row["id"]
         try:
             if row["event_type"] in CAPTURE_EVENTS:
-                attr = attribute_fn({
+                out = attribute_fn({
                     "provider": row["provider"],
                     "event_id": row["event_id"],
                     "payment_id": row["payment_id"],
@@ -231,7 +247,11 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                     "amount_paise": row["amount_paise"],
                     "payload": json.loads(row["payload"]),
                 })
+                # The seam may fold the reason away (attr or None) or keep
+                # it ((attr, reason)); the skip record wants the reason.
+                attr, skip_reason = (out if isinstance(out, tuple) else (out, None))
                 if attr is None:
+                    _record_skip(conn, row, skip_reason or "not_eligible", now)
                     result["skipped"] += 1
                 else:
                     # Step 8: the milestone engine mints the commission and
@@ -249,7 +269,9 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                     elif r["reason"] == "duplicate":
                         result["duplicates"] += 1
                     else:
-                        # entitlement_exists / frozen / blocked_recovery
+                        # entitlement_exists / frozen / blocked_recovery:
+                        # designed refusals, persisted for reconciliation.
+                        _record_skip(conn, row, str(r["reason"]), now)
                         result["skipped"] += 1
             elif row["event_type"] in REFUND_EVENTS:
                 # Any provider refund reverses the commission for its full

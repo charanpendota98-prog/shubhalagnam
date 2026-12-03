@@ -18,7 +18,13 @@ doctrine: the engine re-arms, never auto-clears).
 
 Row-level, not balance-only (Arena standing note): the refund-first
 provisional reversal row (member NULL, payment not yet minted) is legitimate
-state, never a mismatch.
+state, never a mismatch - while the capture can still be in flight it is
+PENDING (REFUND_FIRST_GRACE), and it is a mismatch only after that window.
+Eligibility is a mint-side test: an existing entitlement+commission pair is
+never re-tested against live policy (the world legitimately changes after a
+mint); pair identity is checked from the stored pair fields, and a consumed
+capture that policy says should have minted is accepted when the consumer
+recorded a designed skip (consumer_skips, append-only).
 """
 import json
 import uuid
@@ -29,7 +35,7 @@ import referral_ledger as RL
 import referral_rules as RR
 import referral_admin as RAdmin
 import referral_milestones as RM
-from referral_webhook import CAPTURE_EVENTS, REFUND_EVENTS, CONSUMER_FLOW
+from referral_webhook import CAPTURE_EVENTS, REFUND_EVENTS, CONSUMER_FLOW, SKIP_SCHEMA
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS reconciliation_runs (
@@ -58,9 +64,18 @@ _REQUIRED_TRIGGERS = {
 }
 
 
+# A refund landing before its capture (refund-first) is legitimate state
+# while the capture can still be in flight: the checks below treat it as
+# PENDING inside this grace, a mismatch only after it (Arena #293 R3).
+REFUND_FIRST_GRACE = timedelta(hours=24)
+
+
 def ensure_schema(conn) -> None:
-    """Create the runs table (idempotent; rides the ledger connection)."""
+    """Create the runs table (idempotent; rides the ledger connection). Also
+    ensures the consumer skip ledger (referral_webhook owns its DDL) so the
+    checks can read it even before the first consume run."""
     conn.executescript(SCHEMA)
+    conn.executescript(SKIP_SCHEMA)
 
 
 def _iso(s) -> Optional[datetime]:
@@ -72,8 +87,14 @@ def _iso(s) -> Optional[datetime]:
 
 # ------------------------------------------------------------------ checks
 
-def _check_captures_vs_orders(conn, orders: Optional[List[Dict]]) -> Dict:
-    """Inbox integrity + provider events vs the site's own order records."""
+def _check_captures_vs_orders(conn, orders: Optional[List[Dict]],
+                              now: Optional[datetime] = None) -> Dict:
+    """Inbox integrity + provider events vs the site's own order records.
+    Refund-first (refund event before its capture) and a paid order whose
+    capture webhook is still in flight (the checkout verify path marks the
+    order paid from the success redirect, before the delivery lands) are
+    PENDING inside REFUND_FIRST_GRACE, mismatches only after it."""
+    at = now or datetime.now(timezone.utc)
     mismatches = []
     captures = conn.execute(
         "SELECT * FROM webhook_inbox WHERE event_type IN (%s)" %
@@ -97,6 +118,10 @@ def _check_captures_vs_orders(conn, orders: Optional[List[Dict]]) -> Dict:
     for row in refunds:
         pid = str(row["payment_id"] or "").strip()
         if pid and pid not in capture_pids:
+            received = _iso(row["received_at"])
+            if received is not None and received.tzinfo is not None \
+                    and received + REFUND_FIRST_GRACE > at:
+                continue   # refund-first: the capture may still be in flight
             mismatches.append({"kind": "refund_without_capture", "payment_id": pid,
                                "inbox_id": row["id"]})
     if orders is not None:
@@ -114,6 +139,13 @@ def _check_captures_vs_orders(conn, orders: Optional[List[Dict]]) -> Dict:
             # fulfilments carry no provider payment id and never will.
             pid = str(o.get("payment_id") or "").strip()
             if pid and str(o.get("status") or "") == "paid" and pid not in capture_pids:
+                paid_at = _iso(o.get("paid_at"))
+                if paid_at is not None:
+                    if paid_at.tzinfo is None:
+                        # paypro._now() stamps UTC-naive ISO seconds.
+                        paid_at = paid_at.replace(tzinfo=timezone.utc)
+                    if paid_at + REFUND_FIRST_GRACE > at:
+                        continue   # the capture webhook can still be in flight
                 mismatches.append({"kind": "paid_order_without_capture", "payment_id": pid})
     return {"ok": not mismatches, "mismatches": mismatches[:50]}
 
@@ -164,7 +196,15 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
             if pair_diff:
                 mismatches.append({"kind": "pair_field_drift", "payment_id": pid,
                                    "fields": pair_diff})
-                continue
+            # An existing pair is NEVER re-tested against live policy
+            # (Arena #293 R3): eligibility is a mint-side test. The world
+            # legitimately changes after a mint - the order is refunded
+            # (reversed separately), a ban lands, the referred account is
+            # deactivated - and re-running evaluate() here froze mints on
+            # healthy ledgers. pair_field_drift above owns pair identity.
+            continue
+        # No pair: re-evaluating is the only way to tell a lost mint from a
+        # designed skip.
         try:
             out = attribute_fn({
                 "provider": row["provider"], "event_id": row["event_id"],
@@ -175,21 +215,16 @@ def _check_eligible_vs_entitlements(conn, attribute_fn: Optional[Callable],
         except Exception as exc:   # transient store trouble: the check errored
             return {"ok": False, "error": "attribute_fn raised: %s" % str(exc)[:120],
                     "mismatches": mismatches[:50]}
-        # The seam may return attr, or (attr, reason): the reason matters.
-        # 'repeat_commission' against an existing pair is the CONSISTENT
-        # state (the pair is that prior mint), never a mismatch.
-        attr, reason = (out if isinstance(out, tuple) else (out, None))
-        if attr is not None and not ent:
-            mismatches.append({"kind": "eligible_without_pair", "payment_id": pid})
-        elif attr is None and ent and reason != "repeat_commission":
-            mismatches.append({"kind": "pair_without_eligibility", "payment_id": pid,
-                               "reason": reason})
-        elif attr is not None and ent and (
-                attr.get("referrer") != ent["referrer"]
-                or attr.get("referred") != ent["referred"]):
-            mismatches.append({"kind": "attribution_drift", "payment_id": pid,
-                               "attr": [attr.get("referrer"), attr.get("referred")],
-                               "pair": [ent["referrer"], ent["referred"]]})
+        attr, _reason = (out if isinstance(out, tuple) else (out, None))
+        if attr is not None:
+            # Policy says this consumed capture should have minted - unless
+            # the consumer RECORDED a designed skip for it (frozen /
+            # blocked_recovery / policy reason at consume time, #293 R3).
+            skip = conn.execute(
+                "SELECT 1 FROM consumer_skips WHERE payment_id=? LIMIT 1",
+                (pid,)).fetchone()
+            if not skip:
+                mismatches.append({"kind": "eligible_without_pair", "payment_id": pid})
     # Global 1:1 both directions, independent of the consumed window.
     for row in conn.execute(
             "SELECT e.payment_id FROM entitlements e WHERE NOT EXISTS("
@@ -227,8 +262,9 @@ def _check_milestones_vs_paid_counts(conn) -> Dict:
     return {"ok": not mismatches, "mismatches": mismatches[:50]}
 
 
-def _check_ledger_rows(conn) -> Dict:
+def _check_ledger_rows(conn, now: Optional[datetime] = None) -> Dict:
     """Per-row invariants + append-only armour. Rows, not balances."""
+    at = now or datetime.now(timezone.utc)
     mismatches = []
     for r in conn.execute(
             "SELECT * FROM entries WHERE type='referral_commission'").fetchall():
@@ -271,8 +307,25 @@ def _check_ledger_rows(conn) -> Dict:
             mismatches.append({"kind": "reversal_not_negative", "key": r["key"]})
         pid = str(r["payment_id"] or "").strip()
         if not pid:
-            mismatches.append({"kind": "reversal_missing_payment", "key": r["key"]})
+            # Achievement clawbacks carry payment_id NULL by DESIGN
+            # (_insert_achievement_reversal_txn): the counterparty is the
+            # reversed bonus row's key. Exempt a reversal that names an
+            # existing milestone_bonus row with matching member, achievement
+            # number, generation and (mirrored) amount (Arena #293 R3).
+            bonus = conn.execute(
+                "SELECT 1 FROM entries WHERE type='milestone_bonus' AND key=?"
+                " AND member=? AND achievement_n=? AND generation=? AND amount_paise=?",
+                (str(r["counterparty"] or ""), r["member"], r["achievement_n"],
+                 r["generation"], -r["amount_paise"])).fetchone()
+            if not bonus:
+                mismatches.append({"kind": "reversal_missing_payment", "key": r["key"]})
         elif pid not in capture_pids:
+            # Refund-first: the reversal landed before its capture; PENDING
+            # inside the grace window, a mismatch after it (#293 R3).
+            created = _iso(r["created_at"])
+            if created is not None and created.tzinfo is not None \
+                    and created + REFUND_FIRST_GRACE > at:
+                continue
             mismatches.append({"kind": "reversal_unknown_capture", "key": r["key"],
                                "payment_id": pid})
     triggers = {r[0] for r in conn.execute(
@@ -375,10 +428,10 @@ def run_reconciliation(conn, *, attribute_fn: Optional[Callable] = None,
     run_id = "recon_%s_%s" % (datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
                               uuid.uuid4().hex[:8])
     checks = {
-        "captures_vs_orders": _check_captures_vs_orders(conn, orders),
+        "captures_vs_orders": _check_captures_vs_orders(conn, orders, now),
         "eligible_vs_entitlements": _check_eligible_vs_entitlements(conn, attribute_fn, now),
         "milestones_vs_paid_counts": _check_milestones_vs_paid_counts(conn),
-        "ledger_rows": _check_ledger_rows(conn),
+        "ledger_rows": _check_ledger_rows(conn, now),
         "derived_balances": _check_derived_balances(conn, now),
         "payout_rows_absent_while_off": _check_payout_rows_absent_while_off(conn),
     }

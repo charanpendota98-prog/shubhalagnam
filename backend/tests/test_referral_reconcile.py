@@ -98,7 +98,9 @@ class TestReconciliation(unittest.TestCase):
         self.assertTrue(res["ok"], json.dumps(res["checks"], default=str)[:800])
         self.assertFalse(res["froze_mints"])
 
-    def test_refund_without_capture_is_a_mismatch_and_freezes_mints(self):
+    def test_refund_without_capture_is_pending_inside_the_grace(self):
+        """Refund-first (refund event before its capture) is legitimate
+        in-flight state, never a freeze, inside the grace window."""
         _capture_row(self.conn)
         _consume_all(self.conn, ledger_path=self.path)
         self.conn.execute(
@@ -108,8 +110,25 @@ class TestReconciliation(unittest.TestCase):
              None, 9900, json.dumps({}), RL._now_iso(NOW)))
         res = REC.run_reconciliation(
             self.conn, attribute_fn=_attribute_fn(ledger_path=self.path), orders=_orders(), now=NOW)
+        self.assertTrue(res["ok"], json.dumps(res["checks"], default=str)[:600])
+        self.assertFalse(res["froze_mints"])
+
+    def test_refund_without_capture_after_the_grace_is_a_mismatch(self):
+        _capture_row(self.conn)
+        _consume_all(self.conn, ledger_path=self.path)
+        self.conn.execute(
+            "INSERT INTO webhook_inbox (provider,event_id,event_type,payment_id,refund_id,"
+            "order_id,amount_paise,payload,received_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            ("razorpay", "evt_refund_ghost", "payment.refunded", "pay_ghost", "rfnd_1",
+             None, 9900, json.dumps({}), RL._now_iso(NOW)))
+        later = datetime(2026, 12, 4, 12, 0, 0, tzinfo=timezone.utc)  # +27h > 24h grace
+        res = REC.run_reconciliation(
+            self.conn, attribute_fn=_attribute_fn(ledger_path=self.path), orders=_orders(),
+            now=later)
         self.assertFalse(res["ok"])
         self.assertFalse(res["checks"]["captures_vs_orders"]["ok"])
+        kinds = [m["kind"] for m in res["checks"]["captures_vs_orders"]["mismatches"]]
+        self.assertIn("refund_without_capture", kinds)
         self.assertTrue(res["froze_mints"])
         self.assertTrue(RAdmin.rewards_killed(self.conn))
 
@@ -120,6 +139,101 @@ class TestReconciliation(unittest.TestCase):
         self.assertFalse(res["checks"]["captures_vs_orders"]["ok"])
         kinds = [m["kind"] for m in res["checks"]["captures_vs_orders"]["mismatches"]]
         self.assertIn("paid_order_without_capture", kinds)
+
+    def test_paid_order_inside_capture_grace_is_pending(self):
+        """The checkout verify path marks an order paid from the success
+        redirect, before the capture webhook lands: PENDING inside the
+        grace, a mismatch only after it (paypro.py verify flow)."""
+        recent = _orders(payment_id="pay_never_captured")
+        recent[0]["paid_at"] = "2026-12-03T08:30:00"   # 30 min before NOW (UTC-naive)
+        res = REC.run_reconciliation(
+            self.conn, attribute_fn=_attribute_fn(ledger_path=self.path),
+            orders=recent, now=NOW)
+        kinds = [m["kind"] for m in res["checks"]["captures_vs_orders"]["mismatches"]]
+        self.assertNotIn("paid_order_without_capture", kinds)
+        old = _orders(payment_id="pay_never_captured")
+        old[0]["paid_at"] = "2026-12-01T08:00:00"       # >24h before NOW
+        res2 = REC.run_reconciliation(
+            self.conn, attribute_fn=_attribute_fn(ledger_path=self.path),
+            orders=old, now=NOW)
+        kinds2 = [m["kind"] for m in res2["checks"]["captures_vs_orders"]["mismatches"]]
+        self.assertIn("paid_order_without_capture", kinds2)
+
+    def test_world_change_after_mint_does_not_freeze(self):
+        """A pair that exists is never re-tested against live policy: the
+        order being refunded AFTER the mint (reversed separately) is not a
+        mismatch (Arena #293 R3)."""
+        _capture_row(self.conn)
+        _consume_all(self.conn, ledger_path=self.path)
+        refunded_orders = _orders()
+        refunded_orders[0]["status"] = "refunded"   # evaluate() now says not_a_qualifying_payment
+        res = REC.run_reconciliation(
+            self.conn, attribute_fn=_attribute_fn(orders=refunded_orders,
+                                                  ledger_path=self.path),
+            orders=refunded_orders, now=NOW)
+        self.assertTrue(res["ok"], json.dumps(res["checks"], default=str)[:800])
+        self.assertFalse(res["froze_mints"])
+
+    def test_designed_consumer_skip_is_accepted(self):
+        """The consumer persists skip reasons append-only; reconciliation
+        accepts a recorded designed skip instead of reporting
+        eligible_without_pair (Arena #293 R3)."""
+        _capture_row(self.conn, payment_id="pay_skip", event_seq=7)
+        r = RW.consume_pending(
+            self.conn,
+            attribute_fn=lambda ev: (None, "banned_cluster"), now=NOW)
+        self.assertEqual(r["skipped"], 1, r)
+        row = self.conn.execute(
+            "SELECT reason FROM consumer_skips WHERE payment_id='pay_skip'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(row["reason"], "banned_cluster")
+        # Policy NOW says this consumed capture is mintable: without the
+        # recorded skip this is eligible_without_pair + a freeze.
+        eligible_fn = lambda ev: ({"referrer": "TSAP-REF", "referred": "TSAP-M-1",
+                                   "settled_at": SETTLED}, "ok")
+        res = REC.run_reconciliation(
+            self.conn, attribute_fn=eligible_fn, orders=None, now=NOW)
+        kinds = [m["kind"] for m in res["checks"]["eligible_vs_entitlements"]["mismatches"]]
+        self.assertNotIn("eligible_without_pair", kinds)
+        self.assertTrue(res["ok"], json.dumps(res["checks"], default=str)[:600])
+
+    def test_unrecorded_skip_still_flags_eligible_without_pair(self):
+        """A consumed capture that policy says is mintable with NO recorded
+        skip is a lost mint: still a mismatch and still freezes."""
+        _capture_row(self.conn, payment_id="pay_lost", event_seq=8)
+        # Simulate the lost mint directly: the capture sits consumed (cursor
+        # past it) with neither a pair nor a consumer_skips row.
+        self.conn.execute(
+            "INSERT INTO consumer_state (flow,last_seq) VALUES (?,?)",
+            (RW.CONSUMER_FLOW, 8))
+        self.conn.commit()
+        eligible_fn = lambda ev: ({"referrer": "TSAP-REF", "referred": "TSAP-M-1",
+                                   "settled_at": SETTLED}, "ok")
+        res = REC.run_reconciliation(
+            self.conn, attribute_fn=eligible_fn, orders=None, now=NOW)
+        kinds = [m["kind"] for m in res["checks"]["eligible_vs_entitlements"]["mismatches"]]
+        self.assertIn("eligible_without_pair", kinds)
+        self.assertTrue(res["froze_mints"])
+
+    def test_achievement_clawback_reversal_is_exempt(self):
+        """The generation-1 achievement reversal carries payment_id NULL by
+        design; its counterparty names the reversed bonus row (Arena #293 R3)."""
+        self.conn.execute(
+            "INSERT INTO entries (key,type,member,counterparty,amount_paise,achievement_n,"
+            "generation,provider,settled_at,available_at,holdback_at,created_at,meta)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("achievement:TSAP-REF:5:1", "milestone_bonus", "TSAP-REF", "TSAP-M-1",
+             10000, 5, 1, "razorpay", SETTLED, "2026-12-31T00:00:00+00:00",
+             "2027-01-30T00:00:00+00:00", RL._now_iso(NOW), "{}"))
+        self.conn.execute(
+            "INSERT INTO entries (key,type,member,counterparty,amount_paise,achievement_n,"
+            "generation,provider,created_at,meta) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ("reversal:rfnd_9:achievement:5", "reversal", "TSAP-REF",
+             "achievement:TSAP-REF:5:1", -10000, 5, 1, "razorpay", RL._now_iso(NOW), "{}"))
+        res = REC.run_reconciliation(
+            self.conn, attribute_fn=_attribute_fn(ledger_path=self.path), orders=[], now=NOW)
+        kinds = [m["kind"] for m in res["checks"]["ledger_rows"]["mismatches"]]
+        self.assertNotIn("reversal_missing_payment", kinds)
 
     def test_orphan_entitlement_is_a_mismatch(self):
         _capture_row(self.conn)
@@ -343,7 +457,7 @@ class TestReconcileRound2(unittest.TestCase):
             "order_id,amount_paise,payload,received_at) VALUES (?,?,?,?,?,?,?,?,?)",
             ("razorpay", "evt_rf", "refund.processed", "pay_ghost", "rf_ghost",
              "order_g", 9900, json.dumps({"refund": {"id": "rf_ghost"}}),
-             RL._now_iso(NOW)))
+             "2026-11-30T09:00:00+00:00"))  # aged past the refund-first grace
         self.conn.commit()
         res = self._reconcile()
         self.assertTrue(res["froze_mints"], res["checks"])
@@ -360,7 +474,7 @@ class TestReconcileRound2(unittest.TestCase):
             "order_id,amount_paise,payload,received_at) VALUES (?,?,?,?,?,?,?,?,?)",
             ("razorpay", "evt_rf2", "refund.processed", "pay_ghost2", "rf_g2",
              "order_g2", 9900, json.dumps({"refund": {"id": "rf_g2"}}),
-             RL._now_iso(NOW)))
+             "2026-11-30T09:00:00+00:00"))  # aged past the refund-first grace
         self.conn.commit()
         res = self._reconcile()
         self.assertFalse(res["ok"])

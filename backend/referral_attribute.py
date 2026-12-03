@@ -282,10 +282,11 @@ def evaluate(event: Dict, store: AttributionStore,
 
 def make_attribute_fn(store: AttributionStore,
                       now: Optional[datetime] = None):
-    """The consumer seam: evaluate() with the reason folded away. Eligibility
-    outcomes become None (skip, cursor advances); store exceptions propagate
-    (transient, cursor holds) - exactly the contract consume_pending expects."""
-    def attribute_fn(event: Dict) -> Optional[Dict]:
-        attr, _reason = evaluate(event, store, now=now)
-        return attr
+    """The consumer seam: evaluate()'s (attr, reason) pair, reason preserved
+    (Arena #293 R3: the consumer persists designed-skip reasons, and
+    reconciliation reads them). Eligibility outcomes have attr None (skip,
+    cursor advances); store exceptions propagate (transient, cursor holds) -
+    exactly the contract consume_pending expects."""
+    def attribute_fn(event: Dict):
+        return evaluate(event, store, now=now)
     return attribute_fn
