@@ -55,10 +55,19 @@ test("holdback renders from holdback_paise, never a phantom key", () => {
 });
 
 test("wallet adjustment is confirmed before the money write", () => {
-  const confirmAt = console_.indexOf("window.confirm(");
-  const postAt = console_.indexOf('post("/api/control/referral/adjust"');
-  assert.ok(confirmAt > -1, "adjust must ask first");
-  assert.ok(postAt > confirmAt, "the confirm must gate the POST");
+  // Scoped to submitAdjust and ordered confirm -> gate -> POST: hoisting
+  // the confirm out of the function or dropping the gate fails closed.
+  const body = console_.match(/const submitAdjust = \(\) => \{[^]*?\n  \};/)?.[0];
+  assert.ok(body, "submitAdjust must exist");
+  const confirmAt = body.indexOf("window.confirm(");
+  const gateAt = body.indexOf("if (!ok) return;");
+  const postAt = body.indexOf('post("/api/control/referral/adjust"');
+  assert.ok(confirmAt > -1 && gateAt > confirmAt && postAt > gateAt,
+    "confirm -> gate -> POST, in that order, inside submitAdjust");
+});
+
+test("the holdback label is real Telugu in the te slot", () => {
+  assert.match(console_, /tr\("హోల్డ్‌బ్యాక్", "holdback"\)/);
 });
 
 test("the console tab is only in the owner and finance tab lists", () => {
