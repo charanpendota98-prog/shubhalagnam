@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 479 method+path registrations. Frontend: 112 page routes.
+Backend: 480 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -155,6 +155,7 @@ Backend: 479 method+path registrations. Frontend: 112 page routes.
 | GET | `/api/astro/jathakam/{tsap_id}` | `api_jathakam_status` | `main` |
 | GET | `/api/astro/muhurtham` | `api_astro_muhurtham` | `main` |
 | GET | `/api/astro/report/download` | `api_download_astro_report` | `main` |
+| POST | `/api/auth/add-email` | `add_email` | `main` |
 | GET | `/api/auth/capabilities` | `auth_capabilities` | `main` |
 | POST | `/api/auth/demo-token` | `retired_demo_token` | `main` |
 | POST | `/api/auth/forgot` | `auth_forgot` | `main` |

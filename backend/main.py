@@ -8599,6 +8599,51 @@ def send_verify_email(payload: dict, request: Request):
             "message_telugu": "📧 మీ email కి verification code పంపించాం (10 min valid)"}
 
 
+@app.post("/api/auth/add-email")
+def add_email(payload: dict, request: Request):
+    """Attach an email to a member who has none (phone-only registration), then send the
+    verification code. Finish with /api/auth/verify-email (unchanged).
+
+    Same guard as send-verify-email: fresh password re-auth is REQUIRED, never a session
+    alone. Scope is deliberately narrow: only an account with NO email on file can add one
+    here. Replacing an existing email changes the recovery channel and stays a support
+    action. Until the code is verified the email is stored unverified, so it never grants
+    email login or password recovery (_email_user needs email_verified)."""
+    ip = client_ip(request)
+    if not _email_ip_allow(ip):
+        raise HTTPException(429, "చాలా సార్లు ప్రయత్నించారు — 1 గంట ఆగి మళ్లీ ప్రయత్నించండి")
+    d = payload or {}
+    tsap_id = str(d.get("tsap_id", "")).strip().upper()
+    password = str(d.get("password", ""))
+    addr = str(d.get("email", "")).strip().lower()
+    u = next((x for x in DB_USERS if str(x.get("tsap_id", "")).upper() == tsap_id), None)
+    if not u:
+        raise HTTPException(404, "ఈ ID తో account లేదు")
+    if not _check_password(password, str(u.get("password_hash") or "")):
+        raise HTTPException(401, "❌ Password సరిగా లేదు")
+    if str(u.get("email", "")).strip():
+        raise HTTPException(409, "ఈ account కి ఇప్పటికే email ఉంది — మార్చడానికి support కి చెప్పండి")
+    if not addr or len(addr) > 254 or not _EMAIL_RE.fullmatch(addr):
+        raise HTTPException(400, "📧 Email address సరిగా లేదు — మళ్లీ చూసుకోండి")
+    clash = next((x for x in DB_USERS if x is not u
+                  and str(x.get("email", "")).strip().lower() == addr
+                  and x.get("email_verified")), None)
+    if clash:
+        raise HTTPException(409, "ఈ email already మరో account తో verify అయ్యింది — మరో email వాడండి")
+    user_before = copy.deepcopy(u)
+    u["email"] = addr
+    u["email_verified"] = False
+    try:
+        _email_otp_issue(addr, "email_verify")  # persists state (incl. the new email) on success
+    except Exception:
+        u.clear()
+        u.update(user_before)
+        _persist_core_state()
+        raise
+    return {"success": True, "sent": True,
+            "message_telugu": "📧 మీ email కి verification code పంపించాం (10 min valid)"}
+
+
 @app.post("/api/auth/verify-email")
 def verify_email(payload: dict, request: Request):
     """Mark the account email verified with the emailed 8-digit code."""
