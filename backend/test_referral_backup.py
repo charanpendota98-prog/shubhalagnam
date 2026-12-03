@@ -382,6 +382,78 @@ except ValueError as exc:
           "ledger" in str(exc), str(exc)[:120])
 
 
+# ---- Arena #294 round 4 ---------------------------------------------------
+# F4-comment: the type CHECK hidden inside a SQL COMMENT is not a
+# constraint; substring matching must not be satisfied by it.
+def _comment_spoof(c):
+    c.executescript("""
+DROP TABLE entries;
+CREATE TABLE entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL,
+  member TEXT, counterparty TEXT, amount_paise INTEGER NOT NULL,
+  achievement_n INTEGER, generation INTEGER, provider TEXT, payment_id TEXT,
+  settled_at TEXT, available_at TEXT, holdback_at TEXT, created_at TEXT NOT NULL,
+  meta TEXT NOT NULL DEFAULT '{}'
+  /* CHECK (type IN ( 'referral_commission','milestone_bonus','reversal', 'payout_reserve','payout_success','payout_return','admin_adjust')) */
+);
+CREATE UNIQUE INDEX ux_entries_key ON entries(key);
+CREATE UNIQUE INDEX ux_entries_achievement_gen
+  ON entries(member, achievement_n, generation) WHERE type = 'milestone_bonus';
+CREATE INDEX ix_entries_member ON entries(member);
+CREATE INDEX ix_entries_payment ON entries(payment_id);
+CREATE TRIGGER entries_no_update BEFORE UPDATE ON entries
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER entries_no_delete BEFORE DELETE ON entries
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+""")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_comment_spoof)),
+                      allow_destructive=True)
+    check("R4: CHECK clause inside a SQL comment refused", False, "no error raised")
+except ValueError as exc:
+    check("R4: CHECK clause inside a SQL comment refused",
+          "ledger" in str(exc), str(exc)[:120])
+
+
+# F4-predicate: a partial UNIQUE index whose WHERE drifted protects the
+# wrong rows; columns + partial flag alone must not satisfy verification.
+def _stronger_full_index(c):
+    c.execute("DROP INDEX ux_entries_achievement_gen")
+    c.execute("CREATE UNIQUE INDEX ux_entries_achievement_gen "
+              "ON entries(member, achievement_n, generation)")
+
+
+def _predicate_swap(c):
+    c.execute("DROP INDEX ux_entries_achievement_gen")
+    c.execute("CREATE UNIQUE INDEX ux_entries_achievement_gen "
+              "ON entries(member, achievement_n, generation) "
+              "WHERE type = 'never_milestone'")
+
+
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_predicate_swap)),
+                      allow_destructive=True)
+    check("R4: drifted partial-index predicate refused", False, "no error raised")
+except ValueError as exc:
+    check("R4: drifted partial-index predicate refused",
+          "ledger" in str(exc), str(exc)[:120])
+
+
+# A full UNIQUE index over the same columns is strictly stronger than the
+# reference partial one and must still verify.
+try:
+    BACKUP.import_zip(_archive_with_member(_member_bytes(_stronger_full_index)),
+                      allow_destructive=True)
+    check("R4: full index satisfying a partial reference accepted", True, "")
+except ValueError as exc:
+    check("R4: full index satisfying a partial reference accepted",
+          False, str(exc)[:120])
+BACKUP.import_zip(base3, allow_destructive=True)   # live ledger back to base
+
+
 # F5: a member missing required columns outside `entries` is refused.
 def _drop_column(c):
     c.execute("DROP INDEX ix_entitlements_referrer")

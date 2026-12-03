@@ -193,13 +193,30 @@ _GATED_MONEY_TABLES = ("entries", "entitlements", "archived_shadow_entries",
 _REF_CACHE = None
 
 
+def _strip_sql_comments(sql: str) -> str:
+    """Remove /* ... */ and -- ... comments. A CHECK clause (or any other
+    protective token) hidden inside a comment is not a constraint, so it
+    must not satisfy verification (Arena #294 round 4)."""
+    sql = re.sub(r"/\*.*?\*/", " ", sql or "", flags=re.DOTALL)
+    return re.sub(r"--[^\n]*", " ", sql)
+
+
 def _norm_sql(sql: str) -> str:
-    return re.sub(r"\s+", " ", sql or "").strip().upper()
+    return re.sub(r"\s+", " ", _strip_sql_comments(sql)).strip().upper()
+
+
+def _norm_predicate(sql: str) -> str:
+    """Whitespace/comment normalization WITHOUT case folding: string
+    literals in an index predicate are case-sensitive in SQLite
+    ('MILESTONE_BONUS' matches nothing), so a partial-unique predicate must
+    compare case-sensitively to keep its protective value."""
+    return re.sub(r"\s+", " ", _strip_sql_comments(sql)).strip().rstrip(";").strip()
 
 
 def _check_clauses(sql: str) -> list:
     """Normalized CHECK(...) clauses from a CREATE TABLE statement (balanced
-    parens, whitespace/case-insensitive)."""
+    parens, whitespace/case-insensitive, comments stripped)."""
+    sql = _strip_sql_comments(sql)
     out = []
     for m in re.finditer(r"\bCHECK\s*\(", sql or "", re.IGNORECASE):
         depth, i = 0, m.end() - 1
@@ -215,9 +232,12 @@ def _check_clauses(sql: str) -> list:
 
 
 def _unique_sets(conn, table: str) -> list:
-    """[(columns, partial)] for every UNIQUE index on the table (PK
-    auto-indexes included; rowid-alias INTEGER PRIMARY KEYs have no index
-    and carry no protective value here)."""
+    """[(columns, partial, predicate)] for every UNIQUE index on the table
+    (PK auto-indexes included; rowid-alias INTEGER PRIMARY KEYs have no
+    index and carry no protective value here). predicate is the index's
+    normalized WHERE clause ('' for plain indexes): a partial index whose
+    predicate drifted no longer prevents the duplicates it exists to
+    prevent (Arena #294 round 4)."""
     out = []
     for row in conn.execute("PRAGMA index_list(%s)" % table).fetchall():
         # (seq, name, unique, origin, partial)
@@ -225,15 +245,25 @@ def _unique_sets(conn, table: str) -> list:
             continue
         cols = tuple(r[2] for r in conn.execute(
             "PRAGMA index_info(%s)" % row[1]).fetchall())
-        if cols:
-            out.append((cols, bool(row[4]) if len(row) > 4 else False))
+        if not cols:
+            continue
+        sql_row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='index' AND name=?",
+            (row[1],)).fetchone()
+        pred = ""
+        if sql_row and sql_row[0]:
+            m = re.search(r"\bWHERE\b", _strip_sql_comments(sql_row[0]),
+                          re.IGNORECASE)
+            if m:
+                pred = _norm_predicate(sql_row[0][m.start():])
+        out.append((cols, bool(row[4]) if len(row) > 4 else False, pred))
     return out
 
 
 def _money_reference():
     """Expected shape from a fresh in-memory build of referral_ledger._SCHEMA:
     (tables {name: columns}, triggers {name: normalized sql},
-    uniques {table: [(cols, partial)]}, checks {table: [normalized CHECK]})."""
+    uniques {table: [(cols, partial, predicate)]}, checks {table: [normalized CHECK]})."""
     global _REF_CACHE
     if _REF_CACHE is not None:
         return _REF_CACHE
@@ -298,16 +328,23 @@ def _verify_money_db(path: str, busy_timeout_ms: int = _MONEY_BUSY_MS) -> dict:
                     if clause not in cand_norm:
                         raise ValueError(
                             "money DB %s lost a CHECK constraint" % tbl)
-                # Unique constraints present AS unique indexes: a same-named
-                # NON-unique index would pre-empt the schema's CREATE UNIQUE
-                # INDEX IF NOT EXISTS and kill the idempotency backstop.
+                # Unique constraints present AS unique indexes with their
+                # exact predicates: a same-named NON-unique index would
+                # pre-empt the schema's CREATE UNIQUE INDEX IF NOT EXISTS
+                # and kill the idempotency backstop, and a partial index
+                # whose WHERE drifted protects the wrong rows. A FULL
+                # unique index over the same columns is strictly stronger
+                # than a reference partial one and satisfies it.
                 cand_uq = _unique_sets(conn, tbl)
-                for cols, partial in ref_uniques.get(tbl, []):
-                    if (cols, partial) not in cand_uq and \
-                            not any(c == cols for c, _ in cand_uq):
-                        raise ValueError(
-                            "money DB %s lost a UNIQUE constraint on (%s)"
-                            % (tbl, ",".join(cols)))
+                for cols, partial, pred in ref_uniques.get(tbl, []):
+                    if (cols, partial, pred) in cand_uq:
+                        continue
+                    if partial and any(c == cols and not p
+                                       for c, p, _ in cand_uq):
+                        continue
+                    raise ValueError(
+                        "money DB %s lost a UNIQUE constraint on (%s)"
+                        % (tbl, ",".join(cols)))
             triggers = {r[0]: _norm_sql(r[2]).replace("IF NOT EXISTS ", "")
                         for r in rows if r[3] == "trigger"}
             bad = [t for t, ddl in ref_triggers.items()
