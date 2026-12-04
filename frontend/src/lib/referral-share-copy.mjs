@@ -24,3 +24,10 @@ export function posterShareText(te, refRegistrationUrl) {
     ? `🙏 మన వివాహ (Mana Vivaha)\nఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు.\nనా referral link: ${refRegistrationUrl}\n${SHARE_TERMS_NOTE_TE}: https://manavivaha.in/referral`
     : `🙏 Mana Vivaha (మన వివాహ)\nFree registration • 3 interest requests.\nMy referral link: ${refRegistrationUrl}\n${SHARE_TERMS_NOTE_EN}: https://manavivaha.in/referral`;
 }
+
+// Partner register page WhatsApp share: no amounts, plan codes or credit figures.
+export function partnerShareText(te, link) {
+  return te
+    ? `Mana Vivaha • మన వివాహ లో నమోదు చేసుకోండి. ఉచిత నమోదు. Referral credits మరియు ఏదైనా బహుమతికి అర్హత నియమాలు వర్తిస్తాయి. నియమాలు: https://manavivaha.in/referral ${link}`
+    : `Register on Mana Vivaha • మన వివాహ. Free registration. Referral credits and any reward follow eligibility rules; exclusions apply. Terms: https://manavivaha.in/referral ${link}`;
+}
