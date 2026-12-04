@@ -12,6 +12,7 @@ import Image from "next/image";
 import { toJpeg } from "html-to-image";
 import QRCode from "qrcode";
 import { useLang } from "@/lib/lang";
+import { fallbackShareMessages, posterShareText } from "@/lib/referral-share-copy.mjs";
 import { Duo } from "@/lib/duo";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
 import { WhatsAppIcon, TelegramIcon } from "@/components/BrandIcons";
@@ -41,8 +42,8 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share Mana Vivaha with families",
     subTe: "📱 కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
-    pointsEn: ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   xerox: {
     id: "xerox", labelTe: "🖨️ జిరాక్స్ & మీ సేవా కేంద్రం", labelEn: "🖨️ Print or service centre",
@@ -50,8 +51,8 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share this link with families looking for matrimony profiles",
     subTe: "📱 QR కోడ్ స్కాన్ చేసి నమోదు పేజీ చూడండి",
     subEn: "Scan the QR code to open the registration page",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
-    pointsEn: ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   studio: {
     id: "studio", labelTe: "📸 ఫోటో స్టూడియో & ల్యాబ్", labelEn: "📸 Photo studio or lab",
@@ -59,8 +60,8 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Introduce the matrimony platform to your customers",
     subTe: "📱 నమోదు కోసం QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code to register",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
-    pointsEn: ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tea: {
     id: "tea", labelTe: "☕ టీ స్టాల్, కేఫ్ & హోటల్", labelEn: "☕ Tea stall, café, or hotel",
@@ -68,8 +69,8 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share with people in your community who are looking for a match",
     subTe: "📱 కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
-    pointsEn: ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tailor: {
     id: "tailor", labelTe: "🪡 టైలరింగ్ & బ్యూటీ పార్లర్", labelEn: "🪡 Tailor or beauty salon",
@@ -77,8 +78,8 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share a Telugu matrimony profile platform",
     subTe: "📱 QR కోడ్ స్కాన్ చేసి నమోదు వివరాలు చూడండి",
     subEn: "Scan the QR code to view registration details",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
-    pointsEn: ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   story: {
     id: "story", labelTe: "📱 WhatsApp స్టేటస్ కథనం", labelEn: "📱 WhatsApp status story",
@@ -86,8 +87,8 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share your Mana Vivaha referral link",
     subTe: "📱 QR కోడ్ స్కాన్ చేసి నమోదు పేజీకి వెళ్లండి",
     subEn: "Scan the QR code to open registration",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
-    pointsEn: ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
 };
 
@@ -327,15 +328,7 @@ export default function ReferralPage() {
   const link = dash?.link || (dash?.code ? `https://manavivaha.in/r/${dash.code}` : "");
   const kit = dash?.share_kit || {};
   const referralRulesLink = "https://manavivaha.in/referral";
-  const fallbackMessages = te ? [
-    `🙏 మన వివాహ (Mana Vivaha)\nఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు\nనా referral link: ${link}\nనిబంధనలు: ${referralRulesLink}`,
-    `మన వివాహలో నమోదు చేసుకోండి: ${link}\nచెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, పరిచయం చేసిన సభ్యుడికి +2 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు లభిస్తాయి; ఇవి నగదు కాదు.\nనిబంధనలు: ${referralRulesLink}`,
-    `₹50 బహుమతి మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపుపై ఒక్కసారి మాత్రమే లభించవచ్చు. మినహాయింపులు, అర్హత మరియు మాన్యువల్ సమీక్ష వర్తిస్తాయి: ${referralRulesLink}`,
-  ] : [
-    `🙏 Mana Vivaha (మన వివాహ)\nFree registration • 3 interest requests\nMy referral link: ${link}\nTerms: ${referralRulesLink}`,
-    `Join Mana Vivaha: ${link}\nA valid referral grants +1 interest-request credit to the new member and +2 to the referrer; these credits are not cash.\nTerms: ${referralRulesLink}`,
-    `A one-time ₹50 reward may apply to the first qualifying consumer-plan payment only. Exclusions, eligibility checks, and manual review apply: ${referralRulesLink}`,
-  ];
+  const fallbackMessages = fallbackShareMessages(te, link, referralRulesLink);
   const messageCandidate = te
     ? (kit.whatsapp_messages_te || kit.whatsapp_messages || fallbackMessages)
     : (kit.whatsapp_messages_en || fallbackMessages);
@@ -725,10 +718,7 @@ export default function ReferralPage() {
                   <span>{te ? "ప్రింట్" : "Print"}</span>
                 </button>
                 <LocaleAnchor
-                  href={`https://wa.me/?text=${encodeURIComponent(te
-                    ? `🙏 మన వివాహ (Mana Vivaha)\nఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు • వినియోగదారు ప్లాన్‌లు ₹99 నుంచి.\nనా referral link: ${refRegistrationUrl}\nబహుమతి అర్హత మరియు మినహాయింపులు: https://manavivaha.in/referral`
-                    : `🙏 Mana Vivaha (మన వివాహ)\nFree registration • 3 interest requests • consumer plans from ₹99.\nMy referral link: ${refRegistrationUrl}\nReward eligibility and exclusions: https://manavivaha.in/referral`
-                  )}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(posterShareText(te, refRegistrationUrl))}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2.5 rounded-2xl bg-[#25D366] text-white font-black text-xs shadow-md hover:brightness-105 transition flex items-center gap-1.5"
@@ -875,8 +865,8 @@ export default function ReferralPage() {
                   {/* Marketing Highlights */}
                   <div className="space-y-1.5 text-xs text-slate-800 text-left bg-amber-50/70 p-3.5 rounded-2xl border border-gold/30">
                     {(te
-                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "వినియోగదారు ప్లాన్‌లు ₹99 నుంచి", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
-                      : (SHOP_TEMPLATES[shopTemplate]?.pointsEn || ["Free registration • 3 interest requests", "Consumer plans from ₹99", "Contact details after owner acceptance"])
+                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
+                      : (SHOP_TEMPLATES[shopTemplate]?.pointsEn || ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"])
                     ).map((pt, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <span className="text-emerald-600 font-bold">✓</span>

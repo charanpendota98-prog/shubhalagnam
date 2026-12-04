@@ -239,7 +239,7 @@ check("Recent registrations (paid flag)", any(r["paid"] for r in d["recent_regis
 
 kit = R.share_kit(me)
 check("Share kit 5 WhatsApp messages", len(kit["whatsapp_messages"]) == 5)
-check("Message lo code + link + ₹99 + bonus", all(me["referral_code"] in m for m in kit["whatsapp_messages"])
+check("Message lo code + link (amounts terms lo matrame)", all(me["referral_code"] in m for m in kit["whatsapp_messages"])
       and all("manavivaha.in/r/" in m for m in kit["whatsapp_messages"]))
 check("wa.me share links anni variants ki", len(kit["whatsapp_share_variants"]) == 5
       and all(u.startswith("https://wa.me/?text=") for u in kit["whatsapp_share_variants"]))
