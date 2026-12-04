@@ -2,9 +2,13 @@ name: quality-gates
 
 on:
   push:
-    branches: [main, "arena/**"]
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", "brand/**", "cards/**", "channel-kits/**"]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled]
+    paths-ignore: ["docs/**", "**/*.md", "brand/**", "cards/**", "channel-kits/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -81,6 +85,9 @@ jobs:
 
   browser-qa:
     name: Real-browser responsive and accessibility QA
+    # Heavy gate (~50-60 min). Runs on main pushes, manual dispatch, and PRs labelled qa-final
+    # (the worker adds the label on the Arena-approved final sha only).
+    if: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'qa-final') }}
     runs-on: ubuntu-latest
     # The full serial suite can exceed 50 minutes before accessibility starts.
     # Keep every test and its per-test limit; give the complete gate room to finish.
@@ -181,7 +188,7 @@ jobs:
           name: browser-qa-${{ github.sha }}
           path: frontend/artifacts
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
 
   containers:
     name: Hardened OCI container build and Compose contract
@@ -233,7 +240,7 @@ jobs:
           name: npm-audit-${{ github.sha }}
           path: npm-audit.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
       - name: Reject committed secret-like material
         working-directory: .
         run: |
