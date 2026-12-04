@@ -1,0 +1,192 @@
+"""Matching spec v3 section 5/8/10: the pure fit engine (PR 1, unwired)."""
+import itertools
+import os
+import random
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import match_fit as MF
+
+REL = ("Hindu", "Muslim", "Christian")
+HINDU_ONLY_CHECKS = {"stars", "rasis", "gothram_exclude", "dosham"}
+
+
+def cand(**kw):
+    base = {"religion": "Hindu", "age": 27, "caste": "Kamma", "marital_status": "Never Married",
+            "district": "Hyderabad", "state": "TS", "education": "B.Tech", "job": "Software",
+            "diet": "Vegetarian", "height": "5'6\"", "created_at": "2026-12-01T00:00:00",
+            "completeness": 80}
+    base.update(kw)
+    return base
+
+
+PREFS = {"age_min": 24, "age_max": 30, "castes": ["Kamma"], "marital_statuses": ["Never Married"],
+         "districts": ["Hyderabad"], "educations": ["B.Tech"], "jobs": ["Software"],
+         "diet": "Vegetarian", "states": ["TS"]}
+ALL = ["districts", "educations", "jobs", "diet", "states"]
+
+
+class TestFit(unittest.TestCase):
+    def ev(self, c, confirmed=ALL, prefs=PREFS, religion="Hindu", must=()):
+        return MF.evaluate_fit(prefs, c, viewer_religion=religion, confirmed=confirmed, must_have=must)
+
+    def test_counts_confirmed_choices_only(self):
+        r = self.ev(cand())
+        self.assertEqual((r["matched"], r["checked"], r["unknown"]), (5, 5, 0))
+        self.assertTrue(r["show_count"])
+        self.assertEqual(r["pct"], 100)
+
+    def test_starting_values_do_not_count(self):
+        r = self.ev(cand(), confirmed=[])
+        self.assertEqual((r["checked"], r["matched"]), (0, 0))
+        self.assertFalse(r["show_count"])
+        r = self.ev(cand(), confirmed=["diet"])
+        self.assertEqual(r["checked"], 1)
+
+    def test_any_clears_a_choice(self):
+        p = dict(PREFS, districts=["Any", "Hyderabad"], diet="Any")
+        r = self.ev(cand(), prefs=p)
+        self.assertNotIn("districts", [c["key"] for c in r["checks"]])
+        self.assertNotIn("diet", [c["key"] for c in r["checks"]])
+
+    def test_unknown_and_differs(self):
+        r = self.ev(cand(district="", diet="Non-Vegetarian"))
+        st = {c["key"]: c["status"] for c in r["checks"]}
+        self.assertEqual(st["districts"], "unknown")
+        self.assertEqual(st["diet"], "differs")
+        self.assertEqual((r["matched"], r["differs"], r["unknown"], r["checked"]), (3, 1, 1, 5))
+
+    def test_hiding_details_cannot_raise_rank(self):
+        full = cand(created_at="2026-11-01T00:00:00")
+        hider = cand(district="", education="", job="", diet="", state="",
+                     created_at="2026-12-04T00:00:00", completeness=10)
+        out = MF.order_candidates(PREFS, [hider, full], viewer_religion="Hindu",
+                                  confirmed=ALL, best_fit=True)
+        self.assertIs(out["items"][0]["candidate"], full)
+
+    def test_order_count_then_pct_then_completeness_then_recency(self):
+        a = cand(created_at="2026-01-01T00:00:00", completeness=50)
+        b = cand(created_at="2026-01-02T00:00:00", completeness=90)   # same fit, more complete
+        c = cand(created_at="2026-01-03T00:00:00", completeness=90)   # same, newer
+        d = cand(diet="Non-Vegetarian", created_at="2026-12-31T00:00:00", completeness=100)
+        out = MF.order_candidates(PREFS, [d, a, b, c], viewer_religion="Hindu",
+                                  confirmed=ALL, best_fit=True)
+        self.assertEqual([i["candidate"] for i in out["items"]], [c, b, a, d])
+
+    def test_fewer_than_three_confirmed_keeps_newest(self):
+        old = cand(created_at="2026-01-01T00:00:00")
+        new = cand(district="Warangal", created_at="2026-02-01T00:00:00")
+        out = MF.order_candidates(PREFS, [old, new], viewer_religion="Hindu",
+                                  confirmed=["districts", "diet"], best_fit=True)
+        self.assertEqual([i["candidate"] for i in out["items"]], [new, old])
+        self.assertFalse(out["items"][0]["fit"]["show_count"])
+
+    def test_default_is_newest_even_with_best_fit_available(self):
+        old = cand(created_at="2026-01-01T00:00:00")
+        new = cand(district="Warangal", diet="Non-Vegetarian", created_at="2026-02-01T00:00:00")
+        out = MF.order_candidates(PREFS, [old, new], viewer_religion="Hindu", confirmed=ALL)
+        self.assertEqual([i["candidate"] for i in out["items"]], [new, old])
+
+    def test_strict_gates_keep_todays_rule(self):
+        self.assertFalse(self.ev(cand(age=40))["eligible"])
+        self.assertFalse(self.ev(cand(caste="Reddy"))["eligible"])
+        self.assertFalse(self.ev(cand(marital_status="Divorced"))["eligible"])
+        # unlisted values still pass when not must-have (today's behaviour)
+        self.assertTrue(self.ev(cand(age=None, caste="", marital_status=""))["eligible"])
+        # the no-bar switch keeps its meaning
+        self.assertTrue(self.ev(cand(caste="Reddy"), prefs=dict(PREFS, caste_no_bar=True))["eligible"])
+
+    def test_must_have_hides_unlisted_and_counts_it(self):
+        out = MF.order_candidates(PREFS, [cand(caste=""), cand(), cand(marital_status="")],
+                                  viewer_religion="Hindu", confirmed=ALL,
+                                  must_have=["castes", "marital_statuses"])
+        self.assertEqual(len(out["items"]), 1)
+        self.assertEqual(out["hidden_not_listed"], {"castes": 1, "marital_statuses": 1})
+
+    def test_only_three_fields_can_be_must_have(self):
+        r = self.ev(cand(district=""), must=["districts", "diet"])
+        self.assertTrue(r["eligible"])
+
+    def test_same_religion_only_every_pair(self):
+        for v, c in itertools.product(REL, REL):
+            r = self.ev(cand(religion=c), religion=v)
+            self.assertEqual(r["eligible"], v == c, (v, c))
+        self.assertFalse(self.ev(cand(religion=""), religion="Hindu")["eligible"])
+        self.assertFalse(self.ev(cand(), religion="")["eligible"])
+
+    def test_hindu_only_fields_never_read_for_non_hindu(self):
+        p = dict(PREFS, stars=["Rohini"], rasis=["Mesha"], dosham="No", gothram_exclude=True,
+                 own_gothram="Kashyapa")
+        conf = ALL + ["stars", "rasis", "dosham", "gothram_exclude"]
+        hindu_c = cand(star="Rohini", rasi="Mesha", dosham="No", gothram="Bharadwaja")
+        r = self.ev(hindu_c, prefs=p, confirmed=conf)
+        self.assertEqual({c["key"] for c in r["checks"]} & HINDU_ONLY_CHECKS, HINDU_ONLY_CHECKS)
+        for rel in ("Muslim", "Christian"):
+            mc = cand(religion=rel, star="Rohini", rasi="Mesha", dosham="No", gothram="X")
+            r = self.ev(mc, prefs=p, confirmed=conf, religion=rel)
+            self.assertTrue(r["eligible"])
+            self.assertEqual({c["key"] for c in r["checks"]} & HINDU_ONLY_CHECKS, set(), rel)
+            self.assertNotIn("Rohini", repr(r))
+            self.assertNotIn("gothram", repr(r).lower())
+
+    def test_same_gothram_excluded(self):
+        p = dict(PREFS, gothram_exclude=True, own_gothram="Kashyapa")
+        r = self.ev(cand(gothram="Kasyapa"), prefs=p, confirmed=["gothram_exclude"])
+        self.assertEqual(r["checks"][0]["status"], "met")   # spelling variants are not equal: fixed lists later
+        r = self.ev(cand(gothram="Kashyapa"), prefs=p, confirmed=["gothram_exclude"])
+        self.assertEqual(r["checks"][0]["status"], "differs")
+
+    def test_other_persons_preferences_verification_payment_are_not_used(self):
+        base = self.ev(cand())
+        tweaked = self.ev(cand(partner_preferences={"districts": ["Hyderabad"]}, verified=True,
+                               is_paid=True, premium=True, plan="gold"))
+        self.assertEqual(base, tweaked)
+        a = cand(created_at="2026-01-01T00:00:00")
+        b = cand(created_at="2026-01-01T00:00:00", verified=True, is_paid=True)
+        out = MF.order_candidates(PREFS, [a, b], viewer_religion="Hindu", confirmed=ALL, best_fit=True)
+        self.assertEqual([i["candidate"] for i in out["items"]], [a, b])   # stable, no boost
+
+    def test_garbage_inputs_are_safe(self):
+        for bad in (None, "x", 5, [], {"age": "abc"}):
+            MF.evaluate_fit(bad, bad, viewer_religion="Hindu", confirmed=ALL)
+        r = self.ev(cand(age="abc", height="??"), prefs=dict(PREFS, height_min="5'0\""),
+                    confirmed=ALL + ["height"])
+        self.assertTrue(r["eligible"])
+
+    def test_matches_a_plain_reference_on_random_data(self):
+        rnd = random.Random(7)
+        dists = ["Hyderabad", "Warangal", "Guntur", ""]
+        diets = ["Vegetarian", "Non-Vegetarian", ""]
+        for _ in range(300):
+            c = cand(district=rnd.choice(dists), diet=rnd.choice(diets),
+                     education=rnd.choice(["B.Tech", "MBA", ""]))
+            conf = rnd.sample(ALL, rnd.randint(0, len(ALL)))
+            r = self.ev(c, confirmed=conf)
+            m = d = u = 0
+            for key, field, want in (("districts", "district", ["Hyderabad"]),
+                                     ("educations", "education", ["B.Tech"]),
+                                     ("jobs", "job", ["Software"]), ("states", "state", ["TS"])):
+                if key not in conf:
+                    continue
+                v = c.get(field)
+                if not v:
+                    u += 1
+                elif v in want:
+                    m += 1
+                else:
+                    d += 1
+            if "diet" in conf:
+                v = c.get("diet")
+                if not v:
+                    u += 1
+                elif v == "Vegetarian":
+                    m += 1
+                else:
+                    d += 1
+            self.assertEqual((r["matched"], r["differs"], r["unknown"]), (m, d, u))
+            self.assertEqual(r["show_count"], len(conf) >= 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
