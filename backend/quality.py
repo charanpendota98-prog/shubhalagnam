@@ -137,6 +137,17 @@ def _filled(user: Dict[str, Any], field: Dict[str, Any]) -> bool:
     return bool(str(val or "").strip()) and str(val).strip() not in ("—", "-", "NA")
 
 
+_VERIFICATION_KEYS = ("phone_verified",)
+
+
+def ranking_completeness_percent(user: Dict[str, Any]) -> int:
+    """Completeness for ordering only: verification status never counts (matching spec v3)."""
+    fields = [f for f in COMPLETENESS_FIELDS if f["key"] not in _VERIFICATION_KEYS]
+    total = sum(f["w"] for f in fields)
+    got = sum(f["w"] for f in fields if _filled(user, f))
+    return int(round(got * 100 / total)) if total else 0
+
+
 def profile_completeness(user: Dict[str, Any]) -> Dict[str, Any]:
     """% + ఏం miss ayyindo + Telugu tips (register clarity + profile improve fix)."""
     got = sum(f["w"] for f in COMPLETENESS_FIELDS if _filled(user, f))

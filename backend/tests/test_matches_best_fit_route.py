@@ -149,3 +149,28 @@ def test_candidates_and_viewer_are_not_mutated(monkeypatch):
     before = copy.deepcopy(users)
     call(_build(users, monkeypatch, "1"), sort="best_fit")
     assert users == before
+
+
+def test_phone_verification_does_not_influence_best_fit_order(monkeypatch):
+    """Arena #304 finding 1: verified status must not break a fit tie via completeness."""
+    prefs = dict(PREFS)
+    users = [viewer(**prefs),
+             member(1, phone_verified=True, created_at="2026-12-01T00:00:00"),
+             member(2, phone_verified=False, created_at="2026-12-20T00:00:00")]
+    res = call(_build(users, monkeypatch, "1"), sort="best_fit")
+    assert [m["tsap_id"] for m in res["matches"]] == ["M002", "M001"]  # newest first on a tie
+
+
+def test_ranking_completeness_ignores_verification():
+    a = {"full_name": "A", "phone_verified": True}
+    b = {"full_name": "A", "phone_verified": False}
+    assert QUALITY.ranking_completeness_percent(a) == QUALITY.ranking_completeness_percent(b)
+    assert QUALITY.ranking_completeness_percent({}) == 0
+
+
+def test_falsy_scalar_pref_means_no_choice_like_default_path():
+    """Arena #304 finding 2: stored castes=0 must not hard-gate-fail everyone."""
+    import match_fit as MF
+    for raw in (0, False, "", None, 0.0):
+        assert MF._values({"castes": raw}, "castes") == []
+    assert MF._values({"castes": "Kamma"}, "castes") == ["Kamma"]

@@ -45,8 +45,8 @@ def _fold(v: Any) -> str:
 
 def _values(prefs: Dict[str, Any], key: str) -> List[str]:
     raw = prefs.get(key)
-    if raw is None or raw == "":
-        return []
+    if not raw and not isinstance(raw, (list, tuple, set)):
+        return []  # None, "", 0, False: no choice (same as main.py values())
     if not isinstance(raw, (list, tuple, set)):
         raw = [raw]
     out = [_s(x) for x in raw if _s(x)]

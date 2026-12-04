@@ -4860,7 +4860,7 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
         pool = []
         for c, c_safe in passed:
             row = dict(c)
-            row["completeness"] = _Q.profile_completeness(c).get("percent", 0)
+            row["completeness"] = _Q.ranking_completeness_percent(c)
             pool.append((row, c_safe))
         by_id = {id(r): cs for r, cs in pool}
         conf = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else []
