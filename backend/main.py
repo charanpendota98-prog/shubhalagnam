@@ -1505,6 +1505,32 @@ def control_referral_reconcile_run(request: Request):
     return {"success": True, **res}
 
 
+@app.post("/api/control/referral/backfill")
+def control_referral_backfill(payload: dict, request: Request):
+    """Owner-only: mint the commission a capture lost to the order-hold aging
+    (Arena #293). One payment id per call; runs the ordinary mint path
+    (budget, freezes, duplicate guard) after re-checking eligibility NOW.
+    Honours an owner freeze, never clears one. CSRF protected, audited."""
+    item = _control_write_guard(request, roles=_CONTROL_OWNER_ROLES)
+    import referral_backfill as BF
+    import referral_bind as RBmod
+    import referral_attribute as RA
+    pid = (payload or {}).get("payment_id")
+    if not isinstance(pid, str) or not pid.strip() or len(pid.strip()) > 128:
+        raise HTTPException(400, "payment_id must be a non-empty string")
+    conn = _referral_conn()
+    try:
+        store = RBmod.LiveStore(DB_USERS, PP.PAY_ORDERS, REFERRAL.PAYOUTS)
+        res = BF.backfill_aged_capture(
+            conn, payment_id=pid.strip(), attribute_fn=lambda ev: RA.evaluate(ev, store))
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_backfill" if res["ok"] else "control_referral_backfill_refused",
+                       item["username"], request, payment_id=pid.strip(),
+                       reason=res["reason"])
+    return {"success": bool(res["ok"]), **res}
+
+
 @app.get("/api/control/referral/reconcile")
 def control_referral_reconcile_latest(request: Request):
     """Latest persisted reconciliation run. Any control role reads the
