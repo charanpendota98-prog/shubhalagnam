@@ -977,84 +977,74 @@ def share_kit(user: Dict) -> Dict:
     name_te = str(name).strip() if name else "మన వివాహ సభ్యుడు"
     rules_link = f"{SITE_URL}/referral"
 
-    reward_rule_en = (
-        f"A referrer may receive ₹{FIRST_PAY_COMMISSION} once if a referred user makes their first eligible "
-        "paid S_99/S_199/S_299/S_499 consumer-plan purchase (payment amount at least ₹99). "
-        "Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B plans are excluded. "
-        "Eligibility and manual review apply; this is not a guaranteed payout."
-    )
-    reward_rule_te = (
-        f"రిఫరర్‌కు ₹{FIRST_PAY_COMMISSION} బహుమతి ఒక్కసారి మాత్రమే లభించవచ్చు: పరిచయం చేసిన సభ్యుడి మొదటి అర్హత కలిగిన "
-        "S_99/S_199/S_299/S_499 వినియోగదారు ప్లాన్ చెల్లింపు కనీసం ₹99 ఉండాలి. యాడ్-ఆన్‌లు, సహాయక సేవలు, "
-        "బూస్ట్‌లు, బహుమతులు, పునరుద్ధరణలు, ఉచిత క్రెడిట్‌లు, B2B ప్లాన్‌లు మినహాయింపు. అర్హత మరియు మాన్యువల్ సమీక్ష వర్తిస్తాయి; "
-        "చెల్లింపు హామీ కాదు."
-    )
     credit_rule_en = (
         "A valid referral grants +1 interest-request credit to the new member and +2 to the referrer; "
-        "these credits are separate from the possible cash reward."
+        "these credits are separate from any reward."
     )
     credit_rule_te = (
         "చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు వస్తాయి; "
-        "ఈ క్రెడిట్‌లు నగదు బహుమతికి వేరు."
+        "ఈ క్రెడిట్‌లు ఏదైనా బహుమతికి వేరు."
     )
+    terms_note_en = f"Rewards, credits and eligibility are explained in the referral programme terms: {rules_link}"
+    terms_note_te = f"బహుమతులు, క్రెడిట్‌లు మరియు అర్హత referral కార్యక్రమ నిబంధనల్లో వివరించబడ్డాయి: {rules_link}"
 
     variants_en = [
         f"Hello! {name_en} is sharing a Mana Vivaha referral link with you: {link}\n\n"
-        f"Free registration includes 3 interest requests. Consumer plans start at ₹99.\n{credit_rule_en}\n"
-        f"{reward_rule_en}\nTerms: {rules_link}",
+        f"Free registration includes 3 interest requests.\n{credit_rule_en}\n"
+        f"{terms_note_en}",
         f"Looking for Telugu matrimony profiles? Join Mana Vivaha.\n\n"
-        f"Free registration includes 3 interest requests; consumer plans start at ₹99.\n"
-        f"My referral code: {code}\nMy link: {link}\n{reward_rule_en}\nTerms: {rules_link}",
-        f"You are invited to join Mana Vivaha.\nFree registration • 3 interest requests • plans from ₹99.\n"
+        f"Free registration includes 3 interest requests.\n"
+        f"My referral code: {code}\nMy link: {link}\n{terms_note_en}",
+        f"You are invited to join Mana Vivaha.\nFree registration - includes 3 interest requests.\n"
         f"Referral code: {code}\nOpen my link: {link}\n{credit_rule_en}\nTerms: {rules_link}",
         f"Share this Mana Vivaha registration link with your family: {link}\n"
-        f"Registration is free and includes 3 interest requests. Referral credits and any cash reward have separate eligibility rules.\n"
+        f"Registration is free and includes 3 interest requests. Referral credits and any reward have separate eligibility rules.\n"
         f"Details: {rules_link}",
         f"Mana Vivaha referral\nCode: {code}\nLink: {link}\n"
-        f"Free registration • 3 interest requests • consumer plans from ₹99.\n"
-        f"A possible ₹{FIRST_PAY_COMMISSION} reward is subject to first-payment eligibility and manual review. Terms: {rules_link}",
+        f"Free registration - includes 3 interest requests.\n"
+        f"Any referral reward depends on first-payment eligibility and manual review. Terms: {rules_link}",
     ]
     variants_te = [
         f"నమస్కారం! {name_te} గారు మన వివాహ (Mana Vivaha) నమోదు లింక్‌ను మీతో పంచుకుంటున్నారు: {link}\n\n"
-        f"ఉచిత నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. వినియోగదారు ప్లాన్‌లు ₹99 నుంచి ప్రారంభమవుతాయి.\n"
-        f"{credit_rule_te}\n{reward_rule_te}\nనిబంధనలు: {rules_link}",
+        f"ఉచిత నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"{credit_rule_te}\n{terms_note_te}",
         f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో చేరండి.\n\n"
-        f"ఉచిత నమోదుతో 3 ఆసక్తి అభ్యర్థనలు; వినియోగదారు ప్లాన్‌లు ₹99 నుంచి.\n"
-        f"నా referral code: {code}\nనా లింక్: {link}\n{reward_rule_te}\nనిబంధనలు: {rules_link}",
-        f"మన వివాహలో చేరండి.\nఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు • ప్లాన్‌లు ₹99 నుంచి.\n"
+        f"ఉచిత నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"నా referral code: {code}\nనా లింక్: {link}\n{terms_note_te}",
+        f"మన వివాహలో చేరండి.\nఉచిత నమోదు - 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
         f"Referral code: {code}\nనా లింక్ తెరవండి: {link}\n{credit_rule_te}\nనిబంధనలు: {rules_link}",
         f"మీ కుటుంబంతో మన వివాహ నమోదు లింక్‌ను పంచుకోండి: {link}\n"
-        f"నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. Referral credits మరియు నగదు బహుమతికి వేర్వేరు అర్హత నియమాలు ఉన్నాయి.\n"
+        f"నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. Referral credits మరియు ఏదైనా బహుమతికి వేర్వేరు అర్హత నియమాలు ఉన్నాయి.\n"
         f"వివరాలు: {rules_link}",
         f"మన వివాహ referral\nCode: {code}\nలింక్: {link}\n"
-        f"ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు • వినియోగదారు ప్లాన్‌లు ₹99 నుంచి.\n"
-        f"₹{FIRST_PAY_COMMISSION} బహుమతి మొదటి చెల్లింపు అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}",
+        f"ఉచిత నమోదు - 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"ఏదైనా referral బహుమతి మొదటి చెల్లింపు అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}",
     ]
 
     video_kit_en = [
         {"style": "15-second informational video", "script": (
             f"Join Mana Vivaha with free registration and three included interest requests. "
-            f"Consumer plans start at ninety-nine rupees. Use my referral link: {link}. "
+            f"Use my referral link: {link}. "
             f"Any referral reward depends on eligibility and manual review. Terms: {rules_link}."
         )},
         {"style": "30-second informational video", "script": (
             f"Looking for a Telugu matrimony profile? Create a profile on Mana Vivaha. "
             f"Registration is free and includes three interest requests. Review plan prices, validity, and contact-consent rules before you choose. "
             f"My referral link is {link}. A valid referral adds one interest-request credit for the new member and two for the referrer; "
-            f"these are separate from a possible one-time fifty-rupee reward. The reward is only for the first qualifying consumer-plan payment, "
+            f"these credits are separate from any one-time reward. A reward, if any, applies only to the first qualifying consumer-plan payment, "
             f"subject to exclusions and manual review. Terms: {rules_link}."
         )},
     ]
     video_kit_te = [
         {"style": "15-second informational video", "script": (
-            f"మన వివాహలో ఉచితంగా నమోదు చేసుకోండి. నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి; వినియోగదారు ప్లాన్‌లు ₹99 నుంచి. "
+            f"మన వివాహలో ఉచితంగా నమోదు చేసుకోండి. నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. "
             f"నా referral link: {link}. ఏదైనా బహుమతి అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}."
         )},
         {"style": "30-second informational video", "script": (
             f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో మీ ప్రొఫైల్ నమోదు చేసుకోండి. నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. "
             f"ప్లాన్ ధరలు, చెల్లుబాటు మరియు సంప్రదింపు అనుమతి నియమాలు ముందుగా పరిశీలించండి. నా లింక్ {link}. "
             f"చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు వస్తాయి; "
-            f"ఇవి ఒక్కసారి లభించే సంభావ్య ₹{FIRST_PAY_COMMISSION} నగదు బహుమతికి వేరు. బహుమతి మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపుపై మాత్రమే; "
+            f"ఈ క్రెడిట్‌లు ఏదైనా ఒక్కసారి బహుమతికి వేరు. బహుమతి ఉంటే, అది మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపుపై మాత్రమే; "
             f"మినహాయింపులు మరియు మాన్యువల్ సమీక్ష వర్తిస్తాయి. నిబంధనలు: {rules_link}."
         )},
     ]

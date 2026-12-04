@@ -2,8 +2,9 @@
 MANA VIVAHA — Referral QR poster and accurate sharing materials
 ================================================================
 Square and WhatsApp-status posters contain a genuine referral link and QR code,
-free registration/request-credit information, the one-time qualifying ₹50 rule,
-its exclusions, and a manual-review payout notice. No projected earnings,
+free registration/request-credit information, a referral-rewards terms pointer,
+its exclusions, and a manual-review payout notice. Member-shared materials carry
+no cash amounts; amounts live only in the member-facing programme terms. No projected earnings,
 unsupported testimonials, channels, or payout-time claims are shown.
 
 Fonts: server Telugu font is optional; a DejaVu fallback is used.
@@ -149,9 +150,9 @@ def poster_card(user: Dict, code: str = "", link: str = "", out_path: Optional[s
     reward_y += 48
     reward_y = wrapped(link.replace("https://", ""), reward_x, reward_y, max_right, _font(21, False), NAVY, 29)
     reward_y += 12
-    d.text((reward_x, reward_y), "POSSIBLE REWARD: ₹50 ONCE", font=_font(21 if status else 20), fill=BRAND_MAROON)
+    d.text((reward_x, reward_y), "REFERRAL REWARDS: SEE TERMS", font=_font(21 if status else 20), fill=BRAND_MAROON)
     reward_y += reward_line
-    reward_y = wrapped("Only on the first qualifying paid S_99/S_199/S_299/S_499 consumer plan (payment at least ₹99).",
+    reward_y = wrapped("A reward, if any, applies only to the first qualifying consumer-plan payment.",
                         reward_x, reward_y, max_right, _font(18, False), NAVY, reward_line)
     reward_y += 4
     reward_y = wrapped("Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded.",
