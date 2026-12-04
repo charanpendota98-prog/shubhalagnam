@@ -9,7 +9,7 @@ import Link from "@/components/LocaleLink";
 import { apiGet } from "@/lib/api";
 import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
-import { FIT_COPY, FIT_INITIAL, fitCardLine, fitKeyLabel, fitPanelReducer, fitWhySheet, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, FIT_INITIAL, fitPanelReducer, fitRowView, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
 
 type Row = Record<string, any>;
 
@@ -74,25 +74,24 @@ export default function FitMatchesPanel() {
       ) : null}
       <ul className="mt-3 space-y-2">
         {rows.map((r) => {
-          const line = choice === "best_fit" && st.fitAvailable ? fitCardLine(r.fit, l) : "";
-          const why = choice === "best_fit" && st.fitAvailable ? fitWhySheet(r.fit, l) : null;
+          const v = fitRowView(r, choice, st.fitAvailable, l);
           return (
             <li key={String(r.tsap_id)} className="rounded-xl border border-gold/25 p-3">
-              <Link href={`/search/${r.tsap_id}`} className="block">
+              <Link href={v.href} className="block">
                 <p className="truncate text-[13px] font-bold">{firstName(r.full_name) === "—" ? r.tsap_id : firstName(r.full_name)}{r.age ? ` • ${r.age}y` : ""}</p>
                 <p className="truncate text-[11px] text-gray-600">{[r.caste, r.district].filter(Boolean).join(" • ")}</p>
               </Link>
-              {line ? <p className="mt-1 text-[12px] font-bold text-maroon">{line}</p> : null}
-              {why && why.rows.length > 0 ? (
+              {v.line ? <p className="mt-1 text-[12px] font-bold text-maroon">{v.line}</p> : null}
+              {v.why ? (
                 <details className="mt-1 text-[12px]">
-                  <summary className="cursor-pointer font-bold underline">{why.title}</summary>
-                  {why.percentLine ? <p className="mt-1">{why.percentLine}</p> : null}
+                  <summary className="cursor-pointer font-bold underline">{v.why.title}</summary>
+                  {v.why.percentLine ? <p className="mt-1">{v.why.percentLine}</p> : null}
                   <ul className="mt-1 space-y-0.5">
-                    {why.rows.map((x: { key: string; label: string }) => <li key={x.key}>{fitKeyLabel(x.key, l)}: {x.label}</li>)}
+                    {v.why.rows.map((x: { key: string; text: string }) => <li key={x.key}>{x.text}</li>)}
                   </ul>
                 </details>
               ) : null}
-              {choice === "best_fit" && !line && why?.note ? <p className="mt-1 text-[11px] text-slate-600">{why.note}</p> : null}
+              {v.note ? <p className="mt-1 text-[11px] text-slate-600">{v.note}</p> : null}
             </li>
           );
         })}

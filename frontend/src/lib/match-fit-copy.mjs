@@ -38,10 +38,11 @@ export const FIT_COPY = {
   },
 };
 
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const int = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.floor(Number(v)) : 0);
 const isCount = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
 // Own-property lookup only: inherited keys ("constructor", "__proto__") must fall back.
-const copyFor = (lang) => (typeof lang === "string" && Object.hasOwn(FIT_COPY, lang) ? FIT_COPY[lang] : FIT_COPY.te);
+const copyFor = (lang) => (typeof lang === "string" && hasOwn(FIT_COPY, lang) ? FIT_COPY[lang] : FIT_COPY.te);
 
 /** Card line for a best-fit row, or "" when no count should show (under 3 confirmed). */
 export function fitCardLine(fit, lang = "te") {
@@ -100,8 +101,8 @@ const KEY_LABELS = Object.assign(Object.create(null), {
 
 /** Human label for a check key; unknown keys get a neutral word, never the raw key. */
 export function fitKeyLabel(key, lang = "te") {
-  const table = typeof lang === "string" && Object.hasOwn(KEY_LABELS, lang) ? KEY_LABELS[lang] : KEY_LABELS.te;
-  return typeof key === "string" && Object.hasOwn(table, key) ? table[key] : (lang === "en" ? "Other" : "ఇతర");
+  const table = typeof lang === "string" && hasOwn(KEY_LABELS, lang) ? KEY_LABELS[lang] : KEY_LABELS.te;
+  return typeof key === "string" && hasOwn(table, key) ? table[key] : (lang === "en" ? "Other" : "ఇతర");
 }
 
 /** Keep only plain objects that carry a string tsap_id. */
@@ -130,7 +131,7 @@ export function fitPanelReducer(state, action) {
       if (!d || typeof d !== "object" || !Array.isArray(d.matches)) {
         return { ...state, status: "error", rows: [], hidden: null };
       }
-      const available = state.choice !== "best_fit" || Object.hasOwn(d, "hidden_not_listed");
+      const available = state.choice !== "best_fit" || hasOwn(d, "hidden_not_listed");
       return { ...state, status: "idle", rows: cleanFitRows(d.matches), hidden: available ? (d.hidden_not_listed ?? null) : null, fitAvailable: available };
     }
     case "error":
@@ -139,4 +140,25 @@ export function fitPanelReducer(state, action) {
     default:
       return state;
   }
+}
+
+const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Everything one list row shows, as plain data. The panel renders only these fields,
+ * so the card line can only ever come from fitCardLine and the percentage only from
+ * the why-sheet; the "confirm 3 choices" note needs a row that carries a fit object.
+ */
+export function fitRowView(row, choice, fitAvailable, lang = "te") {
+  const id = String(row && row.tsap_id);
+  const best = choice === "best_fit" && fitAvailable !== false && isObj(row) && isObj(row.fit);
+  const why = best ? fitWhySheet(row.fit, lang) : null;
+  const line = best ? fitCardLine(row.fit, lang) : "";
+  return {
+    id,
+    href: "/search/" + encodeURIComponent(id),
+    line,
+    why: why && why.rows.length > 0 ? { title: why.title, percentLine: why.percentLine, rows: why.rows.map((x) => ({ key: x.key, text: fitKeyLabel(x.key, lang) + ": " + x.label })) } : null,
+    note: best && !line && why ? why.note : "",
+  };
 }

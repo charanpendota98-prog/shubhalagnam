@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { fitPanelEnabled, fitPanelReducer, FIT_INITIAL, cleanFitRows, fitKeyLabel, fitCardLine, fitWhySheet } from "../src/lib/match-fit-copy.mjs";
+import { fitPanelEnabled, fitPanelReducer, FIT_INITIAL, cleanFitRows, fitKeyLabel, fitCardLine, fitWhySheet, fitRowView } from "../src/lib/match-fit-copy.mjs";
 
 const panel = fs.readFileSync("src/components/FitMatchesPanel.tsx", "utf8");
 const page = fs.readFileSync("src/app/(telugu)/matches/page-client.tsx", "utf8");
@@ -20,7 +20,7 @@ test("panel keeps Newest default, uses helpers, never builds sort itself", () =>
   assert.equal(FIT_INITIAL.choice, "newest");
   assert.ok(panel.includes('void load(myId, "newest")'));
   assert.ok(panel.includes("sortParam(pick)"));
-  assert.ok(panel.includes("fitCardLine(") && panel.includes("fitWhySheet(") && panel.includes("hiddenCounterLine("));
+  assert.ok(panel.includes("fitRowView(") && panel.includes("hiddenCounterLine("));
   assert.ok(!/best_fit["']?\s*\)?\s*&sort/.test(panel));
 });
 
@@ -100,4 +100,30 @@ test("percent never reaches the card line for any input (mutant guard)", () => {
     assert.ok(!/%|\d+\s*percent/i.test(line), line);
   }
   assert.ok(panel.includes("useReducer(fitPanelReducer"));
+});
+
+test("panel renders rows only from fitRowView fields (card line cannot be rebuilt in JSX)", () => {
+  assert.ok(panel.includes("fitRowView(r, choice, st.fitAvailable, l)"));
+  assert.ok(panel.includes("{v.line}"));
+  assert.ok(!panel.includes("fitCardLine") && !panel.includes("fitWhySheet"));
+  assert.ok(!/\.percent\b|\bfit\./.test(panel), "panel must not read fit data directly");
+  assert.equal((panel.match(/percentLine/g) || []).length, 2);
+});
+
+test("row view: line has no percent; percent only in why; note needs a fit object; href encoded", () => {
+  const fit = { show_count: true, checked: 4, matched: 3, unknown: 1, percent: 75, checks: [{ key: "diet", status: "met" }] };
+  const v = fitRowView({ tsap_id: "A1", fit }, "best_fit", true, "en");
+  assert.equal(v.line, "3 matched of 4 checked, 1 not listed");
+  assert.ok(!/%/.test(v.line) && /75%/.test(v.why.percentLine));
+  assert.equal(fitRowView({ tsap_id: "A1" }, "best_fit", true, "en").note, "");
+  assert.equal(fitRowView({ tsap_id: "A1", fit: { show_count: false } }, "best_fit", true, "en").note.length > 0, true);
+  assert.equal(fitRowView({ tsap_id: "A1", fit }, "newest", true, "en").line, "");
+  assert.equal(fitRowView({ tsap_id: "A1", fit }, "best_fit", false, "en").line, "");
+  assert.equal(fitRowView({ tsap_id: "A1/../x?y=1" }, "newest", true).href, "/search/A1%2F..%2Fx%3Fy%3D1");
+  for (const bad of [null, undefined, 5, "x", []]) fitRowView(bad, "best_fit", true, "en");
+});
+
+test("no ES2022 Object.hasOwn in shipped frontend code", () => {
+  assert.ok(!/Object\.hasOwn\(/.test(fs.readFileSync("src/lib/match-fit-copy.mjs", "utf8")));
+  assert.ok(!/Object\.hasOwn\(/.test(panel));
 });
