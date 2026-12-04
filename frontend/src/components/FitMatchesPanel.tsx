@@ -4,12 +4,12 @@
  * owner-only. Newest is the default; Best fit is a choice the member makes.
  * No score is calculated. Telugu strings are drafts: NEEDS_TELUGU_REVIEW.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { apiGet } from "@/lib/api";
 import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
-import { FIT_COPY, fitCardLine, fitWhySheet, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, FIT_INITIAL, fitCardLine, fitKeyLabel, fitPanelReducer, fitWhySheet, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
 
 type Row = Record<string, any>;
 
@@ -19,27 +19,31 @@ export default function FitMatchesPanel() {
   const copy = te ? FIT_COPY.te : FIT_COPY.en;
   const l = te ? "te" : "en";
   const [myId, setMyId] = useState("");
-  const [choice, setChoice] = useState<"newest" | "best_fit">("newest");
-  const [rows, setRows] = useState<Row[]>([]);
-  const [hidden, setHidden] = useState<unknown>(null);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  const [st, dispatch] = useReducer(fitPanelReducer as (s: any, a: any) => any, FIT_INITIAL as any);
+  const seqRef = useRef(0);
+  const choice = st.choice as "newest" | "best_fit";
+  const rows = st.rows as Row[];
+  const hidden = st.hidden;
+  const state = st.status as "idle" | "loading" | "error";
 
   useEffect(() => {
     try { setMyId(localStorage.getItem("tsap_id") || ""); } catch { /* ignore */ }
   }, []);
 
   const load = useCallback(async (id: string, pick: "newest" | "best_fit") => {
-    setState("loading");
+    const seq = ++seqRef.current;
+    dispatch({ type: "start", seq, choice: pick });
     const sort = sortParam(pick);
     const q = `/api/matches/partner-preferred?tsap_id=${encodeURIComponent(id)}&limit=20${sort ? `&sort=${sort}` : ""}`;
-    const { ok, data } = await apiGet<Row>(q);
-    if (!ok || !data || !Array.isArray(data.matches)) { setState("error"); setRows([]); setHidden(null); return; }
-    setRows(data.matches);
-    setHidden(data.hidden_not_listed ?? null);
-    setState("idle");
+    try {
+      const { ok, data } = await apiGet<Row>(q);
+      dispatch(ok ? { type: "done", seq, choice: pick, data } : { type: "error", seq, choice: pick });
+    } catch {
+      dispatch({ type: "error", seq, choice: pick });
+    }
   }, []);
 
-  useEffect(() => { if (myId) void load(myId, choice); }, [myId, choice, load]);
+  useEffect(() => { if (myId) void load(myId, "newest"); }, [myId, load]);
 
   if (!myId) return null;
   const hiddenLine = choice === "best_fit" ? hiddenCounterLine(hidden, l) : "";
@@ -49,7 +53,7 @@ export default function FitMatchesPanel() {
         <h2 className="text-[14px] font-bold text-maroon">{te ? "మీ ప్రాధాన్యతల ప్రకారం" : "By your preferences"}</h2>
         <div role="group" aria-label={te ? "క్రమం" : "Order"} className="flex gap-1.5 text-[12px] font-bold">
           {(["newest", "best_fit"] as const).map((k) => (
-            <button key={k} type="button" aria-pressed={choice === k} onClick={() => setChoice(k)}
+            <button key={k} type="button" aria-pressed={choice === k} onClick={() => { if (myId && k !== choice) void load(myId, k); }}
               className={`rounded-full border px-3 py-1.5 ${choice === k ? "bg-maroon text-white" : "bg-white text-slate-800"}`}>
               {k === "newest" ? copy.sortNewest : copy.sortBestFit}
             </button>
@@ -59,6 +63,7 @@ export default function FitMatchesPanel() {
       <p className="mt-1 text-[11px] text-slate-600">
         {te ? "ఇది మీరు నిర్ధారించిన ఎంపికలతో పోల్చిన లెక్క మాత్రమే, అంచనా కాదు." : "This only compares the choices you confirmed. It is not a prediction."}
       </p>
+      {choice === "best_fit" && !st.fitAvailable ? <p className="mt-2 text-[12px] text-slate-700" role="status">{copy.unavailable}</p> : null}
       {hiddenLine ? <p className="mt-2 text-[12px] font-bold text-slate-800">{hiddenLine}</p> : null}
       {state === "loading" ? <p className="mt-3 text-[12px] text-slate-600" role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p> : null}
       {state === "error" ? (
@@ -69,8 +74,8 @@ export default function FitMatchesPanel() {
       ) : null}
       <ul className="mt-3 space-y-2">
         {rows.map((r) => {
-          const line = choice === "best_fit" ? fitCardLine(r.fit, l) : "";
-          const why = choice === "best_fit" ? fitWhySheet(r.fit, l) : null;
+          const line = choice === "best_fit" && st.fitAvailable ? fitCardLine(r.fit, l) : "";
+          const why = choice === "best_fit" && st.fitAvailable ? fitWhySheet(r.fit, l) : null;
           return (
             <li key={String(r.tsap_id)} className="rounded-xl border border-gold/25 p-3">
               <Link href={`/search/${r.tsap_id}`} className="block">
@@ -83,7 +88,7 @@ export default function FitMatchesPanel() {
                   <summary className="cursor-pointer font-bold underline">{why.title}</summary>
                   {why.percentLine ? <p className="mt-1">{why.percentLine}</p> : null}
                   <ul className="mt-1 space-y-0.5">
-                    {why.rows.map((x: { key: string; label: string }) => <li key={x.key}>{x.key.replace(/_/g, " ")}: {x.label}</li>)}
+                    {why.rows.map((x: { key: string; label: string }) => <li key={x.key}>{fitKeyLabel(x.key, l)}: {x.label}</li>)}
                   </ul>
                 </details>
               ) : null}
