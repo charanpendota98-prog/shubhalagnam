@@ -12,10 +12,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  # Supersede stale runs on the same PR ref. Each main commit gets its own group (its sha): a shared main group
-  # would still keep only one pending run, silently dropping the middle commit of a burst of three merges.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Label events get their own group and never cancel anything: an unrelated label change must not cancel the
+  # fast jobs or browser-qa already running on the same PR head. Each main commit has its own group (its sha).
+  group: quality-${{ github.workflow }}-${{ github.event.action == 'labeled' && github.run_id || (github.ref == 'refs/heads/main' && github.sha || github.ref) }}
+  cancel-in-progress: ${{ github.event.action != 'labeled' && github.ref != 'refs/heads/main' }}
 
 jobs:
   backend:
