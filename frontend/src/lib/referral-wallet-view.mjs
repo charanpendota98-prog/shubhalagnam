@@ -30,9 +30,10 @@ export function countdownLabel(seconds, te) {
   const days = Math.ceil(seconds / 86400);
   if (seconds < 86400) {
     const hours = Math.max(1, Math.ceil(seconds / 3600));
-    return te ? `${hours} గంటల్లో` : `in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+    // Telugu: singular noun after a count of 1 (1 గంటలో), plural otherwise.
+    return te ? `${hours} ${hours === 1 ? "గంటలో" : "గంటల్లో"}` : `in ${hours} ${hours === 1 ? "hour" : "hours"}`;
   }
-  return te ? `${days} రోజుల్లో` : `in ${days} ${days === 1 ? "day" : "days"}`;
+  return te ? `${days} ${days === 1 ? "రోజులో" : "రోజుల్లో"}` : `in ${days} ${days === 1 ? "day" : "days"}`;
 }
 
 /** Percent (0-100, integer) of the way to the next achievement. */
@@ -82,9 +83,14 @@ export function parseRewardsWallet(json) {
     if (!isInt(p.paid_referrals) || p.paid_referrals < 0) return null;
     if (typeof p.badge !== "string") return null;
     const n = p.next_achievement;
-    if (n !== null && !(n && isInt(n.n) && isInt(n.amount_paise) && isInt(n.remaining) && n.remaining >= 0)) return null;
+    // n.n is a positive achievement threshold (5/10/15/25/40) or null; 0 and
+    // negatives make nonsense progress text, so they fail closed too.
+    if (n !== null && !(n && isInt(n.n) && n.n > 0 && isInt(n.amount_paise) && isInt(n.remaining) && n.remaining >= 0)) return null;
     for (const r of rows) {
       if (!r || !ROW_TYPES.has(r.type) || !isInt(r.amount_paise)) return null;
+      // Every row needs its stable React key and its derived state.
+      const hasId = (typeof r.id === "string" && r.id !== "") || isInt(r.id);
+      if (!hasId || typeof r.state !== "string" || r.state === "") return null;
       if (!isIntOrNull(r.available_in_seconds) || !isIntOrNull(r.fully_released_in_seconds)) return null;
     }
     return json;

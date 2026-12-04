@@ -30,6 +30,11 @@ test("countdownLabel", () => {
   assert.equal(countdownLabel(86400, false), "in 1 day");
   assert.equal(countdownLabel(86401, false), "in 2 days");
   assert.equal(countdownLabel(30 * 86400, true), "30 రోజుల్లో");
+  // Telugu singular after a count of 1 (repo convention: 1 రోజు), plural >= 2.
+  assert.equal(countdownLabel(3600, true), "1 గంటలో");
+  assert.equal(countdownLabel(3601, true), "2 గంటల్లో");
+  assert.equal(countdownLabel(86400, true), "1 రోజులో");
+  assert.equal(countdownLabel(2 * 86400, true), "2 రోజుల్లో");
   for (const bad of [-1, 1.5, null, undefined, "5"]) assert.equal(countdownLabel(bad, false), "");
 });
 
@@ -69,6 +74,15 @@ test("parseRewardsWallet accepts the real shape and rejects anything not integer
   assert.equal(mutate((g) => { g.statement[0].available_in_seconds = "9"; }), null);
   assert.equal(mutate((g) => { g.statement = {}; }), null);
   assert.ok(mutate((g) => { g.progress.next_achievement = null; }));
+  // Bad shape: non-positive achievement thresholds and rows without id/state
+  // must fail closed (Arena #297 F3).
+  assert.equal(mutate((g) => { g.progress.next_achievement = { n: 0, amount_paise: 10000, remaining: 0 }; }), null);
+  assert.equal(mutate((g) => { g.progress.next_achievement = { n: -3, amount_paise: 10000, remaining: 8 }; }), null);
+  assert.equal(mutate((g) => { delete g.statement[0].id; }), null);
+  assert.equal(mutate((g) => { g.statement[0].id = ""; }), null);
+  assert.equal(mutate((g) => { delete g.statement[0].state; }), null);
+  assert.equal(mutate((g) => { g.statement[0].state = ""; }), null);
+  assert.ok(mutate((g) => { g.statement[0].id = "row-9"; }));
   assert.ok(mutate((g) => { g.wallet.available_paise = -4000; g.wallet.wallet_state = "BLOCKED_RECOVERY"; }));
 });
 
@@ -85,5 +99,7 @@ test("component renders nothing unless the server returns a valid payload, and h
   assert.ok(!/toFixed|parseFloat|Number\(/.test(code));
   // Mounted exactly once, on the referral dashboard.
   const client = fs.readFileSync("src/app/(telugu)/referral/referral-client.tsx", "utf8");
-  assert.equal(client.split("<ReferralRewardsWallet tsapId={tsapId} />").length - 1, 1);
+  // Mounted exactly once, keyed by member id so an id switch can never paint
+  // the previous member's panel, even for a frame (Arena #297 F1).
+  assert.equal(client.split("<ReferralRewardsWallet key={tsapId} tsapId={tsapId} />").length - 1, 1);
 });
