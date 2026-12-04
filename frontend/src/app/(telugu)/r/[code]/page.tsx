@@ -24,6 +24,9 @@ export default function ReferralLandingPage() {
   // into registration is what lets a referrer see "sent → opened → joined"
   // for a named person instead of a single anonymous counter.
   const inv = String(search?.get("inv") || "").trim().toUpperCase().slice(0, 16);
+  // Step 11b-3: share channels mark the click source (?c=whatsapp|telegram|share).
+  const ch = String(search?.get("c") || "").trim().toLowerCase();
+  const source = ["whatsapp", "telegram", "share"].includes(ch) ? ch : "link";
   const campaign = String(search?.get("campaign") || "").trim();
   const campaignQuery = /^[A-Za-z0-9_-]{24}$/.test(campaign) ? `&campaign=${encodeURIComponent(campaign)}` : "";
   const [info, setInfo] = useState<{valid_code:boolean;referrer_name:string;bonus_credits:number}|null>(null);
@@ -36,13 +39,13 @@ export default function ReferralLandingPage() {
     let active = true; setChecked(false); setFailed(false); setInfo(null);
     try { sessionStorage.setItem("tsap_click_fired", code); } catch { /* ignore */ }  // 🌊 W20 dedupe
     const inviteQuery = inv ? `&inv=${encodeURIComponent(inv)}` : "";
-    fetch(`/api/referral/click/${code}?source=link${inviteQuery}${campaignQuery}`, { method: "POST" })
+    fetch(`/api/referral/click/${code}?source=${source}${inviteQuery}${campaignQuery}`, { method: "POST" })
       .then(async r => { const d = await readApiJson(r); if (!r.ok || d?.success !== true || typeof d.valid_code !== "boolean" || (d.valid_code && (typeof d.referrer_name !== "string" || !Number.isSafeInteger(d.bonus_credits) || d.bonus_credits < 0))) throw new Error("Unavailable"); return d; })
       .then(d => { if (active) { setInfo(d); try { if (d.valid_code) localStorage.setItem("tsap_ref_from_link", code); else if (localStorage.getItem("tsap_ref_from_link") === code) localStorage.removeItem("tsap_ref_from_link"); } catch {} } })
       .catch(() => { if (active) setFailed(true); })
       .finally(() => { if (active) setChecked(true); });
     return () => { active = false; };
-  }, [code, inv, campaignQuery, attempt]);
+  }, [code, inv, source, campaignQuery, attempt]);
 
   const valid = info?.valid_code;
   const name = info?.referrer_name;

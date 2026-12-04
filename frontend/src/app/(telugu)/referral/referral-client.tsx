@@ -1207,7 +1207,7 @@ export default function ReferralPage() {
                   : "Everything here comes from your own ledger and invites. Nothing is shown as money you have not earned, and every payout is manually reviewed."}
               </p>
             </div>
-            <ReferralRewardsWallet key={tsapId} tsapId={tsapId} />
+            <ReferralRewardsWallet key={tsapId} tsapId={tsapId} shareCode={dash?.code || ""} />
             <ReferralPro tsapId={tsapId} />
           </div>
         )}

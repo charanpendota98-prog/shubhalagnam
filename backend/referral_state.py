@@ -27,10 +27,15 @@ from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 import referral_ledger as RL
+import referral_milestones as RM
 import referral_rules as RR
 
 WALLET_OK = "OK"
 WALLET_BLOCKED_RECOVERY = "BLOCKED_RECOVERY"
+
+# Step 11b-3 (plan 17.5/17.6): the member share prompt hides automatically
+# once the month's reserved reward budget reaches this percent.
+SHARE_PROMPTS_BUDGET_HIDE_PERCENT = 80
 
 
 def badge_for_count(count: int) -> str:
@@ -125,6 +130,7 @@ def member_wallet_view(conn, member: str, now: Optional[datetime] = None,
     if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= 200:
         raise ValueError("limit must be an int between 0 and 200")
     when = now or datetime.now(timezone.utc)
+    prompts_allowed = share_prompts_allowed(conn, now=when)
 
     def _paise(value):
         if isinstance(value, bool) or not isinstance(value, int):
@@ -155,4 +161,23 @@ def member_wallet_view(conn, member: str, now: Optional[datetime] = None,
             "next_achievement": progress["next_achievement"],
         },
         "statement": rows,
+        "share_prompts_allowed": prompts_allowed,
     }
+
+
+def share_prompts_allowed(conn, now: Optional[datetime] = None) -> bool:
+    """May the member UI offer a share prompt right now?
+
+    Fails CLOSED: False when the admin rewards kill switch is on, when the
+    month's reserved reward budget is at or above the auto-hide threshold
+    (plan 17.5/17.6), or on any storage error - a prompt whose budget state
+    cannot be verified is a prompt we do not show. Integer paise math only.
+    """
+    try:
+        import referral_admin as RAdmin
+        if RAdmin.rewards_killed(conn):
+            return False
+        used = RM.month_usage_paise(conn, RM.month_key(now))
+        return used * 100 < RR.MONTHLY_BUDGET_PAISE * SHARE_PROMPTS_BUDGET_HIDE_PERCENT
+    except Exception:
+        return False

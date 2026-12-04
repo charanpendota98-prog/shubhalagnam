@@ -101,5 +101,5 @@ test("component renders nothing unless the server returns a valid payload, and h
   const client = fs.readFileSync("src/app/(telugu)/referral/referral-client.tsx", "utf8");
   // Mounted exactly once, keyed by member id so an id switch can never paint
   // the previous member's panel, even for a frame (Arena #297 F1).
-  assert.equal(client.split("<ReferralRewardsWallet key={tsapId} tsapId={tsapId} />").length - 1, 1);
+  assert.equal(client.split("<ReferralRewardsWallet key={tsapId} tsapId={tsapId} shareCode={dash?.code || \"\"} />").length - 1, 1);
 });
