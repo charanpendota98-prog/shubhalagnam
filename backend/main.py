@@ -5644,6 +5644,26 @@ def referral_wallet(tsap_id: str, request: Request = None, types: str = "", limi
                                      limit=clamp_int(limit, "limit", 1, 500, 100))
 
 
+@app.get("/api/referral/{tsap_id}/rewards-wallet")
+def referral_rewards_wallet(tsap_id: str, request: Request = None, limit: int = 50):
+    """Step 11b-1: read-only wallet + progress view for the member UI.
+
+    404 while MANA_VIVAHA_REFERRAL_WALLET_UI_ENABLED is off (the default).
+    Owner only. Integer paise, whitelisted fields, never writes the ledger."""
+    import referral_state as RState
+    if not RState.wallet_ui_enabled():
+        raise HTTPException(404, "Not found")
+    require_owner(request, tsap_id)  # auth first: no user-existence oracle
+    user = _user_or_404(tsap_id)
+    conn = _referral_conn()
+    try:
+        view = RState.member_wallet_view(
+            conn, str(user["tsap_id"]), limit=clamp_int(limit, "limit", 1, 200, 50))
+    finally:
+        conn.close()
+    return {"success": True, "rewards_open": REFERRAL.rewards_enabled(), **view}
+
+
 @app.get("/api/referral/{tsap_id}/wallet.csv")
 def referral_wallet_csv(tsap_id: str, request: Request = None):
     """💎 The same statement as a CSV a member can keep or hand to their CA.

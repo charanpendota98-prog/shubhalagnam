@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 493 method+path registrations. Frontend: 112 page routes.
+Backend: 494 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -399,6 +399,7 @@ Backend: 493 method+path registrations. Frontend: 112 page routes.
 | GET | `/api/referral/{tsap_id}/payouts` | `referral_payouts` | `main` |
 | GET | `/api/referral/{tsap_id}/poster` | `api_referral_poster_alias` | `main` |
 | GET | `/api/referral/{tsap_id}/poster.png` | `referral_poster` | `main` |
+| GET | `/api/referral/{tsap_id}/rewards-wallet` | `referral_rewards_wallet` | `main` |
 | GET | `/api/referral/{tsap_id}/share-kit` | `referral_share` | `main` |
 | GET | `/api/referral/{tsap_id}/wallet` | `referral_wallet` | `main` |
 | GET | `/api/referral/{tsap_id}/wallet.csv` | `referral_wallet_csv` | `main` |

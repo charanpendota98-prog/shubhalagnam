@@ -23,7 +23,7 @@ in referral.py stays the live guard.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 import referral_ledger as RL
@@ -83,3 +83,76 @@ def member_statement(conn, member: str, limit: int = 100,
         raise ValueError("limit must be a non-negative int")
     return [{**row, "state": RL.row_state(row, now=now)}
             for row in RL.list_entries(conn, member, limit=limit)]
+
+
+# ---------------------------------------------------------------------------
+# Step 11b-1: read-only member wallet view (flag OFF by default).
+# ---------------------------------------------------------------------------
+import os as _os
+
+WALLET_UI_ENV = "MANA_VIVAHA_REFERRAL_WALLET_UI_ENABLED"
+
+# The ONLY ledger-row fields a member may see. Everything else (key,
+# counterparty = the referred member, payment_id, provider, meta, member)
+# stays server-side. device_hash never reaches this module at all.
+_VIEW_ROW_FIELDS = ("id", "type", "amount_paise", "achievement_n", "state",
+                    "created_at", "available_at", "holdback_at")
+
+
+def wallet_ui_enabled() -> bool:
+    """Off unless MANA_VIVAHA_REFERRAL_WALLET_UI_ENABLED is EXACTLY "1" (no trimming).
+    Read on every call. Read-only surface: it never writes the ledger."""
+    return _os.environ.get(WALLET_UI_ENV, "") == "1"
+
+
+def _seconds_until(deadline: Optional[str], now: datetime) -> Optional[int]:
+    if not deadline:
+        return None
+    left = int((RL._parse_iso(deadline) - now).total_seconds())
+    return max(0, left)
+
+
+def member_wallet_view(conn, member: str, now: Optional[datetime] = None,
+                       limit: int = 50) -> Dict:
+    """What the member's wallet screen needs, integer paise only.
+
+    Includes pending / available / held-back split, the progress bar payload
+    and a whitelisted statement with per-row countdowns. ``available_paise``
+    is reported signed (a negative value means recovery owed back) together
+    with ``wallet_state``. No rupee strings, no referred-member identities.
+    """
+    member = RL._check_text(member, "member")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= 200:
+        raise ValueError("limit must be an int between 0 and 200")
+    when = now or datetime.now(timezone.utc)
+
+    def _paise(value):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError("ledger amount is not integer paise")
+        return value
+    wallet = member_wallet(conn, member, now=now)
+    progress = member_progress(conn, member)
+    rows = []
+    for row in member_statement(conn, member, limit=limit, now=now):
+        item = {k: row.get(k) for k in _VIEW_ROW_FIELDS}
+        item["amount_paise"] = _paise(item["amount_paise"])
+        if row["type"] in ("referral_commission", "milestone_bonus"):
+            item["available_in_seconds"] = _seconds_until(row.get("available_at"), when)
+            item["fully_released_in_seconds"] = _seconds_until(row.get("holdback_at"), when)
+        rows.append(item)
+    return {
+        "wallet": {
+            "pending_paise": _paise(wallet["pending_paise"]),
+            "available_paise": _paise(wallet["available_paise"]),
+            "holdback_paise": _paise(wallet["holdback_paise"]),
+            "lifetime_credited_paise": _paise(wallet["lifetime_credited_paise"]),
+            "wallet_state": wallet["wallet_state"],
+            "as_of": wallet["as_of"],
+        },
+        "progress": {
+            "paid_referrals": progress["paid_referrals"],
+            "badge": progress["badge"],
+            "next_achievement": progress["next_achievement"],
+        },
+        "statement": rows,
+    }
