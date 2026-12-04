@@ -4710,10 +4710,43 @@ def save_partner_preferences(payload: dict, request: Request):
     if all(heights.values()) and _height_cm(heights["height_min"]) > _height_cm(heights["height_max"]):
         raise HTTPException(400, "Minimum height must not exceed maximum height.")
 
+    # Matching v3 (spec section 4): which choices the member has CONFIRMED and
+    # which of age/community/marital status are must-have. Stored only; no
+    # route reads them yet. Absent in the payload = keep what is stored (an
+    # old client that re-posts the whole form must not wipe or auto-confirm).
+    import match_fit as _MF
+    _prev_prefs = user.get("partner_preferences") if isinstance(user.get("partner_preferences"), dict) else {}
+    _is_hindu = str(user.get("religion") or "").strip().casefold() == "hindu"
+
+    def _choice_list(field: str, allowed) -> list:
+        raw = payload.get(field)
+        if raw is None:
+            kept = _prev_prefs.get(field)
+            raw = kept if isinstance(kept, list) else []
+        elif not isinstance(raw, list) or len(raw) > 32 or any(
+                not isinstance(x, str) for x in raw):
+            raise HTTPException(400, f"{field} must be a list of choice names.")
+        out = []
+        for x in raw:
+            if x not in allowed:
+                raise HTTPException(400, f"{field} has an unknown choice: {str(x)[:40]}")
+            if x in _MF.HINDU_ONLY_KEYS and not _is_hindu:
+                if payload.get(field) is not None:
+                    raise HTTPException(400, f"{x} is not available for this profile.")
+                continue      # stored earlier, religion since changed: drop it
+            if x not in out:
+                out.append(x)
+        return out
+
+    confirmed_choices = _choice_list("confirmed", _MF.NICE_KEYS)
+    must_have_choices = _choice_list("must_have", _MF.MUST_HAVE_ALLOWED)
+
     prefs = {
         "age_min": age_min,
         "age_max": age_max,
         **heights,
+        "confirmed": confirmed_choices,
+        "must_have": must_have_choices,
         "castes": list(payload.get("castes") or []),
         "sub_castes": list(payload.get("sub_castes") or []),
         "caste_no_bar": bool(payload.get("caste_no_bar")),
