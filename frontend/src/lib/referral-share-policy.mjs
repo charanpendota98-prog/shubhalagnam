@@ -53,6 +53,21 @@ export function decideSharePrompt({ now, state, sessionShown, serverAllowed, sha
   return "show";
 }
 
+/**
+ * Once-per-session slot. Returns "taken" (already shown this session),
+ * "claimed" (flag durably recorded, safe to show) or "unavailable"
+ * (storage throws or does not hold the flag: fail closed, never show).
+ */
+export function claimSessionSlot(storage) {
+  try {
+    if (storage.getItem(SESSION_KEY) === "1") return "taken";
+    storage.setItem(SESSION_KEY, "1");
+    return storage.getItem(SESSION_KEY) === "1" ? "claimed" : "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** Dismiss: 14-day snooze; the third dismissal retires the prompt. */
 export function dismissState(state, now) {
   const dismissals = state.dismissals + 1;

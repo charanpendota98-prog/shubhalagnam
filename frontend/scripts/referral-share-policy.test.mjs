@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SNOOZE_DAYS, MAX_DISMISSALS, hasMoneyWording, readState, decideSharePrompt,
-  dismissState, sharedState, writeState, shareText, shareLinks,
+  dismissState, sharedState, writeState, claimSessionSlot, shareText, shareLinks,
 } from "../src/lib/referral-share-policy.mjs";
 
 const DAY = 86400 * 1000;
@@ -74,4 +74,15 @@ test("money-wording matcher catches mutations", () => {
   // a mutated builder that sneaks an amount in produces no text at all
   const text = shareText(true, "C", "https://manavivaha.in/r/C?c=whatsapp");
   assert.ok(text && !hasMoneyWording(text));
+});
+
+test("session slot: claimed once, then taken; storage failure fails closed", () => {
+  const st = memStorage();
+  assert.equal(claimSessionSlot(st), "claimed");
+  assert.equal(claimSessionSlot(st), "taken");
+  const throwing = { getItem: () => null, setItem: () => { throw new Error("quota"); } };
+  assert.equal(claimSessionSlot(throwing), "unavailable");
+  assert.equal(claimSessionSlot({ getItem: () => { throw new Error("denied"); }, setItem() {} }), "unavailable");
+  const forgetful = { getItem: () => null, setItem: () => {} };
+  assert.equal(claimSessionSlot(forgetful), "unavailable");
 });

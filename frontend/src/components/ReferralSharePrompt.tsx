@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "@/lib/lang";
 import { WhatsAppIcon, TelegramIcon } from "@/components/BrandIcons";
 import {
-  SESSION_KEY, decideSharePrompt, dismissState, readState, sharedState, shareLinks, writeState,
+  claimSessionSlot, decideSharePrompt, dismissState, readState, sharedState, shareLinks, writeState,
 } from "@/lib/referral-share-policy.mjs";
 
 export default function ReferralSharePrompt({ shareCode, allowed }: { shareCode: string; allowed: boolean }) {
@@ -21,16 +21,17 @@ export default function ReferralSharePrompt({ shareCode, allowed }: { shareCode:
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    let sessionShown = false;
-    try { sessionShown = sessionStorage.getItem(SESSION_KEY) === "1"; } catch { /* private mode */ }
+    // Decide first without claiming, then claim the session slot; if the
+    // flag cannot be durably recorded (private mode, quota) never show.
     const decision = decideSharePrompt({
-      now: Date.now(), state: readState(window.localStorage), sessionShown,
+      now: Date.now(), state: readState(window.localStorage), sessionShown: false,
       serverAllowed: allowed, shareCode,
     });
-    if (decision === "show") {
-      try { sessionStorage.setItem(SESSION_KEY, "1"); } catch { /* ignore */ }
-      setVisible(true);
-    }
+    if (decision !== "show") return;
+    let slot = "unavailable";
+    try { slot = claimSessionSlot(window.sessionStorage); } catch { /* storage blocked */ }
+    if (slot !== "claimed") return;
+    setVisible(true);
   }, [allowed, shareCode]);
 
   if (!visible) return null;
