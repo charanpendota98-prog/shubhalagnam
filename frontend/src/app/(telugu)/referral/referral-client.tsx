@@ -18,6 +18,7 @@ import { WhatsAppIcon, TelegramIcon } from "@/components/BrandIcons";
 import CreatorCampaigns from "@/components/CreatorCampaigns";
 import { CreatorClubWelcome, CreatorClubProgress, CreatorClubPlaybook } from "@/components/CreatorClub";
 import ReferralPro from "@/components/ReferralPro";
+import ReferralRewardsWallet from "@/components/ReferralRewardsWallet";
 
 import { referralPayoutResult, referralPayoutRecheck } from "@/lib/referral-payout-result";
 
@@ -1206,6 +1207,7 @@ export default function ReferralPage() {
                   : "Everything here comes from your own ledger and invites. Nothing is shown as money you have not earned, and every payout is manually reviewed."}
               </p>
             </div>
+            <ReferralRewardsWallet tsapId={tsapId} />
             <ReferralPro tsapId={tsapId} />
           </div>
         )}
