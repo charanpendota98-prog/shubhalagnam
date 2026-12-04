@@ -10,7 +10,7 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 // until the channel directory is verified live.
 import { useLang } from "@/lib/lang";
 
-const LAST_UPDATED = "4 Dec 2026";
+const LAST_UPDATED = "17 Nov 2026";
 
 export default function TermsPage() {
   const { lang } = useLang();
