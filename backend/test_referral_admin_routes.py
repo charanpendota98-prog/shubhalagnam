@@ -159,6 +159,23 @@ check("owner GET reconcile keeps full detail",
       and "mismatches" in (latest.json().get("checks", {}).get("derived_balances") or {}),
       latest.json())
 
+# ---- step 12a: backfill route ---------------------------------------------------
+nocsrf = client.post("/api/control/referral/backfill", json={"payment_id": "pay_none"})
+check("backfill without CSRF is rejected", nocsrf.status_code in (401, 403), nocsrf.status_code)
+wbf = client.post("/api/control/referral/backfill", json={"payment_id": "pay_none"}, headers=worker_csrf)
+check("worker cannot backfill (owner only)", wbf.status_code in (401, 403), wbf.status_code)
+ro = client.post("/api/control/login", json={"username": OWNER_USERNAME, "password": OWNER_PASSWORD})
+csrf = {"X-Control-CSRF": ro.json()["csrf"]}
+for bad_body in ({}, {"payment_id": ""}, {"payment_id": 5}, {"payment_id": "x" * 200}):
+    rb = client.post("/api/control/referral/backfill", json=bad_body, headers=csrf)
+    check("backfill rejects bad payment_id %r (400)" % (str(bad_body)[:30],), rb.status_code == 400, rb.status_code)
+unk = client.post("/api/control/referral/backfill", json={"payment_id": "pay_none"}, headers=csrf)
+check("owner backfill of an unknown capture is refused, not an error",
+      unk.status_code == 200 and unk.json().get("success") is False
+      and unk.json().get("reason") == "no_capture_event", (unk.status_code, unk.text[:200]))
+refused = [e for e in control_auth.audit_recent(200) if e.get("action") == "control_referral_backfill_refused"]
+check("refused backfill is audit-logged", bool(refused), refused[-1:])
+
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
     print(f"FAILED: {FAILED}")

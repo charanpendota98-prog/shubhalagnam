@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 494 method+path registrations. Frontend: 112 page routes.
+Backend: 495 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -228,6 +228,7 @@ Backend: 494 method+path registrations. Frontend: 112 page routes.
 | POST | `/api/control/profile/{tsap_id}/upgrade` | `control_profile_upgrade` | `main` |
 | POST | `/api/control/profiles/add` | `control_add_profile` | `main` |
 | POST | `/api/control/referral/adjust` | `control_referral_adjust` | `main` |
+| POST | `/api/control/referral/backfill` | `control_referral_backfill` | `main` |
 | GET | `/api/control/referral/bans` | `control_referral_bans` | `main` |
 | POST | `/api/control/referral/bans` | `control_referral_ban_create` | `main` |
 | POST | `/api/control/referral/bans/{ban_id}/lift` | `control_referral_ban_lift` | `main` |
