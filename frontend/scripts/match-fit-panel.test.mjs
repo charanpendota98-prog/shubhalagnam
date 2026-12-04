@@ -127,3 +127,7 @@ test("no ES2022 Object.hasOwn in shipped frontend code", () => {
   assert.ok(!/Object\.hasOwn\(/.test(fs.readFileSync("src/lib/match-fit-copy.mjs", "utf8")));
   assert.ok(!/Object\.hasOwn\(/.test(panel));
 });
+
+test("panel never mentions percent outside percentLine (destructure bypass guard)", () => {
+  assert.ok(!/percent(?!Line)/i.test(panel), "panel must not handle a bare percent value");
+});

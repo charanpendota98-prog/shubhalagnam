@@ -73,10 +73,10 @@ export default function FitMatchesPanel() {
         </p>
       ) : null}
       <ul className="mt-3 space-y-2">
-        {rows.map((r) => {
+        {rows.map((r, idx) => {
           const v = fitRowView(r, choice, st.fitAvailable, l);
           return (
-            <li key={String(r.tsap_id)} className="rounded-xl border border-gold/25 p-3">
+            <li key={`${String(r.tsap_id)}-${idx}`} className="rounded-xl border border-gold/25 p-3">
               <Link href={v.href} className="block">
                 <p className="truncate text-[13px] font-bold">{firstName(r.full_name) === "—" ? r.tsap_id : firstName(r.full_name)}{r.age ? ` • ${r.age}y` : ""}</p>
                 <p className="truncate text-[11px] text-gray-600">{[r.caste, r.district].filter(Boolean).join(" • ")}</p>
