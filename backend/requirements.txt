@@ -1,5 +1,7 @@
 fastapi==0.142.2
 starlette==1.7.0
+# FastAPI telemetry pulls this transitively; 1.46.0 breaks get_logger() in FastAPI 0.142.2 (CI 2026-12-04). Last known-good: 1.45.3.
+opentelemetry-api==1.45.3
 uvicorn[standard]==0.29.0
 pydantic==2.13.5
 python-multipart==0.0.32
