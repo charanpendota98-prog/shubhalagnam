@@ -13,7 +13,7 @@ export const FIT_COPY = {
     sortNewest: "కొత్తవి ముందు",
     sortBestFit: "ఎక్కువ సరిపోయేవి ముందు",
     whyTitle: "ఇది ఎందుకు చూపిస్తున్నాం",
-    percentLine: (p) => `సరిపోలిక ${p}%`,
+    percentLine: (p) => `చూసిన ఎంపికల్లో ${p}% సరిపోయాయి`,
     hidden: (n) => `${n} ప్రొఫైల్స్ దాచబడ్డాయి`,
     includeSwitch: "ఇవి కూడా చూపించు",
     statusMet: "సరిపోయింది",
@@ -37,33 +37,39 @@ export const FIT_COPY = {
 };
 
 const int = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.floor(Number(v)) : 0);
+const isCount = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
+// Own-property lookup only: inherited keys ("constructor", "__proto__") must fall back.
+const copyFor = (lang) => (typeof lang === "string" && Object.hasOwn(FIT_COPY, lang) ? FIT_COPY[lang] : FIT_COPY.te);
 
 /** Card line for a best-fit row, or "" when no count should show (under 3 confirmed). */
 export function fitCardLine(fit, lang = "te") {
   if (!fit || fit.show_count !== true) return "";
-  const c = FIT_COPY[lang] || FIT_COPY.te;
+  const c = copyFor(lang);
   const checked = int(fit.checked);
   if (checked <= 0) return "";
-  return c.cardLine(Math.min(int(fit.matched), checked), checked, int(fit.unknown));
+  return c.cardLine(Math.min(int(fit.matched), checked), checked, Math.min(int(fit.unknown), checked));
 }
 
 /** "Why this match" sheet model: percentage lives here only. */
 export function fitWhySheet(fit, lang = "te") {
-  const c = FIT_COPY[lang] || FIT_COPY.te;
+  const c = copyFor(lang);
   if (!fit || fit.show_count !== true) return { title: c.whyTitle, percentLine: "", rows: [], note: c.needThree };
-  const label = { met: c.statusMet, differs: c.statusDiffers, unknown: c.statusUnknown };
+  const label = Object.assign(Object.create(null), { met: c.statusMet, differs: c.statusDiffers, unknown: c.statusUnknown });
   const rows = (Array.isArray(fit.checks) ? fit.checks : [])
     .filter((x) => x && typeof x.key === "string")
     .map((x) => ({ key: x.key, status: label[x.status] ? x.status : "unknown", label: label[x.status] || c.statusUnknown }));
-  const p = Number(fit.percent);
-  return { title: c.whyTitle, percentLine: Number.isFinite(p) ? c.percentLine(Math.round(p)) : "", rows, note: "" };
+  const p = fit.percent;
+  const ok = typeof p === "number" && Number.isFinite(p) && p >= 0 && p <= 100;
+  return { title: c.whyTitle, percentLine: ok ? c.percentLine(Math.round(p)) : "", rows, note: "" };
 }
 
 /** Counter for profiles hidden by an empty must-have field; "" when none. */
 export function hiddenCounterLine(hidden, lang = "te") {
-  const c = FIT_COPY[lang] || FIT_COPY.te;
-  const total = hidden && typeof hidden === "object"
-    ? Object.values(hidden).reduce((a, v) => a + int(v), 0) : int(hidden);
+  const c = copyFor(lang);
+  if (!hidden || typeof hidden !== "object" || Array.isArray(hidden)) return "";
+  const vals = Object.values(hidden);
+  if (!vals.every(isCount)) return "";
+  const total = vals.reduce((a, v) => a + v, 0);
   return total > 0 ? c.hidden(total) : "";
 }
 

@@ -41,7 +41,33 @@ test("Newest is default; best_fit is opt-in", () => {
 });
 
 test("banned words never appear in any copy", () => {
-  const banned = /perfect|best match|compatib|guarantee|పర్ఫెక్ట్|కంపాటిబిలిటీ|గ్యారంటీ/i;
+  const banned = /perfect|best match|compatib|guarantee|పర్ఫెక్ట్|కంపాటిబిలిటీ|గ్యారంటీ|హామీ|సంపూర్ణ|సామరస్యం|ఉత్తమ/i;
   for (const lang of Object.values(FIT_COPY))
     for (const v of Object.values(lang)) assert.ok(!banned.test(typeof v === "function" ? v(1, 2, 1) : v));
+});
+
+test("Arena #304-style break cases: garbage hidden input gives empty", () => {
+  for (const bad of [true, "3", [1, 2], { age: true }, { age: "2" }, 2.5, { age: -1 }, { age: 1.5 }, null, NaN])
+    assert.equal(hiddenCounterLine(bad, "en"), "", JSON.stringify(bad));
+});
+
+test("inherited keys never leak into labels or language fallback", () => {
+  for (const k of ["constructor", "toString", "__proto__", "valueOf"]) {
+    const s = fitWhySheet({ ...fit, checks: [{ key: "diet", status: k }] }, "en");
+    assert.equal(s.rows[0].status, "unknown");
+    assert.equal(typeof s.rows[0].label, "string");
+    assert.equal(fitCardLine(fit, k), fitCardLine(fit, "te"));
+    assert.equal(hiddenCounterLine({ a: 1 }, k), hiddenCounterLine({ a: 1 }, "te"));
+  }
+});
+
+test("percent only renders for a finite number in 0..100", () => {
+  for (const bad of [500, -5, null, undefined, true, [], "75", NaN, Infinity])
+    assert.equal(fitWhySheet({ ...fit, percent: bad }, "en").percentLine, "", String(bad));
+  assert.equal(fitWhySheet({ ...fit, percent: 0 }, "en").percentLine, "0% of checked choices");
+  assert.equal(fitWhySheet({ ...fit, percent: 100 }, "en").percentLine, "100% of checked choices");
+});
+
+test("not listed never exceeds checked", () => {
+  assert.equal(fitCardLine({ matched: 3, checked: 4, unknown: 99, show_count: true }, "en"), "3 matched of 4 checked, 4 not listed");
 });
