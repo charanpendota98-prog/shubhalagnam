@@ -104,6 +104,23 @@ class TestFit(unittest.TestCase):
         self.assertEqual(len(out["items"]), 1)
         self.assertEqual(out["hidden_not_listed"], {"castes": 1, "marital_statuses": 1})
 
+    def test_hard_gate_failure_is_not_counted_as_hidden_not_listed(self):
+        # outside the age range AND community unlisted: hidden anyway, so the
+        # "include unlisted" switch could not show it; the counter must not claim it
+        out = MF.order_candidates(PREFS, [cand(age=40, caste="")], viewer_religion="Hindu",
+                                  confirmed=ALL, must_have=["castes"])
+        self.assertEqual(out["items"], [])
+        self.assertEqual(out["hidden_not_listed"], {})
+
+    def test_gothram_exclude_any_clears_the_choice(self):
+        for v in ("Any", "any", "ఏదైనా", "", "false", False, None):
+            p = dict(PREFS, gothram_exclude=v, own_gothram="Kashyapa")
+            r = self.ev(cand(gothram="Kashyapa"), prefs=p, confirmed=["gothram_exclude"])
+            self.assertEqual(r["checks"], [], v)
+        p = dict(PREFS, gothram_exclude=True, own_gothram="Kashyapa")
+        self.assertEqual(len(self.ev(cand(gothram="Kashyapa"), prefs=p,
+                                     confirmed=["gothram_exclude"])["checks"]), 1)
+
     def test_only_three_fields_can_be_must_have(self):
         r = self.ev(cand(district=""), must=["districts", "diet"])
         self.assertTrue(r["eligible"])
