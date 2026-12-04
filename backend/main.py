@@ -4719,8 +4719,9 @@ def save_partner_preferences(payload: dict, request: Request):
     _is_hindu = str(user.get("religion") or "").strip().casefold() == "hindu"
 
     def _choice_list(field: str, allowed) -> list:
+        present = field in payload       # explicit null is a wrong type, not an omission
         raw = payload.get(field)
-        if raw is None:
+        if not present:
             kept = _prev_prefs.get(field)
             raw = kept if isinstance(kept, list) else []
         elif not isinstance(raw, list) or len(raw) > 32 or any(
@@ -4731,7 +4732,7 @@ def save_partner_preferences(payload: dict, request: Request):
             if x not in allowed:
                 raise HTTPException(400, f"{field} has an unknown choice: {str(x)[:40]}")
             if x in _MF.HINDU_ONLY_KEYS and not _is_hindu:
-                if payload.get(field) is not None:
+                if present:
                     raise HTTPException(400, f"{x} is not available for this profile.")
                 continue      # stored earlier, religion since changed: drop it
             if x not in out:

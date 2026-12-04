@@ -63,6 +63,7 @@ def test_absent_lists_keep_what_is_stored():
     ("confirmed", {"diet": 1}), ("confirmed", ["diet"] * 40),
     ("must_have", ["districts"]), ("must_have", ["diet"]), ("must_have", ["bogus"]),
     ("must_have", "age"), ("must_have", [["age"]]),
+    ("confirmed", None), ("must_have", None),
 ])
 def test_bad_lists_are_400_and_change_nothing(field, value):
     old = {"age_min": 25, "age_max": 35, "confirmed": ["diet"], "must_have": []}
