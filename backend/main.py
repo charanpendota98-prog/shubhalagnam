@@ -1538,14 +1538,18 @@ def control_referral_reconcile_ack(payload: dict, request: Request):
     never ackable. CSRF protected, audited."""
     item = _control_write_guard(request, roles=_CONTROL_OWNER_ROLES)
     import referral_reconcile as REC
+    import referral_bind as RBmod
+    import referral_attribute as RA
     payload = payload or {}
     kind, pid, note = payload.get("kind"), payload.get("payment_id"), payload.get("note", "")
     if not isinstance(kind, str) or not isinstance(pid, str) or not isinstance(note, str):
         raise HTTPException(400, "kind, payment_id and note must be strings")
     conn = _referral_conn()
     try:
-        res = REC.acknowledge_pending(conn, kind=kind, payment_id=pid,
-                                      admin=item["username"], note=note)
+        store = RBmod.LiveStore(DB_USERS, PP.PAY_ORDERS, REFERRAL.PAYOUTS)
+        res = REC.acknowledge_pending(
+            conn, kind=kind, payment_id=pid, admin=item["username"], note=note,
+            attribute_fn=lambda ev: RA.evaluate(ev, store), orders=PP.PAY_ORDERS)
     finally:
         conn.close()
     CONTROL_AUTH.audit("control_referral_reconcile_ack" if res["ok"] else "control_referral_reconcile_ack_refused",

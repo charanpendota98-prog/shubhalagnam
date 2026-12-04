@@ -490,8 +490,13 @@ ACKABLE_KINDS = ("capture_order_unpaid", "pre_baseline_skip_unrecorded")
 
 
 def acknowledge_pending(conn, *, kind: str, payment_id: str, admin: str,
-                        note: str = "", now: Optional[datetime] = None) -> Dict:
-    """Append one acknowledgement. Idempotent per (kind, payment_id)."""
+                        note: str = "", attribute_fn: Optional[Callable] = None,
+                        orders: Optional[List[Dict]] = None,
+                        now: Optional[datetime] = None) -> Dict:
+    """Append one acknowledgement. Idempotent per (kind, payment_id). The item
+    must be PENDING right now (re-derived from the live checks, acks not
+    applied): an ack for a non-pending item is refused, so it can never
+    pre-ack an item that turns pending later (Arena #301 R1)."""
     ensure_schema(conn)
     if kind not in ACKABLE_KINDS:
         return {"ok": False, "reason": "not_ackable"}
@@ -501,6 +506,13 @@ def acknowledge_pending(conn, *, kind: str, payment_id: str, admin: str,
     if conn.execute("SELECT 1 FROM webhook_inbox WHERE payment_id=? LIMIT 1",
                     (pid,)).fetchone() is None:
         return {"ok": False, "reason": "no_capture_event"}
+    if kind == "capture_order_unpaid":
+        live = _check_captures_vs_orders(conn, orders, now)
+    else:
+        live = _check_eligible_vs_entitlements(conn, attribute_fn, now)
+    if not any(i.get("kind") == kind and i.get("payment_id") == pid
+               for i in (live.get("pending") or [])):
+        return {"ok": False, "reason": "not_pending"}
     note = (note or "").strip()[:300] if isinstance(note, str) else ""
     with RL.writer(conn):
         try:
