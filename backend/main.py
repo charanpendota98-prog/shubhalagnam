@@ -4486,6 +4486,11 @@ def _generate_default_preferences(user: dict) -> dict:
     }
 
 
+def _match_fit_enabled() -> bool:
+    """Matching v3 Best fit ordering. Off unless the operator sets it."""
+    return str(os.getenv("MANA_VIVAHA_MATCH_FIT_ENABLED", "0")).strip().lower() in ("1", "true", "yes", "on")
+
+
 def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
     """Apply explicit hard filters and return factual preference checks, never a score."""
     user = user if isinstance(user, dict) else {}
@@ -4826,7 +4831,7 @@ def save_partner_preferences(payload: dict, request: Request):
 
 
 @app.get("/api/matches/partner-preferred")
-def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 50):
+def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 50, sort: str = ""):
     """Owner-only list passing explicit preference filters; no synthetic ranking score."""
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
@@ -4837,12 +4842,51 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
 
     prefs = user.get("partner_preferences") or _generate_default_preferences(user)
     matches = []
+    passed = []
     for c in DB_USERS:
         is_match, checks = _evaluate_partner_preferences_match(user, prefs, c)
         if is_match:
             c_safe = safe_user(c)
             c_safe["preference_checks"] = checks
             matches.append((str(c.get("created_at") or ""), c_safe))
+            passed.append((c, c_safe))
+
+    # Matching v3 "Best fit" (spec section 5): opt-in, behind
+    # MANA_VIVAHA_MATCH_FIT_ENABLED (default off). With the flag off, or no
+    # sort=best_fit, the response below is exactly what it always was.
+    if str(sort or "").strip().lower() == "best_fit" and _match_fit_enabled():
+        import match_fit as _MF
+        import quality as _Q
+        pool = []
+        for c, c_safe in passed:
+            row = dict(c)
+            row["completeness"] = _Q.ranking_completeness_percent(c)
+            pool.append((row, c_safe))
+        by_id = {id(r): cs for r, cs in pool}
+        conf = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else []
+        must = prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else []
+        ordered = _MF.order_candidates(prefs, [r for r, _ in pool],
+                                       viewer_religion=user.get("religion"),
+                                       confirmed=conf, must_have=must, best_fit=True)
+        rows = []
+        for it in ordered["items"]:
+            fit = it["fit"]
+            c_safe = dict(by_id[id(it["candidate"])])
+            c_safe["fit"] = {"matched": fit["matched"], "checked": fit["checked"],
+                             "unknown": fit["unknown"], "show_count": fit["show_count"],
+                             "percent": fit["pct"], "checks": fit["checks"]}
+            rows.append(c_safe)
+        counted = bool(rows and rows[0]["fit"]["show_count"])
+        return {
+            "success": True,
+            "tsap_id": clean_id,
+            "total_matches": len(rows),
+            "matches": rows[:limit],
+            "hidden_not_listed": ordered["hidden_not_listed"],
+            "ranking_basis": ("fit_count_then_percent_then_completeness_then_recency"
+                              if counted else "creation_time_after_explicit_hard_filters"),
+            "compatibility_score_calculated": False,
+        }
 
     matches.sort(key=lambda item: item[0], reverse=True)
     return {

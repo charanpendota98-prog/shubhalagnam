@@ -45,8 +45,8 @@ def _fold(v: Any) -> str:
 
 def _values(prefs: Dict[str, Any], key: str) -> List[str]:
     raw = prefs.get(key)
-    if raw is None or raw == "":
-        return []
+    if not raw and not isinstance(raw, (list, tuple, set)):
+        return []  # None, "", 0, False: no choice (same as main.py values())
     if not isinstance(raw, (list, tuple, set)):
         raw = [raw]
     out = [_s(x) for x in raw if _s(x)]
@@ -75,7 +75,10 @@ def _int(v: Any) -> int:
 
 def _gate(prefs: Dict[str, Any], cand: Dict[str, Any], must: Iterable[str]
           ) -> Tuple[bool, List[str]]:
-    """Strict gates. Returns (passes, [must-have keys the candidate left empty])."""
+    """Strict gates. Returns (passes, [must-have keys the candidate left empty]).
+    A profile that also fails a hard gate is NOT reported as hidden-because-
+    not-listed: including unlisted profiles would not show it, so counting it
+    would promise profiles the "include them" switch cannot deliver."""
     must = set(must) & set(MUST_HAVE_ALLOWED)
     missing: List[str] = []
     # age
@@ -105,6 +108,13 @@ def _gate(prefs: Dict[str, Any], cand: Dict[str, Any], must: Iterable[str]
         elif "marital_statuses" in must:
             missing.append("marital_statuses")
     return (not missing), missing
+
+
+def _gothram_exclude_on(prefs: Dict[str, Any]) -> bool:
+    v = prefs.get("gothram_exclude")
+    if isinstance(v, str):
+        return bool(v.strip()) and _fold(v) not in _ANY and _fold(v) not in ("false", "no", "0")
+    return bool(v)
 
 
 def _check(key: str, prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[str]:
@@ -145,7 +155,7 @@ def _check(key: str, prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[st
         r = QUALITY.income_range_comparison(_s(cand.get("salary")), want)
         return {"met": "met", "below": "differs"}.get(r, "unknown")
     if key == "gothram_exclude":
-        if not prefs.get("gothram_exclude"):
+        if not _gothram_exclude_on(prefs):
             return None
         mine, theirs = _fold(prefs.get("own_gothram")), _fold(cand.get("gothram"))
         if not mine or not theirs:
@@ -225,7 +235,7 @@ def _has_choice(key: str, prefs: Dict[str, Any]) -> bool:
         v = _s(prefs.get(key))
         return bool(v) and _fold(v) not in _ANY
     if key == "gothram_exclude":
-        return bool(prefs.get("gothram_exclude"))
+        return _gothram_exclude_on(prefs)
     return bool(_values(prefs, key))
 
 
