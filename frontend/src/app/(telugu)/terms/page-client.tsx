@@ -212,6 +212,50 @@ export default function TermsPage() {
         </ul>
       </Section>
 
+      <Section title={te ? "10. Referral programme (రెఫరల్ ప్రోగ్రామ్)" : "10. Referral programme"}>
+        <ul data-testid="terms-referral-section">
+          {te ? (
+            <>
+              <li><b>ప్రస్తుత స్థితి:</b> Paid checkout అందుబాటులోకి వచ్చే వరకు referrals ని <b>track మాత్రమే</b> చేస్తాం. ఏదీ wallet లో credit కాదు, ఏ payout జరగదు. Payouts ప్రారంభించే ముందు ఈ page లో తెలియజేస్తాం.</li>
+              <li><b>ఎవరు పాల్గొనవచ్చు:</b> phone verify అయిన, 18+ వయసు ఉన్న సభ్యులు. ప్రతి వ్యక్తికి ఒక్క referral account మాత్రమే. మీరు invite చేసిన friend మొదటి qualifying paid plan కి ఒక్కసారి మాత్రమే commission వస్తుంది; అదే member మళ్ళీ కొన్నా రెండోసారి రాదు.</li>
+              <li><b>ఎప్పుడు లెక్కలోకి వస్తుంది:</b> payment gateway లో capture అయ్యి, refund/dispute కాని, verification మరియు fraud checks దాటిన sale మాత్రమే. Refund లేదా chargeback అయితే ఆ commission (మరియు దాని వల్ల వచ్చిన bonus) రద్దు అవుతుంది.</li>
+              <li><b>Wallet:</b> commission మొదట <b>Pending</b> లో ఉంటుంది, waiting period తర్వాత Available అవుతుంది. కొంత భాగం holdback గా ఉంచవచ్చు. ప్రస్తుత amounts, bonus thresholds, తేదీలు మీ referral page లో చూపిస్తాం; కొత్త పరిమితులు తగ్గించవచ్చు, పెంచం, గతంలో నమోదైన entries మారవు.</li>
+              <li><b>Withdrawal (ప్రారంభమైనప్పుడు):</b> minimum మొత్తం, user భరించే fee, KYC/PAN, మరియు మొదటి withdrawal కి ముందు కనీసం కొన్ని cleared sales వంటి షరతులు వర్తిస్తాయి. Payment gateway, tax (TDS/GST) నియమాలు మరియు చట్టపరమైన ఆమోదాలు పూర్తయ్యే వరకు payouts ఉండవు.</li>
+              <li><b>Fraud నియంత్రణ:</b> ఒకే phone, device, email లేదా payment instrument తో ఉన్న self-referrals, duplicate accounts, test accounts కి commission రాదు. అనుమానాస్పద cluster ని review లో పెట్టవచ్చు; మీరు appeal చేయవచ్చు (క్రింది Grievance చూడండి). కుటుంబ సభ్యులు ఒకే device వాడితే వెంటనే రద్దు చేయకుండా review చేస్తాం.</li>
+              <li><b>ఆదాయ హామీ లేదు:</b> ఇది ఉద్యోగం లేదా ఆదాయ మార్గం కాదు. Friends కి earnings గురించి వాగ్దానాలు చెయ్యకండి. Spam, తప్పుడు ప్రకటనలు, కొనుగోలు చేయించడానికి ఒత్తిడి చేయడం నిషేధం; అలా చేస్తే referral ఖాతా నిలిపివేయవచ్చు.</li>
+              <li><b>మార్పులు:</b> ఈ ప్రోగ్రామ్ ని ఎప్పుడైనా నిలిపివేయవచ్చు లేదా మార్చవచ్చు; అప్పటికే చట్టబద్ధంగా నమోదైన entries గౌరవిస్తాం. వివరాల కోసం <Link href="/referral" className="underline">Referral page</Link> చూడండి.</li>
+            </>
+          ) : (
+            <>
+              <li><b>Current status:</b> until paid checkout is live, referrals are <b>tracked only</b>. Nothing is credited to a wallet and no payout happens. We will announce on this page before payouts start.</li>
+              <li><b>Who can take part:</b> phone-verified members aged 18 or over, one referral account per person. A friend you invite earns a commission once, on their first qualifying paid plan. A repeat purchase by the same member does not earn a second one.</li>
+              <li><b>What counts:</b> only a sale that the payment gateway has captured, that is not refunded or disputed, and that passes verification and fraud checks. If a sale is refunded or charged back, its commission (and any bonus that depended on it) is reversed.</li>
+              <li><b>Wallet:</b> a commission starts as <b>Pending</b> and becomes Available after a waiting period. Part of it may be held back. Current amounts, bonus thresholds and dates are shown on your referral page. Limits can be lowered but never raised, and entries already recorded are never rewritten.</li>
+              <li><b>Withdrawal (when it starts):</b> conditions apply, such as a minimum amount, a fee paid by the member, KYC/PAN, and a minimum number of cleared sales before the first withdrawal. No payouts happen until the payment gateway, tax (TDS/GST) and legal approvals are in place.</li>
+              <li><b>Fraud controls:</b> no commission for self-referrals, duplicate or test accounts, or accounts that share a phone, device, email or payment instrument with the referrer. A suspicious cluster may be held for review, and you can appeal (see Grievances below). Family members sharing one device are reviewed, not cancelled automatically.</li>
+              <li><b>No income promise:</b> this is not a job or a way to earn a living. Do not promise earnings to friends. Spam, false claims and pressuring people to buy are prohibited and can lead to the referral account being suspended.</li>
+              <li><b>Changes:</b> we may pause or change the programme at any time; entries already recorded under the rules are honoured. See the <Link href="/referral" className="underline">Referral page</Link> for details.</li>
+            </>
+          )}
+        </ul>
+      </Section>
+
+      <Section title={te ? "11. ఫిర్యాదులు (Grievances)" : "11. Grievances"}>
+        <ul data-testid="terms-grievance-section">
+          {te ? (
+            <>
+              <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, {POLICY_SUPPORT_EMAIL ? <><b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి.</> : <>support channel ద్వారా చెప్పండి.</>} అన్ని ఫిర్యాదులు ఈ contact ద్వారానే వస్తాయి; ప్రత్యేకంగా పేరు పెట్టిన అధికారి లేరు.</li>
+              <li>ఫిర్యాదు అందిన 48 గంటల్లో acknowledge చేస్తాం, 15 రోజుల్లో స్పందిస్తాం. Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
+            </>
+          ) : (
+            <>
+              <li>For a complaint about referrals, your wallet, your account or these terms, {POLICY_SUPPORT_EMAIL ? <>email <b>{POLICY_SUPPORT_EMAIL}</b>.</> : <>use the support channel.</>} All grievances go through this contact; no individual officer is named.</li>
+              <li>We acknowledge a complaint within 48 hours and respond within 15 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
+            </>
+          )}
+        </ul>
+      </Section>
+
       <section aria-labelledby="business-contact-heading" className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">
         <h2 id="business-contact-heading" className="font-bold text-[#7A0C2E]">{te ? "Business contact వివరాలు" : "Business contact details"}</h2>
         {POLICY_SUPPORT_EMAIL ? <p className="mt-3">Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></p> : null}
