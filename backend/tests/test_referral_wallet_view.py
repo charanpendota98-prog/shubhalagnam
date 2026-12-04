@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import referral_admin as RAdmin  # noqa: E402
 import referral_ledger as RL  # noqa: E402
 import referral_state as RS  # noqa: E402
 
@@ -186,3 +187,48 @@ def test_corrupt_non_integer_amount_fails_closed(conn):
     conn.commit()
     with pytest.raises(Exception):
         RS.member_wallet_view(conn, "TSAP-ME", now=T0 + D)
+
+
+# ---------------------------------------------------------------- 11b-3
+
+def _force_month_usage(conn, paise, at=T0, tag="a"):
+    iso = at.strftime("%Y-%m-%dT%H:%M:%SZ")
+    later = (at + 60 * D).strftime("%Y-%m-%dT%H:%M:%SZ")
+    conn.execute(
+        "INSERT INTO entries (key,type,member,counterparty,amount_paise,settled_at,available_at,holdback_at,created_at,meta)"
+        " VALUES ('referral_commission:forced:' || ?,'referral_commission','TSAP-ME','x',?,?,?,?,?, '{}')",
+        (tag, paise, iso, iso, later, iso))
+    conn.commit()
+
+
+def test_share_prompts_allowed_default_true(conn):
+    assert RS.share_prompts_allowed(conn, now=T0) is True
+    v = RS.member_wallet_view(conn, "TSAP-ME", now=T0)
+    assert v["share_prompts_allowed"] is True
+
+
+def test_share_prompts_hidden_by_kill_switch(conn):
+    RAdmin.set_rewards_kill(conn, killed=True, admin="admin1", now=T0)
+    assert RS.share_prompts_allowed(conn, now=T0) is False
+    assert RS.member_wallet_view(conn, "TSAP-ME", now=T0)["share_prompts_allowed"] is False
+    RAdmin.set_rewards_kill(conn, killed=False, admin="admin1", now=T0)
+    assert RS.share_prompts_allowed(conn, now=T0) is True
+
+
+def test_share_prompts_auto_hide_at_budget_threshold(conn):
+    import referral_rules as RR
+    budget = RR.MONTHLY_BUDGET_PAISE
+    _force_month_usage(conn, budget * 79 // 100)          # 79% -> still shown
+    assert RS.share_prompts_allowed(conn, now=T0) is True
+    _force_month_usage(conn, budget * 2 // 100, tag="b")   # 81% -> hidden
+    assert RS.share_prompts_allowed(conn, now=T0) is False
+    v = RS.member_wallet_view(conn, "TSAP-ME", now=T0)
+    assert v["share_prompts_allowed"] is False
+    # the wallet numbers themselves are unaffected (read model never lies)
+    assert type(v["wallet"]["lifetime_credited_paise"]) is int
+
+
+def test_share_prompts_fail_closed_on_storage_error(conn):
+    conn.execute("DROP TABLE admin_settings")
+    conn.commit()
+    assert RS.share_prompts_allowed(conn, now=T0) is False

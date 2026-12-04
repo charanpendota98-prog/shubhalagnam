@@ -15,10 +15,11 @@ import { authHeaders } from "@/lib/api";
 import {
   formatPaise, countdownLabel, progressPercent, rowLabel, stateLabel, parseRewardsWallet,
 } from "@/lib/referral-wallet-view.mjs";
+import ReferralSharePrompt from "@/components/ReferralSharePrompt";
 
 const REFRESH_MS = 60_000;
 
-export default function ReferralRewardsWallet({ tsapId }: { tsapId: string }) {
+export default function ReferralRewardsWallet({ tsapId, shareCode = "" }: { tsapId: string; shareCode?: string }) {
   const { lang } = useLang();
   const te = lang === "te";
   const [data, setData] = useState<any>(null);
@@ -123,6 +124,7 @@ export default function ReferralRewardsWallet({ tsapId }: { tsapId: string }) {
           })}
         </ul>
       )}
+      <ReferralSharePrompt shareCode={shareCode} allowed={data.share_prompts_allowed === true} />
     </section>
   );
 }
