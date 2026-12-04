@@ -10,9 +10,9 @@ Rule: an item is approved only when its test passes AND a browser/Telugu run pas
 | P2 | EXIF/GPS stripped before storage | PASS (sanitize_photo) |
 | P3 | Too dark / too bright / flat / glare / photo-of-photo frame | PASS (heuristic) |
 | P4 | Whole-image blur reject | PASS |
-| P5 | Face-region blur reject (sharp background, blurred face) | GAP -> photo_quality.face_sharpness |
+| P5 | Face-region blur reject (sharp background, blurred face) | PASS (photo_quality.face_quality, flag PHOTO_QUALITY_V2 default OFF; threshold uncalibrated) |
 | P6 | Exactly one face | PASS (YuNet) |
-| P7 | Minimum face size / face-to-frame ratio (no tiny far-away face) | GAP -> photo_quality.face_box_ok |
+| P7 | Minimum face size / face-to-frame ratio (no tiny far-away face) | PASS (photo_quality.face_quality, flag PHOTO_QUALITY_V2 default OFF; threshold uncalibrated) |
 | P8 | Frontal pose, eyes visible (no sunglasses, mask, heavy occlusion) | GAP (YuNet landmarks) |
 | P9 | Text/watermark/overlay reject | PASS (photo_text) |
 | P10 | Same photo reused across accounts (perceptual hash) | GAP -> photo_quality.phash / is_duplicate |

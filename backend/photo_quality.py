@@ -53,7 +53,7 @@ def _analyze(data: bytes):
         if p.returncode or len(p.stdout) > 512:
             return None
         r = json.loads(p.stdout)
-        if type(r.get('faces')) is not int:
+        if not isinstance(r, dict) or type(r.get('faces')) is not int:
             return None
         return r
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
@@ -87,6 +87,27 @@ def face_box_ok(data: bytes) -> dict:
     checks = {'face_w_frac': round(fw, 3), 'face_h_frac': round(fh, 3)}
     if fw < FACE_MIN_FRAC or fh < FACE_MIN_FRAC:
         return _fail('FACE_TOO_SMALL', checks)
+    return {'ok': True, 'reason': 'OK', 'en': '', 'te': '', 'checks': checks}
+
+
+def face_quality(data: bytes) -> dict:
+    """One worker run per request: face size and face sharpness together.
+
+    Face count != 1 is SKIPPED (photo_face owns count rejections).
+    """
+    r = _analyze(data)
+    if r is None:
+        return _fail('FACE_CHECK_UNAVAILABLE')
+    if r['faces'] != 1:
+        return {'ok': True, 'reason': 'SKIPPED', 'en': '', 'te': '', 'checks': {'face_count': r['faces']}}
+    _, _, bw, bh = r['box']
+    fw, fh = bw / r['w'], bh / r['h']
+    checks = {'face_w_frac': round(fw, 3), 'face_h_frac': round(fh, 3),
+              'face_sharp': round(float(r.get('sharp', 0)), 1)}
+    if fw < FACE_MIN_FRAC or fh < FACE_MIN_FRAC:
+        return _fail('FACE_TOO_SMALL', checks)
+    if checks['face_sharp'] < FACE_SHARP_MIN:
+        return _fail('FACE_BLURRY', checks)
     return {'ok': True, 'reason': 'OK', 'en': '', 'te': '', 'checks': checks}
 
 
