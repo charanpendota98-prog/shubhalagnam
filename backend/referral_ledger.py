@@ -139,6 +139,26 @@ CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_delete BEFORE DELETE ON reco
   BEGIN SELECT RAISE(ABORT, 'append_only'); END;
 """
 
+# reconcile_acks (Arena #293 note b): an operator's append-only acknowledgement
+# of a PENDING reconciliation item (aged capture, pre-baseline unrecorded
+# skip). It only relabels a pending item as acked in the run output; it never
+# touches a mismatch, a freeze or a ledger row.
+RECONCILE_ACKS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS reconcile_acks (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind       TEXT NOT NULL,
+  payment_id TEXT NOT NULL,
+  acked_by   TEXT NOT NULL,
+  note       TEXT NOT NULL DEFAULT '',
+  at         TEXT NOT NULL,
+  UNIQUE (kind, payment_id)
+);
+CREATE TRIGGER IF NOT EXISTS reconcile_acks_no_update BEFORE UPDATE ON reconcile_acks
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER IF NOT EXISTS reconcile_acks_no_delete BEFORE DELETE ON reconcile_acks
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+"""
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -276,7 +296,7 @@ CREATE TABLE IF NOT EXISTS admin_config (
   reason        TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (key, effective_day)
 );
-""" + SKIP_SCHEMA + RECONCILE_RUNS_SCHEMA
+""" + SKIP_SCHEMA + RECONCILE_RUNS_SCHEMA + RECONCILE_ACKS_SCHEMA
 
 # Serialize schema setup within this process; the SQL itself is IF NOT EXISTS
 # so two processes can also race it safely.

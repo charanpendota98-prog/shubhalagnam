@@ -1531,6 +1531,29 @@ def control_referral_backfill(payload: dict, request: Request):
     return {"success": bool(res["ok"]), **res}
 
 
+@app.post("/api/control/referral/reconcile/ack")
+def control_referral_reconcile_ack(payload: dict, request: Request):
+    """Owner-only: acknowledge a PENDING reconciliation item (aged capture or
+    pre-baseline unrecorded skip). Append-only; mismatches and freezes are
+    never ackable. CSRF protected, audited."""
+    item = _control_write_guard(request, roles=_CONTROL_OWNER_ROLES)
+    import referral_reconcile as REC
+    payload = payload or {}
+    kind, pid, note = payload.get("kind"), payload.get("payment_id"), payload.get("note", "")
+    if not isinstance(kind, str) or not isinstance(pid, str) or not isinstance(note, str):
+        raise HTTPException(400, "kind, payment_id and note must be strings")
+    conn = _referral_conn()
+    try:
+        res = REC.acknowledge_pending(conn, kind=kind, payment_id=pid,
+                                      admin=item["username"], note=note)
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_reconcile_ack" if res["ok"] else "control_referral_reconcile_ack_refused",
+                       item["username"], request, kind=kind, payment_id=pid.strip()[:128],
+                       reason=res["reason"])
+    return {"success": bool(res["ok"]), **res}
+
+
 @app.get("/api/control/referral/reconcile")
 def control_referral_reconcile_latest(request: Request):
     """Latest persisted reconciliation run. Any control role reads the
