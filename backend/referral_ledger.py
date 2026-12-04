@@ -95,6 +95,50 @@ HOLDBACK_PERCENT = 20
 
 SCHEMA_VERSION = 5
 
+# consumer_skips (Arena #293 round 3): the referral webhook consumer is
+# deliberately does-NOT-mint a consumed capture - policy-ineligible
+# (attribute_fn reason) or mint refused (frozen / blocked_recovery) - the
+# reason is persisted here, append-only. Reconciliation accepts a recorded
+# skip as a designed outcome; without it an eligible-but-unminted capture is
+# indistinguishable from a lost mint and would freeze mints. It lives in the
+# ledger schema so the backup verifier's reference build (Arena #294) knows
+# its table and append-only triggers.
+SKIP_SCHEMA = """
+CREATE TABLE IF NOT EXISTS consumer_skips (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider   TEXT NOT NULL,
+  event_id   TEXT NOT NULL,
+  payment_id TEXT NOT NULL,
+  reason     TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (provider, event_id)
+);
+CREATE TRIGGER IF NOT EXISTS consumer_skips_no_update BEFORE UPDATE ON consumer_skips
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER IF NOT EXISTS consumer_skips_no_delete BEFORE DELETE ON consumer_skips
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+"""
+
+# reconciliation_runs (Arena #293 R4): the reconciler's own append-only run
+# log. It lives in the ledger schema - like consumer_skips - so the backup
+# verifier's reference build knows the table and its append-only triggers;
+# otherwise every restore verification refuses the money DB after the first
+# reconciliation run.
+RECONCILE_RUNS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS reconciliation_runs (
+  run_id  TEXT NOT NULL,
+  check_name TEXT NOT NULL,
+  ok      INTEGER NOT NULL,
+  detail  TEXT NOT NULL DEFAULT '{}',
+  at      TEXT NOT NULL,
+  PRIMARY KEY (run_id, check_name)
+);
+CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_update BEFORE UPDATE ON reconciliation_runs
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+CREATE TRIGGER IF NOT EXISTS reconciliation_runs_no_delete BEFORE DELETE ON reconciliation_runs
+  BEGIN SELECT RAISE(ABORT, 'append_only'); END;
+"""
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -232,7 +276,7 @@ CREATE TABLE IF NOT EXISTS admin_config (
   reason        TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (key, effective_day)
 );
-"""
+""" + SKIP_SCHEMA + RECONCILE_RUNS_SCHEMA
 
 # Serialize schema setup within this process; the SQL itself is IF NOT EXISTS
 # so two processes can also race it safely.

@@ -52,6 +52,11 @@ QUALIFYING_PLAN_CODES = frozenset({"S_99", "S_199", "S_299", "S_499"})
 MIN_QUALIFYING_AMOUNT_PAISE = 9900          # Rs.99 (plan section 4 floor)
 PLAN_LIST_PRICE_PAISE = {"S_99": 9900, "S_199": 19900, "S_299": 29900, "S_499": 49900}
 
+# Order statuses where payment fulfillment can still land (paypro.py:
+# created -> paid/expired; claimed is the manual-UTR review state).
+# Anything else non-paid is terminal.
+ORDER_PENDING_STATUSES = frozenset({"created", "claimed"})
+
 TEST_PHONE_PREFIXES = ("000", "111")        # legacy test ranges; staff list comes from the store
 
 BLOCK_REASONS = (
@@ -69,9 +74,11 @@ class AttributionStore(Protocol):
     transient failure (the consumer retries), never return a guess."""
 
     def order_for_payment(self, payment_id: str) -> Optional[Dict]:
-        """The paid order owning this provider payment id, or None.
-        Keys: member (tsap id), plan_code, purpose, final_amount_paise,
-        status, reward_funded (bool), discounted (bool)."""
+        """The order owning this provider payment id, of ANY status, or
+        None. Keys: member (tsap id), plan_code, purpose,
+        final_amount_paise, status, reward_funded (bool), discounted
+        (bool). An existing-but-unpaid order is a TRANSIENT state (the
+        checkout verify path marks it paid), never a skip reason."""
         ...
 
     def member(self, member_id: str) -> Optional[Dict]:
@@ -191,7 +198,15 @@ def evaluate(event: Dict, store: AttributionStore,
         return None, "not_a_qualifying_payment"
 
     order = store.order_for_payment(payment_id)
-    if not order or str(order.get("status") or "") != "paid":
+    if order is None:
+        return None, "not_a_qualifying_payment"
+    if str(order.get("status") or "") != "paid":
+        if str(order.get("status") or "") in ORDER_PENDING_STATUSES:
+            # Transient (Arena #293 R4): the capture beat the fulfillment.
+            # The consumer HOLDS the cursor on this reason; recording a
+            # skip would hide a lost mint once the order turns paid.
+            return None, "order_not_paid"
+        # Terminal non-paid (expired/refunded/...): definitive.
         return None, "not_a_qualifying_payment"
     plan_code = str(order.get("plan_code") or "").strip().upper()
     if str(order.get("purpose") or "") != "credits" or plan_code not in QUALIFYING_PLAN_CODES:
@@ -282,10 +297,11 @@ def evaluate(event: Dict, store: AttributionStore,
 
 def make_attribute_fn(store: AttributionStore,
                       now: Optional[datetime] = None):
-    """The consumer seam: evaluate() with the reason folded away. Eligibility
-    outcomes become None (skip, cursor advances); store exceptions propagate
-    (transient, cursor holds) - exactly the contract consume_pending expects."""
-    def attribute_fn(event: Dict) -> Optional[Dict]:
-        attr, _reason = evaluate(event, store, now=now)
-        return attr
+    """The consumer seam: evaluate()'s (attr, reason) pair, reason preserved
+    (Arena #293 R3: the consumer persists designed-skip reasons, and
+    reconciliation reads them). Eligibility outcomes have attr None (skip,
+    cursor advances); store exceptions propagate (transient, cursor holds) -
+    exactly the contract consume_pending expects."""
+    def attribute_fn(event: Dict):
+        return evaluate(event, store, now=now)
     return attribute_fn

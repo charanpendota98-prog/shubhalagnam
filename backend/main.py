@@ -1483,6 +1483,49 @@ def control_referral_config_set(payload: dict, request: Request):
     return {"success": True, **res}
 
 
+@app.post("/api/control/referral/reconcile")
+def control_referral_reconcile_run(request: Request):
+    """Owner|finance: run step-10 reconciliation now. A mint-side mismatch
+    pauses mints (kill switch, admin='reconciliation'); never auto-clears."""
+    item = _control_write_guard(request, roles=_CONTROL_FINANCE_ROLES)
+    import referral_reconcile as REC
+    import referral_bind as RBmod
+    import referral_attribute as RA
+    conn = _referral_conn()
+    try:
+        store = RBmod.LiveStore(DB_USERS, PP.PAY_ORDERS, REFERRAL.PAYOUTS)
+        # Reason-preserving attribution seam: 'repeat_commission' against an
+        # existing pair is the consistent state, and the check reads why.
+        res = REC.run_reconciliation(
+            conn, attribute_fn=lambda ev: RA.evaluate(ev, store), orders=PP.PAY_ORDERS)
+    finally:
+        conn.close()
+    CONTROL_AUTH.audit("control_referral_reconcile", item["username"], request,
+                       ok=res["ok"], froze_mints=res["froze_mints"])
+    return {"success": True, **res}
+
+
+@app.get("/api/control/referral/reconcile")
+def control_referral_reconcile_latest(request: Request):
+    """Latest persisted reconciliation run. Any control role reads the
+    summary; mismatch DETAIL (per-member balances, payment/referrer ids) is
+    owner|finance only (Arena #293 R1: worker/moderator/support must not
+    read wallet internals)."""
+    item = CONTROL_AUTH.require(request)
+    import referral_reconcile as REC
+    conn = _referral_conn()
+    try:
+        res = REC.latest_run(conn)
+    finally:
+        conn.close()
+    if item["role"] not in _CONTROL_FINANCE_ROLES:
+        res = {"run_id": res["run_id"], "at": res["at"], "ok": res["ok"],
+               "checks": {name: {"ok": c["ok"]} for name, c in res["checks"].items()},
+               "detail_restricted": True}
+    CONTROL_AUTH.audit("control_referral_reconcile_get", item["username"], request)
+    return {"success": True, **res, "role": item["role"]}
+
+
 @app.get("/api/control/castes")
 def control_castes_list(request: Request):
     """Control Portal: Castes & Community Hubs overview with counts and subcastes."""

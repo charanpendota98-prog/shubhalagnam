@@ -48,7 +48,7 @@ import hmac
 import json
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, Optional
 
 import referral_ledger as RL
@@ -66,9 +66,60 @@ KNOWN_EVENTS = CAPTURE_EVENTS | REFUND_EVENTS
 
 CONSUMER_FLOW = "referral_webhook"
 
+# Designed consumer skips, append-only (Arena #293 R3): when the consumer
+# consumer_skips DDL lives in referral_ledger (SKIP_SCHEMA, part of _SCHEMA)
+# so the backup verifier's reference build knows its table and triggers.
+SKIP_SCHEMA = RL.SKIP_SCHEMA
+
+# admin_settings key holding the migration baseline (Arena #293 R4): the
+# consume cursor position at the moment consumer_skips first existed on
+# this DB. The pre-consumer_skips consumer already advanced past captures
+# it skipped silently; those ids are reported as INFO by reconciliation,
+# never flagged as lost mints. Stamped once (INSERT OR IGNORE).
+SKIP_BASELINE_KEY = "consumer_skips_baseline_seq"
+
+
+def ensure_skip_schema(conn) -> None:
+    """Create consumer_skips (idempotent; rides the ledger file) and stamp
+    the migration baseline once from the current consume cursor."""
+    conn.executescript(SKIP_SCHEMA)
+    conn.execute(
+        "INSERT OR IGNORE INTO admin_settings (key,value,set_by,set_at)"
+        " VALUES (?,?,?,?)",
+        (SKIP_BASELINE_KEY, str(_cursor(conn, CONSUMER_FLOW)), "migration",
+         RL._now_iso(None)))
+
+
+def skip_baseline(conn) -> int:
+    """The migration baseline seq (0 when never stamped: fresh install,
+    nothing exempt)."""
+    r = conn.execute("SELECT value FROM admin_settings WHERE key=?",
+                     (SKIP_BASELINE_KEY,)).fetchone()
+    try:
+        return int(r[0]) if r else 0
+    except (TypeError, ValueError):
+        return 0
+
 
 class WebhookError(ValueError):
     pass
+
+
+# How long a capture may be held for its order to turn paid before the
+# consumer records an aged skip and moves on (Arena #293 R5: an order that
+# never pays - e.g. fulfilment refused an amount mismatch - must not stall
+# every later event forever). Reconciliation still flags an aged skip whose
+# order is later paid (order_never_paid below).
+ORDER_HOLD_GRACE = timedelta(hours=24)
+AGED_SKIP_REASON = "order_never_paid"
+
+
+class OrderNotPaid(Exception):
+    """The capture's order exists but is not paid yet (checkout verify or a
+    transient webhook fulfillment failure marks it paid later, Arena #293
+    R4). Propagates out of consume_pending like BudgetExhausted: the cursor
+    HOLDS and the next drain re-evaluates - a permanent skip here is a lost
+    mint the reconciliation can never see."""
 
 
 # ------------------------------------------------------------------ signature
@@ -180,6 +231,16 @@ def receive_razorpay(conn, *, raw_body: bytes, signature: str, event_id: str,
 
 # ------------------------------------------------------------------ consumer
 
+def _record_skip(conn, row, reason: str, now: Optional[datetime]) -> None:
+    """Persist a designed skip (append-only; INSERT OR IGNORE makes consumer
+    replays idempotent, matching the cursor/idempotency doctrine)."""
+    conn.execute(
+        "INSERT OR IGNORE INTO consumer_skips (provider,event_id,payment_id,reason,created_at)"
+        " VALUES (?,?,?,?,?)",
+        (row["provider"], row["event_id"], str(row["payment_id"] or ""),
+         str(reason), RL._now_iso(now)))
+
+
 def _cursor(conn, flow: str) -> int:
     r = conn.execute("SELECT last_seq FROM consumer_state WHERE flow=?", (flow,)).fetchone()
     return int(r["last_seq"]) if r else 0
@@ -212,6 +273,7 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
     failure retries on the next run instead of being skipped.
     """
     flow = CONSUMER_FLOW
+    ensure_skip_schema(conn)   # idempotent; rides the ledger file
     after = _cursor(conn, flow)
     rows = conn.execute(
         "SELECT * FROM webhook_inbox WHERE id > ? ORDER BY id LIMIT ?",
@@ -223,7 +285,7 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
         seq = row["id"]
         try:
             if row["event_type"] in CAPTURE_EVENTS:
-                attr = attribute_fn({
+                out = attribute_fn({
                     "provider": row["provider"],
                     "event_id": row["event_id"],
                     "payment_id": row["payment_id"],
@@ -231,7 +293,40 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                     "amount_paise": row["amount_paise"],
                     "payload": json.loads(row["payload"]),
                 })
+                # The seam may fold the reason away (attr or None) or keep
+                # it ((attr, reason)); the skip record wants the reason.
+                attr, skip_reason = (out if isinstance(out, tuple) else (out, None))
                 if attr is None:
+                    if skip_reason == "order_not_paid":
+                        # Transient: the verify path (or a webhook retry)
+                        # marks the order paid later. Hold the cursor
+                        # exactly like BudgetExhausted; a recorded skip
+                        # here becomes a lost mint nothing can see (Arena
+                        # #293 R4).
+                        received = None
+                        try:
+                            received = datetime.fromisoformat(str(row["received_at"]))
+                        except (TypeError, ValueError):
+                            pass
+                        at = now or datetime.now(timezone.utc)
+                        if received is not None and received.tzinfo is not None \
+                                and received + ORDER_HOLD_GRACE <= at:
+                            # Aged out: record, advance. Later paid =
+                            # reconciliation mismatch (never silent).
+                            _record_skip(conn, row, AGED_SKIP_REASON, now)
+                            result["skipped"] += 1
+                            _advance_cursor(conn, flow, seq)
+                            result["processed"] += 1
+                            result["last_seq"] = seq
+                            continue
+                        # Clawbacks never wait behind an unpaid order: post
+                        # refund reversals past the held row without moving
+                        # the cursor (idempotent), then hold.
+                        post_pending_reversals(conn, now=now)
+                        raise OrderNotPaid(
+                            "capture %s held: order %s not paid yet"
+                            % (row["event_id"], row["order_id"]))
+                    _record_skip(conn, row, skip_reason or "not_eligible", now)
                     result["skipped"] += 1
                 else:
                     # Step 8: the milestone engine mints the commission and
@@ -249,7 +344,9 @@ def consume_pending(conn, *, attribute_fn: Callable[[Dict], Optional[Dict]],
                     elif r["reason"] == "duplicate":
                         result["duplicates"] += 1
                     else:
-                        # entitlement_exists / frozen / blocked_recovery
+                        # entitlement_exists / frozen / blocked_recovery:
+                        # designed refusals, persisted for reconciliation.
+                        _record_skip(conn, row, str(r["reason"]), now)
                         result["skipped"] += 1
             elif row["event_type"] in REFUND_EVENTS:
                 # Any provider refund reverses the commission for its full

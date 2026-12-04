@@ -16,8 +16,12 @@ import control_auth
 
 OWNER_USERNAME = "owner"
 OWNER_PASSWORD = "Owner@RefAdmin2026!"
+WORKER_USERNAME = "worker"
+WORKER_PASSWORD = "Worker@RefAdmin2026!"
 os.environ["CONTROL_OWNER_USERNAME"] = OWNER_USERNAME
 os.environ["CONTROL_OWNER_PASSWORD_HASH"] = control_auth.password_hash(OWNER_PASSWORD)
+os.environ["CONTROL_WORKER_USERNAME"] = WORKER_USERNAME
+os.environ["CONTROL_WORKER_PASSWORD_HASH"] = control_auth.password_hash(WORKER_PASSWORD)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from test_storage import isolate_test_stores  # noqa: E402
@@ -117,6 +121,43 @@ check("non-boolean kill payloads are audit-logged", len(kills) >= 2, kills)
 okaudits = [e for e in control_auth.audit_recent(200)
             if e.get("action") == "control_referral_adjust" and e.get("meta", {}).get("canonical") == "TSAP-HARD2"]
 check("accepted alias adjust audits the canonical key", bool(okaudits), okaudits)
+
+# ---- step 10: reconciliation routes --------------------------------------------
+recon = client.post("/api/control/referral/reconcile", json={}, headers=csrf)
+body = recon.json() if recon.status_code == 200 else {}
+check("reconcile run succeeds (owner)",
+      recon.status_code == 200 and body.get("ok") is True and "run_id" in body,
+      (recon.status_code, body))
+check("reconcile run covers all six checks",
+      set((body.get("checks") or {}).keys()) >= {
+          "captures_vs_orders", "eligible_vs_entitlements", "milestones_vs_paid_counts",
+          "ledger_rows", "derived_balances", "payout_rows_absent_while_off"},
+      set((body.get("checks") or {}).keys()))
+latest = client.get("/api/control/referral/reconcile", headers=csrf)
+check("latest run reads back the persisted run",
+      latest.status_code == 200 and latest.json().get("run_id") == body.get("run_id"),
+      latest.json())
+# A mismatch freezes mints via the run itself (route-independent behavior is
+# covered in the pytest suite); here: the route reports froze_mints honestly.
+check("clean run does not freeze mints", body.get("froze_mints") is False, body)
+
+# GET detail scoping (Arena #293 R1): a non-finance role reads the run
+# summary only - per-member balances and payment/referrer ids stay with
+# owner|finance.
+rw = client.post("/api/control/login", json={"username": WORKER_USERNAME, "password": WORKER_PASSWORD})
+worker_session = rw.json()
+check("worker session is a worker", worker_session.get("role") == "worker", worker_session)
+worker_csrf = {"X-Control-CSRF": worker_session["csrf"]}
+wl = client.get("/api/control/referral/reconcile", headers=worker_csrf)
+wbody = wl.json() if wl.status_code == 200 else {}
+check("worker GET reconcile: summary only, no mismatch detail",
+      wl.status_code == 200 and wbody.get("detail_restricted") is True
+      and all(set(c.keys()) == {"ok"} for c in (wbody.get("checks") or {}).values()),
+      (wl.status_code, wbody))
+check("owner GET reconcile keeps full detail",
+      latest.status_code == 200 and latest.json().get("detail_restricted") is not True
+      and "mismatches" in (latest.json().get("checks", {}).get("derived_balances") or {}),
+      latest.json())
 
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
