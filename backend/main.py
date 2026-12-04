@@ -5653,8 +5653,8 @@ def referral_rewards_wallet(tsap_id: str, request: Request = None, limit: int = 
     import referral_state as RState
     if not RState.wallet_ui_enabled():
         raise HTTPException(404, "Not found")
+    require_owner(request, tsap_id)  # auth first: no user-existence oracle
     user = _user_or_404(tsap_id)
-    require_owner(request, tsap_id)
     conn = _referral_conn()
     try:
         view = RState.member_wallet_view(

@@ -128,7 +128,7 @@ def test_route_404_when_flag_off_and_touches_nothing(client, monkeypatch):
     import main
     called = []
     monkeypatch.setattr(main, "_referral_conn", lambda: called.append(1))
-    for flag in (None, "", "0", "true", "yes"):
+    for flag in (None, "", "0", "true", "yes", "01", " 1 ", "1 ", " 1", "1\n", "\t1"):
         if flag is None:
             monkeypatch.delenv(RS.WALLET_UI_ENV, raising=False)
         else:
@@ -159,3 +159,30 @@ def test_route_on_is_owner_only_and_clean(client, monkeypatch):
         assert rr.status_code == 200 and len(rr.json()["statement"]) <= 200, odd
     assert c.get("/api/referral/TSAP-ME/rewards-wallet?limit=abc",
                  headers={"x-fixture-owner": "TSAP-ME"}).status_code in (400, 422)
+
+
+def test_flag_is_exactly_one_no_trimming(monkeypatch):
+    for v in (" 1 ", "1 ", " 1", "1\n", "01", "true", "", "0"):
+        monkeypatch.setenv(RS.WALLET_UI_ENV, v)
+        assert RS.wallet_ui_enabled() is False, repr(v)
+    monkeypatch.setenv(RS.WALLET_UI_ENV, "1")
+    assert RS.wallet_ui_enabled() is True
+    monkeypatch.delenv(RS.WALLET_UI_ENV)
+    assert RS.wallet_ui_enabled() is False
+
+
+def test_no_user_existence_oracle(client, monkeypatch):
+    c, _ = client
+    monkeypatch.setenv(RS.WALLET_UI_ENV, "1")
+    ghost = c.get("/api/referral/TSAP-GHOST/rewards-wallet")
+    real = c.get("/api/referral/TSAP-ME/rewards-wallet")
+    assert ghost.status_code == real.status_code == 401
+
+
+def test_corrupt_non_integer_amount_fails_closed(conn):
+    mint(conn)
+    conn.execute("DROP TRIGGER entries_no_update")  # simulate out-of-band corruption
+    conn.execute("UPDATE entries SET amount_paise = 50.5")
+    conn.commit()
+    with pytest.raises(Exception):
+        RS.member_wallet_view(conn, "TSAP-ME", now=T0 + D)
