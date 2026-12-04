@@ -3,11 +3,9 @@ name: quality-gates
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**/*.md", "brand/**", "cards/**", "channel-kits/**"]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
-    paths-ignore: ["docs/**", "**/*.md", "brand/**", "cards/**", "channel-kits/**"]
   workflow_dispatch:
 
 permissions:
@@ -15,13 +13,15 @@ permissions:
 
 concurrency:
   group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  # Supersede stale runs on PR/arena refs. Each main commit gets its own group (its sha): a shared main group
+  # Supersede stale runs on the same PR ref. Each main commit gets its own group (its sha): a shared main group
   # would still keep only one pending run, silently dropping the middle commit of a burst of three merges.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   backend:
     name: Backend regression matrix
+    # A label change other than qa-final must not re-run the fast jobs (saves minutes).
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'qa-final' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -66,6 +66,8 @@ jobs:
 
   frontend:
     name: Frontend lint, static gates, and production build
+    # A label change other than qa-final must not re-run the fast jobs (saves minutes).
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'qa-final' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -87,7 +89,7 @@ jobs:
     name: Real-browser responsive and accessibility QA
     # Heavy gate (~50-60 min). Runs on main pushes, manual dispatch, and PRs labelled qa-final
     # (the worker adds the label on the Arena-approved final sha only).
-    if: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'qa-final') }}
+    if: ${{ github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'qa-final') && (github.event.action != 'labeled' || github.event.label.name == 'qa-final')) }}
     runs-on: ubuntu-latest
     # The full serial suite can exceed 50 minutes before accessibility starts.
     # Keep every test and its per-test limit; give the complete gate room to finish.
@@ -192,6 +194,8 @@ jobs:
 
   containers:
     name: Hardened OCI container build and Compose contract
+    # A label change other than qa-final must not re-run the fast jobs (saves minutes).
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'qa-final' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -220,6 +224,8 @@ jobs:
 
   supply-chain:
     name: Secret and dependency visibility checks
+    # A label change other than qa-final must not re-run the fast jobs (saves minutes).
+    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'qa-final' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
