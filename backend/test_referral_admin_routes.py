@@ -176,6 +176,19 @@ check("owner backfill of an unknown capture is refused, not an error",
 refused = [e for e in control_auth.audit_recent(200) if e.get("action") == "control_referral_backfill_refused"]
 check("refused backfill is audit-logged", bool(refused), refused[-1:])
 
+# ---- step 12b: reconcile ack route ----------------------------------------------
+wk = client.post("/api/control/referral/reconcile/ack", json={"kind": "capture_order_unpaid", "payment_id": "p"}, headers=worker_csrf)
+check("worker cannot ack (owner only)", wk.status_code in (401, 403), wk.status_code)
+nk = client.post("/api/control/referral/reconcile/ack", json={"kind": "capture_order_unpaid", "payment_id": "p"})
+check("ack without CSRF is rejected", nk.status_code in (401, 403), nk.status_code)
+bk = client.post("/api/control/referral/reconcile/ack", json={"kind": 5, "payment_id": "p"}, headers=csrf)
+check("ack with non-string kind is 400", bk.status_code == 400, bk.status_code)
+mk = client.post("/api/control/referral/reconcile/ack", json={"kind": "eligible_without_pair", "payment_id": "p"}, headers=csrf)
+check("a mismatch kind is refused, not acked",
+      mk.status_code == 200 and mk.json().get("success") is False and mk.json().get("reason") == "not_ackable", mk.text[:200])
+ack_aud = [e for e in control_auth.audit_recent(200) if e.get("action") == "control_referral_reconcile_ack_refused"]
+check("refused ack is audit-logged", bool(ack_aud), ack_aud[-1:])
+
 print(f"\n=== RESULT: {len(PASSED)} pass / {len(FAILED)} fail ===")
 if FAILED:
     print(f"FAILED: {FAILED}")

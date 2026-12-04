@@ -42,7 +42,7 @@ import referral_webhook as RW
 # backup verifier's reference build knows the table and its append-only
 # triggers (Arena #293 R4: a run left the money DB carrying triggers the
 # reference did not, and restore verification refused it).
-SCHEMA = RL.RECONCILE_RUNS_SCHEMA
+SCHEMA = RL.RECONCILE_RUNS_SCHEMA + RL.RECONCILE_ACKS_SCHEMA
 
 MINT_SIDE = ("captures_vs_orders", "eligible_vs_entitlements",
              "milestones_vs_paid_counts", "ledger_rows", "derived_balances")
@@ -55,6 +55,7 @@ _REQUIRED_TRIGGERS = {
     "archived_no_update", "archived_no_delete",
     "consumer_skips_no_update", "consumer_skips_no_delete",
     "reconciliation_runs_no_update", "reconciliation_runs_no_delete",
+    "reconcile_acks_no_update", "reconcile_acks_no_delete",
 }
 
 
@@ -483,6 +484,69 @@ def _check_payout_rows_absent_while_off(conn) -> Dict:
 
 # ------------------------------------------------------------------ runner
 
+# Pending kinds an operator may acknowledge. Mismatches and freezes are never
+# ackable: an ack only relabels a PENDING item (Arena #293 note b).
+ACKABLE_KINDS = ("capture_order_unpaid", "pre_baseline_skip_unrecorded")
+
+
+def acknowledge_pending(conn, *, kind: str, payment_id: str, admin: str,
+                        note: str = "", attribute_fn: Optional[Callable] = None,
+                        orders: Optional[List[Dict]] = None,
+                        now: Optional[datetime] = None) -> Dict:
+    """Append one acknowledgement. Idempotent per (kind, payment_id). The item
+    must be PENDING right now (re-derived from the live checks, acks not
+    applied): an ack for a non-pending item is refused, so it can never
+    pre-ack an item that turns pending later (Arena #301 R1)."""
+    ensure_schema(conn)
+    if kind not in ACKABLE_KINDS:
+        return {"ok": False, "reason": "not_ackable"}
+    pid = payment_id.strip() if isinstance(payment_id, str) else ""
+    if not pid or len(pid) > 128:
+        return {"ok": False, "reason": "bad_payment_id"}
+    if conn.execute("SELECT 1 FROM webhook_inbox WHERE payment_id=? LIMIT 1",
+                    (pid,)).fetchone() is None:
+        return {"ok": False, "reason": "no_capture_event"}
+    if kind == "capture_order_unpaid":
+        live = _check_captures_vs_orders(conn, orders, now)
+    else:
+        live = _check_eligible_vs_entitlements(conn, attribute_fn, now)
+    if not any(i.get("kind") == kind and i.get("payment_id") == pid
+               for i in (live.get("pending") or [])):
+        return {"ok": False, "reason": "not_pending"}
+    note = (note or "").strip()[:300] if isinstance(note, str) else ""
+    with RL.writer(conn):
+        try:
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO reconcile_acks (kind,payment_id,acked_by,note,at)"
+                " VALUES (?,?,?,?,?)", (kind, pid, admin, note, RL._now_iso(now)))
+            conn.execute("COMMIT")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+    return {"ok": True, "reason": "acked" if cur.rowcount else "already_acked"}
+
+
+def _apply_acks(conn, res: Dict) -> Dict:
+    """Move acked PENDING items to an 'acked' list; ok is recomputed. Mismatches
+    are never touched."""
+    pend = res.get("pending") or []
+    if not pend:
+        return res
+    acked = {(r["kind"], r["payment_id"]) for r in conn.execute(
+        "SELECT kind, payment_id FROM reconcile_acks").fetchall()}
+    keep, done = [], []
+    for it in pend:
+        (done if (it.get("kind"), it.get("payment_id")) in acked
+         and it.get("kind") in ACKABLE_KINDS else keep).append(it)
+    if not done:
+        return res
+    out = dict(res)
+    out["pending"] = keep
+    out["acked"] = done[:50]
+    out["ok"] = not out.get("mismatches") and not keep and not out.get("error")
+    return out
+
+
 def run_reconciliation(conn, *, attribute_fn: Optional[Callable] = None,
                        orders: Optional[List[Dict]] = None,
                        now: Optional[datetime] = None) -> Dict:
@@ -493,8 +557,9 @@ def run_reconciliation(conn, *, attribute_fn: Optional[Callable] = None,
     run_id = "recon_%s_%s" % (datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S"),
                               uuid.uuid4().hex[:8])
     checks = {
-        "captures_vs_orders": _check_captures_vs_orders(conn, orders, now),
-        "eligible_vs_entitlements": _check_eligible_vs_entitlements(conn, attribute_fn, now),
+        "captures_vs_orders": _apply_acks(conn, _check_captures_vs_orders(conn, orders, now)),
+        "eligible_vs_entitlements": _apply_acks(
+            conn, _check_eligible_vs_entitlements(conn, attribute_fn, now)),
         "milestones_vs_paid_counts": _check_milestones_vs_paid_counts(conn),
         "ledger_rows": _check_ledger_rows(conn, now),
         "derived_balances": _check_derived_balances(conn, now),
