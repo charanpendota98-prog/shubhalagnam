@@ -59,6 +59,8 @@ import { useSession } from "@/lib/auth";
 import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson } from "@/lib/api";
 import { firstName } from "@/lib/names";
 import TopPicks from "@/components/TopPicks";
+import FitMatchesPanel from "@/components/FitMatchesPanel";
+import { fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import DistrictAdBanner from "@/components/DistrictAdBanner";
@@ -1276,6 +1278,9 @@ export default function MatchesPage() {
         <h1 className="text-2xl font-bold text-maroon">{te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}</h1>
         <p className="text-slate-700">{te ? "వివరాలు చూడండి. మీకు ముఖ్యమైన వాటితో వెతకండి." : "Explore profiles. Filter by what matters to you."}</p>
       </header>
+      {fitPanelEnabled(process.env.NEXT_PUBLIC_MATCH_FIT_UI_ENABLED) ? (
+        <div className="max-w-7xl mx-auto px-4 pt-4"><FitMatchesPanel /></div>
+      ) : null}
       <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* ================= DESKTOP FILTER SIDEBAR (4 cols) ================= */}

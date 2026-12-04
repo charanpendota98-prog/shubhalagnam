@@ -77,3 +77,8 @@ export function hiddenCounterLine(hidden, lang = "te") {
 export function sortParam(choice) {
   return choice === "best_fit" ? "best_fit" : "";
 }
+
+/** Build-time UI flag. Anything but the exact string "1" keeps the panel off. */
+export function fitPanelEnabled(value) {
+  return value === "1";
+}

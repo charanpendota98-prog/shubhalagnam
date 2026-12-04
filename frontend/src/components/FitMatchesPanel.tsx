@@ -1,0 +1,97 @@
+"use client";
+/**
+ * Matching v3 PR4b: opt-in "Your preferences" list. Flag-gated (NEXT_PUBLIC_MATCH_FIT_UI_ENABLED=1),
+ * owner-only. Newest is the default; Best fit is a choice the member makes.
+ * No score is calculated. Telugu strings are drafts: NEEDS_TELUGU_REVIEW.
+ */
+import { useCallback, useEffect, useState } from "react";
+import Link from "@/components/LocaleLink";
+import { apiGet } from "@/lib/api";
+import { firstName } from "@/lib/names";
+import { useLang } from "@/lib/lang";
+import { FIT_COPY, fitCardLine, fitWhySheet, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
+
+type Row = Record<string, any>;
+
+export default function FitMatchesPanel() {
+  const { lang } = useLang();
+  const te = lang === "te";
+  const copy = te ? FIT_COPY.te : FIT_COPY.en;
+  const l = te ? "te" : "en";
+  const [myId, setMyId] = useState("");
+  const [choice, setChoice] = useState<"newest" | "best_fit">("newest");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [hidden, setHidden] = useState<unknown>(null);
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+
+  useEffect(() => {
+    try { setMyId(localStorage.getItem("tsap_id") || ""); } catch { /* ignore */ }
+  }, []);
+
+  const load = useCallback(async (id: string, pick: "newest" | "best_fit") => {
+    setState("loading");
+    const sort = sortParam(pick);
+    const q = `/api/matches/partner-preferred?tsap_id=${encodeURIComponent(id)}&limit=20${sort ? `&sort=${sort}` : ""}`;
+    const { ok, data } = await apiGet<Row>(q);
+    if (!ok || !data || !Array.isArray(data.matches)) { setState("error"); setRows([]); setHidden(null); return; }
+    setRows(data.matches);
+    setHidden(data.hidden_not_listed ?? null);
+    setState("idle");
+  }, []);
+
+  useEffect(() => { if (myId) void load(myId, choice); }, [myId, choice, load]);
+
+  if (!myId) return null;
+  const hiddenLine = choice === "best_fit" ? hiddenCounterLine(hidden, l) : "";
+  return (
+    <section aria-label={te ? "మీ ప్రాధాన్యతల జాబితా" : "Your preferences list"} className="mb-4 rounded-2xl border border-gold/30 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[14px] font-bold text-maroon">{te ? "మీ ప్రాధాన్యతల ప్రకారం" : "By your preferences"}</h2>
+        <div role="group" aria-label={te ? "క్రమం" : "Order"} className="flex gap-1.5 text-[12px] font-bold">
+          {(["newest", "best_fit"] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={choice === k} onClick={() => setChoice(k)}
+              className={`rounded-full border px-3 py-1.5 ${choice === k ? "bg-maroon text-white" : "bg-white text-slate-800"}`}>
+              {k === "newest" ? copy.sortNewest : copy.sortBestFit}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-1 text-[11px] text-slate-600">
+        {te ? "ఇది మీరు నిర్ధారించిన ఎంపికలతో పోల్చిన లెక్క మాత్రమే, అంచనా కాదు." : "This only compares the choices you confirmed. It is not a prediction."}
+      </p>
+      {hiddenLine ? <p className="mt-2 text-[12px] font-bold text-slate-800">{hiddenLine}</p> : null}
+      {state === "loading" ? <p className="mt-3 text-[12px] text-slate-600" role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p> : null}
+      {state === "error" ? (
+        <p className="mt-3 text-[12px] text-slate-700" role="alert">
+          {te ? "జాబితా లోడ్ కాలేదు." : "Could not load the list."}{" "}
+          <button type="button" className="font-bold underline" onClick={() => void load(myId, choice)}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
+        </p>
+      ) : null}
+      <ul className="mt-3 space-y-2">
+        {rows.map((r) => {
+          const line = choice === "best_fit" ? fitCardLine(r.fit, l) : "";
+          const why = choice === "best_fit" ? fitWhySheet(r.fit, l) : null;
+          return (
+            <li key={String(r.tsap_id)} className="rounded-xl border border-gold/25 p-3">
+              <Link href={`/search/${r.tsap_id}`} className="block">
+                <p className="truncate text-[13px] font-bold">{firstName(r.full_name) === "—" ? r.tsap_id : firstName(r.full_name)}{r.age ? ` • ${r.age}y` : ""}</p>
+                <p className="truncate text-[11px] text-gray-600">{[r.caste, r.district].filter(Boolean).join(" • ")}</p>
+              </Link>
+              {line ? <p className="mt-1 text-[12px] font-bold text-maroon">{line}</p> : null}
+              {why && why.rows.length > 0 ? (
+                <details className="mt-1 text-[12px]">
+                  <summary className="cursor-pointer font-bold underline">{why.title}</summary>
+                  {why.percentLine ? <p className="mt-1">{why.percentLine}</p> : null}
+                  <ul className="mt-1 space-y-0.5">
+                    {why.rows.map((x: { key: string; label: string }) => <li key={x.key}>{x.key.replace(/_/g, " ")}: {x.label}</li>)}
+                  </ul>
+                </details>
+              ) : null}
+              {choice === "best_fit" && !line && why?.note ? <p className="mt-1 text-[11px] text-slate-600">{why.note}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
