@@ -3,7 +3,8 @@ import hardening
 
 
 def test_register_and_photo_upload_have_explicit_limits():
-    assert hardening.RL_RULES.get("POST /api/register") == (12, 3600)
+    assert hardening.RL_RULES.get("POST /api/register") == (40, 3600)
+    assert hardening.SUCCESS_QUOTAS["register"] == (12, 3600)
     assert hardening.RL_RULES.get("POST /api/photo/upload") == (20, 3600)
 
 
@@ -25,11 +26,43 @@ def _fresh(monkeypatch):
     monkeypatch.setattr(hardening, "_RL_BUCKETS", {})
 
 
-def test_13th_register_call_from_same_ip_is_limited(monkeypatch):
+def test_41st_register_attempt_from_same_ip_is_limited(monkeypatch):
     _fresh(monkeypatch)
-    hits = [hardening.rate_limit_hit(_req("/api/register")) for _ in range(13)]
-    assert all(h is None for h in hits[:12])
-    assert hits[12] and hits[12]["limit"] == 12
+    hits = [hardening.rate_limit_hit(_req("/api/register")) for _ in range(41)]
+    assert all(h is None for h in hits[:40])
+    assert hits[40] and hits[40]["limit"] == 40
+
+
+def test_12_successes_block_the_13th(monkeypatch):
+    _fresh(monkeypatch)
+    r = _req("/api/register")
+    for _ in range(12):
+        assert hardening.success_quota_exceeded(r, "register") is None
+        hardening.charge_success_quota(r, "register")
+    blocked = hardening.success_quota_exceeded(r, "register")
+    assert blocked and blocked["limit"] == 12
+
+
+def test_12_rejections_do_not_use_the_success_quota(monkeypatch):
+    _fresh(monkeypatch)
+    r = _req("/api/register")
+    for _ in range(12):   # rejected attempts pass the attempt limiter but are never charged as successes
+        assert hardening.rate_limit_hit(r) is None
+    assert hardening.success_quota_exceeded(r, "register") is None
+
+
+def test_success_quota_is_per_ip(monkeypatch):
+    _fresh(monkeypatch)
+    for _ in range(12):
+        hardening.charge_success_quota(_req("/api/register"), "register")
+    assert hardening.success_quota_exceeded(_req("/api/register", ip="198.51.100.9"), "register") is None
+
+
+def test_peek_does_not_charge(monkeypatch):
+    _fresh(monkeypatch)
+    r = _req("/api/register")
+    for _ in range(50):
+        assert hardening.success_quota_exceeded(r, "register") is None
 
 
 def test_other_ip_not_affected_by_first_ips_limit(monkeypatch):

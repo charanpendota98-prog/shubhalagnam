@@ -420,6 +420,7 @@ ABUSE: Dict[str, Any] = {
     "duplicate_phone_registers": 0, "sanitized_inputs": 0, "events": deque(maxlen=200),
 }
 _RL_BUCKETS: Dict[str, Deque[float]] = {}
+_RL_INFLIGHT: Dict[str, int] = {}  # reserved-not-yet-charged success slots per identity
 _RL_LOCK = threading.RLock()
 
 # Never trust a caller-controlled X-Forwarded-For value by default.  A public
@@ -450,7 +451,7 @@ RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, 
     "POST /api/auth/login-password": (20, 300),
     "POST /api/auth/forgot": (5, 300),
     "POST /api/auth/reset": (10, 300),
-    "POST /api/register": (12, 3600),
+    "POST /api/register": (40, 3600),   # attempts incl. validation rejections; successes use SUCCESS_QUOTAS
     "POST /api/profile/update": (30, 3600),
     "POST /api/photo/upload": (20, 3600),
     "POST /api/verify/selfie": (10, 3600),
@@ -484,6 +485,8 @@ RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, 
     "POST /api/contact/resolve": (120, 600),
 }
 RL_DEFAULT = (120, 60)
+# Quotas charged by the handler only after the action succeeded (name -> (max, window seconds)).
+SUCCESS_QUOTAS: Dict[str, Tuple[int, int]] = {"register": (12, 3600)}
 RL_DISABLED = _flag("TSAP_RATE_LIMIT") in ("0", "false", "no", "off")
 
 
@@ -565,6 +568,93 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
                     "message_telugu": f"⚠️ చాలా fast గా try chestunnaru — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
         bucket.append(now)
     return None
+
+
+def _success_bypass(request: Request) -> bool:
+    if RL_DISABLED or dev_mode():
+        return True
+    try:
+        from hardening import is_admin as _ia, is_automation as _iau
+        return bool(_ia(request) or _iau(request))
+    except Exception:
+        return False
+
+
+def success_quota_exceeded(request: Request, name: str) -> Optional[Dict[str, Any]]:
+    """Peek: has this IP already used up its SUCCESS quota? Charges nothing."""
+    if _success_bypass(request):
+        return None
+    max_hits, window = SUCCESS_QUOTAS[name]
+    ident = f"success|{name}|{client_ip(request)}"
+    now = time.time()
+    with _RL_LOCK:
+        bucket = _RL_BUCKETS.get(ident)
+        if bucket is None:
+            return None
+        while bucket and bucket[0] < now - window:
+            bucket.popleft()
+        if len(bucket) >= max_hits:
+            retry = int(window - (now - bucket[0])) + 1
+            return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
+                    "message_telugu": f"⚠️ ఈ గంటలో చాలా నమోదులు జరిగాయి — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+    return None
+
+
+def reserve_success_slot(request: Request, name: str) -> Optional[Dict[str, Any]]:
+    """Atomically reserve one success slot: completed + in-flight must fit the
+    quota, checked and incremented in a single locked step. Returns an error
+    dict when the quota is full, otherwise a reservation token that MUST be
+    passed to charge_success_quota() on durable success or
+    release_success_slot() on any failure."""
+    if _success_bypass(request):
+        return {"reserved": True, "bypass": True}
+    max_hits, window = SUCCESS_QUOTAS[name]
+    ident = f"success|{name}|{client_ip(request)}"
+    now = time.time()
+    with _RL_LOCK:
+        bucket = _RL_BUCKETS.setdefault(ident, deque())
+        while bucket and bucket[0] < now - window:
+            bucket.popleft()
+        pending = _RL_INFLIGHT.get(ident, 0)
+        if len(bucket) + pending >= max_hits:
+            retry = int(window - (now - bucket[0])) + 1 if bucket else window
+            return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
+                    "message_telugu": f"⚠️ ఈ గంటలో చాలా నమోదులు జరిగాయి — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+        _RL_INFLIGHT[ident] = pending + 1
+    return {"reserved": True, "bypass": False, "ident": ident}
+
+
+def release_success_slot(request: Request, name: str, reservation: Optional[Dict[str, Any]]) -> None:
+    """Give back a reserved slot that was never charged (any failure path)."""
+    if not reservation or reservation.get("bypass") or not reservation.get("reserved"):
+        return
+    ident = str(reservation.get("ident") or f"success|{name}|{client_ip(request)}")
+    with _RL_LOCK:
+        left = _RL_INFLIGHT.get(ident, 0) - 1
+        if left > 0:
+            _RL_INFLIGHT[ident] = left
+        else:
+            _RL_INFLIGHT.pop(ident, None)
+
+
+def charge_success_quota(request: Request, name: str, reservation: Optional[Dict[str, Any]] = None) -> None:
+    """Record one successful action (call only after it is durable). Converts
+    the reservation into a completed entry; without a reservation it charges
+    directly (legacy callers)."""
+    if _success_bypass(request):
+        return
+    if reservation and reservation.get("reserved") and not reservation.get("bypass"):
+        ident = str(reservation["ident"])
+    else:
+        ident = f"success|{name}|{client_ip(request)}"
+    with _RL_LOCK:
+        if reservation and reservation.get("reserved") and not reservation.get("bypass"):
+            left = _RL_INFLIGHT.get(ident, 0) - 1
+            if left > 0:
+                _RL_INFLIGHT[ident] = left
+            else:
+                _RL_INFLIGHT.pop(ident, None)
+        _RL_BUCKETS.setdefault(ident, deque()).append(time.time())
 
 
 def viewer_rate_limit_hit(request: Request, viewer_id: str, max_hits: int, window: int) -> Optional[Dict[str, Any]]:
