@@ -126,12 +126,18 @@ def api(M, monkeypatch):
     _face_ok(monkeypatch, M)
     monkeypatch.delenv("PHOTO_DUP_GATE", raising=False)
     monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    import hardening
+    # Process-wide limiter: don't consume (or be blocked by) quota shared with other suites.
+    monkeypatch.setattr(hardening, "RL_DISABLED", True)
     users_before = list(M.DB_USERS)
+    M.DB_USERS[:] = []          # start empty: other suites leave the same portrait on their profiles
+    M._reindex_users()
     photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
     yield TestClient(M.app)
     for p in set(Path(M.PHOTO_MEDIA_DIR).glob("*")) - photos_before:
         p.unlink()
     M.DB_USERS[:] = users_before
+    M._reindex_users()
 
 
 def test_api_register_flag_on_rejects_copy_of_another_members_photo(M, api, monkeypatch):
@@ -172,9 +178,11 @@ def test_api_upload_flag_on_own_reupload_ok_but_another_members_copy_rejected(M,
     b_id, b_tok = b.json()["tsap_id"], b.json()["auth_token"]
     ub = M._find_user(b_id)
     before = ub["photo_url"]
+    photos = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
     r = _upload(api, b_id, b_tok)                       # B uploads A's photo
     assert r.status_code == 422 and r.json()["detail"]["reason"] == "PHOTO_REUSED"
     assert ub["photo_url"] == before
+    assert set(Path(M.PHOTO_MEDIA_DIR).glob("*")) == photos   # rejected upload writes no file
 
 
 @pytest.mark.parametrize("dist,rejected", [(0, True), (6, True), (7, False), (64, False)])
