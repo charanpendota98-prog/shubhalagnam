@@ -7224,7 +7224,14 @@ async def _photo_quality_gate(data: bytes, checks: dict) -> None:
 
 def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = ""):
     """Record the photo's perceptual hash; with PHOTO_DUP_GATE on, reject a near-identical
-    photo already on another profile. The hash is a similarity key, not a recognition feature."""
+    photo already on another profile. The hash is a similarity key, not a recognition feature.
+
+    PHOTO_DUP_GATE MUST STAY OFF until DUP_MAX_DISTANCE is calibrated on a set of different
+    people with a stated false-positive rate: the current value is only validated on re-encodes
+    of one fixture (true positives), and has no measured false-positive rate. The phash is
+    recorded even with the flag off on purpose (it only surfaces in the admin moderation queue)
+    so the known-hash set exists when calibration is done. The check and the profile insert are
+    not atomic; concurrent identical uploads can both pass."""
     try:
         h = photo_quality.phash(data)
     except Exception:

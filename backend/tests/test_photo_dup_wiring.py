@@ -80,3 +80,113 @@ def test_undecodable_bytes_do_not_500(M, monkeypatch):
     checks = {}
     M._photo_dup_check(b"not an image", checks)
     assert "phash" not in checks
+
+
+# ---- API-level wiring (register and /api/photo/upload) ----
+_REG = {
+    "gender": "Bride", "full_name": "Dup Gate Fixture", "dob": "1998-01-15",
+    "password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy",
+    "state": "TS", "district": "Hyderabad", "photo_private": "false",
+    "photo_consent_confirmed": "true", "consent_confirmed": "true",
+}
+
+
+def _face_ok(monkeypatch, M):
+    monkeypatch.setattr(M, "check_photo_face", lambda data: {
+        "ok": True, "reason": "FACE_ELIGIBLE", "en": "", "te": "",
+        "checks": {"face_eligibility": "one_face_detected", "face_count": 1}})
+
+
+def _register(c, phone, photo=PORTRAIT):
+    return c.post("/api/register", data=dict(_REG, phone=phone, full_name="Dup Fixture " + phone[-4:].translate(str.maketrans("0123456789", "abcdefghij"))),
+                  files={"photo_file": ("fixture.jpg", photo, "image/jpeg")})
+
+
+def _upload(c, tsap_id, token, photo=PORTRAIT):
+    return c.post("/api/photo/upload", data={"tsap_id": tsap_id},
+                  files={"file": ("fixture.jpg", photo, "image/jpeg")},
+                  headers={"X-Tsap-Token": token})
+
+
+def _different_photo():
+    import io
+    from PIL import Image, ImageDraw
+    im = Image.new("RGB", (600, 800), (200, 200, 200))
+    d = ImageDraw.Draw(im)
+    for i in range(0, 600, 40):
+        d.rectangle([i, 0, i + 20, 800], fill=(20 + i % 200, 90, 160))
+    b = io.BytesIO()
+    im.save(b, format="JPEG", quality=90)
+    return b.getvalue()
+
+
+@pytest.fixture
+def api(M, monkeypatch):
+    from fastapi.testclient import TestClient
+    _face_ok(monkeypatch, M)
+    monkeypatch.delenv("PHOTO_DUP_GATE", raising=False)
+    monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    yield TestClient(M.app)
+    for p in set(Path(M.PHOTO_MEDIA_DIR).glob("*")) - photos_before:
+        p.unlink()
+    M.DB_USERS[:] = users_before
+
+
+def test_api_register_flag_on_rejects_copy_of_another_members_photo(M, api, monkeypatch):
+    r = _register(api, "9911002001")
+    assert r.status_code == 200, r.text
+    assert M._find_user(r.json()["tsap_id"])["photo_checks"]["phash"]
+    monkeypatch.setenv("PHOTO_DUP_GATE", "on")
+    users = list(M.DB_USERS)
+    photos = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    r2 = _register(api, "9911002002")
+    assert r2.status_code == 422 and r2.json()["detail"]["reason"] == "PHOTO_REUSED"
+    assert M.DB_USERS == users and set(Path(M.PHOTO_MEDIA_DIR).glob("*")) == photos
+
+
+def test_api_register_flag_off_accepts_copy(M, api):
+    assert _register(api, "9911002003").status_code == 200
+    assert _register(api, "9911002004").status_code == 200
+
+
+def test_api_register_flag_on_accepts_a_different_photo(M, api, monkeypatch):
+    assert _register(api, "9911002005").status_code == 200
+    monkeypatch.setenv("PHOTO_DUP_GATE", "on")
+    r = _register(api, "9911002006", _different_photo())
+    assert not (r.status_code == 422 and r.json().get("detail", {}).get("reason") == "PHOTO_REUSED")
+
+
+def test_api_upload_flag_on_own_reupload_ok_but_another_members_copy_rejected(M, api, monkeypatch):
+    a = _register(api, "9911002007")
+    assert a.status_code == 200, a.text
+    monkeypatch.setenv("PHOTO_DUP_GATE", "on")
+    a_id, a_tok = a.json()["tsap_id"], a.json()["auth_token"]
+    own = _upload(api, a_id, a_tok)
+    assert own.status_code == 200, own.text           # owner re-uploading their own photo
+    monkeypatch.delenv("PHOTO_DUP_GATE")
+    b = _register(api, "9911002008", _different_photo())
+    assert b.status_code == 200, b.text
+    monkeypatch.setenv("PHOTO_DUP_GATE", "on")
+    b_id, b_tok = b.json()["tsap_id"], b.json()["auth_token"]
+    ub = M._find_user(b_id)
+    before = ub["photo_url"]
+    r = _upload(api, b_id, b_tok)                       # B uploads A's photo
+    assert r.status_code == 422 and r.json()["detail"]["reason"] == "PHOTO_REUSED"
+    assert ub["photo_url"] == before
+
+
+@pytest.mark.parametrize("dist,rejected", [(0, True), (6, True), (7, False), (64, False)])
+def test_threshold_boundary(M, monkeypatch, dist, rejected):
+    """Distance 6 is rejected, 7 is not: pins DUP_MAX_DISTANCE and the <= comparison."""
+    monkeypatch.setenv("PHOTO_DUP_GATE", "on")
+    h = Q.phash(PORTRAIT)
+    other = h ^ ((1 << dist) - 1)
+    assert Q.hamming(h, other) == dist
+    monkeypatch.setattr(M, "DB_USERS", [{"tsap_id": "X", "photo_checks": {"phash": format(other, "016x")}}])
+    if rejected:
+        with pytest.raises(M.HTTPException):
+            M._photo_dup_check(PORTRAIT, {})
+    else:
+        M._photo_dup_check(PORTRAIT, {})
