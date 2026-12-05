@@ -108,7 +108,7 @@ import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
 from hardening import (
-    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, viewer_rate_limit_hit, too_many, client_ip,
+    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
     sign_token, verify_token, token_from_request, is_admin, is_automation, clean, req_text,
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
@@ -3576,449 +3576,456 @@ async def register(
         _set_member_session_cookie(response, sign_token(str(getattr(recovered, "tsap_id", "") or "")))
         return recovered
 
+    _quota_reservation = None
     if request is not None:
-        _sq = success_quota_exceeded(request, "register")
-        if _sq:
+        _sq = reserve_success_slot(request, "register")
+        if _sq and not _sq.get("reserved"):
             raise HTTPException(429, detail={"reason": "REGISTER_QUOTA", "message_en": "Too many registrations from this network this hour. Try again later.",
                                              "message_telugu": _sq["message_telugu"], "retry_after": _sq["retry_after"]},
                                 headers={"Retry-After": str(_sq["retry_after"])})
-
-    # 1. Validate & Smart Normalization
-    if not req_bool(consent_confirmed):
-        raise HTTPException(400, "Please confirm the profile-submission consent before registering")
-    if not req_bool(photo_consent_confirmed):
-        raise HTTPException(400, {
-            "reason": "PHOTO_CONSENT_REQUIRED",
-            "message_en": "Confirm that you have permission to upload this photo.",
-            "message_telugu": "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని నిర్ధారించండి.",
-            "en": "Confirm that you have permission to upload this photo.",
-            "te": "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని నిర్ధారించండి.",
-        })
-    if photo_file is None:
-        raise HTTPException(400, {
-            "reason": "PHOTO_REQUIRED",
-            "message_en": "A clear profile photo is required before registration.",
-            "message_telugu": "నమోదుకు ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి.",
-            "en": "A clear profile photo is required before registration.",
-            "te": "నమోదుకు ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి.",
-        })
-    photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
-    photo_verdict = validate_photo(photo_data, photo_file.filename or "")
-    if not photo_verdict["ok"]:
-        raise HTTPException(422, {
-            "reason": photo_verdict["reason"],
-            "message_en": photo_verdict["en"],
-            "message_telugu": photo_verdict["te"],
-            "en": photo_verdict["en"],
-            "te": photo_verdict["te"],
-            "checks": photo_verdict["checks"],
-        })
-    text_verdict = await run_in_threadpool(check_photo_text, photo_data)
-    if not text_verdict["ok"]:
-        raise HTTPException(422, {
-            "reason": text_verdict["reason"],
-            "message_en": text_verdict["en"],
-            "message_telugu": text_verdict["te"],
-            "en": text_verdict["en"],
-            "te": text_verdict["te"],
-            "checks": {**photo_verdict["checks"], **text_verdict["checks"]},
-        })
-    photo_verdict["checks"].update(text_verdict["checks"])
-    face_verdict = await run_in_threadpool(check_photo_face, photo_data)
-    if not face_verdict["ok"]:
-        raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
-            "reason": face_verdict["reason"], "message_en": face_verdict["en"],
-            "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
-        })
-    photo_verdict["checks"].update(face_verdict["checks"])
-    await _photo_quality_gate(photo_data, photo_verdict["checks"])
-    _photo_dup_check(photo_data, photo_verdict["checks"])
+        _quota_reservation = _sq
     try:
-        photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
-        photo_verdict["checks"]["sanitized_bytes"] = len(photo_data)
-    except ValueError:
-        raise HTTPException(422, {
-            "reason": "PHOTO_SANITIZE_FAILED",
-            "message_en": "The photo could not be safely prepared. Please choose another image.",
-            "message_telugu": "ఫోటోను సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో అసలు ఫోటోను ఎంచుకోండి.",
-            "en": "The photo could not be safely prepared. Please choose another image.",
-            "te": "ఫోటోను సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో అసలు ఫోటోను ఎంచుకోండి.",
-            "checks": photo_verdict["checks"],
-        })
 
-    # The retry key is only an opaque client capability, not member data; it is
-    # bound to the durable profile below and cannot attest phone verification or identity.
-    registration_key = clean(registration_key, 128, "registration_key")
-    if registration_key and not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", registration_key):
-        raise HTTPException(400, "Registration retry key is invalid; please reload the form and try again")
-    registration_key_hash = _registration_request_hash(registration_key)
+        # 1. Validate & Smart Normalization
+        if not req_bool(consent_confirmed):
+            raise HTTPException(400, "Please confirm the profile-submission consent before registering")
+        if not req_bool(photo_consent_confirmed):
+            raise HTTPException(400, {
+                "reason": "PHOTO_CONSENT_REQUIRED",
+                "message_en": "Confirm that you have permission to upload this photo.",
+                "message_telugu": "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని నిర్ధారించండి.",
+                "en": "Confirm that you have permission to upload this photo.",
+                "te": "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని నిర్ధారించండి.",
+            })
+        if photo_file is None:
+            raise HTTPException(400, {
+                "reason": "PHOTO_REQUIRED",
+                "message_en": "A clear profile photo is required before registration.",
+                "message_telugu": "నమోదుకు ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి.",
+                "en": "A clear profile photo is required before registration.",
+                "te": "నమోదుకు ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి.",
+            })
+        photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
+        photo_verdict = validate_photo(photo_data, photo_file.filename or "")
+        if not photo_verdict["ok"]:
+            raise HTTPException(422, {
+                "reason": photo_verdict["reason"],
+                "message_en": photo_verdict["en"],
+                "message_telugu": photo_verdict["te"],
+                "en": photo_verdict["en"],
+                "te": photo_verdict["te"],
+                "checks": photo_verdict["checks"],
+            })
+        text_verdict = await run_in_threadpool(check_photo_text, photo_data)
+        if not text_verdict["ok"]:
+            raise HTTPException(422, {
+                "reason": text_verdict["reason"],
+                "message_en": text_verdict["en"],
+                "message_telugu": text_verdict["te"],
+                "en": text_verdict["en"],
+                "te": text_verdict["te"],
+                "checks": {**photo_verdict["checks"], **text_verdict["checks"]},
+            })
+        photo_verdict["checks"].update(text_verdict["checks"])
+        face_verdict = await run_in_threadpool(check_photo_face, photo_data)
+        if not face_verdict["ok"]:
+            raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+                "reason": face_verdict["reason"], "message_en": face_verdict["en"],
+                "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
+            })
+        photo_verdict["checks"].update(face_verdict["checks"])
+        await _photo_quality_gate(photo_data, photo_verdict["checks"])
+        _photo_dup_check(photo_data, photo_verdict["checks"])
+        try:
+            photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
+            photo_verdict["checks"]["sanitized_bytes"] = len(photo_data)
+        except ValueError:
+            raise HTTPException(422, {
+                "reason": "PHOTO_SANITIZE_FAILED",
+                "message_en": "The photo could not be safely prepared. Please choose another image.",
+                "message_telugu": "ఫోటోను సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో అసలు ఫోటోను ఎంచుకోండి.",
+                "en": "The photo could not be safely prepared. Please choose another image.",
+                "te": "ఫోటోను సురక్షితంగా సిద్ధం చేయలేకపోయాం — మరో అసలు ఫోటోను ఎంచుకోండి.",
+                "checks": photo_verdict["checks"],
+            })
 
-    # Referral inputs are bounded and allow-listed before they reach the referral
-    # ledger.  Invalid codes simply fail the optional referral attachment later;
-    # they cannot become an unbounded stored/logged string.
-    referral_campaign = str(referral_campaign or "").strip()
-    if referral_campaign and not CREATOR.TOKEN.fullmatch(referral_campaign):
-        raise HTTPException(400, "Campaign link is invalid")
-    referral_code = clean(referral_code, 80, "referral_code").upper()
-    referral_invite = clean(referral_invite, 64, "referral_invite").upper()
-    if referral_code and not re.fullmatch(r"[A-Z0-9_-]{1,80}", referral_code):
-        raise HTTPException(400, "Referral code format is invalid")
-    # A phone is not a public referral identifier. Keep this marker local to
-    # the request so a rejected phone probe is neither stored nor echoed.
-    referral_phone_probe = referral_code.isdigit() and len(referral_code) >= 7
-    if referral_invite and not re.fullmatch(r"[A-Z0-9_-]{1,64}", referral_invite):
-        raise HTTPException(400, "Referral invite format is invalid")
+        # The retry key is only an opaque client capability, not member data; it is
+        # bound to the durable profile below and cannot attest phone verification or identity.
+        registration_key = clean(registration_key, 128, "registration_key")
+        if registration_key and not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", registration_key):
+            raise HTTPException(400, "Registration retry key is invalid; please reload the form and try again")
+        registration_key_hash = _registration_request_hash(registration_key)
 
-    # Never trust a caller-supplied external photo URL or preapproved status.
-    photo_url = ""
-    religion = req_choice(religion, "religion", MP.RELIGIONS)
-    _g_clean = str(gender or "").strip().lower()
-    if _g_clean in ["bride", "female", "f", "అమ్మాయి", "వధువు", "woman", "girl"] or "bride" in _g_clean or "female" in _g_clean:
-        gender = "Bride"
-    elif _g_clean in ["groom", "male", "m", "అబ్బాయి", "వరుడు", "man", "boy"] or "groom" in _g_clean or "male" in _g_clean:
-        gender = "Groom"
-    else:
-        raise HTTPException(400, "⚠️ Gender must be Groom or Bride (వరుడు లేదా వధువు)")
+        # Referral inputs are bounded and allow-listed before they reach the referral
+        # ledger.  Invalid codes simply fail the optional referral attachment later;
+        # they cannot become an unbounded stored/logged string.
+        referral_campaign = str(referral_campaign or "").strip()
+        if referral_campaign and not CREATOR.TOKEN.fullmatch(referral_campaign):
+            raise HTTPException(400, "Campaign link is invalid")
+        referral_code = clean(referral_code, 80, "referral_code").upper()
+        referral_invite = clean(referral_invite, 64, "referral_invite").upper()
+        if referral_code and not re.fullmatch(r"[A-Z0-9_-]{1,80}", referral_code):
+            raise HTTPException(400, "Referral code format is invalid")
+        # A phone is not a public referral identifier. Keep this marker local to
+        # the request so a rejected phone probe is neither stored nor echoed.
+        referral_phone_probe = referral_code.isdigit() and len(referral_code) >= 7
+        if referral_invite and not re.fullmatch(r"[A-Z0-9_-]{1,64}", referral_invite):
+            raise HTTPException(400, "Referral invite format is invalid")
 
-    _ms_clean = str(marital_status or "").strip().lower()
-    if is_never_married_status(_ms_clean):
-        marital_status = "Pelli Kaledu"
-    elif any(k in _ms_clean for k in ["divorc", "vidak", "విడాకు"]):
-        marital_status = "Divorced"
-    elif any(k in _ms_clean for k in ["widow", "vidh", "వితంతు", "విధురు"]):
-        marital_status = "Widow" if gender == "Bride" else "Widower"
-    elif any(k in _ms_clean for k in ["await", "separat", "నిరీక్షణ"]):
-        marital_status = "Awaiting Divorce"
-
-    phone = req_phone(phone, "phone")
-    # 📧 WAVE 22 — email normalize + validate. REG_EMAIL_REQUIRED=1 unte email
-    #    must (password recovery kosam); default 0 = optional (backward compat).
-    email = (email or "").strip().lower()
-    if email and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", email):
-        raise HTTPException(400, "📧 Email address సరిగా లేదు — మళ్లీ చూసుకోండి")
-    if os.getenv("REG_EMAIL_REQUIRED", "").strip() == "1" and not email:
-        raise HTTPException(400, "📧 Password recovery కోసం email అవసరం — మీ email ఇవ్వండి")
-    if email:
-        # Verified email already bound elsewhere → refuse pre-binding squatting.
-        _email_clash = next((x for x in DB_USERS
-                             if str(x.get("email", "")).strip().lower() == email
-                             and x.get("email_verified")), None)
-        if _email_clash:
-            raise HTTPException(409, "ఈ email already మరో account తో verify అయ్యింది — మరో email వాడండి")
-    password = str(password or "").strip()
-    _pw_err = _password_policy_error(password, str(phone or "").strip())
-    if _pw_err:
-        raise HTTPException(400, _pw_err)
-    full_name = req_text(full_name, "full_name", 2, 60, required=True,
-                         pattern=NAME_RE, pattern_msg="⚠️ Name లో letters మాత్రమే (2-60 chars)")
-
-    dob, age = _validated_profile_birth(dob, gender)
-
-    marital_options = ["Pelli Kaledu", "Divorced", "Awaiting Divorce", "Separated", "Widow" if gender == "Bride" else "Widower"]
-    marital_status = req_choice(marital_status, "marital_status", marital_options, required=False, default="")
-    # Ignore child counts sent by stale drafts/older clients for first-marriage profiles.
-    children = "" if is_never_married_status(marital_status) else req_choice(
-        children, "children", ["None", "1", "2", "3", "4+"], required=False, default="")
-
-    community_options = MP.castes_for(religion)["castes"]
-    if str(caste or "").strip() == "Other / self-described":
-        caste = req_text(caste_custom, "caste_custom", 2, 100, required=True)
-    else:
-        caste = req_choice(caste, "caste", community_options)
-    if str(sub_caste or "").strip() == "Other / self-described":
-        sub_caste = req_text(sub_caste_custom, "sub_caste_custom", 2, 100, required=True)
-    else:
-        _known_subcastes = community_subcastes_for(religion, caste)
-        if _known_subcastes and str(sub_caste or "").strip():
-            sub_caste = req_choice(sub_caste, "sub_caste", _known_subcastes, required=False, default="")
+        # Never trust a caller-supplied external photo URL or preapproved status.
+        photo_url = ""
+        religion = req_choice(religion, "religion", MP.RELIGIONS)
+        _g_clean = str(gender or "").strip().lower()
+        if _g_clean in ["bride", "female", "f", "అమ్మాయి", "వధువు", "woman", "girl"] or "bride" in _g_clean or "female" in _g_clean:
+            gender = "Bride"
+        elif _g_clean in ["groom", "male", "m", "అబ్బాయి", "వరుడు", "man", "boy"] or "groom" in _g_clean or "male" in _g_clean:
+            gender = "Groom"
         else:
-            # Some communities have no reliable catalog entry; preserve member wording.
-            sub_caste = req_text(sub_caste, "sub_caste", 0, 100, required=False)
+            raise HTTPException(400, "⚠️ Gender must be Groom or Bride (వరుడు లేదా వధువు)")
 
-    height = req_text(height, "height", 0, 12, required=False)
-    education = req_text(education, "education", 0, 60, required=False)
-    job = req_text(job, "job", 0, 100, required=False)
-    _reject_groom_homemaker(gender, job, work_type)
-    salary = req_text(salary, "salary", 0, 40, required=False)
-    state, district = _validated_profile_location(state, district)
+        _ms_clean = str(marital_status or "").strip().lower()
+        if is_never_married_status(_ms_clean):
+            marital_status = "Pelli Kaledu"
+        elif any(k in _ms_clean for k in ["divorc", "vidak", "విడాకు"]):
+            marital_status = "Divorced"
+        elif any(k in _ms_clean for k in ["widow", "vidh", "వితంతు", "విధురు"]):
+            marital_status = "Widow" if gender == "Bride" else "Widower"
+        elif any(k in _ms_clean for k in ["await", "separat", "నిరీక్షణ"]):
+            marital_status = "Awaiting Divorce"
 
-    family_status = req_choice(family_status, "family_status",
-                               ["Middle Class", "Upper Middle Class", "Rich / Affluent (Elite)",
-                                "Lower Middle", "Middle class", "Upper middle class", "Upper Middle",
-                                "Rich", "Affluent"], required=False, default="")
-    _fam_map = {"Lower Middle": "Middle Class", "Middle class": "Middle Class",
-                "Upper middle class": "Upper Middle Class", "Upper Middle": "Upper Middle Class",
-                "Rich": "Rich / Affluent (Elite)", "Affluent": "Rich / Affluent (Elite)"}
-    family_status = _fam_map.get(family_status, family_status)
+        phone = req_phone(phone, "phone")
+        # 📧 WAVE 22 — email normalize + validate. REG_EMAIL_REQUIRED=1 unte email
+        #    must (password recovery kosam); default 0 = optional (backward compat).
+        email = (email or "").strip().lower()
+        if email and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", email):
+            raise HTTPException(400, "📧 Email address సరిగా లేదు — మళ్లీ చూసుకోండి")
+        if os.getenv("REG_EMAIL_REQUIRED", "").strip() == "1" and not email:
+            raise HTTPException(400, "📧 Password recovery కోసం email అవసరం — మీ email ఇవ్వండి")
+        if email:
+            # Verified email already bound elsewhere → refuse pre-binding squatting.
+            _email_clash = next((x for x in DB_USERS
+                                 if str(x.get("email", "")).strip().lower() == email
+                                 and x.get("email_verified")), None)
+            if _email_clash:
+                raise HTTPException(409, "ఈ email already మరో account తో verify అయ్యింది — మరో email వాడండి")
+        password = str(password or "").strip()
+        _pw_err = _password_policy_error(password, str(phone or "").strip())
+        if _pw_err:
+            raise HTTPException(400, _pw_err)
+        full_name = req_text(full_name, "full_name", 2, 60, required=True,
+                             pattern=NAME_RE, pattern_msg="⚠️ Name లో letters మాత్రమే (2-60 chars)")
 
-    # Optional profile attributes are stored only when actually supplied.
-    birth_time = req_text(birth_time, "birth_time", 0, 30, required=False)
-    gothram = req_text(gothram, "gothram", 0, 100, required=False)
-    star = req_text(star, "star", 0, 50, required=False)
-    rasi = req_text(rasi, "rasi", 0, 50, required=False)
-    dosham = req_text(dosham, "dosham", 0, 80, required=False)
-    family_type = req_text(family_type, "family_type", 0, 60, required=False)
-    education_detail = req_text(education_detail, "education_detail", 0, 100, required=False)
-    work_location = req_text(work_location, "work_location", 0, 100, required=False)
-    about_myself = req_text(about_myself, "about_myself", 0, 600, required=False, allow_newlines=True)
-    father_name = req_text(father_name, "father_name", 0, 60, required=False)
-    mother_name = req_text(mother_name, "mother_name", 0, 60, required=False)
-    father_occupation = req_text(father_occupation, "father_occupation", 0, 80, required=False)
-    mother_occupation = req_text(mother_occupation, "mother_occupation", 0, 80, required=False)
-    native_place = req_text(native_place, "native_place", 0, 100, required=False)
-    current_city = req_text(current_city, "current_city", 0, 100, required=False)
-    mandal = req_text(mandal, "mandal", 0, 100, required=False)
-    company = req_text(company, "company", 0, 100, required=False)
-    mother_tongue = req_text(mother_tongue, "mother_tongue", 0, 60, required=False)
-    physical_status = req_text(physical_status, "physical_status", 0, 60, required=False)
-    # profile_for values preserve the original registration semantics: who the
-    # profile is registered for (the member themselves, or by their parents).
-    profile_for = req_choice(profile_for, "profile_for", ["Self", "Parents"], required=False, default="")
-    diet = req_choice(diet, "diet", ["Vegetarian", "Non-Vegetarian"], required=False, default="")
-    body_type = req_text(body_type, "body_type", 0, 60, required=False)
-    complexion = req_text(complexion, "complexion", 0, 60, required=False)
-    family_values = req_text(family_values, "family_values", 0, 100, required=False)
-    weight = req_text(weight, "weight", 0, 20, required=False)
-    blood_group = req_text(blood_group, "blood_group", 0, 10, required=False)
-    college = req_text(college, "college", 0, 100, required=False)
-    experience = req_text(experience, "experience", 0, 40, required=False)
-    work_type = req_text(work_type, "work_type", 0, 80, required=False)
-    pincode = req_text(pincode, "pincode", 0, 10, required=False)
-    exp_age_min = req_text(exp_age_min, "exp_age_min", 0, 3, required=False)
-    exp_age_max = req_text(exp_age_max, "exp_age_max", 0, 3, required=False)
-    exp_job = req_text(exp_job, "exp_job", 0, 80, required=False)
-    exp_location = req_text(exp_location, "exp_location", 0, 100, required=False)
-    exp_caste = req_text(exp_caste, "exp_caste", 0, 100, required=False)
-    brothers = req_text(brothers, "brothers", 0, 20, required=False)
-    brothers_married = req_text(brothers_married, "brothers_married", 0, 20, required=False)
-    sisters = req_text(sisters, "sisters", 0, 20, required=False)
-    sisters_married = req_text(sisters_married, "sisters_married", 0, 20, required=False)
-    moola_nakshatram = req_text(moola_nakshatram, "moola_nakshatram", 0, 60, required=False)
-    expectations = req_text(expectations, "expectations", 0, 600, required=False, allow_newlines=True)
-    email = req_text(email, "email", 0, 80, required=False)
-    if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        raise HTTPException(400, "Enter a valid email address")
-    country = req_text(country, "country", 0, 60, required=False)
-    _about = about_myself
-    if _about and len(_about) < 50:
-        raise HTTPException(400, "⚠️ About yourself — minimum 50 characters")
-    if re.search(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)", _about) or ("@" in _about and "." in _about.split("@")[-1]):
-        raise HTTPException(400, "🔒 Do not add a phone number or email to About — keep contact details private")
+        dob, age = _validated_profile_birth(dob, gender)
 
-    # 2. ID Gen
-    # WAVE 27 — ID-gen + append atomic (double-submit → rendu veru IDs, duplicate ID never)
-    with _REGISTER_LOCK:
-        # 🛡️ R9 — duplicate phone REJECT (same phone cannot create multiple accounts)
-        _existing_phone_user = next((u for u in DB_USERS
-                                     if u.get("phone") == phone and not u.get("seed_source")), None)
-        _existing_key_user = next((u for u in DB_USERS
-                                   if registration_key_hash
-                                   and hmac.compare_digest(str(u.get("registration_key_hash") or ""), registration_key_hash)), None)
-        if _existing_key_user is not None and _existing_key_user is not _existing_phone_user:
-            # A session-storage key cannot be replayed to bind a second phone
-            # or a second profile. This also closes the two-tab race where both
-            # tabs share one key but submit different forms.
-            raise HTTPException(409, "This registration retry key is already bound to another profile. Start a new registration.")
-        _dup_phone = _existing_phone_user is not None
-        if _dup_phone:
-            # A browser retry after a lost response carries the same opaque key.
-            # Recover the already-created account instead of returning a false
-            # invitation to create another one.  A key never authorizes a
-            # different phone or profile.
-            if (_existing_phone_user.get("status") not in {"deleted", "banned"}
-                    and registration_key_hash
-                    and hmac.compare_digest(str(_existing_phone_user.get("registration_key_hash") or ""), registration_key_hash)
-                    and _check_password(password, str(_existing_phone_user.get("password_hash") or ""))):
-                return _registration_recovery_response(_existing_phone_user)
-            abuse_log("duplicate_phone_register", phone[:3] + "****")
-            abuse_count("duplicate_phone_registers")
-            raise HTTPException(409, "📱 ఈ మొబైల్ నంబర్‌తో ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది (already account exists with this mobile number). ఒకే వ్యక్తి ఒకే ప్రొఫైల్ నమోదు చేయగలరు — దయచేసి లాగిన్ అవ్వండి.")
+        marital_options = ["Pelli Kaledu", "Divorced", "Awaiting Divorce", "Separated", "Widow" if gender == "Bride" else "Widower"]
+        marital_status = req_choice(marital_status, "marital_status", marital_options, required=False, default="")
+        # Ignore child counts sent by stale drafts/older clients for first-marriage profiles.
+        children = "" if is_never_married_status(marital_status) else req_choice(
+            children, "children", ["None", "1", "2", "3", "4+"], required=False, default="")
 
-        # 🛡️ SMART COMPOSITE DUPLICATE DETECTION — Prevent same person from registering again with different phone
-        def _clean_str(s: str) -> str:
-            return re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+        community_options = MP.castes_for(religion)["castes"]
+        if str(caste or "").strip() == "Other / self-described":
+            caste = req_text(caste_custom, "caste_custom", 2, 100, required=True)
+        else:
+            caste = req_choice(caste, "caste", community_options)
+        if str(sub_caste or "").strip() == "Other / self-described":
+            sub_caste = req_text(sub_caste_custom, "sub_caste_custom", 2, 100, required=True)
+        else:
+            _known_subcastes = community_subcastes_for(religion, caste)
+            if _known_subcastes and str(sub_caste or "").strip():
+                sub_caste = req_choice(sub_caste, "sub_caste", _known_subcastes, required=False, default="")
+            else:
+                # Some communities have no reliable catalog entry; preserve member wording.
+                sub_caste = req_text(sub_caste, "sub_caste", 0, 100, required=False)
 
-        _norm_name = _clean_str(full_name)
-        _norm_father = _clean_str(father_name)
-        _norm_dob = str(dob or "").strip()[:10]
+        height = req_text(height, "height", 0, 12, required=False)
+        education = req_text(education, "education", 0, 60, required=False)
+        job = req_text(job, "job", 0, 100, required=False)
+        _reject_groom_homemaker(gender, job, work_type)
+        salary = req_text(salary, "salary", 0, 40, required=False)
+        state, district = _validated_profile_location(state, district)
 
-        _dup_person = False
-        if _norm_name and len(_norm_name) >= 3 and _norm_dob and len(_norm_dob) == 10:
-            for u in DB_USERS:
-                if u.get("seed_source"):
-                    continue
-                u_name = _clean_str(u.get("full_name"))
-                u_dob = str(u.get("dob") or "").strip()[:10]
-                u_father = _clean_str(u.get("father_name"))
-                u_district = str(u.get("district") or "").strip().lower()
-                u_caste = str(u.get("caste") or "").strip().lower()
-                req_district = str(district or "").strip().lower()
-                req_caste = str(caste or "").strip().lower()
+        family_status = req_choice(family_status, "family_status",
+                                   ["Middle Class", "Upper Middle Class", "Rich / Affluent (Elite)",
+                                    "Lower Middle", "Middle class", "Upper middle class", "Upper Middle",
+                                    "Rich", "Affluent"], required=False, default="")
+        _fam_map = {"Lower Middle": "Middle Class", "Middle class": "Middle Class",
+                    "Upper middle class": "Upper Middle Class", "Upper Middle": "Upper Middle Class",
+                    "Rich": "Rich / Affluent (Elite)", "Affluent": "Rich / Affluent (Elite)"}
+        family_status = _fam_map.get(family_status, family_status)
 
-                # Duplicate screening requires exact normalized name + DOB plus
-                # another matching field. It is a review signal, not proof of identity.
-                if u_name == _norm_name and u_dob == _norm_dob:
-                    same_father = bool(_norm_father and u_father and _norm_father == u_father)
-                    same_district_caste = bool(req_district and u_district and req_district == u_district and req_caste and u_caste and req_caste == u_caste)
-                    same_caste_only = bool(req_caste and u_caste and req_caste == u_caste and (not _norm_father or not u_father or _norm_father == u_father))
+        # Optional profile attributes are stored only when actually supplied.
+        birth_time = req_text(birth_time, "birth_time", 0, 30, required=False)
+        gothram = req_text(gothram, "gothram", 0, 100, required=False)
+        star = req_text(star, "star", 0, 50, required=False)
+        rasi = req_text(rasi, "rasi", 0, 50, required=False)
+        dosham = req_text(dosham, "dosham", 0, 80, required=False)
+        family_type = req_text(family_type, "family_type", 0, 60, required=False)
+        education_detail = req_text(education_detail, "education_detail", 0, 100, required=False)
+        work_location = req_text(work_location, "work_location", 0, 100, required=False)
+        about_myself = req_text(about_myself, "about_myself", 0, 600, required=False, allow_newlines=True)
+        father_name = req_text(father_name, "father_name", 0, 60, required=False)
+        mother_name = req_text(mother_name, "mother_name", 0, 60, required=False)
+        father_occupation = req_text(father_occupation, "father_occupation", 0, 80, required=False)
+        mother_occupation = req_text(mother_occupation, "mother_occupation", 0, 80, required=False)
+        native_place = req_text(native_place, "native_place", 0, 100, required=False)
+        current_city = req_text(current_city, "current_city", 0, 100, required=False)
+        mandal = req_text(mandal, "mandal", 0, 100, required=False)
+        company = req_text(company, "company", 0, 100, required=False)
+        mother_tongue = req_text(mother_tongue, "mother_tongue", 0, 60, required=False)
+        physical_status = req_text(physical_status, "physical_status", 0, 60, required=False)
+        # profile_for values preserve the original registration semantics: who the
+        # profile is registered for (the member themselves, or by their parents).
+        profile_for = req_choice(profile_for, "profile_for", ["Self", "Parents"], required=False, default="")
+        diet = req_choice(diet, "diet", ["Vegetarian", "Non-Vegetarian"], required=False, default="")
+        body_type = req_text(body_type, "body_type", 0, 60, required=False)
+        complexion = req_text(complexion, "complexion", 0, 60, required=False)
+        family_values = req_text(family_values, "family_values", 0, 100, required=False)
+        weight = req_text(weight, "weight", 0, 20, required=False)
+        blood_group = req_text(blood_group, "blood_group", 0, 10, required=False)
+        college = req_text(college, "college", 0, 100, required=False)
+        experience = req_text(experience, "experience", 0, 40, required=False)
+        work_type = req_text(work_type, "work_type", 0, 80, required=False)
+        pincode = req_text(pincode, "pincode", 0, 10, required=False)
+        exp_age_min = req_text(exp_age_min, "exp_age_min", 0, 3, required=False)
+        exp_age_max = req_text(exp_age_max, "exp_age_max", 0, 3, required=False)
+        exp_job = req_text(exp_job, "exp_job", 0, 80, required=False)
+        exp_location = req_text(exp_location, "exp_location", 0, 100, required=False)
+        exp_caste = req_text(exp_caste, "exp_caste", 0, 100, required=False)
+        brothers = req_text(brothers, "brothers", 0, 20, required=False)
+        brothers_married = req_text(brothers_married, "brothers_married", 0, 20, required=False)
+        sisters = req_text(sisters, "sisters", 0, 20, required=False)
+        sisters_married = req_text(sisters_married, "sisters_married", 0, 20, required=False)
+        moola_nakshatram = req_text(moola_nakshatram, "moola_nakshatram", 0, 60, required=False)
+        expectations = req_text(expectations, "expectations", 0, 600, required=False, allow_newlines=True)
+        email = req_text(email, "email", 0, 80, required=False)
+        if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+            raise HTTPException(400, "Enter a valid email address")
+        country = req_text(country, "country", 0, 60, required=False)
+        _about = about_myself
+        if _about and len(_about) < 50:
+            raise HTTPException(400, "⚠️ About yourself — minimum 50 characters")
+        if re.search(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)", _about) or ("@" in _about and "." in _about.split("@")[-1]):
+            raise HTTPException(400, "🔒 Do not add a phone number or email to About — keep contact details private")
 
-                    if same_father or same_district_caste or same_caste_only:
-                        _dup_person = True
-                        break
+        # 2. ID Gen
+        # WAVE 27 — ID-gen + append atomic (double-submit → rendu veru IDs, duplicate ID never)
+        with _REGISTER_LOCK:
+            # 🛡️ R9 — duplicate phone REJECT (same phone cannot create multiple accounts)
+            _existing_phone_user = next((u for u in DB_USERS
+                                         if u.get("phone") == phone and not u.get("seed_source")), None)
+            _existing_key_user = next((u for u in DB_USERS
+                                       if registration_key_hash
+                                       and hmac.compare_digest(str(u.get("registration_key_hash") or ""), registration_key_hash)), None)
+            if _existing_key_user is not None and _existing_key_user is not _existing_phone_user:
+                # A session-storage key cannot be replayed to bind a second phone
+                # or a second profile. This also closes the two-tab race where both
+                # tabs share one key but submit different forms.
+                raise HTTPException(409, "This registration retry key is already bound to another profile. Start a new registration.")
+            _dup_phone = _existing_phone_user is not None
+            if _dup_phone:
+                # A browser retry after a lost response carries the same opaque key.
+                # Recover the already-created account instead of returning a false
+                # invitation to create another one.  A key never authorizes a
+                # different phone or profile.
+                if (_existing_phone_user.get("status") not in {"deleted", "banned"}
+                        and registration_key_hash
+                        and hmac.compare_digest(str(_existing_phone_user.get("registration_key_hash") or ""), registration_key_hash)
+                        and _check_password(password, str(_existing_phone_user.get("password_hash") or ""))):
+                    return _registration_recovery_response(_existing_phone_user)
+                abuse_log("duplicate_phone_register", phone[:3] + "****")
+                abuse_count("duplicate_phone_registers")
+                raise HTTPException(409, "📱 ఈ మొబైల్ నంబర్‌తో ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది (already account exists with this mobile number). ఒకే వ్యక్తి ఒకే ప్రొఫైల్ నమోదు చేయగలరు — దయచేసి లాగిన్ అవ్వండి.")
 
-        if _dup_person:
-            abuse_log("duplicate_identity_register", _norm_name)
-            raise HTTPException(409, "⚠️ ఈ వివరాలతో (పూర్తి పేరు, పుట్టిన తేదీ, తండ్రి పేరు/ప్రాంతం) ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది. ఒక వ్యక్తి ఒక్కసారి మాత్రమే నమోదు చేసుకోవచ్చు. దయచేసి మీ పాత అకౌంట్‌తో లాగిన్ అవ్వండి.")
+            # 🛡️ SMART COMPOSITE DUPLICATE DETECTION — Prevent same person from registering again with different phone
+            def _clean_str(s: str) -> str:
+                return re.sub(r"[^a-z0-9]", "", str(s or "").lower())
 
-        tsap_id = unique_tsap_id(caste)
-        photo_ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[photo_verdict["checks"]["format"]]
-        safe_photo_id = re.sub(r"[^A-Z0-9-]", "", str(tsap_id).upper())[:32]
-        photo_name = f"{safe_photo_id}-{secrets.token_hex(8)}.{photo_ext}"
-        registration_photo_path = os.path.join(PHOTO_MEDIA_DIR, photo_name)
-        try:
-            os.makedirs(PHOTO_MEDIA_DIR, exist_ok=True)
-            atomic_write_bytes(registration_photo_path, photo_data)
-        except Exception as exc:
-            raise HTTPException(500, "The photo could not be saved. Please try again.") from exc
-        photo_url = f"/photos/{photo_name}"
-        photo_uploaded_at = datetime.utcnow().isoformat()
+            _norm_name = _clean_str(full_name)
+            _norm_father = _clean_str(father_name)
+            _norm_dob = str(dob or "").strip()[:10]
 
-        # referral code — TSAP ID nunchi derive (unique, deterministic) [FIX: mundu undefined `seq` tho crash avutundi]
-        my_ref_code = ""   # ensure_referrer_profile() — name nunchi short code (CHA0001 style)
+            _dup_person = False
+            if _norm_name and len(_norm_name) >= 3 and _norm_dob and len(_norm_dob) == 10:
+                for u in DB_USERS:
+                    if u.get("seed_source"):
+                        continue
+                    u_name = _clean_str(u.get("full_name"))
+                    u_dob = str(u.get("dob") or "").strip()[:10]
+                    u_father = _clean_str(u.get("father_name"))
+                    u_district = str(u.get("district") or "").strip().lower()
+                    u_caste = str(u.get("caste") or "").strip().lower()
+                    req_district = str(district or "").strip().lower()
+                    req_caste = str(caste or "").strip().lower()
 
-        # 3. Save DB - Advanced Full
-        user = {
-            "tsap_id": tsap_id,
-            "full_name": full_name or f"{gender} User",
-            "gender": gender,
-            "dob": dob,
-            "dob_correct": False,
-            "consent_confirmed": True,
-            "consent_confirmed_at": datetime.utcnow().isoformat(),
-            "consent_version": "profile-data-v1",
-            "photo_consent_confirmed": True,
-            "photo_consent_confirmed_at": datetime.utcnow().isoformat(),
-            "photo_consent_version": "profile-photo-v1",
-            "birth_time": birth_time,
-            "age": age,
-            "height": height,
-            "marital_status": marital_status,
-            "children": children,
-            "caste": caste,
-            "sub_caste": sub_caste,
-            "gothram": gothram,
-            "star": star,
-            "rasi": rasi,
-            "dosham": dosham,
-            "education": education,
-            "education_detail": education_detail,
-            "job": job,
-            "company": company,
-            "salary": salary,
-            "work_location": work_location,
-            "about_myself": about_myself,
-            "father_name": father_name,
-            "mother_name": mother_name,
-            "father_occupation": father_occupation,
-            "mother_occupation": mother_occupation,
-            "family_type": family_type,
-            "native_place": native_place,
-            "weight": weight,
-            "blood_group": blood_group,
-            "mother_tongue": mother_tongue,
-            "physical_status": physical_status,
-            "profile_for": profile_for,
-            "diet": diet,
-            "body_type": body_type,
-            "complexion": complexion,
-            "family_values": family_values,
-            "family_status": family_status,
-            "brothers": brothers,
-            "brothers_married": brothers_married,
-            "sisters": sisters,
-            "sisters_married": sisters_married,
-            "moola_nakshatram": moola_nakshatram,
-            "religion": religion,
-            "country": country,
-            "is_nri": _is_nri({"state": state, "country": country, "work_location": work_location, "current_city": current_city}),
-            "college": college,
-            "experience": experience,
-            "work_type": work_type,
-            "pincode": pincode,
-            "state": state,
-            "district": district,
-            "mandal": mandal,
-            "current_city": current_city,
-            "email": email,
-            "email_verified": False,   # 📧 WAVE 22 — verify-email code తోనే True అవుతుంది
-            "phone_last4": phone[-4:],
-            "phone": phone,
-            "password_hash": _hash_password(password) if password else "",
-            "referral_code": my_ref_code,
-            "referred_by": "",                    # attach_referral() validate chesi lock chestundi (kinda)
-            # Do not persist an attempted phone-number directory probe. Valid
-            # opaque referral inputs remain auditable without copying contact data.
-            "referred_by_raw": "" if referral_phone_probe else referral_code,
-            # Store only the digest; the raw browser retry capability never enters
-            # the profile or any API response.
-            "registration_key_hash": registration_key_hash,
-            # v2.3 step 6b: pseudonymous device hash for the referral fraud gate.
-            # Store-only; never in any API response (RegisterResponse filters).
-            "device_hash": device_hash_from_headers(request.headers) if request else "",
-            "photo_url": photo_url,
-            "photo_urls": [photo_url] if photo_url else [],
-            "photo_status": "pending",
-            "photo_checks": photo_verdict["checks"],
-            "photo_uploaded_at": photo_uploaded_at,
-            "card_url": f"/cards/{tsap_id}.png",   # web URL (card files static mount lo undi)
-            "is_verified": False,
-            # 🌊 WAVE 23 — SECURITY: form nunchi phone_verified=true pampina nammamu!
-            #    OTP verify ayithe matrame VERIFIED_PHONES lo untundi (bypass closed).
-            "phone_verified": (phone in VERIFIED_PHONES),
-            "is_approved": False,
-            "photo_private": bool(photo_private),
-            "privacy_mode": "private" if photo_private else "public",
-            # Voice intros are private-by-default (owner + staff only) until the member opts in.
-            "voice_private": bool(voice_private),
-            "credits": 3,
-            "plan": "FREE",
-            "created_at": datetime.utcnow().isoformat(),
-            "wallet": 0,
-            "referral_stats": {"total":0, "paid_count":0},
-            "expectations": expectations,
-            "exp_filters": {"ageMin": exp_age_min, "ageMax": exp_age_max, "job": exp_job, "location": exp_location, "caste": exp_caste},
-        }
-        # Generate the pending/monogram card before the first durable checkpoint
-        # so a lost response cannot leave the profile committed without its
-        # advertised card metadata.
-        card_path = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}.png")
-        card_url = f"/cards/{tsap_id}.png"
-        _regenerate_profile_card(user)
-        DB_USERS.append(user)
-        _reindex_users()
-        # A successful registration must be on durable storage before the API can
-        # return success. The generic request middleware is debounced for routine
-        # writes; this explicit checkpoint closes that data-loss window.
-        if not DBSTORE.save(DBSTORE.snapshot(DB_USERS, DB_INTERESTS, DB_PAYMENTS, DB_OTPS,
-                                             VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS), force=True):
-            DB_USERS.remove(user)
+                    # Duplicate screening requires exact normalized name + DOB plus
+                    # another matching field. It is a review signal, not proof of identity.
+                    if u_name == _norm_name and u_dob == _norm_dob:
+                        same_father = bool(_norm_father and u_father and _norm_father == u_father)
+                        same_district_caste = bool(req_district and u_district and req_district == u_district and req_caste and u_caste and req_caste == u_caste)
+                        same_caste_only = bool(req_caste and u_caste and req_caste == u_caste and (not _norm_father or not u_father or _norm_father == u_father))
+
+                        if same_father or same_district_caste or same_caste_only:
+                            _dup_person = True
+                            break
+
+            if _dup_person:
+                abuse_log("duplicate_identity_register", _norm_name)
+                raise HTTPException(409, "⚠️ ఈ వివరాలతో (పూర్తి పేరు, పుట్టిన తేదీ, తండ్రి పేరు/ప్రాంతం) ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది. ఒక వ్యక్తి ఒక్కసారి మాత్రమే నమోదు చేసుకోవచ్చు. దయచేసి మీ పాత అకౌంట్‌తో లాగిన్ అవ్వండి.")
+
+            tsap_id = unique_tsap_id(caste)
+            photo_ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[photo_verdict["checks"]["format"]]
+            safe_photo_id = re.sub(r"[^A-Z0-9-]", "", str(tsap_id).upper())[:32]
+            photo_name = f"{safe_photo_id}-{secrets.token_hex(8)}.{photo_ext}"
+            registration_photo_path = os.path.join(PHOTO_MEDIA_DIR, photo_name)
+            try:
+                os.makedirs(PHOTO_MEDIA_DIR, exist_ok=True)
+                atomic_write_bytes(registration_photo_path, photo_data)
+            except Exception as exc:
+                raise HTTPException(500, "The photo could not be saved. Please try again.") from exc
+            photo_url = f"/photos/{photo_name}"
+            photo_uploaded_at = datetime.utcnow().isoformat()
+
+            # referral code — TSAP ID nunchi derive (unique, deterministic) [FIX: mundu undefined `seq` tho crash avutundi]
+            my_ref_code = ""   # ensure_referrer_profile() — name nunchi short code (CHA0001 style)
+
+            # 3. Save DB - Advanced Full
+            user = {
+                "tsap_id": tsap_id,
+                "full_name": full_name or f"{gender} User",
+                "gender": gender,
+                "dob": dob,
+                "dob_correct": False,
+                "consent_confirmed": True,
+                "consent_confirmed_at": datetime.utcnow().isoformat(),
+                "consent_version": "profile-data-v1",
+                "photo_consent_confirmed": True,
+                "photo_consent_confirmed_at": datetime.utcnow().isoformat(),
+                "photo_consent_version": "profile-photo-v1",
+                "birth_time": birth_time,
+                "age": age,
+                "height": height,
+                "marital_status": marital_status,
+                "children": children,
+                "caste": caste,
+                "sub_caste": sub_caste,
+                "gothram": gothram,
+                "star": star,
+                "rasi": rasi,
+                "dosham": dosham,
+                "education": education,
+                "education_detail": education_detail,
+                "job": job,
+                "company": company,
+                "salary": salary,
+                "work_location": work_location,
+                "about_myself": about_myself,
+                "father_name": father_name,
+                "mother_name": mother_name,
+                "father_occupation": father_occupation,
+                "mother_occupation": mother_occupation,
+                "family_type": family_type,
+                "native_place": native_place,
+                "weight": weight,
+                "blood_group": blood_group,
+                "mother_tongue": mother_tongue,
+                "physical_status": physical_status,
+                "profile_for": profile_for,
+                "diet": diet,
+                "body_type": body_type,
+                "complexion": complexion,
+                "family_values": family_values,
+                "family_status": family_status,
+                "brothers": brothers,
+                "brothers_married": brothers_married,
+                "sisters": sisters,
+                "sisters_married": sisters_married,
+                "moola_nakshatram": moola_nakshatram,
+                "religion": religion,
+                "country": country,
+                "is_nri": _is_nri({"state": state, "country": country, "work_location": work_location, "current_city": current_city}),
+                "college": college,
+                "experience": experience,
+                "work_type": work_type,
+                "pincode": pincode,
+                "state": state,
+                "district": district,
+                "mandal": mandal,
+                "current_city": current_city,
+                "email": email,
+                "email_verified": False,   # 📧 WAVE 22 — verify-email code తోనే True అవుతుంది
+                "phone_last4": phone[-4:],
+                "phone": phone,
+                "password_hash": _hash_password(password) if password else "",
+                "referral_code": my_ref_code,
+                "referred_by": "",                    # attach_referral() validate chesi lock chestundi (kinda)
+                # Do not persist an attempted phone-number directory probe. Valid
+                # opaque referral inputs remain auditable without copying contact data.
+                "referred_by_raw": "" if referral_phone_probe else referral_code,
+                # Store only the digest; the raw browser retry capability never enters
+                # the profile or any API response.
+                "registration_key_hash": registration_key_hash,
+                # v2.3 step 6b: pseudonymous device hash for the referral fraud gate.
+                # Store-only; never in any API response (RegisterResponse filters).
+                "device_hash": device_hash_from_headers(request.headers) if request else "",
+                "photo_url": photo_url,
+                "photo_urls": [photo_url] if photo_url else [],
+                "photo_status": "pending",
+                "photo_checks": photo_verdict["checks"],
+                "photo_uploaded_at": photo_uploaded_at,
+                "card_url": f"/cards/{tsap_id}.png",   # web URL (card files static mount lo undi)
+                "is_verified": False,
+                # 🌊 WAVE 23 — SECURITY: form nunchi phone_verified=true pampina nammamu!
+                #    OTP verify ayithe matrame VERIFIED_PHONES lo untundi (bypass closed).
+                "phone_verified": (phone in VERIFIED_PHONES),
+                "is_approved": False,
+                "photo_private": bool(photo_private),
+                "privacy_mode": "private" if photo_private else "public",
+                # Voice intros are private-by-default (owner + staff only) until the member opts in.
+                "voice_private": bool(voice_private),
+                "credits": 3,
+                "plan": "FREE",
+                "created_at": datetime.utcnow().isoformat(),
+                "wallet": 0,
+                "referral_stats": {"total":0, "paid_count":0},
+                "expectations": expectations,
+                "exp_filters": {"ageMin": exp_age_min, "ageMax": exp_age_max, "job": exp_job, "location": exp_location, "caste": exp_caste},
+            }
+            # Generate the pending/monogram card before the first durable checkpoint
+            # so a lost response cannot leave the profile committed without its
+            # advertised card metadata.
+            card_path = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}.png")
+            card_url = f"/cards/{tsap_id}.png"
+            _regenerate_profile_card(user)
+            DB_USERS.append(user)
             _reindex_users()
-            for artifact in (registration_photo_path, card_path):
-                try:
-                    os.remove(artifact)
-                except OSError:
-                    pass
-            raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
-        if request is not None:
-            charge_success_quota(request, "register")
-        try:
-            IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
-            ESQL.inspect_and_quarantine_image(tsap_id, photo_name, photo_data)
-            if registration_key:
-                ESQL.record_idempotency(registration_key, phone, tsap_id, {"tsap_id": tsap_id, "status": "registered"})
-            ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
-        except Exception:
-            pass
+            # A successful registration must be on durable storage before the API can
+            # return success. The generic request middleware is debounced for routine
+            # writes; this explicit checkpoint closes that data-loss window.
+            if not DBSTORE.save(DBSTORE.snapshot(DB_USERS, DB_INTERESTS, DB_PAYMENTS, DB_OTPS,
+                                                 VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS), force=True):
+                DB_USERS.remove(user)
+                _reindex_users()
+                for artifact in (registration_photo_path, card_path):
+                    try:
+                        os.remove(artifact)
+                    except OSError:
+                        pass
+                raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
+            if request is not None:
+                charge_success_quota(request, "register", _quota_reservation)
+                _quota_reservation = None
+            try:
+                IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
+                ESQL.inspect_and_quarantine_image(tsap_id, photo_name, photo_data)
+                if registration_key:
+                    ESQL.record_idempotency(registration_key, phone, tsap_id, {"tsap_id": tsap_id, "status": "registered"})
+                ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+            except Exception:
+                pass
+    finally:
+        if _quota_reservation is not None and request is not None:
+            release_success_slot(request, "register", _quota_reservation)
 
     # 4. The pending/monogram card was generated and checkpointed with the
     # profile above. Approval and photo moderation regenerate it from the

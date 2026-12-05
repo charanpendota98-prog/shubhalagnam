@@ -85,3 +85,66 @@ def test_rejected_registrations_do_not_consume_the_success_quota(M, api):
 def test_attempt_cap_still_applies_to_rejections(M, api):
     codes = [_register(api, 3300 + i, consent="false").status_code for i in range(41)]
     assert codes[:40] == [400] * 40 and codes[40] == 429
+
+
+def test_concurrent_registrations_cannot_exceed_the_success_quota(M, api):
+    """Arena R313-1 finding: peek-then-charge raced under concurrency. With 11
+    completed registrations, 20 concurrent attempts must yield exactly 1 more
+    success (quota 12 total) and 19 x 429."""
+    import threading
+
+    for i in range(11):
+        r = _register(api, 3300 + i)
+        assert r.status_code == 200, (i, r.text)
+
+    results = []
+    def hit(j):
+        results.append(_register(api, 3400 + j).status_code)
+
+    threads = [threading.Thread(target=hit, args=(j,)) for j in range(20)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sorted(results).count(200) == 1, results
+    assert results.count(429) == 19, results
+
+
+def test_two_concurrent_at_count_11_give_exactly_one_success(M, api):
+    """Smallest race case from the Arena probe: 2 concurrent at count 11."""
+    import threading
+
+    for i in range(11):
+        r = _register(api, 3500 + i)
+        assert r.status_code == 200, (i, r.text)
+
+    results = []
+    def hit(j):
+        results.append(_register(api, 3600 + j).status_code)
+
+    threads = [threading.Thread(target=hit, args=(j,)) for j in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sorted(results) == [200, 429], results
+
+
+def test_failed_registration_releases_its_reserved_slot(M, api):
+    """A reservation whose registration later fails validation must be released
+    in the finally: no in-flight leak, and the full quota is still usable."""
+    import hardening
+
+    for i in range(5):
+        r = _register(api, 3700 + i, consent="false")
+        assert r.status_code == 400, (i, r.text)
+    ident = "success|register|testclient"
+    assert hardening._RL_INFLIGHT.get(ident, 0) == 0
+
+    for i in range(12):
+        r = _register(api, 3800 + i)
+        assert r.status_code == 200, (i, r.text)
+    assert len(hardening._RL_BUCKETS[ident]) == 12
+    assert hardening._RL_INFLIGHT.get(ident, 0) == 0
