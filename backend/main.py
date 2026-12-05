@@ -12741,6 +12741,8 @@ async def api_pay_webhook_phonepe(request: Request):
         body = json.loads(raw.decode("utf-8") or "{}")
     except Exception:
         raise HTTPException(400, "Bad webhook body")
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Bad webhook body")
     res = PP.handle_phonepe_webhook(body)
     MAUD.audit("gateway_webhook", "phonepe", {"event": res.get("event", ""), "state": res.get("state", "")})
     return {"success": bool(res.get("ok")), **res}
@@ -12759,6 +12761,10 @@ async def api_pay_webhook_ccavenue(request: Request):
         res = PP.handle_ccavenue_webhook(enc_resp)
     except ValueError:
         raise HTTPException(401, "Bad webhook signature")
+    if res.get("reason") == "order_id_missing":
+        raise HTTPException(400, "order_id missing in webhook")
+    if res.get("reason") == "content_mismatch":
+        raise HTTPException(401, "Bad webhook content")
     MAUD.audit("gateway_webhook", "ccavenue", {"order_id": res.get("order_id", ""),
                                                "order_status": res.get("order_status", "")})
     return {"success": bool(res.get("ok")), **res}

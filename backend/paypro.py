@@ -1500,11 +1500,20 @@ def phonepe_webhook_expected_auth() -> str:
     return hashlib.sha256(f"{user}:{password}".encode("utf-8")).hexdigest()
 
 
+def _safe_digest_eq(a: str, b: str) -> bool:
+    """Timing-safe compare that never raises on non-ASCII input (B1/S1: a
+    non-ASCII header must be a clean 401, not a 500 TypeError)."""
+    try:
+        return hmac.compare_digest(a.encode("ascii"), b.encode("ascii"))
+    except (UnicodeEncodeError, AttributeError, TypeError):
+        return False
+
+
 def verify_phonepe_authorization(header_value: str) -> bool:
     expected = phonepe_webhook_expected_auth()
     if not expected or not header_value:
         return False
-    return hmac.compare_digest(str(header_value).strip().lower(), expected)
+    return _safe_digest_eq(str(header_value).strip().lower(), expected)
 
 
 def verify_phonepe_xverify(raw_body: bytes, header_value: str) -> bool:
@@ -1516,7 +1525,7 @@ def verify_phonepe_xverify(raw_body: bytes, header_value: str) -> bool:
     import base64 as _b64
     digest = hashlib.sha256(_b64.b64encode(raw_body) + salt_key.encode("utf-8")).hexdigest()
     expected = f"{digest}###{salt_index}"
-    return hmac.compare_digest(str(header_value).strip(), expected)
+    return _safe_digest_eq(str(header_value).strip(), expected)
 
 
 def handle_phonepe_webhook(body: Dict) -> Dict:
@@ -1553,14 +1562,36 @@ def ccavenue_decrypt(enc_resp: str) -> str:
 
 
 def handle_ccavenue_webhook(enc_resp: str) -> Dict:
-    """Verified (decryptable) CCAvenue response → record only (no fulfillment)."""
+    """CCAvenue response → cross-checked record only (no fulfillment).
+
+    CBC decryption alone shows the key was used, not that the content is
+    intact (no MAC, fixed public IV): a flipped ciphertext bit can rewrite the
+    amount in the next block. So a notification is recorded as verified only
+    after its order_id, amount and currency match the stored pending order.
+    """
+    from decimal import Decimal, InvalidOperation
     from urllib.parse import parse_qsl
     plain = ccavenue_decrypt(enc_resp)
     params = dict(parse_qsl(plain))
-    order_ref = str(params.get("order_id", "") or "")
+    order_ref = str(params.get("order_id", "") or "").strip()
     status = str(params.get("order_status", "") or "")
     amount = str(params.get("amount", "") or "")
-    currency = str(params.get("currency", "") or "")
+    currency = str(params.get("currency", "") or "").upper()
+    if not order_ref:
+        return {"ok": False, "reason": "order_id_missing", "recorded": False}
+    po = next((o for o in PAY_ORDERS if str(o.get("id", "")) == order_ref), None)
+    if not po:
+        return {"ok": True, "ignored": True, "reason": "unknown_order",
+                "order_id": order_ref, "recorded": False}
+    try:
+        notified = Decimal(amount).quantize(Decimal("0.01"))
+        expected = Decimal(str(po.get("final_amount", 0) or 0)).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        return {"ok": False, "reason": "amount_invalid", "recorded": False}
+    if notified != expected or (currency and currency != "INR"):
+        return {"ok": False, "reason": "content_mismatch", "recorded": False,
+                "order_id": order_ref,
+                "message_telugu": "🚫 CCAvenue notification లోని amount/currency ఈ order తో match కాలేదు"}
     _record_gw_event("ccavenue", "order_status", order_ref,
                      {"order_status": status, "amount": amount, "currency": currency,
                       "tracking_id": str(params.get("tracking_id", "") or "")[:64]})

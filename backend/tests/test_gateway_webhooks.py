@@ -37,8 +37,12 @@ def api(M, monkeypatch):
     monkeypatch.setenv("PHONEPE_SALT_INDEX", "1")
     monkeypatch.setenv("CCAVENUE_WORKING_KEY", "test-working-key-123")
     events_before = list(paypro.PAY_GW_EVENTS)
+    orders_before = list(paypro.PAY_ORDERS)
+    paypro.PAY_ORDERS.append({"id": "CCA-1", "tsap_id": "TESTUSER1", "final_amount": 499.00,
+                              "status": "pending", "purpose": "credits"})
     yield TestClient(M.app)
     paypro.PAY_GW_EVENTS[:] = events_before
+    paypro.PAY_ORDERS[:] = orders_before
 
 
 def _pp_auth(user="whuser", pw="whpass"):
@@ -132,3 +136,60 @@ def test_ccavenue_valid_encresp_is_recorded_not_fulfilled(api):
     assert d["success"] and d["recorded"] and d["fulfilled"] is False
     assert d["order_id"] == "CCA-1" and d["order_status"] == "Success"
     assert any(e["gateway"] == "ccavenue" and e["ref"] == "CCA-1" for e in paypro.PAY_GW_EVENTS)
+
+
+def test_ccavenue_empty_order_id_is_400(api):
+    enc = _cca_encrypt("order_status=Success&amount=499.00&currency=INR")
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).status_code == 400
+
+
+def test_ccavenue_unknown_order_is_ignored_not_recorded(api):
+    import paypro
+    enc = _cca_encrypt("order_id=NO-SUCH-ORDER&order_status=Success&amount=1.00&currency=INR")
+    r = api.post("/api/pay/webhook/ccavenue", data={"encResp": enc})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d.get("ignored") is True and d.get("recorded") is False
+    assert not any(e["ref"] == "NO-SUCH-ORDER" for e in paypro.PAY_GW_EVENTS)
+
+
+def test_ccavenue_cbc_bit_flip_cannot_rewrite_the_amount(api):
+    """Arena R314-1 B1: CBC is malleable. Flipping one byte in the ciphertext
+    block before the amount block rewrites the decrypted amount; the receiver
+    must reject it because it no longer matches the stored order."""
+    plain = "order_id=CCA-1&order_status=Success&amount=499.00&currency=INR"
+    enc = _cca_encrypt(plain)
+    raw = bytearray.fromhex(enc)
+    # block layout: "order_id=CCA-1&o" | "rder_status=Succ" | "ess&amount=499.0" | "0&currency=INR"+pad.
+    # CBC: flipping a bit in ciphertext block 1 flips the same bit in plaintext
+    # block 2. '4' ^ 0x01 = '5', so this rewrites amount 499.00 -> 599.00 while
+    # every other byte still decrypts "authentically".
+    raw[27] ^= 0x01
+    r = api.post("/api/pay/webhook/ccavenue", data={"encResp": raw.hex()})
+    assert r.status_code in (400, 401), r.status_code
+    import paypro
+    assert not any(e["detail"].get("amount") == "599.00" for e in paypro.PAY_GW_EVENTS)
+
+
+def test_ccavenue_amount_mismatch_is_401(api):
+    enc = _cca_encrypt("order_id=CCA-1&order_status=Success&amount=999.00&currency=INR")
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).status_code == 401
+
+
+def test_non_ascii_headers_are_401_not_500(api):
+    import json as _j
+    body = _j.dumps({"event": "pg.order.completed", "payload": {"state": "COMPLETED"}}).encode()
+    # raw non-ASCII bytes reach ASGI as latin-1 strs; the compare must not 500
+    r = api.post("/api/pay/webhook/phonepe", content=body,
+                 headers={b"Authorization": b"\xff\xfe-not-ascii"})
+    assert r.status_code == 401, r.status_code
+    r = api.post("/api/pay/webhook/phonepe", content=body,
+                 headers={b"X-VERIFY": b"\xff\xfe###1"})
+    assert r.status_code == 401, r.status_code
+
+
+def test_signed_non_object_body_is_400_not_500(api):
+    body = b'["not", "an", "object"]'
+    r = api.post("/api/pay/webhook/phonepe", content=body,
+                 headers={"Authorization": _pp_auth()})
+    assert r.status_code == 400, r.status_code
