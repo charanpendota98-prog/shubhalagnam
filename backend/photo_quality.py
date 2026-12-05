@@ -32,8 +32,12 @@ _MSG = {
 
 
 def _num(v) -> bool:
-    """A real, finite number. Rejects strings, bools, None, NaN and Infinity."""
-    return type(v) in (int, float) and math.isfinite(v)
+    """A real, finite number. Rejects strings, bools, None, NaN, Infinity
+    and ints too large to convert to float (math.isfinite raises OverflowError)."""
+    try:
+        return type(v) in (int, float) and math.isfinite(v)
+    except OverflowError:
+        return False
 
 
 def _valid_single_face(r) -> bool:

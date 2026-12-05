@@ -163,7 +163,7 @@ def _face_payload(**over):
     return json.dumps(base).encode()
 
 
-_BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None]
+_BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None, 10 ** 400]
 
 
 @pytest.mark.parametrize("payload", [
