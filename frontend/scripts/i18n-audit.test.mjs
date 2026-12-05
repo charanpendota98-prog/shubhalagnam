@@ -149,3 +149,17 @@ test("runAudit includes the metadata check and the source scan together", () => 
   assert.deepEqual(rows.map((r) => r.check).sort(), ["metadata_i18n", "te_no_telugu"]);
   assert.equal(rows.find((r) => r.check === "te_no_telugu").file, "src/a.tsx");
 });
+
+test("bare te/en locale selectors are exempt, empty slots still catch Telugu in the English slot", () => {
+  assert.deepEqual(kinds("te", "en"), []);
+  const rows = scanSource('const l = te ? "te" : "en"; const m = lang === "te" ? "te" : "en";', "x.tsx", { ratio: 0.6, minWords: 4 });
+  assert.deepEqual(rows, []);
+  assert.deepEqual(kinds("", "ఫోటో"), ["telugu_in_en"]);
+  assert.deepEqual(kinds("telugu", ""), []);
+});
+
+test("short identical slots are medium, long identical slots are high", () => {
+  assert.equal(checkPair("Pending", "Pending")[0][1], "medium");
+  assert.equal(checkPair("Private operations", "Private operations")[0][1], "medium");
+  assert.equal(checkPair("Private operations console", "Private operations console")[0][1], "high");
+});

@@ -74,6 +74,7 @@ export function isNonCopy(text) {
   const t = text.trim();
   if (!t) return true;
   if (/^[a-z]{2,3}[-_][A-Z]{2}$/.test(t)) return true; // te-IN, te_IN
+  if (/^(te|en)$/.test(t)) return true; // bare locale selector
   if (/^[a-z][a-z0-9]*[_\-./:][a-z0-9_\-./:]*$/.test(t)) return true; // slug with a separator
   if (/^[a-z]+[0-9]+[a-z0-9]*$/.test(t)) return true; // id-like
   if (/^[/#.?]/.test(t)) return true; // path or fragment
@@ -88,14 +89,18 @@ const BRAND_TELUGU = /\s*\(\s*మన వివాహ\s*\)|మన వివాహ
 /** Findings for one (te, en) pair. */
 export function checkPair(te, en, opts = { ratio: 0.6, minWords: 4 }) {
   const out = [];
-  if (!te.trim() || !en.trim()) return out; // not a pair (for example te ? "x" : "")
+  if (!te.trim() || !en.trim()) {
+    // Not a pair (for example te ? "x" : ""), but Telugu in the English slot is still wrong.
+    if (TELUGU.test(en.replace(BRAND_TELUGU, ""))) out.push(["telugu_in_en", "high", "Telugu script in the English slot"]);
+    return out;
+  }
   if (isNonCopy(te) && isNonCopy(en)) return out;
   const onlyAllowedWords = (text) => (text.match(LATIN_WORD) || []).every((w) => ALLOWED_ENGLISH.has(w.toLowerCase()) || w.length < 2);
   const hasLetters = /[A-Za-z\u0C00-\u0C7F]/.test(te);
   if (hasLetters && !TELUGU.test(te)) {
     const onlyAllowed = (te.match(LATIN_WORD) || []).every((w) => ALLOWED_ENGLISH.has(w.toLowerCase()) || w.length < 2);
     if (te === en) {
-      if (!onlyAllowedWords(te)) out.push(["te_equals_en", "high", "te slot is identical to en slot and has no Telugu"]);
+      if (!onlyAllowedWords(te)) out.push(["te_equals_en", te.split(/\s+/).length <= 2 ? "medium" : "high", "te slot is identical to en slot and has no Telugu"]);
     }
     else if (!onlyAllowed) out.push(["te_no_telugu", "high", "te slot has no Telugu script"]);
   } else if (te && te === en && !onlyAllowedWords(te)) {
