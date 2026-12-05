@@ -3625,6 +3625,7 @@ async def register(
         })
     photo_verdict["checks"].update(face_verdict["checks"])
     await _photo_quality_gate(photo_data, photo_verdict["checks"])
+    _photo_dup_check(photo_data, photo_verdict["checks"])
     try:
         photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
         photo_verdict["checks"]["sanitized_bytes"] = len(photo_data)
@@ -7221,6 +7222,39 @@ async def _photo_quality_gate(data: bytes, checks: dict) -> None:
     checks.update(_qv["checks"])
 
 
+def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = ""):
+    """Record the photo's perceptual hash; with PHOTO_DUP_GATE on, reject a near-identical
+    photo already on another profile. The hash is a similarity key, not a recognition feature.
+
+    PHOTO_DUP_GATE MUST STAY OFF until DUP_MAX_DISTANCE is calibrated on a set of different
+    people with a stated false-positive rate: the current value is only validated on re-encodes
+    of one fixture (true positives), and has no measured false-positive rate. The phash is
+    recorded even with the flag off on purpose (it only surfaces in the admin moderation queue)
+    so the known-hash set exists when calibration is done. The check and the profile insert are
+    not atomic; concurrent identical uploads can both pass."""
+    try:
+        h = photo_quality.phash(data)
+    except Exception:
+        return
+    checks["phash"] = format(h, "016x")
+    if os.environ.get("PHOTO_DUP_GATE", "").lower() not in ("1", "true", "on"):
+        return
+    known = {}
+    for _u in DB_USERS:
+        _hx = (_u.get("photo_checks") or {}).get("phash") if isinstance(_u, dict) else None
+        if _hx and _u.get("tsap_id"):
+            try:
+                known[str(_u["tsap_id"])] = int(_hx, 16)
+            except ValueError:
+                pass
+    if photo_quality.is_duplicate(h, known, exclude=exclude_tid or None):
+        raise HTTPException(422, {
+            "reason": "PHOTO_REUSED",
+            "message_en": "This photo is already used on another profile. Upload your own recent photo.",
+            "message_telugu": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి.",
+            "en": "This photo is already used on another profile. Upload your own recent photo.",
+            "te": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి."})
+
 def _reindex_users():
     global _USERS_ID_MAP, _USERS_PHONE_MAP
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
@@ -8434,6 +8468,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             })
         verdict["checks"].update(face_verdict["checks"])
         await _photo_quality_gate(data, verdict["checks"])
+        _photo_dup_check(data, verdict["checks"], exclude_tid=_tid)
     try:
         data = sanitize_photo(data, verdict["checks"]["format"])
         verdict["checks"]["sanitized_bytes"] = len(data)

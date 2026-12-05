@@ -18,7 +18,7 @@ from photo_face import _GATE, _MODEL, _MODEL_SHA
 
 FACE_SHARP_MIN = 120.0     # Laplacian variance of the face crop, downscaled to at most 96px wide
 FACE_MIN_FRAC = 0.12       # face box width / image width, and height / image height >= 0.12
-DUP_MAX_DISTANCE = 6       # dHash bits (of 64)
+DUP_MAX_DISTANCE = 6       # dHash bits (of 64). UNCALIBRATED for false positives: see main._photo_dup_check
 
 _MSG = {
  'FACE_BLURRY': ('The face in this photo is blurry. Choose a photo where your face is sharp and in focus.',
