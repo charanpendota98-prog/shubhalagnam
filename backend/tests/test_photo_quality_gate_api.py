@@ -310,9 +310,10 @@ def _png_bytes():
 def test_gate_shadow_records_synthetic_signals_without_rejecting(M, monkeypatch):
     monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
     _patch_quality(monkeypatch, _bad())
-    checks = {}
-    asyncio.run(M._photo_quality_gate(_png_bytes(), checks))
-    assert checks["synthetic_signals"]["maybe_screenshot"] is True
+    checks, staff = {}, {}
+    asyncio.run(M._photo_quality_gate(_png_bytes(), checks, staff))
+    assert staff["synthetic_signals"]["maybe_screenshot"] is True
+    assert "synthetic_signals" not in checks  # never in the member-facing checks
 
 
 def test_gate_shadow_synthetic_failure_is_swallowed(M, monkeypatch):
@@ -321,9 +322,9 @@ def test_gate_shadow_synthetic_failure_is_swallowed(M, monkeypatch):
     _patch_quality(monkeypatch, _bad())
     def boom(data): raise RuntimeError("x")
     monkeypatch.setattr(Q, "synthetic_signals", boom)
-    checks = {}
-    asyncio.run(M._photo_quality_gate(b"img", checks))
-    assert "synthetic_signals" not in checks and checks["quality_mode"] == "shadow"
+    checks, staff = {}, {}
+    asyncio.run(M._photo_quality_gate(b"img", checks, staff))
+    assert staff == {} and checks["quality_mode"] == "shadow"
 
 
 def test_gate_enforce_and_off_do_not_record_synthetic_signals(M, monkeypatch):
@@ -331,9 +332,66 @@ def test_gate_enforce_and_off_do_not_record_synthetic_signals(M, monkeypatch):
     called = []
     monkeypatch.setattr(Q, "synthetic_signals", lambda d: called.append(1) or {})
     monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
-    checks = {}
-    asyncio.run(M._photo_quality_gate(_png_bytes(), checks))
+    checks, staff = {}, {}
+    asyncio.run(M._photo_quality_gate(_png_bytes(), checks, staff))
     monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
     _patch_quality(monkeypatch, {"ok": True, "checks": {"face_sharp": 99.0}})
-    asyncio.run(M._photo_quality_gate(_png_bytes(), checks))
-    assert called == [] and "synthetic_signals" not in checks
+    asyncio.run(M._photo_quality_gate(_png_bytes(), checks, staff))
+    assert called == [] and staff == {} and "synthetic_signals" not in checks
+
+
+def test_gate_synthetic_runs_in_threadpool(M, monkeypatch):
+    """B2: the ~200 ms decode must not run on the event loop."""
+    import threading
+    import photo_quality as Q
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    _patch_quality(monkeypatch, _ok())
+    seen = {}
+
+    async def go():
+        seen["loop"] = threading.get_ident()
+        def fake(data):
+            seen["worker"] = threading.get_ident()
+            return {"maybe_screenshot": False}
+        monkeypatch.setattr(Q, "synthetic_signals", fake)
+        await M._photo_quality_gate(b"img", {}, {})
+
+    asyncio.run(go())
+    assert seen["worker"] != seen["loop"]
+
+
+def test_api_synthetic_signals_staff_only(M, monkeypatch):
+    """B1: neither the upload response, the register response nor the owner GET
+    carries synthetic_signals; the stored staff record and the admin queue do."""
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    _patch_face_ok(monkeypatch, M)
+    _patch_quality(monkeypatch, _ok())
+    monkeypatch.setattr(Q, "synthetic_signals", lambda d: {"maybe_screenshot": True, "maybe_illustration": False})
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, full_name="Quality Staff Fixture", phone="9911001996")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 200, r.text
+        assert "synthetic_signals" not in r.text
+        tsap_id, token = r.json()["tsap_id"], r.json()["auth_token"]
+        hdr = {"X-Tsap-Token": token}
+        r2 = c.post("/api/photo/upload", data={"tsap_id": tsap_id},
+                    files={"file": ("fixture.jpg", PORTRAIT, "image/jpeg")}, headers=hdr)
+        assert r2.status_code == 200, r2.text
+        assert "synthetic_signals" not in r2.text and "maybe_screenshot" not in r2.text
+        r3 = c.get(f"/api/profile/{tsap_id}", headers=hdr)
+        assert r3.status_code == 200, r3.text
+        assert "synthetic_signals" not in r3.text and "photo_staff_hints" not in r3.text
+        u = M._find_user(tsap_id)
+        assert u["photo_staff_hints"]["synthetic_signals"]["maybe_screenshot"] is True
+        assert "synthetic_signals" not in u["photo_checks"]
+        monkeypatch.setattr(M, "require_admin", lambda *a, **k: None)
+        out = M.admin_photos_pending(None)
+        items = out.get("queue") or out.get("items") or out.get("pending") or []
+        mine = [x for x in items if x.get("tsap_id") == tsap_id and x.get("kind") == "photo"]
+        assert mine and mine[0]["checks"]["synthetic_signals"]["maybe_screenshot"] is True
+    finally:
+        _restore_stores(M, users_before, photos_before)

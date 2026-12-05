@@ -3605,6 +3605,7 @@ async def register(
                 "en": "A clear profile photo is required before registration.",
                 "te": "నమోదుకు ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి.",
             })
+        _staff_hints: dict = {}
         photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
         photo_verdict = validate_photo(photo_data, photo_file.filename or "")
         if not photo_verdict["ok"]:
@@ -3634,7 +3635,7 @@ async def register(
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
             })
         photo_verdict["checks"].update(face_verdict["checks"])
-        await _photo_quality_gate(photo_data, photo_verdict["checks"])
+        await _photo_quality_gate(photo_data, photo_verdict["checks"], _staff_hints)
         _photo_dup_check(photo_data, photo_verdict["checks"])
         try:
             photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
@@ -3972,6 +3973,7 @@ async def register(
                 "photo_urls": [photo_url] if photo_url else [],
                 "photo_status": "pending",
                 "photo_checks": photo_verdict["checks"],
+                "photo_staff_hints": _staff_hints,
                 "photo_uploaded_at": photo_uploaded_at,
                 "card_url": f"/cards/{tsap_id}.png",   # web URL (card files static mount lo undi)
                 "is_verified": False,
@@ -4947,7 +4949,7 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # 🛡️ Defense-in-depth: even for the verified owner, never echo the
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
-                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash")}
+                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
     safe_profile["phone_verified"] = bool(user.get("phone_verified"))
@@ -7217,7 +7219,7 @@ def _ensure_db_initialized():
         except Exception:
             pass
 
-async def _photo_quality_gate(data: bytes, checks: dict) -> None:
+async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[dict] = None) -> None:
     """PHOTO_QUALITY_V2: off (default) / shadow (record face_sharp + face ratio, never reject) / enforce."""
     mode = os.environ.get("PHOTO_QUALITY_V2", "").strip().lower()
     if mode in ("1", "true", "on"):
@@ -7227,10 +7229,13 @@ async def _photo_quality_gate(data: bytes, checks: dict) -> None:
     checks["quality_mode"] = mode
     _qv = await run_in_threadpool(photo_quality.face_quality, data)  # one worker run per request
     if mode == "shadow":
-        try:
-            checks["synthetic_signals"] = photo_quality.synthetic_signals(data)  # shadow only, staff-visible, never rejects
-        except Exception:
-            pass
+        if staff_hints is not None:
+            try:
+                # Shadow only, staff-only (never in a member response), never rejects.
+                # Off the event loop: a 10 MB JPEG decode takes ~200 ms.
+                staff_hints["synthetic_signals"] = await run_in_threadpool(photo_quality.synthetic_signals, data)
+            except Exception:
+                pass
         checks.update(_qv["checks"])
         if not _qv["ok"]:
             checks["quality_shadow_reason"] = _qv["reason"]  # distinguishes unavailable from not recorded
@@ -8470,6 +8475,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
                                   "te": verdict["te"],
                                   "message_telugu": f"📸 {verdict['te']}",
                                   "checks": verdict["checks"]})
+    _staff_hints: dict = {}
     if _tid:
         text_verdict = await run_in_threadpool(check_photo_text, data)
         if not text_verdict["ok"]:
@@ -8487,7 +8493,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
             })
         verdict["checks"].update(face_verdict["checks"])
-        await _photo_quality_gate(data, verdict["checks"])
+        await _photo_quality_gate(data, verdict["checks"], _staff_hints)
         _photo_dup_check(data, verdict["checks"], exclude_tid=_tid)
     try:
         data = sanitize_photo(data, verdict["checks"]["format"])
@@ -8518,6 +8524,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             _owner["photo_urls"] = [f"/photos/{name}"]
             _owner["photo_status"] = "pending"  # A human review is still required.
             _owner["photo_checks"] = verdict["checks"]
+            _owner["photo_staff_hints"] = _staff_hints
             _owner["photo_uploaded_at"] = datetime.utcnow().isoformat()
             # A replacement upload must not leave the old photo-bearing card live.
             # The pending card is rebuilt as a monogram until the new photo is reviewed.
@@ -8622,7 +8629,7 @@ def admin_photos_pending(request: Request):
                 revision = _photo_review_revision(u, "photo")
                 q.append({"kind": "photo", "tsap_id": u.get("tsap_id"), "name": _first,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=photo&revision={revision}",
-                          "revision": _photo_review_revision(u, "photo"), "checks": u.get("photo_checks", {}), "at": u.get("photo_uploaded_at", "")})
+                          "revision": _photo_review_revision(u, "photo"), "checks": {**u.get("photo_checks", {}), **(u.get("photo_staff_hints") or {})}, "at": u.get("photo_uploaded_at", "")})
             if u.get("selfie_status") == "pending":
                 revision = _photo_review_revision(u, "selfie")
                 q.append({"kind": "selfie", "tsap_id": u.get("tsap_id"), "name": _first,
