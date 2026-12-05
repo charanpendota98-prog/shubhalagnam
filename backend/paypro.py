@@ -1561,13 +1561,24 @@ def ccavenue_decrypt(enc_resp: str) -> str:
     return padded[:-pad_len].decode("utf-8", "replace")
 
 
-def handle_ccavenue_webhook(enc_resp: str) -> Dict:
-    """CCAvenue response → cross-checked record only (no fulfillment).
+# Server-to-server status check hook. Signature: (order_id) -> dict with
+# order_status, amount, currency as reported by CCAvenue's own status API.
+# None until the real client exists (needs gateway test credentials), so every
+# CCAvenue notification stays UNVERIFIED and is never treated as a payment.
+CCAVENUE_STATUS_CHECK = None
 
-    CBC decryption alone shows the key was used, not that the content is
-    intact (no MAC, fixed public IV): a flipped ciphertext bit can rewrite the
-    amount in the next block. So a notification is recorded as verified only
-    after its order_id, amount and currency match the stored pending order.
+
+def handle_ccavenue_webhook(enc_resp: str) -> Dict:
+    """CCAvenue notification -> record only (no fulfillment, never a payment).
+
+    encResp is AES-CBC with a fixed public IV and no MAC, so ANY decrypted
+    field can be rewritten by flipping ciphertext bits (amount, order_id,
+    status). Decryption proves nothing about content, and a check against our
+    own stored order reads only attacker-controlled fields. The notification
+    is therefore recorded as verified=False. It becomes verified=True only when
+    the server-to-server status check (CCAVENUE_STATUS_CHECK) reports the same
+    order paid with a matching amount and INR currency. Cross-checks against
+    the stored order stay as cheap pre-filters.
     """
     from decimal import Decimal, InvalidOperation
     from urllib.parse import parse_qsl
@@ -1588,12 +1599,25 @@ def handle_ccavenue_webhook(enc_resp: str) -> Dict:
         expected = Decimal(str(po.get("final_amount", 0) or 0)).quantize(Decimal("0.01"))
     except (InvalidOperation, TypeError, ValueError):
         return {"ok": False, "reason": "amount_invalid", "recorded": False}
-    if notified != expected or (currency and currency != "INR"):
+    if notified != expected or currency != "INR":
         return {"ok": False, "reason": "content_mismatch", "recorded": False,
                 "order_id": order_ref,
                 "message_telugu": "🚫 CCAvenue notification లోని amount/currency ఈ order తో match కాలేదు"}
+    verified = False
+    checker = CCAVENUE_STATUS_CHECK
+    if checker is not None:
+        try:
+            remote = checker(order_ref) or {}
+            r_amt = Decimal(str(remote.get("amount", ""))).quantize(Decimal("0.01"))
+            verified = (str(remote.get("order_status", "")).lower() == "success"
+                        and r_amt == expected
+                        and str(remote.get("currency", "")).upper() == "INR")
+        except Exception:
+            verified = False
     _record_gw_event("ccavenue", "order_status", order_ref,
                      {"order_status": status, "amount": amount, "currency": currency,
+                      "verified": verified,
                       "tracking_id": str(params.get("tracking_id", "") or "")[:64]})
-    return {"ok": True, "recorded": True, "order_id": order_ref, "order_status": status,
-            "fulfilled": False, "note": "test-mode receiver: validation only, no fulfillment"}
+    return {"ok": True, "recorded": True, "verified": verified, "order_id": order_ref,
+            "order_status": status, "fulfilled": False,
+            "note": "test-mode receiver: unverified unless status API confirms; no fulfillment"}

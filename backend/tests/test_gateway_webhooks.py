@@ -38,11 +38,14 @@ def api(M, monkeypatch):
     monkeypatch.setenv("CCAVENUE_WORKING_KEY", "test-working-key-123")
     events_before = list(paypro.PAY_GW_EVENTS)
     orders_before = list(paypro.PAY_ORDERS)
+    paypro.PAY_ORDERS.append({"id": "CCA-2", "tsap_id": "TESTUSER2", "final_amount": 499.00,
+                              "status": "pending", "purpose": "credits"})
     paypro.PAY_ORDERS.append({"id": "CCA-1", "tsap_id": "TESTUSER1", "final_amount": 499.00,
                               "status": "pending", "purpose": "credits"})
     yield TestClient(M.app)
     paypro.PAY_GW_EVENTS[:] = events_before
     paypro.PAY_ORDERS[:] = orders_before
+    paypro.CCAVENUE_STATUS_CHECK = None
 
 
 def _pp_auth(user="whuser", pw="whpass"):
@@ -193,3 +196,47 @@ def test_signed_non_object_body_is_400_not_500(api):
     r = api.post("/api/pay/webhook/phonepe", content=body,
                  headers={"Authorization": _pp_auth()})
     assert r.status_code == 400, r.status_code
+
+
+def test_ccavenue_notification_is_unverified_without_status_check(api):
+    import paypro
+    enc = _cca_encrypt("order_id=CCA-1&order_status=Success&amount=499.00&currency=INR")
+    d = api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).json()
+    assert d["recorded"] and d["verified"] is False and d["fulfilled"] is False
+    assert paypro.PAY_GW_EVENTS[-1]["detail"]["verified"] is False
+
+
+def test_ccavenue_order_swap_is_not_verified(api):
+    """Arena R314-2 B2: flip a bit so order_id CCA-1 becomes CCA-2 (same amount).
+    The gateway status API says only CCA-1 is paid, so CCA-2 must not verify."""
+    import paypro
+    paypro.CCAVENUE_STATUS_CHECK = lambda oid: (
+        {"order_status": "Success", "amount": "499.00", "currency": "INR"} if oid == "CCA-1"
+        else {"order_status": "Unsuccessful", "amount": "499.00", "currency": "INR"})
+    plain = "junk=aaaaaaaaaaaa&order_id=CCA-1&order_status=Success&amount=499.00&currency=INR"
+    idx = plain.index("CCA-1") + 4          # the digit
+    assert idx >= 16
+    raw = bytearray.fromhex(_cca_encrypt(plain))
+    raw[idx - 16] ^= ord("1") ^ ord("2")    # CBC: rewrites that plaintext byte; previous block turns to junk
+    r = api.post("/api/pay/webhook/ccavenue", data={"encResp": raw.hex()})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["order_id"] == "CCA-2" and d["verified"] is False   # swap landed, status API refuses it
+    assert not any(e["detail"].get("verified") and e["ref"] == "CCA-2" for e in paypro.PAY_GW_EVENTS)
+
+
+def test_ccavenue_verified_only_when_status_api_confirms(api):
+    import paypro
+    enc = _cca_encrypt("order_id=CCA-1&order_status=Success&amount=499.00&currency=INR")
+    paypro.CCAVENUE_STATUS_CHECK = lambda oid: {"order_status": "Success", "amount": "499.00", "currency": "INR"}
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).json()["verified"] is True
+    paypro.CCAVENUE_STATUS_CHECK = lambda oid: {"order_status": "Failure", "amount": "499.00", "currency": "INR"}
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).json()["verified"] is False
+    def boom(oid): raise RuntimeError("gateway down")
+    paypro.CCAVENUE_STATUS_CHECK = boom
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).json()["verified"] is False
+
+
+def test_ccavenue_missing_currency_is_401(api):
+    enc = _cca_encrypt("order_id=CCA-1&order_status=Success&amount=499.00")
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": enc}).status_code == 401
