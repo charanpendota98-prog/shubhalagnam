@@ -273,7 +273,7 @@ export default function DistrictsPage() {
                   <Link
                     href={`/register?district=${encodeURIComponent(d.en)}`}
                     className="py-2 px-3 rounded-xl maroon-gradient text-white font-bold text-xs shadow-xs hover:brightness-110 transition"
-                    title="Register from this district"
+                    title={te ? "ఈ జిల్లా నుండి రిజిస్టర్ అవ్వండి" : "Register from this district"}
                   >
                     {te ? "📝 నమోదు" : "📝 Register"}
                   </Link>

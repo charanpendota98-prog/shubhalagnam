@@ -106,7 +106,7 @@ export default function VivahaMuhurthamTeaser() {
                   type="button"
                   onClick={() => shareWa(m)}
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] flex items-center gap-1 shadow-sm transition active:scale-95 cursor-pointer"
-                  title="Share Muhurtham on WhatsApp"
+                  title={te ? "ముహూర్తాన్ని WhatsApp లో షేర్ చేయండి" : "Share Muhurtham on WhatsApp"}
                 >
                   <span>💬</span>
                   <span>{te ? "షేర్" : "Share"}</span>

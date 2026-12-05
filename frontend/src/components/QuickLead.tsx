@@ -108,11 +108,11 @@ export default function QuickLead({ source = "site", compact = false }: { source
           {!compact && (
             <div className="flex gap-2">
               <select value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value, district: "" })}
-                className="input-mobile !bg-white/95 !text-maroon" aria-label="Select option">
+                className="input-mobile !bg-white/95 !text-maroon" aria-label={te ? "ఎంపిక చేయండి" : "Select option"}>
                 <option value="TS">Telangana</option><option value="AP">Andhra Pradesh</option>
               </select>
               <select value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })}
-                className="input-mobile !bg-white/95 !text-maroon" aria-label="Select option">
+                className="input-mobile !bg-white/95 !text-maroon" aria-label={te ? "ఎంపిక చేయండి" : "Select option"}>
                 <option value="">District (optional)</option>
                 {(DISTRICTS_BY_STATE[form.state] || []).map((d) => <option key={d} value={d}>{d}</option>)}
               </select>

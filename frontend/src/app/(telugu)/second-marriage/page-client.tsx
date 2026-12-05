@@ -659,7 +659,7 @@ export default function SecondMarriagePage() {
                     <Link
                       href={`/biodata?id=${row.tsap_id}&remarriage=true`}
                       className="text-center py-2.5 px-3 rounded-xl border border-gold/40 text-amber-900 bg-amber-50 hover:bg-amber-100 text-xs font-bold transition"
-                      title="Generate Remarriage Biodata"
+                      title={te ? "పునర్వివాహ బయోడేటా తయారు చేయండి" : "Generate Remarriage Biodata"}
                     >
                       🎴 {te ? "బయోడేటా రూపొందించండి" : "Create biodata"}
                     </Link>

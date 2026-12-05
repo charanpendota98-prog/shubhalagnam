@@ -829,7 +829,7 @@ export default function ReferralPage() {
                   {/* Brand Header */}
                   <div className="border-b-2 border-dashed border-amber-300 pb-3 space-y-1">
                     <div className="flex items-center justify-center gap-3">
-                      <Image src="/brand/logo-square-256.png" alt="Mana Vivaha logo" width={48} height={48} className="h-12 w-12 rounded-xl object-contain" />
+                      <Image src="/brand/logo-square-256.png" alt={te ? "మన వివాహ లోగో" : "Mana Vivaha logo"} width={48} height={48} className="h-12 w-12 rounded-xl object-contain" />
                       <div className="text-left">
                         <div className="text-xl sm:text-2xl font-black text-[#7A0C2E] tracking-tight">Mana Vivaha • మన వివాహ</div>
                         <p className="text-xs font-bold text-slate-600">{te ? "తెలుగు వివాహ ప్రొఫైల్ వేదిక" : "Telugu matrimony profiles"}</p>
@@ -850,7 +850,7 @@ export default function ReferralPage() {
                   <div className="bg-white p-4 rounded-3xl border-2 border-gold shadow-md inline-block mx-auto space-y-2">
                     <div className="w-48 h-48 sm:w-56 sm:h-56 mx-auto flex items-center justify-center">
                       {qrCodeUrl ? (
-                        <Image src={qrCodeUrl} alt="Scan QR" width={224} height={224} unoptimized className="w-full h-full object-contain" />
+                        <Image src={qrCodeUrl} alt={te ? "QR స్కాన్ చేయండి" : "Scan QR"} width={224} height={224} unoptimized className="w-full h-full object-contain" />
                       ) : (
                         <div className="w-48 h-48 bg-slate-100 flex items-center justify-center text-xs">QR</div>
                       )}
@@ -906,7 +906,7 @@ export default function ReferralPage() {
             {tsapId ? (
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <Image src={`/api/referral/${encodeURIComponent(tsapId)}/poster.png?style=status`}
-                  alt="Mana Vivaha referral QR poster" width={512} height={768} unoptimized className="mx-auto max-h-[70vh] w-auto max-w-full rounded-2xl border border-amber-200 object-contain" />
+                  alt={te ? "మన వివాహ రెఫరల్ QR పోస్టర్" : "Mana Vivaha referral QR poster"} width={512} height={768} unoptimized className="mx-auto max-h-[70vh] w-auto max-w-full rounded-2xl border border-amber-200 object-contain" />
                 <LocaleAnchor href={`/api/referral/${encodeURIComponent(tsapId)}/poster.png?style=status`} download
                   className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#7A0C2E] px-5 py-3 text-sm font-bold text-white hover:bg-[#5e0824]">
                   {te ? "📥 Referral పోస్టర్ డౌన్‌లోడ్" : "📥 Download referral poster"}

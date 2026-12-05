@@ -313,7 +313,7 @@ export default function SpotlightPromotionPage() {
                         {te ? "నిజమైన 12-అంకెల UTR" : "Actual 12-digit UTR"} <span className="text-red-600">*</span>
                       </label>
                       <input id="spotlight-utr" type="text" inputMode="numeric" autoComplete="off" maxLength={12} required
-                        placeholder="12-digit UTR" value={paymentRef}
+                        placeholder={te ? "12 అంకెల UTR" : "12-digit UTR"} value={paymentRef}
                         onChange={(e) => setPaymentRef(e.target.value.replace(/\D/g, "").slice(0, 12))}
                         className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 font-mono text-sm outline-none focus:border-maroon" />
                     </>

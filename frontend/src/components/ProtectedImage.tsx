@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authHeaders } from "@/lib/api";
+import { useLang } from "@/lib/lang";
 import { isSafeSameOriginPath } from "@/lib/safe-media-path";
 
 type ProtectedImageProps = {
@@ -17,6 +18,7 @@ type ProtectedImageProps = {
  * attach those headers and would otherwise encourage making review uploads public.
  */
 export default function ProtectedImage({ src, alt, className, admin = false }: ProtectedImageProps) {
+  const te = useLang().lang === "te";
   const [objectUrl, setObjectUrl] = useState("");
   const [failed, setFailed] = useState(false);
 
@@ -62,5 +64,5 @@ export default function ProtectedImage({ src, alt, className, admin = false }: P
     return <img src={objectUrl} alt={alt} className={className} />;
   }
   if (failed) return <span className={className} role="status">{alt}</span>;
-  return <span className={className} role="status" aria-label="Loading image" />;
+  return <span className={className} role="status" aria-label={te ? "ఫోటో లోడ్ అవుతోంది" : "Loading image"} />;
 }
