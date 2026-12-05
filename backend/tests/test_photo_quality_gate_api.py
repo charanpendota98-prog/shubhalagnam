@@ -164,6 +164,7 @@ def _face_payload(**over):
 
 
 _BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None, 10 ** 400]
+_BAD_FACES = [-1, 5001, True, "1", 1.0, None, 10 ** 400]
 
 
 @pytest.mark.parametrize("payload", [
@@ -179,6 +180,14 @@ _BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None,
     _face_payload(w=0.5),                                        # sub-pixel frame width
     _face_payload(w=1000.5),                                     # non-integer frame width
     _face_payload(h=800.0),                                      # float frame height
+    _face_payload(sharp=-0.5),                                   # negative sharpness is impossible
+    _face_payload(w=349),                                        # below the worker's frame minimum
+    _face_payload(w=12001),                                      # above the worker's frame maximum
+    _face_payload(w=12000, h=4200),                              # above the worker's pixel cap
+    b'{"faces":2}',                                            # multi-face payload missing w/h
+] + [
+    _face_payload(**{"faces": bad})                             # bad face counts
+    for bad in _BAD_FACES
 ] + [
     _face_payload(**{field: bad})
     for field in ("w", "h", "sharp")
@@ -204,6 +213,20 @@ def _restore_stores(M, users_before, photos_before):
     for p in set(Path(M.PHOTO_MEDIA_DIR).glob("*")) - photos_before:
         p.unlink()
     M.DB_USERS[:] = users_before
+
+
+@pytest.mark.parametrize("payload,reason", [
+    (_face_payload(), "OK"),                                     # normal single-face payload
+    (_face_payload(box=[0, 0, 1000, 800]), "OK"),                # full-frame box (1px rounding tolerance)
+    (_face_payload(faces=2), "SKIPPED"),                          # multi-face: photo_face owns counts
+    (_face_payload(faces=0), "SKIPPED"),                          # zero-face: photo_face owns counts
+])
+def test_valid_worker_payloads_behave(monkeypatch, payload, reason):
+    """Real-shaped worker output must not be rejected by the validator."""
+    monkeypatch.setattr(Q.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess([], 0, payload, b""))
+    v = Q.face_quality(PORTRAIT)
+    assert v["ok"] and v["reason"] == reason
 
 
 def test_api_enforce_rejection_never_creates_profile_or_stores_photo(M, monkeypatch):
@@ -240,4 +263,37 @@ def test_api_shadow_never_rejects(M, monkeypatch):
             assert r.json()["detail"].get("reason") not in ("FACE_TOO_SMALL", "FACE_BLURRY", "FACE_CHECK_UNAVAILABLE")
     finally:
         # Shadow registration can succeed and store a photo; always clean up.
+        _restore_stores(M, users_before, photos_before)
+
+
+def test_api_photo_upload_enforce_rejects_and_keeps_old_photo(M, monkeypatch):
+    """The /api/photo/upload route must run the quality gate in enforce mode too:
+    a rejected replacement upload never overwrites the member's live photo."""
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
+    _patch_face_ok(monkeypatch, M)
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        _patch_quality(monkeypatch, _ok())
+        data = dict(_REG, full_name="Quality Upload Fixture", phone="9911001995")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 200, r.text
+        tsap_id, token = r.json()["tsap_id"], r.json()["auth_token"]
+        u = M._find_user(tsap_id)
+        old_photo = u["photo_url"]
+        _patch_quality(monkeypatch, _bad("FACE_BLURRY"))
+        r2 = c.post("/api/photo/upload", data={"tsap_id": tsap_id},
+                    files={"file": ("fixture.jpg", PORTRAIT, "image/jpeg")},
+                    headers={"X-Tsap-Token": token})
+        assert r2.status_code == 422 and r2.json()["detail"]["reason"] == "FACE_BLURRY"
+        assert u["photo_url"] == old_photo and u["photo_status"] == "pending"
+        _patch_quality(monkeypatch, _bad("FACE_CHECK_UNAVAILABLE"))
+        r3 = c.post("/api/photo/upload", data={"tsap_id": tsap_id},
+                    files={"file": ("fixture.jpg", PORTRAIT, "image/jpeg")},
+                    headers={"X-Tsap-Token": token})
+        assert r3.status_code == 503 and r3.json()["detail"]["reason"] == "FACE_CHECK_UNAVAILABLE"
+        assert u["photo_url"] == old_photo
+    finally:
         _restore_stores(M, users_before, photos_before)

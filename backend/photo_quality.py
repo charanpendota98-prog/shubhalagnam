@@ -4,6 +4,7 @@ face_sharpness / face_box_ok run the YuNet detector in a limited child process (
 rules as photo_face) and fail closed. phash/is_duplicate are pure Pillow.
 """
 from __future__ import annotations
+import hashlib
 import io
 import json
 import math
@@ -14,8 +15,6 @@ from pathlib import Path
 
 import photo_gate
 from photo_face import _GATE, _MODEL, _MODEL_SHA
-
-import hashlib
 
 FACE_SHARP_MIN = 120.0     # Laplacian variance of the face crop, downscaled to at most 96px wide
 FACE_MIN_FRAC = 0.12       # face box width / image width, and height / image height >= 0.12
@@ -40,18 +39,52 @@ def _num(v) -> bool:
         return False
 
 
+# Mirrors the worker's own input bounds: a payload outside them cannot be real worker output.
+_FRAME_MIN = 350
+_FRAME_MAX = 12000
+_FRAME_MAX_PIXELS = 50_000_000
+_FACES_MAX = 5000  # worker detector cap
+
+
+def _valid_frame(w, h) -> bool:
+    if type(w) is not int or type(h) is not int:
+        return False  # frame is whole pixels
+    return _FRAME_MIN <= min(w, h) and max(w, h) <= _FRAME_MAX and w * h <= _FRAME_MAX_PIXELS
+
+
 def _valid_single_face(r) -> bool:
     box = r.get('box')
     if not (isinstance(box, list) and len(box) == 4):
         return False
-    if not all(_num(v) for v in (r.get('w'), r.get('h'), r.get('sharp'), *box)):
+    if not all(_num(v) for v in (*box, r.get('sharp'))):
+        return False
+    if not _valid_frame(r.get('w'), r.get('h')):
+        return False
+    if r['sharp'] < 0:  # Laplacian variance cannot be negative
         return False
     w, h = r['w'], r['h']
-    if type(w) is not int or type(h) is not int or w < 1 or h < 1:
-        return False  # frame is whole pixels, at least 1x1
     x, y, bw, bh = box
     # box must sit inside the frame, allowing one pixel of rounding
     return bw > 0 and bh > 0 and -1 <= x <= w and -1 <= y <= h and x + bw <= w + 1 and y + bh <= h + 1
+
+
+def _valid_payload(r) -> bool:
+    """Full structural validation of worker output, for every face count.
+
+    faces must be an int within the worker's detector cap; the frame w/h
+    must always be present and inside the worker's own input bounds; a
+    single-face payload must also carry a sane box and sharpness.
+    """
+    if not isinstance(r, dict):
+        return False
+    faces = r.get('faces')
+    if type(faces) is not int or not (0 <= faces <= _FACES_MAX):
+        return False
+    if not _valid_frame(r.get('w'), r.get('h')):
+        return False
+    if faces == 1 and not _valid_single_face(r):
+        return False
+    return True
 
 
 def _fail(reason, checks=None):
@@ -77,9 +110,7 @@ def _analyze(data: bytes):
         if p.returncode or len(p.stdout) > 512:
             return None
         r = json.loads(p.stdout)
-        if not isinstance(r, dict) or type(r.get('faces')) is not int:
-            return None
-        if r['faces'] == 1 and not _valid_single_face(r):
+        if not _valid_payload(r):
             return None  # malformed payload: fail closed, never raise into a 500
         return r
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
