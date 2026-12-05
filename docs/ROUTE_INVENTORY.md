@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 496 method+path registrations. Frontend: 112 page routes.
+Backend: 498 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -343,6 +343,8 @@ Backend: 496 method+path registrations. Frontend: 112 page routes.
 | GET | `/api/pay/status/{order_id}` | `api_pay_status` | `main` |
 | POST | `/api/pay/verify` | `api_pay_verify` | `main` |
 | POST | `/api/pay/webhook` | `api_pay_webhook` | `main` |
+| POST | `/api/pay/webhook/ccavenue` | `api_pay_webhook_ccavenue` | `main` |
+| POST | `/api/pay/webhook/phonepe` | `api_pay_webhook_phonepe` | `main` |
 | POST | `/api/payment/webhook` | `payment_webhook` | `main` |
 | GET | `/api/payments/{tsap_id}/receipts` | `api_member_receipts` | `routers.ecosystem_router` |
 | POST | `/api/photo/access/request` | `api_photo_access_request` | `routers.ecosystem_router` |

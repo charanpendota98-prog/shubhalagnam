@@ -1,0 +1,134 @@
+"""CCAvenue + PhonePe webhook receivers: signature-verified, test mode, flag OFF.
+Forged webhooks must be rejected; nothing fulfills. Disposable fixture; main is
+imported inside the fixture after store isolation; gateway flags/secrets are
+monkeypatched per test so no env leaks between tests."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+
+
+@pytest.fixture(scope="module")
+def M():
+    os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce", OTP_DEV_MODE="true")
+    if "main" not in sys.modules:
+        from test_storage import isolate_test_stores
+        isolate_test_stores("gateway-webhooks")
+    import main
+    return main
+
+
+@pytest.fixture
+def api(M, monkeypatch):
+    import paypro
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("PAY_GATEWAY_WEBHOOKS_ENABLED", "true")
+    monkeypatch.setenv("PHONEPE_WEBHOOK_USERNAME", "whuser")
+    monkeypatch.setenv("PHONEPE_WEBHOOK_PASSWORD", "whpass")
+    monkeypatch.setenv("PHONEPE_SALT_KEY", "test-salt-key")
+    monkeypatch.setenv("PHONEPE_SALT_INDEX", "1")
+    monkeypatch.setenv("CCAVENUE_WORKING_KEY", "test-working-key-123")
+    events_before = list(paypro.PAY_GW_EVENTS)
+    yield TestClient(M.app)
+    paypro.PAY_GW_EVENTS[:] = events_before
+
+
+def _pp_auth(user="whuser", pw="whpass"):
+    return hashlib.sha256(f"{user}:{pw}".encode()).hexdigest()
+
+
+def _pp_xverify(raw: bytes, salt="test-salt-key", index="1"):
+    return hashlib.sha256(base64.b64encode(raw) + salt.encode()).hexdigest() + "###" + index
+
+
+def _cca_encrypt(plain: str, wk="test-working-key-123") -> str:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    key = hashlib.md5(wk.encode()).digest()
+    iv = bytes(range(16))
+    pad = 16 - len(plain.encode()) % 16
+    data = plain.encode() + bytes([pad]) * pad
+    enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+    return (enc.update(data) + enc.finalize()).hex()
+
+
+# --- flag OFF: routes hidden ------------------------------------------------
+
+def test_routes_are_404_while_the_flag_is_off(M, monkeypatch):
+    import paypro  # noqa
+    from fastapi.testclient import TestClient
+    monkeypatch.setenv("PAY_GATEWAY_WEBHOOKS_ENABLED", "")
+    c = TestClient(M.app)
+    assert c.post("/api/pay/webhook/phonepe", content=b"{}").status_code == 404
+    assert c.post("/api/pay/webhook/ccavenue", data={"encResp": "00"}).status_code == 404
+
+
+# --- PhonePe -----------------------------------------------------------------
+
+def test_phonepe_forged_authorization_is_401(api):
+    import json as _j
+    body = _j.dumps({"event": "pg.order.completed", "payload": {"state": "COMPLETED", "orderId": "O1"}}).encode()
+    r = api.post("/api/pay/webhook/phonepe", content=body,
+                 headers={"Authorization": _pp_auth("whuser", "wrongpass")})
+    assert r.status_code == 401
+    r = api.post("/api/pay/webhook/phonepe", content=body)
+    assert r.status_code == 401
+
+
+def test_phonepe_forged_xverify_is_401(api):
+    import json as _j
+    body = _j.dumps({"event": "pg.order.completed", "payload": {"state": "COMPLETED"}}).encode()
+    forged = _pp_xverify(body, salt="attacker-salt")
+    assert api.post("/api/pay/webhook/phonepe", content=body, headers={"X-VERIFY": forged}).status_code == 401
+    tampered = _pp_xverify(body) 
+    body2 = body.replace(b"COMPLETED", b"FAILED    ")
+    assert api.post("/api/pay/webhook/phonepe", content=body2, headers={"X-VERIFY": tampered}).status_code == 401
+
+
+def test_phonepe_valid_authorization_is_recorded_not_fulfilled(api):
+    import json as _j
+    import paypro
+    body = _j.dumps({"event": "pg.order.completed",
+                     "payload": {"state": "COMPLETED", "orderId": "PP-ORDER-1"}}).encode()
+    r = api.post("/api/pay/webhook/phonepe", content=body, headers={"Authorization": _pp_auth()})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["success"] and d["recorded"] and d["fulfilled"] is False
+    assert d["state"] == "COMPLETED"
+    assert any(e["gateway"] == "phonepe" and e["ref"] == "PP-ORDER-1" for e in paypro.PAY_GW_EVENTS)
+
+
+def test_phonepe_valid_xverify_is_accepted(api):
+    import json as _j
+    body = _j.dumps({"type": "PAYMENT_SUCCESS", "payload": {"merchantTransactionId": "TX-9"}}).encode()
+    r = api.post("/api/pay/webhook/phonepe", content=body, headers={"X-VERIFY": _pp_xverify(body)})
+    assert r.status_code == 200, r.text
+
+
+# --- CCAvenue ----------------------------------------------------------------
+
+def test_ccavenue_forged_encresp_is_401(api):
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": "deadbeef"}).status_code == 401
+    good = _cca_encrypt("order_id=A1&order_status=Success&amount=99.00&currency=INR")
+    tampered = good[:-2] + ("00" if not good.endswith("00") else "11")
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": tampered}).status_code == 401
+    wrong_key = _cca_encrypt("order_id=A1&order_status=Success", wk="attacker-key")
+    assert api.post("/api/pay/webhook/ccavenue", data={"encResp": wrong_key}).status_code == 401
+
+
+def test_ccavenue_valid_encresp_is_recorded_not_fulfilled(api):
+    import paypro
+    enc = _cca_encrypt("order_id=CCA-1&order_status=Success&amount=499.00&currency=INR&tracking_id=110012345678")
+    r = api.post("/api/pay/webhook/ccavenue", data={"encResp": enc})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["success"] and d["recorded"] and d["fulfilled"] is False
+    assert d["order_id"] == "CCA-1" and d["order_status"] == "Success"
+    assert any(e["gateway"] == "ccavenue" and e["ref"] == "CCA-1" for e in paypro.PAY_GW_EVENTS)
