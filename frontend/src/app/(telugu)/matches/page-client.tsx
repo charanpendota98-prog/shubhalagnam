@@ -1558,14 +1558,14 @@ export default function MatchesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{"Min Height"}</span>
-                  <select aria-label={te ? "కనీస ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                  <select aria-label="Min Height" value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">Any</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{"Max Height"}</span>
-                  <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                  <select aria-label="Max Height" value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">Any</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>

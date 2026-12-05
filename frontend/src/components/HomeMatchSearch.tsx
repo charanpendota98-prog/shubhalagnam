@@ -49,8 +49,8 @@ export default function HomeMatchSearch() {
         <div>{[{v:"Bride",te:"వధువు",en:"Bride"},{v:"Groom",te:"వరుడు",en:"Groom"}].map(o=><button key={o.v} type="button" aria-pressed={gender===o.v} onClick={()=>setGender(gender===o.v?"":o.v)}>{te?o.te:o.en}</button>)}</div>
       </div>
       <fieldset className="home-search-card__range"><legend>Age</legend><div>
-        <label>Min Age<select aria-label={te ? "కనీస వయసు" : "Min Age"} value={minAge} onChange={e=>age("min",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
-        <label>Max Age<select aria-label={te ? "గరిష్ఠ వయసు" : "Max Age"} value={maxAge} onChange={e=>age("max",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <label>Min Age<select aria-label="Min Age" value={minAge} onChange={e=>age("min",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <label>Max Age<select aria-label="Max Age" value={maxAge} onChange={e=>age("max",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
       </div></fieldset>
       <fieldset className="home-search-card__range"><legend>Height <span>{te ? "అవసరమైతే" : "Optional"}</span></legend><div>
         <label>Min Height<select aria-label="Min Height" value={minHeight} onChange={e=>height("min",e.target.value)}><option value="">Any</option>{HEIGHTS.map(v=><option key={v} value={v}>{heightLabel(v)}</option>)}</select></label>
