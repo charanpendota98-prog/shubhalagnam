@@ -1452,3 +1452,172 @@ def _refund_order_locked(pay_order_id: str, reason: str, admin_note: str) -> Dic
             "reversed": rev.get("reversed", []), "clawback": po["refund_clawback"],
             "message_telugu": "\u2705 %s refund \u0c05\u0c2f\u0c4d\u0c2f\u0c3f\u0c02\u0c26\u0c3f (\u20b9%s, %s) - benefits reverse + commission clawback done" % (
                 po["id"], po.get("final_amount", 0), "Razorpay (5-7 days)" if via == "razorpay" else "manual return")}
+
+
+# ---------------------------------------------------------------------------
+# 🌊 PAY-GATEWAY WEBHOOKS (TEST MODE PREP) — CCAvenue + PhonePe
+# ---------------------------------------------------------------------------
+# Signature-verifying receivers, TEST MODE only and OFF by default
+# (PAY_GATEWAY_WEBHOOKS_ENABLED=true to arm them). They validate authenticity
+# and record the event for reconciliation; they NEVER fulfill, credit or
+# refund — fulfillment stays on the Razorpay/manual-UPI paths. Payouts OFF.
+#
+# Signing schemes (public gateway docs):
+#  * PhonePe PG v2 webhook: Authorization header must equal
+#    SHA256("<webhook username>:<webhook password>") hex. Rely only on
+#    payload.state for payment status; use the `event` field.
+#  * PhonePe legacy PG v1 callback: X-VERIFY =
+#    SHA256(base64(body) + saltKey) hex + "###" + saltIndex.
+#  * CCAvenue: the response is posted as `encResp`, AES-128-CBC encrypted with
+#    key = md5(working_key) and IV = bytes 0x00..0x0f. Correct decryption is
+#    the authenticity check (the working key never leaves the server).
+
+PAY_GW_EVENTS: List[Dict] = []  # recorded verified events (reconciliation inbox)
+_PAY_GW_EVENTS_MAX = 2000
+
+
+def gateway_webhooks_enabled() -> bool:
+    return str(os.getenv("PAY_GATEWAY_WEBHOOKS_ENABLED", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _record_gw_event(gateway: str, kind: str, ref: str, detail: Dict) -> Dict:
+    evt = {"gateway": gateway, "kind": kind, "ref": ref[:128], "detail": detail,
+           "at": datetime.utcnow().isoformat() + "Z"}
+    PAY_GW_EVENTS.append(evt)
+    if len(PAY_GW_EVENTS) > _PAY_GW_EVENTS_MAX:
+        del PAY_GW_EVENTS[: len(PAY_GW_EVENTS) - _PAY_GW_EVENTS_MAX]
+    return evt
+
+
+# --- PhonePe ---------------------------------------------------------------
+
+def phonepe_webhook_expected_auth() -> str:
+    """SHA256(username:password) hex for the PG v2 webhook Authorization header."""
+    user = os.getenv("PHONEPE_WEBHOOK_USERNAME", "").strip()
+    password = os.getenv("PHONEPE_WEBHOOK_PASSWORD", "").strip()
+    if not user or not password:
+        return ""
+    return hashlib.sha256(f"{user}:{password}".encode("utf-8")).hexdigest()
+
+
+def _safe_digest_eq(a: str, b: str) -> bool:
+    """Timing-safe compare that never raises on non-ASCII input (B1/S1: a
+    non-ASCII header must be a clean 401, not a 500 TypeError)."""
+    try:
+        return hmac.compare_digest(a.encode("ascii"), b.encode("ascii"))
+    except (UnicodeEncodeError, AttributeError, TypeError):
+        return False
+
+
+def verify_phonepe_authorization(header_value: str) -> bool:
+    expected = phonepe_webhook_expected_auth()
+    if not expected or not header_value:
+        return False
+    return _safe_digest_eq(str(header_value).strip().lower(), expected)
+
+
+def verify_phonepe_xverify(raw_body: bytes, header_value: str) -> bool:
+    """Legacy PG v1: X-VERIFY = SHA256(base64(body) + saltKey) + ###saltIndex."""
+    salt_key = os.getenv("PHONEPE_SALT_KEY", "").strip()
+    salt_index = os.getenv("PHONEPE_SALT_INDEX", "").strip() or "1"
+    if not salt_key or not header_value:
+        return False
+    import base64 as _b64
+    digest = hashlib.sha256(_b64.b64encode(raw_body) + salt_key.encode("utf-8")).hexdigest()
+    expected = f"{digest}###{salt_index}"
+    return _safe_digest_eq(str(header_value).strip(), expected)
+
+
+def handle_phonepe_webhook(body: Dict) -> Dict:
+    """Verified PhonePe event → record only (no fulfillment). Uses payload.state
+    and the `event` field per the v2 docs; legacy payloads pass through raw."""
+    event = str((body or {}).get("event", "") or (body or {}).get("type", "") or "unknown")
+    payload = (body or {}).get("payload", {}) or {}
+    state = str(payload.get("state", "") or "")
+    order_ref = str(payload.get("orderId", "") or payload.get("merchantOrderId", "") or
+                    payload.get("merchantTransactionId", "") or "")
+    _record_gw_event("phonepe", event, order_ref, {"state": state})
+    return {"ok": True, "recorded": True, "event": event, "state": state,
+            "fulfilled": False, "note": "test-mode receiver: validation only, no fulfillment"}
+
+
+# --- CCAvenue --------------------------------------------------------------
+
+def ccavenue_decrypt(enc_resp: str) -> str:
+    """AES-128-CBC decrypt of encResp with md5(working_key) and IV 0x00..0x0f.
+    Raises ValueError on any failure (bad key, tampered ciphertext, bad pad)."""
+    working_key = os.getenv("CCAVENUE_WORKING_KEY", "").strip()
+    if not working_key or not enc_resp:
+        raise ValueError("missing working key or encResp")
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    key = hashlib.md5(working_key.encode("utf-8")).digest()
+    iv = bytes(range(16))
+    cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
+    dec = cipher.decryptor()
+    padded = dec.update(bytes.fromhex(enc_resp.strip())) + dec.finalize()
+    pad_len = padded[-1]
+    if pad_len < 1 or pad_len > 16 or padded[-pad_len:] != bytes([pad_len]) * pad_len:
+        raise ValueError("bad padding")
+    return padded[:-pad_len].decode("utf-8", "replace")
+
+
+# Server-to-server status check hook. Signature: (order_id) -> dict with
+# order_status, amount, currency as reported by CCAvenue's own status API.
+# None until the real client exists (needs gateway test credentials), so every
+# CCAvenue notification stays UNVERIFIED and is never treated as a payment.
+CCAVENUE_STATUS_CHECK = None
+
+
+def handle_ccavenue_webhook(enc_resp: str) -> Dict:
+    """CCAvenue notification -> record only (no fulfillment, never a payment).
+
+    encResp is AES-CBC with a fixed public IV and no MAC, so ANY decrypted
+    field can be rewritten by flipping ciphertext bits (amount, order_id,
+    status). Decryption proves nothing about content, and a check against our
+    own stored order reads only attacker-controlled fields. The notification
+    is therefore recorded as verified=False. It becomes verified=True only when
+    the server-to-server status check (CCAVENUE_STATUS_CHECK) reports the same
+    order paid with a matching amount and INR currency. Cross-checks against
+    the stored order stay as cheap pre-filters.
+    """
+    from decimal import Decimal, InvalidOperation
+    from urllib.parse import parse_qsl
+    plain = ccavenue_decrypt(enc_resp)
+    params = dict(parse_qsl(plain))
+    order_ref = str(params.get("order_id", "") or "").strip()
+    status = str(params.get("order_status", "") or "")
+    amount = str(params.get("amount", "") or "")
+    currency = str(params.get("currency", "") or "").upper()
+    if not order_ref:
+        return {"ok": False, "reason": "order_id_missing", "recorded": False}
+    po = next((o for o in PAY_ORDERS if str(o.get("id", "")) == order_ref), None)
+    if not po:
+        return {"ok": True, "ignored": True, "reason": "unknown_order",
+                "order_id": order_ref, "recorded": False}
+    try:
+        notified = Decimal(amount).quantize(Decimal("0.01"))
+        expected = Decimal(str(po.get("final_amount", 0) or 0)).quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError):
+        return {"ok": False, "reason": "amount_invalid", "recorded": False}
+    if notified != expected or currency != "INR":
+        return {"ok": False, "reason": "content_mismatch", "recorded": False,
+                "order_id": order_ref,
+                "message_telugu": "🚫 CCAvenue notification లోని amount/currency ఈ order తో match కాలేదు"}
+    verified = False
+    checker = CCAVENUE_STATUS_CHECK
+    if checker is not None:
+        try:
+            remote = checker(order_ref) or {}
+            r_amt = Decimal(str(remote.get("amount", ""))).quantize(Decimal("0.01"))
+            verified = (str(remote.get("order_status", "")).lower() == "success"
+                        and r_amt == expected
+                        and str(remote.get("currency", "")).upper() == "INR")
+        except Exception:
+            verified = False
+    _record_gw_event("ccavenue", "order_status", order_ref,
+                     {"order_status": status, "amount": amount, "currency": currency,
+                      "verified": verified,
+                      "tracking_id": str(params.get("tracking_id", "") or "")[:64]})
+    return {"ok": True, "recorded": True, "verified": verified, "order_id": order_ref,
+            "order_status": status, "fulfilled": False,
+            "note": "test-mode receiver: unverified unless status API confirms; no fulfillment"}

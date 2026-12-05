@@ -12741,6 +12741,51 @@ async def api_pay_webhook(request: Request):
     return {"success": bool(res.get("ok")), **res}
 
 
+@app.post("/api/pay/webhook/phonepe", include_in_schema=False)
+async def api_pay_webhook_phonepe(request: Request):
+    """PhonePe webhook receiver (TEST MODE PREP, flag OFF): verify the webhook
+    signature/authorization, record the event for reconciliation. Never
+    fulfills, credits or refunds. 404 while PAY_GATEWAY_WEBHOOKS_ENABLED is off."""
+    if not PP.gateway_webhooks_enabled():
+        raise HTTPException(404, "Not found")
+    raw = await request.body()
+    auth = request.headers.get("Authorization", "")
+    xverify = request.headers.get("X-VERIFY", "")
+    if not (PP.verify_phonepe_authorization(auth) or PP.verify_phonepe_xverify(raw, xverify)):
+        raise HTTPException(401, "Bad webhook signature")
+    try:
+        body = json.loads(raw.decode("utf-8") or "{}")
+    except Exception:
+        raise HTTPException(400, "Bad webhook body")
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Bad webhook body")
+    res = PP.handle_phonepe_webhook(body)
+    MAUD.audit("gateway_webhook", "phonepe", {"event": res.get("event", ""), "state": res.get("state", "")})
+    return {"success": bool(res.get("ok")), **res}
+
+
+@app.post("/api/pay/webhook/ccavenue", include_in_schema=False)
+async def api_pay_webhook_ccavenue(request: Request):
+    """CCAvenue response/webhook receiver (TEST MODE PREP, flag OFF): decrypt
+    encResp with the working key (authenticity = correct decryption), record
+    the event. Never fulfills, credits or refunds. 404 while the flag is off."""
+    if not PP.gateway_webhooks_enabled():
+        raise HTTPException(404, "Not found")
+    form = await request.form()
+    enc_resp = str(form.get("encResp", "") or "")
+    try:
+        res = PP.handle_ccavenue_webhook(enc_resp)
+    except ValueError:
+        raise HTTPException(401, "Bad webhook signature")
+    if res.get("reason") == "order_id_missing":
+        raise HTTPException(400, "order_id missing in webhook")
+    if res.get("reason") == "content_mismatch":
+        raise HTTPException(401, "Bad webhook content")
+    MAUD.audit("gateway_webhook", "ccavenue", {"order_id": res.get("order_id", ""),
+                                               "order_status": res.get("order_status", "")})
+    return {"success": bool(res.get("ok")), **res}
+
+
 @app.get("/api/admin/payments")
 def api_admin_payments(request: Request, status: str = ""):
     require_admin(request)
