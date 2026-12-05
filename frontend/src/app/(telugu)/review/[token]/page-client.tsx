@@ -187,7 +187,7 @@ export default function ElderReviewClient() {
                   value={reviewerName}
                   onChange={(e) => setReviewerName(e.target.value)}
                   placeholder={te ? "మీ పేరు (ఉదా: లక్ష్మి పెద్దమ్మ)" : "Your name (e.g. Lakshmi Aunt)"}
-                  aria-label="Reviewer name"
+                  aria-label={te ? "రివ్యూ ఇచ్చే వారి పేరు" : "Reviewer name"}
                 aria-describedby="elder-feedback-privacy"
                   className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 />
@@ -196,7 +196,7 @@ export default function ElderReviewClient() {
                   value={relation}
                   onChange={(e) => setRelation(e.target.value)}
                   placeholder={te ? "బంధుత్వం (ఉదా: మామయ్య / పెద్దమ్మ)" : "Relation (e.g. Uncle / Aunt)"}
-                  aria-label="Reviewer relation"
+                  aria-label={te ? "మీకు ఏమవుతారు" : "Reviewer relation"}
                 aria-describedby="elder-feedback-privacy"
                   className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 />
@@ -207,7 +207,7 @@ export default function ElderReviewClient() {
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
                 placeholder={te ? "మీ సూచనను ఇక్కడ రాయండి…" : "Write your private review note for the profile owner…"}
-                aria-label="Elder review note"
+                aria-label={te ? "పెద్దల అభిప్రాయం" : "Elder review note"}
                 aria-describedby="elder-feedback-privacy"
                 className="w-full rounded-xl border border-slate-200 p-3 text-xs"
               />

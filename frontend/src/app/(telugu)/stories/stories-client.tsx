@@ -168,7 +168,7 @@ export default function StoriesClient() {
           rows={3} className="w-full font-normal mt-2 w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
         <label className="block text-sm font-semibold text-gray-700"><span>{te ? "Partner Profile ID (ఐచ్ఛికం)" : "Partner Profile ID (optional)"}</span>
           <input value={form.partner_id} onChange={(e) => setForm({ ...form, partner_id: e.target.value })}
-          placeholder="Partner Profile ID (optional)" aria-label="Partner Profile ID"
+          placeholder={te ? "పార్టనర్ ప్రొఫైల్ ID (ఐచ్ఛికం)" : "Partner Profile ID (optional)"} aria-label="Partner Profile ID"
           className="w-full font-normal mt-2 w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
         <button type="button" onClick={submit} disabled={sending}
           className="mt-3 rounded-xl bg-emerald-700 px-5 py-2 font-bold text-white hover:bg-emerald-800 disabled:opacity-60">

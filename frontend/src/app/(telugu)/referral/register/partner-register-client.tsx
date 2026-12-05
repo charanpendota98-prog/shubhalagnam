@@ -248,7 +248,7 @@ export default function PartnerRegisterPage() {
           </div>
           <div>
             <label className="text-[13px] font-bold">🏠 {duo("Address", "చిరునామా")}</label>
-            <input aria-label="Village/Town, Mandal" value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Village/Town, Mandal"
+            <input aria-label={te ? "గ్రామం / పట్టణం, మండలం" : "Village/Town, Mandal"} value={f.address} onChange={(e) => set("address", e.target.value)} placeholder={te ? "గ్రామం / పట్టణం, మండలం" : "Village/Town, Mandal"}
               className="input-mobile mt-1" />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

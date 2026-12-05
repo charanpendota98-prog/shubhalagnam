@@ -44,19 +44,19 @@ export default function HomeMatchSearch() {
   return <section className="home-search-card" aria-label="Profile search">
     <div className="home-search-card__heading"><span><SlidersHorizontal size={18} aria-hidden="true"/></span><div><p>{te ? "మీ ఎంపికతో మొదలు పెట్టండి" : "A good place to start"}</p><h2>{te ? "మీకు నచ్చే సంబంధాన్ని వెతకండి" : "Find your kind of person"}</h2></div></div>
     <form onSubmit={submit} role="search" aria-label="Profile search">
-      <div className="home-search-card__who" role="group" aria-label="Bride or Groom">
+      <div className="home-search-card__who" role="group" aria-label={te ? "వధువు లేదా వరుడు" : "Bride or Groom"}>
         <span className="home-search-card__label">{te ? "మీరు వెతికేది" : "Looking for"}</span>
         <div>{[{v:"Bride",te:"వధువు",en:"Bride"},{v:"Groom",te:"వరుడు",en:"Groom"}].map(o=><button key={o.v} type="button" aria-pressed={gender===o.v} onClick={()=>setGender(gender===o.v?"":o.v)}>{te?o.te:o.en}</button>)}</div>
       </div>
       <fieldset className="home-search-card__range"><legend>Age</legend><div>
-        <label>Min Age<select aria-label="Min Age" value={minAge} onChange={e=>age("min",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
-        <label>Max Age<select aria-label="Max Age" value={maxAge} onChange={e=>age("max",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <label>Min Age<select aria-label={te ? "కనీస వయసు" : "Min Age"} value={minAge} onChange={e=>age("min",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        <label>Max Age<select aria-label={te ? "గరిష్ఠ వయసు" : "Max Age"} value={maxAge} onChange={e=>age("max",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
       </div></fieldset>
       <fieldset className="home-search-card__range"><legend>Height <span>{te ? "అవసరమైతే" : "Optional"}</span></legend><div>
         <label>Min Height<select aria-label="Min Height" value={minHeight} onChange={e=>height("min",e.target.value)}><option value="">Any</option>{HEIGHTS.map(v=><option key={v} value={v}>{heightLabel(v)}</option>)}</select></label>
         <label>Max Height<select aria-label="Max Height" value={maxHeight} onChange={e=>height("max",e.target.value)}><option value="">Any</option>{HEIGHTS.map(v=><option key={v} value={v}>{heightLabel(v)}</option>)}</select></label>
       </div></fieldset>
-      <label className="home-search-card__place"><span className="home-search-card__label"><MapPin size={13} aria-hidden="true"/>Place</span><select aria-label="Place" value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option><option value="TS">Telangana</option><option value="AP">Andhra Pradesh</option><option value="NRI">NRI / Abroad</option></select></label>
+      <label className="home-search-card__place"><span className="home-search-card__label"><MapPin size={13} aria-hidden="true"/>Place</span><select aria-label={te ? "ప్రదేశం" : "Place"} value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option><option value="TS">Telangana</option><option value="AP">Andhra Pradesh</option><option value="NRI">NRI / Abroad</option></select></label>
       {adjusted && <p className="home-search-card__adjusted" role="status">{te ? "కనిష్ఠ పరిమితి గరిష్ఠ పరిమితి కంటే ఎక్కువగా ఉండకూడదు. రెండింటినీ మీరు ఎంచుకున్న విలువకు మార్చాం." : "Min cannot be higher than Max. Both now use the selected value."}</p>}
       <button className="home-search-card__submit" type="submit"><Search size={17} aria-hidden="true"/>{te ? "సంబంధాలు చూడండి" : "Find profiles"}<ArrowRight size={17} aria-hidden="true"/></button>
     </form>

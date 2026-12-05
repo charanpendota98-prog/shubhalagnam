@@ -538,7 +538,7 @@ export default function RequestsPage() {
                     onChange={(e) => setNote(e.target.value.slice(0, 280))}
                     rows={3}
                     placeholder={te ? "మీ ప్రొఫైల్ వివరాలను చూశాను. మరింత తెలుసుకోవాలని ఉంది." : "Your profile looks good — our family values match. Let\u2019s talk."}
-                    className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gold/40 text-sm outline-none focus-brand" aria-label="Text area" />
+                    className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gold/40 text-sm outline-none focus-brand" aria-label={te ? "సందేశం రాయండి" : "Text area"} />
                   <div className="text-[10px] text-gray-500 mt-1">{note.length}/280 • {te ? "గోప్యత కోసం ఫోన్ నంబర్ లేదా ఇమెయిల్ ఇవ్వవద్దు" : "no number/email (privacy policy)"}</div>
                 </div>
                 <button type="button" onClick={sendInterest} disabled={busy} className="w-full maroon-gradient text-white font-bold py-3 rounded-xl hover-lift disabled:opacity-60">

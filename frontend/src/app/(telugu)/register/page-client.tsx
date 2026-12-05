@@ -1727,7 +1727,7 @@ function Wizard() {
             {cardUrl && (
               <div className="space-y-1.5">
                 <span className="text-xs font-bold text-slate-700 block"><ImageIcon aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ వాట్సాప్ స్టేటస్ బయోడేటా కార్డ్:", "Your WhatsApp status biodata card:")}</span>
-                <ProtectedImage src={cardUrl} alt="Matrimony card preview unavailable" className="w-full rounded-2xl border border-gold/30 shadow-sm" />
+                <ProtectedImage src={cardUrl} alt={te ? "వివాహ కార్డ్ ప్రివ్యూ అందుబాటులో లేదు" : "Matrimony card preview unavailable"} className="w-full rounded-2xl border border-gold/30 shadow-sm" />
               </div>
             )}
 
@@ -2998,7 +2998,7 @@ function Wizard() {
                   <div className="flex items-center gap-3">
                     <div className="w-16 h-20 rounded-2xl bg-amber-50 border border-gold/30 flex items-center justify-center text-3xl shadow-xs overflow-hidden shrink-0">
                       {photoPreview ? (
-                        <Image src={photoPreview} alt="Preview" width={64} height={80} unoptimized className="w-full h-full object-cover" />
+                        <Image src={photoPreview} alt={te ? "ప్రివ్యూ" : "Preview"} width={64} height={80} unoptimized className="w-full h-full object-cover" />
                       ) : (
                         <span><UserRound aria-hidden="true" className="mv-registration-result-icon" /></span>
                       )}
