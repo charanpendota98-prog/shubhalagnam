@@ -24,6 +24,7 @@
  * inside Telugu sentences, so they do not count toward the English ratio.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,7 +41,7 @@ export const ALLOWED_ENGLISH = new Set(
    kundli referral refer invite reward rewards ok yes no new help support contact privacy policy terms
    settings setting dashboard report block unblock follow share download upload edit delete cancel submit
    next back home menu page tab tabs list view views click tap button form data wifi internet google
-   facebook instagram youtube telegram gmail mana vivaha manavivaha tsap hd jpg jpeg png webp mb kb`
+   facebook instagram youtube telegram gmail mana vivaha manavivaha tsap hd jpg jpeg png webp mb kb now`
     .split(/\s+/)
     .filter(Boolean),
 );
@@ -72,26 +73,32 @@ export function englishRatio(text) {
 export function isNonCopy(text) {
   const t = text.trim();
   if (!t) return true;
-  if (/^[a-z]{2,3}-[A-Z]{2}$/.test(t)) return true; // te-IN
-  if (/^[a-z][a-z0-9_\-./:]*$/.test(t)) return true; // slug / identifier
+  if (/^[a-z]{2,3}[-_][A-Z]{2}$/.test(t)) return true; // te-IN, te_IN
+  if (/^[a-z][a-z0-9]*[_\-./:][a-z0-9_\-./:]*$/.test(t)) return true; // slug with a separator
+  if (/^[a-z]+[0-9]+[a-z0-9]*$/.test(t)) return true; // id-like
   if (/^[/#.?]/.test(t)) return true; // path or fragment
   if (/^[A-Z0-9]{1,5}$/.test(t)) return true; // OC, BC, OTP
   if (!/[A-Za-z\u0C00-\u0C7F]/.test(t)) return true; // numbers and symbols only
   return false;
 }
 
-const BRAND_TELUGU = /\s*\(\s*మన వివాహ\s*\)|మన వివాహ\s*\(\s*Mana Vivaha\s*\)/g;
+// The Telugu brand name is allowed in English copy, bare or in parentheses.
+const BRAND_TELUGU = /\s*\(\s*మన వివాహ\s*\)|మన వివాహ\s*\(\s*Mana Vivaha\s*\)|మన వివాహ/g;
 
 /** Findings for one (te, en) pair. */
 export function checkPair(te, en, opts = { ratio: 0.6, minWords: 4 }) {
   const out = [];
+  if (!te.trim() || !en.trim()) return out; // not a pair (for example te ? "x" : "")
   if (isNonCopy(te) && isNonCopy(en)) return out;
+  const onlyAllowedWords = (text) => (text.match(LATIN_WORD) || []).every((w) => ALLOWED_ENGLISH.has(w.toLowerCase()) || w.length < 2);
   const hasLetters = /[A-Za-z\u0C00-\u0C7F]/.test(te);
   if (hasLetters && !TELUGU.test(te)) {
     const onlyAllowed = (te.match(LATIN_WORD) || []).every((w) => ALLOWED_ENGLISH.has(w.toLowerCase()) || w.length < 2);
-    if (te === en) out.push(["te_equals_en", "high", "te slot is identical to en slot and has no Telugu"]);
+    if (te === en) {
+      if (!onlyAllowedWords(te)) out.push(["te_equals_en", "high", "te slot is identical to en slot and has no Telugu"]);
+    }
     else if (!onlyAllowed) out.push(["te_no_telugu", "high", "te slot has no Telugu script"]);
-  } else if (te && te === en) {
+  } else if (te && te === en && !onlyAllowedWords(te)) {
     out.push(["te_equals_en", "medium", "te slot is identical to en slot"]);
   }
   if (TELUGU.test(en.replace(BRAND_TELUGU, ""))) out.push(["telugu_in_en", "high", "Telugu script in the English slot"]);
@@ -151,7 +158,10 @@ export function auditMetadata(root) {
   const rows = [];
   const metaFile = path.join(root, "lib", "metadata-i18n.ts");
   const routesFile = path.join(root, "lib", "locale-routes.json");
-  if (!fs.existsSync(metaFile) || !fs.existsSync(routesFile)) return rows;
+  if (!fs.existsSync(metaFile) || !fs.existsSync(routesFile)) {
+    console.warn(`i18n audit WARNING: metadata check skipped, ${!fs.existsSync(metaFile) ? metaFile : routesFile} not found`);
+    return rows;
+  }
   const text = fs.readFileSync(metaFile, "utf8");
   const routes = JSON.parse(fs.readFileSync(routesFile, "utf8"));
   const block = text.slice(text.indexOf("ROUTE_COPY"));
@@ -223,7 +233,13 @@ function main() {
   };
   const here = path.dirname(fileURLToPath(import.meta.url));
   const root = path.resolve(get("--root", path.join(here, "..", "src")));
-  const out = path.resolve(get("--out", path.join(here, "..", "artifacts", "i18n-audit", "report.csv")));
+  const artifacts = path.resolve(here, "..", "artifacts");
+  const out = path.resolve(get("--out", path.join(artifacts, "i18n-audit", "report.csv")));
+  const inside = (dir) => out === dir || out.startsWith(dir + path.sep);
+  if (!inside(artifacts) && !inside(path.resolve(os.tmpdir()))) {
+    console.error(`i18n audit: refusing to write ${out}; the report goes under frontend/artifacts/ or the system temp dir only`);
+    process.exit(2);
+  }
   const { rows, files } = runAudit({ root, ratio: Number(get("--ratio", "0.6")), minWords: Number(get("--min-words", "4")) });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const header = ["check", "severity", "file", "line", "te", "en", "detail"];

@@ -1,11 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkPair, scanSource, englishRatio, isNonCopy, csvCell, summarize } from "./i18n-audit.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { checkPair, scanSource, englishRatio, isNonCopy, csvCell, summarize, auditMetadata, runAudit } from "./i18n-audit.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SCRIPT = path.join(HERE, "i18n-audit.mjs");
 
 const kinds = (te, en) => checkPair(te, en).map((f) => f[0]);
 
 test("te slot without Telugu is reported, identical slots are te_equals_en", () => {
-  assert.deepEqual(kinds("Save your profile now", "Save your photo now"), ["te_no_telugu"]);
+  assert.deepEqual(kinds("Reconcile your ledger entries", "Reconcile your ledger"), ["te_no_telugu"]);
   assert.deepEqual(kinds("Push alerts disabled.", "Push alerts disabled."), ["te_equals_en"]);
 });
 
@@ -26,7 +34,7 @@ test("everyday English words stay English inside Telugu, jargon sentences are fl
 });
 
 test("locale codes, slugs, paths and acronyms are not copy", () => {
-  for (const v of ["te-IN", "telugu", "/request", "OC", "123", "#top"]) assert.equal(isNonCopy(v), true, v);
+  for (const v of ["te-IN", "te_IN", "/request", "OC", "123", "#top"]) assert.equal(isNonCopy(v), true, v);
   assert.equal(isNonCopy("Search"), false);
   assert.deepEqual(kinds("te-IN", "en-IN"), []);
 });
@@ -55,4 +63,89 @@ test("csv escaping and summary", () => {
   const s = summarize([{ check: "te_no_telugu", severity: "high", file: "a" }, { check: "te_no_telugu", severity: "low", file: "a" }]);
   assert.equal(s.byCheck.te_no_telugu.total, 2);
   assert.deepEqual(s.topFiles, [["a", 2]]);
+});
+
+test("te_equals_en respects the allowed everyday-word list", () => {
+  for (const v of ["Profile", "Login now", "Contact QR", "WhatsApp support"]) assert.deepEqual(kinds(v, v), [], v);
+  assert.deepEqual(kinds("Private operations", "Private operations"), ["te_equals_en"]);
+});
+
+test("locale codes with a hyphen or an underscore are exempt, plain words are not", () => {
+  assert.deepEqual(kinds("te_IN", "en_IN"), []);
+  assert.deepEqual(kinds("te-IN", "en-IN"), []);
+  assert.deepEqual(kinds("reminder", "reminder"), ["te_equals_en"]);
+  assert.deepEqual(kinds("telugu", ""), []);
+});
+
+test("bare and parenthesised brand name is allowed in the English slot", () => {
+  assert.deepEqual(kinds("మన వివాహ లో చేరండి", "Join మన వివాహ"), []);
+});
+
+test("{en,te} order is honoured: the English slot is the first value", () => {
+  const rows = scanSource('const d = { en: "Add ఫోటో", te: "ఫోటో జోడించండి" };', "x.tsx", { ratio: 0.6, minWords: 4 });
+  assert.deepEqual(rows.map((r) => r.check), ["telugu_in_en"]);
+  const swapped = scanSource('const d = { en: "Save the file", te: "Save the file" };', "x.tsx", { ratio: 0.6, minWords: 4 });
+  assert.equal(swapped[0].en, "Save the file");
+  const mixed = scanSource('const d = { en: "Save your profile now", te: "ఇప్పుడు మీ ప్రొఫైల్ సేవ్ చేయండి" };', "x.tsx", { ratio: 0.6, minWords: 4 });
+  assert.deepEqual(mixed, []);
+});
+
+test("metadata_i18n flags a missing route and a te copy without Telugu", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-meta-"));
+  fs.mkdirSync(path.join(root, "lib"));
+  fs.writeFileSync(path.join(root, "lib", "locale-routes.json"), JSON.stringify(["/a", "/b", "/c", "/d/[slug]"]));
+  fs.writeFileSync(path.join(root, "lib", "metadata-i18n.ts"), `const ROUTE_COPY = {
+  "/a": {
+    te: { title: "తెలుగు", description: "వివరణ" },
+    en: { title: "Telugu", description: "Description" },
+  },
+  "/b": {
+    te: { title: "English only", description: "వివరణ" },
+    en: { title: "English only", description: "Description" },
+  },
+};
+`);
+  const rows = auditMetadata(root);
+  assert.ok(rows.some((r) => r.en === "/c" && r.detail === "route has no localized metadata entry"));
+  assert.ok(rows.some((r) => r.detail === "/b te title has no Telugu" || r.detail === "/b te title equals en"));
+  assert.ok(!rows.some((r) => r.en === "/a" || r.detail.startsWith("/a ")));
+  assert.ok(!rows.some((r) => r.en === "/d/[slug]"));
+});
+
+function tree(dir, acc = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) tree(p, acc);
+    else acc.push(p);
+  }
+  return acc.sort();
+}
+
+test("the default run writes only under artifacts and never touches src", () => {
+  const src = path.join(HERE, "..", "src");
+  const before = tree(src).map((p) => `${p}:${fs.statSync(p).mtimeMs}`);
+  const r = spawnSync(process.execPath, [SCRIPT], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(HERE, "..", "artifacts", "i18n-audit", "report.csv")));
+  assert.deepEqual(tree(src).map((p) => `${p}:${fs.statSync(p).mtimeMs}`), before);
+});
+
+test("--out outside artifacts and the temp dir is refused and nothing is written", () => {
+  const target = path.join(HERE, "..", "src", "i18n-audit-should-not-exist.csv");
+  const r = spawnSync(process.execPath, [SCRIPT, "--out", target], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.equal(fs.existsSync(target), false);
+});
+
+test("runAudit includes the metadata check and the source scan together", () => {
+  const frontend = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-run-"));
+  const root = path.join(frontend, "src");
+  fs.mkdirSync(path.join(root, "lib"), { recursive: true });
+  fs.writeFileSync(path.join(root, "lib", "locale-routes.json"), JSON.stringify(["/missing"]));
+  fs.writeFileSync(path.join(root, "lib", "metadata-i18n.ts"), "const ROUTE_COPY = {\n};\n");
+  fs.writeFileSync(path.join(root, "a.tsx"), 'const x = te ? "Reconcile your ledger entries" : "Reconcile your ledger";\n');
+  const { rows, files } = runAudit({ root });
+  assert.equal(files, 2);
+  assert.deepEqual(rows.map((r) => r.check).sort(), ["metadata_i18n", "te_no_telugu"]);
+  assert.equal(rows.find((r) => r.check === "te_no_telugu").file, "src/a.tsx");
 });
