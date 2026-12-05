@@ -3973,7 +3973,7 @@ async def register(
                 "photo_urls": [photo_url] if photo_url else [],
                 "photo_status": "pending",
                 "photo_checks": photo_verdict["checks"],
-                "photo_staff_hints": _staff_hints,
+                **({"photo_staff_hints": _staff_hints} if _staff_hints else {}),
                 "photo_uploaded_at": photo_uploaded_at,
                 "card_url": f"/cards/{tsap_id}.png",   # web URL (card files static mount lo undi)
                 "is_verified": False,
@@ -8524,7 +8524,10 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             _owner["photo_urls"] = [f"/photos/{name}"]
             _owner["photo_status"] = "pending"  # A human review is still required.
             _owner["photo_checks"] = verdict["checks"]
-            _owner["photo_staff_hints"] = _staff_hints
+            if _staff_hints:
+                _owner["photo_staff_hints"] = _staff_hints
+            else:
+                _owner.pop("photo_staff_hints", None)  # a replacement never keeps stale hints
             _owner["photo_uploaded_at"] = datetime.utcnow().isoformat()
             # A replacement upload must not leave the old photo-bearing card live.
             # The pending card is rebuilt as a monogram until the new photo is reviewed.

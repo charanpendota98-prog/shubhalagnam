@@ -378,6 +378,12 @@ def test_api_synthetic_signals_staff_only(M, monkeypatch):
         assert "synthetic_signals" not in r.text
         tsap_id, token = r.json()["tsap_id"], r.json()["auth_token"]
         hdr = {"X-Tsap-Token": token}
+        # R2-B1: a new member views their profile right after registering, before any upload.
+        r1 = c.get(f"/api/profile/{tsap_id}", headers=hdr)
+        assert r1.status_code == 200, r1.text
+        assert "synthetic_signals" not in r1.text and "photo_staff_hints" not in r1.text
+        assert "synthetic_signals" not in M._find_user(tsap_id)["photo_checks"]
+        assert M._find_user(tsap_id)["photo_staff_hints"]["synthetic_signals"]["maybe_screenshot"] is True
         r2 = c.post("/api/photo/upload", data={"tsap_id": tsap_id},
                     files={"file": ("fixture.jpg", PORTRAIT, "image/jpeg")}, headers=hdr)
         assert r2.status_code == 200, r2.text
@@ -393,5 +399,21 @@ def test_api_synthetic_signals_staff_only(M, monkeypatch):
         items = out.get("queue") or out.get("items") or out.get("pending") or []
         mine = [x for x in items if x.get("tsap_id") == tsap_id and x.get("kind") == "photo"]
         assert mine and mine[0]["checks"]["synthetic_signals"]["maybe_screenshot"] is True
+    finally:
+        _restore_stores(M, users_before, photos_before)
+
+
+def test_off_mode_register_stores_no_staff_hints_key(M, monkeypatch):
+    monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    _patch_face_ok(monkeypatch, M)
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, full_name="Quality Off Fixture", phone="9911001997")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 200, r.text
+        assert "photo_staff_hints" not in M._find_user(r.json()["tsap_id"])
     finally:
         _restore_stores(M, users_before, photos_before)
