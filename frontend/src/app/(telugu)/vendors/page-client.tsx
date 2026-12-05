@@ -109,7 +109,7 @@ export default function VendorsPage() {
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
             <span className="px-3 py-1 rounded-full bg-white/10">{cats.length || (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")} categories</span>
             <span className="px-3 py-1 rounded-full bg-white/10">{data?.total ?? "…"} vendors listed</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "చెల్లింపు listing review ≠ identity verification" : "Payment/listing review is not identity verification"}</span>
+            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
             <span className="px-3 py-1 rounded-full bg-white/10">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span>
           </div>
         </div>
@@ -135,7 +135,7 @@ export default function VendorsPage() {
               placeholder={te ? "జిల్లా లేదా నగరం వెతకండి" : "Search by district or city"}
               className="input-mobile" aria-label={te ? "జిల్లా లేదా నగరం" : "District or city"} />
             <input value={q} onChange={(e) => setQ(e.target.value)}
-              placeholder={te ? "Search (business పేరు, service, keywords)" : "Search (business name, service, keywords)"}
+              placeholder={te ? "వెతకండి (వ్యాపారం పేరు, సేవ, కీవర్డ్స్)" : "Search (business name, service, keywords)"}
               className="input-mobile" aria-label="Search vendors" />
           </div>
           {districts.length > 0 && (
@@ -232,7 +232,7 @@ export default function VendorsPage() {
               <div key={p.code} className="bg-white rounded-3xl border border-gold/30 p-4 card-shadow">
                 <div className="font-bold text-maroon text-[15px]">{te ? p.name : englishText(p.name, p.code || "Package")}</div>
                 <div className="mt-1 text-2xl font-extrabold text-maroon">
-                  ₹{p.price} <span className="text-[12px] font-semibold text-gray-500">{p.code === "V_SINGLE_POST" ? (te ? "· 1 రోజు private kit access" : "· 1-day private kit access") : p.code === "V_STATUS_BLAST" ? (te ? "· ఒక్కసారి kit" : "· one-time kit") : `/ ${p.days} days`}</span>
+                  ₹{p.price} <span className="text-[12px] font-semibold text-gray-500">{p.code === "V_SINGLE_POST" ? (te ? "· 1 రోజు ప్రైవేట్ కిట్ యాక్సెస్" : "· 1-day private kit access") : p.code === "V_STATUS_BLAST" ? (te ? "· ఒక్కసారి kit" : "· one-time kit") : `/ ${p.days} days`}</span>
                 </div>
                 <div className="text-[12px] text-gray-700 mt-1">{te ? p.telugu : englishText(p.description_en, englishText(p.perks?.[0], "Package details are provided in the selected plan."))}</div>
                 <ul className="mt-2 space-y-1 text-[11px] text-gray-700">

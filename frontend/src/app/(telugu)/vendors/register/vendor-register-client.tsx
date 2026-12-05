@@ -162,11 +162,11 @@ export default function VendorRegisterPage() {
             <ul className="mt-2 space-y-1 text-[12px] text-gray-700">
               {isShareKitPackage ? <>
                 <li>1️⃣ {te ? "చెల్లింపు రిఫరెన్స్ మరియు business details review తర్వాతే private share kit సిద్ధంగా ఉంటుంది." : "The private share kit becomes available only after payment-reference and business-details review."}</li>
-                <li>2️⃣ {te ? "ఇందులో directory listing, website placement లేదా external channel posting/reach హామీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
+                <li>2️⃣ {te ? "ఇందులో డైరెక్టరీ లిస్టింగ్, వెబ్‌సైట్‌లో చోటు, లేదా బయటి ఛానెళ్లలో పోస్టింగ్ / రీచ్ హామీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
                 <li>3️⃣ {te ? "మీరు materials స్వయంగా review చేసి share చేయవచ్చు; పంపిణీ లేదా delivery ను ఈ site చేయదు." : "Review and share the materials yourself; this site does not distribute them or confirm delivery."}</li>
               </> : <>
-                <li>1️⃣ {te ? "Payment reference review తర్వాత listing activation; ఇది business/identity verification కాదు" : "Listing activation after payment-reference review; this is not business or identity verification"}</li>
-                <li>2️⃣ {te ? "Promo text/poster tools share-ready material తయారు చేస్తాయి; external channels కి automatic post ఉండదు." : "Promo text/poster tools provide share-ready material; there is no automatic external channel post."}</li>
+                <li>1️⃣ {te ? "చెల్లింపు రిఫరెన్స్ సమీక్ష తర్వాత లిస్టింగ్ ఆన్ అవుతుంది; ఇది వ్యాపారం / గుర్తింపు ధృవీకరణ కాదు" : "Listing activation after payment-reference review; this is not business or identity verification"}</li>
+                <li>2️⃣ {te ? "ప్రమోషన్ టెక్స్ట్ / పోస్టర్ టూల్స్ షేర్ చేయడానికి సిద్ధమైన మెటీరియల్ తయారు చేస్తాయి; బయటి ఛానెళ్లకు ఆటోమేటిక్‌గా పోస్ట్ చేయవు." : "Promo text/poster tools provide share-ready material; there is no automatic external channel post."}</li>
                 <li>3️⃣ {te ? "Website నమోదు చేసిన impressions, clicks, enquiries మాత్రమే dashboard లో కనిపిస్తాయి." : "The dashboard shows impressions, clicks, and enquiries recorded by this site."}</li>
                 <li>4️⃣ {te ? "WhatsApp notification, valid WhatsApp number మరియు delivery setup ఉంటేనే ప్రయత్నిస్తాం; delivery/time హామీ కాదు." : "A WhatsApp notification is attempted only with an explicitly supplied number and configured delivery; delivery and response time are not guaranteed."}</li>
               </>}
@@ -174,7 +174,7 @@ export default function VendorRegisterPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href={isShareKitPackage ? "/vendors/kit" : `/vendors/${v.id}`} className="maroon-gradient text-white font-bold text-[12px] px-4 py-2.5 rounded-xl">
                 {isShareKitPackage
-                  ? (te ? "🧰 Private promo kit (review తర్వాత)" : "🧰 Private promo kit (after review)")
+                  ? (te ? "🧰 ప్రైవేట్ ప్రమోషన్ కిట్ (సమీక్ష తర్వాత)" : "🧰 Private promo kit (after review)")
                   : (te ? "📊 మీ vendor page (dashboard)" : "📊 Your vendor page (dashboard)")}
               </Link>
               <Link href="/vendors" className="border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
@@ -183,11 +183,11 @@ export default function VendorRegisterPage() {
             </div>
           </div>
           {res.vendor_token && <div className="bg-white rounded-2xl border border-gold/30 p-4 text-[12px]">
-            <div className="font-bold text-maroon">{te ? "🔐 Owner dashboard access" : "🔐 Owner dashboard access"}</div>
+            <div className="font-bold text-maroon">{te ? "🔐 యజమాని డ్యాష్‌బోర్డ్ యాక్సెస్" : "🔐 Owner dashboard access"}</div>
             <p className="mt-1 text-gray-600">{te ? "Private enquiries చూడటానికి ఈ access code అవసరం. ఇది ఈ browser లో save అయింది; మీ business owner తో మాత్రమే share చేయండి." : "This access code is required to view private enquiries. It was saved in this browser; share it only with the business owner."}</p>
             <button type="button" onClick={() => copy(String(res.vendor_token), "vendor-token")}
               className="mt-2 border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-              {copied === "vendor-token" ? "Copied ✓" : (te ? "🔑 Access code copy" : "🔑 Copy access code")}
+              {copied === "vendor-token" ? "Copied ✓" : (te ? "🔑 యాక్సెస్ కోడ్ కాపీ చేయండి" : "🔑 Copy access code")}
             </button>
           </div>}
           {supportWhatsappLink && <div className="text-[11px] text-gray-500 text-center">
@@ -208,14 +208,14 @@ export default function VendorRegisterPage() {
           <div className="text-[12px] opacity-90 mb-1">
             <Link href="/vendors" className="underline">← Vendors</Link>
           </div>
-          <h1 className="text-2xl font-extrabold">{te ? "🏪 మీ business ని మన వివాహ లో add చెయ్యండి" : "🏪 Add your business to మన వివాహ"}</h1>
+          <h1 className="text-2xl font-extrabold">{te ? "🏪 మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "🏪 Add your business to Mana Vivaha"}</h1>
           <p className="text-[13px] opacity-90 mt-2 telugu">{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
             Catering, photography, decorations, hall, tent, pandit, jewellery, makeup, DJ, invitations, cars, planner —
             {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. Enquiries dashboard లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
           </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
             <span className="px-3 py-1 rounded-full bg-white/10">{te ? "✅ రెండు నిమిషాల ఫారం" : "✅ Two-minute form"}</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "Promo material share-ready" : "Share-ready promo material"}</span>
+            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రమోషన్ మెటీరియల్" : "Share-ready promo material"}</span>
             <span className="px-3 py-1 rounded-full bg-gold text-maroon font-bold">{te ? "Enquiries dashboard లో" : "Enquiries in dashboard"}</span>
           </div>
         </div>
@@ -278,7 +278,7 @@ export default function VendorRegisterPage() {
             value={f.price_range} onChange={(e) => set("price_range", e.target.value)} aria-label="Rate range" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>Text area</span><textarea className="input-mobile min-h-[90px]" placeholder={te ? "మీ సేవలు, అనుభవం గురించి సంక్షిప్తంగా రాయండి" : "Describe your services and experience"}
             value={f.about} onChange={(e) => set("about", e.target.value)} aria-label="Text area" /></label>
-          <label className="block text-sm font-semibold text-gray-700"><span>Photo/logo URL</span><input className="input-mobile" placeholder={te ? "Photo/logo URL (optional)" : "Photo/logo URL (optional)"}
+          <label className="block text-sm font-semibold text-gray-700"><span>Photo/logo URL</span><input className="input-mobile" placeholder={te ? "ఫోటో / లోగో URL (ఐచ్ఛికం)" : "Photo/logo URL (optional)"}
             value={f.photo_url} onChange={(e) => set("photo_url", e.target.value)} aria-label="Photo/logo URL" /></label>
         </div>
 

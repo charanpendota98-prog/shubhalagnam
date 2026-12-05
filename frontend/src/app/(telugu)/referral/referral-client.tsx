@@ -964,14 +964,14 @@ export default function ReferralPage() {
               </h3>
               <div className="space-y-3 text-xs leading-relaxed text-gray-700">
                 <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
-                  <b className="text-maroon">{te ? "Valid referral attach" : "Valid referral attachment"}</b>
+                  <b className="text-maroon">{te ? "చెల్లుబాటు అయ్యే రెఫరల్ జతచేయబడింది" : "Valid referral attachment"}</b>
                   <p className="mt-1">{te ? "Referrer కు +2, కొత్త user కు +1 interest-request credits. ఇవి cash లేదా contact unlocks కావు." : "The referrer gets +2 and the new user +1 interest-request credits. These are not cash or contact unlocks."}</p>
                 </div>
                 <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
                   <b className="text-maroon">{te ? "ఒక్కసారి ₹50 reward" : "One-time ₹50 reward"}</b>
-                  <p className="mt-1">{te ? "మొదటి qualifying S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయితే మాత్రమే. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants మరియు B2B/non-consumer payments మినహాయింపు." : "Only if the first qualifying S_99/S_199/S_299/S_499 consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
+                  <p className="mt-1">{te ? "మొదటి చెల్లింపు S_99/S_199/S_299/S_499 వ్యక్తిగత ప్లాన్‌లలో ఒకటై, కనీసం ₹99 అయితేనే రెఫరల్ లెక్కలోకి వస్తుంది. యాడ్-ఆన్‌లు, అసిస్టెడ్ సేవలు, బూస్ట్‌లు, గిఫ్ట్‌లు, రెన్యువల్స్, ఉచిత గ్రాంట్లు మరియు B2B / వ్యక్తిగతం కాని చెల్లింపులు లెక్కలోకి రావు." : "Only if the first qualifying S_99/S_199/S_299/S_499 consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
                 </div>
-                <p className="text-gray-500">{te ? "Payout requests require at least the stated wallet minimum and manual admin review; no fixed processing time is promised." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
+                <p className="text-gray-500">{te ? "పేఅవుట్ అభ్యర్థనకు వాలెట్‌లో చెప్పిన కనీస మొత్తం ఉండాలి, అడ్మిన్ చేతితో సమీక్షిస్తారు; ఎంత సమయంలో పూర్తవుతుందో హామీ లేదు." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
               </div>
             </div>
 

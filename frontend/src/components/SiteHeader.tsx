@@ -61,11 +61,11 @@ const NAV_MAIN: NavItem[] = [
   { href: "/", en: "Home", te: "Home", icon: "🏠" },
   { href: "/matches", en: "Matches", te: "Matches", icon: "💘" },
   { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం", icon: "💍" },
-  { href: "/spotlight", en: "Spotlight", te: "Spotlight", icon: "🌟" },
-  { href: "/channels", en: "Channels", te: "Channels", icon: "📢" },
+  { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్", icon: "🌟" },
+  { href: "/channels", en: "Channels", te: "ఛానెళ్లు", icon: "📢" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
   { href: "/castes", en: "Communities", te: "కులాలు", icon: "🪔", xl: true },
-  { href: "/pricing", en: "Payments", te: "Payments", icon: "💰", xl: true },
+  { href: "/pricing", en: "Payments", te: "చెల్లింపులు", icon: "💰", xl: true },
   { href: "/referral", en: "Referral", te: "Referral", icon: "🤝", xl: true },
 ];
 
@@ -79,8 +79,8 @@ const NAV_EARN: NavItem[] = [
 
 const NAV_MORE: NavItem[] = [
   { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం (Second Marriage)", icon: "💍" },
-  { href: "/districts", en: "TS & AP Districts", te: "TS & AP Districts", icon: "🏛️" },
-  { href: "/compare", en: "Compare Profiles", te: "Compare Profiles", icon: "⚖️" },
+  { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు", icon: "🏛️" },
+  { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి", icon: "⚖️" },
   { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్", icon: "☕" },
   { href: "/me", en: "Account", te: "Account", icon: "🙋" },
   { href: "/lagna-patrika", en: "Lagna Patrika Studio", te: "శుభ లగ్న పత్రిక స్టూడియో", icon: "📜" },
@@ -301,7 +301,7 @@ export default function SiteHeader() {
                 <Scale className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <div>
                   <div>Compare Profiles</div>
-                  <div className="text-[10px] font-normal text-gray-500">{te ? "Side-by-Side 3 Profiles" : "Compare Astro & Income"}</div>
+                  <div className="text-[10px] font-normal text-gray-500">{te ? "ప్రొఫైల్ వివరాలు పక్కపక్కన పోల్చండి" : "Compare profile details side by side"}</div>
                 </div>
               </Link>
               <Link

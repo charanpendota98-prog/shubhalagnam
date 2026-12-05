@@ -70,7 +70,7 @@ export default function PushBell({ myId }: { myId: string }) {
         ua: navigator.userAgent.slice(0, 120),
       });
       setMsg(ok
-        ? apiDisplayMessage(data, te, te ? "🔔 Push alerts enabled." : "🔔 Push alerts enabled.")
+        ? apiDisplayMessage(data, te, te ? "🔔 పుష్ అలర్ట్స్ ఆన్ అయ్యాయి." : "🔔 Push alerts enabled.")
         : apiDisplayMessage(data, te, errorTelugu || (te ? "మళ్లీ ప్రయత్నించండి." : "Please try again.")));
       void refresh();
     } catch { setMsg(te ? "సభ్యత్వం కల్పించలేకపోయాం — మళ్లీ ప్రయత్నించండి" : "Could not subscribe to alerts. Please try again."); }
@@ -85,7 +85,7 @@ export default function PushBell({ myId }: { myId: string }) {
       const ep = sub?.endpoint || "";
       if (sub) await sub.unsubscribe();
       const { data } = await apiPost<{ message_telugu?: string }>("/api/push/unsubscribe", { tsap_id: myId, endpoint: ep });
-      setMsg(apiDisplayMessage(data, te, te ? "Push alerts disabled." : "Push alerts disabled."));
+      setMsg(apiDisplayMessage(data, te, te ? "పుష్ అలర్ట్స్ ఆఫ్ అయ్యాయి." : "Push alerts disabled."));
       void refresh();
     } catch { setMsg(te ? "అలర్ట్‌లను ఆపలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not turn off alerts. Please try again."); }
     setBusy(false);
@@ -105,7 +105,7 @@ export default function PushBell({ myId }: { myId: string }) {
   };
 
   if (!supported) {
-    return <p className="text-[13px] text-slate-500">{te ? "ℹ️ ఈ browser లో push alerts లేవు (Chrome/Android best)." : "ℹ️ Push alerts not supported in this browser (Chrome/Android best)."}</p>;
+    return <p className="text-[13px] text-slate-500">{te ? "ℹ️ ఈ బ్రౌజర్‌లో పుష్ అలర్ట్స్ పనిచేయవు (Chrome / Android లో బాగా పనిచేస్తాయి)." : "ℹ️ Push alerts not supported in this browser (Chrome/Android best)."}</p>;
   }
   return (
     <div>
@@ -113,8 +113,8 @@ export default function PushBell({ myId }: { myId: string }) {
         <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${on ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
           {on ? "🔔 ON" : "🔕 OFF"}
         </span>
-        {mode === "preview" && <span className="text-[11px] text-amber-700">ℹ️ {te ? "server preview mode (VAPID keys pending)" : "server preview mode (VAPID keys pending)"}</span>}
-        {perm === "denied" && <span className="text-[11px] text-red-700">⚠️ {te ? "browser permission blocked" : "browser permission blocked"}</span>}
+        {mode === "preview" && <span className="text-[11px] text-amber-700">ℹ️ {te ? "సర్వర్ ప్రివ్యూ మోడ్ (VAPID కీలు ఇంకా రాలేదు)" : "server preview mode (VAPID keys pending)"}</span>}
+        {perm === "denied" && <span className="text-[11px] text-red-700">⚠️ {te ? "బ్రౌజర్ అనుమతి ఆపివేయబడింది" : "browser permission blocked"}</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {!on ? (
@@ -126,11 +126,11 @@ export default function PushBell({ myId }: { myId: string }) {
           <>
             <button type="button" onClick={() => void test()} disabled={busy}
               className="rounded-xl bg-green-600 px-4 py-2 text-[12px] font-bold text-white disabled:opacity-50">
-              {busy ? "…" : te ? "📲 Test notification" : "📲 Test notification"}
+              {busy ? "…" : te ? "📲 టెస్ట్ నోటిఫికేషన్" : "📲 Test notification"}
             </button>
             <button type="button" onClick={() => void disable()} disabled={busy}
               className="rounded-xl border border-slate-300 px-4 py-2 text-[12px] font-bold text-slate-600 disabled:opacity-50">
-              {te ? "🔕 OFF chey" : "Turn OFF"}
+              {te ? "🔕 ఆఫ్ చేయండి" : "Turn OFF"}
             </button>
           </>
         )}

@@ -53,7 +53,7 @@ export default function DailyStrip() {
             </p>
           </div>
         </div>
-        <div className="mt-4 flex gap-3 overflow-x-auto pb-2" role="list" aria-label={te ? "Featured profiles" : "Featured profiles"}>
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-2" role="list" aria-label={te ? "ఫీచర్డ్ ప్రొఫైల్స్" : "Featured profiles"}>
           {rows.map((row) => {
             const displayField = (value?: string) => te
               ? String(value || "")
@@ -75,7 +75,7 @@ export default function DailyStrip() {
                   {[district, work].filter(Boolean).join(" · ")}
                 </div>
                 <span className={`mt-2 inline-flex max-w-full rounded-full px-2 py-1 text-[10px] font-semibold ${row.boosted ? "bg-amber-100 text-amber-900" : "bg-rose-50 text-rose-800"}`}>
-                  {row.boosted ? (te ? "Sponsored placement" : "Sponsored placement") : (te ? "Featured" : "Featured")}
+                  {row.boosted ? (te ? "స్పాన్సర్డ్ ప్లేస్‌మెంట్" : "Sponsored placement") : (te ? "ఫీచర్డ్" : "Featured")}
                 </span>
               </Link>
             );

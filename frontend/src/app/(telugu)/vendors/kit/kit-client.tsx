@@ -161,20 +161,20 @@ export default function VendorShareKitPage() {
             <h1 className="mt-2 text-2xl font-black sm:text-3xl">{te ? "🧰 మీ Promo Share Kit" : "🧰 Your Promo Share Kit"}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-white/90">
               {te
-                ? "ఈ package share-ready text, poster materials మాత్రమే ఇస్తుంది. ఇది paid directory listing కాదు; external post, audience reach లేదా delivery హామీ లేదు."
+                ? "ఈ ప్యాకేజీ షేర్ చేయడానికి సిద్ధమైన టెక్స్ట్, పోస్టర్లు మాత్రమే ఇస్తుంది. ఇది పెయిడ్ డైరెక్టరీ లిస్టింగ్ కాదు; బయట పోస్టింగ్, ఆడియన్స్ రీచ్ లేదా డెలివరీ హామీ లేదు."
                 : "This package provides share-ready text and poster materials only. It is not a paid directory listing; external posting, audience reach, and delivery are not guaranteed."}
             </p>
           </div>
 
           <form className="grid gap-3 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:p-6" onSubmit={(event) => { event.preventDefault(); void loadKit(); }}>
             <label className="block text-xs font-bold text-gray-700">
-              {te ? "Vendor ID" : "Vendor ID"}
+              {te ? "వెండర్ ID" : "Vendor ID"}
               <input value={vendorId} onChange={(event) => { requestVersion.current++; setVendorId(event.target.value); setKit(null); setNotice(""); }} autoComplete="off" maxLength={40}
                 placeholder={te ? "Registration ID" : "Your registration ID"}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon" />
             </label>
             <label className="block text-xs font-bold text-gray-700">
-              {te ? "Owner access code" : "Owner access code"}
+              {te ? "యజమాని యాక్సెస్ కోడ్" : "Owner access code"}
               <input type="password" value={token} onChange={(event) => { requestVersion.current++; setToken(event.target.value); setKit(null); setNotice(""); }} autoComplete="off" maxLength={1000}
                 placeholder={te ? "Registration సమయంలో వచ్చిన code" : "Code returned at registration"}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon" />
@@ -205,7 +205,7 @@ export default function VendorShareKitPage() {
                 )}
               </div>
               <span className="w-fit rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                {te ? "Private share kit" : "Private share kit"}
+                {te ? "ప్రైవేట్ షేర్ కిట్" : "Private share kit"}
               </span>
             </div>
 
@@ -224,10 +224,10 @@ export default function VendorShareKitPage() {
             {telegramPost && (
               <div className="rounded-2xl border border-gray-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold text-navy">{te ? "Share-ready promo copy" : "Share-ready promo copy"}</h3>
+                  <h3 className="font-bold text-navy">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రమో టెక్స్ట్" : "Share-ready promo copy"}</h3>
                   <button type="button" onClick={() => void copyText(telegramPost, "Promo copy")}
                     className="min-h-10 rounded-xl border border-maroon/30 px-3 py-2 text-xs font-bold text-maroon hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                    {te ? "Copy text" : "Copy text"}
+                    {te ? "టెక్స్ట్ కాపీ చేయండి" : "Copy text"}
                   </button>
                 </div>
                 <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-gray-50 p-3 text-xs leading-6 text-gray-800">{telegramPost}</pre>
@@ -237,10 +237,10 @@ export default function VendorShareKitPage() {
             {whatsappMessages.map((message, index) => (
               <div key={`${index}-${message.slice(0, 16)}`} className="rounded-2xl border border-gray-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold text-navy">{index === 0 ? (te ? "WhatsApp status copy" : "WhatsApp status copy") : (te ? "Alternate share copy" : "Alternate share copy")}</h3>
+                  <h3 className="font-bold text-navy">{index === 0 ? (te ? "WhatsApp స్టేటస్ టెక్స్ట్" : "WhatsApp status copy") : (te ? "మరో షేర్ టెక్స్ట్" : "Alternate share copy")}</h3>
                   <button type="button" onClick={() => void copyText(message, index === 0 ? "Status copy" : "Alternate copy")}
                     className="min-h-10 rounded-xl border border-emerald-700/30 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
-                    {te ? "Copy text" : "Copy text"}
+                    {te ? "టెక్స్ట్ కాపీ చేయండి" : "Copy text"}
                   </button>
                 </div>
                 <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-gray-50 p-3 text-xs leading-6 text-gray-800">{message}</pre>
@@ -250,11 +250,11 @@ export default function VendorShareKitPage() {
             <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-4">
               <button type="button" onClick={() => void downloadPoster("square")} disabled={!!downloading}
                 className="min-h-11 rounded-xl bg-maroon px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
-                {downloading === "square" ? (te ? "⏳ తయారవుతోంది…" : "⏳ Generating…") : (te ? "⬇️ Square poster" : "⬇️ Square poster")}
+                {downloading === "square" ? (te ? "⏳ తయారవుతోంది…" : "⏳ Generating…") : (te ? "⬇️ స్క్వేర్ పోస్టర్" : "⬇️ Square poster")}
               </button>
               <button type="button" onClick={() => void downloadPoster("status")} disabled={!!downloading}
                 className="min-h-11 rounded-xl border border-maroon/30 px-4 py-2.5 text-sm font-bold text-maroon disabled:opacity-60">
-                {downloading === "status" ? (te ? "⏳ తయారవుతోంది…" : "⏳ Generating…") : (te ? "⬇️ Status poster" : "⬇️ Status poster")}
+                {downloading === "status" ? (te ? "⏳ తయారవుతోంది…" : "⏳ Generating…") : (te ? "⬇️ స్టేటస్ పోస్టర్" : "⬇️ Status poster")}
               </button>
             </div>
           </section>

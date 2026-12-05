@@ -287,7 +287,7 @@ export default function PartnerRegisterPage() {
           <div className="mt-3 flex gap-2 justify-center">
             {done.link&&<button type="button" onClick={() => void copy(done.link!)}
               className="rounded-full bg-[#7A0C2E] text-white px-5 py-2.5 text-sm font-bold">
-              {copied ? "copied ✓" : (te ? "🔗 Link copy" : "🔗 Copy link")}
+              {copied ? "copied ✓" : (te ? "🔗 లింక్ కాపీ చేయండి" : "🔗 Copy link")}
             </button>}
             <button type="button" disabled={dashBusy} onClick={() => { invalidatePrivate();publicVersion.current++;setDone(null);setMsg("");setDash(null);setDashError(""); }}
               className="rounded-full border border-emerald-400 px-5 py-2.5 text-sm font-bold text-emerald-800">
@@ -304,7 +304,7 @@ export default function PartnerRegisterPage() {
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-bold">📊 <Duo en="My partner dashboard" te="నా భాగస్వామి డాష్‌బోర్డ్" /></h2>
         <div className="mt-2 flex gap-2">
-          <input aria-label={te ? "Partner ID" : "Partner ID"} value={lookup} disabled={busy||dashBusy} onChange={(e) => {setLookup(e.target.value.toUpperCase());publicVersion.current++;setDash(null);setDashError("");invalidatePrivate();}} placeholder={te ? "Partner ID" : "Partner ID"}
+          <input aria-label={te ? "పార్టనర్ ID" : "Partner ID"} value={lookup} disabled={busy||dashBusy} onChange={(e) => {setLookup(e.target.value.toUpperCase());publicVersion.current++;setDash(null);setDashError("");invalidatePrivate();}} placeholder={te ? "పార్టనర్ ID" : "Partner ID"}
             className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <button type="button" onClick={loadDash} disabled={busy||dashBusy} className="rounded-xl border border-[#7A0C2E] px-4 py-2 text-sm font-bold text-maroon">
             {te ? "చూడు" : "View"}
@@ -323,7 +323,7 @@ export default function PartnerRegisterPage() {
                 <div className="col-span-1 flex flex-wrap gap-2 justify-center sm:col-span-3">
                   <button type="button" onClick={() => void copy(String(dash.link))}
                     className="min-h-10 rounded-full bg-[#7A0C2E] text-white px-4 py-2 text-[12px] font-bold">
-                    {copied ? "copied ✓" : (te ? "🔗 Link copy" : "🔗 Copy link")}
+                    {copied ? "copied ✓" : (te ? "🔗 లింక్ కాపీ చేయండి" : "🔗 Copy link")}
                   </button>
                   <LocaleAnchor href={`https://wa.me/?text=${encodeURIComponent(partnerShareText(te, String(dash.link)))}`}
                     target="_blank" rel="noreferrer"

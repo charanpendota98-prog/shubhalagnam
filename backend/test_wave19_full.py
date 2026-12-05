@@ -200,7 +200,7 @@ preg = read("src/app/(telugu)/referral/register/page.tsx")
 #    payout request, so the public form must not ask for a PhonePe number at all.
 check("E1 partner form (name/phone/address/state/district — no payout identifier)",
       all(k in preg for k in ["address", "district", "state"]) and "phonepe" not in preg.lower())
-check("E2 partner success ID+link+copy", all(k in preg for k in ["partner_id", "Link copy"]))
+check("E2 partner success ID+link+copy", all(k in preg for k in ["partner_id", "Copy link"]))
 check("E3 partner dashboard lookup", "partner/dashboard" in preg or "My partner dashboard" in preg)
 
 wac = read("src/components/WANumbersConsole.tsx")
