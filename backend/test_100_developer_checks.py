@@ -303,7 +303,8 @@ check(36, "Self-Service Account Deletion Endpoint Operational", r_del.status_cod
 # Sliding-window rate limiting is present and has an explicit registration rule.
 check(37, "Rate Limiting Middleware Configured",
       callable(getattr(hardening, "rate_limit_hit", None))
-      and hardening.RL_RULES.get("POST /api/register") == (12, 3600))
+      and hardening.RL_RULES.get("POST /api/register") == (40, 3600)
+      and hardening.SUCCESS_QUOTAS.get("register") == (12, 3600))
 
 # Exercise accepted Indian mobile prefixes and reject a non-mobile prefix.
 _valid_phones = [f"{prefix}234567890" for prefix in "6789"]

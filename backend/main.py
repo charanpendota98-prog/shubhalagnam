@@ -108,7 +108,7 @@ import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
 from hardening import (
-    auth_enforced, require_owner, require_admin, rate_limit_hit, viewer_rate_limit_hit, too_many, client_ip,
+    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, viewer_rate_limit_hit, too_many, client_ip,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
     sign_token, verify_token, token_from_request, is_admin, is_automation, clean, req_text,
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
@@ -3576,6 +3576,13 @@ async def register(
         _set_member_session_cookie(response, sign_token(str(getattr(recovered, "tsap_id", "") or "")))
         return recovered
 
+    if request is not None:
+        _sq = success_quota_exceeded(request, "register")
+        if _sq:
+            raise HTTPException(429, detail={"reason": "REGISTER_QUOTA", "message_en": "Too many registrations from this network this hour. Try again later.",
+                                             "message_telugu": _sq["message_telugu"], "retry_after": _sq["retry_after"]},
+                                headers={"Retry-After": str(_sq["retry_after"])})
+
     # 1. Validate & Smart Normalization
     if not req_bool(consent_confirmed):
         raise HTTPException(400, "Please confirm the profile-submission consent before registering")
@@ -4002,6 +4009,8 @@ async def register(
                 except OSError:
                     pass
             raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
+        if request is not None:
+            charge_success_quota(request, "register")
         try:
             IDENTITY_REPO.sync_from_users(DB_USERS, token_version_fn=token_version)
             ESQL.inspect_and_quarantine_image(tsap_id, photo_name, photo_data)

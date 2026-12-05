@@ -450,7 +450,7 @@ RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, 
     "POST /api/auth/login-password": (20, 300),
     "POST /api/auth/forgot": (5, 300),
     "POST /api/auth/reset": (10, 300),
-    "POST /api/register": (12, 3600),
+    "POST /api/register": (40, 3600),   # attempts incl. validation rejections; successes use SUCCESS_QUOTAS
     "POST /api/profile/update": (30, 3600),
     "POST /api/photo/upload": (20, 3600),
     "POST /api/verify/selfie": (10, 3600),
@@ -484,6 +484,8 @@ RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, 
     "POST /api/contact/resolve": (120, 600),
 }
 RL_DEFAULT = (120, 60)
+# Quotas charged by the handler only after the action succeeded (name -> (max, window seconds)).
+SUCCESS_QUOTAS: Dict[str, Tuple[int, int]] = {"register": (12, 3600)}
 RL_DISABLED = _flag("TSAP_RATE_LIMIT") in ("0", "false", "no", "off")
 
 
@@ -565,6 +567,45 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
                     "message_telugu": f"⚠️ చాలా fast గా try chestunnaru — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
         bucket.append(now)
     return None
+
+
+def _success_bypass(request: Request) -> bool:
+    if RL_DISABLED or dev_mode():
+        return True
+    try:
+        from hardening import is_admin as _ia, is_automation as _iau
+        return bool(_ia(request) or _iau(request))
+    except Exception:
+        return False
+
+
+def success_quota_exceeded(request: Request, name: str) -> Optional[Dict[str, Any]]:
+    """Peek: has this IP already used up its SUCCESS quota? Charges nothing."""
+    if _success_bypass(request):
+        return None
+    max_hits, window = SUCCESS_QUOTAS[name]
+    ident = f"success|{name}|{client_ip(request)}"
+    now = time.time()
+    with _RL_LOCK:
+        bucket = _RL_BUCKETS.get(ident)
+        if bucket is None:
+            return None
+        while bucket and bucket[0] < now - window:
+            bucket.popleft()
+        if len(bucket) >= max_hits:
+            retry = int(window - (now - bucket[0])) + 1
+            return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
+                    "message_telugu": f"⚠️ ఈ గంటలో చాలా నమోదులు జరిగాయి — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+    return None
+
+
+def charge_success_quota(request: Request, name: str) -> None:
+    """Record one successful action (call only after it is durable)."""
+    if _success_bypass(request):
+        return
+    ident = f"success|{name}|{client_ip(request)}"
+    with _RL_LOCK:
+        _RL_BUCKETS.setdefault(ident, deque()).append(time.time())
 
 
 def viewer_rate_limit_hit(request: Request, viewer_id: str, max_hits: int, window: int) -> Optional[Dict[str, Any]]:
