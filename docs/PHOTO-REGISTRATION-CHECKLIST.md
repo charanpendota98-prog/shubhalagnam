@@ -15,8 +15,8 @@ Rule: an item is approved only when its test passes AND a browser/Telugu run pas
 | P7 | Minimum face size / face-to-frame ratio (no tiny far-away face) | PASS (photo_quality.face_quality, flag PHOTO_QUALITY_V2 default OFF; threshold uncalibrated) |
 | P8 | Frontal pose, eyes visible (no sunglasses, mask, heavy occlusion) | GAP (YuNet landmarks) |
 | P9 | Text/watermark/overlay reject | PASS (photo_text) |
-| P10 | Same photo reused across accounts (perceptual hash) | GAP -> photo_quality.phash / is_duplicate |
-| P11 | Screenshot/cartoon/filter/AI-image heuristics | GAP (heuristic only, not proof) |
+| P10 | Same photo reused across accounts (perceptual hash) | PASS in tests (PR2, gate flag PHOTO_DUP_GATE off, must stay off until calibrated; backfill not run) |
+| P11 | Screenshot/cartoon/filter/AI-image heuristics | Screenshot + illustration hints recorded in shadow mode only (PHOTO_QUALITY_V2=shadow), staff-visible; AI-image detection not possible reliably |
 | P12 | Selfie-to-photo face match, local SFace, flag-gated, low match -> manual review | GAP (step 4 of plan) |
 | P13 | Selfie liveness (camera capture only) | GAP |
 | P14 | Staff approval before photo is public | PASS |

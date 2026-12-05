@@ -168,6 +168,35 @@ def face_quality(data: bytes) -> dict:
     return {'ok': True, 'reason': 'OK', 'en': '', 'te': '', 'checks': checks}
 
 
+SCREEN_SIZES = {(1080, 1920), (1080, 2400), (1080, 2340), (1080, 2408), (1170, 2532), (1179, 2556), (1284, 2778),
+                (1290, 2796), (750, 1334), (828, 1792), (1440, 3200), (1440, 3120), (1080, 2220), (720, 1600), (720, 1520)}
+
+
+def synthetic_signals(data: bytes) -> dict:
+    """Weak, record-only hints that an image may be a screenshot, illustration or edited render.
+    Never a reject reason: staff see these next to the photo. Pure Pillow, no recognition."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    fmt, (w, h) = im.format, im.size
+    try:
+        exif = bool(im.getexif().get(271))   # camera Make tag
+    except Exception:
+        exif = False
+    small = im.convert('RGB').resize((96, 96))
+    raw = small.tobytes()
+    colors = len({raw[i:i + 3] for i in range(0, len(raw), 3)})
+    sig = {
+        'screen_size': (min(w, h), max(w, h)) in SCREEN_SIZES,
+        'no_camera_exif': not exif,
+        'png_format': fmt == 'PNG',
+        'distinct_colors_96px': colors,
+        'few_colors': colors < 400,
+    }
+    sig['maybe_screenshot'] = bool(sig['screen_size'] and sig['no_camera_exif'] and sig['png_format'])
+    sig['maybe_illustration'] = bool(sig['few_colors'])
+    return sig
+
+
 def phash(data: bytes) -> int:
     """64-bit dHash. Survives re-encoding and resizing; not a recognition feature."""
     from PIL import Image

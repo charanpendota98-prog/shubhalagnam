@@ -297,3 +297,43 @@ def test_api_photo_upload_enforce_rejects_and_keeps_old_photo(M, monkeypatch):
         assert u["photo_url"] == old_photo
     finally:
         _restore_stores(M, users_before, photos_before)
+
+
+def _png_bytes():
+    import io
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGB", (1080, 2400), (240, 240, 240)).save(b, format="PNG")
+    return b.getvalue()
+
+
+def test_gate_shadow_records_synthetic_signals_without_rejecting(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    _patch_quality(monkeypatch, _bad())
+    checks = {}
+    asyncio.run(M._photo_quality_gate(_png_bytes(), checks))
+    assert checks["synthetic_signals"]["maybe_screenshot"] is True
+
+
+def test_gate_shadow_synthetic_failure_is_swallowed(M, monkeypatch):
+    import photo_quality as Q
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    _patch_quality(monkeypatch, _bad())
+    def boom(data): raise RuntimeError("x")
+    monkeypatch.setattr(Q, "synthetic_signals", boom)
+    checks = {}
+    asyncio.run(M._photo_quality_gate(b"img", checks))
+    assert "synthetic_signals" not in checks and checks["quality_mode"] == "shadow"
+
+
+def test_gate_enforce_and_off_do_not_record_synthetic_signals(M, monkeypatch):
+    import photo_quality as Q
+    called = []
+    monkeypatch.setattr(Q, "synthetic_signals", lambda d: called.append(1) or {})
+    monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    checks = {}
+    asyncio.run(M._photo_quality_gate(_png_bytes(), checks))
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
+    _patch_quality(monkeypatch, {"ok": True, "checks": {"face_sharp": 99.0}})
+    asyncio.run(M._photo_quality_gate(_png_bytes(), checks))
+    assert called == [] and "synthetic_signals" not in checks

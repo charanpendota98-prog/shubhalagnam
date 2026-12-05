@@ -100,3 +100,27 @@ def test_p10_own_photo_replace_not_flagged_as_duplicate():
     import photo_quality as Q
     h = Q.phash(PORTRAIT)
     assert Q.is_duplicate(h, {"user-1": h}, exclude="user-1") is None
+
+
+def _png(im):
+    b = io.BytesIO(); im.save(b, format="PNG"); return b.getvalue()
+
+
+def test_p11_screenshot_sized_png_without_exif_flagged():
+    import photo_quality as Q
+    s = Q.synthetic_signals(_png(Image.new("RGB", (1080, 2400), (240, 240, 240))))
+    assert s["maybe_screenshot"] and s["maybe_illustration"]
+
+
+def test_p11_camera_like_jpeg_not_flagged():
+    import photo_quality as Q
+    s = Q.synthetic_signals(PORTRAIT)
+    assert not s["maybe_screenshot"] and not s["maybe_illustration"]
+
+
+def test_p11_flat_cartoon_flagged_as_illustration():
+    import photo_quality as Q
+    im = Image.new("RGB", (800, 800), (255, 220, 180))
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im); d.ellipse((200, 200, 600, 600), fill=(255, 190, 150)); d.ellipse((300, 330, 340, 370), fill=(0, 0, 0))
+    assert Q.synthetic_signals(_png(im))["maybe_illustration"]

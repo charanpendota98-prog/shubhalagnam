@@ -7227,6 +7227,10 @@ async def _photo_quality_gate(data: bytes, checks: dict) -> None:
     checks["quality_mode"] = mode
     _qv = await run_in_threadpool(photo_quality.face_quality, data)  # one worker run per request
     if mode == "shadow":
+        try:
+            checks["synthetic_signals"] = photo_quality.synthetic_signals(data)  # shadow only, staff-visible, never rejects
+        except Exception:
+            pass
         checks.update(_qv["checks"])
         if not _qv["ok"]:
             checks["quality_shadow_reason"] = _qv["reason"]  # distinguishes unavailable from not recorded
