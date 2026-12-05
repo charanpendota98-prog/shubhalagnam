@@ -46,7 +46,12 @@ def _valid_single_face(r) -> bool:
         return False
     if not all(_num(v) for v in (r.get('w'), r.get('h'), r.get('sharp'), *box)):
         return False
-    return r['w'] > 0 and r['h'] > 0 and box[2] > 0 and box[3] > 0
+    w, h = r['w'], r['h']
+    if type(w) is not int or type(h) is not int or w < 1 or h < 1:
+        return False  # frame is whole pixels, at least 1x1
+    x, y, bw, bh = box
+    # box must sit inside the frame, allowing one pixel of rounding
+    return bw > 0 and bh > 0 and -1 <= x <= w and -1 <= y <= h and x + bw <= w + 1 and y + bh <= h + 1
 
 
 def _fail(reason, checks=None):

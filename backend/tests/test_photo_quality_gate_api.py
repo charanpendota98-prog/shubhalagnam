@@ -172,6 +172,13 @@ _BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None,
     _face_payload(box=[0, 0, 0, 10]),                            # zero box width
     _face_payload(box="nope"),                                   # box not a list
     _face_payload(box=[0, 0, 10]),                               # box too short
+    _face_payload(box=[0, 0, 1000000, 200]),                     # box wider than the frame
+    _face_payload(box=[-5000, 100, 200, 200]),                   # box off-frame (negative x)
+    _face_payload(box=[900, 100, 200, 200]),                     # box extends past the frame
+    _face_payload(box=[100, 795, 200, 10]),                      # box extends past the bottom edge
+    _face_payload(w=0.5),                                        # sub-pixel frame width
+    _face_payload(w=1000.5),                                     # non-integer frame width
+    _face_payload(h=800.0),                                      # float frame height
 ] + [
     _face_payload(**{field: bad})
     for field in ("w", "h", "sharp")
@@ -184,7 +191,8 @@ _BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None,
     for bad in _BAD_NUM
 ])
 def test_malformed_single_face_payload_fails_closed(monkeypatch, payload):
-    """Missing, non-numeric, non-finite or non-positive box/w/h/sharp must fail closed, not 500 or pass."""
+    """Missing, non-numeric, non-finite, non-positive or geometrically impossible
+    box/w/h/sharp must fail closed, not 500 or pass."""
     monkeypatch.setattr(Q.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess([], 0, payload, b""))
     v = Q.face_quality(PORTRAIT)
