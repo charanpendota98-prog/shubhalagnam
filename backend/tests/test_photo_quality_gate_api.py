@@ -1,0 +1,243 @@
+"""PHOTO_QUALITY_V2 gate behaviour at the main.py level. Flag default OFF.
+
+Covers: off/shadow/enforce modes of _photo_quality_gate (single worker run
+per request), fail-closed behaviour for malformed worker output, and that an
+enforce-mode rejection at the register API never creates a profile or stores
+a photo (same invariant as the photo_face rejection test).
+Disposable images and stores only.
+
+main is imported inside a fixture AFTER store isolation, never at module
+import time: pytest imports every test module during collection, so a
+module-level import would bind main to this file's store before the other
+suites isolate theirs, breaking them in a combined run. Store assertions
+compare before/after state so they hold regardless of which suite's store
+main is bound to.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+
+import photo_quality as Q  # noqa: E402  (light module; main is NOT imported at module level)
+
+PORTRAIT = (Path(__file__).parent / "fixtures" / "nasa-astronaut.jpg").read_bytes()
+
+_REG = {
+    "gender": "Bride",
+    "full_name": "Quality Gate Fixture",
+    "dob": "1998-01-15",
+    "password": "isolated-test-only",
+    "religion": "Hindu",
+    "caste": "Reddy",
+    "state": "TS",
+    "district": "Hyderabad",
+    "photo_private": "false",
+    "photo_consent_confirmed": "true",
+    "consent_confirmed": "true",
+}
+
+
+@pytest.fixture(scope="module")
+def M():
+    os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce", OTP_DEV_MODE="true")
+    os.environ.pop("PHOTO_QUALITY_V2", None)
+    if "main" not in sys.modules:
+        from test_storage import isolate_test_stores
+        isolate_test_stores("photo-quality-gate-api")
+    import main
+    return main
+
+
+def _ok():
+    return {"ok": True, "reason": "OK", "en": "", "te": "",
+            "checks": {"face_w_frac": 0.3, "face_h_frac": 0.3, "face_sharp": 321.0}}
+
+
+def _bad(reason="FACE_BLURRY"):
+    en, te = Q._MSG[reason]
+    return {"ok": False, "reason": reason, "en": en, "te": te, "checks": {"face_sharp": 3.0}}
+
+
+def _patch_quality(monkeypatch, verdict):
+    calls = []
+
+    def fake(data):
+        calls.append(data)
+        return verdict
+
+    monkeypatch.setattr(Q, "face_quality", fake)
+    return calls
+
+
+def _patch_face_ok(monkeypatch, M):
+    """Bypass the YuNet child process: the gate tests must reach _photo_quality_gate."""
+    monkeypatch.setattr(M, "check_photo_face", lambda data: {
+        "ok": True, "reason": "FACE_ELIGIBLE",
+        "en": "One face detected; staff review is still required.",
+        "te": "ఒక ముఖం గుర్తించబడింది.",
+        "checks": {"face_eligibility": "one_face_detected", "face_count": 1},
+    })
+
+
+def test_gate_off_by_default_never_calls_quality(M, monkeypatch):
+    monkeypatch.delenv("PHOTO_QUALITY_V2", raising=False)
+    calls = _patch_quality(monkeypatch, _bad())
+    checks = {}
+    asyncio.run(M._photo_quality_gate(b"img", checks))
+    assert calls == [] and checks == {}
+
+
+def test_gate_unrecognised_value_is_off(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "yes-please")
+    calls = _patch_quality(monkeypatch, _bad())
+    checks = {}
+    asyncio.run(M._photo_quality_gate(b"img", checks))
+    assert calls == [] and checks == {}
+
+
+def test_gate_shadow_records_but_never_rejects(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    calls = _patch_quality(monkeypatch, _bad())
+    checks = {}
+    asyncio.run(M._photo_quality_gate(b"img", checks))
+    assert len(calls) == 1  # one worker run per request
+    assert checks["quality_mode"] == "shadow" and checks["face_sharp"] == 3.0
+    assert checks["quality_shadow_reason"] == "FACE_BLURRY"
+
+
+def test_gate_shadow_unavailable_is_recorded(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    _patch_quality(monkeypatch, _bad("FACE_CHECK_UNAVAILABLE"))
+    checks = {}
+    asyncio.run(M._photo_quality_gate(b"img", checks))
+    assert checks["quality_mode"] == "shadow"
+    assert checks["quality_shadow_reason"] == "FACE_CHECK_UNAVAILABLE"
+
+
+def test_gate_enforce_rejects_blurry_422(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
+    _patch_quality(monkeypatch, _bad())
+    with pytest.raises(M.HTTPException) as ei:
+        asyncio.run(M._photo_quality_gate(b"img", {}))
+    assert ei.value.status_code == 422 and ei.value.detail["reason"] == "FACE_BLURRY"
+    assert ei.value.detail["en"] and ei.value.detail["te"]
+
+
+def test_gate_enforce_unavailable_is_503_not_a_photo_claim(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
+    _patch_quality(monkeypatch, _bad("FACE_CHECK_UNAVAILABLE"))
+    with pytest.raises(M.HTTPException) as ei:
+        asyncio.run(M._photo_quality_gate(b"img", {}))
+    assert ei.value.status_code == 503 and ei.value.detail["reason"] == "FACE_CHECK_UNAVAILABLE"
+    assert "form is still here" in ei.value.detail["en"].lower()
+
+
+def test_gate_enforce_ok_records_checks(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
+    _patch_quality(monkeypatch, _ok())
+    checks = {}
+    asyncio.run(M._photo_quality_gate(b"img", checks))
+    assert checks["quality_mode"] == "enforce" and checks["face_sharp"] == 321.0
+
+
+def test_non_dict_worker_output_fails_closed(monkeypatch):
+    """A worker that emits valid JSON which is not an object must fail closed, not 500."""
+    monkeypatch.setattr(Q.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess([], 0, b"[1,2,3]", b""))
+    v = Q.face_quality(PORTRAIT)
+    assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
+
+
+def _face_payload(**over):
+    base = {"faces": 1, "w": 1000, "h": 800, "box": [100, 100, 200, 200], "sharp": 500.0}
+    base.update(over)
+    return json.dumps(base).encode()
+
+
+_BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None, 10 ** 400]
+
+
+@pytest.mark.parametrize("payload", [
+    b'{"faces":1}',                                            # missing box, w, h
+    _face_payload(w=0),                                          # zero width
+    _face_payload(box=[0, 0, 0, 10]),                            # zero box width
+    _face_payload(box="nope"),                                   # box not a list
+    _face_payload(box=[0, 0, 10]),                               # box too short
+    _face_payload(box=[0, 0, 1000000, 200]),                     # box wider than the frame
+    _face_payload(box=[-5000, 100, 200, 200]),                   # box off-frame (negative x)
+    _face_payload(box=[900, 100, 200, 200]),                     # box extends past the frame
+    _face_payload(box=[100, 795, 200, 10]),                      # box extends past the bottom edge
+    _face_payload(w=0.5),                                        # sub-pixel frame width
+    _face_payload(w=1000.5),                                     # non-integer frame width
+    _face_payload(h=800.0),                                      # float frame height
+] + [
+    _face_payload(**{field: bad})
+    for field in ("w", "h", "sharp")
+    for bad in _BAD_NUM
+] + [
+    _face_payload(box=[100, 100, bad, 200])                      # bad box width
+    for bad in _BAD_NUM
+] + [
+    _face_payload(box=[100, 100, 200, bad])                      # bad box height
+    for bad in _BAD_NUM
+])
+def test_malformed_single_face_payload_fails_closed(monkeypatch, payload):
+    """Missing, non-numeric, non-finite, non-positive or geometrically impossible
+    box/w/h/sharp must fail closed, not 500 or pass."""
+    monkeypatch.setattr(Q.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess([], 0, payload, b""))
+    v = Q.face_quality(PORTRAIT)
+    assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
+
+
+def _restore_stores(M, users_before, photos_before):
+    """Leave main's bound store exactly as found so combined pytest runs stay order-independent."""
+    for p in set(Path(M.PHOTO_MEDIA_DIR).glob("*")) - photos_before:
+        p.unlink()
+    M.DB_USERS[:] = users_before
+
+
+def test_api_enforce_rejection_never_creates_profile_or_stores_photo(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
+    _patch_face_ok(monkeypatch, M)
+    _patch_quality(monkeypatch, _bad("FACE_TOO_SMALL"))
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, phone="9911001997")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 422 and r.json()["detail"]["reason"] == "FACE_TOO_SMALL"
+        assert M.DB_USERS == users_before
+        assert set(Path(M.PHOTO_MEDIA_DIR).glob("*")) == photos_before
+    finally:
+        _restore_stores(M, users_before, photos_before)
+
+
+def test_api_shadow_never_rejects(M, monkeypatch):
+    monkeypatch.setenv("PHOTO_QUALITY_V2", "shadow")
+    _patch_face_ok(monkeypatch, M)
+    _patch_quality(monkeypatch, _bad("FACE_TOO_SMALL"))
+    from fastapi.testclient import TestClient
+    c = TestClient(M.app)
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, full_name="Quality Shadow Fixture", phone="9911001996")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        # Whatever the outcome of the rest of registration, the quality gate must not be its cause.
+        if r.status_code in (422, 503):
+            assert r.json()["detail"].get("reason") not in ("FACE_TOO_SMALL", "FACE_BLURRY", "FACE_CHECK_UNAVAILABLE")
+    finally:
+        # Shadow registration can succeed and store a photo; always clean up.
+        _restore_stores(M, users_before, photos_before)

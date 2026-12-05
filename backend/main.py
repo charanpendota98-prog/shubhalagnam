@@ -23,6 +23,7 @@ if _backend_dir not in sys.path:
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form, Body
 from starlette.concurrency import run_in_threadpool
 from photo_face import check_photo_face
+import photo_quality
 from photo_text import check_photo_text
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -3623,6 +3624,7 @@ async def register(
             "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
         })
     photo_verdict["checks"].update(face_verdict["checks"])
+    await _photo_quality_gate(photo_data, photo_verdict["checks"])
     try:
         photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
         photo_verdict["checks"]["sanitized_bytes"] = len(photo_data)
@@ -7198,6 +7200,27 @@ def _ensure_db_initialized():
         except Exception:
             pass
 
+async def _photo_quality_gate(data: bytes, checks: dict) -> None:
+    """PHOTO_QUALITY_V2: off (default) / shadow (record face_sharp + face ratio, never reject) / enforce."""
+    mode = os.environ.get("PHOTO_QUALITY_V2", "").strip().lower()
+    if mode in ("1", "true", "on"):
+        mode = "enforce"
+    if mode not in ("shadow", "enforce"):
+        return
+    checks["quality_mode"] = mode
+    _qv = await run_in_threadpool(photo_quality.face_quality, data)  # one worker run per request
+    if mode == "shadow":
+        checks.update(_qv["checks"])
+        if not _qv["ok"]:
+            checks["quality_shadow_reason"] = _qv["reason"]  # distinguishes unavailable from not recorded
+        return
+    if not _qv["ok"]:
+        raise HTTPException(503 if _qv["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
+            "reason": _qv["reason"], "message_en": _qv["en"], "message_telugu": _qv["te"],
+            "en": _qv["en"], "te": _qv["te"]})
+    checks.update(_qv["checks"])
+
+
 def _reindex_users():
     global _USERS_ID_MAP, _USERS_PHONE_MAP
     real_users = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)]
@@ -8410,6 +8433,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
             })
         verdict["checks"].update(face_verdict["checks"])
+        await _photo_quality_gate(data, verdict["checks"])
     try:
         data = sanitize_photo(data, verdict["checks"]["format"])
         verdict["checks"]["sanitized_bytes"] = len(data)
