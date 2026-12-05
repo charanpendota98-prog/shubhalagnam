@@ -3,6 +3,7 @@ import os,io,copy,random,json
 from pathlib import Path
 from unittest.mock import patch
 os.environ['TSAP_AUTH_MODE']='enforce'
+os.environ['TSAP_RATE_LIMIT']='0'  # >10 selfie uploads from one test IP; the hourly cap has its own tests
 from test_storage import isolate_test_stores
 isolate_test_stores('selfie-lifecycle')
 from fastapi.testclient import TestClient
