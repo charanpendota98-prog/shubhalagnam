@@ -156,6 +156,28 @@ def test_non_dict_worker_output_fails_closed(monkeypatch):
     assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
 
 
+@pytest.mark.parametrize("payload", [
+    b'{"faces":1}',                                            # missing box, w, h
+    b'{"faces":1,"w":0,"h":100,"box":[0,0,10,10],"sharp":500}',   # zero width
+    b'{"faces":1,"w":100,"h":100,"box":[0,0,0,10],"sharp":500}',  # zero box width
+    b'{"faces":1,"w":100,"h":100,"box":"nope","sharp":500}',      # box not a list
+    b'{"faces":1,"w":100,"h":100,"box":[0,0,10,10]}',            # missing sharp
+])
+def test_malformed_single_face_payload_fails_closed(monkeypatch, payload):
+    """A single-face payload with missing or invalid box/w/h must fail closed, not 500."""
+    monkeypatch.setattr(Q.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess([], 0, payload, b""))
+    v = Q.face_quality(PORTRAIT)
+    assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
+
+
+def _restore_stores(M, users_before, photos_before):
+    """Leave main's bound store exactly as found so combined pytest runs stay order-independent."""
+    for p in set(Path(M.PHOTO_MEDIA_DIR).glob("*")) - photos_before:
+        p.unlink()
+    M.DB_USERS[:] = users_before
+
+
 def test_api_enforce_rejection_never_creates_profile_or_stores_photo(M, monkeypatch):
     monkeypatch.setenv("PHOTO_QUALITY_V2", "enforce")
     _patch_face_ok(monkeypatch, M)
@@ -164,11 +186,14 @@ def test_api_enforce_rejection_never_creates_profile_or_stores_photo(M, monkeypa
     c = TestClient(M.app)
     users_before = list(M.DB_USERS)
     photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
-    data = dict(_REG, phone="9911001997")
-    r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
-    assert r.status_code == 422 and r.json()["detail"]["reason"] == "FACE_TOO_SMALL"
-    assert M.DB_USERS == users_before
-    assert set(Path(M.PHOTO_MEDIA_DIR).glob("*")) == photos_before
+    try:
+        data = dict(_REG, phone="9911001997")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        assert r.status_code == 422 and r.json()["detail"]["reason"] == "FACE_TOO_SMALL"
+        assert M.DB_USERS == users_before
+        assert set(Path(M.PHOTO_MEDIA_DIR).glob("*")) == photos_before
+    finally:
+        _restore_stores(M, users_before, photos_before)
 
 
 def test_api_shadow_never_rejects(M, monkeypatch):
@@ -177,8 +202,14 @@ def test_api_shadow_never_rejects(M, monkeypatch):
     _patch_quality(monkeypatch, _bad("FACE_TOO_SMALL"))
     from fastapi.testclient import TestClient
     c = TestClient(M.app)
-    data = dict(_REG, full_name="Quality Shadow Fixture", phone="9911001996")
-    r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
-    # Whatever the outcome of the rest of registration, the quality gate must not be its cause.
-    if r.status_code in (422, 503):
-        assert r.json()["detail"].get("reason") not in ("FACE_TOO_SMALL", "FACE_BLURRY", "FACE_CHECK_UNAVAILABLE")
+    users_before = list(M.DB_USERS)
+    photos_before = set(Path(M.PHOTO_MEDIA_DIR).glob("*"))
+    try:
+        data = dict(_REG, full_name="Quality Shadow Fixture", phone="9911001996")
+        r = c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
+        # Whatever the outcome of the rest of registration, the quality gate must not be its cause.
+        if r.status_code in (422, 503):
+            assert r.json()["detail"].get("reason") not in ("FACE_TOO_SMALL", "FACE_BLURRY", "FACE_CHECK_UNAVAILABLE")
+    finally:
+        # Shadow registration can succeed and store a photo; always clean up.
+        _restore_stores(M, users_before, photos_before)

@@ -30,6 +30,20 @@ _MSG = {
 }
 
 
+def _valid_single_face(r) -> bool:
+    try:
+        box = r['box']
+        w, h = float(r['w']), float(r['h'])
+        if not (isinstance(box, list) and len(box) == 4) or w <= 0 or h <= 0:
+            return False
+        if float(box[2]) <= 0 or float(box[3]) <= 0:
+            return False
+        float(r['sharp'])  # missing or non-numeric sharpness is malformed, not "blurry"
+        return True
+    except (TypeError, ValueError, KeyError, IndexError):
+        return False
+
+
 def _fail(reason, checks=None):
     en, te = _MSG[reason]
     return {'ok': False, 'reason': reason, 'en': en, 'te': te, 'checks': checks or {}}
@@ -55,6 +69,8 @@ def _analyze(data: bytes):
         r = json.loads(p.stdout)
         if not isinstance(r, dict) or type(r.get('faces')) is not int:
             return None
+        if r['faces'] == 1 and not _valid_single_face(r):
+            return None  # malformed payload: fail closed, never raise into a 500
         return r
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
         return None
