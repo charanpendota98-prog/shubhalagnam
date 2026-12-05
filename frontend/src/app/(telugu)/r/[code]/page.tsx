@@ -112,7 +112,7 @@ export default function ReferralLandingPage() {
         )}
 
         <div className="mt-4 text-[11px] text-gray-400">
-          {te ? "మన వివాహ · manavivaha.in · ₹99 సంబంధం" : "మన వివాహ · manavivaha.in · ₹99 Sambandham"}
+          {te ? "మన వివాహ · manavivaha.in · ₹99 సంబంధం" : "Mana Vivaha · manavivaha.in · ₹99 for a match"}
         </div>
       </div>
     </div>

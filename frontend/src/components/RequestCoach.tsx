@@ -109,7 +109,7 @@ export default function RequestCoach({
             <Mail aria-hidden="true" className="mr-1 inline-block h-4 w-4" />{te ? "Request పంపే ముందు" : "Before you send"}
           </h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
-            {te ? "Credits: " : "Credits: "}
+            {te ? "క్రెడిట్స్: " : "Credits: "}
             <span className="text-[#7A0C2E]">{data.credits ?? 0}</span>
             {typeof data.daily_limit === "number" && data.daily_limit > 0 && (
               <>

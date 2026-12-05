@@ -598,9 +598,9 @@ export default function QuickUnlockModal({
 
               {/* Promo Code Input */}
               <div className="flex gap-2 pt-1">
-                <input aria-label={te ? "Promo code (optional)" : "Promo code (optional)"}
+                <input aria-label={te ? "ప్రమో కోడ్ (ఐచ్ఛికం)" : "Promo code (optional)"}
                   type="text"
-                  placeholder={te ? "Promo code (optional)" : "Promo code (optional)"}
+                  placeholder={te ? "ప్రమో కోడ్ (ఐచ్ఛికం)" : "Promo code (optional)"}
                   value={promoCode}
                   onChange={(e) => {
                     setPromoCode(e.target.value);

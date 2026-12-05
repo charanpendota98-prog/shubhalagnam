@@ -22,7 +22,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={reset} className="rounded-xl bg-[#7A0C2E] px-4 py-2 font-semibold text-white"><RefreshCw aria-hidden="true" className="mr-2 inline-block h-4 w-4" />{te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}</button>
         <Link href="/" className="rounded-xl border border-[#7A0C2E] px-4 py-2 font-semibold text-[#7A0C2E]"><Home aria-hidden="true" className="mr-2 inline-block h-4 w-4" />{te ? "హోమ్" : "Home"}</Link>
-        {SITE_CONFIG.supportLink ? <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-emerald-700 px-4 py-2 font-semibold text-emerald-800">{te ? "WhatsApp support" : "WhatsApp support"}</LocaleAnchor> : null}
+        {SITE_CONFIG.supportLink ? <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-emerald-700 px-4 py-2 font-semibold text-emerald-800">{te ? "WhatsApp సహాయం" : "WhatsApp support"}</LocaleAnchor> : null}
       </div>
       {error?.digest && <p className="mt-4 text-xs text-slate-400">ref: {error.digest}</p>}
     </div>

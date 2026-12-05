@@ -152,9 +152,9 @@ export default function DailyMatches() {
           <thead className="sticky top-0 bg-[#FFF8E7]">
             <tr className="text-left text-gray-600">
               <th scope="col" className="p-2">{te ? "ఎంచుకోండి" : "Select"}</th>
-              <th scope="col" className="p-2">{te ? "Profile" : "Profile"}</th>
+              <th scope="col" className="p-2">{te ? "ప్రొఫైల్" : "Profile"}</th>
               <th scope="col" className="p-2">{te ? "వివరాలు" : "Details"}</th>
-              <th scope="col" className="p-2">{te ? "Placement" : "Placement"}</th>
+              <th scope="col" className="p-2">{te ? "ప్లేస్‌మెంట్" : "Placement"}</th>
             </tr>
           </thead>
           <tbody>
@@ -180,8 +180,8 @@ export default function DailyMatches() {
                 </td>
                 <td className="p-2">
                   {row.boost_active
-                    ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{te ? "Sponsored" : "Sponsored"}</span>
-                    : <span className="text-gray-600">{te ? "Featured" : "Featured"}</span>}
+                    ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{te ? "స్పాన్సర్డ్" : "Sponsored"}</span>
+                    : <span className="text-gray-600">{te ? "ఫీచర్డ్" : "Featured"}</span>}
                 </td>
               </tr>
               );
