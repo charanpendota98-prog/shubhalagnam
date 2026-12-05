@@ -16,6 +16,7 @@ main is bound to.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import subprocess
 import sys
@@ -156,15 +157,34 @@ def test_non_dict_worker_output_fails_closed(monkeypatch):
     assert not v["ok"] and v["reason"] == "FACE_CHECK_UNAVAILABLE"
 
 
+def _face_payload(**over):
+    base = {"faces": 1, "w": 1000, "h": 800, "box": [100, 100, 200, 200], "sharp": 500.0}
+    base.update(over)
+    return json.dumps(base).encode()
+
+
+_BAD_NUM = [float("nan"), float("inf"), -float("inf"), "800", "1e9", True, None]
+
+
 @pytest.mark.parametrize("payload", [
     b'{"faces":1}',                                            # missing box, w, h
-    b'{"faces":1,"w":0,"h":100,"box":[0,0,10,10],"sharp":500}',   # zero width
-    b'{"faces":1,"w":100,"h":100,"box":[0,0,0,10],"sharp":500}',  # zero box width
-    b'{"faces":1,"w":100,"h":100,"box":"nope","sharp":500}',      # box not a list
-    b'{"faces":1,"w":100,"h":100,"box":[0,0,10,10]}',            # missing sharp
+    _face_payload(w=0),                                          # zero width
+    _face_payload(box=[0, 0, 0, 10]),                            # zero box width
+    _face_payload(box="nope"),                                   # box not a list
+    _face_payload(box=[0, 0, 10]),                               # box too short
+] + [
+    _face_payload(**{field: bad})
+    for field in ("w", "h", "sharp")
+    for bad in _BAD_NUM
+] + [
+    _face_payload(box=[100, 100, bad, 200])                      # bad box width
+    for bad in _BAD_NUM
+] + [
+    _face_payload(box=[100, 100, 200, bad])                      # bad box height
+    for bad in _BAD_NUM
 ])
 def test_malformed_single_face_payload_fails_closed(monkeypatch, payload):
-    """A single-face payload with missing or invalid box/w/h must fail closed, not 500."""
+    """Missing, non-numeric, non-finite or non-positive box/w/h/sharp must fail closed, not 500 or pass."""
     monkeypatch.setattr(Q.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess([], 0, payload, b""))
     v = Q.face_quality(PORTRAIT)

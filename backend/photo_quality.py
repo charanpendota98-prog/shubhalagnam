@@ -6,6 +6,7 @@ rules as photo_face) and fail closed. phash/is_duplicate are pure Pillow.
 from __future__ import annotations
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -30,18 +31,18 @@ _MSG = {
 }
 
 
+def _num(v) -> bool:
+    """A real, finite number. Rejects strings, bools, None, NaN and Infinity."""
+    return type(v) in (int, float) and math.isfinite(v)
+
+
 def _valid_single_face(r) -> bool:
-    try:
-        box = r['box']
-        w, h = float(r['w']), float(r['h'])
-        if not (isinstance(box, list) and len(box) == 4) or w <= 0 or h <= 0:
-            return False
-        if float(box[2]) <= 0 or float(box[3]) <= 0:
-            return False
-        float(r['sharp'])  # missing or non-numeric sharpness is malformed, not "blurry"
-        return True
-    except (TypeError, ValueError, KeyError, IndexError):
+    box = r.get('box')
+    if not (isinstance(box, list) and len(box) == 4):
         return False
+    if not all(_num(v) for v in (r.get('w'), r.get('h'), r.get('sharp'), *box)):
+        return False
+    return r['w'] > 0 and r['h'] > 0 and box[2] > 0 and box[3] > 0
 
 
 def _fail(reason, checks=None):
