@@ -163,3 +163,9 @@ test("short identical slots are medium, long identical slots are high", () => {
   assert.equal(checkPair("Private operations", "Private operations")[0][1], "medium");
   assert.equal(checkPair("Private operations console", "Private operations console")[0][1], "high");
 });
+
+test("plain short lowercase words are still copy; the brand is allowed on the empty-slot path", () => {
+  assert.deepEqual(kinds("go", "go"), ["te_equals_en"]);
+  assert.deepEqual(kinds("", "మన వివాహ"), []);
+  assert.deepEqual(kinds("", "Join మన వివాహ today"), []);
+});
