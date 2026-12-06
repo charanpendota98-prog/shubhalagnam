@@ -260,7 +260,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[v.id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [v.id]: e.target.value })}
-                    placeholder={te ? "Reviewer నోట్…" : "Reviewer note…"}
+                    placeholder={te ? "Reviewer గమనిక…" : "Reviewer note…"}
                     aria-label="Verification review note"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -294,7 +294,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[a.id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [a.id]: e.target.value })}
-                    placeholder={te ? "Resolution నోట్…" : "Resolution note…"}
+                    placeholder={te ? "Resolution గమనిక…" : "Resolution note…"}
                     aria-label="Appeal resolution note"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -366,7 +366,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[ap.appointment_id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [ap.appointment_id]: e.target.value })}
-                    placeholder={te ? "Coordinator నోట్ / call సమయం…" : "Coordinator note / call window…"}
+                    placeholder={te ? "Coordinator గమనిక / call సమయం…" : "Coordinator note / call window…"}
                     aria-label="Appointment coordinator note"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -633,7 +633,7 @@ export default function EcosystemAdminQueues() {
               <input value={evCity} onChange={(e) => setEvCity(e.target.value)} placeholder={te ? "నగరం" : "City"} aria-label={te ? "Event నగరం" : "Event city"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
               <input type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} aria-label={te ? "Event తేదీ" : "Event date"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
             </div>
-            <input value={evOrg} onChange={(e) => setEvOrg(e.target.value)} placeholder={te ? "ధృవీకరించిన organizer" : "Verified organizer"} aria-label="Event organizer" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={evOrg} onChange={(e) => setEvOrg(e.target.value)} placeholder={te ? "ధృవీకరించిన నిర్వాహకుడు" : "Verified organizer"} aria-label="Event organizer" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <button
               type="button"
               onClick={async () => {
@@ -661,7 +661,7 @@ export default function EcosystemAdminQueues() {
               <input value={orgSlug} onChange={(e) => setOrgSlug(e.target.value.toLowerCase())} placeholder={te ? "slug (ఉదా. hyd-seva)" : "slug (e.g. hyd-seva)"} aria-label="Organization slug" className="rounded-lg border px-2.5 py-1.5 text-xs font-mono" />
               <input value={orgCaste} onChange={(e) => setOrgCaste(e.target.value)} placeholder={te ? "కులం ఫిల్టర్" : "Community filter"} aria-label={te ? "Organization కులం ఫిల్టర్" : "Organization community filter"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
             </div>
-            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={te ? "ధృవీకరించిన Organization పేరు" : "Verified Organization Name"} aria-label={te ? "Organization పేరు" : "Organization name"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={te ? "ధృవీకరించిన సంస్థ పేరు" : "Verified Organization Name"} aria-label={te ? "Organization పేరు" : "Organization name"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <button
               type="button"
               onClick={async () => {
