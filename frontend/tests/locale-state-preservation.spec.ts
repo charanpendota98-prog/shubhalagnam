@@ -91,7 +91,7 @@ for(const lang of ['te','en'])test(`contact modal payment language never resets 
  await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().dispatchEvent('click');
  await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'en-IN':'te-IN');expect(unlocks).toBe(1);
  const other=lang==='te'?'en':'te';await page.getByRole('button',{name:other==='en'?/Pay ₹99/:/₹99/}).last().click();
- await expect(page.getByText(/SYN-ORDER/)).toBeVisible();await page.getByPlaceholder(lang==='te'?'12 అంకెల UTR':'12-digit UTR',{exact:true}).fill('123456789012');
+ await expect(page.getByText(/SYN-ORDER/)).toBeVisible();await page.getByPlaceholder(other==='te'?'12 అంకెల UTR':'12-digit UTR',{exact:true}).fill('123456789012');
  await page.getByRole('button',{name:other==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().dispatchEvent('click');
  await expect(page.locator('html')).toHaveAttribute('lang',lang+'-IN');await expect(page.getByPlaceholder(lang==='te'?'12 అంకెల UTR':'12-digit UTR',{exact:true})).toHaveValue('123456789012');await expect(page.getByText(/SYN-ORDER/)).toBeVisible();expect(orders).toBe(1);expect(unlocks).toBe(1);
 });
