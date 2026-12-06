@@ -4780,6 +4780,9 @@ def save_partner_preferences(payload: dict, request: Request):
         "educations": list(payload.get("educations") or []),
         "jobs": list(payload.get("jobs") or []),
         "min_salary": str(payload.get("min_salary") or "Any").strip(),
+        # PR5 new nice-to-have choices (never gates; counted only when confirmed)
+        "mother_tongues": [str(x).strip()[:30] for x in list(payload.get("mother_tongues") or [])[:10] if str(x).strip()],
+        "family_types": [str(x).strip()[:30] for x in list(payload.get("family_types") or [])[:10] if str(x).strip()],
         "districts": list(payload.get("districts") or []),
         # states is only evaluated when the member explicitly selected it; the
         # stored default is not a member choice.

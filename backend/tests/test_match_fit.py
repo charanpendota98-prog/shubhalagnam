@@ -205,5 +205,30 @@ class TestFit(unittest.TestCase):
             self.assertEqual(r["show_count"], len(conf) >= 3)
 
 
+
+class TestNewFields(unittest.TestCase):
+    P = dict(PREFS, mother_tongues=["Telugu"], family_types=["Joint"])
+
+    def ev(self, c, confirmed):
+        return MF.evaluate_fit(self.P, c, viewer_religion="Hindu", confirmed=confirmed)
+
+    def test_met_differs_unknown(self):
+        r = self.ev(cand(mother_tongue="telugu", family_type="Nuclear"), ["mother_tongues", "family_types"])
+        self.assertEqual({c["key"]: c["status"] for c in r["checks"]},
+                         {"mother_tongues": "met", "family_types": "differs"})
+        r = self.ev(cand(), ["mother_tongues"])
+        self.assertEqual(r["checks"], [{"key": "mother_tongues", "status": "unknown"}])
+
+    def test_unconfirmed_never_counts_and_never_gates(self):
+        r = self.ev(cand(mother_tongue="Tamil"), [])
+        self.assertTrue(r["eligible"])
+        self.assertEqual(r["checked"], 0)
+
+    def test_hidden_details_cannot_raise_rank(self):
+        a = self.ev(cand(mother_tongue="Tamil"), ["mother_tongues"])
+        b = self.ev(cand(), ["mother_tongues"])
+        self.assertLessEqual(b["matched"], a["matched"] + 0)
+
+
 if __name__ == "__main__":
     unittest.main()
