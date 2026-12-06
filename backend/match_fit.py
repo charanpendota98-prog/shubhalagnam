@@ -266,12 +266,13 @@ class _Rev:
 
 def order_candidates(prefs: Dict[str, Any], candidates: Sequence[Dict[str, Any]], *,
                      viewer_religion: Any, confirmed: Iterable[str] = (),
-                     must_have: Iterable[str] = (), best_fit: bool = False
-                     ) -> Dict[str, Any]:
+                     must_have: Iterable[str] = (), best_fit: bool = False,
+                     include_hidden: bool = False) -> Dict[str, Any]:
     """Eligible candidates in order, plus the hidden-because-not-listed counts.
     best_fit False (the launch default) keeps newest-first, so nothing changes
     for existing members; best_fit True applies the fit order."""
     rows: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
+    unlisted_rows: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
     hidden: Dict[str, int] = {}
     conf = list(confirmed)
     for c in candidates:
@@ -279,11 +280,19 @@ def order_candidates(prefs: Dict[str, Any], candidates: Sequence[Dict[str, Any]]
                          confirmed=conf, must_have=must_have)
         if r["eligible"]:
             rows.append((r, c))
+        elif r["hidden_not_listed"]:
+            unlisted_rows.append((r, c))
         for k in r["hidden_not_listed"]:
             hidden[k] = hidden.get(k, 0) + 1
     if best_fit:
         rows.sort(key=lambda rc: rank_key(rc[0], rc[1]))
     else:
         rows.sort(key=lambda rc: _Rev(_s(rc[1].get("created_at") or rc[1].get("joined_at"))))
-    return {"items": [{"candidate": c, "fit": r} for r, c in rows],
-            "hidden_not_listed": hidden}
+    items = [{"candidate": c, "fit": r, "unlisted": False} for r, c in rows]
+    if include_hidden:
+        # The "include them" switch: profiles that passed every hard gate but
+        # left a must-have field empty. They never outrank an eligible profile,
+        # carry no fit count, and are marked so the UI can say why they show.
+        unlisted_rows.sort(key=lambda rc: _Rev(_s(rc[1].get("created_at") or rc[1].get("joined_at"))))
+        items += [{"candidate": c, "fit": r, "unlisted": True} for r, c in unlisted_rows]
+    return {"items": items, "hidden_not_listed": hidden}

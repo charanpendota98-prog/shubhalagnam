@@ -174,3 +174,44 @@ def test_falsy_scalar_pref_means_no_choice_like_default_path():
     for raw in (0, False, "", None, 0.0):
         assert MF._values({"castes": raw}, "castes") == []
     assert MF._values({"castes": "Kamma"}, "castes") == ["Kamma"]
+
+
+def _unlisted_users():
+    return [viewer(**dict(PREFS, must_have=["castes"]))] + [
+        member(1), member(2, caste=""), member(3, caste="", created_at="2026-12-20T00:00:00")]
+
+
+def test_include_hidden_off_by_default_changes_nothing(monkeypatch):
+    fn = _build(_unlisted_users(), monkeypatch, "1")
+    base = call(fn, sort="best_fit")
+    assert call(fn, sort="best_fit", include_hidden=False) == base
+    assert [m["tsap_id"] for m in base["matches"]] == ["M001"]
+    assert base["hidden_not_listed"] == {"castes": 2}
+
+
+def test_include_hidden_adds_unlisted_after_eligible_and_marks_them(monkeypatch):
+    fn = _build(_unlisted_users(), monkeypatch, "1")
+    res = call(fn, sort="best_fit", include_hidden=True)
+    ids = [m["tsap_id"] for m in res["matches"]]
+    assert ids == ["M001", "M003", "M002"]          # eligible first, then unlisted newest-first
+    assert "unlisted" not in res["matches"][0]["fit"]
+    assert res["matches"][1]["fit"]["unlisted"] == ["castes"]
+    assert res["matches"][2]["fit"]["unlisted"] == ["castes"]
+    assert not res["matches"][1]["fit"]["show_count"]
+    assert res["total_matches"] == 3
+    assert res["hidden_not_listed"] == {"castes": 2}   # counter stays truthful
+
+
+def test_include_hidden_needs_flag_and_best_fit(monkeypatch):
+    users = _unlisted_users()
+    off = _build(users, monkeypatch, None)
+    assert call(off, sort="best_fit", include_hidden=True) == call(off)
+    on = _build(users, monkeypatch, "1")
+    assert call(on, include_hidden=True) == call(on)   # no best_fit: legacy list
+
+
+def test_include_hidden_never_adds_hard_gate_failures_or_other_religions(monkeypatch):
+    users = [viewer(**dict(PREFS, must_have=["castes"]))] + [
+        member(1, caste="", age=45), member(2, caste="", religion="Muslim"), member(3, caste="")]
+    res = call(_build(users, monkeypatch, "1"), sort="best_fit", include_hidden=True)
+    assert [m["tsap_id"] for m in res["matches"]] == ["M003"]
