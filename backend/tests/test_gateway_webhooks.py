@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import copy
 import os
 import sys
 from pathlib import Path
@@ -73,11 +74,14 @@ def test_routes_are_404_while_the_flag_is_off(M, monkeypatch):
     from fastapi.testclient import TestClient
     monkeypatch.setenv("PAY_GATEWAY_WEBHOOKS_ENABLED", "")
     c = TestClient(M.app)
-    events_before = list(paypro.PAY_GW_EVENTS)
-    orders_before = list(paypro.PAY_ORDERS)
+    # Deep copies: orders are updated in place (po["status"] = ...), so a shallow
+    # list copy would not notice a field write.
+    events_before = copy.deepcopy(list(paypro.PAY_GW_EVENTS))
+    orders_before = copy.deepcopy(list(paypro.PAY_ORDERS))
     assert c.post("/api/pay/webhook/phonepe", content=b"{}").status_code == 404
     assert c.post("/api/pay/webhook/ccavenue", data={"encResp": "00"}).status_code == 404
-    # A hidden route must also leave no trace: no event recorded, no order touched.
+    # A hidden route must leave no trace: no event recorded, no order added, removed or changed.
+    # (Invariant guard: no webhook path writes these today.)
     assert list(paypro.PAY_GW_EVENTS) == events_before
     assert list(paypro.PAY_ORDERS) == orders_before
 
