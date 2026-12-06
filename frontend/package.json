@@ -19,7 +19,7 @@
     "i18n:audit": "node scripts/i18n-audit.mjs",
     "test:axe": "node scripts/run-playwright.mjs tests/a11y.spec.ts",
     "lint": "eslint src && npm run check:links && npm run test:static && npm run test:security",
-    "test:matching": "node --test scripts/match-reasons.test.mjs scripts/match-fit-copy.test.mjs scripts/match-fit-panel.test.mjs",
+    "test:matching": "node --test scripts/match-reasons.test.mjs scripts/match-fit-copy.test.mjs scripts/match-fit-panel.test.mjs scripts/match-fit-choices.test.mjs",
     "test:saved-search": "node scripts/saved-search-summary.test.mjs",
     "test:compare": "node scripts/compare-insights.test.mjs",
     "test:ops": "node scripts/ops-insights.test.mjs",
