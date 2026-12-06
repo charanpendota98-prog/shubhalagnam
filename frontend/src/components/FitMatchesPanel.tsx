@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
+import FitChoicesPanel from "@/components/FitChoicesPanel";
 import { apiGet } from "@/lib/api";
 import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
@@ -60,6 +61,7 @@ export default function FitMatchesPanel() {
           ))}
         </div>
       </div>
+      <FitChoicesPanel myId={myId} onSaved={() => void load(myId, choice)} />
       <p className="mt-1 text-[11px] text-slate-600">
         {te ? "ఇది మీరు నిర్ధారించిన ఎంపికలతో పోల్చిన లెక్క మాత్రమే, అంచనా కాదు." : "This only compares the choices you confirmed. It is not a prediction."}
       </p>
