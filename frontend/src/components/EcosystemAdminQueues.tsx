@@ -421,10 +421,10 @@ export default function EcosystemAdminQueues() {
           </div>
         )}
 
-        {/* Phase 5 Refunds Queue */}
+        {/* Phase 5 Refunds Queue. Telugu headings are drafts: NEEDS_TELUGU_REVIEW */}
         {refunds.length > 0 && (
           <div className="space-y-2">
-            <div className="text-xs font-bold text-slate-700">Open Billing / Refund Cases</div>
+            <div className="text-xs font-bold text-slate-700">{te ? "తెరిచి ఉన్న Billing / Refund కేసులు" : "Open Billing / Refund Cases"}</div>
             {refunds.map((rf) => (
               <div key={rf.refund_id} className="rounded-xl border border-slate-200 p-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
@@ -627,7 +627,7 @@ export default function EcosystemAdminQueues() {
         {/* Phase 3 Verified Community Event & Org Portal Publisher */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-            <div className="text-xs font-bold text-slate-800">Publish Verified Parichaya Vedika Event</div>
+            <div className="text-xs font-bold text-slate-800">{te ? "ధృవీకరించిన పరిచయ వేదిక Event ప్రచురించండి" : "Publish Verified Parichaya Vedika Event"}</div>
             <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder="Event title" aria-label="Event title" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <div className="grid grid-cols-2 gap-2">
               <input value={evCity} onChange={(e) => setEvCity(e.target.value)} placeholder="City" aria-label="Event city" className="rounded-lg border px-2.5 py-1.5 text-xs" />
@@ -656,7 +656,7 @@ export default function EcosystemAdminQueues() {
           </div>
 
           <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-            <div className="text-xs font-bold text-slate-800">Create White-Label Organization Portal</div>
+            <div className="text-xs font-bold text-slate-800">{te ? "White-Label Organization Portal సృష్టించండి" : "Create White-Label Organization Portal"}</div>
             <div className="grid grid-cols-2 gap-2">
               <input value={orgSlug} onChange={(e) => setOrgSlug(e.target.value.toLowerCase())} placeholder="slug (e.g. hyd-seva)" aria-label="Organization slug" className="rounded-lg border px-2.5 py-1.5 text-xs font-mono" />
               <input value={orgCaste} onChange={(e) => setOrgCaste(e.target.value)} placeholder="Community filter" aria-label="Organization community filter" className="rounded-lg border px-2.5 py-1.5 text-xs" />
