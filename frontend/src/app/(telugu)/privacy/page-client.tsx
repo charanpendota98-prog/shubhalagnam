@@ -199,7 +199,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "9. పిల్లలు & ఇతర వెబ్‌సైట్ లింకులు" : "9. Children & 3rd party links"}>
+      <Section title={te ? "9. పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు" : "9. Children & 3rd party links"}>
         <ul>
           {te ? (
             <>
