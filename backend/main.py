@@ -4852,7 +4852,7 @@ def save_partner_preferences(payload: dict, request: Request):
 
 
 @app.get("/api/matches/partner-preferred")
-def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 50, sort: str = ""):
+def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 50, sort: str = "", include_hidden: bool = False):
     """Owner-only list passing explicit preference filters; no synthetic ranking score."""
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
@@ -4888,7 +4888,8 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
         must = prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else []
         ordered = _MF.order_candidates(prefs, [r for r, _ in pool],
                                        viewer_religion=user.get("religion"),
-                                       confirmed=conf, must_have=must, best_fit=True)
+                                       confirmed=conf, must_have=must, best_fit=True,
+                                       include_hidden=bool(include_hidden))
         rows = []
         for it in ordered["items"]:
             fit = it["fit"]
@@ -4896,6 +4897,8 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
             c_safe["fit"] = {"matched": fit["matched"], "checked": fit["checked"],
                              "unknown": fit["unknown"], "show_count": fit["show_count"],
                              "percent": fit["pct"], "checks": fit["checks"]}
+            if it.get("unlisted"):
+                c_safe["fit"]["unlisted"] = list(fit["hidden_not_listed"])
             rows.append(c_safe)
         counted = bool(rows and rows[0]["fit"]["show_count"])
         return {

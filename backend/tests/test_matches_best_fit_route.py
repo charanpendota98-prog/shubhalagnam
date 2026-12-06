@@ -174,3 +174,98 @@ def test_falsy_scalar_pref_means_no_choice_like_default_path():
     for raw in (0, False, "", None, 0.0):
         assert MF._values({"castes": raw}, "castes") == []
     assert MF._values({"castes": "Kamma"}, "castes") == ["Kamma"]
+
+
+def _unlisted_users():
+    return [viewer(**dict(PREFS, must_have=["castes"]))] + [
+        member(1), member(2, caste=""), member(3, caste="", created_at="2026-12-20T00:00:00")]
+
+
+def test_include_hidden_off_by_default_changes_nothing(monkeypatch):
+    fn = _build(_unlisted_users(), monkeypatch, "1")
+    base = call(fn, sort="best_fit")
+    assert call(fn, sort="best_fit", include_hidden=False) == base
+    assert [m["tsap_id"] for m in base["matches"]] == ["M001"]
+    assert base["hidden_not_listed"] == {"castes": 2}
+
+
+def test_include_hidden_adds_unlisted_after_eligible_and_marks_them(monkeypatch):
+    fn = _build(_unlisted_users(), monkeypatch, "1")
+    res = call(fn, sort="best_fit", include_hidden=True)
+    ids = [m["tsap_id"] for m in res["matches"]]
+    assert ids == ["M001", "M003", "M002"]          # eligible first, then unlisted newest-first
+    assert "unlisted" not in res["matches"][0]["fit"]
+    assert res["matches"][1]["fit"]["unlisted"] == ["castes"]
+    assert res["matches"][2]["fit"]["unlisted"] == ["castes"]
+    assert not res["matches"][1]["fit"]["show_count"]
+    assert res["total_matches"] == 3
+    assert res["hidden_not_listed"] == {"castes": 2}   # counter stays truthful
+
+
+def test_include_hidden_needs_flag_and_best_fit(monkeypatch):
+    users = _unlisted_users()
+    off = _build(users, monkeypatch, None)
+    assert call(off, sort="best_fit", include_hidden=True) == call(off)
+    on = _build(users, monkeypatch, "1")
+    assert call(on, include_hidden=True) == call(on)   # no best_fit: legacy list
+
+
+def test_include_hidden_never_adds_hard_gate_failures_or_other_religions(monkeypatch):
+    users = [viewer(**dict(PREFS, must_have=["castes"]))] + [
+        member(1, caste="", age=45), member(2, caste="", religion="Muslim"), member(3, caste="")]
+    res = call(_build(users, monkeypatch, "1"), sort="best_fit", include_hidden=True)
+    assert [m["tsap_id"] for m in res["matches"]] == ["M003"]
+
+
+# --- reachability: run the REAL eligibility function (no stub) -----------------
+REAL_NEEDED = NEEDED | {"_evaluate_partner_preferences_match", "_has_overlap", "_clean_str"}
+
+
+def _build_real(users, monkeypatch):
+    import typing
+    import safety
+    monkeypatch.setenv("MANA_VIVAHA_MATCH_FIT_ENABLED", "1")
+    tree = ast.parse(SRC.read_text())
+    nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in REAL_NEEDED]
+    assert {n.name for n in nodes} == REAL_NEEDED
+    for n in nodes:
+        n.decorator_list = []
+
+    def clamp_int(v, name, lo, hi, default):
+        return max(lo, min(hi, int(v)))
+
+    scope = {
+        "os": os, "HTTPException": HTTPException, "Request": object, "clamp_int": clamp_int,
+        "DB_USERS": users, "QUALITY": QUALITY, "safety": safety, "DB_BLOCKS": [],
+        "List": typing.List, "Dict": typing.Dict, "Any": typing.Any,
+        "_find_user": lambda i: next((u for u in users if u["tsap_id"] == i), None),
+        "require_owner": lambda *a: None,
+        "_generate_default_preferences": lambda u: {"age_min": 18, "age_max": 60},
+        "safe_user": lambda c: {k: v for k, v in c.items() if k not in ("password_hash",)},
+    }
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SRC), "exec"), scope)
+    return scope["get_partner_preferred_matches"]
+
+
+def test_include_hidden_is_reachable_through_the_real_eligibility_function(monkeypatch):
+    v = viewer(**dict(PREFS, must_have=["castes"]))
+    v["gender"] = "male"
+    users = [v] + [
+        member(1, gender="female"),
+        member(2, gender="female", caste=""),                   # unlisted community: passes real filters
+        member(3, gender="female", caste="Reddy"),              # lists a different community: hard filter
+        member(4, gender="female", caste="", age=45),           # unlisted but outside age: hard filter
+        member(5, gender="male", caste=""),                     # same gender: filtered upstream
+        member(6, gender="female", caste="", religion="Muslim"),  # other religion
+    ]
+    fn = _build_real(users, monkeypatch)
+    plain = call(fn, sort="best_fit")
+    assert [m["tsap_id"] for m in plain["matches"]] == ["M001"]
+    assert plain["hidden_not_listed"] == {"castes": 1}          # only M002; age, religion, gender are not "unlisted"
+    res = call(fn, sort="best_fit", include_hidden=True)
+    assert [m["tsap_id"] for m in res["matches"]] == ["M001", "M002"]
+    assert res["matches"][1]["fit"]["unlisted"] == ["castes"]
+    assert "unlisted" not in res["matches"][0]["fit"]
+    assert res["hidden_not_listed"] == {"castes": 1}
+    # limit still applies to the combined list
+    assert [m["tsap_id"] for m in call(fn, sort="best_fit", include_hidden=True, limit=1)["matches"]] == ["M001"]
