@@ -104,3 +104,24 @@ def test_existing_fields_unchanged_by_the_new_keys():
     p = user["partner_preferences"]
     assert (p["age_min"], p["age_max"], p["castes"], p["diet"]) == (27, 31, ["Kamma"], "Vegetarian")
     assert user["exp_filters"]["ageMin"] == 27
+
+
+def test_new_choice_lists_survive_a_save_that_omits_them():
+    fn, user, _ = _endpoint()
+    save(fn, mother_tongues=["Telugu"], family_types=["Joint"])
+    save(fn, age_min=22, age_max=33)             # client that does not know the new fields
+    p = user["partner_preferences"]
+    assert p["mother_tongues"] == ["Telugu"] and p["family_types"] == ["Joint"]
+    save(fn, mother_tongues=[], family_types=[])  # explicit clear still works
+    p = user["partner_preferences"]
+    assert p["mother_tongues"] == [] and p["family_types"] == []
+
+
+def test_new_choice_lists_cap_matches_profile_fields_and_reject_non_lists():
+    fn, user, _ = _endpoint()
+    save(fn, mother_tongues=["x" * 80, " ", "Tamil"] + ["a%d" % i for i in range(20)])
+    got = user["partner_preferences"]["mother_tongues"]
+    assert got[0] == "x" * 60 and len(got) <= 10 and " " not in got
+    with pytest.raises(HTTPException) as exc:
+        save(fn, family_types="Joint")
+    assert exc.value.status_code == 400
