@@ -73,8 +73,13 @@ def test_routes_are_404_while_the_flag_is_off(M, monkeypatch):
     from fastapi.testclient import TestClient
     monkeypatch.setenv("PAY_GATEWAY_WEBHOOKS_ENABLED", "")
     c = TestClient(M.app)
+    events_before = list(paypro.PAY_GW_EVENTS)
+    orders_before = list(paypro.PAY_ORDERS)
     assert c.post("/api/pay/webhook/phonepe", content=b"{}").status_code == 404
     assert c.post("/api/pay/webhook/ccavenue", data={"encResp": "00"}).status_code == 404
+    # A hidden route must also leave no trace: no event recorded, no order touched.
+    assert list(paypro.PAY_GW_EVENTS) == events_before
+    assert list(paypro.PAY_ORDERS) == orders_before
 
 
 # --- PhonePe -----------------------------------------------------------------
