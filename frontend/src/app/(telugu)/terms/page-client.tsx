@@ -176,7 +176,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "8. అకౌంట్ నిలిపివేత / తొలగింపు" : "8. Account suspend / terminate"}>
+      <Section title={te ? "8. అకౌంట్ నిలిపివేత / రద్దు" : "8. Account suspend / terminate"}>
         <ul>
           {te ? (
             <>

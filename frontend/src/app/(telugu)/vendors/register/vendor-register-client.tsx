@@ -121,7 +121,7 @@ export default function VendorRegisterPage() {
             <div className="mt-3 inline-flex flex-wrap items-center gap-2 justify-center bg-white/10 border border-white/25 rounded-2xl px-4 py-3">
               <span className="font-mono text-lg font-bold">{v.id}</span>
               <button type="button" onClick={() => copy(v.id, "id")} className="text-[11px] font-bold gold-gradient text-maroon px-3 py-1.5 rounded-full">
-                {copied === "id" ? "copied ✓" : "ID copy"}
+                {copied === "id" ? (te ? "కాపీ అయింది ✓" : "copied ✓") : "ID copy"}
               </button>
               <span className="text-[12px] opacity-90">{v.business_name} · {te ? v.category_te : categoryLabelEn}</span>
             </div>
@@ -151,7 +151,7 @@ export default function VendorRegisterPage() {
               )}
               {res.checkout_available && <button type="button" onClick={() => copy(String(res.vendor_id), "ref")}
                 className="border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                {copied === "ref" ? "copied ✓" : (te ? "📋 Payment note కోసం ID copy" : "📋 Copy ID for payment note")}
+                {copied === "ref" ? (te ? "కాపీ అయింది ✓" : "copied ✓") : (te ? "📋 Payment note కోసం ID copy" : "📋 Copy ID for payment note")}
               </button>}
             </div>
             {res.upi_id && <div className="mt-2 text-[12px] text-gray-600">UPI ID: <b>{res.upi_id}</b></div>}
@@ -187,7 +187,7 @@ export default function VendorRegisterPage() {
             <p className="mt-1 text-gray-600">{te ? "Private enquiries చూడటానికి ఈ access code అవసరం. ఇది ఈ browser లో save అయింది; మీ business owner తో మాత్రమే share చేయండి." : "This access code is required to view private enquiries. It was saved in this browser; share it only with the business owner."}</p>
             <button type="button" onClick={() => copy(String(res.vendor_token), "vendor-token")}
               className="mt-2 border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-              {copied === "vendor-token" ? "Copied ✓" : (te ? "🔑 యాక్సెస్ కోడ్ కాపీ చేయండి" : "🔑 Copy access code")}
+              {copied === "vendor-token" ? (te ? "కాపీ అయింది ✓" : "Copied ✓") : (te ? "🔑 యాక్సెస్ కోడ్ కాపీ చేయండి" : "🔑 Copy access code")}
             </button>
           </div>}
           {supportWhatsappLink && <div className="text-[11px] text-gray-500 text-center">

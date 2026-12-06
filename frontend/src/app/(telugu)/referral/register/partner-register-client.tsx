@@ -287,7 +287,7 @@ export default function PartnerRegisterPage() {
           <div className="mt-3 flex gap-2 justify-center">
             {done.link&&<button type="button" onClick={() => void copy(done.link!)}
               className="rounded-full bg-[#7A0C2E] text-white px-5 py-2.5 text-sm font-bold">
-              {copied ? "copied ✓" : (te ? "🔗 లింక్ కాపీ చేయండి" : "🔗 Copy link")}
+              {copied ? (te ? "కాపీ అయింది ✓" : "copied ✓") : (te ? "🔗 లింక్ కాపీ చేయండి" : "🔗 Copy link")}
             </button>}
             <button type="button" disabled={dashBusy} onClick={() => { invalidatePrivate();publicVersion.current++;setDone(null);setMsg("");setDash(null);setDashError(""); }}
               className="rounded-full border border-emerald-400 px-5 py-2.5 text-sm font-bold text-emerald-800">
@@ -323,7 +323,7 @@ export default function PartnerRegisterPage() {
                 <div className="col-span-1 flex flex-wrap gap-2 justify-center sm:col-span-3">
                   <button type="button" onClick={() => void copy(String(dash.link))}
                     className="min-h-10 rounded-full bg-[#7A0C2E] text-white px-4 py-2 text-[12px] font-bold">
-                    {copied ? "copied ✓" : (te ? "🔗 లింక్ కాపీ చేయండి" : "🔗 Copy link")}
+                    {copied ? (te ? "కాపీ అయింది ✓" : "copied ✓") : (te ? "🔗 లింక్ కాపీ చేయండి" : "🔗 Copy link")}
                   </button>
                   <LocaleAnchor href={`https://wa.me/?text=${encodeURIComponent(partnerShareText(te, String(dash.link)))}`}
                     target="_blank" rel="noreferrer"
