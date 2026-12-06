@@ -4765,6 +4765,17 @@ def save_partner_preferences(payload: dict, request: Request):
                 out.append(x)
         return out
 
+    def _pref_list(field):
+        # Absent key = keep what is stored (a client that does not know these
+        # fields must not wipe them). Present key (even empty) replaces.
+        if field not in payload:
+            kept = _prev_prefs.get(field)
+            return list(kept) if isinstance(kept, list) else []
+        raw = payload.get(field) or []
+        if not isinstance(raw, list):
+            raise HTTPException(400, f"{field} must be a list.")
+        return [str(x).strip()[:60] for x in raw[:10] if str(x).strip()]
+
     confirmed_choices = _choice_list("confirmed", _MF.NICE_KEYS)
     must_have_choices = _choice_list("must_have", _MF.MUST_HAVE_ALLOWED)
 
@@ -4781,8 +4792,8 @@ def save_partner_preferences(payload: dict, request: Request):
         "jobs": list(payload.get("jobs") or []),
         "min_salary": str(payload.get("min_salary") or "Any").strip(),
         # PR5 new nice-to-have choices (never gates; counted only when confirmed)
-        "mother_tongues": [str(x).strip()[:30] for x in list(payload.get("mother_tongues") or [])[:10] if str(x).strip()],
-        "family_types": [str(x).strip()[:30] for x in list(payload.get("family_types") or [])[:10] if str(x).strip()],
+        "mother_tongues": _pref_list("mother_tongues"),
+        "family_types": _pref_list("family_types"),
         "districts": list(payload.get("districts") or []),
         # states is only evaluated when the member explicitly selected it; the
         # stored default is not a member choice.

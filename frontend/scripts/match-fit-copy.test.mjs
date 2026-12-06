@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FIT_COPY, fitCardLine, fitWhySheet, hiddenCounterLine, sortParam } from "../src/lib/match-fit-copy.mjs";
+import { FIT_COPY, fitCardLine, fitWhySheet, hiddenCounterLine, sortParam, fitKeyLabel } from "../src/lib/match-fit-copy.mjs";
 
 const fit = { matched: 3, checked: 4, unknown: 1, show_count: true, percent: 75,
   checks: [{ key: "diet", status: "met" }, { key: "districts", status: "differs" }, { key: "x", status: "weird" }] };
@@ -70,4 +70,11 @@ test("percent only renders for a finite number in 0..100", () => {
 
 test("not listed never exceeds checked", () => {
   assert.equal(fitCardLine({ matched: 3, checked: 4, unknown: 99, show_count: true }, "en"), "3 matched of 4 checked, 4 not listed");
+});
+
+test("new choice keys have labels in both languages, never Other", () => {
+  assert.equal(fitKeyLabel("mother_tongues", "en"), "Mother tongue");
+  assert.equal(fitKeyLabel("family_types", "en"), "Family type");
+  assert.notEqual(fitKeyLabel("mother_tongues", "te"), "ఇతర");
+  assert.notEqual(fitKeyLabel("family_types", "te"), "ఇతర");
 });

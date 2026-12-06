@@ -91,11 +91,13 @@ const KEY_LABELS = Object.assign(Object.create(null), {
     age: "వయసు", castes: "కులం", marital_statuses: "వైవాహిక స్థితి", sub_castes: "ఉపకులం", educations: "చదువు",
     jobs: "ఉద్యోగం", districts: "జిల్లా", states: "రాష్ట్రం", diet: "ఆహారం", height: "ఎత్తు",
     min_salary: "జీతం", stars: "నక్షత్రం", rasis: "రాశి", gothram_exclude: "గోత్రం", dosham: "దోషం",
+    mother_tongues: "మాతృభాష", family_types: "కుటుంబ రకం", // NEEDS_TELUGU_REVIEW (draft)
   }),
   en: Object.assign(Object.create(null), {
     age: "Age", castes: "Community", marital_statuses: "Marital status", sub_castes: "Sub-community", educations: "Education",
     jobs: "Job", districts: "District", states: "State", diet: "Diet", height: "Height",
     min_salary: "Income", stars: "Star", rasis: "Rasi", gothram_exclude: "Gothram", dosham: "Dosham",
+    mother_tongues: "Mother tongue", family_types: "Family type",
   }),
 });
 
