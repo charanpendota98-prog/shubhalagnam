@@ -90,7 +90,7 @@ export default function VendorCampaignPage() {
   return (
     <div className="mv-partner-workspace mx-auto max-w-3xl px-4 py-6">
       <Link href="/vendors" className="text-[12px] font-bold text-[#7A0C2E]">← Vendors</Link>
-      <h1 className="mt-2 text-2xl font-extrabold text-[#7A0C2E]">{te ? "📢 Ad Campaign — మీ business, correct audience కే" : "📢 Ad Campaign — your business, to the right audience"}</h1>
+      <h1 className="mt-2 text-2xl font-extrabold text-[#7A0C2E]">{te ? "📢 యాడ్ క్యాంపెయిన్ — మీ వ్యాపారం, సరైన వారికే" : "📢 Ad Campaign — your business, to the right audience"}</h1>
       <p className="mt-1 text-[13px] text-gray-600">
 {te ? <>District level → ఆ districts వాళ్లకే · State → TS/AP మొత్తం · Photo/banner + video + offer ·
         Days అయిపోతే auto-expire · Views/clicks track.</> : <>District level → only those districts · State → all TS/AP · Photo/banner + video + offer ·

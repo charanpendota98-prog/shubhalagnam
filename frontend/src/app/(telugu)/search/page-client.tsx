@@ -38,8 +38,8 @@ export default function SearchIndexPage() {
           <div className="mt-8 grid gap-2.5 sm:grid-cols-3">
             {[
               ["01", te ? "నిజమైన ID" : "Real ID"],
-              ["02", te ? "Owner control" : "Owner control"],
-              ["03", te ? "Privacy first" : "Privacy first"],
+              ["02", te ? "యజమాని నియంత్రణ" : "Owner control"],
+              ["03", te ? "ముందు ప్రైవసీ" : "Privacy first"],
             ].map(([number, label]) => (
               <div key={number} className="rounded-2xl border border-white/15 bg-white/[.08] p-3">
                 <span className="text-[10px] font-black tracking-[.18em] text-gold-light">{number}</span>
@@ -53,7 +53,7 @@ export default function SearchIndexPage() {
           <CardBody className="p-6 sm:p-9">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="ds-eyebrow">{te ? "Profile ID" : "Profile ID"}</p>
+                <p className="ds-eyebrow">{te ? "ప్రొఫైల్ ID" : "Profile ID"}</p>
                 <h2 className="mt-2 text-2xl font-extrabold text-maroon">
                   <Duo en="Search by ID" te="ID తో వెతకండి" />
                 </h2>
@@ -64,7 +64,7 @@ export default function SearchIndexPage() {
               <Duo en="The ID is normally shared after registration or by a profile owner." te="ఈ ID సాధారణంగా registration తర్వాత లేదా profile owner share చేస్తారు." />
             </p>
             <form className="mt-7 space-y-4" onSubmit={(event) => { event.preventDefault(); go(); }}>
-              <Field id="profile-search-id" label={te ? "Profile ID" : "Profile ID"} hint={te ? "ఉదా: MV-1234" : "Example: MV-1234"}>
+              <Field id="profile-search-id" label={te ? "ప్రొఫైల్ ID" : "Profile ID"} hint={te ? "ఉదా: MV-1234" : "Example: MV-1234"}>
                 {({ controlId, describedBy }) => (
                   <input
                     id={controlId}

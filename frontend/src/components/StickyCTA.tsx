@@ -17,7 +17,7 @@ import { Home, HeartHandshake, Wallet, Gift, UserCircle2, type LucideIcon } from
 const ITEMS: { href: string; icon: LucideIcon; te: string; en: string }[] = [
   { href: "/", icon: Home, te: "Home", en: "Home" },
   { href: "/matches", icon: HeartHandshake, te: "Matches", en: "Matches" },
-  { href: "/pricing", icon: Wallet, te: "Payments", en: "Payments" },
+  { href: "/pricing", icon: Wallet, te: "చెల్లింపులు", en: "Payments" },
   { href: "/referral", icon: Gift, te: "Referral", en: "Referral" },
   { href: "/me", icon: UserCircle2, te: "Account", en: "Account" },
 ];

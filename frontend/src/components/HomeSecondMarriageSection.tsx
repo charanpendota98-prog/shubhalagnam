@@ -100,7 +100,7 @@ export default function HomeSecondMarriageSection() {
                 rel="noopener noreferrer"
                 className="whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500"
               >
-                💬 {te ? "WhatsApp support" : "WhatsApp support"}
+                💬 {te ? "WhatsApp సహాయం" : "WhatsApp support"}
               </LocaleAnchor>
             ) : null}
             <Link href="/second-marriage" className="whitespace-nowrap rounded-xl border border-white/25 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/10">

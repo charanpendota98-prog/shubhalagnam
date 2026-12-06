@@ -105,7 +105,7 @@ export default function RefundPage() {
         </ol>
       </Section>
 
-      <Section title={te ? "4. Cancellation" : "4. Cancellation"}>
+      <Section title={te ? "4. రద్దు (Cancellation)" : "4. Cancellation"}>
         <ul>
           {te ? (
             <>
@@ -123,7 +123,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. GST, invoices & receipts" : "5. GST, invoices & receipts"}>
+      <Section title={te ? "5. GST, ఇన్వాయిస్‌లు & రసీదులు" : "5. GST, invoices & receipts"}>
         <ul>
           {te ? (
             <>
@@ -141,7 +141,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. Chargebacks / disputes" : "6. Chargebacks / disputes"}>
+      <Section title={te ? "6. చార్జ్‌బ్యాక్‌లు / వివాదాలు" : "6. Chargebacks / disputes"}>
         <ul>
           {te ? (
             <>
@@ -160,13 +160,13 @@ export default function RefundPage() {
       </Section>
 
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
-        <div className="font-bold text-[#7A0C2E]">📞 {te ? "Contact (refunds & payments)" : "Contact (refunds & payments)"}</div>
+        <div className="font-bold text-[#7A0C2E]">📞 {te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
         <div className="mt-2 space-y-1">
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp / Phone: <LocaleAnchor href={`tel:${SITE_CONFIG.owner.contactNumber}`} className="font-bold text-emerald-700 hover:underline">{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></div> : <div>{te ? "ఫోన్ వివరాలు అందుబాటులో లేవు" : "Phone contact is not configured"}</div>}
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           <div>Website: <b>https://{SITE_CONFIG.domain}</b> • Telegram: {SITE_CONFIG.officialChannel}</div>
           {SITE_CONFIG.owner.location ? <div>Business: {SITE_CONFIG.legalName}, {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "Working hours: Mon–Sat, 9 AM – 8 PM IST (response 24h లోపు)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (response within 24h)"}</div>
+          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (response within 24h)"}</div>
           {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ deployment లో verified support contact configure కాలేదు; sensitive payment వివరాలను guessed address కు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
         </div>
       </div>

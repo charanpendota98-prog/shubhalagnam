@@ -73,11 +73,11 @@ export default function VendorDetailPage() {
     : englishValue(v?.category_en || v?.category, "Wedding service");
   const packageLabels: Record<string, { te: string; en: string }> = {
     V_SINGLE_POST: { te: "ఒకరోజు promo kit", en: "One-day promo kit" },
-    V_STATUS_BLAST: { te: "Status promo kit", en: "Status promo kit" },
-    V_BASIC: { te: "Basic listing", en: "Basic listing" },
-    V_STANDARD: { te: "Standard listing", en: "Standard listing" },
-    V_SPOTLIGHT: { te: "Spotlight placement", en: "Spotlight placement" },
-    V_PREMIUM: { te: "Premium placement", en: "Premium placement" },
+    V_STATUS_BLAST: { te: "స్టేటస్ ప్రమో కిట్", en: "Status promo kit" },
+    V_BASIC: { te: "బేసిక్ లిస్టింగ్", en: "Basic listing" },
+    V_STANDARD: { te: "స్టాండర్డ్ లిస్టింగ్", en: "Standard listing" },
+    V_SPOTLIGHT: { te: "స్పాట్‌లైట్ ప్లేస్‌మెంట్", en: "Spotlight placement" },
+    V_PREMIUM: { te: "ప్రీమియం ప్లేస్‌మెంట్", en: "Premium placement" },
   };
   const displayPackage = packageLabels[String(v?.package || "").toUpperCase()]?.[te ? "te" : "en"] || "";
   const displayCity = te ? (v?.city || "") : englishValue(v?.city);
@@ -206,7 +206,7 @@ export default function VendorDetailPage() {
             </div>
           </div>
           <div className="mt-4 flex gap-2 text-[12px]">
-            <button type="button" onClick={() => setTab("customer")} className={`px-3 py-1.5 rounded-full font-bold ${tab === "customer" ? "bg-white text-maroon" : "bg-white/10"}`}>{te ? "👰 Customer view" : "👰 Customer view"}</button>
+            <button type="button" onClick={() => setTab("customer")} className={`px-3 py-1.5 rounded-full font-bold ${tab === "customer" ? "bg-white text-maroon" : "bg-white/10"}`}>{te ? "👰 కస్టమర్ వ్యూ" : "👰 Customer view"}</button>
             <button type="button" onClick={() => setTab("owner")} className={`px-3 py-1.5 rounded-full font-bold ${tab === "owner" ? "bg-white text-maroon" : "bg-white/10"}`}>📊 Vendor dashboard</button>
           </div>
         </div>
@@ -325,7 +325,7 @@ export default function VendorDetailPage() {
               </div>
               <div className="bg-navy text-white rounded-3xl p-5 text-[12px]">
                 <div className="font-bold">{te ? "మీ business కూడా?" : "Your business too?"}</div>
-                <div className="opacity-90 mt-1">{te ? "Package ప్రకారం deliverables, duration, listing/placement eligibility మారుతాయి. Promo assets మీరే share చేయాలి; external post లేదా reach హామీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
+                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, లిస్టింగ్ / ప్లేస్‌మెంట్‌కు అర్హత ఉందా అనేది మారుతుంది. ప్రమోషన్ మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ హామీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Link href="/vendors#packages" className="inline-flex items-center rounded-xl border border-white/30 px-3 py-2 text-[11px] font-bold underline underline-offset-2">{te ? "Packages, ధరలు చూడండి" : "View packages & pricing"}</Link>
                   <Link href="/vendors/register" className="inline-flex items-center rounded-xl gold-gradient px-3 py-2 text-[11px] font-bold text-maroon">{te ? "🏪 నా business add చెయ్" : "🏪 Add my business"}</Link>
@@ -337,11 +337,11 @@ export default function VendorDetailPage() {
           /* ---------------- OWNER DASHBOARD ---------------- */
           <div className="space-y-4">
             {!dash && <div className="bg-white rounded-3xl border border-gold/30 p-5">
-              <h2 className="font-bold text-maroon">{te ? "🔐 Private vendor dashboard" : "🔐 Private vendor dashboard"}</h2>
+              <h2 className="font-bold text-maroon">{te ? "🔐 ప్రైవేట్ వెండర్ డ్యాష్‌బోర్డ్" : "🔐 Private vendor dashboard"}</h2>
               <p className="mt-1 text-[12px] text-gray-600">{te ? "Private enquiries, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను ధృవీకరిస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
               <label className="mt-3 block text-[12px] font-semibold text-gray-700">
-                {te ? "Vendor access code" : "Vendor access code"}
-                <input type="password" autoComplete="off" value={ownerCode} onChange={(e) => setOwnerCode(e.target.value)} className="input-mobile mt-1 w-full" aria-label={te ? "Vendor access code" : "Vendor access code"} />
+                {te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"}
+                <input type="password" autoComplete="off" value={ownerCode} onChange={(e) => setOwnerCode(e.target.value)} className="input-mobile mt-1 w-full" aria-label={te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"} />
               </label>
               {ownerError && <div role="alert" className="mt-2 text-[12px] text-rose-700">{ownerError}</div>}
               <button type="button" onClick={connectOwnerDashboard} disabled={ownerBusy} className="mt-3 min-h-11 rounded-xl maroon-gradient px-4 py-2.5 text-[12px] font-bold text-white disabled:opacity-60">

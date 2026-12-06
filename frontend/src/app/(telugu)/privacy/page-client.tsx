@@ -101,7 +101,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. Photo & number privacy (matrimony special)" : "4. Photo & number privacy (matrimony special)"}>
+      <Section title={te ? "4. ఫోటో & నంబర్ ప్రైవసీ (వివాహ సేవకు ప్రత్యేకం)" : "4. Photo & number privacy (matrimony special)"}>
         <ul>
           {te ? (
             <>
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. Cookies & analytics" : "5. Cookies & analytics"}>
+      <Section title={te ? "5. కుకీలు & అనలిటిక్స్" : "5. Cookies & analytics"}>
         <ul>
           {te ? (
             <>
@@ -141,7 +141,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. Data security" : "6. Data security"}>
+      <Section title={te ? "6. డేటా భద్రత" : "6. Data security"}>
         <ul>
           {te ? (
             <>
@@ -199,7 +199,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "9. Children & 3rd party links" : "9. Children & 3rd party links"}>
+      <Section title={te ? "9. పిల్లలు & ఇతర వెబ్‌సైట్ లింకులు" : "9. Children & 3rd party links"}>
         <ul>
           {te ? (
             <>
@@ -216,7 +216,7 @@ export default function PrivacyPage() {
       </Section>
 
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
-        <div className="font-bold text-[#7A0C2E]">{te ? "Privacy / grievance contact" : "Privacy / grievance contact"}</div>
+        <div className="font-bold text-[#7A0C2E]">{te ? "ప్రైవసీ / ఫిర్యాదుల సంప్రదింపు" : "Privacy / grievance contact"}</div>
         <div className="mt-2 space-y-1">
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}

@@ -62,7 +62,7 @@ export default function Showcase() {
 
   const apply = async (post: boolean) => {
     if (!selIds.length) { setFlash(te ? "⚠️ Profiles select చెయ్యండి" : "⚠️ Select profiles"); return; }
-    setFlash(te ? "⏳ Setting + posting…" : "⏳ Setting + posting…");
+    setFlash(te ? "⏳ సెట్ చేస్తున్నాం + పోస్ట్ చేస్తున్నాం…" : "⏳ Setting + posting…");
     try {
       const r = await fetch("/api/admin/showcase", {
         method: "POST", headers: { ...authHeaders(true), "Content-Type": "application/json" },
@@ -105,14 +105,14 @@ export default function Showcase() {
         )}
         <button type="button" onClick={() => void load()} disabled={loading}
           className="rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:opacity-60">
-          {loading ? "⏳" : te ? "🎊 Profiles load" : "Load profiles"}
+          {loading ? "⏳" : te ? "🎊 ప్రొఫైల్స్ చూపించు" : "Load profiles"}
         </button>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={te ? "వెతకండి…" : "Search…"}
           aria-label="Search" className="min-w-[160px] flex-1 rounded-xl border px-3 py-2 text-sm" />
       </div>
 
       {flash ? <div className="mt-2 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white">{flash}</div> : null}
-      <div className="mt-2 text-xs"><b className="text-[#7A0C2E]">{filtered.length}</b> {te ? "profiles · " : "profiles · "}<b>{selIds.length}</b> selected (max 12)</div>
+      <div className="mt-2 text-xs"><b className="text-[#7A0C2E]">{filtered.length}</b> {te ? "ప్రొఫైల్స్ · " : "profiles · "}<b>{selIds.length}</b> selected (max 12)</div>
 
       <div className="mt-2 max-h-[380px] overflow-auto rounded-2xl border">
         <table className="w-full text-xs">

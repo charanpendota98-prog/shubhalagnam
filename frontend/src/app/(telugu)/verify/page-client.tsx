@@ -236,7 +236,7 @@ export default function VerifyPage() {
               <input
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
-                placeholder={te ? "ఉదా: B.Tech / TCS Offer / Voter ID" : "E.g. B.Tech Degree / Employer ID"}
+                placeholder={te ? "ఉదా: B.Tech సర్టిఫికెట్ / ఆఫర్ లెటర్ / ఓటర్ ID" : "E.g. B.Tech Degree / Employer ID"}
                 aria-label={te ? "పత్రం రకం" : "Document type"}
                 className="input-mobile text-[13px]"
               />

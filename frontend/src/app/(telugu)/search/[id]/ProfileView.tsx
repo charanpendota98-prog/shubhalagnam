@@ -269,7 +269,7 @@ export default function ProfileView() {
       setInterestNote("");
       setMsg({ ok: true, text: localizedApiMessage(d, "Interest పంపించారు. Owner అంగీకారం తర్వాత account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
         }
-    else if (status === 402) setMsg({ ok: false, text: te ? "⚠️ Credits అయిపోయాయి — ₹99 → 5 interest requests. Contact sharing acceptance తర్వాతే." : "⚠️ Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
+    else if (status === 402) setMsg({ ok: false, text: te ? "⚠️ క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి అభ్యర్థనలు. కాంటాక్ట్ వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "⚠️ Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
     else if (status === 404) setMsg({ ok: false, text: te ? "మీ Profile ID register చెయ్యలేదు — ముందు FREE register చెయ్యండి." : "Your Profile ID is not registered — FREE register first." });
     else setMsg({ ok: false, text: status === 0
       ? (te ? "Interest నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")
@@ -750,7 +750,7 @@ export default function ProfileView() {
               {unlocked ? (
                 <button type="button" onClick={() => void openContactQr()} disabled={contactBusy}
                   className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
-                  {contactBusy ? (te ? "QR తయారవుతోంది…" : "Creating the QR…") : (te ? "📇 Contact QR" : "📇 Contact QR")}
+                  {contactBusy ? (te ? "QR తయారవుతోంది…" : "Creating the QR…") : (te ? "📇 కాంటాక్ట్ QR" : "📇 Contact QR")}
                 </button>
               ) : (
                 <>
@@ -924,10 +924,10 @@ export default function ProfileView() {
               this site (never the number), stays valid 5 minutes, works once. */}
           {showContactQr ? (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
-              aria-label={te ? "Contact QR" : "Contact QR"}
+              aria-label={te ? "కాంటాక్ట్ QR" : "Contact QR"}
               onClick={() => setShowContactQr(false)}>
               <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl" onClick={(event) => event.stopPropagation()}>
-                <p className="text-base font-extrabold text-slate-800">{te ? "📇 Contact QR" : "📇 Contact QR"}</p>
+                <p className="text-base font-extrabold text-slate-800">{te ? "📇 కాంటాక్ట్ QR" : "📇 Contact QR"}</p>
                 <p className="mt-1 text-[12px] text-slate-600">
                   {te
                     ? "ఈ QR లో ఫోన్ నంబర్ లేదు — ఈ సైట్ యొక్క సురక్షిత లింక్ మాత్రమే. ఇది 5 నిమిషాలు చెల్లుంది, ఒక్కసారే పని చేస్తుంది. మీరు WhatsApp లో సంభాషణ కొనసాగిస్తారని ఇది మీ సమ్మతి."
