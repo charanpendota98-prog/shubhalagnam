@@ -260,7 +260,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[v.id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [v.id]: e.target.value })}
-                    placeholder="Reviewer note…"
+                    placeholder={te ? "Reviewer నోట్…" : "Reviewer note…"}
                     aria-label="Verification review note"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -294,7 +294,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[a.id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [a.id]: e.target.value })}
-                    placeholder="Resolution note…"
+                    placeholder={te ? "Resolution నోట్…" : "Resolution note…"}
                     aria-label="Appeal resolution note"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -335,7 +335,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[t.ticket_id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [t.ticket_id]: e.target.value })}
-                    placeholder="Reply to member…"
+                    placeholder={te ? "సభ్యునికి reply…" : "Reply to member…"}
                     aria-label="Support reply"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -366,7 +366,7 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[ap.appointment_id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [ap.appointment_id]: e.target.value })}
-                    placeholder="Coordinator note / call window…"
+                    placeholder={te ? "Coordinator నోట్ / call సమయం…" : "Coordinator note / call window…"}
                     aria-label="Appointment coordinator note"
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
@@ -475,7 +475,7 @@ export default function EcosystemAdminQueues() {
 
         {/* Phase 7 Legal Holds */}
         <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-          <div className="text-xs font-bold text-slate-800">Phase 7 — Dispute Legal Holds (Blocks Destructive Purge)</div>
+          <div className="text-xs font-bold text-slate-800">{te ? "Phase 7 — Dispute Legal Holds (Destructive Purge ఆగుతుంది)" : "Phase 7 — Dispute Legal Holds (Blocks Destructive Purge)"}</div>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               value={holdTargetId}
@@ -487,7 +487,7 @@ export default function EcosystemAdminQueues() {
             <input
               value={holdReason}
               onChange={(e) => setHoldReason(e.target.value)}
-              placeholder="Dispute / investigation reason (min 8 chars)"
+              placeholder={te ? "Dispute / investigation కారణం (కనీసం 8 అక్షరాలు)" : "Dispute / investigation reason (min 8 chars)"}
               aria-label="Legal hold reason"
               className="rounded-lg border px-2.5 py-1.5 text-xs flex-1"
             />
@@ -535,7 +535,7 @@ export default function EcosystemAdminQueues() {
 
         {/* Phase 8 Feature Flags */}
         <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-          <div className="text-xs font-bold text-slate-800">Phase 8 — Governed Feature Flags (Default-Closed)</div>
+          <div className="text-xs font-bold text-slate-800">{te ? "Phase 8 — Governed Feature Flags (డిఫాల్ట్‌గా మూసివేత)" : "Phase 8 — Governed Feature Flags (Default-Closed)"}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {Object.entries(flags).map(([k, v]: [string, any]) => (
               <div key={k} className="flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs">
@@ -628,12 +628,12 @@ export default function EcosystemAdminQueues() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-200 p-3 space-y-2">
             <div className="text-xs font-bold text-slate-800">{te ? "ధృవీకరించిన పరిచయ వేదిక Event ప్రచురించండి" : "Publish Verified Parichaya Vedika Event"}</div>
-            <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder="Event title" aria-label="Event title" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder={te ? "Event టైటిల్" : "Event title"} aria-label={te ? "Event టైటిల్" : "Event title"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <div className="grid grid-cols-2 gap-2">
-              <input value={evCity} onChange={(e) => setEvCity(e.target.value)} placeholder="City" aria-label="Event city" className="rounded-lg border px-2.5 py-1.5 text-xs" />
-              <input type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} aria-label="Event date" className="rounded-lg border px-2.5 py-1.5 text-xs" />
+              <input value={evCity} onChange={(e) => setEvCity(e.target.value)} placeholder={te ? "నగరం" : "City"} aria-label={te ? "Event నగరం" : "Event city"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
+              <input type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} aria-label={te ? "Event తేదీ" : "Event date"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
             </div>
-            <input value={evOrg} onChange={(e) => setEvOrg(e.target.value)} placeholder="Verified organizer" aria-label="Event organizer" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={evOrg} onChange={(e) => setEvOrg(e.target.value)} placeholder={te ? "ధృవీకరించిన organizer" : "Verified organizer"} aria-label="Event organizer" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <button
               type="button"
               onClick={async () => {
@@ -658,10 +658,10 @@ export default function EcosystemAdminQueues() {
           <div className="rounded-xl border border-slate-200 p-3 space-y-2">
             <div className="text-xs font-bold text-slate-800">{te ? "White-Label Organization Portal సృష్టించండి" : "Create White-Label Organization Portal"}</div>
             <div className="grid grid-cols-2 gap-2">
-              <input value={orgSlug} onChange={(e) => setOrgSlug(e.target.value.toLowerCase())} placeholder="slug (e.g. hyd-seva)" aria-label="Organization slug" className="rounded-lg border px-2.5 py-1.5 text-xs font-mono" />
-              <input value={orgCaste} onChange={(e) => setOrgCaste(e.target.value)} placeholder="Community filter" aria-label="Organization community filter" className="rounded-lg border px-2.5 py-1.5 text-xs" />
+              <input value={orgSlug} onChange={(e) => setOrgSlug(e.target.value.toLowerCase())} placeholder={te ? "slug (ఉదా. hyd-seva)" : "slug (e.g. hyd-seva)"} aria-label="Organization slug" className="rounded-lg border px-2.5 py-1.5 text-xs font-mono" />
+              <input value={orgCaste} onChange={(e) => setOrgCaste(e.target.value)} placeholder={te ? "కులం ఫిల్టర్" : "Community filter"} aria-label={te ? "Organization కులం ఫిల్టర్" : "Organization community filter"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
             </div>
-            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Verified Organization Name" aria-label="Organization name" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={te ? "ధృవీకరించిన Organization పేరు" : "Verified Organization Name"} aria-label={te ? "Organization పేరు" : "Organization name"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <button
               type="button"
               onClick={async () => {

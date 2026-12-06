@@ -1506,8 +1506,8 @@ export default function Dashboard() {
                       value={lookupQuery}
                       onChange={(e) => setLookupQuery(e.target.value.toUpperCase())}
                       onKeyDown={(e) => { if (e.key === "Enter") runMatchmaker(); }}
-                      placeholder="Enter an existing profile ID"
-                      aria-label="Existing profile ID"
+                      placeholder={te ? "ఉన్న profile ID ఇవ్వండి" : "Enter an existing profile ID"}
+                      aria-label={te ? "ఉన్న profile ID" : "Existing profile ID"}
                       className="w-full px-4 py-2.5 rounded-2xl border-2 border-gold/50 text-sm font-bold font-mono focus:border-maroon focus:outline-none bg-amber-50/40"
                     />
                   </div>
@@ -1745,16 +1745,16 @@ export default function Dashboard() {
                 <input
                   value={mmFilters.education}
                   onChange={(e) => setMmFilters({ ...mmFilters, education: e.target.value })}
-                  aria-label="Filter by education"
-                  placeholder="🎓 Education filter"
+                  aria-label={te ? "చదువు ప్రకారం ఫిల్టర్" : "Filter by education"}
+                  placeholder={te ? "🎓 చదువు ఫిల్టర్" : "🎓 Education filter"}
                   className="min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                 />
 
                 <input
                   value={mmFilters.job}
                   onChange={(e) => setMmFilters({ ...mmFilters, job: e.target.value })}
-                  aria-label="Filter by occupation"
-                  placeholder="💼 Occupation filter"
+                  aria-label={te ? "ఉద్యోగం ప్రకారం ఫిల్టర్" : "Filter by occupation"}
+                  placeholder={te ? "💼 ఉద్యోగం ఫిల్టర్" : "💼 Occupation filter"}
                   className="min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                 />
 
@@ -2799,12 +2799,12 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-700 mb-1">{tr("పూర్తి పేరు", "Full name")} *</label>
-                  <input aria-label="Enter member's name"
+                  <input aria-label={te ? "సభ్యుని పేరు ఇవ్వండి" : "Enter member's name"}
                     required
                     value={newProf.full_name}
                     onChange={(e) => setNewProf({ ...newProf, full_name: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 font-medium text-sm"
-                    placeholder="Enter member's name"
+                    placeholder={te ? "సభ్యుని పేరు ఇవ్వండి" : "Enter member's name"}
                   />
                 </div>
                 <div>
@@ -2832,7 +2832,7 @@ export default function Dashboard() {
                     value={newProf.age}
                     onChange={(e) => setNewProf({ ...newProf, age: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    placeholder="Member-provided age"
+                    placeholder={te ? "సభ్యుడు ఇచ్చిన వయసు" : "Member-provided age"}
                     inputMode="numeric"
                   />
                 </div>
@@ -2865,7 +2865,7 @@ export default function Dashboard() {
                 {newProf.caste === "Other / self-described" && (
                   <div>
                     <label className="block text-slate-700 mb-1">{tr("సభ్యుడు తెలిపిన కమ్యూనిటీ", "Member-provided community")} *</label>
-                    <input aria-label="Member-provided community name" required maxLength={100} value={newProf.caste_custom} onChange={(e) => setNewProf({ ...newProf, caste_custom: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Member-provided community name" />
+                    <input aria-label={te ? "సభ్యుడు ఇచ్చిన కులం పేరు" : "Member-provided community name"} required maxLength={100} value={newProf.caste_custom} onChange={(e) => setNewProf({ ...newProf, caste_custom: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన కులం పేరు" : "Member-provided community name"} />
                   </div>
                 )}
                 <div>
@@ -2876,9 +2876,9 @@ export default function Dashboard() {
                       {adminSubcasteOpts.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
                     </select>
                   ) : (
-                    <input aria-label="Optional member-provided subgroup" maxLength={100} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Optional member-provided subgroup" />
+                    <input aria-label={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం (ఐచ్ఛికం)" : "Optional member-provided subgroup"} maxLength={100} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం (ఐచ్ఛికం)" : "Optional member-provided subgroup"} />
                   )}
-                  {newProf.sub_caste === "Other / self-described" && <input aria-label="Member-provided subgroup name" required maxLength={100} value={newProf.sub_caste_custom} onChange={(e) => setNewProf({ ...newProf, sub_caste_custom: e.target.value })} className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Member-provided subgroup name" />}
+                  {newProf.sub_caste === "Other / self-described" && <input aria-label={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం పేరు" : "Member-provided subgroup name"} required maxLength={100} value={newProf.sub_caste_custom} onChange={(e) => setNewProf({ ...newProf, sub_caste_custom: e.target.value })} className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం పేరు" : "Member-provided subgroup name"} />}
                 </div>
                 <div>
                   <label className="block text-slate-700 mb-1">{tr("రాష్ట్రం / ప్రాంతం", "State / region")} *</label>
@@ -2934,12 +2934,12 @@ export default function Dashboard() {
 
               <div>
                 <label className="block text-slate-700 mb-1">📞 {tr("ఫోన్ నంబర్", "Phone number")} *</label>
-                <input aria-label="10-digit member phone"
+                <input aria-label={te ? "సభ్యుని 10 అంకెల ఫోన్ నంబర్" : "10-digit member phone"}
                   required
                   value={newProf.phone}
                   onChange={(e) => setNewProf({ ...newProf, phone: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
-                  placeholder="10-digit member phone"
+                  placeholder={te ? "సభ్యుని 10 అంకెల ఫోన్ నంబర్" : "10-digit member phone"}
                 />
               </div>
 
@@ -3007,11 +3007,11 @@ export default function Dashboard() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="text-sm font-semibold text-slate-700">
                     Registered vendor ID
-                    <input required maxLength={40} value={adDraft.vendor_id} onChange={(e) => updateAdDraft({ vendor_id: e.target.value.trim() })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm" placeholder="Enter an existing vendor ID" />
+                    <input required maxLength={40} value={adDraft.vendor_id} onChange={(e) => updateAdDraft({ vendor_id: e.target.value.trim() })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm" placeholder={te ? "ఉన్న vendor ID ఇవ్వండి" : "Enter an existing vendor ID"} />
                   </label>
                   <label className="text-sm font-semibold text-slate-700 sm:col-span-1 lg:col-span-2">
                     Campaign title
-                    <input required maxLength={120} value={adDraft.title} onChange={(e) => updateAdDraft({ title: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder="Campaign title" />
+                    <input required maxLength={120} value={adDraft.title} onChange={(e) => updateAdDraft({ title: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder={te ? "Campaign టైటిల్" : "Campaign title"} />
                   </label>
                   <label className="text-sm font-semibold text-slate-700">
                     Target scope
@@ -3026,7 +3026,7 @@ export default function Dashboard() {
                   {adDraft.level === "district" && (
                     <label className="text-sm font-semibold text-slate-700">
                       Districts (comma separated)
-                      <input required value={adDraft.districts} onChange={(e) => updateAdDraft({ districts: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder="Enter target districts" />
+                      <input required value={adDraft.districts} onChange={(e) => updateAdDraft({ districts: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder={te ? "లక్ష్య జిల్లాలు ఇవ్వండి" : "Enter target districts"} />
                     </label>
                   )}
                   {adDraft.level === "state" && (
@@ -3039,7 +3039,7 @@ export default function Dashboard() {
                   )}
                   <label className="text-sm font-semibold text-slate-700">
                     Offer (optional)
-                    <input maxLength={160} value={adDraft.offer} onChange={(e) => updateAdDraft({ offer: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder="Optional offer text" />
+                    <input maxLength={160} value={adDraft.offer} onChange={(e) => updateAdDraft({ offer: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder={te ? "Offer text (ఐచ్ఛికం)" : "Optional offer text"} />
                   </label>
                   <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
                     Image URL (optional)
@@ -3077,7 +3077,7 @@ export default function Dashboard() {
             <section className="space-y-4" aria-labelledby="ads-list-heading">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 id="ads-list-heading" className="text-lg font-black text-navy">Campaigns and review queue</h2>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter campaigns by targeting scope">
+                <div className="flex flex-wrap gap-2" role="group" aria-label={te ? "Targeting scope ప్రకారం campaigns ఫిల్టర్" : "Filter campaigns by targeting scope"}>
                   {(["all", "district", "state"] as const).map((level) => (
                     <button key={level} type="button" onClick={() => setAdFilterLevel(level)} aria-pressed={adFilterLevel === level} className={`min-h-9 rounded-full px-3 py-1.5 text-xs font-bold capitalize ${adFilterLevel === level ? "maroon-gradient text-white" : "border bg-white text-slate-700"}`}>
                       {level === "all" ? "All scopes" : level}
@@ -3109,10 +3109,10 @@ export default function Dashboard() {
                         <div className="mt-4 space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
                           <p className="text-xs font-semibold leading-5 text-amber-900">Review the receipt and amount before approval. The submitted reference is recorded as supplied; this system cannot verify payment with a bank.</p>
                           <label className="block text-xs font-bold text-slate-700" htmlFor={`ad-utr-${ad.id}`}>Actual payment reference / UTR
-                            <input id={`ad-utr-${ad.id}`} maxLength={64} value={adUtrById[ad.id] || ""} onChange={(e) => setAdUtrById((current) => ({ ...current, [ad.id]: e.target.value }))} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm" placeholder="Enter actual reference from reviewed receipt" />
+                            <input id={`ad-utr-${ad.id}`} maxLength={64} value={adUtrById[ad.id] || ""} onChange={(e) => setAdUtrById((current) => ({ ...current, [ad.id]: e.target.value }))} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm" placeholder={te ? "పరిశీలించిన receipt లోని నిజమైన reference ఇవ్వండి" : "Enter actual reference from reviewed receipt"} />
                           </label>
                           <label className="block text-xs font-bold text-slate-700" htmlFor={`ad-reason-${ad.id}`}>Rejection reason (required to reject)
-                            <input id={`ad-reason-${ad.id}`} maxLength={500} value={adReasonById[ad.id] || ""} onChange={(e) => setAdReasonById((current) => ({ ...current, [ad.id]: e.target.value }))} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" placeholder="Write a clear reason" />
+                            <input id={`ad-reason-${ad.id}`} maxLength={500} value={adReasonById[ad.id] || ""} onChange={(e) => setAdReasonById((current) => ({ ...current, [ad.id]: e.target.value }))} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" placeholder={te ? "స్పష్టమైన కారణం రాయండి" : "Write a clear reason"} />
                           </label>
                           <div className="flex flex-wrap gap-2">
                             <button type="button" disabled={busyId === ad.id} onClick={() => void handleAdAction(ad.id, "approve")} className="min-h-10 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Approve after receipt review</button>
