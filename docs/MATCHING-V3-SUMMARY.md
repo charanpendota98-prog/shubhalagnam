@@ -26,7 +26,7 @@ Pure functions, no I/O.
 
 ## Storage
 
-Member preferences carry `confirmed[]` and `must_have[]` (#303). New choice lists `mother_tongues` and `family_types` are capped at 60 and preserved when a save omits the key (#322, #323). For `confirmed` and `must_have` (#326): a Hindu-only key that was never stored is rejected with a 400 for a non-Hindu profile, while one stored earlier and re-sent after a religion change is dropped silently, so the confirm panel does not fail on re-save.
+Member preferences carry `confirmed[]` and `must_have[]` (#303). New choice lists `mother_tongues` and `family_types` are capped at 60 and preserved when a save omits the key (#322, #323). For `confirmed` only (#326): a Hindu-only key that was never stored is rejected with a 400 for a non-Hindu profile, while one stored earlier and re-sent after a religion change is dropped silently, so the confirm panel does not fail on re-save. `must_have` accepts only age, castes and marital_statuses, so any other key there is a 400.
 
 ## Route
 
