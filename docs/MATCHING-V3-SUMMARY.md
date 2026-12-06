@@ -7,6 +7,7 @@ Rebuilt from the merged code on main (0b85a4a). The original spec file is lost, 
 - Backend: `MANA_VIVAHA_MATCH_FIT_ENABLED` (default off).
 - Frontend: `NEXT_PUBLIC_MATCH_FIT_UI_ENABLED` (default off).
 - With either off, behavior is unchanged for existing members.
+- The backend flag alone changes nothing either: the response differs only when the request also sends `sort=best_fit`.
 
 ## Fit engine (`backend/match_fit.py`)
 
@@ -25,7 +26,7 @@ Pure functions, no I/O.
 
 ## Storage
 
-Member preferences carry `confirmed[]` and `must_have[]` (#303). New choice lists `mother_tongues` and `family_types` are capped at 60 and preserved when a save omits the key (#322, #323).
+Member preferences carry `confirmed[]` and `must_have[]` (#303). New choice lists `mother_tongues` and `family_types` are capped at 60 and preserved when a save omits the key (#322, #323). For `confirmed` and `must_have` (#326): a Hindu-only key that was never stored is rejected with a 400 for a non-Hindu profile, while one stored earlier and re-sent after a religion change is dropped silently, so the confirm panel does not fail on re-save.
 
 ## Route
 
@@ -34,6 +35,7 @@ The partner-preferred matches route accepts `sort=best_fit` and `include_hidden`
 - Each row gets `fit` with matched, checked, unknown, show_count, percent and checks.
 - Unlisted rows (with `include_hidden`) are marked, carry no count, and never outrank eligible rows.
 - The response sets `compatibility_score_calculated` to false.
+- `include_hidden` takes effect only when `sort=best_fit` is sent and the backend flag is on. No frontend caller sends it yet.
 
 ## UI
 
