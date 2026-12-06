@@ -32,7 +32,7 @@ _ANY = {"any", "all", "no preference", "ఏదైనా", "అన్నీ"}
 
 # nice-to-have keys evaluated in order (Hindu-only ones gated by religion)
 NICE_KEYS = ("sub_castes", "educations", "jobs", "districts", "states", "diet",
-             "height", "min_salary", "stars", "rasis", "gothram_exclude", "dosham")
+             "mother_tongues", "family_types", "height", "min_salary", "stars", "rasis", "gothram_exclude", "dosham")
 
 
 def _s(v: Any) -> str:
@@ -120,13 +120,15 @@ def _gothram_exclude_on(prefs: Dict[str, Any]) -> bool:
 def _check(key: str, prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[str]:
     """'met' / 'differs' / 'unknown' for one nice-to-have key, or None when the
     member has no usable choice for it (not counted)."""
-    if key in ("sub_castes", "educations", "jobs", "districts", "states", "stars", "rasis"):
+    if key in ("sub_castes", "educations", "jobs", "districts", "states", "stars", "rasis",
+               "mother_tongues", "family_types"):
         want = _values(prefs, key)
         if not want:
             return None
         field = {"sub_castes": "sub_caste", "educations": "education", "jobs": "job",
                  "districts": "district", "states": "state", "stars": "star",
-                 "rasis": "rasi"}[key]
+                 "rasis": "rasi", "mother_tongues": "mother_tongue",
+                 "family_types": "family_type"}[key]
         listed = _s(cand.get(field))
         if not listed:
             return "unknown"
