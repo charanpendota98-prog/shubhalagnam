@@ -509,7 +509,7 @@ export default function QuickUnlockModal({
                       <div className="flex gap-2">
                         <input id="quick-unlock-utr" type="text" inputMode="numeric" maxLength={12} value={utr}
                           onChange={(e) => setUtr(e.target.value.replace(/\D/g, "").slice(0, 12))}
-                          placeholder="12-digit UTR" className="min-w-0 flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800" />
+                          placeholder={te ? "12 అంకెల UTR" : "12-digit UTR"} className="min-w-0 flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800" />
                         <button type="button" onClick={handleSubmitUtr} disabled={utrBusy || utr.length !== 12}
                           className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs disabled:opacity-50">
                           {utrBusy ? "⏳…" : te ? "సమర్పించు" : "Submit UTR"}
