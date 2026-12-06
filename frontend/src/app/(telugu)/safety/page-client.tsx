@@ -274,7 +274,7 @@ export default function SafetyPage() {
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
-              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label="Category">
+              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}>
                 {cats.map((c) => <option key={c.key} value={c.key}>{c.te} — {c.desc.slice(0, 40)}</option>)}
               </select>
             </div>

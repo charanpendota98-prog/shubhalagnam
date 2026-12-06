@@ -1774,7 +1774,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                   placeholder={T("కమ్యూనిటీ పేరు నమోదు చేయండి", "Enter your community name")}
                   maxLength={100}
                   className="mt-2 w-full p-2.5 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-maroon"
-                  aria-label="Self-described community name"
+                  aria-label={te ? "మీరు చెప్పే కమ్యూనిటీ పేరు" : "Self-described community name"}
                 />
               )}
             </div>

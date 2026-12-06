@@ -1321,9 +1321,9 @@ export default function MatchesPage() {
             {/* Keyword Search */}
             <div>
               <label className="block text-xs font-black text-slate-800 mb-1">🔍 {te ? "పేరు / ఐడీ / కీవర్డ్" : "Name / ID / keyword"}:</label>
-              <input aria-label="TSAP ID, Name, Gothram..."
+              <input aria-label={te ? "TSAP ID, పేరు, గోత్రం..." : "TSAP ID, Name, Gothram..."}
                 type="text"
-                placeholder="TSAP ID, Name, Gothram..."
+                placeholder={te ? "TSAP ID, పేరు, గోత్రం..." : "TSAP ID, Name, Gothram..."}
                 value={filters.q}
                 onChange={(e) => setF("q", e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-maroon/20 focus:border-maroon"
@@ -1639,7 +1639,7 @@ export default function MatchesPage() {
                     aria-label={te ? "దేశం" : "Country"}
                     value={filters.country || ""}
                     onChange={(e) => setF("country", e.target.value)}
-                    placeholder="India / USA / UK"
+                    placeholder={te ? "భారత్ / USA / UK" : "India / USA / UK"}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold"
                   />
                 </div>
@@ -1649,7 +1649,7 @@ export default function MatchesPage() {
                     aria-label={te ? "నగరం" : "City"}
                     value={filters.city || ""}
                     onChange={(e) => setF("city", e.target.value)}
-                    placeholder="Hyderabad / Vizag"
+                    placeholder={te ? "హైదరాబాద్ / వైజాగ్" : "Hyderabad / Vizag"}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold"
                   />
                 </div>
