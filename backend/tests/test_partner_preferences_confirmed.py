@@ -125,3 +125,15 @@ def test_new_choice_lists_cap_matches_profile_fields_and_reject_non_lists():
     with pytest.raises(HTTPException) as exc:
         save(fn, family_types="Joint")
     assert exc.value.status_code == 400
+
+
+def test_resending_stored_hindu_only_keys_after_religion_change_is_dropped_not_400():
+    fn, user, _ = _endpoint(religion="Hindu")
+    save(fn, confirmed=["diet", "stars", "dosham"])
+    user["religion"] = "Christian"
+    save(fn, confirmed=["diet", "stars", "dosham", "mother_tongues"])   # confirm panel re-sends what it loaded
+    assert user["partner_preferences"]["confirmed"] == ["diet", "mother_tongues"]
+    # a key that was never stored is still rejected
+    with pytest.raises(HTTPException) as exc:
+        save(fn, confirmed=["diet", "rasis"])
+    assert exc.value.status_code == 400

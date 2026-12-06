@@ -4758,7 +4758,10 @@ def save_partner_preferences(payload: dict, request: Request):
             if x not in allowed:
                 raise HTTPException(400, f"{field} has an unknown choice: {str(x)[:40]}")
             if x in _MF.HINDU_ONLY_KEYS and not _is_hindu:
-                if present:
+                # A client that re-sends what we stored (the confirm panel does)
+                # must not fail because religion changed since: drop it quietly.
+                # A key that was never stored is still a 400.
+                if present and x not in (_prev_prefs.get(field) if isinstance(_prev_prefs.get(field), list) else []):
                     raise HTTPException(400, f"{x} is not available for this profile.")
                 continue      # stored earlier, religion since changed: drop it
             if x not in out:
