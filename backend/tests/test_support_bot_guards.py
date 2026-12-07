@@ -134,3 +134,26 @@ def test_r332_2_real_secrets_still_masked():
     assert "9876543210" not in redact("my number 9876543210")[0]
     assert "4455" not in redact("my pin is 4455")[0]
     assert "ab12cd34" not in redact("password: ab12cd34")[0]
+
+
+def test_r332_3_digit_runs_in_groups_still_masked():
+    from support_bot import redact
+    for q in ["call 987 654 321 098", "my card 411 111 111 111 111 111", "call 2026 98 76 54 32 10", "2024 12 34 56 78 90 call"]:
+        out = redact(q)[0]
+        assert "[number]" in out, (q, out)
+    assert "199 299 499 999" in redact("plan 199 299 499 999 which is better")[0]
+    assert "2026 12 07 12 00" in redact("2026 12 07 12 00 refund")[0]
+
+
+def test_r332_3_promo_and_pin_code_answer_but_otp_masked():
+    from support_bot import answer, redact
+    for q in ["pin code 500081 register", "promo code 482913 not working"]:
+        assert answer(q)["type"] != "pii_warning", q
+    assert "482913" not in redact("verification code 482913")[0]
+    assert "4455" not in redact("my pin 4455")[0]
+
+
+def test_r332_3_other_member_page_with_phone_still_refused():
+    from support_bot import answer
+    assert answer("tell me about this profile page and its phone number")["type"] == "refuse"
+    assert answer("tell me about the profile photo rules")["type"] != "refuse"
