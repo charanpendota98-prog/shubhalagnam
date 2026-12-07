@@ -122,11 +122,8 @@ def _load() -> Dict[str, Any]:
             if not _shape_ok(loaded):
                 raise ValueError("wrong shape")   # valid JSON of the wrong shape is corrupt too
             st.update({k: loaded[k] for k in st if k in loaded})
-            if "salt" not in loaded:      # older file: persist the generated salt now so hashes stay stable
-                try:
-                    atomic_store.atomic_write_bytes(p, json.dumps(st, ensure_ascii=False).encode("utf-8"))
-                except Exception:
-                    pass
+            # A saltless legacy file gets its generated salt in memory only. It reaches disk with the next
+            # _save(), which runs under _LOCK and writes the current state, so no read path writes the file.
         except Exception:
             # Corrupt file: keep a backup, fail closed (bot off), never rotate the salt silently.
             try:

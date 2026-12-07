@@ -408,14 +408,14 @@ def test_successful_send_is_not_refunded(monkeypatch):
     assert r.json()["notified"] is True and len(STORE._load()["mail"]) == 1
 
 def test_refund_only_the_slot_it_was_given(monkeypatch):
-    s1 = STORE.mail_reserve()
-    s2 = STORE.mail_reserve()
-    assert s1 and s2
-    assert STORE.refund_mail("not-a-slot") is False and len(STORE._load()["mail"]) == 2
-    assert STORE.refund_mail(None) is False and len(STORE._load()["mail"]) == 2
-    assert STORE.refund_mail(s2) is True and len(STORE._load()["mail"]) == 1
-    assert STORE.refund_mail(s2) is False          # no double refund
-    assert len(STORE._load()["mail"]) == 1
+    s1, s2, s3 = STORE.mail_reserve(), STORE.mail_reserve(), STORE.mail_reserve()
+    assert s1 and s2 and s3 and len({s1, s2, s3}) == 3
+    assert STORE.refund_mail("not-a-slot") is False and STORE._load()["mail"] == [s1, s2, s3]
+    assert STORE.refund_mail(None) is False and STORE._load()["mail"] == [s1, s2, s3]
+    assert STORE.refund_mail(s2) is True and STORE._load()["mail"] == [s1, s3]     # the middle slot, not the newest
+    assert STORE.refund_mail(s2) is False                                           # no double refund
+    assert STORE._load()["mail"] == [s1, s3]
+
 
 def test_no_refund_when_reservation_failed(monkeypatch):
     on(monkeypatch)
@@ -430,8 +430,9 @@ def test_no_refund_when_reservation_failed(monkeypatch):
 def test_refund_failed_save_keeps_memory_in_step_with_disk(monkeypatch):
     slot = STORE.mail_reserve()
     monkeypatch.setattr(STORE, "_save", lambda st: False)
+    n = len(STORE._load()["mail"])
     assert STORE.refund_mail(slot) is False
-    assert slot in STORE._load()["mail"]
+    assert slot in STORE._load()["mail"] and len(STORE._load()["mail"]) == n
 
 def test_off_topic_is_tagged_in_one_ranked_list_and_real_gaps_still_surface(monkeypatch):
     on(monkeypatch)
@@ -480,13 +481,19 @@ def test_populated_state_written_by_the_store_round_trips(monkeypatch):
     assert client.get("/api/admin/support-bot/overview", headers=ADMIN).status_code == 200
 
 
-def test_saltless_legacy_file_keeps_one_stable_salt_and_makes_no_backup(monkeypatch):
+def test_saltless_legacy_file_gets_its_salt_on_the_next_save_and_hashes_stay_stable(monkeypatch):
     on(monkeypatch)
+    row = {"id": "m_1", "sid": "x", "q": "hi", "at": "2026-12-01T00:00:00Z", "cards": ["c1"]}
+    import json as _json
     with open(STORE._path(), "w", encoding="utf-8") as fh:
-        fh.write('{"killed": false, "chats": [], "tickets": []}')
+        fh.write(_json.dumps({"killed": False, "chats": [row], "tickets": []}))
     STORE.reset_for_tests()
-    salt = STORE._load()["salt"]
-    assert salt
-    STORE.reset_for_tests()                     # restart with whatever the first load persisted
-    assert STORE._load()["salt"] == salt
+    before = _json.load(open(STORE._path()))
+    assert "salt" not in before                       # a load never writes the file
+    h1 = STORE.session_hash("session-aaaaaaaaaaaa")
+    assert chat().status_code == 200                  # first save persists the salt together with all rows
+    disk = _json.load(open(STORE._path()))
+    assert disk["salt"] and len(disk["chats"]) == 2 and disk["chats"][0]["id"] == "m_1"
+    STORE.reset_for_tests()                           # restart
+    assert STORE.session_hash("session-aaaaaaaaaaaa") == h1
     assert not [f for f in os.listdir(os.path.dirname(STORE._path())) if ".corrupt-" in f]
