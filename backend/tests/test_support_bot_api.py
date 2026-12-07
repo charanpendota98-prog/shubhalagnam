@@ -10,6 +10,10 @@ from test_storage import isolate_test_stores  # noqa: E402
 
 isolate_test_stores("support-bot-api")
 os.environ["APP_ENV"] = "test"
+import control_auth  # noqa: E402
+OWNER_USERNAME, OWNER_PASSWORD = "owner", "Owner@SupportBot2026!"
+os.environ["CONTROL_OWNER_USERNAME"] = OWNER_USERNAME
+os.environ["CONTROL_OWNER_PASSWORD_HASH"] = control_auth.password_hash(OWNER_PASSWORD)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -317,3 +321,23 @@ def test_off_topic_questions_are_tagged_and_capped(monkeypatch):
     tagged = [u for u in ov["top_unanswered"] if u.get("off_topic")]
     assert len(tagged) <= 5
     assert ov["off_topic_count"] == 12 or ov["off_topic_count"] == len(tagged) or ov["off_topic_count"] >= len(tagged)
+
+
+def test_global_chat_cap_holds_even_with_many_distinct_ips(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(R, "CHAT_GLOBAL_PER_MIN", 5)
+    codes = [chat(sid=("g%02d" % i) * 8).status_code for i in range(8)]
+    assert codes.count(429) >= 3 and codes[0] == 200
+
+
+def test_owner_session_with_csrf_can_kill_and_without_csrf_cannot(monkeypatch):
+    on(monkeypatch)
+    c = TestClient(main.app, raise_server_exceptions=False)
+    login = c.post("/api/control/login", json={"username": OWNER_USERNAME, "password": OWNER_PASSWORD})
+    assert login.status_code == 200 and login.json().get("role") == "owner"
+    csrf = {"X-Control-CSRF": login.json()["csrf"]}
+    assert c.post("/api/control/support-bot/kill", json={"killed": True}).status_code in (401, 403)
+    assert STORE.is_killed() is False
+    r = c.post("/api/control/support-bot/kill", json={"killed": True}, headers=csrf)
+    assert r.status_code == 200 and r.json()["killed"] is True and STORE.is_killed() is True
+    assert c.get("/api/control/support-bot/overview").headers.get("cache-control") == "no-store"

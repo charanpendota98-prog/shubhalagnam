@@ -25,6 +25,7 @@ from hardening import client_ip
 
 ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
 CHAT_PER_MIN = 12
+CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
 MAX_TRACKED = 5000
 _RL: "OrderedDict[str, deque]" = OrderedDict()        # per-IP buckets
@@ -112,6 +113,8 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
             raise HTTPException(400, "message too long")
         ip = client_ip(request) if request is not None else "-"
         ip_over, sid_over = _hit("chat:" + ip, CHAT_PER_MIN, 60), _hit("chats:" + sid, CHAT_PER_MIN, 60)
+        if _hit("chatglobal", CHAT_GLOBAL_PER_MIN, 60):
+            ip_over = True
         if ip_over or sid_over:
             raise HTTPException(429, "Too many messages, please wait a minute")
         ans = BOT.answer(msg)
