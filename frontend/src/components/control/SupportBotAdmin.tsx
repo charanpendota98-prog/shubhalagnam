@@ -81,7 +81,7 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
           type="button"
           disabled={busy}
           onClick={() => void post("/api/control/support-bot/kill", { killed: !data.killed })}
-          className="focus-brand min-h-10 rounded-full bg-[#7a1f3d] px-4 font-bold text-white disabled:opacity-60"
+          className="focus-brand min-h-11 rounded-full bg-[#7a1f3d] px-4 font-bold text-white disabled:opacity-60"
         >
           {data.killed ? tr("Kill switch తీసివేయి", "Turn kill switch off") : tr("Bot ని ఆపు (kill switch)", "Stop the bot (kill switch)")}
         </button>
@@ -122,13 +122,13 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
                 <span className="font-mono">{t.id}</span>
                 <span>{t.topic}</span>
                 <span className="text-gray-500">{t.notified ? tr("email వెళ్ళింది", "emailed") : tr("email వెళ్ళలేదు", "email not sent")}</span>
-                <label className="sr-only" htmlFor={`st-${t.id}`}>{tr("Status", "Status")}</label>
+                <label className="sr-only" htmlFor={`st-${t.id}`}>{tr("Status", "Status")} {t.id}</label>
                 <select
                   id={`st-${t.id}`}
                   value={t.status}
                   disabled={busy}
                   onChange={(e) => void post(`/api/control/support-bot/ticket/${encodeURIComponent(t.id)}/status`, { status: e.target.value })}
-                  className="focus-brand min-h-10 rounded border border-gray-300 px-2"
+                  className="focus-brand min-h-11 rounded border border-gray-300 px-2"
                 >
                   <option value="open">open</option>
                   <option value="in_progress">in_progress</option>

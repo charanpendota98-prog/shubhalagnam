@@ -13,7 +13,7 @@ type Bi = { en: string; te: string };
 type Card = { id: string; topic: string; source: string; title: Bi; summary: Bi; body: Bi };
 type Msg =
   | { role: "user"; text: string }
-  | { role: "bot"; id: string; kind: string; cards: Card[]; text?: Bi; handoff: boolean; show: "te" | "en" };
+  | { role: "bot"; id: string; kind: string; cards: Card[]; text?: Bi; handoff: boolean; show: "te" | "en"; stale?: Bi };
 
 const CHIPS: { key: string; te: string; en: string }[] = [
   { key: "register", te: "Register ఎలా చేయాలి", en: "How do I register" },
@@ -38,18 +38,22 @@ function sessionId(): string {
 }
 
 async function post(path: string, body: Record<string, unknown>) {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  let json: Record<string, unknown> = {};
   try {
-    json = await res.json();
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    let json: Record<string, unknown> = {};
+    try {
+      json = await res.json();
+    } catch {
+      json = {};
+    }
+    return { ok: res.ok, status: res.status, json };
   } catch {
-    json = {};
+    return { ok: false, status: 0, json: {} as Record<string, unknown> };
   }
-  return { ok: res.ok, status: res.status, json };
 }
 
 export default function SupportBot() {
@@ -66,6 +70,9 @@ export default function SupportBot() {
   const [trap, setTrap] = useState("");
   const sid = useRef("");
   const endRef = useRef<HTMLDivElement | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -85,18 +92,25 @@ export default function SupportBot() {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
 
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+    else if (wasOpen.current) launcherRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
+
   const send = useCallback(
     async (text: string) => {
       const q = text.trim().slice(0, 500);
       if (!q || busy) return;
       if (!sid.current) sid.current = sessionId();
-      setMsgs((m) => [...m, { role: "user", text: q }]);
       setInput("");
       setBusy(true);
       setNote("");
       const r = await post("/api/support-bot/chat", { session_id: sid.current, message: q });
       setBusy(false);
       if (!r.ok) {
+        // The question is not shown as sent; give it back so nothing is lost.
+        setInput(q);
         setNote(
           r.status === 429
             ? te ? "చాలా messages పంపారు. ఒక నిమిషం ఆగండి." : "Too many messages. Please wait a minute."
@@ -105,10 +119,13 @@ export default function SupportBot() {
         if (r.status === 404) setEnabled(false);
         return;
       }
-      const j = r.json as { message_id: string; type: string; cards: Card[]; text?: Bi; handoff: boolean; lang: string };
+      const j = r.json as { message_id: string; type: string; cards: Card[]; text?: Bi; handoff: boolean; lang: string; masked?: string; stale_note?: Bi | null };
+      // A secret is never shown back: when the server flags one, show only its masked text.
+      const shown = j.type === "pii_warning" ? String(j.masked ?? "") : q;
       setMsgs((m) => [
         ...m,
-        { role: "bot", id: j.message_id, kind: j.type, cards: j.cards || [], text: j.text, handoff: Boolean(j.handoff), show: j.lang === "en" ? "en" : te ? "te" : "en" },
+        { role: "user", text: shown },
+        { role: "bot", stale: j.stale_note || undefined, id: j.message_id, kind: j.type, cards: j.cards || [], text: j.text, handoff: Boolean(j.handoff), show: j.lang === "en" ? "en" : te ? "te" : "en" },
       ]);
     },
     [busy, te],
@@ -118,8 +135,13 @@ export default function SupportBot() {
     setMsgs((m) => m.map((x, k) => (k === i && x.role === "bot" ? { ...x, show: x.show === "te" ? "en" : "te" } : x)));
 
   const rate = (id: string, value: "up" | "down") => {
-    void post("/api/support-bot/feedback", { session_id: sid.current, message_id: id, value, wrong_answer: value === "down" });
-    setNote(te ? "ధన్యవాదాలు" : "Thank you");
+    void post("/api/support-bot/feedback", { session_id: sid.current, message_id: id, value, wrong_answer: value === "down" }).then((r) => {
+      setNote(
+        r.ok
+          ? te ? "ధన్యవాదాలు" : "Thank you"
+          : te ? "మీ అభిప్రాయం పంపలేకపోయాను. మళ్ళీ ప్రయత్నించండి." : "Could not send your feedback. Please try again.",
+      );
+    });
   };
 
   const escalate = async () => {
@@ -140,9 +162,17 @@ export default function SupportBot() {
   };
 
   const forget = async () => {
-    await post("/api/support-bot/delete", { session_id: sid.current });
+    if (busy) return;
+    setBusy(true);
+    const r = await post("/api/support-bot/delete", { session_id: sid.current });
+    setBusy(false);
+    if (!r.ok) {
+      setNote(te ? "ఇప్పుడు chat తొలగించలేకపోయాను. కొంత సేపటి తర్వాత మళ్ళీ ప్రయత్నించండి." : "Could not delete the chat right now. Please try again in a while.");
+      return;
+    }
     setMsgs([]);
     setTicket("");
+    setShowTicket(false);
     setNote(te ? "ఈ chat తొలగించబడింది" : "This chat was deleted");
   };
 
@@ -154,6 +184,7 @@ export default function SupportBot() {
       {!open ? (
         <button
           type="button"
+          ref={launcherRef}
           onClick={() => setOpen(true)}
           aria-label={te ? "సహాయం chat తెరవండి" : "Open help chat"}
           className="focus-brand min-h-12 rounded-full bg-[#7a1f3d] px-4 py-2 text-sm font-bold text-white shadow-lg"
@@ -171,7 +202,7 @@ export default function SupportBot() {
         >
           <header className="flex items-center justify-between bg-[#7a1f3d] px-3 py-2 text-white">
             <h2 className="text-sm font-bold">{te ? "సహాయం (అధికారిక సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
-            <button type="button" onClick={() => setOpen(false)} aria-label={te ? "మూసివేయండి" : "Close"} className="focus-brand min-h-10 min-w-10 rounded-full text-lg">
+            <button type="button" onClick={() => setOpen(false)} aria-label={te ? "మూసివేయండి" : "Close"} className="focus-brand min-h-11 min-w-11 rounded-full text-lg">
               ×
             </button>
           </header>
@@ -183,7 +214,7 @@ export default function SupportBot() {
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {CHIPS.map((c) => (
-                    <button key={c.key} type="button" onClick={() => void send(te ? c.te : c.en)} className="focus-brand min-h-10 rounded-full border border-[#7a1f3d]/30 px-3 py-1 text-xs font-semibold text-[#7a1f3d]">
+                    <button key={c.key} type="button" onClick={() => void send(te ? c.te : c.en)} className="focus-brand min-h-11 rounded-full border border-[#7a1f3d]/30 px-3 py-1 text-xs font-semibold text-[#7a1f3d]">
                       {te ? c.te : c.en}
                     </button>
                   ))}
@@ -198,29 +229,30 @@ export default function SupportBot() {
               ) : (
                 <div key={i} className="mr-4 rounded-xl border border-gray-200 px-3 py-2">
                   {m.text && <p>{m.text[m.show]}</p>}
+                  {m.stale && <p className="mt-1 font-semibold text-amber-800">{m.stale[m.show]}</p>}
                   {m.cards.map((c) => (
                     <div key={c.id} className="mt-1">
                       <p className="font-bold">{c.title[m.show]}</p>
                       <p>{m.kind === "card" ? c.body[m.show] : c.summary[m.show]}</p>
                       {m.kind === "did_you_mean" && (
-                        <button type="button" onClick={() => void send(c.title[m.show])} className="focus-brand mt-1 min-h-10 rounded-full border border-[#7a1f3d]/30 px-3 text-xs font-semibold text-[#7a1f3d]">
+                        <button type="button" onClick={() => void send(c.title[m.show])} className="focus-brand mt-1 min-h-11 rounded-full border border-[#7a1f3d]/30 px-3 text-xs font-semibold text-[#7a1f3d]">
                           {te ? "ఇదే అడిగాను" : "This one"}
                         </button>
                       )}
                     </div>
                   ))}
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    <button type="button" onClick={() => flip(i)} className="focus-brand min-h-10 rounded-full border border-gray-300 px-3 font-semibold" aria-label={m.show === "te" ? "Show in English" : "తెలుగులో చూపించు"}>
+                    <button type="button" onClick={() => flip(i)} className="focus-brand min-h-11 rounded-full border border-gray-300 px-3 font-semibold" aria-label={m.show === "te" ? "Show in English" : "తెలుగులో చూపించు"}>
                       {m.show === "te" ? "తెలుగు | EN" : "EN | తెలుగు"}
                     </button>
-                    <button type="button" onClick={() => rate(m.id, "up")} aria-label={te ? "ఉపయోగపడింది" : "Helpful"} className="focus-brand min-h-10 rounded-full border border-gray-300 px-3 font-semibold">
+                    <button type="button" onClick={() => rate(m.id, "up")} aria-label={te ? "ఉపయోగపడింది" : "Helpful"} className="focus-brand min-h-11 rounded-full border border-gray-300 px-3 font-semibold">
                       {te ? "ఉపయోగపడింది" : "Helpful"}
                     </button>
-                    <button type="button" onClick={() => rate(m.id, "down")} aria-label={te ? "సరైన సమాధానం కాదు" : "Not helpful"} className="focus-brand min-h-10 rounded-full border border-gray-300 px-3 font-semibold">
+                    <button type="button" onClick={() => rate(m.id, "down")} aria-label={te ? "సరైన సమాధానం కాదు" : "Not helpful"} className="focus-brand min-h-11 rounded-full border border-gray-300 px-3 font-semibold">
                       {te ? "సరికాదు" : "Not right"}
                     </button>
                     {(m.handoff || m.kind === "unsure") && !ticket && (
-                      <button type="button" onClick={() => setShowTicket(true)} className="focus-brand min-h-10 rounded-full bg-[#7a1f3d] px-3 font-semibold text-white">
+                      <button type="button" onClick={() => setShowTicket(true)} className="focus-brand min-h-11 rounded-full bg-[#7a1f3d] px-3 font-semibold text-white">
                         {te ? "మా team తో మాట్లాడండి" : "Talk to a person"}
                       </button>
                     )}
@@ -242,7 +274,7 @@ export default function SupportBot() {
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
                 </div>
-                <button type="button" onClick={() => void escalate()} disabled={busy} className="focus-brand mt-2 min-h-10 rounded-full bg-[#7a1f3d] px-4 text-xs font-bold text-white disabled:opacity-60">
+                <button type="button" onClick={() => void escalate()} disabled={busy} className="focus-brand mt-2 min-h-11 rounded-full bg-[#7a1f3d] px-4 text-xs font-bold text-white disabled:opacity-60">
                   {te ? "Ticket పెట్టండి" : "Create ticket"}
                 </button>
               </div>
@@ -264,15 +296,15 @@ export default function SupportBot() {
             <label htmlFor="sb-input" className="sr-only">
               {te ? "మీ ప్రశ్న" : "Your question"}
             </label>
-            <input id="sb-input" value={input} maxLength={500} onChange={(e) => setInput(e.target.value)} className="focus-brand min-h-10 flex-1 rounded-full border border-gray-300 px-3 text-sm" placeholder={te ? "మీ ప్రశ్న రాయండి" : "Type your question"} />
-            <button type="submit" disabled={busy || !input.trim()} className="focus-brand min-h-10 rounded-full bg-[#7a1f3d] px-4 text-sm font-bold text-white disabled:opacity-60">
+            <input id="sb-input" ref={inputRef} value={input} maxLength={500} onChange={(e) => setInput(e.target.value)} className="focus-brand min-h-11 flex-1 rounded-full border border-gray-300 px-3 text-sm" placeholder={te ? "మీ ప్రశ్న రాయండి" : "Type your question"} />
+            <button type="submit" disabled={busy || !input.trim()} className="focus-brand min-h-11 rounded-full bg-[#7a1f3d] px-4 text-sm font-bold text-white disabled:opacity-60">
               {te ? "పంపు" : "Send"}
             </button>
           </form>
           <footer className="flex justify-between px-3 pb-2 text-[11px] text-gray-500">
             <span>{te ? "Chat 7 రోజులు మాత్రమే ఉంటుంది" : "Chats are kept 7 days"}</span>
             {msgs.length > 0 && (
-              <button type="button" onClick={() => void forget()} className="focus-brand min-h-6 underline">
+              <button type="button" onClick={() => void forget()} disabled={busy} className="focus-brand min-h-11 px-2 underline disabled:opacity-60">
                 {te ? "ఈ chat తొలగించు" : "Delete this chat"}
               </button>
             )}

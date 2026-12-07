@@ -1414,7 +1414,7 @@ export default function Dashboard() {
             <button type="button"
               key={x.k}
               onClick={() => setTab(x.k)}
-              className={`shrink-0 rounded-2xl px-4 py-2 text-xs font-black transition-all ${
+              className={`min-h-11 shrink-0 rounded-2xl px-4 py-2 text-xs font-black transition-all ${
                 tab === x.k
                   ? "maroon-gradient text-white shadow-md scale-[1.02]"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-maroon"
