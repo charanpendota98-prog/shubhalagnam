@@ -65,6 +65,26 @@ def _prune_backups(p: str, keep: int = 3) -> None:
             pass
 
 
+def _shape_ok(d: Any) -> bool:
+    """Valid JSON is not enough: every container and row the code indexes must have its expected type."""
+    if not isinstance(d, dict):
+        return False
+    for k, kind in (("chats", list), ("tickets", list), ("mail", list), ("daily", dict)):
+        if k in d and not isinstance(d[k], kind):
+            return False
+    if "killed" in d and not isinstance(d["killed"], bool):
+        return False
+    if not all(isinstance(m, str) for m in d.get("mail", [])):
+        return False
+    for c in d.get("chats", []):
+        if not isinstance(c, dict) or not all(k in c for k in ("id", "sid", "q", "at", "cards")) or not isinstance(c.get("cards"), list):
+            return False
+    for t in d.get("tickets", []):
+        if not isinstance(t, dict) or not all(k in t for k in ("id", "sid", "at", "topic", "status", "notified")):
+            return False
+    return all(isinstance(v, dict) for v in d.get("daily", {}).values())
+
+
 def _load() -> Dict[str, Any]:
     global _STATE, _PATH
     p = _path()
@@ -75,8 +95,7 @@ def _load() -> Dict[str, Any]:
         try:
             with open(p, "r", encoding="utf-8") as fh:
                 loaded = json.load(fh)
-            if not isinstance(loaded, dict) or not isinstance(loaded.get("chats", []), list) \
-                    or not isinstance(loaded.get("tickets", []), list):
+            if not _shape_ok(loaded):
                 raise ValueError("wrong shape")   # valid JSON of the wrong shape is corrupt too
             st.update({k: loaded[k] for k in st if k in loaded})
         except Exception:
@@ -191,21 +210,24 @@ def delete_session(session_id: str) -> Tuple[int, bool]:
     sid = session_hash(session_id)
     with _LOCK:
         st = _load()
-        snap_chats, snap_tickets = copy.deepcopy(st["chats"]), copy.deepcopy(st["tickets"])
-        before = len(st["chats"])
-        st["chats"] = [c for c in st["chats"] if c["sid"] != sid]
-        removed = before - len(st["chats"])
-        scrubbed = 0
-        for t in st["tickets"]:
-            if t.get("sid") == sid and (t.get("turns") or t.get("note")):
-                t["turns"], t["note"], scrubbed = [], "", scrubbed + 1
-        saved = _save(st) if (removed or scrubbed) else True
-        if not saved:
-            # Same rule as set_killed and create_ticket: a failed save must not leave the
-            # in-memory state ahead of disk, or a retry would report a false success.
-            st["chats"], st["tickets"] = snap_chats, snap_tickets
+        keep = [c for c in st["chats"] if c["sid"] != sid]
+        removed = len(st["chats"]) - len(keep)
+        to_scrub = [t for t in st["tickets"] if t.get("sid") == sid and (t.get("turns") or t.get("note"))]
+        if not removed and not to_scrub:
+            return 0, True       # nothing to delete: no copy, no write, no long lock hold
+        old_chats = st["chats"]                                   # the old list object is not mutated below
+        old_tickets = [(t, t.get("turns"), t.get("note")) for t in to_scrub]
+        st["chats"] = keep
+        for t in to_scrub:
+            t["turns"], t["note"] = [], ""
+        if not _save(st):
+            # Same rule as set_killed and create_ticket: a failed save must not leave memory ahead
+            # of disk, or a retry would report a false success.
+            st["chats"] = old_chats
+            for t, turns, note in old_tickets:
+                t["turns"], t["note"] = turns, note
             return 0, False
-        return removed, saved
+        return removed, True
 
 
 # ------------------------------------------------------------------ tickets
@@ -231,8 +253,9 @@ def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float
         return True, dict(t), ""
 
 
-def mail_allowed() -> bool:
-    """Global cap on staff notification mail, independent of caller-supplied ids. Records the send."""
+def mail_reserve() -> Optional[str]:
+    """Global cap on staff notification mail, independent of caller-supplied ids.
+    Records the send and returns its slot id, or None when over the cap or the slot cannot be saved."""
     with _LOCK:
         st = _load()
         now = _now()
@@ -240,22 +263,35 @@ def mail_allowed() -> bool:
         sent = [m for m in st.setdefault("mail", []) if m >= dcut]
         if len(sent) >= MAIL_PER_DAY or len([m for m in sent if m >= hcut]) >= MAIL_PER_HOUR:
             st["mail"] = sent
-            return False
-        sent.append(_iso(now))
+            return None
+        slot = "%s~%s" % (_iso(now), secrets.token_hex(3))   # unique id, still sorts by time
+        sent.append(slot)
         st["mail"] = sent
         if not _save(st):
             st["mail"] = sent[:-1]
-            return False       # cannot record the send: fail closed rather than lose the cap
-        return True
+            return None       # cannot record the send: fail closed rather than lose the cap
+        return slot
 
 
-def refund_mail() -> None:
-    """Give back the newest mail slot when the send failed, so failures do not eat the cap."""
+def mail_allowed() -> bool:
+    return mail_reserve() is not None
+
+
+def refund_mail(slot: Optional[str]) -> bool:
+    """Give back one slot after a failed send. Only a slot that mail_reserve() handed out can be refunded."""
+    if not slot:
+        return False
     with _LOCK:
         st = _load()
-        if st.get("mail"):
-            st["mail"] = st["mail"][:-1]
-            _save(st)
+        mail = st.get("mail", [])
+        if slot not in mail:
+            return False
+        before = list(mail)
+        mail.remove(slot)
+        if not _save(st):
+            st["mail"] = before      # disk still holds the slot, so memory must too
+            return False
+        return True
 
 
 def mark_notified(ticket_id: str, ok: bool) -> bool:
@@ -290,20 +326,20 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         off_topic = 0
         off_q: Dict[str, int] = {}
         for c in chats:
-            if c.get("reason") == "off_topic":     # tagged and capped so they cannot crowd out real gaps
+            if c.get("reason") == "off_topic":     # tagged, shown in the same ranked list
                 off_topic += 1
                 off_q[c["q"]] = off_q.get(c["q"], 0) + 1
             elif c.get("type") in ("unsure", "did_you_mean"):
                 unanswered[c["q"]] = unanswered.get(c["q"], 0) + 1
-        top_unanswered = sorted(unanswered.items(), key=lambda kv: -kv[1])[:limit]
-        top_off = sorted(off_q.items(), key=lambda kv: -kv[1])[:min(5, limit)]
+        merged = [(q, n, False) for q, n in unanswered.items()] + [(q, n, True) for q, n in off_q.items()]
+        merged.sort(key=lambda x: -x[1])      # one list by count: off-topic is tagged, never hidden
+        top_unanswered = merged[:limit]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
         tickets = [{k: t[k] for k in ("id", "at", "topic", "status", "notified")} for t in st["tickets"][-limit:]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
             "turns_kept": len(chats), "off_topic_count": off_topic, "daily": dict(sorted(st["daily"].items())[-30:]),
-            "top_unanswered": [{"q": q, "count": n} for q, n in top_unanswered]
-            + [{"q": q, "count": n, "off_topic": True} for q, n in top_off],
+            "top_unanswered": [({"q": q, "count": n, "off_topic": True} if off else {"q": q, "count": n}) for q, n, off in top_unanswered],
             "thumbs_down": [{"id": c["id"], "at": c["at"], "q": c["q"], "cards": c["cards"], "wrong": c["wrong"]} for c in down],
             "tickets": tickets,
         }

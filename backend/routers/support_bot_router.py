@@ -79,6 +79,15 @@ def _ticket_reply(tid: str, notified: bool) -> dict:
                         "te": "Ticket %s తయారైంది. ఈ ticket id తో %s కి email చేయండి, మా team reply ఇస్తుంది." % (tid, KB.SUPPORT_EMAIL)}}
 
 
+def _guarded(guard, request, mutating: bool) -> None:
+    """Run the control guard; its 401/403 also ships no-store so a proxy cannot cache a denial."""
+    try:
+        guard(request, mutating=mutating)
+    except HTTPException as exc:
+        exc.headers = {**(exc.headers or {}), "Cache-Control": "no-store"}
+        raise
+
+
 def _audit(action: str, request, **meta) -> None:
     try:
         import control_auth
@@ -113,9 +122,11 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
             raise HTTPException(400, "message too long")
         ip = client_ip(request) if request is not None else "-"
         ip_over, sid_over = _hit("chat:" + ip, CHAT_PER_MIN, 60), _hit("chats:" + sid, CHAT_PER_MIN, 60)
-        if _hit("chatglobal", CHAT_GLOBAL_PER_MIN, 60):
-            ip_over = True
         if ip_over or sid_over:
+            raise HTTPException(429, "Too many messages, please wait a minute")
+        # Charged only for requests that passed the per-IP and per-session checks, so one client's
+        # rejected requests cannot drain the global budget.
+        if _hit("chatglobal", CHAT_GLOBAL_PER_MIN, 60):
             raise HTTPException(429, "Too many messages, please wait a minute")
         ans = BOT.answer(msg)
         saved, mid = STORE.log_turn(sid, ans)
@@ -169,13 +180,14 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         # Notification carries only the ticket id, topic and a staff link: no transcript, no contact.
         site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
         sent = False
-        if STORE.mail_allowed():     # global hourly/daily cap: a flood cannot fill the staff inbox
+        slot = STORE.mail_reserve()      # global hourly/daily cap: a flood cannot fill the staff inbox
+        if slot:
             res = email_channel.send_email(
                 KB.SUPPORT_EMAIL, "Support chat ticket %s (%s)" % (ticket["id"], topic),
                 "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
             sent = bool(res.get("ok"))
             if not sent:
-                STORE.refund_mail()      # a failed send must not use up the notification cap
+                STORE.refund_mail(slot)   # give back exactly this send's slot
         STORE.mark_notified(ticket["id"], sent)
         return _ticket_reply(ticket["id"], sent)
 
@@ -213,17 +225,15 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
 
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
-    def api_control_bot_overview(request: Request, response: Response = None):
-        if response is not None:
-            response.headers["Cache-Control"] = "no-store"
-        control_guard(request, mutating=False)
+    def api_control_bot_overview(request: Request, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        _guarded(control_guard, request, False)
         return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
 
     @router.get("/api/control/support-bot/ticket/{ticket_id}")
-    def api_control_bot_ticket(ticket_id: str, request: Request, response: Response = None):
-        if response is not None:
-            response.headers["Cache-Control"] = "no-store"
-        control_guard(request, mutating=False)
+    def api_control_bot_ticket(ticket_id: str, request: Request, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        _guarded(control_guard, request, False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:
             raise HTTPException(404, "Ticket not found")
