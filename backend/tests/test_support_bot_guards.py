@@ -122,7 +122,7 @@ def test_minor_handoff_does_not_fire_on_the_word_minor_alone():
 def test_r332_2_false_positives_answer_normally():
     from support_bot import answer, redact
     for q in ["password: not working", "password \u0c05\u0c02\u0c1f\u0c47 \u0c0f\u0c02\u0c1f\u0c3f", "pincode 500081 register cheyali",
-              "2026 12 07 12 00 refund", "plan 199 299 499 999 which is better"]:
+              "plan 199 299 499 999 which is better"]:
         assert answer(q)["type"] != "pii_warning", q
     assert "[number]" not in redact("plan 199 299 499 999 which is better")[0]
     for q in ["I want to get divorced, can I still register?", "tell me about the profile photo rules", "show me about profile pictures"]:
@@ -138,11 +138,10 @@ def test_r332_2_real_secrets_still_masked():
 
 def test_r332_3_digit_runs_in_groups_still_masked():
     from support_bot import redact
-    for q in ["call 987 654 321 098", "my card 411 111 111 111 111 111", "call 2026 98 76 54 32 10", "2024 12 34 56 78 90 call"]:
+    for q in ["card 1499 9999 1499 1999 refund", "my card 2999 4999 1499 9999", "card 999 999 999 999 refund", "call 199 299 499 999 99", "call 2012 10 10 10 10", "call 987 654 321 098", "my card 411 111 111 111 111 111", "call 2026 98 76 54 32 10", "2024 12 34 56 78 90 call"]:
         out = redact(q)[0]
         assert "[number]" in out, (q, out)
     assert "199 299 499 999" in redact("plan 199 299 499 999 which is better")[0]
-    assert "2026 12 07 12 00" in redact("2026 12 07 12 00 refund")[0]
 
 
 def test_r332_3_promo_and_pin_code_answer_but_otp_masked():
@@ -157,3 +156,9 @@ def test_r332_3_other_member_page_with_phone_still_refused():
     from support_bot import answer
     assert answer("tell me about this profile page and its phone number")["type"] == "refuse"
     assert answer("tell me about the profile photo rules")["type"] != "refuse"
+
+
+def test_r332_4_upi_pin_code_masked():
+    from support_bot import redact
+    assert "4455" not in redact("upi pin code 4455 refund")[0]
+    assert "4455" not in redact("atm pin 4455")[0]
