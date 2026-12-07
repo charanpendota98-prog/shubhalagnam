@@ -168,3 +168,10 @@ def test_r332_5_pin_variants_masked():
     from support_bot import redact
     for q in ["mpin 4455", "upipin 4455", "\u0c2a\u0c3f\u0c28\u0c4d 4455", "upi \u0c2a\u0c3f\u0c28\u0c4d 4455"]:
         assert "4455" not in redact(q)[0], q
+
+
+def test_r332_6_value_first_pin_masked_and_warned():
+    from support_bot import redact
+    for q in ["4455 is my upi pin", "4455 is my mpin", "4455 mpin", "1234 is my pin", "4455 pin", "4455 atm pin", "4455 m-pin", "123 cvv"]:
+        out, kinds = redact(q)
+        assert not any(c.isdigit() for c in out) and "password_otp" in kinds, (q, out, kinds)

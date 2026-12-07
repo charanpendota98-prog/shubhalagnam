@@ -394,6 +394,7 @@ _NOT_SECRET = {"ఏంటి", "ఏమిటి", "enti", "not", "the", "wrong",
                "to", "in", "on", "of", "and", "or", "but", "with", "was", "were", "has", "have", "had", "being", "being", "asked",
                "needed", "sent", "coming", "received", "delayed", "late", "invalid.", "not.", "ledu", "kavali", "raledu", "raaledu",
                "marchipoyanu", "marchali", "cheyali", "enti", "ela"}
+_PIN_FIRST = re.compile(r"(?<!\d)(\d{3,8})(?!\d)(?:\s+is)?\s+(?:my\s+|the\s+)?(?:(?:upi|atm|debit|card|bank|m|v|t)[\s\-]*)?(?:pin|cvv|cvc|otp|\u0c2a\u0c3f\u0c28\u0c4d)\b(?!\s*code)", re.I)
 _OTP_NEAR = re.compile(r"(?:otp|(?:verification|security|login|sms) code|(?:upi|atm|debit|card|bank)\s*pin(?:\s*code)?|\b(?:m|upi)?pin\b(?!\s*code)|\u0c2a\u0c3f\u0c28\u0c4d|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
 _BIODATA_LABEL = re.compile(
     r"\b(?:height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)(?:\s*[:=]|\s+[-\u2013]\s)", re.I)
@@ -450,6 +451,7 @@ def redact(text: str) -> Tuple[str, List[str]]:
     t = _SECRET_TRIG.sub(secret_trig, t)
     t = sub(_SECRET_BARE, "[secret]", "password_otp", t, group=1)
     t = sub(_OTP_NEAR, "[secret]", "password_otp", t, group=1)
+    t = sub(_PIN_FIRST, "[secret]", "password_otp", t, group=1)
     t = sub(_PAN, "[id-number]", "card_upi_id", t)
     t = sub(_TSAP, "[profile-id]", "profile_id", t)
     t = sub(_UPI, "[upi-id]", "card_upi_id", t)
