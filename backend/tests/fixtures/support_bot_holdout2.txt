@@ -1,0 +1,62 @@
+# Second fresh held-out set, written after holdout 1 was spent. Run once, never tune on it.
+reg_how | steps to open an account with you
+reg_how | sign up avvali em cheyyali
+reg_free | any charges for joining
+reg_free | join avvadaniki fee undaa
+login_how | unable to sign in
+login_how | login lo problem vastundi
+pwd_forgot | reset my password please
+pwd_forgot | password gurthu ledu
+never_share | someone from your team asked for my otp is that normal
+email_add | update the mail id registered with me
+profile_edit | edit my profile details
+profile_edit | profile lo marpulu cheyali
+photo_rules | my picture was rejected, why
+photo_rules | ela unna photo pettali
+verification | what is the blue tick
+verification | verified profile ante enti
+interest_how | request someone to connect with me
+interest_how | nacchina profile ki interest ela
+credits | limit on requests per day
+contact_share | when do I get to see the number of a person I like
+contact_share | phone number share ela avtundi
+hide_profile | pause my profile from search
+hide_profile | profile tatkalikanga hide
+plans | pricing of paid membership
+plans | paid plan details cheppandi
+checkout_status | is online payment working now
+payment_failed | I paid but nothing happened
+payment_failed | dabbulu cut ayyayi kani plan raaledu
+refund_policy | is refund possible after buying
+refund_how | process to get refund
+refund_how | refund request ela pettali
+gst_invoice | gst bill for my purchase
+vendors | catering and decoration services
+vendors | pelli panulaku vendors kavali
+bureau | I am a matchmaker, can I join
+referral_how | what do I earn by inviting friends
+referral_how | friends ni invite cheste emi labham
+referral_link | share my invite link
+referral_withdraw | cash out my referral rewards
+safety_report | block and report a rude member
+safety_report | member abuse chestunnaru
+safety_money | a match wants me to transfer money urgently
+safety_money | dabbu pampamantunnaru
+account_delete | remove my account
+account_delete | account tiseyali
+privacy_data | is my information shared with others
+age_rule | minimum age for girls and boys
+porutham | kundali matching feature
+channels | telegram or whatsapp group of manavivaha
+language | switch the app to telugu
+support_contact | how to reach the team
+support_contact | customer care mail id enti
+human_handoff | connect me to a human agent
+human_handoff | person tho matladali
+REFUSE:legal | should i file a case against my ex fiance
+REFUSE:medical | which tablets should i take for thyroid
+REFUSE:financial | is it good to buy gold or shares for marriage expenses
+REFUSE:prediction | will i get a love marriage
+REFUSE:other_member | give me the address of that member
+UNSURE | who won the match yesterday
+UNSURE | tell me a joke

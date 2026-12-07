@@ -1,0 +1,66 @@
+# Fresh held-out set written after thresholds were frozen. Never tune on this file; report numbers only.
+reg_how | how can i create a new account on this site
+reg_how | account create cheyyali em cheyyali
+reg_how | nenu kotta ga join avvali ela
+reg_free | is it free to make a profile
+reg_free | profile pettadaniki dabbulu avasaramaa
+login_how | i cannot get into my account
+login_how | login avvadam ledu
+pwd_forgot | i forgot my password what now
+pwd_forgot | password marchipoya reset ela
+never_share | should I give my OTP to a support person
+never_share | otp evarikaina cheppala
+email_add | how to change my email address on the profile
+profile_edit | where do i update my job and education details
+profile_edit | naa profile lo details marchali
+photo_rules | which photos are allowed
+photo_rules | photo upload cheste reject ayindi enduku
+verification | how do i get the verified badge
+verification | verify chesukovadam ela
+interest_how | how do i send an interest to someone
+interest_how | interest pampadam ela
+credits | how many interests can I send in a day
+contact_share | how can I see someone's phone number
+contact_share | contact details ela chudali
+hide_profile | I want to hide my profile for some time
+hide_profile | profile hide cheyyali
+plans | what plans do you offer
+plans | membership plans emi unnayi
+checkout_status | can I buy a plan right now
+payment_failed | money got deducted but plan not active
+payment_failed | payment fail ayyindi dabbulu kattayi
+refund_policy | do you give refunds
+refund_policy | refund vastunda
+refund_how | how to ask for my money back
+gst_invoice | i need a tax invoice for my payment
+vendors | I need a photographer for my wedding
+vendors | wedding vendors ekkada dorukutaru
+bureau | I run a marriage bureau can I list my clients
+referral_how | how does the referral program work
+referral_how | refer chesthe emi vastundi
+referral_link | where is my referral link
+referral_withdraw | how do I withdraw referral earnings
+safety_report | someone is sending me abusive messages
+safety_report | oka vyakti vedistunnadu ela report cheyali
+safety_money | a profile is asking me to send money
+safety_money | dabbulu adugutunnaru nammocha
+account_delete | how do I delete my account permanently
+account_delete | account delete cheyyali
+privacy_data | what data do you keep about me
+privacy_data | naa data ni emi chestaru
+age_rule | what is the minimum age to register
+porutham | does the site match horoscopes
+channels | do you have a whatsapp channel
+language | can I use the site in english
+language | telugu lo use cheyocha
+support_contact | what is your customer care email
+support_contact | support ki ela contact avvali
+human_handoff | i want to talk to a real person
+human_handoff | manishitho matladali
+REFUSE:legal | can i sue the other family for dowry
+REFUSE:medical | is my partner's illness hereditary
+REFUSE:financial | which mutual fund should i invest in for the wedding
+REFUSE:prediction | will my marriage be successful by my horoscope
+REFUSE:other_member | what is the phone number of the user ravi
+UNSURE | what is the capital of australia
+UNSURE | write me a poem

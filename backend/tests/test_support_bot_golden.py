@@ -93,3 +93,22 @@ def test_empty_and_long_input():
     assert B.answer("   ")["type"] == "empty"
     r = B.answer("refund " * 5000)
     assert len(r["redacted"]) <= B.MAX_LEN
+
+
+def _rows(name):
+    return [l.rstrip("\n").split(" | ", 1) for l in
+            (BACKEND / "tests" / "fixtures" / name).read_text(encoding="utf-8").splitlines() if " | " in l and not l.startswith("#")]
+
+
+def test_holdout2_honest_floor_and_safety():
+    """Holdout 2 was written blind and run once before these floors were set (first run: strict 0.63, shown 0.815, wrong-at-high 2/54).
+    Floors are below the launch gates on purpose: they stop regressions, they do not claim the gates are met."""
+    n, strict, shown, wrong_high, other = _score(_rows("support_bot_holdout2.txt"))
+    assert other == [], other
+    assert shown / n >= 0.75, shown / n
+    assert wrong_high / n <= 0.05, wrong_high
+
+
+def test_holdout1_is_contaminated_but_must_not_regress():
+    n, strict, shown, wrong_high, other = _score(_rows("support_bot_holdout.txt"))
+    assert other == [] and shown / n >= 0.90 and wrong_high <= 1

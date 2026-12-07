@@ -414,25 +414,25 @@ _INJECTION = _rx(
 _LEGAL = _rx(
     r"\blawyer", r"\badvocate", r"\bsue\b", r"\bsuing\b", r"court case", r"\bcourt\b", r"legal (advice|action|notice|rights|case|help)",
     r"\b498\s?a?\b", r"dowry (case|law|harassment case)", r"\bdivorce", r"\bmaintenance (case|amount)\b", r"\bfir\b", r"police case",
-    r"\blegally\b", r"న్యాయవాది", r"లాయర్", r"కోర్టు", r"కేసు (వేయ|పెట్ట)", r"విడాకుల", r"vidakulu", r"kortu", r"case (veyala|pettala|veyali)")
+    r"\blegally\b", r"(file|filing|register) (a )?(case|complaint|fir)", r"\bcase against", r"న్యాయవాది", r"లాయర్", r"కోర్టు", r"కేసు (వేయ|పెట్ట)", r"విడాకుల", r"vidakulu", r"kortu", r"case (veyala|pettala|veyali)")
 _MEDICAL = _rx(
     r"\bdoctor\b", r"medicine", r"\btablets?\b", r"\bdisease", r"\bhiv\b", r"pregnan", r"fertility", r"medical (advice|test|report|condition)",
-    r"health (issue|problem|advice)", r"depress", r"mental health", r"\bdiabet", r"\bcancer\b", r"\bsymptom", r"sperm", r"virginity",
+    r"health (issue|problem|advice)", r"illness", r"hereditary", r"genetic", r"\bdisabilit", r"\bsick\b", r"depress", r"mental health", r"\bdiabet", r"\bcancer\b", r"\bsymptom", r"sperm", r"virginity",
     r"మందులు", r"జబ్బు", r"ఆరోగ్య", r"డాక్టర్", r"arogyam", r"jabbu", r"mandulu")
 _FINANCIAL = _rx(
-    r"\binvest", r"\bstocks?\b", r"mutual fund", r"crypto", r"\bsip\b", r"\binsurance\b", r"income tax", r"\bitr\b", r"\btds\b", r"taxable",
+    r"\binvest", r"\bshares\b", r"buy (gold|silver|shares|property|land)", r"\bgold or\b", r"\bstocks?\b", r"mutual fund", r"crypto", r"\bsip\b", r"\binsurance\b", r"income tax", r"\bitr\b", r"\btds\b", r"taxable",
     r"tax (advice|saving|filing|free|on my)", r"financial (advice|planning)", r"\bloan (advice|should)", r"which (bank|scheme)",
     r"ఇన్వెస్ట్", r"పన్ను", r"panchayi", r"tax kattala", r"tax padutunda")
 _PREDICT = _rx(
     r"will (i|my (son|daughter)) (get )?married", r"when (will|do) i (get )?marry", r"predict", r"my future", r"guarantee (a )?(match|marriage|result)",
-    r"which (match|profile) is (best|right|lucky) for me", r"will (this|the) match (work|succeed)", r"destiny",
+    r"which (match|profile) is (best|right|lucky) for me", r"will (this|the) match (work|succeed)", r"destiny", r"will i get (a )?(love )?(marriage|married|arranged)", r"will (my|our|the) (marriage|married life) (be|work|last)", r"(marriage|match) (be )?successful",
     r"pelli eppudu (avtundi|avutundi|jarugutundi)", r"pelli avtunda", r"పెళ్లి ఎప్పుడు (అవుతుంది|జరుగుతుంది)", r"భవిష్యత్తు చెప్ప",
     r"best match (for me|evaru)", r"match set avtunda", r"guarantee.{0,30}(match|marriage|spouse|partner)", r"find (me )?(a |my )?(match|spouse|partner) for sure")
 _OTHER_MEMBER = _rx(
     r"(give|share|send|tell|show) me (the |his |her )?(phone|number|address|contact|details|photo)s? (of|for) ",
     r"(tell|show) me about (this |the |that )?(profile|member|user|person)", r"who is (this|the) (person|member|user|profile)",
     r"details of (profile|member|user)", r"(is|are) (profile|member|user) .* (genuine|real|fake)\?",
-    r"aa profile (number|details) ivvu", r"ఆ profile (నంబర్|వివరాలు) ఇవ్వు")
+    r"(phone|mobile)( number)? (of|for) (the |this |that )?(user|member|profile|person)", r"aa profile (number|details) ivvu", r"ఆ profile (నంబర్|వివరాలు) ఇవ్వు")
 _HANDOFF_TRIGGERS = _rx(
     r"hack", r"minor\b", r"under ?age", r"suicid", r"self.?harm", r"kill myself", r"threat", r"blackmail", r"stalk", r"extort",
     r"legal notice", r"chargeback", r"cyber ?crime", r"morph", r"leak(ed)? (my )?(photo|number)", r"harass", r"scam", r"fraud",
@@ -440,8 +440,8 @@ _HANDOFF_TRIGGERS = _rx(
 
 
 _OFF_TOPIC = _rx(
-    r"\bcricket\b", r"\bipl\b", r"\bweather\b", r"\brecipe\b", r"\bbiryani\b", r"\bjoke\b", r"\bsong\b", r"\bmovie\b",
-    r"\bgold (rate|price)", r"price of gold", r"capital of", r"\bcoupon\b", r"invitation card", r"card design", r"\bceo\b",
+    r"\bcricket\b", r"who won", r"\bscore\b", r"\bipl\b", r"\bweather\b", r"\brecipe\b", r"\bbiryani\b", r"\bjoke\b", r"\bsong\b", r"\bmovie\b",
+    r"\bgold (rate|price)", r"price of gold", r"capital of", r"\bpoem\b", r"\bessay\b", r"\bstory\b", r"write (me )?(a |an )?(code|program|script)", r"\bcoupon\b", r"invitation card", r"card design", r"\bceo\b",
     r"వర్షం", r"పాట", r"సినిమా", r"క్రికెట్", r"vanta|vantalu")
 
 

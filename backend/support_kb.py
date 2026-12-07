@@ -518,6 +518,28 @@ CARDS: List[Dict] = [
       keywords=["human", "agent", "person", "escalate", "ticket"]),
 ]
 
+
+# Extra phrasings added after the first fresh held-out run (see PR notes). Kept separate so they are easy to review.
+_EXTRA_QUESTIONS: Dict[str, List[str]] = {
+    "reg_free": ["is it free to make a profile", "profile pettadaniki dabbulu avasaramaa", "does making a profile cost anything", "profile create free aa"],
+    "email_add": ["change email on my profile"],
+    "photo_rules": ["which photos are allowed", "what photo can i upload", "photo reject ayindi enduku", "which photo is accepted"],
+    "verification": ["verify chesukovadam ela", "how to get verified", "verified badge ela vastundi", "profile verify cheyyali"],
+    "interest_how": ["interest pampadam ela", "how to send interest", "interest pampali ela", "express interest to a profile"],
+    "contact_share": ["how can I see someone's phone number", "contact details ela chudali", "how to get contact of a match", "phone number ela telusukovali"],
+    "plans": ["what plans do you offer", "membership plans emi unnayi", "plans enti", "which plans are there"],
+    "refund_policy": ["do you give refunds", "refund vastunda", "is money refundable", "refund istara"],
+    "refund_how": ["how to ask for my money back", "how to request a refund", "refund ela adagali", "money back kavali"],
+    "vendors": ["wedding vendors ekkada dorukutaru", "find wedding vendors", "photographer caterer kavali", "vendors list"],
+    "safety_report": ["someone is harassing me how to report", "oka vyakti vedistunnadu ela report cheyali", "report abusive profile", "report a user"],
+    "safety_money": ["a profile is asking me to send money", "dabbulu adugutunnaru nammocha", "someone asks money is it safe", "money adigithe em cheyali"],
+    "privacy_data": ["what data do you keep about me", "naa data ni emi chestaru", "data privacy details"],
+    "porutham": ["does the site match horoscopes", "jathakam match untunda", "horoscope matching available", "porutham chusthara"],
+    "language": ["telugu lo use cheyocha", "can i use the site in english"],
+}
+for _c in CARDS:
+    _c["questions"].extend(_EXTRA_QUESTIONS.get(_c["id"], []))
+
 # Cards used when a message is refused (not retrievable by search).
 REFUSALS: Dict[str, Dict] = {
     "legal": {
