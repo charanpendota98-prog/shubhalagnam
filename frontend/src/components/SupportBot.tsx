@@ -171,7 +171,7 @@ export default function SupportBot() {
           }}
         >
           <header className="flex items-center justify-between bg-[#7a1f3d] px-3 py-2 text-white">
-            <h2 className="text-sm font-bold">{te ? "సహాయం (ఆమోదించిన సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
+            <h2 className="text-sm font-bold">{te ? "సహాయం (అధికారిక సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label={te ? "మూసివేయండి" : "Close"} className="focus-brand min-h-10 min-w-10 rounded-full text-lg">
               ×
             </button>
@@ -180,7 +180,7 @@ export default function SupportBot() {
             {msgs.length === 0 && (
               <div>
                 <p className="mb-2 text-gray-700">
-                  {te ? "నేను AI కాదు. ఆమోదించిన help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తాను. Password, OTP, card వివరాలు టైప్ చేయకండి." : "I am not an AI model. I answer only from approved help information. Do not type passwords, OTPs or card details."}
+                  {te ? "నేను AI కాదు. అధికారిక help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తాను. Password, OTP, card వివరాలు టైప్ చేయకండి." : "I am not an AI model. I answer only from approved help information. Do not type passwords, OTPs or card details."}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {CHIPS.map((c) => (
