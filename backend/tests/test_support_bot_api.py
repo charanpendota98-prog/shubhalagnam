@@ -228,3 +228,40 @@ def test_staff_key_and_unauthenticated_control_rejected(monkeypatch):
     assert client.get("/api/admin/support-bot/overview").status_code in (401, 403)
     assert client.post("/api/control/support-bot/kill", json={"killed": True}).status_code in (401, 403)
     assert STORE.is_killed() is False
+
+
+def test_corrupt_state_stays_closed_after_restart(monkeypatch):
+    on(monkeypatch)
+    p = STORE._path()
+    STORE.reset_for_tests()
+    open(p, "w").write("{not json")
+    assert STORE.is_killed() is True
+    STORE.reset_for_tests()          # simulated process restart
+    assert STORE.is_killed() is True
+    assert client.get("/api/support-bot/config").json()["enabled"] is False
+    import glob
+    for f in glob.glob(p + ".corrupt-*"):
+        os.remove(f)
+
+
+def test_ip_bucket_survives_session_churn(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(R, "MAX_TRACKED", 50)
+    monkeypatch.setattr(email_channel, "send_email", lambda *a: {"ok": True})
+    chat()
+    assert _esc().status_code == 200
+    assert _esc().status_code == 200
+    assert _esc().status_code == 429
+    for i in range(80):
+        R._hit("chats:churn%d" % i, 5, 60)
+    assert _esc().status_code == 429
+
+
+def test_ticket_ids_are_unique_and_wide(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(STORE, "MAX_TICKETS", 5000)
+    ids = set()
+    for i in range(300):
+        ok, t, _ = STORE.create_ticket("u%023d" % i, "other", "")
+        ids.add(t["id"])
+    assert len(ids) == 300 and all(len(i.split("-")[-1]) == 8 for i in ids)

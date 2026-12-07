@@ -55,6 +55,15 @@ def _fresh() -> Dict[str, Any]:
     return {"version": 1, "salt": secrets.token_hex(16), "killed": False, "chats": [], "tickets": [], "daily": {}, "mail": []}
 
 
+def _prune_backups(p: str, keep: int = 3) -> None:
+    import glob
+    for f in sorted(glob.glob(p + ".corrupt-*"))[:-keep]:
+        try:
+            os.remove(f)
+        except Exception:
+            pass
+
+
 def _load() -> Dict[str, Any]:
     global _STATE, _PATH
     p = _path()
@@ -75,6 +84,11 @@ def _load() -> Dict[str, Any]:
                 pass
             st["killed"] = True
             st["corrupt_recovered"] = True
+            try:       # persist the closed state now so a restart cannot silently re-enable the bot
+                atomic_store.atomic_write_bytes(p, json.dumps(st, ensure_ascii=False).encode("utf-8"))
+            except Exception:
+                pass
+            _prune_backups(p)
     _STATE, _PATH = st, p
     return st
 
@@ -170,7 +184,7 @@ def feedback(session_id: str, message_id: str, value: str, wrong: bool) -> bool:
     return False
 
 
-def delete_session(session_id: str) -> int:
+def delete_session(session_id: str) -> Tuple[int, bool]:
     sid = session_hash(session_id)
     with _LOCK:
         st = _load()
@@ -181,9 +195,8 @@ def delete_session(session_id: str) -> int:
         for t in st["tickets"]:
             if t.get("sid") == sid and (t.get("turns") or t.get("note")):
                 t["turns"], t["note"], scrubbed = [], "", scrubbed + 1
-        if removed or scrubbed:
-            _save(st)
-        return removed
+        saved = _save(st) if (removed or scrubbed) else True
+        return removed, saved
 
 
 # ------------------------------------------------------------------ tickets
@@ -198,7 +211,7 @@ def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float
             return False, {}, "rate_limited"
         turns = [{"q": c["q"], "type": c["type"], "cards": c["cards"], "at": c["at"]}
                  for c in st["chats"] if c["sid"] == sid][-TURNS_PER_TICKET:]
-        t = {"id": "SB-%s-%s" % (_now().strftime("%y%m%d"), secrets.token_hex(2).upper()), "at": _iso(), "sid": sid,
+        t = {"id": "SB-%s-%s" % (_now().strftime("%y%m%d"), secrets.token_hex(4).upper()), "at": _iso(), "sid": sid,
              "topic": topic, "note": note, "status": "open", "notified": False, "turns": turns}
         st["tickets"].append(t)
         _purge(st)
@@ -221,7 +234,9 @@ def mail_allowed() -> bool:
             return False
         sent.append(_iso(now))
         st["mail"] = sent
-        _save(st)
+        if not _save(st):
+            st["mail"] = sent[:-1]
+            return False       # cannot record the send: fail closed rather than lose the cap
         return True
 
 

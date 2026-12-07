@@ -27,7 +27,8 @@ ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
 CHAT_PER_MIN = 12
 ESCALATE_PER_HOUR_PER_IP = 2
 MAX_TRACKED = 5000
-_RL: "OrderedDict[str, deque]" = OrderedDict()
+_RL: "OrderedDict[str, deque]" = OrderedDict()        # per-IP buckets
+_RL_SID: "OrderedDict[str, deque]" = OrderedDict()    # per-session buckets: churning session ids can only evict these
 _RL_LOCK = threading.Lock()
 _SESSION_RE = re.compile(r"^[A-Za-z0-9_\-]{16,64}$")
 TOPICS = ("payment", "refund", "account", "profile", "referral", "safety", "other")
@@ -40,14 +41,15 @@ def enabled() -> bool:
 def _hit(key: str, limit: int, window: float) -> bool:
     """Sliding window with an LRU-capped table (1 GB VM). True means over the limit."""
     now = time.time()
+    table = _RL_SID if key.startswith("chats:") else _RL
     with _RL_LOCK:
-        b = _RL.get(key)
+        b = table.get(key)
         if b is None:
-            b = _RL[key] = deque()
-            while len(_RL) > MAX_TRACKED:
-                _RL.popitem(last=False)
+            b = table[key] = deque()
+            while len(table) > MAX_TRACKED:
+                table.popitem(last=False)
         else:
-            _RL.move_to_end(key)
+            table.move_to_end(key)
         while b and b[0] < now - window:
             b.popleft()
         if len(b) >= limit:
@@ -59,6 +61,7 @@ def _hit(key: str, limit: int, window: float) -> bool:
 def reset_limits() -> None:
     with _RL_LOCK:
         _RL.clear()
+        _RL_SID.clear()
 
 
 def _session(payload: dict) -> str:
@@ -134,7 +137,10 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     @router.post("/api/support-bot/delete")
     def api_bot_delete(payload: dict, request: Request = None):
         _need_enabled()
-        return {"success": True, "removed": STORE.delete_session(_session(payload))}
+        removed, saved = STORE.delete_session(_session(payload))
+        if not saved:
+            raise HTTPException(503, "Could not delete right now, please try again")
+        return {"success": True, "removed": removed}
 
     @router.post("/api/support-bot/escalate")
     def api_bot_escalate(payload: dict, request: Request = None):
@@ -150,7 +156,7 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         topic = topic if topic in TOPICS else "other"
         note, _ = BOT.redact(str(payload.get("note") or "")[:500])
         if honeypot:     # same shape and delay profile as a real ticket, nothing stored or mailed
-            fake = "SB-%s-%s" % (time.strftime("%y%m%d"), secrets.token_hex(2).upper())
+            fake = "SB-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(4).upper())
             return _ticket_reply(fake, False)
         ok, ticket, err = STORE.create_ticket(sid, topic, note)
         if not ok:
@@ -186,14 +192,14 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     def api_admin_bot_kill(payload: dict, request: Request = None):
         require_admin(request, staff_ok=False)
         ok = STORE.set_killed(bool(payload.get("killed")))
-        _audit("support_bot_kill", request, killed=STORE.is_killed(), via="admin_key")
+        _audit("support_bot_kill", request, killed=STORE.is_killed(), via="admin")
         return {"success": ok, "killed": STORE.is_killed()}
 
     @router.post("/api/admin/support-bot/ticket/{ticket_id}/status")
     def api_admin_bot_ticket_status(ticket_id: str, payload: dict, request: Request = None):
         require_admin(request, staff_ok=False)
         ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
-        _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="admin_key")
+        _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="admin")
         return {"success": ok}
 
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
