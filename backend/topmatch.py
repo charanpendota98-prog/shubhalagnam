@@ -278,6 +278,8 @@ def find_top_matches_v2(
     except (TypeError, ValueError, OverflowError):
         max_rows = 10
 
+    # Ordering depends only on (created_at, tsap_id), never on the comparison, so rank first
+    # and build the (expensive) factual comparison for the returned rows only.
     ranked: List[Tuple[str, str, Dict[str, Any]]] = []
     for profile in profiles or []:
         if not isinstance(profile, dict) or _key(profile.get("gender")) not in opposite:
@@ -288,20 +290,21 @@ def find_top_matches_v2(
             continue
         if profile.get("tsap_id") and profile.get("tsap_id") == user.get("tsap_id"):
             continue
+        ranked.append((_text(profile.get("created_at")), _text(profile.get("tsap_id")), profile))
+    # No preference tally or compatibility proxy influences ordering.
+    ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    rows: List[Dict[str, Any]] = []
+    for _created, _profile_id, profile in ranked[:max_rows]:
         comparison = score_match_v2(user, profile)
-        created = _text(profile.get("created_at"))
-        profile_id = _text(profile.get("tsap_id"))
-        ranked.append((created, profile_id, {
+        rows.append({
             "profile": profile,
             "observations": comparison["observations"],
             "observations_te": comparison["observations_te"],
             "differences": comparison["differences"],
             "differences_te": comparison["differences_te"],
             "preferences": comparison["preferences"],
-        }))
-    # No preference tally or compatibility proxy influences ordering.
-    ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
-    return [row[2] for row in ranked[:max_rows]]
+        })
+    return rows
 
 
 def categorize_matches_v3(
