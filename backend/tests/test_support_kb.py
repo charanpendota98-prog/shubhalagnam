@@ -129,3 +129,15 @@ def test_stale_cards_are_flagged():
     card = dict(KB.CARDS[0], last_reviewed="2020-01-01")
     assert KB.is_stale(card, date(2026, 12, 7))
     assert not KB.is_stale(dict(card, last_reviewed="2026-12-07"), date(2026, 12, 7))
+
+
+def test_every_placeholder_resolves_in_cards_and_refusals():
+    import re
+    for c in KB.CARDS:
+        for field in ("title", "summary", "body"):
+            for lang in ("en", "te"):
+                txt = KB.render(c[field][lang], lang)
+                assert "{{" not in txt and not re.search(r"\{\w", txt), (c["id"], field, lang)
+    for k, v in KB.REFUSALS.items():
+        for lang in ("en", "te"):
+            assert "{{" not in KB.render(v[lang], lang), (k, lang)
