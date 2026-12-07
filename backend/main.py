@@ -203,7 +203,7 @@ from interest import (
     can_send_interest, create_interest, respond_interest, expire_old,
     _EXPIRY_LOCK as INTEREST_RETURN_LOCK,
     interest_to_owner_text, interest_accepted_text, interest_accepted_owner_text, interest_declined_text,
-    interest_notify_text, inbox_for, sent_for, safe_user, sanitize_public_text, sanitize_public_payload,
+    interest_notify_text, inbox_for, sent_for, has_expirable, safe_user, sanitize_public_text, sanitize_public_payload,
     MAX_PER_DAY as INTEREST_MAX_PER_DAY, EXPIRY_DAYS as INTEREST_EXPIRY_DAYS,
     REFUND_ON_DECLINE as INTEREST_REFUND_ON_DECLINE, mask_phone,
 )
@@ -7587,6 +7587,8 @@ def _expire_interest_state():
     No separate bucket mutation is needed for this existing expiry path.
     """
     with INTEREST_RETURN_LOCK:
+        if not has_expirable(DB_INTERESTS):
+            return  # nothing can expire: skip the full-store snapshot (it deep-copied every member)
         records = [(rec, copy.deepcopy(rec)) for rec in DB_INTERESTS]
         users = [(user, copy.deepcopy(user)) for user in DB_USERS]
         if expire_old(DB_INTERESTS, DB_USERS) and not _persist_core_state():

@@ -373,6 +373,30 @@ def existing_request(interests: List[Dict], from_id: str, to_id: str) -> Optiona
     return None
 
 
+def has_expirable(interests: List[Dict]) -> bool:
+    """Cheap read-only pre-check: could ``expire_old`` change any record right now?
+
+    Deliberately over-approximates (it ignores whether the requester exists), so a
+    False result guarantees ``expire_old`` would return 0 and mutate nothing.
+    """
+    if not AUTO_EXPIRE_CHECK:
+        return False
+    limit = _now() - timedelta(days=EXPIRY_DAYS)
+    for record in interests:
+        status = record.get("status")
+        if status not in ("pending", "expired"):
+            continue
+        if status == "expired" and record.get("credit_refunded"):
+            continue
+        try:
+            if datetime.fromisoformat(str(record.get("created_at", ""))) >= limit:
+                continue
+        except (TypeError, ValueError):
+            continue
+        return True
+    return False
+
+
 def expire_old(interests: List[Dict], users: Optional[List[Dict]] = None) -> int:
     """Expire unanswered requests and return their spent request credit once.
 
