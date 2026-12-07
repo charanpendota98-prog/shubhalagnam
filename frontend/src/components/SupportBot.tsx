@@ -46,9 +46,12 @@ async function post(path: string, body: Record<string, unknown>) {
     });
     let json: Record<string, unknown> = {};
     try {
-      json = await res.json();
+      const parsed = await res.json();
+      if (parsed && typeof parsed === "object") json = parsed as Record<string, unknown>;
+      else return { ok: false, status: res.status, json };
     } catch {
-      json = {};
+      // A body that cannot be read is a failure, even on HTTP 2xx: fail closed.
+      return { ok: false, status: res.status, json };
     }
     return { ok: res.ok, status: res.status, json };
   } catch {
@@ -108,7 +111,8 @@ export default function SupportBot() {
       setNote("");
       const r = await post("/api/support-bot/chat", { session_id: sid.current, message: q });
       setBusy(false);
-      if (!r.ok) {
+      const typed = r.json as { type?: unknown; message_id?: unknown };
+      if (!r.ok || typeof typed.type !== "string" || typeof typed.message_id !== "string") {
         // The question is not shown as sent; give it back so nothing is lost.
         setInput(q);
         setNote(
@@ -137,7 +141,7 @@ export default function SupportBot() {
   const rate = (id: string, value: "up" | "down") => {
     void post("/api/support-bot/feedback", { session_id: sid.current, message_id: id, value, wrong_answer: value === "down" }).then((r) => {
       setNote(
-        r.ok
+        r.ok && r.json.success === true
           ? te ? "ధన్యవాదాలు" : "Thank you"
           : te ? "మీ అభిప్రాయం పంపలేకపోయాను. మళ్ళీ ప్రయత్నించండి." : "Could not send your feedback. Please try again.",
       );
