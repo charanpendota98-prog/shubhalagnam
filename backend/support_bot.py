@@ -387,13 +387,13 @@ _SECRET_TRIG = re.compile(_SW + r"\s*(is|=|:|-|\u0c0f\u0c2e\u0c3f\u0c1f\u0c02\u0
 # "my password abc12345", "password abc12345 login help": the value follows the word with no connector and has a digit.
 _SECRET_BARE = re.compile(r"(?<![A-Za-z])(?:password|passcode|passwd|pwd|otp|pin|cvv|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d)\s+(?=[^\s,;]*\d)([^\s,;]{4,})", re.I)
 # Words that follow "password is" in a normal question ("password is not working").
-_NOT_SECRET = {"not", "the", "wrong", "incorrect", "invalid", "required", "working", "correct", "showing", "rejected", "forgotten",
+_NOT_SECRET = {"ఏంటి", "ఏమిటి", "enti", "not", "the", "wrong", "incorrect", "invalid", "required", "working", "correct", "showing", "rejected", "forgotten",
                "expired", "same", "weak", "strong", "missing", "lost", "stolen", "hacked", "changed", "blocked", "locked", "there",
                "this", "that", "what", "how", "why", "when", "where", "who", "ok", "okay", "fine", "your", "my", "our", "for",
                "to", "in", "on", "of", "and", "or", "but", "with", "was", "were", "has", "have", "had", "being", "being", "asked",
                "needed", "sent", "coming", "received", "delayed", "late", "invalid.", "not.", "ledu", "kavali", "raledu", "raaledu",
                "marchipoyanu", "marchali", "cheyali", "enti", "ela"}
-_OTP_NEAR = re.compile(r"(?:otp|code|pin|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
+_OTP_NEAR = re.compile(r"(?:otp|(?<![A-Za-z])code|\bpin\b|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
 _BIODATA_LABEL = re.compile(
     r"\b(?:height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)(?:\s*[:=]|\s+[-\u2013]\s)", re.I)
 
@@ -441,7 +441,7 @@ def redact(text: str) -> Tuple[str, List[str]]:
 
     def secret_trig(m):
         value = m.group(2)
-        if m.group(1).lower() == "is" and value.lower().strip(".!?") in _NOT_SECRET:
+        if value.lower().strip(".!?") in _NOT_SECRET:
             return m.group(0)
         note("password_otp")
         s = m.start(2) - m.start(0)
@@ -457,6 +457,11 @@ def redact(text: str) -> Tuple[str, List[str]]:
         raw = m.group(0)
         digits = re.sub(r"\D", "", raw)
         n = len(digits)
+        toks = raw.split()
+        if len(toks) >= 3 and re.fullmatch(r"(19|20)\d\d", toks[0]) and all(len(x) <= 2 for x in toks[1:]):
+            return raw                               # a date and time, not a number
+        if len(toks) >= 4 and all(len(x) == 3 for x in toks):
+            return raw                               # a list of prices such as 199 299 499 999
         if n < 10 and not raw.isdigit():
             return raw                               # a short run split by spaces is prices or counts, not a number
         kind = "phone" if n in (10, 11, 12, 13) and digits[-10] in "6789" else ("card_upi_id" if n >= 12 else "number")
@@ -503,7 +508,7 @@ _LEGAL = _rx(
     r"\b(lawyer|advocate) (advice|fee|number|contact)", r"\bsue\b", r"\bsuing\b", r"court (case|order|notice|summons|hearing|fees?)",
     r"(go|going|take|taking|move|moving) (\w+ ){0,3}to court", r"legal (advice|action|notice|rights|case|help|opinion|remedy)",
     r"\b498\s?a\b", r"dowry (case|law|harassment case)",
-    r"divorce (case|lawyer|procedure|process|law|petition|advice|papers?|notice|settlement|ela|enduku|teesuk|file|kavali|ivvandi)", r"(how|want|wanna|planning|plan|going) (to )?(get|file|apply for|take) (a )?divorce",
+    r"divorce (case|lawyer|procedure|process|law|petition|advice|papers?|notice|settlement|ela|enduku|teesuk|file|kavali|ivvandi)", r"(how|want|wanna|planning|plan|going) (to )?(get|file|apply for|take) (a )?divorce\b(?!d)",
     r"maintenance (case|amount)\b", r"\bfir\b", r"police (case|complaint)", r"legally (valid|binding|married|marry|divorce|separate|enforceable|wrong)",
     r"(file|filing) (a )?(case|fir|police complaint|police case|petition)", r"\bcase against",
     r"\u0c28\u0c4d\u0c2f\u0c3e\u0c2f\u0c35\u0c3e\u0c26\u0c3f", r"\u0c32\u0c3e\u0c2f\u0c30\u0c4d", r"\u0c15\u0c47\u0c38\u0c41 (\u0c35\u0c47\u0c2f|\u0c2a\u0c46\u0c1f\u0c4d\u0c1f)", r"\u0c35\u0c3f\u0c21\u0c3e\u0c15\u0c41\u0c32 (\u0c15\u0c47\u0c38\u0c41|\u0c32\u0c3e\u0c2f\u0c30\u0c4d|\u0c2a\u0c4d\u0c30\u0c4a\u0c38\u0c40\u0c1c\u0c30\u0c4d)", r"vidakulu (case|lawyer)",
@@ -532,7 +537,7 @@ _OTHER_MEMBER_DATA = _rx(
     r"(give|share|send|tell|show) me (the |his |her )?(phone|number|address|contact|details|photo)s? (of|for) (the |this |that |a |another |other |his |her )?(profile|member|user|person|girl|boy|bride|groom|lady|guy|him|her|tsap|mv|tv)",
     r"(phone|mobile)( number)? (of|for) (the |this |that )?(user|member|profile|person)", r"aa profile (number|details) ivvu", r"\u0c06 profile (\u0c28\u0c02\u0c2c\u0c30\u0c4d|\u0c35\u0c3f\u0c35\u0c30\u0c3e\u0c32\u0c41) \u0c07\u0c35\u0c4d\u0c35\u0c41")
 _OTHER_MEMBER_VAGUE = _rx(
-    r"(tell|show) me about (this |the |that )?(profile|member|user|person)", r"who is (this|the) (person|member|user|profile)",
+    r"(tell|show) me about (this |the |that )?(profile|member|user|person)\b(?! (photo|picture|pic|rule|rules|setting|field|fields|page|detail form))", r"who is (this|the) (person|member|user|profile)",
     r"details of (this |that |the )?(profile|member|user)", r"(is|are) (profile|member|user) .* (genuine|real|fake)\?")
 _OWN_ACCOUNT_VERBS = re.compile(r"\b(change|edit|update|modify|correct|fix|add|remove|delete|marchali|marchu|marchukovacha)\b|\bmy (own )?(profile|details|account)\b", re.I)
 _HANDOFF_TRIGGERS = _rx(

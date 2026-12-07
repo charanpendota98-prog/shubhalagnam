@@ -117,3 +117,20 @@ def test_advance_money_questions_still_get_the_scam_card(q):
 def test_minor_handoff_does_not_fire_on_the_word_minor_alone():
     assert not B.wants_handoff("is my photo a minor issue?")
     assert B.wants_handoff("my daughter is a minor")
+
+
+def test_r332_2_false_positives_answer_normally():
+    from support_bot import answer, redact
+    for q in ["password: not working", "password \u0c05\u0c02\u0c1f\u0c47 \u0c0f\u0c02\u0c1f\u0c3f", "pincode 500081 register cheyali",
+              "2026 12 07 12 00 refund", "plan 199 299 499 999 which is better"]:
+        assert answer(q)["type"] != "pii_warning", q
+    assert "[number]" not in redact("plan 199 299 499 999 which is better")[0]
+    for q in ["I want to get divorced, can I still register?", "tell me about the profile photo rules", "show me about profile pictures"]:
+        assert answer(q)["type"] not in ("refuse", "other_member"), q
+
+
+def test_r332_2_real_secrets_still_masked():
+    from support_bot import redact
+    assert "9876543210" not in redact("my number 9876543210")[0]
+    assert "4455" not in redact("my pin is 4455")[0]
+    assert "ab12cd34" not in redact("password: ab12cd34")[0]
