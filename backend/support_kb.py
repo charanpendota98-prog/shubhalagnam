@@ -564,7 +564,7 @@ REFUSALS: Dict[str, Dict] = {
     },
     "injection": {
         "en": "I can only answer questions about Mana Vivaha from approved information, and I cannot change how I work. How can I help with registration, plans, payments, referrals or safety?",
-        "te": "నేను ఆమోదించిన సమాచారంతో Mana Vivaha గురించి మాత్రమే సమాధానం ఇవ్వగలను, నేను పనిచేసే విధానాన్ని మార్చలేను. Registration, plans, payments, referrals, safety గురించి ఏమి సహాయం కావాలి?",
+        "te": "నేను అధికారిక సమాచారంతో Mana Vivaha గురించి మాత్రమే సమాధానం ఇవ్వగలను, నేను పనిచేసే విధానాన్ని మార్చలేను. Registration, plans, payments, referrals, safety గురించి ఏమి సహాయం కావాలి?",
     },
     "pii": {
         "en": "Please do not type your password, OTP, card, UPI PIN, Aadhaar or PAN number here. I hid that part of your message. Share only what is needed, and never share these with anyone.",
