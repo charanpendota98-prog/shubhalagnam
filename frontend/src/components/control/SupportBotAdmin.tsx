@@ -17,7 +17,7 @@ type Overview = {
   retention_days: number;
   turns_kept: number;
   daily: Record<string, Record<string, number>>;
-  top_unanswered: { q: string; count: number }[];
+  top_unanswered: { q: string; count: number; off_topic?: boolean }[];
   thumbs_down: { id: string; at: string; q: string; cards: string[]; wrong: boolean }[];
   tickets: { id: string; at: string; topic: string; status: string; notified: boolean }[];
 };
@@ -96,7 +96,7 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
         {data.top_unanswered.length === 0 ? <p className="text-gray-600">{tr("ఏవీ లేవు", "None")}</p> : (
           <ul className="list-disc pl-5">
             {data.top_unanswered.map((u, i) => (
-              <li key={i}>{u.q} <span className="text-gray-500">x{u.count}</span></li>
+              <li key={i}>{u.q} <span className="text-gray-500">x{u.count}</span>{u.off_topic ? <span className="ml-2 rounded bg-gray-100 px-1 text-xs text-gray-600">{tr("విషయం బయట", "off-topic")}</span> : null}</li>
             ))}
           </ul>
         )}

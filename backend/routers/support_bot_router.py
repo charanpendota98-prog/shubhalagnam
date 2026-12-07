@@ -15,7 +15,7 @@ import time
 from collections import OrderedDict, deque
 from typing import Any, Callable, Dict
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 import email_channel
 import support_bot as BOT
@@ -25,6 +25,7 @@ from hardening import client_ip
 
 ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
 CHAT_PER_MIN = 12
+CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
 MAX_TRACKED = 5000
 _RL: "OrderedDict[str, deque]" = OrderedDict()        # per-IP buckets
@@ -78,6 +79,28 @@ def _ticket_reply(tid: str, notified: bool) -> dict:
                         "te": "Ticket %s తయారైంది. ఈ ticket id తో %s కి email చేయండి, మా team reply ఇస్తుంది." % (tid, KB.SUPPORT_EMAIL)}}
 
 
+_NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
+
+
+def _nostore_dep(request: Request, response: Response) -> None:
+    """Router-wide: every staff support-bot route (GET and POST) answers with no-store."""
+    # Only staff routes; /api/support-bot/* (public) never matches these prefixes in practice, but the
+    # check keeps the intent explicit if a public route is ever added under the same router.
+    if request.url.path.startswith(_NOSTORE_PREFIXES):
+        response.headers["Cache-Control"] = "no-store"
+
+
+# NOTE: FastAPI discards a header set by a dependency when the handler raises HTTPException, so the guard
+# denial and the post-auth 404 below set no-store on the exception itself. Do not "simplify" those away.
+def _guarded(guard, request, mutating: bool) -> None:
+    """Run the control guard; its 401/403 also ships no-store so a proxy cannot cache a denial."""
+    try:
+        guard(request, mutating=mutating)
+    except HTTPException as exc:
+        exc.headers = {**(exc.headers or {}), "Cache-Control": "no-store"}  # replaces any guard value on purpose
+        raise
+
+
 def _audit(action: str, request, **meta) -> None:
     try:
         import control_auth
@@ -87,7 +110,7 @@ def _audit(action: str, request, **meta) -> None:
 
 
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
-    router = APIRouter(tags=["support-bot"])
+    router = APIRouter(tags=["support-bot"], dependencies=[Depends(_nostore_dep)])
     require_admin = ctx["require_admin"]
     control_guard = ctx["control_owner_session_guard"]   # owner session cookie; writes also need the CSRF header
 
@@ -113,6 +136,10 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         ip = client_ip(request) if request is not None else "-"
         ip_over, sid_over = _hit("chat:" + ip, CHAT_PER_MIN, 60), _hit("chats:" + sid, CHAT_PER_MIN, 60)
         if ip_over or sid_over:
+            raise HTTPException(429, "Too many messages, please wait a minute")
+        # Charged only for requests that passed the per-IP and per-session checks, so one client's
+        # rejected requests cannot drain the global budget.
+        if _hit("chatglobal", CHAT_GLOBAL_PER_MIN, 60):
             raise HTTPException(429, "Too many messages, please wait a minute")
         ans = BOT.answer(msg)
         saved, mid = STORE.log_turn(sid, ans)
@@ -166,11 +193,14 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         # Notification carries only the ticket id, topic and a staff link: no transcript, no contact.
         site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
         sent = False
-        if STORE.mail_allowed():     # global hourly/daily cap: a flood cannot fill the staff inbox
+        slot = STORE.mail_reserve()      # global hourly/daily cap: a flood cannot fill the staff inbox
+        if slot:
             res = email_channel.send_email(
                 KB.SUPPORT_EMAIL, "Support chat ticket %s (%s)" % (ticket["id"], topic),
                 "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
             sent = bool(res.get("ok"))
+            if not sent:
+                STORE.refund_mail(slot)   # give back exactly this send's slot
         STORE.mark_notified(ticket["id"], sent)
         return _ticket_reply(ticket["id"], sent)
 
@@ -185,7 +215,7 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         require_admin(request, staff_ok=False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:
-            raise HTTPException(404, "Ticket not found")
+            raise HTTPException(404, "Ticket not found", headers={"Cache-Control": "no-store"})
         return {"success": True, "ticket": t}
 
     @router.post("/api/admin/support-bot/kill")
@@ -205,27 +235,27 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
     def api_control_bot_overview(request: Request):
-        control_guard(request, mutating=False)
+        _guarded(control_guard, request, False)
         return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
 
     @router.get("/api/control/support-bot/ticket/{ticket_id}")
     def api_control_bot_ticket(ticket_id: str, request: Request):
-        control_guard(request, mutating=False)
+        _guarded(control_guard, request, False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:
-            raise HTTPException(404, "Ticket not found")
+            raise HTTPException(404, "Ticket not found", headers={"Cache-Control": "no-store"})
         return {"success": True, "ticket": t}
 
     @router.post("/api/control/support-bot/kill")
     def api_control_bot_kill(payload: dict, request: Request):
-        control_guard(request, mutating=True)
+        _guarded(control_guard, request, True)
         ok = STORE.set_killed(bool(payload.get("killed")))
         _audit("support_bot_kill", request, killed=STORE.is_killed(), via="control")
         return {"success": ok, "killed": STORE.is_killed()}
 
     @router.post("/api/control/support-bot/ticket/{ticket_id}/status")
     def api_control_bot_ticket_status(ticket_id: str, payload: dict, request: Request):
-        control_guard(request, mutating=True)
+        _guarded(control_guard, request, True)
         ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
         _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="control")
         return {"success": ok}
