@@ -171,6 +171,8 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
                 KB.SUPPORT_EMAIL, "Support chat ticket %s (%s)" % (ticket["id"], topic),
                 "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
             sent = bool(res.get("ok"))
+            if not sent:
+                STORE.refund_mail()      # a failed send must not use up the notification cap
         STORE.mark_notified(ticket["id"], sent)
         return _ticket_reply(ticket["id"], sent)
 

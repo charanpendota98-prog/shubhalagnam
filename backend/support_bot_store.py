@@ -249,6 +249,15 @@ def mail_allowed() -> bool:
         return True
 
 
+def refund_mail() -> None:
+    """Give back the newest mail slot when the send failed, so failures do not eat the cap."""
+    with _LOCK:
+        st = _load()
+        if st.get("mail"):
+            st["mail"] = st["mail"][:-1]
+            _save(st)
+
+
 def mark_notified(ticket_id: str, ok: bool) -> bool:
     with _LOCK:
         st = _load()
@@ -278,16 +287,23 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         st = _load()
         chats = list(st["chats"])
         unanswered: "OrderedDict[str, int]" = OrderedDict()
+        off_topic = 0
+        off_q: Dict[str, int] = {}
         for c in chats:
-            if c.get("type") in ("unsure", "did_you_mean"):   # includes gibberish and off-topic: staff can tell them apart
+            if c.get("reason") == "off_topic":     # tagged and capped so they cannot crowd out real gaps
+                off_topic += 1
+                off_q[c["q"]] = off_q.get(c["q"], 0) + 1
+            elif c.get("type") in ("unsure", "did_you_mean"):
                 unanswered[c["q"]] = unanswered.get(c["q"], 0) + 1
         top_unanswered = sorted(unanswered.items(), key=lambda kv: -kv[1])[:limit]
+        top_off = sorted(off_q.items(), key=lambda kv: -kv[1])[:min(5, limit)]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
         tickets = [{k: t[k] for k in ("id", "at", "topic", "status", "notified")} for t in st["tickets"][-limit:]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
-            "turns_kept": len(chats), "daily": dict(sorted(st["daily"].items())[-30:]),
-            "top_unanswered": [{"q": q, "count": n} for q, n in top_unanswered],
+            "turns_kept": len(chats), "off_topic_count": off_topic, "daily": dict(sorted(st["daily"].items())[-30:]),
+            "top_unanswered": [{"q": q, "count": n} for q, n in top_unanswered]
+            + [{"q": q, "count": n, "off_topic": True} for q, n in top_off],
             "thumbs_down": [{"id": c["id"], "at": c["at"], "q": c["q"], "cards": c["cards"], "wrong": c["wrong"]} for c in down],
             "tickets": tickets,
         }

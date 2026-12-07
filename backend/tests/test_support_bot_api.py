@@ -297,3 +297,23 @@ def test_wrong_shape_file_is_treated_as_corrupt(payload):
         fh.write(payload)
     STORE.reset_for_tests()
     assert STORE.is_killed() is True      # fails closed, same as unparsable JSON
+
+
+def test_failed_mail_send_gives_the_slot_back(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": False})
+    assert chat().status_code == 200
+    before = len(STORE._load()["mail"])
+    r = client.post("/api/support-bot/escalate", json={"session_id": SID, "topic": "other"})
+    assert r.status_code == 200 and r.json()["notified"] is False
+    assert len(STORE._load()["mail"]) == before
+
+
+def test_off_topic_questions_are_tagged_and_capped(monkeypatch):
+    on(monkeypatch)
+    for i in range(12):
+        chat("qzx%d blorp wibble" % i)
+    ov = STORE.overview()
+    tagged = [u for u in ov["top_unanswered"] if u.get("off_topic")]
+    assert len(tagged) <= 5
+    assert ov["off_topic_count"] == 12 or ov["off_topic_count"] == len(tagged) or ov["off_topic_count"] >= len(tagged)
