@@ -214,11 +214,11 @@ export default function SupportBot() {
                     <button type="button" onClick={() => flip(i)} className="focus-brand min-h-10 rounded-full border border-gray-300 px-3 font-semibold" aria-label={m.show === "te" ? "Show in English" : "తెలుగులో చూపించు"}>
                       {m.show === "te" ? "తెలుగు | EN" : "EN | తెలుగు"}
                     </button>
-                    <button type="button" onClick={() => rate(m.id, "up")} aria-label={te ? "ఉపయోగపడింది" : "Helpful"} className="focus-brand min-h-10 min-w-10 rounded-full border border-gray-300">
-                      +
+                    <button type="button" onClick={() => rate(m.id, "up")} aria-label={te ? "ఉపయోగపడింది" : "Helpful"} className="focus-brand min-h-10 rounded-full border border-gray-300 px-3 font-semibold">
+                      {te ? "ఉపయోగపడింది" : "Helpful"}
                     </button>
-                    <button type="button" onClick={() => rate(m.id, "down")} aria-label={te ? "సరైన సమాధానం కాదు" : "Not helpful"} className="focus-brand min-h-10 min-w-10 rounded-full border border-gray-300">
-                      -
+                    <button type="button" onClick={() => rate(m.id, "down")} aria-label={te ? "సరైన సమాధానం కాదు" : "Not helpful"} className="focus-brand min-h-10 rounded-full border border-gray-300 px-3 font-semibold">
+                      {te ? "సరికాదు" : "Not right"}
                     </button>
                     {(m.handoff || m.kind === "unsure") && !ticket && (
                       <button type="button" onClick={() => setShowTicket(true)} className="focus-brand min-h-10 rounded-full bg-[#7a1f3d] px-3 font-semibold text-white">
