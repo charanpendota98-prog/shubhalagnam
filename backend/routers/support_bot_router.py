@@ -15,7 +15,7 @@ import time
 from collections import OrderedDict, deque
 from typing import Any, Callable, Dict
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 
 import email_channel
 import support_bot as BOT
@@ -176,12 +176,16 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
-    def api_admin_bot_overview(request: Request = None):
+    def api_admin_bot_overview(request: Request = None, response: Response = None):
+        if response is not None:
+            response.headers["Cache-Control"] = "no-store"
         require_admin(request, staff_ok=False)
         return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
 
     @router.get("/api/admin/support-bot/ticket/{ticket_id}")
-    def api_admin_bot_ticket(ticket_id: str, request: Request = None):
+    def api_admin_bot_ticket(ticket_id: str, request: Request = None, response: Response = None):
+        if response is not None:
+            response.headers["Cache-Control"] = "no-store"
         require_admin(request, staff_ok=False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:
@@ -204,12 +208,16 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
 
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
-    def api_control_bot_overview(request: Request):
+    def api_control_bot_overview(request: Request, response: Response = None):
+        if response is not None:
+            response.headers["Cache-Control"] = "no-store"
         control_guard(request, mutating=False)
         return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
 
     @router.get("/api/control/support-bot/ticket/{ticket_id}")
-    def api_control_bot_ticket(ticket_id: str, request: Request):
+    def api_control_bot_ticket(ticket_id: str, request: Request, response: Response = None):
+        if response is not None:
+            response.headers["Cache-Control"] = "no-store"
         control_guard(request, mutating=False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:

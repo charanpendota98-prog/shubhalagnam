@@ -75,8 +75,10 @@ def _load() -> Dict[str, Any]:
         try:
             with open(p, "r", encoding="utf-8") as fh:
                 loaded = json.load(fh)
-            if isinstance(loaded, dict):
-                st.update({k: loaded[k] for k in st if k in loaded})
+            if not isinstance(loaded, dict) or not isinstance(loaded.get("chats", []), list) \
+                    or not isinstance(loaded.get("tickets", []), list):
+                raise ValueError("wrong shape")   # valid JSON of the wrong shape is corrupt too
+            st.update({k: loaded[k] for k in st if k in loaded})
         except Exception:
             # Corrupt file: keep a backup, fail closed (bot off), never rotate the salt silently.
             try:

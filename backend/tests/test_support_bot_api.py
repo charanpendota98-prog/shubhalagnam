@@ -282,3 +282,18 @@ def test_delete_retry_after_failed_save_is_not_a_false_success(monkeypatch):
     r = client.post("/api/support-bot/delete", json={"session_id": SID})
     assert r.status_code == 200 and r.json()["removed"] == 1
     assert STORE.session_turns(SID) == []
+
+
+def test_admin_reads_are_no_store(monkeypatch):
+    r = client.get("/api/admin/support-bot/overview", headers=ADMIN)
+    assert r.status_code == 200
+    assert r.headers.get("cache-control") == "no-store"
+
+
+@pytest.mark.parametrize("payload", ["[]", "null", '{"chats": 5}', '{"tickets": {}}'])
+def test_wrong_shape_file_is_treated_as_corrupt(payload):
+    STORE.reset_for_tests()
+    with open(STORE._path(), "w", encoding="utf-8") as fh:
+        fh.write(payload)
+    STORE.reset_for_tests()
+    assert STORE.is_killed() is True      # fails closed, same as unparsable JSON
