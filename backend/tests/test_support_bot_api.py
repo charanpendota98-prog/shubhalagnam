@@ -139,3 +139,9 @@ def test_control_routes_need_owner_session():
     assert client.post("/api/control/support-bot/kill", json={"killed": True}).status_code == 401
     # an admin API key alone is not an owner session cookie
     assert client.post("/api/control/support-bot/kill", json={"killed": True}, headers=ADMIN).status_code in (401, 403)
+
+
+def test_unknown_questions_reach_the_unanswered_queue(monkeypatch):
+    on(monkeypatch)
+    chat("zxqv blorp")
+    assert any(u["q"] == "zxqv blorp" for u in STORE.overview()["top_unanswered"])

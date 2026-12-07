@@ -220,7 +220,7 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         chats = list(st["chats"])
         unanswered: "OrderedDict[str, int]" = OrderedDict()
         for c in chats:
-            if c["type"] in ("unsure",) and c.get("reason") != "off_topic" or c["type"] == "did_you_mean":
+            if c["type"] in ("unsure", "did_you_mean"):   # includes gibberish and off-topic: staff can tell them apart
                 unanswered[c["q"]] = unanswered.get(c["q"], 0) + 1
         top_unanswered = sorted(unanswered.items(), key=lambda kv: -kv[1])[:limit]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
