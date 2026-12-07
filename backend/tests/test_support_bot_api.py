@@ -132,3 +132,10 @@ def test_admin_gated_and_kill_switch(monkeypatch):
     assert chat().status_code == 404
     ov = client.get("/api/admin/support-bot/overview", headers=ADMIN).json()
     assert ov["killed"] is True and len(ov["tickets"]) <= 50
+
+
+def test_control_routes_need_owner_session():
+    assert client.get("/api/control/support-bot/overview").status_code == 401
+    assert client.post("/api/control/support-bot/kill", json={"killed": True}).status_code == 401
+    # an admin API key alone is not an owner session cookie
+    assert client.post("/api/control/support-bot/kill", json={"killed": True}, headers=ADMIN).status_code in (401, 403)

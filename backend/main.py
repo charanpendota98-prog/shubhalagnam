@@ -14249,6 +14249,7 @@ _MODULAR_ROUTER_CTX = {
     "find_user": _find_user,
     "require_owner": require_owner,
     "require_admin": require_admin,
+    "control_owner_session_guard": _control_owner_session_guard,
     "is_admin": is_admin,
     "token_from_request": token_from_request,
     "persist_core_state": _persist_core_state,

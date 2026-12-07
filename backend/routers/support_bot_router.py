@@ -71,6 +71,7 @@ def _session(payload: dict) -> str:
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
     router = APIRouter(tags=["support-bot"])
     require_admin = ctx["require_admin"]
+    control_guard = ctx["control_owner_session_guard"]   # owner session cookie; writes also need the CSRF header
 
     def _need_enabled():
         if not enabled():
@@ -175,6 +176,31 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     @router.post("/api/admin/support-bot/ticket/{ticket_id}/status")
     def api_admin_bot_ticket_status(ticket_id: str, payload: dict, request: Request = None):
         require_admin(request, staff_ok=False)
+        return {"success": STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))}
+
+    # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
+    @router.get("/api/control/support-bot/overview")
+    def api_control_bot_overview(request: Request):
+        control_guard(request, mutating=False)
+        return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
+
+    @router.get("/api/control/support-bot/ticket/{ticket_id}")
+    def api_control_bot_ticket(ticket_id: str, request: Request):
+        control_guard(request, mutating=False)
+        t = STORE.get_ticket(ticket_id[:40])
+        if not t:
+            raise HTTPException(404, "Ticket not found")
+        return {"success": True, "ticket": t}
+
+    @router.post("/api/control/support-bot/kill")
+    def api_control_bot_kill(payload: dict, request: Request):
+        control_guard(request, mutating=True)
+        ok = STORE.set_killed(bool(payload.get("killed")))
+        return {"success": ok, "killed": STORE.is_killed()}
+
+    @router.post("/api/control/support-bot/ticket/{ticket_id}/status")
+    def api_control_bot_ticket_status(ticket_id: str, payload: dict, request: Request):
+        control_guard(request, mutating=True)
         return {"success": STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))}
 
     return router
