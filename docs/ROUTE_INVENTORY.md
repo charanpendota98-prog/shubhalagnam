@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 498 method+path registrations. Frontend: 112 page routes.
+Backend: 511 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -116,6 +116,10 @@ Backend: 498 method+path registrations. Frontend: 112 page routes.
 | POST | `/api/admin/spotlight/{promo_id}/action` | `admin_spotlight_action` | `main` |
 | GET | `/api/admin/stories` | `api_admin_stories` | `main` |
 | POST | `/api/admin/stories/{story_id}/action` | `admin_story_action` | `main` |
+| POST | `/api/admin/support-bot/kill` | `api_admin_bot_kill` | `routers.support_bot_router` |
+| GET | `/api/admin/support-bot/overview` | `api_admin_bot_overview` | `routers.support_bot_router` |
+| GET | `/api/admin/support-bot/ticket/{ticket_id}` | `api_admin_bot_ticket` | `routers.support_bot_router` |
+| POST | `/api/admin/support-bot/ticket/{ticket_id}/status` | `api_admin_bot_ticket_status` | `routers.support_bot_router` |
 | GET | `/api/admin/support/tickets` | `api_admin_support_tickets` | `routers.ecosystem_router` |
 | POST | `/api/admin/support/tickets/{ticket_id}/reply` | `api_admin_reply_support_ticket` | `routers.ecosystem_router` |
 | POST | `/api/admin/upgrade-user` | `api_admin_grant_plan` | `main` |
@@ -249,6 +253,10 @@ Backend: 498 method+path registrations. Frontend: 112 page routes.
 | GET | `/api/control/stories` | `control_stories` | `main` |
 | POST | `/api/control/stories/{story_id}/action` | `control_story_action` | `main` |
 | GET | `/api/control/summary` | `control_summary` | `main` |
+| POST | `/api/control/support-bot/kill` | `api_control_bot_kill` | `routers.support_bot_router` |
+| GET | `/api/control/support-bot/overview` | `api_control_bot_overview` | `routers.support_bot_router` |
+| GET | `/api/control/support-bot/ticket/{ticket_id}` | `api_control_bot_ticket` | `routers.support_bot_router` |
+| POST | `/api/control/support-bot/ticket/{ticket_id}/status` | `api_control_bot_ticket_status` | `routers.support_bot_router` |
 | GET | `/api/control/vendors` | `control_vendors_list` | `main` |
 | GET | `/api/control/vendors/revenue` | `control_vendors_revenue` | `main` |
 | POST | `/api/control/vendors/{vendor_id}/action` | `control_vendor_action` | `main` |
@@ -446,6 +454,11 @@ Backend: 498 method+path registrations. Frontend: 112 page routes.
 | POST | `/api/stories/{story_id}/like` | `story_like` | `main` |
 | POST | `/api/streak/claim` | `streak_claim` | `main` |
 | GET | `/api/streak/{tsap_id}` | `streak_get` | `main` |
+| POST | `/api/support-bot/chat` | `api_bot_chat` | `routers.support_bot_router` |
+| GET | `/api/support-bot/config` | `api_bot_config` | `routers.support_bot_router` |
+| POST | `/api/support-bot/delete` | `api_bot_delete` | `routers.support_bot_router` |
+| POST | `/api/support-bot/escalate` | `api_bot_escalate` | `routers.support_bot_router` |
+| POST | `/api/support-bot/feedback` | `api_bot_feedback` | `routers.support_bot_router` |
 | GET | `/api/support/faq` | `support_faq` | `main` |
 | POST | `/api/support/tickets` | `api_create_support_ticket` | `routers.ecosystem_router` |
 | GET | `/api/support/tickets/{tsap_id}` | `api_member_support_tickets` | `routers.ecosystem_router` |

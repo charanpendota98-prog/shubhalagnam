@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import threading
 import time
 from collections import OrderedDict, deque
@@ -29,7 +30,6 @@ MAX_TRACKED = 5000
 _RL: "OrderedDict[str, deque]" = OrderedDict()
 _RL_LOCK = threading.Lock()
 _SESSION_RE = re.compile(r"^[A-Za-z0-9_\-]{16,64}$")
-_EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,120}\.[A-Za-z]{2,}$")
 TOPICS = ("payment", "refund", "account", "profile", "referral", "safety", "other")
 
 
@@ -68,6 +68,21 @@ def _session(payload: dict) -> str:
     return sid
 
 
+def _ticket_reply(tid: str, notified: bool) -> dict:
+    return {"success": True, "ticket_id": tid, "notified": notified,
+            "mailto": "mailto:%s?subject=%s" % (KB.SUPPORT_EMAIL, tid),
+            "message": {"en": "Ticket %s created. Write to %s quoting this ticket id and our team will reply." % (tid, KB.SUPPORT_EMAIL),
+                        "te": "Ticket %s తయారైంది. ఈ ticket id తో %s కి email చేయండి, మా team reply ఇస్తుంది." % (tid, KB.SUPPORT_EMAIL)}}
+
+
+def _audit(action: str, request, **meta) -> None:
+    try:
+        import control_auth
+        control_auth.audit(action, "support_bot_admin", request, **meta)
+    except Exception:
+        pass
+
+
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
     router = APIRouter(tags=["support-bot"])
     require_admin = ctx["require_admin"]
@@ -93,7 +108,8 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         if len(msg) > 2000:
             raise HTTPException(400, "message too long")
         ip = client_ip(request) if request is not None else "-"
-        if _hit("chat:" + ip, CHAT_PER_MIN, 60) or _hit("chats:" + sid, CHAT_PER_MIN, 60):
+        ip_over, sid_over = _hit("chat:" + ip, CHAT_PER_MIN, 60), _hit("chats:" + sid, CHAT_PER_MIN, 60)
+        if ip_over or sid_over:
             raise HTTPException(429, "Too many messages, please wait a minute")
         ans = BOT.answer(msg)
         saved, mid = STORE.log_turn(sid, ans)
@@ -124,8 +140,7 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     def api_bot_escalate(payload: dict, request: Request = None):
         _need_enabled()
         sid = _session(payload)
-        if str(payload.get("website") or ""):            # honeypot: real users never fill this
-            return {"success": True, "ticket_id": "SB-000000-0000", "notified": False}
+        honeypot = bool(str(payload.get("website") or ""))   # real users never fill this
         ip = client_ip(request) if request is not None else "-"
         if not STORE.session_turns(sid):
             raise HTTPException(400, "Please ask your question in the chat first")
@@ -134,24 +149,24 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         topic = str(payload.get("topic") or "other").lower()
         topic = topic if topic in TOPICS else "other"
         note, _ = BOT.redact(str(payload.get("note") or "")[:500])
-        contact = str(payload.get("contact_email") or "").strip()[:160]
-        if contact and not _EMAIL_RE.match(contact):
-            raise HTTPException(400, "Enter a valid email or leave it blank")
-        ok, ticket, err = STORE.create_ticket(sid, topic, note, contact)
+        if honeypot:     # same shape and delay profile as a real ticket, nothing stored or mailed
+            fake = "SB-%s-%s" % (time.strftime("%y%m%d"), secrets.token_hex(2).upper())
+            return _ticket_reply(fake, False)
+        ok, ticket, err = STORE.create_ticket(sid, topic, note)
         if not ok:
             if err == "rate_limited":
                 raise HTTPException(429, "Too many requests, please try later")
             raise HTTPException(503, "Could not create the ticket. Please email %s" % KB.SUPPORT_EMAIL)
         # Notification carries only the ticket id, topic and a staff link: no transcript, no contact.
         site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
-        res = email_channel.send_email(
-            KB.SUPPORT_EMAIL, "Support chat ticket %s (%s)" % (ticket["id"], topic),
-            "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
-        STORE.mark_notified(ticket["id"], bool(res.get("ok")))
-        return {"success": True, "ticket_id": ticket["id"], "notified": bool(res.get("ok")),
-                "mailto": "mailto:%s?subject=%s" % (KB.SUPPORT_EMAIL, ticket["id"]),
-                "message": {"en": "Ticket %s created. Our team replies by email." % ticket["id"],
-                            "te": "Ticket %s సృష్టించబడింది. మా team email ద్వారా reply ఇస్తుంది." % ticket["id"]}}
+        sent = False
+        if STORE.mail_allowed():     # global hourly/daily cap: a flood cannot fill the staff inbox
+            res = email_channel.send_email(
+                KB.SUPPORT_EMAIL, "Support chat ticket %s (%s)" % (ticket["id"], topic),
+                "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
+            sent = bool(res.get("ok"))
+        STORE.mark_notified(ticket["id"], sent)
+        return _ticket_reply(ticket["id"], sent)
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
@@ -171,12 +186,15 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     def api_admin_bot_kill(payload: dict, request: Request = None):
         require_admin(request, staff_ok=False)
         ok = STORE.set_killed(bool(payload.get("killed")))
+        _audit("support_bot_kill", request, killed=STORE.is_killed(), via="admin_key")
         return {"success": ok, "killed": STORE.is_killed()}
 
     @router.post("/api/admin/support-bot/ticket/{ticket_id}/status")
     def api_admin_bot_ticket_status(ticket_id: str, payload: dict, request: Request = None):
         require_admin(request, staff_ok=False)
-        return {"success": STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))}
+        ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
+        _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="admin_key")
+        return {"success": ok}
 
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
@@ -196,11 +214,14 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     def api_control_bot_kill(payload: dict, request: Request):
         control_guard(request, mutating=True)
         ok = STORE.set_killed(bool(payload.get("killed")))
+        _audit("support_bot_kill", request, killed=STORE.is_killed(), via="control")
         return {"success": ok, "killed": STORE.is_killed()}
 
     @router.post("/api/control/support-bot/ticket/{ticket_id}/status")
     def api_control_bot_ticket_status(ticket_id: str, payload: dict, request: Request):
         control_guard(request, mutating=True)
-        return {"success": STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))}
+        ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
+        _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="control")
+        return {"success": ok}
 
     return router

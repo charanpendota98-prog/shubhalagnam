@@ -24,6 +24,10 @@ import atomic_store
 CHAT_RETENTION_DAYS = 7
 AGG_RETENTION_DAYS = 365
 TURNS_PER_TICKET = 12
+MAX_TICKETS = 500
+TICKET_RETENTION_DAYS = 90
+MAIL_PER_HOUR = 6
+MAIL_PER_DAY = 20
 MAX_ROWS = 20000
 _LOCK = threading.Lock()
 _STATE: Optional[Dict[str, Any]] = None
@@ -48,7 +52,7 @@ def _iso(dt: Optional[datetime] = None) -> str:
 
 
 def _fresh() -> Dict[str, Any]:
-    return {"version": 1, "salt": secrets.token_hex(16), "killed": False, "chats": [], "tickets": [], "daily": {}}
+    return {"version": 1, "salt": secrets.token_hex(16), "killed": False, "chats": [], "tickets": [], "daily": {}, "mail": []}
 
 
 def _load() -> Dict[str, Any]:
@@ -64,7 +68,13 @@ def _load() -> Dict[str, Any]:
             if isinstance(loaded, dict):
                 st.update({k: loaded[k] for k in st if k in loaded})
         except Exception:
-            pass          # unreadable file: start clean rather than crash the site
+            # Corrupt file: keep a backup, fail closed (bot off), never rotate the salt silently.
+            try:
+                os.replace(p, "%s.corrupt-%d" % (p, int(time.time())))
+            except Exception:
+                pass
+            st["killed"] = True
+            st["corrupt_recovered"] = True
     _STATE, _PATH = st, p
     return st
 
@@ -91,6 +101,9 @@ def session_hash(session_id: str) -> str:
 def _purge(st: Dict[str, Any]) -> None:
     cutoff = _iso(_now() - timedelta(days=CHAT_RETENTION_DAYS))
     st["chats"] = [c for c in st["chats"] if c["at"] >= cutoff][-MAX_ROWS:]
+    tcut = _iso(_now() - timedelta(days=TICKET_RETENTION_DAYS))
+    st["tickets"] = [t for t in st["tickets"] if t.get("at", "") >= tcut][-MAX_TICKETS:]
+    st["mail"] = [m for m in st.get("mail", []) if m >= _iso(_now() - timedelta(days=1))]
     dcut = (_now() - timedelta(days=AGG_RETENTION_DAYS)).strftime("%Y-%m-%d")
     st["daily"] = {d: v for d, v in st["daily"].items() if d >= dcut}
 
@@ -164,13 +177,17 @@ def delete_session(session_id: str) -> int:
         before = len(st["chats"])
         st["chats"] = [c for c in st["chats"] if c["sid"] != sid]
         removed = before - len(st["chats"])
-        if removed:
+        scrubbed = 0
+        for t in st["tickets"]:
+            if t.get("sid") == sid and (t.get("turns") or t.get("note")):
+                t["turns"], t["note"], scrubbed = [], "", scrubbed + 1
+        if removed or scrubbed:
             _save(st)
         return removed
 
 
 # ------------------------------------------------------------------ tickets
-def create_ticket(session_id: str, topic: str, note: str, contact: str, now_ts: Optional[float] = None) -> Tuple[bool, Dict[str, Any], str]:
+def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float] = None) -> Tuple[bool, Dict[str, Any], str]:
     """Create an escalation ticket. Limit: 2 per session per hour. Returns (ok, ticket, error)."""
     sid = session_hash(session_id)
     cutoff = _iso(_now() - timedelta(hours=1))
@@ -182,8 +199,9 @@ def create_ticket(session_id: str, topic: str, note: str, contact: str, now_ts: 
         turns = [{"q": c["q"], "type": c["type"], "cards": c["cards"], "at": c["at"]}
                  for c in st["chats"] if c["sid"] == sid][-TURNS_PER_TICKET:]
         t = {"id": "SB-%s-%s" % (_now().strftime("%y%m%d"), secrets.token_hex(2).upper()), "at": _iso(), "sid": sid,
-             "topic": topic, "note": note, "contact": contact, "status": "open", "notified": False, "turns": turns}
+             "topic": topic, "note": note, "status": "open", "notified": False, "turns": turns}
         st["tickets"].append(t)
+        _purge(st)
         _bump(st, escalations=1)
         if not _save(st):
             st["tickets"].remove(t)
@@ -191,13 +209,30 @@ def create_ticket(session_id: str, topic: str, note: str, contact: str, now_ts: 
         return True, dict(t), ""
 
 
-def mark_notified(ticket_id: str, ok: bool) -> None:
+def mail_allowed() -> bool:
+    """Global cap on staff notification mail, independent of caller-supplied ids. Records the send."""
+    with _LOCK:
+        st = _load()
+        now = _now()
+        hcut, dcut = _iso(now - timedelta(hours=1)), _iso(now - timedelta(days=1))
+        sent = [m for m in st.setdefault("mail", []) if m >= dcut]
+        if len(sent) >= MAIL_PER_DAY or len([m for m in sent if m >= hcut]) >= MAIL_PER_HOUR:
+            st["mail"] = sent
+            return False
+        sent.append(_iso(now))
+        st["mail"] = sent
+        _save(st)
+        return True
+
+
+def mark_notified(ticket_id: str, ok: bool) -> bool:
     with _LOCK:
         st = _load()
         for t in st["tickets"]:
             if t["id"] == ticket_id:
                 t["notified"] = bool(ok)
-        _save(st)
+        return _save(st)
+    return False
 
 
 def set_ticket_status(ticket_id: str, status: str) -> bool:
@@ -220,11 +255,11 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         chats = list(st["chats"])
         unanswered: "OrderedDict[str, int]" = OrderedDict()
         for c in chats:
-            if c["type"] in ("unsure", "did_you_mean"):   # includes gibberish and off-topic: staff can tell them apart
+            if c.get("type") in ("unsure", "did_you_mean"):   # includes gibberish and off-topic: staff can tell them apart
                 unanswered[c["q"]] = unanswered.get(c["q"], 0) + 1
         top_unanswered = sorted(unanswered.items(), key=lambda kv: -kv[1])[:limit]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
-        tickets = [{k: t[k] for k in ("id", "at", "topic", "status", "notified", "contact")} for t in st["tickets"][-limit:]]
+        tickets = [{k: t[k] for k in ("id", "at", "topic", "status", "notified")} for t in st["tickets"][-limit:]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
             "turns_kept": len(chats), "daily": dict(sorted(st["daily"].items())[-30:]),
