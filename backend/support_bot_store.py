@@ -77,7 +77,7 @@ def _shape_ok(d: Any) -> bool:
         return False
     if "salt" in d and not (isinstance(d["salt"], str) and d["salt"]):
         return False
-    if "version" in d and not isinstance(d["version"], int):
+    if "version" in d and (not isinstance(d["version"], int) or isinstance(d["version"], bool)):
         return False
     if not all(isinstance(m, str) for m in d.get("mail", [])):
         return False
@@ -93,12 +93,16 @@ def _shape_ok(d: Any) -> bool:
             return False
         if any(k in c and c[k] is not None and not isinstance(c[k], str) for k in ("type", "reason", "fb", "lang")):
             return False
+        if any(k in c and not isinstance(c[k], bool) for k in ("handoff", "wrong")):
+            return False
+        if "kinds" in c and not isinstance(c["kinds"], list):
+            return False
     for t in d.get("tickets", []):
         if not isinstance(t, dict) or not all(isinstance(t.get(k), str) for k in ("id", "sid", "at", "topic", "status")):
             return False
         if not isinstance(t.get("notified"), bool):
             return False
-        if "turns" in t and not isinstance(t["turns"], list):
+        if "turns" in t and (not isinstance(t["turns"], list) or not all(isinstance(x, dict) for x in t["turns"])):
             return False
         if "note" in t and not isinstance(t["note"], str):
             return False
@@ -118,6 +122,11 @@ def _load() -> Dict[str, Any]:
             if not _shape_ok(loaded):
                 raise ValueError("wrong shape")   # valid JSON of the wrong shape is corrupt too
             st.update({k: loaded[k] for k in st if k in loaded})
+            if "salt" not in loaded:      # older file: persist the generated salt now so hashes stay stable
+                try:
+                    atomic_store.atomic_write_bytes(p, json.dumps(st, ensure_ascii=False).encode("utf-8"))
+                except Exception:
+                    pass
         except Exception:
             # Corrupt file: keep a backup, fail closed (bot off), never rotate the salt silently.
             try:

@@ -84,10 +84,14 @@ _NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
 
 def _nostore_dep(request: Request, response: Response) -> None:
     """Router-wide: every staff support-bot route (GET and POST) answers with no-store."""
+    # Only staff routes; /api/support-bot/* (public) never matches these prefixes in practice, but the
+    # check keeps the intent explicit if a public route is ever added under the same router.
     if request.url.path.startswith(_NOSTORE_PREFIXES):
         response.headers["Cache-Control"] = "no-store"
 
 
+# NOTE: FastAPI discards a header set by a dependency when the handler raises HTTPException, so the guard
+# denial and the post-auth 404 below set no-store on the exception itself. Do not "simplify" those away.
 def _guarded(guard, request, mutating: bool) -> None:
     """Run the control guard; its 401/403 also ships no-store so a proxy cannot cache a denial."""
     try:

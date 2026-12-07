@@ -34,7 +34,12 @@ def _clean(monkeypatch):
     STORE.reset_for_tests()
     if os.path.exists(STORE._path()):
         os.remove(STORE._path())
+    import glob
+    for f in glob.glob(STORE._path() + ".corrupt-*"):
+        os.remove(f)
     R.reset_limits()
+    import hardening
+    monkeypatch.setattr(hardening, "RL_DISABLED", True)      # the app-wide 120/min limiter is not under test here
     monkeypatch.delenv(R.ENABLED_ENV, raising=False)
     yield
 
@@ -294,16 +299,24 @@ def test_admin_reads_are_no_store(monkeypatch):
     assert r.headers.get("cache-control") == "no-store"
 
 
-BAD_STATES = ["[]", "null", '{"chats": 5}', '{"tickets": {}}', '{"daily": null}', '{"mail": [1]}',
-              '{"chats": [1, 2, 3]}', '{"tickets": ["x"]}', '{"killed": "no"}', '{"daily": {"d": 1}}',
-              '{"salt": 12345}', '{"salt": null}', '{"daily": {"2026-12-07": {"turns": "x"}}}',
-              '{"chats": [{"id": "a", "sid": "b", "at": "c", "q": ["x"], "cards": []}]}',
-              '{"chats": [{"id": "a", "sid": "b", "at": "c", "q": "x", "cards": [], "reason": 5}]}',
-              '{"tickets": [{"id": "a", "sid": "b", "at": "c", "topic": "t", "status": "open", "notified": false, "turns": 3}]}']
+BAD_STATES = [
+    ("list", "[]"), ("null", "null"), ("chats-int", '{"chats": 5}'), ("tickets-dict", '{"tickets": {}}'),
+    ("daily-null", '{"daily": null}'), ("mail-int", '{"mail": [1]}'), ("chat-rows-int", '{"chats": [1, 2, 3]}'),
+    ("ticket-rows-str", '{"tickets": ["x"]}'), ("killed-str", '{"killed": "no"}'), ("daily-row-int", '{"daily": {"d": 1}}'),
+    ("salt-int", '{"salt": 12345}'), ("salt-null", '{"salt": null}'), ("version-bool", '{"version": true}'),
+    ("counter-str", '{"daily": {"2026-12-07": {"turns": "x"}}}'),
+    ("q-list", '{"chats": [{"id": "a", "sid": "b", "at": "c", "q": ["x"], "cards": []}]}'),
+    ("reason-int", '{"chats": [{"id": "a", "sid": "b", "at": "c", "q": "x", "cards": [], "reason": 5}]}'),
+    ("handoff-str", '{"chats": [{"id": "a", "sid": "b", "at": "c", "q": "x", "cards": [], "handoff": "yes"}]}'),
+    ("wrong-str", '{"chats": [{"id": "a", "sid": "b", "at": "c", "q": "x", "cards": [], "wrong": "no"}]}'),
+    ("ticket-turns-int", '{"tickets": [{"id": "a", "sid": "b", "at": "c", "topic": "t", "status": "open", "notified": false, "turns": 3}]}'),
+    ("ticket-turn-rows-str", '{"tickets": [{"id": "a", "sid": "b", "at": "c", "topic": "t", "status": "open", "notified": false, "turns": ["x"]}]}'),
+    ("ticket-missing-keys", '{"tickets": [{"id": "a"}]}'),
+]
 
 
-@pytest.mark.parametrize("payload", BAD_STATES)
-def test_wrong_shape_file_is_corrupt_and_the_panel_still_renders(monkeypatch, payload):
+@pytest.mark.parametrize("name,payload", BAD_STATES)
+def test_wrong_shape_file_is_corrupt_and_the_panel_still_renders(monkeypatch, name, payload):
     on(monkeypatch)
     STORE.reset_for_tests()
     with open(STORE._path(), "w", encoding="utf-8") as fh:
@@ -376,3 +389,104 @@ def test_control_reads_are_no_store_even_when_denied(monkeypatch):
         r = client.get(path)
         assert r.status_code in (401, 403)
         assert "no-store" in r.headers.get("cache-control", "")
+
+
+def test_failed_mail_send_gives_the_slot_back(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": False})
+    assert chat().status_code == 200
+    before = len(STORE._load()["mail"])
+    r = client.post("/api/support-bot/escalate", json={"session_id": SID, "topic": "other"})
+    assert r.status_code == 200 and r.json()["notified"] is False
+    assert len(STORE._load()["mail"]) == before
+
+def test_successful_send_is_not_refunded(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": True})
+    assert chat().status_code == 200
+    r = client.post("/api/support-bot/escalate", json={"session_id": SID, "topic": "other"})
+    assert r.json()["notified"] is True and len(STORE._load()["mail"]) == 1
+
+def test_refund_only_the_slot_it_was_given(monkeypatch):
+    s1 = STORE.mail_reserve()
+    s2 = STORE.mail_reserve()
+    assert s1 and s2
+    assert STORE.refund_mail("not-a-slot") is False and len(STORE._load()["mail"]) == 2
+    assert STORE.refund_mail(None) is False and len(STORE._load()["mail"]) == 2
+    assert STORE.refund_mail(s2) is True and len(STORE._load()["mail"]) == 1
+    assert STORE.refund_mail(s2) is False          # no double refund
+    assert len(STORE._load()["mail"]) == 1
+
+def test_no_refund_when_reservation_failed(monkeypatch):
+    on(monkeypatch)
+    sent = []
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: sent.append(1) or {"ok": True})
+    keep = STORE.mail_reserve()
+    monkeypatch.setattr(STORE, "_save", lambda st: False)
+    assert STORE.mail_reserve() is None
+    monkeypatch.undo()
+    assert keep in STORE._load()["mail"] and len(STORE._load()["mail"]) == 1
+
+def test_refund_failed_save_keeps_memory_in_step_with_disk(monkeypatch):
+    slot = STORE.mail_reserve()
+    monkeypatch.setattr(STORE, "_save", lambda st: False)
+    assert STORE.refund_mail(slot) is False
+    assert slot in STORE._load()["mail"]
+
+def test_off_topic_is_tagged_in_one_ranked_list_and_real_gaps_still_surface(monkeypatch):
+    on(monkeypatch)
+    for i in range(3):
+        chat("qzx blorp wibble", sid=("o%02d" % i) * 8)
+    chat("profile qqq zzz wibble")
+    ov = STORE.overview()
+    qs = {u["q"]: u for u in ov["top_unanswered"]}
+    assert qs["qzx blorp wibble"].get("off_topic") is True and qs["qzx blorp wibble"]["count"] == 3
+    assert "off_topic" not in qs.get("profile qqq zzz wibble", {})
+    assert ov["off_topic_count"] == 3
+
+def test_global_chat_cap_holds_even_with_many_distinct_ips(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(R, "CHAT_GLOBAL_PER_MIN", 5)
+    codes = [chat(sid=("g%02d" % i) * 8).status_code for i in range(8)]
+    assert codes.count(429) >= 3 and codes[0] == 200
+
+def test_owner_session_with_csrf_can_kill_and_without_csrf_cannot(monkeypatch):
+    on(monkeypatch)
+    c = TestClient(main.app, raise_server_exceptions=False)
+    login = c.post("/api/control/login", json={"username": OWNER_USERNAME, "password": OWNER_PASSWORD})
+    assert login.status_code == 200 and login.json().get("role") == "owner"
+    csrf = {"X-Control-CSRF": login.json()["csrf"]}
+    assert c.post("/api/control/support-bot/kill", json={"killed": True}).status_code in (401, 403)
+    assert STORE.is_killed() is False
+    r = c.post("/api/control/support-bot/kill", json={"killed": True}, headers=csrf)
+    assert r.status_code == 200 and r.json()["killed"] is True and STORE.is_killed() is True
+    assert c.get("/api/control/support-bot/overview").headers.get("cache-control") == "no-store"
+
+
+def test_populated_state_written_by_the_store_round_trips(monkeypatch):
+    on(monkeypatch)
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": True})
+    chat()
+    chat("zzzz qqqq wwww")
+    mid = chat().json()["message_id"]
+    client.post("/api/support-bot/feedback", json={"session_id": SID, "message_id": mid, "value": "down", "wrong_answer": True})
+    client.post("/api/support-bot/escalate", json={"session_id": SID, "topic": "other"})
+    salt = STORE._load()["salt"]
+    STORE.reset_for_tests()                     # simulate a restart: the next _load reads the file
+    assert STORE.is_killed() is False
+    assert STORE._load()["salt"] == salt
+    assert not [f for f in os.listdir(os.path.dirname(STORE._path())) if ".corrupt-" in f]
+    assert chat().status_code == 200
+    assert client.get("/api/admin/support-bot/overview", headers=ADMIN).status_code == 200
+
+
+def test_saltless_legacy_file_keeps_one_stable_salt_and_makes_no_backup(monkeypatch):
+    on(monkeypatch)
+    with open(STORE._path(), "w", encoding="utf-8") as fh:
+        fh.write('{"killed": false, "chats": [], "tickets": []}')
+    STORE.reset_for_tests()
+    salt = STORE._load()["salt"]
+    assert salt
+    STORE.reset_for_tests()                     # restart with whatever the first load persisted
+    assert STORE._load()["salt"] == salt
+    assert not [f for f in os.listdir(os.path.dirname(STORE._path())) if ".corrupt-" in f]
