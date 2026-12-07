@@ -273,3 +273,7 @@ UNSURE | నాకు పాట పాడండి
 UNSURE | ఈ రోజు వర్షం పడుతుందా
 UNSURE | mee company address enti
 UNSURE | blah blah xyz qwerty
+marital_status | can a divorced person register
+marital_status | widow profile ela create cheyali
+marital_status | విడాకులు అయినవాళ్లు register అవ్వచ్చా
+marital_status | what are the marital status choices

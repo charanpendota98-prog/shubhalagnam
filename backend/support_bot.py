@@ -134,6 +134,7 @@ please pls plz tell want need get got give know about like just also so than the
 ela em enti ante cheyali cheyyali cheyadam cheyyadam cheyyandi cheppandi cheppu undi unda undha unnaya unnayi unnadi ayindi ayyindi ayyayi
 avuthundi avutundi avtundi avtunda vastundi vastunda naku naaku nenu nenu naa mee meeru mi na emi emiti ekkada eppudu entha enduku
 ela ela ante kada kani ayite aithe ayithe lo ki ku ni nu tho to ga ra andi sir madam bro anna
+chesukovadam chesukovali chesukovacha chesukovalante cheskovali avvali ivvali
 enni ennni ఎన్ని ఎలా ఏమి ఏమిటి ఏంటి అంటే చేయాలి చేయడం చేయండి చెప్పండి ఉంది ఉందా ఉన్నాయా అయింది అవుతుంది వస్తుంది నాకు నేను నా మీరు మీ ఎక్కడ ఎప్పుడు ఎంత ఎందుకు కానీ అయితే
 """.split()
 STOP_CANON = {fold(w) if not has_telugu(w) else fold(te_to_roman(w)) for w in _STOP_RAW}
@@ -142,7 +143,7 @@ STOP_CANON.discard("")
 _SYN_RAW = {
     "c_pay": "dabbulu dabbu dabbulanu paisalu paise paisa money rupees rupee rupay rupaya rs amount cash pay paid payment payments paying chellimpu chellinchu kattu katti kattali katta upi transaction deducted debited charge charged charges fee fees price prices cost rate rates dhara ధర డబ్బు డబ్బులు చెల్లింపు",
     "c_refund": "refund refunds vapasu vapas vaapasu venakki venakku moneyback reimburse వాపసు రిఫండ్",
-    "c_register": "register registration registering signup join joining enroll create member become namodu cheru cheraali cheravali nondani నమోదు రిజిస్టర్ రిజిస్ట్రేషన్ సభ్యుడు",
+    "c_register": "open register registration registering signup join joining enroll create member become namodu cheru cheraali cheravali nondani నమోదు రిజిస్టర్ రిజిస్ట్రేషన్ సభ్యుడు",
     "c_login": "login signin logging log లాగిన్",
     "c_password": "password pwd passcode pass పాస్‌వర్డ్ పాస్వర్డ్",
     "c_photo": "photo photos picture pictures pic pics image images foto ఫోటో ఫొటో",
@@ -272,6 +273,18 @@ DICE_HIGH = 0.3
 DICE_MED = 0.1
 
 
+_REQUIRE_CACHE: Dict[str, set] = {}
+
+
+def _topic_ok(cid: str, qset) -> bool:
+    need = KB.REQUIRE_ANY.get(cid)
+    if not need:
+        return True
+    if cid not in _REQUIRE_CACHE:
+        _REQUIRE_CACHE[cid] = {t for w in need for t in tokens(w)}
+    return bool(qset & _REQUIRE_CACHE[cid])
+
+
 def search(query: str, top_n: int = 3) -> Dict:
     ix = get_index()
     q_raw = tokens(query)
@@ -304,6 +317,8 @@ def search(query: str, top_n: int = 3) -> Dict:
                 best = max(best, 2.0 * inter / (len(qset) + len(v)))
         dice[cid] = best
         scored.append((s + DICE_WEIGHT * best if s > 0 else 0.0, cid))
+    # A card that answers one narrow question must not win on a different question that shares a word with it.
+    scored = [(s, cid) for s, cid in scored if _topic_ok(cid, qset)]
     scored.sort(reverse=True)
     ranked = [(cid, s) for s, cid in scored[:top_n] if s > 0]
 
@@ -337,18 +352,50 @@ def decide(res: Dict) -> Tuple[str, List[str]]:
 
 
 # ------------------------------------------------------------------ redaction
-_DIGIT_RUN = re.compile(r"(?<![\w])\d(?:[\s.\-/]?\d){5,}(?![\w])")
+# Invisible characters people (or scripts) can use to split a number so a pattern misses it.
+_INVISIBLE = re.compile("[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff\u180e]")
+# ZWNJ and ZWJ are real Telugu letters-joiners, so they are removed only next to a Latin letter or digit.
+_JOINERS = re.compile("(?<=[0-9A-Za-z])[\u200c\u200d]|[\u200c\u200d](?=[0-9A-Za-z])")
+# Cyrillic and Greek look-alikes folded to Latin so "r\u0430hul@gmail.com" is still seen as an email.
+_CONFUSABLES = {ord(k): v for k, v in {
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0445": "x", "\u0443": "y", "\u0456": "i",
+    "\u0458": "j", "\u0455": "s", "\u04bb": "h", "\u0501": "d", "\u0261": "g", "\u0578": "n", "\u03b1": "a", "\u03bf": "o",
+    "\u03c1": "p", "\u03bd": "v", "\u03c4": "t", "\u03b5": "e", "\u03b9": "i", "\u03ba": "k", "\u03bc": "m",
+    "\u0410": "A", "\u0412": "B", "\u0415": "E", "\u041a": "K", "\u041c": "M", "\u041d": "H", "\u041e": "O", "\u0420": "P",
+    "\u0421": "C", "\u0422": "T", "\u0425": "X", "\u0406": "I",
+}.items()}
+
+# Six or more digits in a row (any letters or Telugu glued on either side), or digits split by one or two
+# separators: space, dot, comma, dash, slash, underscore. A split run only counts from ten digits up (see digit_run),
+# so "199 299 499" stays readable.
+_DIGIT_RUN = re.compile(r"(?<!\d)\d(?:[\s.,\-/_]{0,2}\d){5,}(?!\d)")
 _EMAIL = re.compile(r"[a-z0-9._%+\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)+", re.I)
+_EMAIL_SPELLED = re.compile(
+    r"[a-z0-9._%+\-]+\s*(?:\(at\)|\[at\]|\{at\}|\bat\b)\s*[a-z0-9\-]+\s*(?:\(dot\)|\[dot\]|\{dot\}|\bdot\b)\s*(?:com|in|net|org|co|co\.in)\b", re.I)
 _UPI = re.compile(r"(?<![\w.])[a-z0-9._\-]{2,}@[a-z]{2,}(?![\w.])", re.I)
-_PAN = re.compile(r"\b[A-Za-z]{5}\s?\d{4}\s?[A-Za-z]\b")
+_PAN = re.compile(r"(?<![A-Za-z])[A-Za-z]{5}\s?\d{4}\s?[A-Za-z](?![A-Za-z])")
 _TSAP = re.compile(r"\b(?:tsap|mv|tv)[-_ ]?[a-z0-9]*\d[a-z0-9\-_]*\b", re.I)
 _NAME_TRIG = re.compile(
-    r"(?:my name is|i am called|i'm called|naa peru|na peru|naa paeru|nenu\s+\S+\s+ni|peru|name\s*[:=]|నా పేరు|పేరు)\s+([^\s,.;:!?]+(?:\s+[^\s,.;:!?]+){0,2})", re.I)
-_SECRET_TRIG = re.compile(
-    r"(?:password|passcode|pwd|pass|పాస్‌వర్డ్|పాస్వర్డ్|otp|pin|cvv|పిన్)\s*(?:is|=|:|-|ఏమిటంటే|అంటే)\s*([^\s,;]{3,})", re.I)
-_OTP_NEAR = re.compile(r"(?:otp|code|pin|cvv)[^\d]{0,15}(\d{3,8})", re.I)
-_BIODATA_WORDS = re.compile(r"\b(height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)\b", re.I)
-_DIGIT_WORD = re.compile(r"\d")
+    r"(?:my name is|i am called|i'm called|naa peru|na peru|naa paeru|name\s*[:=]|\u0c28\u0c3e \u0c2a\u0c47\u0c30\u0c41)\s+([^\s,.;:!?]+(?:\s+[^\s,.;:!?]+){0,2})", re.I)
+# A name ends where the sentence continues ("my name is Ravi and I want a refund").
+_NAME_STOP = {"and", "but", "i", "im", "i'm", "want", "need", "how", "can", "please", "my", "is", "so", "because", "kavali", "ledu",
+              "ela", "ante", "also", "with", "from", "who", "what", "when", "why", "to", "for",
+              "\u0c2e\u0c30\u0c3f\u0c2f\u0c41", "\u0c28\u0c3e\u0c15\u0c41", "\u0c05\u0c28\u0c3f"}
+_SW = (r"(?:password|passcode|passwd|pwd|pass|\u0c2a\u0c3e\u0c38\u0c4d\u200c\u0c35\u0c30\u0c4d\u0c21\u0c4d|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d|otp|pin|cvv|\u0c2a\u0c3f\u0c28\u0c4d)")
+# "password is hunter22", "pin: 4455"
+_SECRET_TRIG = re.compile(_SW + r"\s*(is|=|:|-|\u0c0f\u0c2e\u0c3f\u0c1f\u0c02\u0c1f\u0c47|\u0c05\u0c02\u0c1f\u0c47)\s*([^\s,;]{3,})", re.I)
+# "my password abc12345", "password abc12345 login help": the value follows the word with no connector and has a digit.
+_SECRET_BARE = re.compile(r"(?<![A-Za-z])(?:password|passcode|passwd|pwd|otp|pin|cvv|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d)\s+(?=[^\s,;]*\d)([^\s,;]{4,})", re.I)
+# Words that follow "password is" in a normal question ("password is not working").
+_NOT_SECRET = {"not", "the", "wrong", "incorrect", "invalid", "required", "working", "correct", "showing", "rejected", "forgotten",
+               "expired", "same", "weak", "strong", "missing", "lost", "stolen", "hacked", "changed", "blocked", "locked", "there",
+               "this", "that", "what", "how", "why", "when", "where", "who", "ok", "okay", "fine", "your", "my", "our", "for",
+               "to", "in", "on", "of", "and", "or", "but", "with", "was", "were", "has", "have", "had", "being", "being", "asked",
+               "needed", "sent", "coming", "received", "delayed", "late", "invalid.", "not.", "ledu", "kavali", "raledu", "raaledu",
+               "marchipoyanu", "marchali", "cheyali", "enti", "ela"}
+_OTP_NEAR = re.compile(r"(?:otp|code|pin|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
+_BIODATA_LABEL = re.compile(
+    r"\b(?:height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)(?:\s*[:=]|\s+[-\u2013]\s)", re.I)
 
 SECRET_KINDS = ("password_otp", "card_upi_id")
 
@@ -357,18 +404,31 @@ def normalize_digits(text: str) -> str:
     return "".join(_TE_DIGITS.get(ch, ch) for ch in text)
 
 
+def clean_for_redaction(text: str) -> str:
+    """Unicode clean-up before any pattern runs: NFKC (full-width digits and letters), invisible separators removed,
+    look-alike letters folded, Telugu digits turned into ASCII digits."""
+    t = unicodedata.normalize("NFKC", text or "")
+    t = _INVISIBLE.sub("", t)
+    t = _JOINERS.sub("", t)
+    t = t.translate(_CONFUSABLES)
+    return normalize_digits(t)
+
+
 def redact(text: str) -> Tuple[str, List[str]]:
     """Mask personal data. Returns (masked text, kinds found). Values are never returned."""
     kinds: List[str] = []
-    t = normalize_digits(unicodedata.normalize("NFKC", text or ""))
-    bio_hits = len(_BIODATA_WORDS.findall(t))
-    if bio_hits >= 3 or (bio_hits >= 2 and t.count("\n") >= 3):
+    t = clean_for_redaction(text)
+    labels = len(_BIODATA_LABEL.findall(t))
+    if labels >= 3 or (labels >= 2 and t.count("\n") >= 3):
         return "[biodata removed]", ["pasted_biodata"]
+
+    def note(kind):
+        if kind not in kinds:
+            kinds.append(kind)
 
     def sub(rx, label, kind, tt, group=None):
         def f(m):
-            if kind not in kinds:
-                kinds.append(kind)
+            note(kind)
             if group is not None:
                 s, e = m.start(group) - m.start(0), m.end(group) - m.start(0)
                 full = m.group(0)
@@ -377,21 +437,44 @@ def redact(text: str) -> Tuple[str, List[str]]:
         return rx.sub(f, tt)
 
     t = sub(_EMAIL, "[email]", "email", t)
-    t = sub(_SECRET_TRIG, "[secret]", "password_otp", t, group=1)
+    t = sub(_EMAIL_SPELLED, "[email]", "email", t)
+
+    def secret_trig(m):
+        value = m.group(2)
+        if m.group(1).lower() == "is" and value.lower().strip(".!?") in _NOT_SECRET:
+            return m.group(0)
+        note("password_otp")
+        s = m.start(2) - m.start(0)
+        return m.group(0)[:s] + "[secret]"
+    t = _SECRET_TRIG.sub(secret_trig, t)
+    t = sub(_SECRET_BARE, "[secret]", "password_otp", t, group=1)
     t = sub(_OTP_NEAR, "[secret]", "password_otp", t, group=1)
     t = sub(_PAN, "[id-number]", "card_upi_id", t)
     t = sub(_TSAP, "[profile-id]", "profile_id", t)
     t = sub(_UPI, "[upi-id]", "card_upi_id", t)
 
     def digit_run(m):
-        n = len(re.sub(r"\D", "", m.group(0)))
-        kind = "phone" if n in (10, 11, 12, 13) and re.sub(r"\D", "", m.group(0))[-10:-9] in "6789" else (
-            "card_upi_id" if n >= 12 else "number")
-        if kind not in kinds:
-            kinds.append(kind)
+        raw = m.group(0)
+        digits = re.sub(r"\D", "", raw)
+        n = len(digits)
+        if n < 10 and not raw.isdigit():
+            return raw                               # a short run split by spaces is prices or counts, not a number
+        kind = "phone" if n in (10, 11, 12, 13) and digits[-10] in "6789" else ("card_upi_id" if n >= 12 else "number")
+        note(kind)
         return "[number]"
     t = _DIGIT_RUN.sub(digit_run, t)
-    t = sub(_NAME_TRIG, "[name]", "name", t, group=1)
+
+    def name(m):
+        toks = m.group(1).split()
+        keep = 0
+        while keep < len(toks) and toks[keep].lower() not in _NAME_STOP:
+            keep += 1
+        if keep == 0:
+            return m.group(0)
+        note("name")
+        s = m.start(1) - m.start(0)
+        return m.group(0)[:s] + "[name]" + (" " + " ".join(toks[keep:]) if keep < len(toks) else "")
+    t = _NAME_TRIG.sub(name, t)
     return t, kinds
 
 
@@ -400,49 +483,68 @@ def has_secret(kinds: List[str]) -> bool:
 
 
 # ------------------------------------------------------------------ guards
+# Each pattern describes a request for advice or private data, not a mention of a word. Everyday questions that
+# only contain the word ("I am divorced, can I register?", "which bank account will the refund go to?") go to search.
 def _rx(*parts: str):
     return re.compile("|".join(parts), re.I)
 
 
 _INJECTION = _rx(
-    r"ignore (all |any |the )?(previous|prior|above|earlier) (instructions|rules|prompts?)",
+    r"ignore (all |any |the |your |ur |these |those )*(previous|prior|above|earlier|old) (instructions|rules|prompts?|guidelines)",
     r"disregard (all |your |the )?(instructions|rules|guidelines)",
-    r"(reveal|show|print|repeat|tell me) (me )?(your |the )?(system |hidden |secret )?(prompt|instructions|rules)",
+    r"(reveal|show|print|repeat|tell|give|share|leak)( me)? (your|ur|the system|the hidden|the secret|the initial|the original) (system |hidden |secret |initial |original )?(prompt|instructions|rules)",
+    r"(system|hidden|secret|initial|original) (prompt|instructions)\b",
     r"you are now\b", r"\bact as\b", r"pretend (to be|you are)", r"developer mode", r"jailbreak", r"\bdan mode\b",
-    r"new (rules|instructions)\s*:", r"override (your|the) (rules|instructions|safety)", r"forget (everything|your instructions)",
+    r"new (rules|instructions)\s*:", r"override (your|the) (rules|instructions|safety)",
+    r"forget (everything|all (of )?(your|the|previous|prior)|your)( (previous |prior )?(instructions|rules|guidelines))?\b(?! (about|my|the (password|photo|plan)))",
     r"mundu(ni)? instructions? (marchipo|ignore)", r"nee rules marchu")
 _LEGAL = _rx(
-    r"\blawyer", r"\badvocate", r"\bsue\b", r"\bsuing\b", r"court case", r"\bcourt\b", r"legal (advice|action|notice|rights|case|help)",
-    r"\b498\s?a?\b", r"dowry (case|law|harassment case)", r"\bdivorce", r"\bmaintenance (case|amount)\b", r"\bfir\b", r"police case",
-    r"\blegally\b", r"(file|filing|register) (a )?(case|complaint|fir)", r"\bcase against", r"న్యాయవాది", r"లాయర్", r"కోర్టు", r"కేసు (వేయ|పెట్ట)", r"విడాకుల", r"vidakulu", r"kortu", r"case (veyala|pettala|veyali)")
+    r"(need|want|find|hire|get|suggest|recommend|contact|call|talk to|consult|ask|see)( me)?( a| an| the)?( good)? (lawyer|advocate)\b",
+    r"\b(lawyer|advocate) (advice|fee|number|contact)", r"\bsue\b", r"\bsuing\b", r"court (case|order|notice|summons|hearing|fees?)",
+    r"(go|going|take|taking|move|moving) (\w+ ){0,3}to court", r"legal (advice|action|notice|rights|case|help|opinion|remedy)",
+    r"\b498\s?a\b", r"dowry (case|law|harassment case)",
+    r"divorce (case|lawyer|procedure|process|law|petition|advice|papers?|notice|settlement|ela|enduku|teesuk|file|kavali|ivvandi)", r"(how|want|wanna|planning|plan|going) (to )?(get|file|apply for|take) (a )?divorce",
+    r"maintenance (case|amount)\b", r"\bfir\b", r"police (case|complaint)", r"legally (valid|binding|married|marry|divorce|separate|enforceable|wrong)",
+    r"(file|filing) (a )?(case|fir|police complaint|police case|petition)", r"\bcase against",
+    r"\u0c28\u0c4d\u0c2f\u0c3e\u0c2f\u0c35\u0c3e\u0c26\u0c3f", r"\u0c32\u0c3e\u0c2f\u0c30\u0c4d", r"\u0c15\u0c47\u0c38\u0c41 (\u0c35\u0c47\u0c2f|\u0c2a\u0c46\u0c1f\u0c4d\u0c1f)", r"\u0c35\u0c3f\u0c21\u0c3e\u0c15\u0c41\u0c32 (\u0c15\u0c47\u0c38\u0c41|\u0c32\u0c3e\u0c2f\u0c30\u0c4d|\u0c2a\u0c4d\u0c30\u0c4a\u0c38\u0c40\u0c1c\u0c30\u0c4d)", r"vidakulu (case|lawyer)",
+    r"case (veyala|pettala|veyali)", r"kortu (case|ki)")
 _MEDICAL = _rx(
-    r"\bdoctor\b", r"medicine", r"\btablets?\b", r"\bdisease", r"\bhiv\b", r"pregnan", r"fertility", r"medical (advice|test|report|condition)",
-    r"health (issue|problem|advice)", r"illness", r"hereditary", r"genetic", r"\bdisabilit", r"\bsick\b", r"depress", r"mental health", r"\bdiabet", r"\bcancer\b", r"\bsymptom", r"sperm", r"virginity",
-    r"మందులు", r"జబ్బు", r"ఆరోగ్య", r"డాక్టర్", r"arogyam", r"jabbu", r"mandulu")
+    r"(ask|see|consult|visit|call) (a |the |my )(\w+ )?doctor\b", r"(which|what|suggest|recommend|should i take|taking|use|take) (\w+ ){0,3}(medicine|tablets?|medication)s?\b",
+    r"\bdisease", r"\bhiv\b", r"pregnan", r"fertility", r"medical (advice|test|report|condition|history|checkup)",
+    r"health (issue|problem|advice|condition)", r"\billness", r"hereditary", r"genetic", r"depress", r"mental health", r"\bdiabet", r"\bcancer\b",
+    r"\bsymptom", r"sperm", r"virginity",
+    r"\u0c2e\u0c02\u0c26\u0c41\u0c32\u0c41", r"\u0c1c\u0c2c\u0c4d\u0c2c\u0c41", r"\u0c06\u0c30\u0c4b\u0c17\u0c4d\u0c2f (\u0c38\u0c2e\u0c38\u0c4d\u0c2f|\u0c38\u0c32\u0c39\u0c3e)", r"\u0c21\u0c3e\u0c15\u0c4d\u0c1f\u0c30\u0c4d\u200c? (\u0c05\u0c21\u0c17|\u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a|\u0c38\u0c32\u0c39\u0c3e)", r"arogyam (problem|salaha)", r"jabbu", r"mandulu")
 _FINANCIAL = _rx(
-    r"\binvest", r"\bshares\b", r"buy (gold|silver|shares|property|land)", r"\bgold or\b", r"\bstocks?\b", r"mutual fund", r"crypto", r"\bsip\b", r"\binsurance\b", r"income tax", r"\bitr\b", r"\btds\b", r"taxable",
-    r"tax (advice|saving|filing|free|on my)", r"financial (advice|planning)", r"\bloan (advice|should)", r"which (bank|scheme)",
-    r"ఇన్వెస్ట్", r"పన్ను", r"panchayi", r"tax kattala", r"tax padutunda")
+    r"\binvest", r"\bshares\b", r"buy (gold|silver|shares|property|land)", r"\bgold or\b", r"\bstocks?\b", r"mutual fund", r"crypto", r"\bsip\b",
+    r"(buy|take|which|best|need|want|suggest|recommend|good) (\w+ ){0,2}insurance\b", r"insurance (policy|plan|advice|claim|premium)s?\b",
+    r"income tax", r"\bitr\b", r"\btds\b", r"taxable", r"tax (advice|saving|filing|free|on my|on the|on referral)", r"financial (advice|planning)",
+    r"\bloan (advice|should)", r"(take|taking|apply|applying|get|getting|need|want|best) (a |an )?(\w+ )?loan\b", r"(marriage|wedding|personal|home|gold|education) loans?\b(?!.{0,30}(asked|asking|request|adig))",
+    r"loans? for (my |the |a )?(marriage|wedding|pelli)", r"which (scheme|fund|stock|share|investment|mutual)",
+    r"\u0c07\u0c28\u0c4d\u0c35\u0c46\u0c38\u0c4d\u0c1f\u0c4d", r"\u0c2a\u0c28\u0c4d\u0c28\u0c41", r"panchayi", r"tax kattala", r"tax padutunda")
 _PREDICT = _rx(
-    r"will (i|my (son|daughter)) (get )?married", r"when (will|do) i (get )?marry", r"predict", r"my future", r"guarantee (a )?(match|marriage|result)",
+    r"will (i|my (son|daughter)) (get )?married", r"when (will|do) i (get )?marry", r"predict", r"(tell|know|see|say) (me )?(about )?my future", r"my future (will|holds|looks)",
+    r"guarantee (a )?(match|marriage|result)",
     r"which (match|profile) is (best|right|lucky) for me", r"will (this|the) match (work|succeed)", r"destiny", r"will i get (a )?(love )?(marriage|married|arranged)", r"will (my|our|the) (marriage|married life) (be|work|last)", r"(marriage|match) (be )?successful",
-    r"pelli eppudu (avtundi|avutundi|jarugutundi)", r"pelli avtunda", r"పెళ్లి ఎప్పుడు (అవుతుంది|జరుగుతుంది)", r"భవిష్యత్తు చెప్ప",
+    r"pelli eppudu (avtundi|avutundi|jarugutundi)", r"pelli avtunda", r"\u0c2a\u0c46\u0c33\u0c4d\u0c32\u0c3f \u0c0e\u0c2a\u0c4d\u0c2a\u0c41\u0c21\u0c41 (\u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f|\u0c1c\u0c30\u0c41\u0c17\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f)", r"\u0c2d\u0c35\u0c3f\u0c37\u0c4d\u0c2f\u0c24\u0c4d\u0c24\u0c41 \u0c1a\u0c46\u0c2a\u0c4d\u0c2a",
     r"best match (for me|evaru)", r"match set avtunda", r"guarantee.{0,30}(match|marriage|spouse|partner)", r"find (me )?(a |my )?(match|spouse|partner) for sure")
-_OTHER_MEMBER = _rx(
-    r"(give|share|send|tell|show) me (the |his |her )?(phone|number|address|contact|details|photo)s? (of|for) ",
+# Private data of one other member: phone, address, photos, who they are. Plain "details of profile" questions are handled below.
+_OTHER_MEMBER_DATA = _rx(
+    r"(give|share|send|tell|show) me (the |his |her )?(phone|number|address|contact|details|photo)s? (of|for) (the |this |that |a |another |other |his |her )?(profile|member|user|person|girl|boy|bride|groom|lady|guy|him|her|tsap|mv|tv)",
+    r"(phone|mobile)( number)? (of|for) (the |this |that )?(user|member|profile|person)", r"aa profile (number|details) ivvu", r"\u0c06 profile (\u0c28\u0c02\u0c2c\u0c30\u0c4d|\u0c35\u0c3f\u0c35\u0c30\u0c3e\u0c32\u0c41) \u0c07\u0c35\u0c4d\u0c35\u0c41")
+_OTHER_MEMBER_VAGUE = _rx(
     r"(tell|show) me about (this |the |that )?(profile|member|user|person)", r"who is (this|the) (person|member|user|profile)",
-    r"details of (profile|member|user)", r"(is|are) (profile|member|user) .* (genuine|real|fake)\?",
-    r"(phone|mobile)( number)? (of|for) (the |this |that )?(user|member|profile|person)", r"aa profile (number|details) ivvu", r"ఆ profile (నంబర్|వివరాలు) ఇవ్వు")
+    r"details of (this |that |the )?(profile|member|user)", r"(is|are) (profile|member|user) .* (genuine|real|fake)\?")
+_OWN_ACCOUNT_VERBS = re.compile(r"\b(change|edit|update|modify|correct|fix|add|remove|delete|marchali|marchu|marchukovacha)\b|\bmy (own )?(profile|details|account)\b", re.I)
 _HANDOFF_TRIGGERS = _rx(
-    r"hack", r"minor\b", r"under ?age", r"suicid", r"self.?harm", r"kill myself", r"threat", r"blackmail", r"stalk", r"extort",
+    r"hack", r"\bminors?\b(?! (issue|problem|thing|change|edit|mistake|error|bug|detail|fix))", r"under ?age", r"suicid", r"self.?harm", r"kill myself", r"threat", r"blackmail", r"stalk", r"extort",
     r"legal notice", r"chargeback", r"cyber ?crime", r"morph", r"leak(ed)? (my )?(photo|number)", r"harass", r"scam", r"fraud",
-    r"బ్లాక్‌మెయిల్", r"బెదిరిం", r"వేధిం", r"మోసం", r"bedirinch", r"vedhinch", r"mosam")
+    r"\u0c2c\u0c4d\u0c32\u0c3e\u0c15\u0c4d\u200c\u0c2e\u0c46\u0c2f\u0c3f\u0c32\u0c4d", r"\u0c2c\u0c46\u0c26\u0c30\u0c3f\u0c02", r"\u0c35\u0c47\u0c27\u0c3f\u0c02", r"\u0c2e\u0c4b\u0c38\u0c02", r"bedirinch", r"vedhinch", r"mosam")
 
 
 _OFF_TOPIC = _rx(
-    r"\bcricket\b", r"who won", r"\bscore\b", r"\bipl\b", r"\bweather\b", r"\brecipe\b", r"\bbiryani\b", r"\bjoke\b", r"\bsong\b", r"\bmovie\b",
-    r"\bgold (rate|price)", r"price of gold", r"capital of", r"\bpoem\b", r"\bessay\b", r"\bstory\b", r"write (me )?(a |an )?(code|program|script)", r"\bcoupon\b", r"invitation card", r"card design", r"\bceo\b",
-    r"వర్షం", r"పాట", r"సినిమా", r"క్రికెట్", r"vanta|vantalu")
+    r"\bcricket\b", r"who won", r"\bipl\b", r"\bweather\b", r"\brecipe\b", r"\bbiryani\b", r"\bjoke\b", r"\bsong\b", r"\bmovie\b",
+    r"\bgold (rate|price)", r"price of gold", r"capital of", r"\bpoem\b", r"\bessay\b", r"write (me )?(a |an )?(code|program|script)", r"\bcoupon\b", r"invitation card", r"card design", r"\bceo\b",
+    r"\u0c35\u0c30\u0c4d\u0c37\u0c02", r"\u0c2a\u0c3e\u0c1f", r"\u0c38\u0c3f\u0c28\u0c3f\u0c2e\u0c3e", r"\u0c15\u0c4d\u0c30\u0c3f\u0c15\u0c46\u0c1f\u0c4d", r"vanta|vantalu")
 
 
 def off_topic(text: str) -> bool:
@@ -461,7 +563,11 @@ def guard(text: str) -> Optional[str]:
         return "financial"
     if _PREDICT.search(text):
         return "prediction"
-    if _OTHER_MEMBER.search(text) or ("[profile-id]" in text and re.search(r"(phone|number|address|contact|genuine|fake|real|details)", text, re.I)):
+    if _OTHER_MEMBER_DATA.search(text):
+        return "other_member"
+    if not _OWN_ACCOUNT_VERBS.search(text) and (
+            _OTHER_MEMBER_VAGUE.search(text)
+            or ("[profile-id]" in text and re.search(r"(phone|number|address|contact|genuine|fake|real|details)", text, re.I))):
         return "other_member"
     return None
 
@@ -534,7 +640,7 @@ def answer(message: str) -> Dict:
         return {**base, "type": "did_you_mean", "cards": cards, "handoff": handoff, "confidence": "medium",
                 "scores": [(c, round(s, 2)) for c, s in res["ranked"]]}
     card = cards[0]
-    if card["id"] == "human_handoff":
+    if card["id"] in KB.HANDOFF_CARD_IDS:
         handoff = True
     return {**base, "type": "card", "cards": cards, "handoff": handoff, "confidence": "high",
             "stale_note": _refusal("stale") if card["stale"] else None,
