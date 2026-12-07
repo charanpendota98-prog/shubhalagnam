@@ -8,7 +8,6 @@ Tickets keep the redacted turns of their session; they are staff-visible only.
 """
 from __future__ import annotations
 
-import copy
 import hashlib
 import hmac
 import json
@@ -66,7 +65,9 @@ def _prune_backups(p: str, keep: int = 3) -> None:
 
 
 def _shape_ok(d: Any) -> bool:
-    """Valid JSON is not enough: every container and row the code indexes must have its expected type."""
+    """Valid JSON is not enough: every container, counter and row field the code indexes must have its
+    expected type. salt and version are checked only when present: an older file without them is valid
+    and is filled from _fresh(), never treated as corrupt (that would silently rotate the salt)."""
     if not isinstance(d, dict):
         return False
     for k, kind in (("chats", list), ("tickets", list), ("mail", list), ("daily", dict)):
@@ -74,15 +75,34 @@ def _shape_ok(d: Any) -> bool:
             return False
     if "killed" in d and not isinstance(d["killed"], bool):
         return False
+    if "salt" in d and not (isinstance(d["salt"], str) and d["salt"]):
+        return False
+    if "version" in d and not isinstance(d["version"], int):
+        return False
     if not all(isinstance(m, str) for m in d.get("mail", [])):
         return False
+    for day in d.get("daily", {}).values():
+        if not isinstance(day, dict) or not all(isinstance(v, int) and not isinstance(v, bool) for v in day.values()):
+            return False
     for c in d.get("chats", []):
-        if not isinstance(c, dict) or not all(k in c for k in ("id", "sid", "q", "at", "cards")) or not isinstance(c.get("cards"), list):
+        if not isinstance(c, dict):
+            return False
+        if not all(isinstance(c.get(k), str) for k in ("id", "sid", "q", "at")):
+            return False
+        if not isinstance(c.get("cards"), list) or not all(isinstance(x, str) for x in c["cards"]):
+            return False
+        if any(k in c and c[k] is not None and not isinstance(c[k], str) for k in ("type", "reason", "fb", "lang")):
             return False
     for t in d.get("tickets", []):
-        if not isinstance(t, dict) or not all(k in t for k in ("id", "sid", "at", "topic", "status", "notified")):
+        if not isinstance(t, dict) or not all(isinstance(t.get(k), str) for k in ("id", "sid", "at", "topic", "status")):
             return False
-    return all(isinstance(v, dict) for v in d.get("daily", {}).values())
+        if not isinstance(t.get("notified"), bool):
+            return False
+        if "turns" in t and not isinstance(t["turns"], list):
+            return False
+        if "note" in t and not isinstance(t["note"], str):
+            return False
+    return True
 
 
 def _load() -> Dict[str, Any]:
@@ -273,10 +293,6 @@ def mail_reserve() -> Optional[str]:
         return slot
 
 
-def mail_allowed() -> bool:
-    return mail_reserve() is not None
-
-
 def refund_mail(slot: Optional[str]) -> bool:
     """Give back one slot after a failed send. Only a slot that mail_reserve() handed out can be refunded."""
     if not slot:
@@ -340,7 +356,7 @@ def overview(limit: int = 50) -> Dict[str, Any]:
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
             "turns_kept": len(chats), "off_topic_count": off_topic, "daily": dict(sorted(st["daily"].items())[-30:]),
             "top_unanswered": [({"q": q, "count": n, "off_topic": True} if off else {"q": q, "count": n}) for q, n, off in top_unanswered],
-            "thumbs_down": [{"id": c["id"], "at": c["at"], "q": c["q"], "cards": c["cards"], "wrong": c["wrong"]} for c in down],
+            "thumbs_down": [{"id": c["id"], "at": c["at"], "q": c["q"], "cards": c["cards"], "wrong": bool(c.get("wrong"))} for c in down],
             "tickets": tickets,
         }
 

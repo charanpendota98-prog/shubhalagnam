@@ -15,7 +15,7 @@ import time
 from collections import OrderedDict, deque
 from typing import Any, Callable, Dict
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 import email_channel
 import support_bot as BOT
@@ -79,12 +79,21 @@ def _ticket_reply(tid: str, notified: bool) -> dict:
                         "te": "Ticket %s తయారైంది. ఈ ticket id తో %s కి email చేయండి, మా team reply ఇస్తుంది." % (tid, KB.SUPPORT_EMAIL)}}
 
 
+_NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
+
+
+def _nostore_dep(request: Request, response: Response) -> None:
+    """Router-wide: every staff support-bot route (GET and POST) answers with no-store."""
+    if request.url.path.startswith(_NOSTORE_PREFIXES):
+        response.headers["Cache-Control"] = "no-store"
+
+
 def _guarded(guard, request, mutating: bool) -> None:
     """Run the control guard; its 401/403 also ships no-store so a proxy cannot cache a denial."""
     try:
         guard(request, mutating=mutating)
     except HTTPException as exc:
-        exc.headers = {**(exc.headers or {}), "Cache-Control": "no-store"}
+        exc.headers = {**(exc.headers or {}), "Cache-Control": "no-store"}  # replaces any guard value on purpose
         raise
 
 
@@ -97,7 +106,7 @@ def _audit(action: str, request, **meta) -> None:
 
 
 def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
-    router = APIRouter(tags=["support-bot"])
+    router = APIRouter(tags=["support-bot"], dependencies=[Depends(_nostore_dep)])
     require_admin = ctx["require_admin"]
     control_guard = ctx["control_owner_session_guard"]   # owner session cookie; writes also need the CSRF header
 
@@ -193,20 +202,16 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")
-    def api_admin_bot_overview(request: Request = None, response: Response = None):
-        if response is not None:
-            response.headers["Cache-Control"] = "no-store"
+    def api_admin_bot_overview(request: Request = None):
         require_admin(request, staff_ok=False)
         return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
 
     @router.get("/api/admin/support-bot/ticket/{ticket_id}")
-    def api_admin_bot_ticket(ticket_id: str, request: Request = None, response: Response = None):
-        if response is not None:
-            response.headers["Cache-Control"] = "no-store"
+    def api_admin_bot_ticket(ticket_id: str, request: Request = None):
         require_admin(request, staff_ok=False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:
-            raise HTTPException(404, "Ticket not found")
+            raise HTTPException(404, "Ticket not found", headers={"Cache-Control": "no-store"})
         return {"success": True, "ticket": t}
 
     @router.post("/api/admin/support-bot/kill")
@@ -225,30 +230,28 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
 
     # ------------------------------------------------------------------ /control (owner session cookie + CSRF)
     @router.get("/api/control/support-bot/overview")
-    def api_control_bot_overview(request: Request, response: Response):
-        response.headers["Cache-Control"] = "no-store"
+    def api_control_bot_overview(request: Request):
         _guarded(control_guard, request, False)
         return {"success": True, "enabled_env": os.environ.get(ENABLED_ENV, "").strip() == "1", **STORE.overview()}
 
     @router.get("/api/control/support-bot/ticket/{ticket_id}")
-    def api_control_bot_ticket(ticket_id: str, request: Request, response: Response):
-        response.headers["Cache-Control"] = "no-store"
+    def api_control_bot_ticket(ticket_id: str, request: Request):
         _guarded(control_guard, request, False)
         t = STORE.get_ticket(ticket_id[:40])
         if not t:
-            raise HTTPException(404, "Ticket not found")
+            raise HTTPException(404, "Ticket not found", headers={"Cache-Control": "no-store"})
         return {"success": True, "ticket": t}
 
     @router.post("/api/control/support-bot/kill")
     def api_control_bot_kill(payload: dict, request: Request):
-        control_guard(request, mutating=True)
+        _guarded(control_guard, request, True)
         ok = STORE.set_killed(bool(payload.get("killed")))
         _audit("support_bot_kill", request, killed=STORE.is_killed(), via="control")
         return {"success": ok, "killed": STORE.is_killed()}
 
     @router.post("/api/control/support-bot/ticket/{ticket_id}/status")
     def api_control_bot_ticket_status(ticket_id: str, payload: dict, request: Request):
-        control_guard(request, mutating=True)
+        _guarded(control_guard, request, True)
         ok = STORE.set_ticket_status(ticket_id[:40], str(payload.get("status") or ""))
         _audit("support_bot_ticket_status", request, ticket=ticket_id[:40], status=str(payload.get("status") or "")[:20], via="control")
         return {"success": ok}
