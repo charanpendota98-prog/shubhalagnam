@@ -128,6 +128,7 @@ import enterprise_ops as EOPS
 from routers.ecosystem_router import build_ecosystem_router
 from routers.phase2_router import build_phase2_router
 from routers.enterprise_router import build_enterprise_router
+from routers.support_bot_router import build_support_bot_router
 
 _PRODUCTION_ENV_NAMES = {"production", "prod", "live"}
 _WA_PAIRING_COOLDOWNS: Dict[tuple[str, str], float] = {}
@@ -14250,6 +14251,7 @@ _MODULAR_ROUTER_CTX = {
     "find_user": _find_user,
     "require_owner": require_owner,
     "require_admin": require_admin,
+    "control_owner_session_guard": _control_owner_session_guard,
     "is_admin": is_admin,
     "token_from_request": token_from_request,
     "persist_core_state": _persist_core_state,
@@ -14272,3 +14274,4 @@ _MODULAR_ROUTER_CTX = {
 app.include_router(build_ecosystem_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_phase2_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_enterprise_router(_MODULAR_ROUTER_CTX))
+app.include_router(build_support_bot_router(_MODULAR_ROUTER_CTX))
