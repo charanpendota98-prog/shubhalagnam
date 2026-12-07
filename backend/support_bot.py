@@ -395,7 +395,7 @@ _NOT_SECRET = {"ఏంటి", "ఏమిటి", "enti", "not", "the", "wrong",
                "needed", "sent", "coming", "received", "delayed", "late", "invalid.", "not.", "ledu", "kavali", "raledu", "raaledu",
                "marchipoyanu", "marchali", "cheyali", "enti", "ela"}
 _FIN = r"(?:(?:upi|atm|debit|credit|card|bank|net\s*banking|m|v|t)[\s\-]*)"
-_PIN_FIRST = re.compile(r"(?<!\d)(\d{3,8})(?!\d)[\s:=,.\-\u2013()]*(?:is\s+)?(?:my\s+|the\s+)?[\s(]*(?:" + _FIN + r"+(?:pin|cvv|cvc|otp)(?:\s*code)?|(?:pin|cvv|cvc|otp|password|passcode|passwd|pwd|\u0c2a\u0c3f\u0c28\u0c4d|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d)(?![A-Za-z0-9]|\s*code))", re.I)
+_PIN_FIRST = re.compile(r"(?<!\d)(\d{3,8})(?!\d)[\s:=,.\-\u2013()]*(?:is\s+)?(?:my\s+|the\s+)?[\s(]*(?:" + _FIN + r"+(?:pin|cvv\d?|cvc\d?|otp)(?:\s*code)?|(?:pin|cvv\d?|cvc\d?|otp|password|passcode|passwd|pwd|\u0c2a\u0c3f\u0c28\u0c4d|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d)(?![A-Za-z0-9]|\s*code))", re.I)
 _OTP_NEAR = re.compile(r"(?:otp|(?:verification|security|login|sms) code|(?:upi|atm|debit|card|bank)\s*pin(?:\s*code)?|\b(?:m|upi)?pin\b(?!\s*code)|\u0c2a\u0c3f\u0c28\u0c4d|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
 _BIODATA_LABEL = re.compile(
     r"\b(?:height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)(?:\s*[:=]|\s+[-\u2013]\s)", re.I)

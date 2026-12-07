@@ -183,3 +183,10 @@ def test_r332_7_value_first_variants_masked():
               "4455 debit card pin", "4455 bank pin code", "4455 password", "4455 pwd", "4455 passcode", "4455 is my password"]:
         out, kinds = redact(q)
         assert "4455" not in out and "password_otp" in kinds, (q, out, kinds)
+
+
+def test_r332_8_cvv2_masked():
+    from support_bot import redact
+    for q in ["4455 cvv2", "123 cvv2", "123 cvc2", "4455 upi cvv2"]:
+        out, kinds = redact(q)
+        assert out.startswith("[secret]") and "password_otp" in kinds, (q, out, kinds)
