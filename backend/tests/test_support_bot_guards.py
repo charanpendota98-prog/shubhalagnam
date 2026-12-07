@@ -162,3 +162,9 @@ def test_r332_4_upi_pin_code_masked():
     from support_bot import redact
     assert "4455" not in redact("upi pin code 4455 refund")[0]
     assert "4455" not in redact("atm pin 4455")[0]
+
+
+def test_r332_5_pin_variants_masked():
+    from support_bot import redact
+    for q in ["mpin 4455", "upipin 4455", "\u0c2a\u0c3f\u0c28\u0c4d 4455", "upi \u0c2a\u0c3f\u0c28\u0c4d 4455"]:
+        assert "4455" not in redact(q)[0], q

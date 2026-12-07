@@ -394,7 +394,7 @@ _NOT_SECRET = {"ఏంటి", "ఏమిటి", "enti", "not", "the", "wrong",
                "to", "in", "on", "of", "and", "or", "but", "with", "was", "were", "has", "have", "had", "being", "being", "asked",
                "needed", "sent", "coming", "received", "delayed", "late", "invalid.", "not.", "ledu", "kavali", "raledu", "raaledu",
                "marchipoyanu", "marchali", "cheyali", "enti", "ela"}
-_OTP_NEAR = re.compile(r"(?:otp|(?:verification|security|login|sms) code|(?:upi|atm|debit|card|bank)\s+pin(?:\s*code)?|\bpin\b(?!\s*code)|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
+_OTP_NEAR = re.compile(r"(?:otp|(?:verification|security|login|sms) code|(?:upi|atm|debit|card|bank)\s*pin(?:\s*code)?|\b(?:m|upi)?pin\b(?!\s*code)|\u0c2a\u0c3f\u0c28\u0c4d|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
 _BIODATA_LABEL = re.compile(
     r"\b(?:height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)(?:\s*[:=]|\s+[-\u2013]\s)", re.I)
 
