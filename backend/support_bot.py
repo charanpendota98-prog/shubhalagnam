@@ -394,7 +394,7 @@ _NOT_SECRET = {"ఏంటి", "ఏమిటి", "enti", "not", "the", "wrong",
                "to", "in", "on", "of", "and", "or", "but", "with", "was", "were", "has", "have", "had", "being", "being", "asked",
                "needed", "sent", "coming", "received", "delayed", "late", "invalid.", "not.", "ledu", "kavali", "raledu", "raaledu",
                "marchipoyanu", "marchali", "cheyali", "enti", "ela"}
-_OTP_NEAR = re.compile(r"(?:otp|(?:verification|security|login|sms) code|\bpin\b(?!\s*code)|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
+_OTP_NEAR = re.compile(r"(?:otp|(?:verification|security|login|sms) code|(?:upi|atm|debit|card|bank)\s+pin(?:\s*code)?|\bpin\b(?!\s*code)|cvv)[^\d]{0,15}(\d{3,8}(?:[\s\-]\d{2,4})?)", re.I)
 _BIODATA_LABEL = re.compile(
     r"\b(?:height|gotram|gothram|nakshatra|star|rashi|dob|date of birth|salary|father|mother|caste|qualification|complexion|weight|siblings)(?:\s*[:=]|\s+[-\u2013]\s)", re.I)
 
@@ -459,10 +459,8 @@ def redact(text: str) -> Tuple[str, List[str]]:
         digits = re.sub(r"\D", "", raw)
         n = len(digits)
         toks = raw.split()
-        if re.fullmatch(r"(19|20)\d\d (0?[1-9]|1[0-2]) (0?[1-9]|[12]\d|3[01]) ([01]?\d|2[0-3]) [0-5]\d", raw):
-            return raw                               # a real date and time shape, not a number
-        if len(toks) >= 4 and all(x in _PRICE_TOKENS for x in toks):
-            return raw                               # a list of plan prices such as 199 299 499 999
+        if 4 <= len(toks) <= 4 and all(len(x) == 3 and x in _PRICE_TOKENS for x in toks) and toks == sorted(set(toks), key=int):
+            return raw                               # a strictly rising list of plan prices such as 199 299 499 999
         if n < 10 and not raw.isdigit():
             return raw                               # a short run split by spaces is prices or counts, not a number
         kind = "phone" if n in (10, 11, 12, 13) and digits[-10] in "6789" else ("card_upi_id" if n >= 12 else "number")
