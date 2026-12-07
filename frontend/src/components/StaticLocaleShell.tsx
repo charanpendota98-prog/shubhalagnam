@@ -6,6 +6,7 @@ import SiteFooter from "@/components/SiteFooter";
 import StickyCTA from "@/components/StickyCTA";
 import PWA from "@/components/PWA";
 import SupportWidget from "@/components/SupportWidget";
+import SupportBot from "@/components/SupportBot";
 import BackToTop from "@/components/BackToTop";
 import RouteFrame from "@/components/RouteFrame";
 import SiteAmbience from "@/components/SiteAmbience";
@@ -142,6 +143,7 @@ export default function SiteShell({
           <LegacyLanguageHint />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
+          <SupportBot />
           <SiteFooter />
           <StickyCTA />
           <PWA />
