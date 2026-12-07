@@ -8,6 +8,7 @@ Tickets keep the redacted turns of their session; they are staff-visible only.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import hmac
 import json
@@ -188,6 +189,7 @@ def delete_session(session_id: str) -> Tuple[int, bool]:
     sid = session_hash(session_id)
     with _LOCK:
         st = _load()
+        snap_chats, snap_tickets = copy.deepcopy(st["chats"]), copy.deepcopy(st["tickets"])
         before = len(st["chats"])
         st["chats"] = [c for c in st["chats"] if c["sid"] != sid]
         removed = before - len(st["chats"])
@@ -196,6 +198,11 @@ def delete_session(session_id: str) -> Tuple[int, bool]:
             if t.get("sid") == sid and (t.get("turns") or t.get("note")):
                 t["turns"], t["note"], scrubbed = [], "", scrubbed + 1
         saved = _save(st) if (removed or scrubbed) else True
+        if not saved:
+            # Same rule as set_killed and create_ticket: a failed save must not leave the
+            # in-memory state ahead of disk, or a retry would report a false success.
+            st["chats"], st["tickets"] = snap_chats, snap_tickets
+            return 0, False
         return removed, saved
 
 

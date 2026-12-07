@@ -265,3 +265,20 @@ def test_ticket_ids_are_unique_and_wide(monkeypatch):
         ok, t, _ = STORE.create_ticket("u%023d" % i, "other", "")
         ids.add(t["id"])
     assert len(ids) == 300 and all(len(i.split("-")[-1]) == 8 for i in ids)
+
+
+def test_delete_retry_after_failed_save_is_not_a_false_success(monkeypatch):
+    on(monkeypatch)
+    assert chat().status_code == 200
+    real_save = STORE._save
+    monkeypatch.setattr(STORE, "_save", lambda st: False)
+    r = client.post("/api/support-bot/delete", json={"session_id": SID})
+    assert r.status_code == 503
+    # The chat must still be there: memory was restored, so a retry cannot report success for nothing.
+    assert len(STORE.session_turns(SID)) == 1
+    r = client.post("/api/support-bot/delete", json={"session_id": SID})
+    assert r.status_code == 503
+    monkeypatch.setattr(STORE, "_save", real_save)
+    r = client.post("/api/support-bot/delete", json={"session_id": SID})
+    assert r.status_code == 200 and r.json()["removed"] == 1
+    assert STORE.session_turns(SID) == []
