@@ -190,3 +190,10 @@ def test_r332_8_cvv2_masked():
     for q in ["4455 cvv2", "123 cvv2", "123 cvc2", "4455 upi cvv2"]:
         out, kinds = redact(q)
         assert out.startswith("[secret]") and "password_otp" in kinds, (q, out, kinds)
+
+
+def test_r332_9_keyword_first_cvv2_masked():
+    from support_bot import redact
+    for q in ["cvv2 4455", "cvv2: 4455", "my cvv2 is 4455", "cvv 2 4455", "cvc2 4455", "cvv 123"]:
+        out, kinds = redact(q)
+        assert "4455" not in out and "123" not in out and "password_otp" in kinds, (q, out, kinds)
