@@ -29,6 +29,7 @@ import WANumbersConsole from "@/components/WANumbersConsole";
 import WorkerOpsPanel from "@/components/WorkerOpsPanel";
 import ReferralReport from "@/components/ReferralReport";
 import ReferralAdminConsole from "./ReferralAdminConsole";
+import SupportBotAdmin from "./SupportBotAdmin";
 import DataTools from "@/components/DataTools";
 import DailyMatches from "@/components/DailyMatches";
 import AdsConsole from "@/components/AdsConsole";
@@ -252,6 +253,7 @@ export default function Dashboard() {
     | "stories"
     | "referrals"
     | "referralAdmin"
+    | "supportBot"
     | "reports"
     | "revenue"
     | "audit"
@@ -1317,6 +1319,7 @@ export default function Dashboard() {
     { k: "stories" as const, label: L.tabStories },
     { k: "referrals" as const, label: L.tabReferrals },
     { k: "referralAdmin" as const, label: tr("🎁 రిఫరల్ అడ్మిన్", "🎁 Referral admin") },
+    { k: "supportBot" as const, label: tr("💬 సపోర్ట్ బాట్", "💬 Support bot") },
     { k: "reports" as const, label: `${L.tabReports} (${t.open_reports})` },
     { k: "revenue" as const, label: L.tabRevenue },
     { k: "audit" as const, label: L.tabAudit },
@@ -3571,6 +3574,12 @@ export default function Dashboard() {
 
         {/* Referral program admin (plan v2.3 step 9c): overview, review queue,
             cluster bans, adjustments, kill switch, lower-only amount config. */}
+        {tab === "supportBot" && me && (
+          <div className="rounded-3xl border border-gold/30 bg-white/60 p-4 shadow-sm sm:p-5">
+            <SupportBotAdmin me={me} />
+          </div>
+        )}
+
         {tab === "referralAdmin" && me && (
           <div className="rounded-3xl border border-gold/30 bg-white/60 p-4 shadow-sm sm:p-5">
             <ReferralAdminConsole me={me} />
