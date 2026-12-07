@@ -63,7 +63,6 @@ export default function SupportBot() {
   const [note, setNote] = useState("");
   const [ticket, setTicket] = useState("");
   const [showTicket, setShowTicket] = useState(false);
-  const [contact, setContact] = useState("");
   const [trap, setTrap] = useState("");
   const sid = useRef("");
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -125,7 +124,7 @@ export default function SupportBot() {
 
   const escalate = async () => {
     setBusy(true);
-    const r = await post("/api/support-bot/escalate", { session_id: sid.current, topic: "other", contact_email: contact, website: trap });
+    const r = await post("/api/support-bot/escalate", { session_id: sid.current, topic: "other", website: trap });
     setBusy(false);
     if (r.ok) {
       const j = r.json as { ticket_id: string };
@@ -232,15 +231,14 @@ export default function SupportBot() {
             {busy && <p className="text-xs text-gray-500">{te ? "ఒక్క నిమిషం..." : "One moment..."}</p>}
             {ticket && (
               <p className="rounded-xl bg-green-50 px-3 py-2 text-green-900">
-                {te ? `Ticket ${ticket} సృష్టించబడింది. మా team email ద్వారా reply ఇస్తుంది.` : `Ticket ${ticket} created. Our team replies by email.`}
+                {te ? `Ticket ${ticket} తయారైంది. ఈ ticket id తో manavivaha@gmail.com కి రాయండి.` : `Ticket ${ticket} created. Write to manavivaha@gmail.com quoting this id.`}
               </p>
             )}
             {showTicket && (
               <div className="rounded-xl border border-gray-300 p-2">
-                <label className="block text-xs font-semibold" htmlFor="sb-contact">
-                  {te ? "Reply కోసం email (ఐచ్ఛికం)" : "Email for the reply (optional)"}
-                </label>
-                <input id="sb-contact" type="email" value={contact} onChange={(e) => setContact(e.target.value)} className="focus-brand mt-1 w-full rounded border border-gray-300 px-2 py-2 text-sm" autoComplete="email" />
+                <p className="text-xs">
+                  {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. Reply manavivaha@gmail.com నుండి వస్తుంది; ఈ ticket id తో మాకు రాయండి." : "We pass your question to our team. Write to manavivaha@gmail.com quoting the ticket id."}
+                </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
                 </div>

@@ -19,7 +19,7 @@ type Overview = {
   daily: Record<string, Record<string, number>>;
   top_unanswered: { q: string; count: number }[];
   thumbs_down: { id: string; at: string; q: string; cards: string[]; wrong: boolean }[];
-  tickets: { id: string; at: string; topic: string; status: string; notified: boolean; contact: string }[];
+  tickets: { id: string; at: string; topic: string; status: string; notified: boolean }[];
 };
 
 export default function SupportBotAdmin({ me }: { me: Me }) {
