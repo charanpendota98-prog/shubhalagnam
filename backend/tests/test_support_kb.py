@@ -82,10 +82,16 @@ def test_policy_numbers_match_published_pages():
     assert "bride %s+, groom %s+" % (P["MIN_AGE_BRIDE"], P["MIN_AGE_GROOM"]) in privacy
 
 
-def test_request_rules_match_interest_module():
-    src = (BACKEND / "interest.py").read_text(encoding="utf-8")
-    assert "Request %s days valid" % KB.POLICY["REQUEST_VALID_DAYS"] in src
-    assert "max %s requests" % KB.POLICY["DAILY_REQUEST_CAP"] in src
+def test_request_rules_follow_interest_constants(monkeypatch):
+    """The 7-day expiry and the daily cap come from the code constants, so changing a constant changes the card."""
+    import interest
+    assert KB.render("{{REQUEST_VALID_DAYS}}", "en") == str(interest.EXPIRY_DAYS)
+    assert KB.render("{{DAILY_REQUEST_CAP}}", "en") == str(interest.MAX_PER_DAY)
+    monkeypatch.setattr(interest, "MAX_PER_DAY", 37)
+    monkeypatch.setattr(interest, "EXPIRY_DAYS", 11)
+    assert "37" in KB.render(KB.card_by_id("credits")["body"]["en"], "en")
+    assert "11 days" in KB.render(KB.card_by_id("credits")["body"]["en"], "en")
+    assert "REQUEST_VALID_DAYS" not in KB.POLICY and "DAILY_REQUEST_CAP" not in KB.POLICY
 
 
 def test_plan_and_referral_placeholders_follow_code_constants():
@@ -110,18 +116,136 @@ def test_referral_status_follows_live_flags(monkeypatch):
     assert "reviewed" in KB.render("{{REF_STATUS}}", "en")
 
 
-def test_checkout_status_follows_pay_config(monkeypatch):
-    for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY", "RAZORPAY_KEY_SECRET", "RAZORPAY_SECRET", "PAY_UPI_ID"):
+_PAY_ENV = ("RAZORPAY_KEY_ID", "RAZORPAY_KEY", "RAZORPAY_KEY_SECRET", "RAZORPAY_SECRET", "PAY_UPI_ID")
+_CAN_PAY_PHRASES = ("pay only", "pay through", "you can pay", "can pay", "payment options", "చెల్లింపు ఆప్షన్లు", "options ద్వారా")
+
+
+def _clear_pay_env(monkeypatch):
+    for k in _PAY_ENV:
         monkeypatch.delenv(k, raising=False)
-    assert "not available" in KB.render("{{CHECKOUT_STATUS}}", "en")
 
 
-def test_policy_summaries_start_with_yes_no_or_direct_answer():
+def _all_rendered(lang):
+    out = []
     for c in KB.CARDS:
-        if c["topic"] in ("payments", "referral", "privacy"):
-            first = c["summary"]["en"].split()[0].strip(".,").lower()
-            assert first in {"yes", "no", "you", "each", "check", "one-time", "bureaus", "vendor", "your", "{{ref_status}}", "email",
-                             "numbers", "this", "plans"} or c["summary"]["en"].startswith("{{"), (c["id"], first)
+        for field in ("title", "summary", "body"):
+            out.append((c["id"], field, KB.render(c[field][lang], lang)))
+    for k, r in KB.REFUSALS.items():
+        out.append((k, "refusal", KB.render(r[lang], lang)))
+    return out
+
+
+def test_unconfigured_checkout_never_implies_members_can_pay(monkeypatch):
+    _clear_pay_env(monkeypatch)
+    assert "not available" in KB.render("{{CHECKOUT_STATUS}}", "en")
+    assert "not available" in KB.render("{{CHECKOUT_SUMMARY}}", "en")
+    assert "అందుబాటులో లేదు" in KB.render("{{CHECKOUT_SUMMARY}}", "te")
+    for lang in ("en", "te"):
+        for cid, field, text in _all_rendered(lang):
+            low = text.lower()
+            assert not any(p.lower() in low for p in _CAN_PAY_PHRASES), (cid, field, text)
+
+
+def test_checkout_wording_changes_when_checkout_is_configured(monkeypatch):
+    _clear_pay_env(monkeypatch)
+    monkeypatch.setenv("PAY_UPI_ID", "shop@upi")
+    assert "options shown in the app" in KB.render("{{CHECKOUT_SUMMARY}}", "en")
+    assert "options shown in the app" in KB.render("{{CHECKOUT_STATUS}}", "en")
+    _clear_pay_env(monkeypatch)
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "k")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "s")
+    assert "options shown in the app" in KB.render("{{CHECKOUT_SUMMARY}}", "en")
+
+
+def test_payment_card_summary_is_direct_in_both_languages(monkeypatch):
+    import support_bot as B
+    _clear_pay_env(monkeypatch)
+    r = B.answer("can i pay now")
+    assert r["cards"][0]["id"] == "checkout_status"
+    assert r["cards"][0]["summary"]["en"] == "Paid checkout is not available right now."
+
+
+def test_referral_cards_lead_with_the_live_reward_status(monkeypatch):
+    monkeypatch.delenv("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", raising=False)
+    monkeypatch.delenv("MANA_VIVAHA_PAYOUTS_ENABLED", raising=False)
+    for cid in ("referral_how", "referral_bonus"):
+        for lang in ("en", "te"):
+            body = KB.render(KB.card_by_id(cid)["body"][lang], lang)
+            first = KB.render("{{REF_STATUS}}", lang)
+            assert body.startswith(first), (cid, lang)
+            assert body.index(first) < body.index("\u20b9"), (cid, lang)
+
+
+def test_ticket_wording_matches_the_talk_to_a_person_button():
+    """Cards may point to the Talk to a person button. They never say the bot itself creates or promises a ticket, and each of them
+    is returned with handoff=True so the button is shown."""
+    import support_bot as B
+    for c in KB.CARDS:
+        for t in _all_text(c):
+            low = t.lower()
+            assert "i will create" not in low and "i can create" not in low and "i create" not in low, c["id"]
+            if "talk to a person" in low:
+                assert c["id"] in KB.HANDOFF_CARD_IDS or c["sensitive"], c["id"]
+    for q in ("how to contact support", "i paid two times by mistake", "how to claim refund", "i want to talk to a human"):
+        assert B.answer(q)["handoff"] is True, q
+
+
+def test_escalation_wording_does_not_offer_to_collect_an_email():
+    for c in KB.CARDS:
+        for t in _all_text(c):
+            low = t.lower()
+            assert "your email" not in low or c["id"] in ("email_add", "pwd_forgot"), c["id"]
+            assert "contact email" not in low, c["id"]
+
+
+def test_hide_profile_card_claim_is_backed_by_the_code():
+    """The card says hiding ends contact access. In main.py the delete or marriage-fixed action calls invalidate_member and says so,
+    and both the QR issue and resolve routes answer 410 for a hidden target."""
+    main_src = (BACKEND / "main.py").read_text(encoding="utf-8")
+    assert "contact_reveal.invalidate_member(clean_id)" in main_src
+    assert re.search(r'_INACTIVE_STATUSES = \{[^}]*"hidden"', main_src)
+    assert "ఈ చర్యతో Mana Vivaha లో ముందుగా ఇచ్చిన contact access revoke అవుతుంది" in main_src
+    body = KB.card_by_id("hide_profile")["body"]["en"]
+    assert "cannot be taken back" in body and "stops working" in body
+
+
+def test_marital_status_card_matches_register_options():
+    main_src = (BACKEND / "main.py").read_text(encoding="utf-8")
+    assert 'marital_options = ["Pelli Kaledu", "Divorced", "Awaiting Divorce", "Separated", "Widow" if gender == "Bride" else "Widower"]' in main_src
+    body = KB.card_by_id("marital_status")["body"]["en"]
+    for word in ("Never married", "Divorced", "Awaiting divorce", "Separated", "Widow"):
+        assert word in body
+
+
+def test_contact_wording_agrees_between_cards():
+    """privacy_data and contact_share both say contact follows the owner accepting; interest_how names the QR and its expiry."""
+    assert "after the profile owner accepts" in KB.card_by_id("privacy_data")["summary"]["en"]
+    assert "single-use QR" in KB.card_by_id("interest_how")["body"]["en"]
+    assert "{{QR_MINUTES}}" in KB.card_by_id("interest_how")["body"]["en"]
+
+
+def test_telugu_copy_avoids_the_banned_word():
+    banned = "ఆమోదించిన"
+    for lang in ("te",):
+        for cid, field, text in _all_rendered(lang):
+            assert banned not in text, (cid, field)
+    for c in KB.CARDS:
+        for q in c["questions"]:
+            assert banned not in q
+
+
+def test_policy_summaries_start_with_yes_no_or_direct_answer(monkeypatch):
+    _DIRECT = {"yes", "no", "email", "paid", "pay", "you", "your", "referral", "payout", "payouts"}
+    for env in ({}, {"MANA_VIVAHA_REFERRAL_REWARDS_ENABLED": "1"},
+                {"MANA_VIVAHA_REFERRAL_REWARDS_ENABLED": "1", "MANA_VIVAHA_PAYOUTS_ENABLED": "1"}):
+        for k in ("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", "MANA_VIVAHA_PAYOUTS_ENABLED"):
+            monkeypatch.delenv(k, raising=False)
+        for k, v in env.items():
+            monkeypatch.setenv(k, v)
+        for c in KB.CARDS:
+            if c["topic"] in ("payments", "referral", "privacy"):
+                first = KB.render(c["summary"]["en"], "en").split()[0].strip(".,").lower()
+                assert first in _DIRECT, (c["id"], first)
 
 
 def test_stale_cards_are_flagged():
