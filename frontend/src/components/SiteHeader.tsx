@@ -66,7 +66,7 @@ const NAV_MAIN: NavItem[] = [
   { href: "/channels", en: "Channels", te: "ఛానెళ్లు" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
   { href: "/castes", en: "Communities", te: "కులాలు", xl: true },
-  { href: "/pricing", en: "Payments", te: "పేమెంట్స్", xl: true },
+  { href: "/pricing", en: "Payments", te: "Payments", xl: true },
   { href: "/referral", en: "Referral", te: "Referral", xl: true },
 ];
 
