@@ -386,8 +386,8 @@ export default function MatchesPage() {
   const ageControls = <div className="space-y-2">
     <div className="grid grid-cols-2 gap-2">
       {(["age_min", "age_max"] as const).map((key) => <label key={key} className="block min-w-0 space-y-1 text-xs font-bold text-slate-800">
-        <span>{key === "age_min" ? ("Min Age") : ("Max Age")}</span>
-        <select aria-label={key === "age_min" ? "Min Age" : "Max Age"} value={filters[key]} onChange={(e) => setAgeRange(key, Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm">
+        <span>{key === "age_min" ? (te ? "కనీస వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")}</span>
+        <select aria-label={key === "age_min" ? (te ? "కనీస వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")} value={filters[key]} onChange={(e) => setAgeRange(key, Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm">
           {Array.from({ length: 43 }, (_, i) => i + 18).map((age) => <option key={age} value={age}>{age}</option>)}
         </select>
       </label>)}
@@ -633,7 +633,7 @@ export default function MatchesPage() {
     if (filters.age_min > 18 || filters.age_max < 60) {
       chips.push({
         key: "age",
-        label: `${filters.age_min} - ${filters.age_max} yrs`,
+        label: `${filters.age_min} - ${filters.age_max} ${te ? "సం." : "yrs"}`,
         clear: () => {
           setF("age_min", 18);
           setF("age_max", 60);
@@ -1452,7 +1452,7 @@ export default function MatchesPage() {
             {/* District Multi-Select */}
             <div className="border-t border-slate-100 pt-3 space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-black text-slate-800"><MapPin aria-hidden="true" className="mr-1 inline h-4 w-4" />{"Place"}:</label>
+                <label className="text-xs font-black text-slate-800"><MapPin aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "స్థలం" : "Place"}:</label>
                 {filters.district && (
                   <button type="button" onClick={() => setF("district", "")} className="text-[11px] text-maroon font-bold">
                     {te ? "క్లియర్" : "Clear"}
@@ -1551,7 +1551,7 @@ export default function MatchesPage() {
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{te ? "కనీస వార్షిక ఆదాయం" : "Minimum annual income"}</span>
                   <select value={String(filters.salary_min || 0)} onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
-                    <option value="0">Any</option>
+                    <option value="0">{te ? "ఏదైనా" : "Any"}</option>
                     {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>{te ? salary.te : salary.en}</option>)}
                   </select>
                 </label>
@@ -1564,16 +1564,16 @@ export default function MatchesPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{"Min Height"}</span>
-                  <select aria-label="Min Height" value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
-                    <option value="">Any</option>
+                  <span>{te ? "కనీస ఎత్తు" : "Min Height"}</span>
+                  <select aria-label={te ? "కనీస ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                    <option value="">{te ? "ఏదైనా" : "Any"}</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{"Max Height"}</span>
-                  <select aria-label="Max Height" value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
-                    <option value="">Any</option>
+                  <span>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}</span>
+                  <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                    <option value="">{te ? "ఏదైనా" : "Any"}</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
                 </label>
@@ -1613,9 +1613,9 @@ export default function MatchesPage() {
             {/* Age Range Slider */}
             <div className="border-t border-slate-100 pt-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-black text-slate-800"><Cake aria-hidden="true" className="mr-1 inline h-4 w-4" />{"Age"}:</span>
+                <span className="font-black text-slate-800"><Cake aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "వయస్సు" : "Age"}:</span>
                 <span className="font-bold text-maroon">
-                  {filters.age_min} - {filters.age_max} yrs
+                  {filters.age_min} - {filters.age_max} {te ? "సం." : "yrs"}
                 </span>
               </div>
               {ageControls}
@@ -2254,7 +2254,7 @@ export default function MatchesPage() {
               {[
                 { k: "basic", l: te ? "ప్రాథమిక" : "Basics" },
                 { k: "caste", l: te ? "కులం" : "Community" },
-                { k: "location", l: "Place" },
+                { k: "location", l: te ? "స్థలం" : "Place" },
                 { k: "career", l: te ? "ఉద్యోగం" : "Career" },
                 { k: "astro", l: te ? "జ్యోతిషం" : "Astrology" },
               ].map((t) => (
@@ -2319,32 +2319,32 @@ export default function MatchesPage() {
 
                   <div>
                     <div className="flex justify-between text-xs font-bold mb-1">
-                      <span>{"Age"}:</span>
+                      <span>{te ? "వయస్సు" : "Age"}:</span>
                       <span className="text-maroon">
-                        {filters.age_min} - {filters.age_max} yrs
+                        {filters.age_min} - {filters.age_max} {te ? "సం." : "yrs"}
                       </span>
                     </div>
                     {ageControls}
                   <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{"Min Height"}</span>
-                      <select aria-label="Min Height"
+                      <span>{te ? "కనీస ఎత్తు" : "Min Height"}</span>
+                      <select aria-label={te ? "కనీస ఎత్తు" : "Min Height"}
                         value={filters.height_min || ""}
                         onChange={(e) => setRangeFilter("height_min", e.target.value)}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
-                        <option value="">Any</option>
+                        <option value="">{te ? "ఏదైనా" : "Any"}</option>
                         {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{"Max Height"}</span>
-                      <select aria-label="Max Height"
+                      <span>{te ? "గరిష్ఠ ఎత్తు" : "Max Height"}</span>
+                      <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"}
                         value={filters.height_max || ""}
                         onChange={(e) => setRangeFilter("height_max", e.target.value)}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
-                        <option value="">Any</option>
+                        <option value="">{te ? "ఏదైనా" : "Any"}</option>
                         {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                       </select>
                     </label>
@@ -2564,7 +2564,7 @@ export default function MatchesPage() {
                         onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
-                        <option value="0">Any</option>
+                        <option value="0">{te ? "ఏదైనా" : "Any"}</option>
                         {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => (
                           <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>
                             {te ? salary.te : salary.en}
