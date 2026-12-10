@@ -152,7 +152,7 @@ export default function VendorsPage() {
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
-              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని vendors" : "All vendors"} — {loading ? "…" : listError ? (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed") : vendors.length}
+              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{loading ? " …" : listError ? (te ? " · నిర్ధారణ కాలేదు" : " · Unconfirmed") : ""}
             </h2>
             {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
           </div>
