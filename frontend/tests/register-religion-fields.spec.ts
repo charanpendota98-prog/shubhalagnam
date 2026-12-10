@@ -22,7 +22,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280]){
   const heading=page.locator('.mv-register-step-header h2');await expect(heading).toContainText(faith==='Hindu'?(lang==='en'?'Caste & Astrology':'కులం & జ్యోతిషం'):(lang==='en'?'Community':'సంఘం'));
   await expect(page.getByLabel('Gothram',{exact:false})).toHaveCount(faith==='Hindu'?1:0);await expect(page.getByLabel(lang==='en'?'Nakshatram':'నక్షత్రం',{exact:true})).toHaveCount(faith==='Hindu'?1:0);await expect(page.getByLabel(lang==='en'?'Rasi':'రాశి',{exact:true})).toHaveCount(faith==='Hindu'?1:0);
   await heading.scrollIntoViewIfNeeded();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.screenshot({animations:'disabled',path:`${out}/${lang}-${width}-${faith}.png`});const panel=page.locator('.mv-register-step-header').locator('..');const box=await panel.boundingBox();await page.setViewportSize({width,height:Math.ceil(box!.height)+240});await panel.screenshot({animations:'disabled',path:`${out}/${lang}-${width}-${faith}-panel.png`});
-  await page.setViewportSize({width,height:1000});await page.getByRole('button',{name:lang==='en'?'Next →':'ముందుకు →',exact:true}).click();await expect(heading).toContainText(lang==='en'?'Career & Education':'ఉద్యోగం & విద్య');
+  await page.setViewportSize({width,height:1000});await page.getByRole('button',{name:lang==='en'?'Next ':'ముందుకు ',exact:true}).click();await expect(heading).toContainText(lang==='en'?'Career & Education':'ఉద్యోగం & విద్య');
  });
 }
 test('switching religion retains editable Hindu draft but shows only selected controls',async({page})=>{
