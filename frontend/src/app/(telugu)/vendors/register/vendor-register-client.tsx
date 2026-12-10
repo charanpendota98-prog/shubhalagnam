@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson, setVendorToken } from "@/lib/api";
 /**
@@ -115,17 +115,24 @@ export default function VendorRegisterPage() {
       : (res.steps_en || []).map((step: string) => englishText(step)).filter(Boolean);
     return (
       <div className="mv-partner-workspace min-h-dvh bg-cream pb-20">
-        <section className="maroon-gradient text-white">
-          <div className="max-w-3xl mx-auto px-4 py-9 text-center">
-            <div className="text-5xl">🎉</div>
-            <h1 className="mt-2 text-2xl font-bold">{te ? "మీ vendor request వచ్చింది!" : "Vendor request received!"}</h1>
-            <div className="mt-3 inline-flex flex-wrap items-center gap-2 justify-center bg-white/10 border border-white/25 rounded-2xl px-4 py-3">
-              <span className="font-mono text-lg font-bold">{v.id}</span>
-              <button type="button" onClick={() => copy(v.id, "id")} className="text-[11px] font-bold gold-gradient text-maroon px-3 py-1.5 rounded-full">
-                {copied === "id" ? (te ? "కాపీ అయింది ✓" : "copied ✓") : "ID copy"}
-              </button>
-              <span className="text-[12px] opacity-90">{v.business_name} · {te ? v.category_te : categoryLabelEn}</span>
-            </div>
+        <section className="relative isolate">
+          <div className="max-w-3xl mx-auto px-4 pt-6">
+            <SceneStage
+              base="hindu-1"
+              compact
+              align="center"
+              eyebrow="Mana Vivaha · Vendors"
+              title={te ? "మీ vendor request వచ్చింది!" : "Vendor request received!"}
+              actions={
+                <div className="inline-flex flex-wrap items-center gap-2 justify-center mv-stage__panel-row">
+                  <span className="font-mono text-lg font-bold">{v.id}</span>
+                  <button type="button" onClick={() => copy(v.id, "id")} className="text-[11px] font-bold gold-gradient text-maroon px-3 py-1.5 rounded-full">
+                    {copied === "id" ? (te ? "కాపీ అయింది ✓" : "copied ✓") : "ID copy"}
+                  </button>
+                  <span className="text-[12px] opacity-90">{v.business_name} · {te ? v.category_te : categoryLabelEn}</span>
+                </div>
+              }
+            />
           </div>
         </section>
 
@@ -204,22 +211,24 @@ export default function VendorRegisterPage() {
   /* ---------------- FORM ---------------- */
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-24">
-      <section className="maroon-gradient text-white hb-host">
-        <HeroBackdrop base="hindu-1" />
-        <div className="max-w-3xl mx-auto px-4 py-8">
-          <div className="text-[12px] opacity-90 mb-1">
-            <Link href="/vendors" className="underline">← Vendors</Link>
-          </div>
-          <h1 className="text-2xl font-extrabold">{te ? "🏪 మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "🏪 Add your business to Mana Vivaha"}</h1>
-          <p className="text-[13px] opacity-90 mt-2 telugu">{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
+      <section className="relative isolate">
+        <div className="max-w-3xl mx-auto px-4 pt-4">
+          <Link href="/vendors" className="text-[12px] font-bold text-maroon underline">← Vendors</Link>
+        </div>
+        <div className="max-w-3xl mx-auto px-4 mt-2">
+          <SceneStage
+            base="hindu-1"
+            compact
+            eyebrow="Mana Vivaha · Vendors"
+            title={te ? "🏪 మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "🏪 Add your business to Mana Vivaha"}
+            lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
             Catering, photography, decorations, hall, tent, pandit, jewellery, makeup, DJ, invitations, cars, planner —
             {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. Enquiries dashboard లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
-          </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</p>
-          <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "✅ రెండు నిమిషాల ఫారం" : "✅ Two-minute form"}</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రమోషన్ మెటీరియల్" : "Share-ready promo material"}</span>
-            <span className="px-3 py-1 rounded-full bg-gold text-maroon font-bold">{te ? "Enquiries dashboard లో" : "Enquiries in dashboard"}</span>
-          </div>
+          </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
+            actions={<><span className="mv-stage__chip">{te ? "✅ రెండు నిమిషాల ఫారం" : "✅ Two-minute form"}</span>
+            <span className="mv-stage__chip">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రమోషన్ మెటీరియల్" : "Share-ready promo material"}</span>
+            <span className="mv-stage__chip mv-stage__chip--gold">{te ? "Enquiries dashboard లో" : "Enquiries in dashboard"}</span></>}
+          />
         </div>
       </section>
 

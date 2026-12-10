@@ -4190,3 +4190,14 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
 @media (max-width: 767px) { .mv-stage--center .mv-stage__step { right: 20px; } }
 .mv-stage[data-still="1"] .mv-stage__sweep { display: none; }
 @media (prefers-reduced-motion: reduce) { .mv-stage__sweep { display: none; } }
+/* In-stage content row (IDs, refs, inline controls) that must read as part of the panel. */
+.mv-stage__panel-row {
+  max-width: 100%;
+  padding: 0.55rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(255, 246, 220, 0.08);
+  border: 1px solid rgba(255, 246, 220, 0.26);
+  color: #fff6ea;
+}
+/* A centred panel never spans the whole band: at least 40px of scene stays above it. */
+.mv-stage--center .mv-stage__panel { max-width: min(38rem, 100%); }
