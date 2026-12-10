@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
@@ -46,12 +46,19 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
     };
   }, [myTsapId]);
 
-  // Open on a bucket that has profiles. The panel used to open on
+  // Open on a bucket that has profiles, once. The panel used to open on
   // strong_preference, which is empty for a member who has not filled in
   // preferences yet - so the first thing they read about the feature was
   // "no profiles in this category".
+  //
+  // This runs on the first load only. If it re-ran on every data change it
+  // would bounce a member off a bucket they deliberately opened whenever that
+  // bucket is empty, and the empty-state sentence - which explains why it is
+  // empty and what to do - would never be readable.
+  const autoSelected = useRef(false);
   useEffect(() => {
-    if (!cats) return;
+    if (!cats || autoSelected.current) return;
+    autoSelected.current = true;
     setActiveKey((current) => {
       if (extractItems(cats[current]).length > 0) return current;
       const firstWithItems = BUCKETS.find((b) => extractItems(cats[b.key]).length > 0);
@@ -108,8 +115,11 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
       ) : (
         // A rail, not a grid: three cards at most, scrolling sideways inside
         // their own box on a phone so the panel never pushes the results list
-        // down a screen. Nothing is cut off at the page edge - the scroller is
-        // contained and snaps card to card.
+        // down a screen. Each card is 88% wide so the next one shows an edge -
+        // that sliver is the only thing telling a member there is more behind
+        // it. The scroller is contained, snaps card to card, and its own right
+        // padding lets the last card come fully into view instead of being cut
+        // by the container edge. The page itself never scrolls sideways.
         <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:overflow-visible sm:px-0">
         <div className="flex snap-x snap-mandatory gap-2.5 sm:grid sm:grid-cols-3">
           {list.slice(0, 3).map((entry: any) => {
@@ -123,7 +133,7 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
               <Link
                 key={p.tsap_id}
                 href={`/search/${encodeURIComponent(p.tsap_id)}`}
-                className="w-full shrink-0 snap-start rounded-2xl border border-slate-200 bg-[#FAF7F2] p-3 hover:border-[#7A0C2E] transition block sm:w-auto"
+                className="w-[88%] shrink-0 snap-start rounded-2xl border border-slate-200 bg-[#FAF7F2] p-3 hover:border-[#7A0C2E] transition block sm:w-auto"
               >
                 <div className="flex items-center justify-between text-xs font-extrabold text-[#7A0C2E]">
                   <span>{firstName(p.full_name)}</span>
