@@ -72,7 +72,7 @@ class PublicProfileVisibilityTests(unittest.TestCase):
         self.profile["status"] = "deleted"
         public_after_hide = self.client.get(f"/api/search/{self.profile_id}")
         self.assertEqual(public_after_hide.status_code, 404)
-        listing = self.client.get("/api/search?limit=100")
+        listing = self.client.get("/api/search?limit=100", headers={"X-Tsap-Token": main.sign_token(self.profile_id)})
         self.assertEqual(listing.status_code, 200)
         self.assertNotIn(self.profile_id, {row["tsap_id"] for row in listing.json()["results"]})
         self.assertEqual(self.client.get(f"/api/astro/chart/{self.profile_id}").status_code, 404)
@@ -197,7 +197,7 @@ class PublicProfileVisibilityTests(unittest.TestCase):
         self.assertEqual(response.json()["profile"]["photo_url"], "")
         self.assertFalse(response.json()["profile"]["has_photo"])
 
-        photo_only = self.client.get("/api/search?photo_only=true&limit=100")
+        photo_only = self.client.get("/api/search?photo_only=true&limit=100", headers={"X-Tsap-Token": main.sign_token(self.profile_id)})
         self.assertEqual(photo_only.status_code, 200)
         self.assertNotIn(self.profile_id, {row["tsap_id"] for row in photo_only.json()["results"]})
 

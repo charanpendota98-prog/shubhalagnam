@@ -249,7 +249,11 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("deactivated profile is unavailable by guessed public ID", hidden_search.status_code == 404)
     check("synthetic profile guard remains active for direct-ID search", synthetic_search.status_code == 404)
 
-    search_list = client.get("/api/search?limit=100").json()
+    # /api/search answers a signed-out caller with teaser rows that carry no identity
+    # (0083/0090), so eligibility and row shape are checked on the member listing, the
+    # way a member actually sees it. The signed-out answer is checked just below.
+    search_list = client.get("/api/search?limit=100",
+                             headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)}).json()
     listed_ids = {row.get("tsap_id") for row in search_list.get("results", [])}
     check("public search list contains only active approved real profiles",
           listed_ids == {BRIDE_ID, GROOM_ID}, listed_ids)
@@ -259,6 +263,11 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("public search omits private photo and private moderation state",
           (lambda row: row.get("photo_url") == "" and row.get("photo_urls", []) == []
            and "photo_status" not in row)(next(row for row in search_list["results"] if row.get("tsap_id") == BRIDE_ID)))
+    signed_out_list = client.get("/api/search?limit=100").json()
+    check("signed-out search list is a teaser that carries no member identity",
+          signed_out_list.get("teaser") is True
+          and all("tsap_id" not in row for row in signed_out_list.get("results", [])),
+          {"teaser": signed_out_list.get("teaser"), "rows": len(signed_out_list.get("results", []))})
 
     teasers = endpoint_payloads.get("/api/home/teasers", {}).get("teasers", [])
     remarriage = endpoint_payloads.get("/api/second-marriage/profiles?gender=Bride", {}).get("profiles", [])
