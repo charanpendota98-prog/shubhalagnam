@@ -578,7 +578,7 @@ export default function ProfileView() {
           <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
             <div className="flex items-start justify-between gap-3 profile-hero-head">
               <HeroBackdrop base="hindu-4" />
-              <div>
+              <div className="profile-hero-body">
                 <h1 className="text-2xl font-extrabold text-[#7A0C2E]">{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</h1>
                 <p className="font-mono text-[12px] text-slate-500">{profile.tsap_id}</p>
                 <div className="mt-2 flex flex-wrap gap-2 text-[11px]">

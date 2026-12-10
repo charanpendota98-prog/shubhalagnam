@@ -72,3 +72,21 @@
 .mv-profile-workspace .profile-hero-head>.hero-bd .hero-bd__veil{background:linear-gradient(180deg,rgba(26,4,12,.95) 0,rgba(26,4,12,.95) calc(100% - 128px),rgba(26,4,12,0) calc(100% - 60px),rgba(26,4,12,0) 100%)}
 }
 @media (min-width:1024px){.mv-profile-workspace .profile-hero-head>.hero-bd .hero-bd__media{object-position:50% 100%}.mv-profile-workspace .profile-hero-head>.hero-bd .hero-bd__glow{display:none}}
+
+/* The profile header reads as the same stage as the rest of the site: the words sit
+   on a glass panel, and the scene stays bright to the right of them instead of being
+   covered by one flat scrim. Member photos elsewhere in the card are untouched. */
+.mv-profile-workspace .profile-hero-body {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, rgba(26, 4, 12, 0.86), rgba(26, 4, 12, 0.62));
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  backdrop-filter: blur(8px) saturate(1.1);
+  box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.9);
+}
+.mv-profile-workspace .profile-hero-head > .hero-bd .hero-bd__veil {
+  background: linear-gradient(95deg, rgba(26, 4, 12, 0.94) 0%, rgba(26, 4, 12, 0.72) 42%, rgba(26, 4, 12, 0.12) 80%, rgba(26, 4, 12, 0) 100%);
+}
+@media (max-width: 767px) {
+  .mv-profile-workspace .profile-hero-body { padding: 12px 14px; }
+}
