@@ -120,7 +120,7 @@ export default function OffersConsole() {
           <div key={o.code} className="rounded-xl border p-2.5 text-xs flex flex-wrap items-center gap-2">
             <span className={`px-2 py-0.5 rounded-full font-bold ${o.active ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-500"}`}>{o.active ? "ON" : "OFF"}</span>
             <span className="font-mono font-bold">{o.code}</span>
-            <span>{displayDynamicText(o.title, "Offer title in original language")}</span>
+            <span><StatusText text={displayDynamicText(o.title, "Offer title in original language")} /></span>
             <span className="text-green-700 font-bold">{o.pct_off ? `${o.pct_off}%` : `₹${o.flat_off}`} OFF</span>
             <span className="text-gray-500">{(o.applies_to || []).join(",")} {o.valid_to ? `• till ${o.valid_to}` : ""} • used {o.used || 0}/{o.max_uses || 0}</span>
             <span className="ml-auto flex gap-1">

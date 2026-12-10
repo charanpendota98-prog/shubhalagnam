@@ -174,11 +174,11 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
         <button type="button" onClick={() => void load()} className="min-h-10 rounded-lg px-3 text-xs font-bold underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
       </div>
       <p className="text-[11px] leading-relaxed text-gray-600">{te ? "ఈ owner-only panel authenticated application boundary ద్వారా మాత్రమే QR/pairing state తెస్తుంది. Bridge ports‌ను publicగా expose చేయాల్సిన అవసరం లేదు. ఇది local sender state మాత్రమే; WhatsApp reachability, recipient delivery లేదా చదివినట్లు నిర్ధారణ కాదు." : "This owner-only panel retrieves QR and pairing state only through the authenticated application boundary; bridge ports do not need to be public. It shows local sender state only, not WhatsApp reachability, recipient delivery, or reading."}</p>
-      {flash ? <p className="mt-1 text-[12px] font-medium text-maroon" role="status">{flash}</p> : null}
+      {flash ? <p className="mt-1 text-[12px] font-medium text-maroon" role="status"><StatusText text={flash} /></p> : null}
       {queue ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
           <span className={`rounded-full px-2.5 py-1 font-bold ${queue.paused ? "bg-rose-100 text-rose-700" : queue.queue?.worker_running === false ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-            {queue.paused ? (te ? <StatusText text="⏸️ sender pause లో ఉంది" /> : <StatusText text="⏸️ Sender paused" />) : queue.queue?.worker_running === false ? (te ? "⚠️ Worker ఆగి ఉంది" : "⚠️ Worker stopped") : (te ? "🟢 Worker నడుస్తోంది" : "🟢 Worker running")}
+            {queue.paused ? (te ? <StatusText text="⏸️ sender pause లో ఉంది" /> : <StatusText text="⏸️ Sender paused" />) : queue.queue?.worker_running === false ? <StatusText text={te ? "⚠️ Worker ఆగి ఉంది" : "⚠️ Worker stopped"} /> : <StatusText text={te ? "🟢 Worker నడుస్తోంది" : "🟢 Worker running"} />}
           </span>
           <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="📮 queue" /> <b>{queue.queue?.queued ?? 0}</b> · personal {queue.queue?.queued_interest ?? 0} · channels {queue.queue?.queued_channel ?? 0}</span>
           <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="✅ recorded sends" /> <b>{queue.queue?.sent_total ?? 0}</b> · <StatusText text="❌ failed" /> <b>{queue.queue?.failed_total ?? 0}</b></span>

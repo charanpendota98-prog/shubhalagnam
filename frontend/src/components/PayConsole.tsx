@@ -147,7 +147,7 @@ export default function PayConsole() {
               </div>
             )}
             {o.status === "paid" && o.receipt && (
-              <div className="mt-1 text-[11px] text-green-700">🧾 {o.receipt.payment_id || o.receipt.utr} • {o.paid_at}</div>
+              <div className="mt-1 text-[11px] text-green-700"><StatusText text="🧾" /> {o.receipt.payment_id || o.receipt.utr} • {o.paid_at}</div>
             )}
             {o.status === "paid" && (
               <div className="mt-2 flex flex-wrap gap-2">

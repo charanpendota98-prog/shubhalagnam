@@ -88,11 +88,11 @@ export default function AdsConsole() {
           {[
             { l: "Campaigns", v: stats.total }, { l: "🟢 Live", v: stats.live },
             { l: "⏳ Pending", v: stats.pending }, { l: "💰 Collected ₹", v: stats.collected },
-            { l: "👁️ Views", v: stats.impressions }, { l: "🖱️ Clicks", v: stats.clicks },
+            { l: "Views", v: stats.impressions }, { l: "Clicks", v: stats.clicks },
           ].map((x) => (
             <div key={x.l} className="rounded-2xl bg-gray-50 p-3">
               <div className="text-xl font-bold text-[#7A0C2E]">{x.v}</div>
-              <div className="text-[11px] text-gray-500">{x.l}</div>
+              <div className="text-[11px] text-gray-500"><StatusText text={x.l} /></div>
             </div>
           ))}
         </div>
@@ -112,7 +112,7 @@ export default function AdsConsole() {
             <th className="p-2">Campaign</th><th>Scope</th><th>Media/Slots</th><th>₹/Days</th><th>Stats</th><th>UTR / Action</th>
           </tr></thead>
           <tbody>
-            {items.length === 0 ? <tr><td colSpan={6} className="p-4 text-center text-gray-500">{te ? "ఈ status లో campaigns లేవు 🙂" : "No campaigns in this status 🙂"}</td></tr> : null}
+            {items.length === 0 ? <tr><td colSpan={6} className="p-4 text-center text-gray-500">{te ? "ఈ status లో campaigns లేవు" : "No campaigns in this status"}</td></tr> : null}
             {items.map((c) => (
               <tr key={c.id} className="border-b align-top">
                 <td className="p-2">
@@ -130,7 +130,7 @@ export default function AdsConsole() {
                   <div className="text-gray-500">{(c.slots || []).join(", ")}</div>
                 </td>
                 <td className="p-2"><b className="text-[#7A0C2E]">₹{c.amount}</b><div className="text-[10px] text-gray-500">{c.days}d · ₹{c.per_day}/d</div></td>
-                <td className="p-2 text-[10px]">👁️ {c.impressions} · 🖱️ {c.clicks}</td>
+                <td className="p-2 text-[10px]"><StatusText text="👁️" /> {c.impressions} · <StatusText text="🖱️" /> {c.clicks}</td>
                 <td className="p-2">
                   <button type="button" onClick={() => (editing === c.id ? setEditing("") : startEdit(c))}
                     className="mb-1 rounded-full bg-blue-600 px-3 py-1 text-white"><StatusText text="✏️ Edit" /></button>

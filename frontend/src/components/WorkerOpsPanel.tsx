@@ -75,7 +75,7 @@ export default function WorkerOpsPanel() {
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
             <span className={`rounded-full px-3 py-1 font-bold ${heartbeat.className}`}><StatusText text={heartbeat.label} /></span>
-            <span className={`rounded-full px-3 py-1 font-bold ${data.paused ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>{data.paused ? (te ? "⏸️ WhatsApp sender paused" : "⏸️ WhatsApp sender paused") : (te ? "▶️ Sender active" : "▶️ Sender active")}</span>
+            <span className={`rounded-full px-3 py-1 font-bold ${data.paused ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}><StatusText text={data.paused ? "⏸️ WhatsApp sender paused" : "▶️ Sender active"} /></span>
             <span className="rounded-full bg-slate-100 px-3 py-1">OTP {queue.otp ?? 0} · channels {queue.channels ?? 0} · personal {queue.personal ?? 0}</span>
             <span className="rounded-full bg-slate-100 px-3 py-1">{te ? "చివరి heartbeat" : "Last heartbeat"}: {worker.heartbeat_at ? String(worker.heartbeat_at).replace("T", " ").slice(0, 19) : "—"}</span>
           </div>

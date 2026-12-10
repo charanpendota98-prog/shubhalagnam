@@ -9,6 +9,7 @@ import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 import { whatsappPhoneLink } from "@/lib/wa";
 import EcosystemAdminQueues from "@/components/EcosystemAdminQueues";
+import StatusText from "@/components/StatusText";
 
 type Row = Record<string, any>;
 const H = () => ({ ...authHeaders(true), "Content-Type": "application/json" });
@@ -60,7 +61,7 @@ export function ModerationQueue() {
         {te ? "అత్యంత తీవ్రమైన నివేదికలను ముందుగా పరిశీలించి, సూచించిన చర్యను అనుసరించండి. నిషేధం శాశ్వతం." : "Review high-severity reports first and follow the suggested action. A ban is permanent."}
         {" "}({open} {te ? "తెరిచి ఉన్నాయి" : "open"})
       </p>
-      {flash && <div className="my-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white">{flash}</div>}
+      {flash && <div className="my-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white"><StatusText text={flash} /></div>}
       <div className="space-y-2 max-h-[460px] overflow-auto pr-1">
         {items.map((r) => (
           <div key={r.report_id} className="rounded-xl border p-3 text-xs">
@@ -88,7 +89,7 @@ export function ModerationQueue() {
             </div>
           </div>
         ))}
-        {!items.length && <p className="text-xs text-gray-400">{te ? "తెరిచి ఉన్న నివేదికలు లేవు ✅" : "No open reports ✅"}</p>}
+        {!items.length && <p className="text-xs text-gray-400">{te ? "తెరిచి ఉన్న నివేదికలు లేవు" : "No open reports"}</p>}
       </div>
       <EcosystemAdminQueues />
     </div>
@@ -133,7 +134,7 @@ export function StoriesQueue() {
         ))}
         <button type="button" onClick={() => void load()} className="ml-auto min-h-10 px-2 text-xs underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
       </div>
-      {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white">{flash}</div>}
+      {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white"><StatusText text={flash} /></div>}
       {share && (
         <div className="mb-2 rounded-xl border border-green-200 bg-green-50 p-2 text-xs">
           <div className="font-bold text-green-800">{te ? "📢 ఆమోదించబడింది — ఈ పాఠ్యాన్ని సమ్మతితో మాత్రమే పంచుకోండి:" : "📢 Approved — share this copy only with consent:"}</div>
@@ -203,7 +204,7 @@ export function LeadsPanel() {
         ))}
         <button type="button" onClick={() => void load()} className="ml-auto min-h-10 px-2 text-xs underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
       </div>
-      {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white">{flash}</div>}
+      {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white"><StatusText text={flash} /></div>}
       <div className="space-y-2 max-h-[420px] overflow-auto pr-1">
         {items.map((l) => (
           <div key={l.id} className="rounded-xl border p-3 text-xs">
@@ -270,14 +271,14 @@ export function PublishPanel() {
 
   return (
     <div>
-      {flash && <div className="my-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white">{flash}</div>}
+      {flash && <div className="my-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white"><StatusText text={flash} /></div>}
       {pub && (
         <div className="grid grid-cols-2 gap-2 text-center text-xs md:grid-cols-4">
           {[["Telegram", pub.telegram?.configured ? (te ? "సిద్ధం" : "Ready") : (te ? "పరీక్షా మోడ్" : "Dry run")], [te ? "WhatsApp మోడ్" : "WhatsApp mode", localizedCode(pub.whatsapp?.mode || pub.wa_mode, te, te ? "తెలియదు" : "Unknown")],
             [te ? "వర్కర్" : "Worker", pub.worker_running ? (te ? "▶️ నడుస్తోంది" : "▶️ Running") : (te ? "⏸️ నిలిపివేయబడింది" : "⏸️ Paused")], [te ? "విఫలమైనవి" : "Failed", deadCount]].map(([l, v]) => (
             <div key={l as string} className="rounded-xl border bg-gray-50 p-2">
-              <div className="font-extrabold text-[#7A0C2E]">{String(v ?? "—")}</div>
-              <div className="text-[11px] text-gray-500">{l}</div>
+              <div className="font-extrabold text-[#7A0C2E]"><StatusText text={String(v ?? "—")} /></div>
+              <div className="text-[11px] text-gray-500"><StatusText text={String(l ?? "")} /></div>
             </div>
           ))}
         </div>
@@ -285,14 +286,14 @@ export function PublishPanel() {
       <div className="my-2 flex flex-wrap items-center gap-2 text-xs">
         <input value={tsap} onChange={(e) => setTsap(e.target.value)} placeholder={te ? "ప్రొఫైల్ ID" : "Enter profile ID"}
           className="min-h-10 rounded-lg border px-3 py-2 text-base font-mono sm:text-sm" aria-label={te ? "ప్రొఫైల్ ID" : "Profile ID"} />
-        <button type="button" onClick={() => void republish()} className="min-h-10 rounded-full bg-[#7A0C2E] px-4 py-1.5 font-bold text-white">🔁 {te ? "ప్రొఫైల్‌ను మళ్లీ పోస్ట్ చేయండి" : "Repost profile"}</button>
-        <button type="button" onClick={() => void digest()} className="min-h-10 rounded-full bg-[#0F1F3C] px-4 py-1.5 font-bold text-white">🌅 {te ? "డైజెస్ట్ పంపండి" : "Send digest now"}</button>
+        <button type="button" onClick={() => void republish()} className="min-h-10 rounded-full bg-[#7A0C2E] px-4 py-1.5 font-bold text-white"><StatusText text="🔁" /> {te ? "ప్రొఫైల్‌ను మళ్లీ పోస్ట్ చేయండి" : "Repost profile"}</button>
+        <button type="button" onClick={() => void digest()} className="min-h-10 rounded-full bg-[#0F1F3C] px-4 py-1.5 font-bold text-white"><StatusText text="🌅" /> {te ? "డైజెస్ట్ పంపండి" : "Send digest now"}</button>
         <button type="button" onClick={() => void load()} className="ml-auto min-h-10 px-2 underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
       </div>
       <div className="rounded-xl border p-3 text-xs">
         <div className="flex items-center gap-2">
-          <b>💀 {te ? "విఫలమైన సందేశాలు" : "Failed messages"} ({deadCount})</b>
-          <button type="button" onClick={() => void requeue()} disabled={!dead.length} className="ml-auto min-h-10 rounded-full bg-green-600 px-3 py-1 font-bold text-white disabled:opacity-40">♻️ {te ? "అన్నింటినీ మళ్లీ క్యూలో పెట్టండి" : "Requeue all"}</button>
+          <b><StatusText text="💀" /> {te ? "విఫలమైన సందేశాలు" : "Failed messages"} ({deadCount})</b>
+          <button type="button" onClick={() => void requeue()} disabled={!dead.length} className="ml-auto min-h-10 rounded-full bg-green-600 px-3 py-1 font-bold text-white disabled:opacity-40"><StatusText text="♻️" /> {te ? "అన్నింటినీ మళ్లీ క్యూలో పెట్టండి" : "Requeue all"}</button>
         </div>
         <p className="mt-1 text-[11px] text-gray-500">{te ? "మూడు ప్రయత్నాల తర్వాత విఫలమైతే, bridge/QR సమస్యను సరిచేసి మళ్లీ క్యూలో పెట్టండి." : "After three failed attempts, fix the bridge or QR connection before requeuing."}</p>
         <div className="mt-2 max-h-[180px] space-y-1 overflow-auto">
@@ -301,7 +302,7 @@ export function PublishPanel() {
               {localizedCode(m.kind, te, te ? "సందేశం" : "Message")} · {m.attempt_count ?? (m.attempts || []).length} {te ? "ప్రయత్నాలు" : "attempts"} · {te ? "గోప్యత కోసం recipient/body దాచాం" : "recipient and body withheld for privacy"}
             </div>
           ))}
-          {!dead.length && <p className="text-gray-400">{te ? "✅ విఫలమైన సందేశాలు లేవు." : "✅ No failed messages."}</p>}
+          {!dead.length && <p className="text-gray-400"><StatusText text={te ? "✅ విఫలమైన సందేశాలు లేవు." : "✅ No failed messages."} /></p>}
         </div>
       </div>
     </div>
@@ -357,10 +358,10 @@ export function PersonalizedDigestPanel() {
   return (
     <div className="rounded-xl border p-3 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <b className="text-[#7A0C2E]">📬 {te ? "వ్యక్తిగత రోజువారీ డైజెస్ట్" : "Personalized daily digest"}</b>
+        <b className="text-[#7A0C2E]"><StatusText text="📬" /> {te ? "వ్యక్తిగత రోజువారీ డైజెస్ట్" : "Personalized daily digest"}</b>
         {prev?.send_gated && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">
-            🔒 {te ? "పంపడం నిలిపివేయబడింది" : "Sending disabled"}
+            <StatusText text="🔒" /> {te ? "పంపడం నిలిపివేయబడింది" : "Sending disabled"}
           </span>
         )}
         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">{te ? "WhatsApp మోడ్" : "WhatsApp mode"}: {localizedCode(prev?.wa_mode, te, te ? "తెలియదు" : "Unknown")}</span>
@@ -371,12 +372,12 @@ export function PersonalizedDigestPanel() {
           ? "ప్రతి వినియోగదారునికి matchbot మరియు సేవ్ చేసిన శోధనల ఆధారంగా డైజెస్ట్ రూపొందుతుంది. ఇది క్యూను మాత్రమే సృష్టిస్తుంది; పంపడానికి DIGEST_PERSONAL_SEND=1 మరియు WhatsApp పంపిణీ ప్రారంభం కావాలి."
           : "Creates a digest for each user from match suggestions and saved searches. This only builds the queue; sending requires DIGEST_PERSONAL_SEND=1 and WhatsApp delivery to be enabled."}
       </p>
-      {flash && <div className="my-2 rounded-lg bg-[#0F1F3C] p-2 text-[11px] text-white">{flash}</div>}
+      {flash && <div className="my-2 rounded-lg bg-[#0F1F3C] p-2 text-[11px] text-white"><StatusText text={flash} /></div>}
       <div className="mt-2 grid grid-cols-3 gap-1.5 md:grid-cols-6">
         {chips.map(([l, v]) => (
           <div key={l as string} className="rounded-lg border bg-gray-50 p-1.5 text-center">
             <div className="font-extrabold text-[#7A0C2E]">{String(v ?? 0)}</div>
-            <div className="text-[10px] text-gray-500">{l}</div>
+            <div className="text-[10px] text-gray-500"><StatusText text={String(l ?? "")} /></div>
           </div>
         ))}
       </div>
@@ -393,7 +394,7 @@ export function PersonalizedDigestPanel() {
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" onClick={() => void run()} disabled={busy}
           className="rounded-full bg-[#7A0C2E] px-4 py-1.5 font-bold text-white disabled:opacity-40">
-          {te ? "📬 డైజెస్ట్ క్యూను రూపొందించండి" : "📬 Generate digest queue"}
+          <StatusText text="📬" /> {te ? "డైజెస్ట్ క్యూను రూపొందించండి" : "Generate digest queue"}
         </button>
       </div>
     </div>

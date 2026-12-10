@@ -107,7 +107,7 @@ export default function Showcase() {
         )}
         <button type="button" onClick={() => void load()} disabled={loading}
           className="rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:opacity-60">
-          {loading ? <StatusText text="⏳" /> : te ? <StatusText text="🎊 ప్రొఫైల్స్ చూపించు" /> : "Load profiles"}
+          {loading ? <StatusText text="⏳" tone="text-current" /> : te ? <StatusText text="🎊 ప్రొఫైల్స్ చూపించు" tone="text-current" /> : "Load profiles"}
         </button>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={te ? "వెతకండి…" : "Search…"}
           aria-label="Search" className="min-w-[160px] flex-1 rounded-xl border px-3 py-2 text-sm" />
