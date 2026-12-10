@@ -16,17 +16,29 @@ import { notFound } from "next/navigation";
  */
 const CONTROL_COOKIE = process.env.CONTROL_COOKIE_NAME || "mv_control_session";
 
-export async function requireControlPage(): Promise<void> {
+export async function hasControlSession(): Promise<boolean> {
   const session = (await cookies()).get(CONTROL_COOKIE)?.value;
-  if (!session) notFound();
+  if (!session) return false;
   const backend = process.env.BACKEND_URL || "http://localhost:8000";
   try {
     const res = await fetch(`${backend}/api/control/me`, {
       headers: { cookie: `${CONTROL_COOKIE}=${session}` },
       cache: "no-store",
+      // A stuck backend must fail closed and fast, not hold the page open.
+      signal: AbortSignal.timeout(3000),
     });
-    if (!res.ok) notFound();
+    return res.ok;
   } catch {
-    notFound();
+    return false;
   }
+}
+
+/**
+ * Internal dashboard: nobody without a session should even see its chrome.
+ *
+ * The 404 is thrown here, deliberately outside the try in hasControlSession(),
+ * so a later tidy-up of that catch cannot quietly turn it into a rendered page.
+ */
+export async function requireControlPage(): Promise<void> {
+  if (!(await hasControlSession())) notFound();
 }
