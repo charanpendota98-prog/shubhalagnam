@@ -90,7 +90,7 @@ export default function ChannelsPage() {
           <Link href="/" className="text-sm font-bold text-[#7A0C2E] shrink-0">← {te ? "హోమ్" : "Home"}</Link>
           <div className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate"><Megaphone aria-hidden="true" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />{te ? "మా ఛానళ్లు" : "Our Channels"}</div>
           <Link href="/register" className="hidden min-[380px]:inline-flex min-h-10 items-center text-xs bg-[#7A0C2E] text-white px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap">
-            {te ? "ఉచిత నమోదు" : "Register FREE"}
+            {te ? "ఫ్రీ రిజిస్టర్" : "Register FREE"}
           </Link>
         </div>
 
@@ -117,7 +117,7 @@ export default function ChannelsPage() {
           </div>
           <p className="mt-3 text-[10px] leading-relaxed text-white/75">
             {te
-              ? "ఇవి directory లో format-validated links మాత్రమే; Telegram/WhatsApp availability ఈ పేజీ తనిఖీ చేయదు."
+              ? "ఇవి directory లో format-validated links మాత్రమే; Telegram/WhatsApp availability ఈ పేజీ చెక్ చేయదు."
               : "Counts show format-validated directory links only; this page does not check Telegram or WhatsApp availability."}
           </p>
         </div>
@@ -164,7 +164,7 @@ export default function ChannelsPage() {
           <div className="mt-4 bg-white rounded-[1.5rem] p-5 card-shadow">
             <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ listings (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-              {te ? "ఈ పేజీ external link availability ను తనిఖీ చేయదు. ఇక్కడ channel కోసం owner-configured invite link మాత్రమే చూపిస్తాం; support contact ను channel link గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
+              {te ? "ఈ పేజీ external link availability ను చెక్ చేయదు. ఇక్కడ channel కోసం owner-configured invite link మాత్రమే చూపిస్తాం; support contact ను channel link గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
             </p>
             <div className="grid md:grid-cols-2 gap-3 mt-3">
               {listedChannels.map((c: Channel) => {
@@ -222,7 +222,7 @@ export default function ChannelsPage() {
           <div className="font-bold text-[#7A0C2E]">{te ? <>మన వివాహ — {CHANNEL_STATS.total} ఛానల్ listings</> : <>మన వివాహ — {CHANNEL_STATS.total} channel listings</>}</div>
           <div className="text-xs text-gray-500 mt-1">{te ? <>₹99 సంబంధం • మొదటి 3 FREE • external link availability ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>₹99 Sambandham • First 3 FREE • external link availability is not checked automatically</>}</div>
           <div className="flex justify-center gap-3 mt-3">
-            <Link href="/register" className="px-4 py-2 maroon-gradient text-white rounded-full text-xs font-bold">{te ? "FREE గా నమోదు చెయ్యండి" : "Register FREE"}</Link>
+            <Link href="/register" className="px-4 py-2 maroon-gradient text-white rounded-full text-xs font-bold">{te ? "FREE గా రిజిస్టర్ చెయ్యండి" : "Register FREE"}</Link>
             <Link href="/matches" className="px-4 py-2 border border-[#D4AF37] text-[#7A0C2E] rounded-full text-xs font-bold">{te ? "సంబంధాలు చూడండి" : "Browse matches"}</Link>
           </div>
         </div>

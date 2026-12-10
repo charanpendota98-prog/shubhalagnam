@@ -84,7 +84,7 @@ export default function ReferralRewardsWallet({ tsapId, shareCode = "" }: { tsap
       {w.wallet_state === "BLOCKED_RECOVERY" && (
         <p role="status" className="mt-3 text-sm font-semibold text-[#7A0C2E]">
           {te
-            ? "రీఫండ్ల వల్ల బ్యాలెన్స్ మైనస్‌లో ఉంది. కొత్త రివార్డులతో అది సరిచేయబడుతుంది."
+            ? "రీఫండ్ల వల్ల బ్యాలెన్స్ మైనస్‌లో ఉంది. కొత్త రివార్డులతో అది సరిచేస్తాం."
             : "A refund left your balance below zero. New rewards will settle it first."}
         </p>
       )}
@@ -98,7 +98,7 @@ export default function ReferralRewardsWallet({ tsapId, shareCode = "" }: { tsap
         </p>
         <div
           role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-          aria-label={te ? "తదుపరి బోనస్ వైపు పురోగతి" : "Progress to your next bonus"}
+          aria-label={te ? "నెక్స్ట్ బోనస్ వైపు పురోగతి" : "Progress to your next bonus"}
           className="mt-2 h-3 w-full overflow-hidden rounded-full bg-[#F3E3D0]"
         >
           <div className="h-full rounded-full bg-[#7A0C2E]" style={{ width: `${pct}%` }} />

@@ -164,7 +164,7 @@ export default function MemberEcosystemHub({
         credentials: "same-origin",
       });
       if (r.ok) {
-        setToast(te ? "కుటుంబ యాక్సెస్ రద్దు చేయబడింది." : "Collaborator access revoked.");
+        setToast(te ? "కుటుంబ యాక్సెస్ రద్దు చేశాం." : "Collaborator access revoked.");
         await loadSection();
       }
     } finally {
@@ -186,7 +186,7 @@ export default function MemberEcosystemHub({
       if (r.ok && d.success) {
         setSuggestId("");
         setSuggestNote("");
-        setToast(te ? "సంబంధం సూచన నమోదైంది." : "Match suggestion recorded.");
+        setToast(te ? "సంబంధం సజెషన్ రికార్డ్ అయింది." : "Match suggestion recorded.");
         await loadSection();
       } else {
         setToast(d.detail || "Could not record suggestion.");
@@ -236,7 +236,7 @@ export default function MemberEcosystemHub({
       a.download = `mana-vivaha-data-${myId}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setToast(te ? "మీ ఖాతా డేటా JSON డౌన్‌లోడ్ అయింది." : "Your account data export (JSON) has downloaded.");
+      setToast(te ? "మీ అకౌంట్ డేటా JSON డౌన్‌లోడ్ అయింది." : "Your account data export (JSON) has downloaded.");
     } catch {
       setToastError(true);
       setToast(te ? "డేటా డౌన్‌లోడ్ సాధ్యం కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not export account data. Please retry.");
@@ -273,7 +273,7 @@ export default function MemberEcosystemHub({
       }
     } catch {
       setToastError(true);
-      setToast(te ? "టికెట్ సేవ్ అయ్యిందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు టికెట్లను రీలోడ్ చేయండి." : "Could not confirm the ticket was saved. Reload your tickets before submitting again.");
+      setToast(te ? "టికెట్ సేవ్ అయ్యిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు టికెట్లను రీలోడ్ చేయండి." : "Could not confirm the ticket was saved. Reload your tickets before submitting again.");
     } finally {
       setBusy(false);
     }
@@ -295,7 +295,7 @@ export default function MemberEcosystemHub({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-[#7A0C2E]">
-                <CreditCard aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "క్రెడిట్ లెడ్జర్ & చెల్లింపు రసీదులు" : "FIFO Credit Ledger & Payment Receipts"}
+                <CreditCard aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "క్రెడిట్ లెడ్జర్ & పేమెంట్ రసీదులు" : "FIFO Credit Ledger & Payment Receipts"}
               </h2>
               <p className="text-xs text-slate-600 mt-0.5">
                 {te ? ledger?.policy_te || "ప్లాన్ గడువు ప్రకారం క్రెడిట్స్ FIFO క్రమంలో వాడబడతాయి." : ledger?.policy_en || "Paid plan credits follow 30/45/60/90-day FIFO validity; registration free credits never expire."}
@@ -322,13 +322,13 @@ export default function MemberEcosystemHub({
               {(ledger?.buckets || []).map((b: any) => (
                 <div key={b.bucket_id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                   <div className="flex items-center justify-between font-bold text-slate-900">
-                    <span>{b.plan_code} ({b.kind === "legacy_or_free" ? (te ? "ఉచిత/పాతవి" : "Free / Legacy") : b.kind})</span>
+                    <span>{b.plan_code} ({b.kind === "legacy_or_free" ? (te ? "ఫ్రీ/పాతవి" : "Free / Legacy") : b.kind})</span>
                     <span className="text-[#7A0C2E]">{b.remaining}/{b.granted}</span>
                   </div>
                   <div className="mt-1 text-[11px] text-slate-500">
                     {b.expires_at
                       ? (te ? `గడువు: ${String(b.expires_at).slice(0, 10)}` : `Expires: ${String(b.expires_at).slice(0, 10)}`)
-                      : (te ? "గడువు ముగియదు" : "Non-expiring")}
+                      : (te ? "ఎక్స్‌పైరీ ముగియదు" : "Non-expiring")}
                     {" • "}{b.status}
                   </div>
                 </div>
@@ -338,15 +338,15 @@ export default function MemberEcosystemHub({
 
           </>}
           {receiptRead !== "ready" ? <div className="space-y-2 border-t border-slate-100 pt-3">
-            <p role={receiptRead === "error" ? "alert" : "status"} className="text-xs text-slate-700">{receiptRead === "error" ? (te ? "చెల్లింపు రసీదులు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Payment receipts could not be loaded. Please retry.") : (te ? "చెల్లింపు రసీదులు లోడ్ అవుతున్నాయి…" : "Loading payment receipts…")}</p>
+            <p role={receiptRead === "error" ? "alert" : "status"} className="text-xs text-slate-700">{receiptRead === "error" ? (te ? "పేమెంట్ రసీదులు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Payment receipts could not be loaded. Please retry.") : (te ? "పేమెంట్ రసీదులు లోడ్ అవుతున్నాయి…" : "Loading payment receipts…")}</p>
             {receiptRead === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadSection()}>{te ? "రసీదులు మళ్లీ లోడ్ చేయండి" : "Retry payment receipts"}</button>}
           </div> :
           <div className="space-y-2 border-t border-slate-100 pt-3">
             <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
-              {te ? "చెల్లింపు రసీదులు" : "Verified Payment Receipts"}
+              {te ? "పేమెంట్ రసీదులు" : "Verified Payment Receipts"}
             </h3>
             {receipts.length === 0 ? (
-              <p className="text-xs text-slate-500">{te ? "ఇంకా చెల్లింపు రసీదులు లేవు." : "No paid orders recorded on this account yet."}</p>
+              <p className="text-xs text-slate-500">{te ? "ఇంకా పేమెంట్ రసీదులు లేవు." : "No paid orders recorded on this account yet."}</p>
             ) : (
               <div className="space-y-2">
                 {receipts.map((rc) => (
@@ -379,7 +379,7 @@ export default function MemberEcosystemHub({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "తల్లిదండ్రులు లేదా తోబుట్టువులు సంబంధాలను షార్ట్‌లిస్ట్ చేసి సూచించడానికి ఆహ్వానించండి. కాంటాక్ట్ అన్‌లాక్ మరియు ఖాతా తొలగింపు ఎప్పుడూ ప్రొఫైల్ యజమాని చేతిలోనే ఉంటాయి."
+                ? "తల్లిదండ్రులు లేదా తోబుట్టువులు సంబంధాలను షార్ట్‌లిస్ట్ చేసి సూచించడానికి ఆహ్వానించండి. కాంటాక్ట్ అన్‌లాక్ మరియు అకౌంట్ తొలగింపు ఎప్పుడూ ప్రొఫైల్ యజమాని చేతిలోనే ఉంటాయి."
                 : "Invite parents, siblings, or guardians to shortlist and suggest matches with transparent activity logs. Contact sharing and account deletion remain strictly owner-only."}
             </p>
           </div>
@@ -493,7 +493,7 @@ export default function MemberEcosystemHub({
               </h2>
               <p className="text-xs text-slate-600 mt-1">
                 {te
-                  ? "మీ ప్రైవేట్ ఫోటోలను ఎవరు చూడవచ్చో నియంత్రించండి మరియు మీ ఖాతా డేటాను ఒకే క్లిక్‌తో JSON ఫైల్‌గా డౌన్‌లోడ్ చేసుకోండి."
+                  ? "మీ ప్రైవేట్ ఫోటోలను ఎవరు చూడవచ్చో నియంత్రించండి మరియు మీ అకౌంట్ డేటాను ఒకే క్లిక్‌తో JSON ఫైల్‌గా డౌన్‌లోడ్ చేసుకోండి."
                   : "Control who can view your private photos with expiring signed grants, and download a portable JSON copy of your own account records."}
               </p>
             </div>
@@ -503,22 +503,22 @@ export default function MemberEcosystemHub({
               onClick={() => void downloadDataExport()}
               className="rounded-2xl bg-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-white shadow-sm disabled:opacity-50"
             >
-              <Download aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "నా ఖాతా డేటా డౌన్‌లోడ్ (JSON)" : "Download My Data (JSON)"}
+              <Download aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "నా అకౌంట్ డేటా డౌన్‌లోడ్ (JSON)" : "Download My Data (JSON)"}
             </button>
           </div>
 
           <div className="space-y-2 border-t border-slate-100 pt-3">
             <h3 className="text-xs font-extrabold uppercase text-slate-500">
-              {te ? "ప్రైవేట్ ఫోటో యాక్సెస్ అభ్యర్థనలు" : "Incoming Private Photo Access Requests"}
+              {te ? "ప్రైవేట్ ఫోటో యాక్సెస్ రిక్వెస్ట్‌లు" : "Incoming Private Photo Access Requests"}
             </h3>
             {photoRead !== "ready" ? <div className="space-y-2">
               <p role={photoRead === "error" ? "alert" : "status"} className="text-xs text-slate-700">{photoRead === "error"
-                ? (te ? "ఫోటో అనుమతుల వివరాలు లోడ్ కాలేదు. ఇది ఖాళీ ఫలితం కాదు. మళ్లీ ప్రయత్నించండి." : "Photo permissions could not be loaded. This is not an empty result. Please retry.")
+                ? (te ? "ఫోటో అనుమతుల వివరాలు లోడ్ కాలేదు. ఇది ఖాళీ రిజల్ట్ కాదు. మళ్లీ ప్రయత్నించండి." : "Photo permissions could not be loaded. This is not an empty result. Please retry.")
                 : (te ? "ఫోటో అనుమతుల వివరాలు లోడ్ అవుతున్నాయి…" : "Loading photo permissions…")}</p>
               {photoRead === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadSection()}>{te ? "మళ్లీ ప్రయత్నించండి" : "Retry photo permissions"}</button>}
             </div> : (photoAccess?.incoming || []).length === 0 ? (
               <p className="text-xs text-slate-500">
-                {te ? "ప్రస్తుతం ఫోటో యాక్సెస్ అభ్యర్థనలు లేవు." : "No incoming private photo access requests right now."}
+                {te ? "ఇప్పుడు ఫోటో యాక్సెస్ రిక్వెస్ట్‌లు లేవు." : "No incoming private photo access requests right now."}
               </p>
             ) : (
               <div className="space-y-2">
@@ -561,7 +561,7 @@ export default function MemberEcosystemHub({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "చెల్లింపులు, ధృవీకరణ, ప్రైవసీ లేదా సాంకేతిక సమస్యలపై టికెట్ నమోదు చేయండి."
+                ? "పేమెంట్స్, వెరిఫికేషన్, ప్రైవసీ లేదా సాంకేతిక సమస్యలపై టికెట్ ఎంటర్ చేయండి."
                 : "Raise a tracked support request for billing, verification, privacy/DPDP, or technical assistance."}
             </p>
           </div>
@@ -573,10 +573,10 @@ export default function MemberEcosystemHub({
               aria-label={te ? "సమస్య రకం" : "Support category"}
               className="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white"
             >
-              <option value="general">{te ? "సాధారణ సహాయం" : "General Help"}</option>
-              <option value="billing">{te ? "చెల్లింపులు / క్రెడిట్స్" : "Billing & Credits"}</option>
-              <option value="verification">{te ? "ప్రొఫైల్ ధృవీకరణ" : "Profile Verification"}</option>
-              <option value="privacy_dpdp">{te ? "గోప్యత / DPDP అభ్యర్థన" : "Privacy / DPDP Request"}</option>
+              <option value="general">{te ? "సాధారణ హెల్ప్" : "General Help"}</option>
+              <option value="billing">{te ? "పేమెంట్స్ / క్రెడిట్స్" : "Billing & Credits"}</option>
+              <option value="verification">{te ? "ప్రొఫైల్ వెరిఫికేషన్" : "Profile Verification"}</option>
+              <option value="privacy_dpdp">{te ? "ప్రైవసీ / DPDP రిక్వెస్ట్" : "Privacy / DPDP Request"}</option>
               <option value="technical">{te ? "సాంకేతిక సమస్య" : "Technical Issue"}</option>
             </select>
             <input
@@ -607,11 +607,11 @@ export default function MemberEcosystemHub({
           {ticketRead === "loading" && <p role="status" className="text-xs text-slate-600">{te ? "మీ టికెట్లు లోడ్ అవుతున్నాయి…" : "Loading your tickets…"}</p>}
           {ticketRead === "error" && (
             <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-              <p>{te ? "మీ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ ఫలితం కాదు. మళ్లీ పంపే ముందు రీలోడ్ చేయండి." : "Your tickets could not be loaded. This is not an empty result. Reload before submitting again."}</p>
+              <p>{te ? "మీ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ రిజల్ట్ కాదు. మళ్లీ పంపే ముందు రీలోడ్ చేయండి." : "Your tickets could not be loaded. This is not an empty result. Reload before submitting again."}</p>
               <button type="button" onClick={() => void loadSection()} className="mt-2 min-h-11 rounded-lg border border-amber-500 px-3 font-bold">{te ? "టికెట్లు మళ్లీ లోడ్ చేయండి" : "Retry tickets"}</button>
             </div>
           )}
-          {ticketRead === "ready" && tickets.length === 0 && <p className="text-xs text-slate-500">{te ? "మీ ఖాతాలో సపోర్ట్ టికెట్లు లేవు." : "No support tickets in your account."}</p>}
+          {ticketRead === "ready" && tickets.length === 0 && <p className="text-xs text-slate-500">{te ? "మీ అకౌంట్‌లో సపోర్ట్ టికెట్లు లేవు." : "No support tickets in your account."}</p>}
           {ticketRead === "ready" && tickets.length > 0 && (
             <div className="space-y-2 border-t border-slate-100 pt-3">
               {tickets.map((t) => (

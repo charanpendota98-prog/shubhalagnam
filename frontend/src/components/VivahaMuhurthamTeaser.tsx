@@ -50,7 +50,7 @@ export default function VivahaMuhurthamTeaser() {
             </h2>
             <p className="text-xs sm:text-sm text-white/80 mt-1 max-w-2xl leading-relaxed telugu">
               {te
-                ? "ఇవి reference తేదీలు/సమయాలు మాత్రమే; ఈ క్యాలెండర్‌ను మేము స్వతంత్రంగా నిర్ధారించలేదు. ప్రదేశం, పంచాంగం, కుటుంబ ఆచారాల ప్రకారం మారవచ్చు — booking ముందు స్థానిక నిపుణుడితో నిర్ధారించండి."
+                ? "ఇవి reference తేదీలు/సమయాలు మాత్రమే; ఈ క్యాలెండర్‌ను మేము స్వతంత్రంగా కన్ఫర్మ్ చేయలేదు. ప్రదేశం, పంచాంగం, కుటుంబ ఆచారాల ప్రకారం మారవచ్చు — booking ముందు స్థానిక ఎక్స్‌పర్ట్‌తో కన్ఫర్మ్ చేయండి."
                 : "Reference dates and times only; this calendar has not been independently validated. They can vary by place, panchangam, and family tradition—confirm locally before booking."}
             </p>
           </div>
@@ -101,7 +101,7 @@ export default function VivahaMuhurthamTeaser() {
 
               {/* Card Footer: WhatsApp Share button */}
               <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-                <span className="text-[10px] text-amber-100/90">{te ? "స్థానికంగా నిర్ధారించండి" : "Confirm locally"}</span>
+                <span className="text-[10px] text-amber-100/90">{te ? "స్థానికంగా కన్ఫర్మ్ చేయండి" : "Confirm locally"}</span>
                 <button
                   type="button"
                   onClick={() => shareWa(m)}

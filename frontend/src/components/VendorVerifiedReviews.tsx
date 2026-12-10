@@ -61,7 +61,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
       const d = await readApiJson(r);
       if (r.ok && d.success) {
         setQuoteReq("");
-        setToast(te ? "✅ కొటేషన్ అభ్యర్థన నమోదైంది. ఇప్పుడు మీరు ధృవీకరించిన రివ్యూ రాయవచ్చు." : "✅ Quote request recorded. You are now eligible to post a verified enquiry review.");
+        setToast(te ? "✅ కొటేషన్ రిక్వెస్ట్ రికార్డ్ అయింది. ఇప్పుడు మీరు వెరిఫై చేసిన రివ్యూ రాయవచ్చు." : "✅ Quote request recorded. You are now eligible to post a verified enquiry review.");
       } else {
         setToast(d.detail || "Could not submit quote request.");
       }
@@ -72,7 +72,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
 
   const submitReview = async () => {
     if (!myId || comment.trim().length < 8) {
-      setToast(te ? "రివ్యూ కనీసం 8 అక్షరాలు ఉండాలి." : "Review comment must be at least 8 characters.");
+      setToast(te ? "రివ్యూ మినిమమ్ 8 అక్షరాలు ఉండాలి." : "Review comment must be at least 8 characters.");
       return;
     }
     setBusy(true);
@@ -87,7 +87,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
       const d = await readApiJson(r);
       if (r.ok && d.success) {
         setComment("");
-        setToast(te ? "✅ మీ ధృవీకరించిన రివ్యూ ప్రచురించబడింది." : "✅ Verified member review published.");
+        setToast(te ? "✅ మీ వెరిఫై చేసిన రివ్యూ పబ్లిష్ అయింది." : "✅ Verified member review published.");
         await loadReviews();
       } else {
         setToast(d.detail || (te ? "కొటేషన్ అడిగిన సభ్యులు మాత్రమే రివ్యూ రాయగలరు." : "Only members with a recorded quote enquiry can review this vendor."));
@@ -102,7 +102,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-extrabold text-maroon text-base">
-            ⭐ {te ? "ధృవీకరించిన సభ్యుల రివ్యూలు & కొటేషన్" : "Structured Quote & Verified Member Reviews"}
+            ⭐ {te ? "వెరిఫై చేసిన సభ్యుల రివ్యూలు & కొటేషన్" : "Structured Quote & Verified Member Reviews"}
           </h2>
           <p className="text-[12px] text-gray-600">
             {te
@@ -171,7 +171,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
 
           <div className="rounded-2xl bg-cream p-4 space-y-2">
             <div className="text-xs font-extrabold text-maroon">
-              ✍️ {te ? "2. ధృవీకరించిన రివ్యూ రాయండి" : "2. Post Verified Enquiry Review"}
+              ✍️ {te ? "2. వెరిఫై చేసిన రివ్యూ రాయండి" : "2. Post Verified Enquiry Review"}
             </div>
             <select
               value={rating}
@@ -203,7 +203,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
         </div>
       ) : (
         <p className="text-xs text-gray-500">
-          {te ? "కొటేషన్ అడగడానికి లేదా రివ్యూ రాయడానికి మీ సభ్య ఖాతాలోకి లాగిన్ అవ్వండి." : "Sign in to your member account to request a structured quote or post a verified review."}
+          {te ? "కొటేషన్ అడగడానికి లేదా రివ్యూ రాయడానికి మీ సభ్య అకౌంట్‌లోకి లాగిన్ అవ్వండి." : "Sign in to your member account to request a structured quote or post a verified review."}
         </p>
       )}
 

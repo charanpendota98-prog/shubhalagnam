@@ -17,7 +17,7 @@ export default function NotFound() {
         {te ? "ఈ పేజీ దొరకలేదు (404)" : "This page was not found (404)"}
       </h1>
       <p className="mt-2 text-slate-600">
-        {te ? "ఈ చిరునామాలో పేజీ అందుబాటులో లేదు. లింక్‌ను పరిశీలించండి లేదా కింది ఎంపికలను ఉపయోగించండి."
+        {te ? "ఈ చిరునామాలో పేజీ అందుబాటులో లేదు. లింక్‌ను చెక్ చేయండి లేదా కింది ఎంపికలను ఉపయోగించండి."
             : "No page is available at this address. Check the link or use the options below."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -28,7 +28,7 @@ export default function NotFound() {
           <Heart aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "సంబంధాలు" : "Matches"}
         </Link>
         <Link href="/register" className="rounded-xl border border-[#7A0C2E] px-4 py-2 font-semibold text-[#7A0C2E]">
-          <UserPlus aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "ఉచితంగా నమోదు చేయండి" : "Register FREE"}
+          <UserPlus aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "ఫ్రీగా ఎంటర్ చేయండి" : "Register FREE"}
         </Link>
         <Link href="/channels" className="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-700">
           <Megaphone aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "ఛానళ్లు" : "Channels"}

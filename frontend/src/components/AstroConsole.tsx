@@ -50,7 +50,7 @@ export default function AstroConsole() {
       body: JSON.stringify({ ok, note: note[id] || "" }),
     });
     const data = await readApiJson(response);
-    setFlash(apiDisplayMessage(data, te, te ? "జాతక review స్థితి నవీకరించబడింది." : "Document review status updated."));
+    setFlash(apiDisplayMessage(data, te, te ? "జాతక review స్టేటస్ అప్‌డేట్ అయింది." : "Document review status updated."));
     void loadQueue(qStatus);
     void loadStats();
   };
@@ -59,7 +59,7 @@ export default function AstroConsole() {
     <div>
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-950">
         {te
-          ? "ఈ క్యూ పత్రం సమర్పించబడిందా మరియు review స్థితి ఏమిటో మాత్రమే నిర్వహిస్తుంది. ఇది authenticity, identity, జన్మ వివరాల ఖచ్చితత్వం లేదా వివాహ నిర్ణయానికి సర్టిఫికేట్ కాదు. Star/rasi ఆధారంగా ఆటోమేటిక్ chart, score లేదా dosha ఫలితం ఇక్కడ చూపించము."
+          ? "ఈ క్యూ డాక్యుమెంట్ పంపారా మరియు review స్టేటస్ ఏమిటో మాత్రమే చూసుకుంటుంది. ఇది authenticity, identity, జన్మ వివరాల ఖచ్చితత్వం లేదా వివాహ నిర్ణయానికి సర్టిఫికేట్ కాదు. Star/rasi ఆధారంగా ఆటోమేటిక్ chart, score లేదా dosha రిజల్ట్ ఇక్కడ చూపించం."
           : "This queue records only whether a document was submitted and what review status was recorded. It is not an authenticity, identity, birth-detail, or marriage certificate. No automatic chart, score, or dosha result is shown from star/rasi fields."}
       </div>
 
@@ -67,7 +67,7 @@ export default function AstroConsole() {
         <div className="mt-3 grid grid-cols-3 gap-3 text-center">
           {[
             { label: te ? "ప్రొఫైళ్లు" : "Profiles", value: stats.total ?? 0 },
-            { label: te ? "Review నమోదు" : "Review recorded", value: stats.jathakam_verified ?? 0 },
+            { label: te ? "Review రిజిస్టర్" : "Review recorded", value: stats.jathakam_verified ?? 0 },
             { label: te ? "Review పెండింగ్" : "Pending review", value: stats.jathakam_pending ?? 0 },
           ].map((item) => <div key={item.label} className="rounded-2xl bg-gray-50 p-3"><div className="text-xl font-bold text-[#7A0C2E]">{item.value}</div><div className="text-[11px] text-gray-500">{item.label}</div></div>)}
         </div>
@@ -81,7 +81,7 @@ export default function AstroConsole() {
           <select value={qStatus} onChange={(event) => { setQStatus(event.target.value); void loadQueue(event.target.value); }} aria-label="Status" className="rounded-full border px-3 py-1.5 text-xs">
             <option value="">{te ? "అన్నీ" : "All"}</option>
             <option value="pending">{te ? "పెండింగ్" : "Pending"}</option>
-            <option value="verified">{te ? "Review నమోదు అయింది" : "Review recorded"}</option>
+            <option value="verified">{te ? "Review రిజిస్టర్ అయింది" : "Review recorded"}</option>
             <option value="rejected">{te ? "తిరస్కరించారు" : "Rejected"}</option>
           </select>
         </div>
@@ -98,7 +98,7 @@ export default function AstroConsole() {
                   <td className="p-2">{item.status}</td>
                   <td className="min-w-[14rem] p-2">
                     <textarea value={note[item.id] || ""} onChange={(event) => setNote((old) => ({ ...old, [item.id]: event.target.value.slice(0, 500) }))} placeholder={te ? "Review note (optional)" : "Review note (optional)"} className="w-full rounded-lg border px-2 py-1 text-xs" rows={2} />
-                    {item.status === "pending" ? <div className="mt-1 flex flex-wrap gap-1"><button type="button" onClick={() => void verify(item.id, true)} className="rounded-lg bg-emerald-600 px-2 py-1 font-bold text-white">{te ? "Review నమోదు" : "Record review"}</button><button type="button" onClick={() => void verify(item.id, false)} className="rounded-lg bg-rose-600 px-2 py-1 font-bold text-white">{te ? "తిరస్కరించు" : "Reject"}</button></div> : <div className="mt-1 text-[11px] text-gray-500">{item.note || (te ? "స్థితి మాత్రమే; ఫలితం లేదు." : "Status only; no astrology result.")}</div>}
+                    {item.status === "pending" ? <div className="mt-1 flex flex-wrap gap-1"><button type="button" onClick={() => void verify(item.id, true)} className="rounded-lg bg-emerald-600 px-2 py-1 font-bold text-white">{te ? "Review రిజిస్టర్" : "Record review"}</button><button type="button" onClick={() => void verify(item.id, false)} className="rounded-lg bg-rose-600 px-2 py-1 font-bold text-white">{te ? "తిరస్కరించు" : "Reject"}</button></div> : <div className="mt-1 text-[11px] text-gray-500">{item.note || (te ? "స్టేటస్ మాత్రమే; రిజల్ట్ లేదు." : "Status only; no astrology result.")}</div>}
                   </td>
                 </tr>
               ))}

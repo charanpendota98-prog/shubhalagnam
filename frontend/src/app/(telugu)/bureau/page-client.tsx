@@ -38,7 +38,7 @@ export default function BureauPage() {
   const T = {
     title: te ? "బ్యూరో / ఏజెంట్ ప్లాన్లు" : "Bureau / Agent plans",
     sub: te
-      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B request-credit packages. Partner link వేరుగా నమోదు చేసుకోవచ్చు; ఈ package bulk registration, monthly report లేదా channel posting ను అందించదు."
+      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B request-credit packages. Partner link వేరుగా రిజిస్టర్ చేసుకోవచ్చు; ఈ package bulk registration, monthly report లేదా channel posting ను అందించదు."
       : "B2B request-credit packages for bureaus and agents. Register separately for a partner link; these packages do not provide bulk registration, monthly reports, or channel posting.",
     perMonth: te ? "ఒకసారి" : "one-time",
     profiles: te ? "interest requests" : "interest requests",
@@ -57,7 +57,7 @@ export default function BureauPage() {
       "Referral cash rewards have separate eligibility, exclusions, and manual payout review; they are not guaranteed.",
     ],
     note: te
-      ? "B2B package contact access ను ఇవ్వదు లేదా owner consent ను దాటవేయదు. Profile owner accept చేసిన తర్వాతే accepted-request account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు."
+      ? "B2B package contact access ను ఇవ్వదు లేదా owner consent ను దాటవేయదు. Profile owner accept చేసిన తర్వాతే accepted-request account views లో contact details కనిపిస్తాయి; notification delivery గ్యారంటీ లేదు."
       : "A B2B package does not grant contact access or bypass owner consent. Contact details appear in accepted-request account views only after the profile owner accepts; notification delivery is not guaranteed.",
   };
 
@@ -68,14 +68,14 @@ export default function BureauPage() {
           <Link href="/" className="text-sm font-bold text-[#7A0C2E] shrink-0">← {te ? "హోమ్" : "Home"}</Link>
           <h1 className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate min-w-0"><Building2 aria-hidden="true" className="mr-1 inline h-4 w-4" />{T.title}</h1>
           <Link href="/referral/register" className="inline-flex min-h-10 items-center text-xs bg-[#7A0C2E] text-white px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap">
-            {te ? "బ్యూరో నమోదు" : "Bureau Register"} →
+            {te ? "బ్యూరో రిజిస్టర్" : "Bureau Register"} →
           </Link>
         </div>
 
         <p className="text-center text-[13px] text-gray-600 max-w-2xl mx-auto -mt-3 mb-6">{T.sub}</p>
 
-        {planState !== "ready" && <div role={planState === "failed" ? "alert" : "status"} className="mb-5 rounded-2xl border border-amber-300 bg-white p-4"><p className="text-[13.5px] leading-relaxed">{planState === "loading" ? (te ? "Plans లోడ్ అవుతున్నాయి…" : "Loading plans…") : (te ? "ధరలను నిర్ధారించలేకపోయాం. Payment ఎంపికలు చూపలేదు." : "Prices could not be confirmed. Payment options have not been shown.")}</p>{planState === "failed" && <button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>}</div>}
-        {planState === "ready" && plans.length === 0 && <p role="status">{te ? "ప్రస్తుతం B2B plans లేవు." : "No B2B plans are currently available."}</p>}
+        {planState !== "ready" && <div role={planState === "failed" ? "alert" : "status"} className="mb-5 rounded-2xl border border-amber-300 bg-white p-4"><p className="text-[13.5px] leading-relaxed">{planState === "loading" ? (te ? "Plans లోడ్ అవుతున్నాయి…" : "Loading plans…") : (te ? "ధరలను కన్ఫర్మ్ చేయలేకపోయాం. Payment ఎంపికలు చూపలేదు." : "Prices could not be confirmed. Payment options have not been shown.")}</p>{planState === "failed" && <button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>}</div>}
+        {planState === "ready" && plans.length === 0 && <p role="status">{te ? "ఇప్పుడు B2B plans లేవు." : "No B2B plans are currently available."}</p>}
         <div className={`grid gap-4 ${plans.length > 1 ? "md:grid-cols-2" : ""} max-w-4xl mx-auto`}>
           {plans.map((p) => (
             <div key={p.code} className="bg-white rounded-[1.5rem] border border-gray-100 p-6 card-shadow relative">
@@ -112,7 +112,7 @@ export default function BureauPage() {
             <h3 className="font-bold text-[#D4AF37]"><Lock aria-hidden="true" className="mr-1 inline h-4 w-4" />Privacy</h3>
             <p className="mt-3 text-[13px] opacity-90 leading-relaxed">{T.note}</p>
             <Link href="/safety" className="inline-block mt-3 text-[12px] font-bold underline text-[#D4AF37]">
-              {te ? "Safety విధానం →" : "Safety policy →"}
+              {te ? "Safety పాలసీ →" : "Safety policy →"}
             </Link>
           </div>
         </div>

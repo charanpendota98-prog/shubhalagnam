@@ -82,7 +82,7 @@ const LABELS: Record<DetailKey, { te: string; en: string }> = {
   time: { te: "సమయం", en: "Time" },
   lagnam: { te: "లగ్నం", en: "Lagnam" },
   star: { te: "నక్షత్రం", en: "Nakshatra" },
-  venue: { te: "కల్యాణ వేదిక / చిరునామా", en: "Venue / address" },
+  venue: { te: "కల్యాణ ప్లాట్‌ఫారమ్ / చిరునామా", en: "Venue / address" },
   inviter: { te: "ఆహ్వానించేవారు", en: "Invited by" },
 };
 
@@ -114,7 +114,7 @@ export default function LagnaPatrikaStudio() {
     `${te ? "🗓️ వివాహ తేదీ" : "🗓️ Wedding date"}: ${displayValue(details.date)}`,
     `${te ? "⏰ శుభ ముహూర్తం" : "⏰ Auspicious time"}: ${displayValue(details.time)}${details.lagnam.trim() ? ` (${details.lagnam.trim()})` : ""}`,
     `${te ? "🌟 నక్షత్రం" : "🌟 Nakshatra"}: ${displayValue(details.star)}`,
-    `${te ? "🏛️ కల్యాణ వేదిక" : "🏛️ Venue"}: ${displayValue(details.venue)}`,
+    `${te ? "🏛️ కల్యాణ ప్లాట్‌ఫారమ్" : "🏛️ Venue"}: ${displayValue(details.venue)}`,
     "",
     te ? "✨ విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు." : "✨ Please join us and bless the couple.",
     `${te ? "ఆహ్వానించేవారు" : "Invited by"}: ${displayValue(details.inviter)}`,
@@ -176,7 +176,7 @@ export default function LagnaPatrikaStudio() {
       add(`${te ? "సమయం" : "Time"}: ${displayValue(details.time)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "లగ్నం" : "Lagnam"}: ${displayValue(details.lagnam)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "నక్షత్రం" : "Nakshatra"}: ${displayValue(details.star)}`, 26, "", "#222222", 12, 800);
-      add(`${te ? "వేదిక" : "Venue"}: ${displayValue(details.venue)}`, 24, "", "#222222", 65, 800);
+      add(`${te ? "ప్లాట్‌ఫారమ్" : "Venue"}: ${displayValue(details.venue)}`, 24, "", "#222222", 65, 800);
       const panelLast = rows.length - 1;
       add(`${te ? "ఆహ్వానించేవారు" : "Invited by"}: ${displayValue(details.inviter)}`, 23, "bold", "#444444", 60);
 
@@ -270,14 +270,14 @@ export default function LagnaPatrikaStudio() {
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 text-center">
           <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-gold/40 bg-gold/15 px-4 py-2 text-xs font-bold text-maroon">
-            🪔 {te ? "ఉచిత తెలుగు డిజిటల్ లగ్న పత్రిక స్టూడియో" : "Free Telugu Wedding Invitation Studio"}
+            🪔 {te ? "ఫ్రీ తెలుగు డిజిటల్ లగ్న పత్రిక స్టూడియో" : "Free Telugu Wedding Invitation Studio"}
           </div>
           <h1 className="text-3xl font-extrabold text-maroon sm:text-4xl">
             {te ? "💍 శుభ లగ్న పత్రిక జనరేటర్" : "💍 Telugu Lagna Patrika Studio"}
           </h1>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-gray-700">
             {te
-              ? "వధూవరులు, ముహూర్తం, వేదిక వివరాలతో సాంప్రదాయ లగ్న పత్రికను రూపొందించి WhatsAppలో పంచుకోండి లేదా HD కార్డ్‌గా డౌన్‌లోడ్ చేసుకోండి."
+              ? "వధూవరులు, ముహూర్తం, ప్లాట్‌ఫారమ్ వివరాలతో సాంప్రదాయ లగ్న పత్రికను రూపొందించి WhatsAppలో పంచుకోండి లేదా HD కార్డ్‌గా డౌన్‌లోడ్ చేసుకోండి."
               : "Create a traditional Telugu wedding invitation with your ceremony details, then share it on WhatsApp or download a high-resolution card."}
           </p>
         </header>
@@ -331,13 +331,13 @@ export default function LagnaPatrikaStudio() {
             </fieldset>
 
             <fieldset className="space-y-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4">
-              <legend className="px-1 text-sm font-extrabold text-emerald-900">🗓️ {te ? "ముహూర్తం & వేదిక" : "Muhurtham & venue"}</legend>
+              <legend className="px-1 text-sm font-extrabold text-emerald-900">🗓️ {te ? "ముహూర్తం & ప్లాట్‌ఫారమ్" : "Muhurtham & venue"}</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field("date", true)}{field("time")}{field("lagnam")}{field("star", true)}{field("venue", true)}{field("inviter", true)}
               </div>
             </fieldset>
             <p className="text-xs leading-relaxed text-gray-500">
-              {te ? "మీరు నమోదు చేసిన వివరాలు అలాగే ఉపయోగించబడతాయి; నమూనా పేర్లు లేదా తేదీలు ముందుగా నింపబడవు." : "Your details are used exactly as entered. No sample names or dates are prefilled."}
+              {te ? "మీరు ఎంటర్ చేసిన వివరాలు అలాగే యూజ్ అవుతాయి; నమూనా పేర్లు లేదా తేదీలు ముందుగా నింపము." : "Your details are used exactly as entered. No sample names or dates are prefilled."}
             </p>
           </section>
 
@@ -349,11 +349,11 @@ export default function LagnaPatrikaStudio() {
                   href={waShareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={te ? "WhatsApp ఆహ్వానం" : "WhatsApp invitation"}
+                  aria-label={te ? "WhatsApp ఇన్విటేషన్" : "WhatsApp invitation"}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white shadow-md transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 active:scale-[.98]"
                 >
                   <WhatsAppIcon className="h-4 w-4" mono />
-                  <span>{te ? "WhatsApp ఆహ్వానం" : "WhatsApp invitation"}</span>
+                  <span>{te ? "WhatsApp ఇన్విటేషన్" : "WhatsApp invitation"}</span>
                 </LocaleAnchor>
                 <button
                   type="button"
@@ -394,7 +394,7 @@ export default function LagnaPatrikaStudio() {
                   </p>
                   <p className="mt-1 break-words text-sm text-gray-700"><span className="font-semibold">{te ? "నక్షత్రం:" : "Nakshatra:"}</span> {displayValue(details.star)}</p>
                   <p className="mt-3 break-words border-t border-gray-200 pt-3 text-sm text-gray-700">
-                    🏛️ <span className="font-semibold">{te ? "కల్యాణ వేదిక:" : "Venue:"}</span> {displayValue(details.venue)}
+                    🏛️ <span className="font-semibold">{te ? "కల్యాణ ప్లాట్‌ఫారమ్:" : "Venue:"}</span> {displayValue(details.venue)}
                   </p>
                 </section>
                 <p className="break-words text-sm text-gray-700">

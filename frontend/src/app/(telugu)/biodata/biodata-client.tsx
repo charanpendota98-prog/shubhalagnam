@@ -211,7 +211,7 @@ export default function BiodataPage() {
   })();
 
   const biodataTitle = data.isSecondMarriage
-    ? (te ? "పునర్వివాహ బయోడేటా" : "Second Marriage Biodata")
+    ? (te ? "రీమ్యారేజ్ బయోడేటా" : "Second Marriage Biodata")
     : religion === "Muslim"
     ? (te ? "నికాహ్ బయోడేటా" : "Nikah Biodata")
     : religion === "Christian"
@@ -248,7 +248,7 @@ export default function BiodataPage() {
   const fetchProfile = useCallback(async (id: string) => {
     const cleanId = id.trim().toUpperCase();
     if (!cleanId) {
-      setLookupMessage({ ok: false, text: te ? "ప్రొఫైల్ ID నమోదు చేయండి." : "Enter a profile ID." });
+      setLookupMessage({ ok: false, text: te ? "ప్రొఫైల్ ID ఎంటర్ చేయండి." : "Enter a profile ID." });
       return;
     }
     const version = ++lookupVersion.current;
@@ -370,15 +370,15 @@ export default function BiodataPage() {
       "━━━━━━━━━━━━━━━━━━━━━━━━━━",
       data.fullName ? `👤 *${te ? "పేరు" : "Name"}:* ${data.fullName}${field(data.height) ? ` (${field(data.height)})` : ""}` : "",
       data.dob || field(data.height) ? `🎂 *${te ? "పుట్టిన తేదీ / ఎత్తు" : "Date of birth / height"}:* ${[data.dob, field(data.height)].filter(Boolean).join(" · ")}` : "",
-      biodataMaritalStatus ? `💍 *${te ? "వైవాహిక స్థితి" : "Marital status"}:* ${biodataMaritalStatus}` : "",
+      biodataMaritalStatus ? `💍 *${te ? "వైవాహిక స్టేటస్" : "Marital status"}:* ${biodataMaritalStatus}` : "",
       religion === "Muslim" ? [
         field(data.islamicSect) || field(data.islamicJamath) ? `🕌 *${te ? "ఫిర్కా / జమాత్" : "Sect / Jamath"}:* ${[field(data.islamicSect), field(data.islamicJamath)].filter(Boolean).join(" · ")}` : "",
-        field(data.namazStatus) ? `🕌 *${te ? "నమాజ్ / దీన్ స్థితి" : "Prayer / faith practice"}:* ${field(data.namazStatus)}` : "",
+        field(data.namazStatus) ? `🕌 *${te ? "నమాజ్ / దీన్ స్టేటస్" : "Prayer / faith practice"}:* ${field(data.namazStatus)}` : "",
       ].filter(Boolean).join("\n") : "",
       religion === "Christian" ? [
         field(data.christianDenomination) ? `⛪ *${te ? "తెగ / డినామినేషన్" : "Denomination"}:* ${field(data.christianDenomination)}` : "",
         field(data.churchName) ? `⛪ *${te ? "చర్చి / పారిష్" : "Church / parish"}:* ${field(data.churchName)}` : "",
-        field(data.baptismStatus) ? `⛪ *${te ? "బాప్టిజం స్థితి" : "Baptism status"}:* ${field(data.baptismStatus)}` : "",
+        field(data.baptismStatus) ? `⛪ *${te ? "బాప్టిజం స్టేటస్" : "Baptism status"}:* ${field(data.baptismStatus)}` : "",
       ].filter(Boolean).join("\n") : "",
       religion === "Other" && [field(data.caste), field(data.subCaste)].some(Boolean)
         ? `*${te ? "కమ్యూనిటీ" : "Community"}:* ${[field(data.caste), field(data.subCaste)].filter(Boolean).join(" · ")}` : "",
@@ -390,9 +390,9 @@ export default function BiodataPage() {
         field(data.dosham) ? `🪔 *${te ? "కుజ దోషం" : "Manglik status"}:* ${field(data.dosham)}` : "",
       ].filter(Boolean).join("\n") : "",
       field(data.education) || field(data.educationDetail) ? `🎓 *${te ? "విద్య" : "Education"}:* ${[field(data.education), field(data.educationDetail)].filter(Boolean).join(" · ")}` : "",
-      field(data.job) || field(data.company) ? `💼 *${te ? "ఉద్యోగం / సంస్థ" : "Work / company"}:* ${[field(data.job), field(data.company)].filter(Boolean).join(" · ")}` : "",
-      field(data.salary) ? `💰 *${te ? "వార్షిక ఆదాయం" : "Annual income"}:* ${field(data.salary)}` : "",
-      field(data.workLocation) ? `📍 *${te ? "పని ప్రాంతం" : "Work location"}:* ${field(data.workLocation)}` : "",
+      field(data.job) || field(data.company) ? `💼 *${te ? "జాబ్ / సంస్థ" : "Work / company"}:* ${[field(data.job), field(data.company)].filter(Boolean).join(" · ")}` : "",
+      field(data.salary) ? `💰 *${te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}:* ${field(data.salary)}` : "",
+      field(data.workLocation) ? `📍 *${te ? "పని ప్లేస్" : "Work location"}:* ${field(data.workLocation)}` : "",
       data.fatherName || field(data.fatherOccupation) || data.motherName || field(data.motherOccupation) || field(data.siblings) || field(data.nativePlace) || field(data.properties)
         ? `👨‍👩‍👧 *${te ? "కుటుంబ వివరాలు" : "Family details"}:*\n${[
             data.fatherName || field(data.fatherOccupation) ? `• ${te ? "తండ్రి" : "Father"}: ${[data.fatherName, field(data.fatherOccupation)].filter(Boolean).join(" · ")}` : "",
@@ -402,10 +402,10 @@ export default function BiodataPage() {
             field(data.properties) ? `• ${te ? "ఆస్తులు" : "Assets"}: ${field(data.properties)}` : "",
           ].filter(Boolean).join("\n")}`
         : "",
-      data.contactPerson || data.phone ? `📞 *${te ? "సంప్రదింపు" : "Contact"}:* ${[data.contactPerson, data.phone].filter(Boolean).join(" · ")}` : "",
+      data.contactPerson || data.phone ? `📞 *${te ? "కాంటాక్ట్" : "Contact"}:* ${[data.contactPerson, data.phone].filter(Boolean).join(" · ")}` : "",
       field(data.address) ? `📍 *${te ? "చిరునామా" : "Address"}:* ${field(data.address)}` : "",
       "━━━━━━━━━━━━━━━━━━━━━━━━━━",
-      `ℹ️ *${te ? "ఈ బయోడేటాలోని వివరాలను సభ్యుడు అందించారు; అవి స్వతంత్రంగా ధృవీకరించబడలేదు." : "Biodata details were supplied by the member and have not been independently verified."}*`,
+      `ℹ️ *${te ? "ఈ బయోడేటాలోని వివరాలను సభ్యుడు ఇచ్చారు; అవి వెరిఫై చేయలేదు." : "Biodata details were supplied by the member and have not been independently verified."}*`,
       documentProfileId ? `👉 ${SITE_CONFIG.siteUrl.replace(/\/+$/, "")}/search/${encodeURIComponent(documentProfileId)}` : "",
     ].filter(Boolean);
 
@@ -427,10 +427,10 @@ export default function BiodataPage() {
                 {te ? "తెలుగు వివాహ బయోడేటా రూపొందించండి" : "Create a Marriage Biodata"}
               </h1>
               <p className="text-xs text-slate-500 mt-1">
-                {te ? "మీరు అందించిన వివరాలతో సంప్రదాయ శైలిలో బయోడేటాను రూపొందించి, JPGగా డౌన్‌లోడ్ చేయండి." : "Create a shareable biodata in a traditional style and download it as a JPG."}
+                {te ? "మీరు ఇచ్చిన వివరాలతో సంప్రదాయ శైలిలో బయోడేటాను రూపొందించి, JPGగా డౌన్‌లోడ్ చేయండి." : "Create a shareable biodata in a traditional style and download it as a JPG."}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                {te ? "ప్రొఫైల్ నుంచి వచ్చిన వివరాలు సభ్యులు అందించినవే; అవి స్వతంత్రంగా ధృవీకరించబడలేదు." : "Profile details are member-submitted and are not independently verified."}
+                {te ? "ప్రొఫైల్ నుంచి వచ్చిన వివరాలు సభ్యులు ఇచ్చినవే; అవి వెరిఫై చేయలేదు." : "Profile details are member-submitted and are not independently verified."}
               </p>
             </div>
 
@@ -444,7 +444,7 @@ export default function BiodataPage() {
                 }`}
               >
                 {isEditing ? <Eye aria-hidden="true" className="h-4 w-4 shrink-0" /> : <PencilLine aria-hidden="true" className="h-4 w-4 shrink-0" />}
-                {isEditing ? (te ? "ప్రివ్యూ చూపించండి" : "Preview") : (te ? "వివరాలను సవరించండి" : "Edit details")}
+                {isEditing ? (te ? "ప్రివ్యూ చూపించండి" : "Preview") : (te ? "వివరాలను ఎడిట్ చేయండి" : "Edit details")}
               </button>
 
               <button
@@ -571,7 +571,7 @@ export default function BiodataPage() {
         {isEditing && (
           <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-md border border-gold/40 space-y-4 animate-fade">
             <h2 className="text-base font-black text-maroon border-b border-slate-100 pb-2">
-              <FileText aria-hidden="true" className="mr-1 inline-block h-3.5 w-3.5 align-text-bottom" /> {te ? "బయోడేటా వివరాలను సవరించండి" : "Edit biodata details"}
+              <FileText aria-hidden="true" className="mr-1 inline-block h-3.5 w-3.5 align-text-bottom" /> {te ? "బయోడేటా వివరాలను ఎడిట్ చేయండి" : "Edit biodata details"}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
               <div>
@@ -715,8 +715,8 @@ export default function BiodataPage() {
                     />
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">{te ? "బాప్టిజం / విశ్వాస స్థితి" : "Baptism / faith status"}</label>
-                    <input aria-label={te ? "బాప్టిజం / విశ్వాస స్థితి" : "Baptism / faith status"}
+                    <label className="font-bold text-slate-700 block mb-1">{te ? "బాప్టిజం / విశ్వాస స్టేటస్" : "Baptism / faith status"}</label>
+                    <input aria-label={te ? "బాప్టిజం / విశ్వాస స్టేటస్" : "Baptism / faith status"}
                       type="text"
                       value={data.baptismStatus}
                       onChange={(e) => setData({ ...data, baptismStatus: e.target.value })}
@@ -736,8 +736,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "ఉద్యోగం / హోదా" : "Job / title"}</label>
-                <input aria-label={te ? "ఉద్యోగం / హోదా" : "Job / title"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "జాబ్ / హోదా" : "Job / title"}</label>
+                <input aria-label={te ? "జాబ్ / హోదా" : "Job / title"}
                   type="text"
                   value={data.job}
                   onChange={(e) => setData({ ...data, job: e.target.value })}
@@ -745,8 +745,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "వార్షిక ఆదాయం" : "Annual income"}</label>
-                <input aria-label={te ? "వార్షిక ఆదాయం" : "Annual income"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}</label>
+                <input aria-label={te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}
                   type="text"
                   value={data.salary}
                   onChange={(e) => setData({ ...data, salary: e.target.value })}
@@ -754,8 +754,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "తండ్రి పేరు / వృత్తి" : "Father's name / occupation"}</label>
-                <input aria-label={te ? "తండ్రి పేరు / వృత్తి" : "Father's name / occupation"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "తండ్రి పేరు / జాబ్" : "Father's name / occupation"}</label>
+                <input aria-label={te ? "తండ్రి పేరు / జాబ్" : "Father's name / occupation"}
                   type="text"
                   value={data.fatherName}
                   onChange={(e) => setData({ ...data, fatherName: e.target.value })}
@@ -763,8 +763,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "తల్లి పేరు / వృత్తి" : "Mother's name / occupation"}</label>
-                <input aria-label={te ? "తల్లి పేరు / వృత్తి" : "Mother's name / occupation"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "తల్లి పేరు / జాబ్" : "Mother's name / occupation"}</label>
+                <input aria-label={te ? "తల్లి పేరు / జాబ్" : "Mother's name / occupation"}
                   type="text"
                   value={data.motherName}
                   onChange={(e) => setData({ ...data, motherName: e.target.value })}
@@ -772,8 +772,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "సంప్రదింపు ఫోన్ నంబర్" : "Contact phone number"}</label>
-                <input aria-label={te ? "సంప్రదింపు ఫోన్ నంబర్" : "Contact phone number"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "కాంటాక్ట్ ఫోన్ నంబర్" : "Contact phone number"}</label>
+                <input aria-label={te ? "కాంటాక్ట్ ఫోన్ నంబర్" : "Contact phone number"}
                   type="text"
                   value={data.phone}
                   onChange={(e) => setData({ ...data, phone: e.target.value })}
@@ -785,8 +785,8 @@ export default function BiodataPage() {
         )}
 
         {/* ================= BIODATA CANVAS (PIXEL-PERFECT HD JPG TARGET) ================= */}
-        <p id="biodata-preview-help" className="text-sm leading-6 text-slate-600">{te ? "పూర్తి సైజు document ప్రివ్యూ. చిన్న స్క్రీన్‌లో పక్కకు స్క్రోల్ చేసి మొత్తం చూడండి; వివరాలు చదవడానికి లేదా మార్చడానికి Edit details తెరవండి. డౌన్‌లోడ్‌లో పూర్తి పత్రం ఉంటుంది." : "Full-size document preview. On small screens, scroll sideways to see the whole document, or open Edit details to read and change fields. The download contains the full document."}</p>
-        <div className="overflow-x-auto pb-4" role="region" aria-label={te ? "బయోడేటా పత్రం ప్రివ్యూ" : "Biodata document preview"} aria-describedby="biodata-preview-help" tabIndex={0}>
+        <p id="biodata-preview-help" className="text-sm leading-6 text-slate-600">{te ? "పూర్తి సైజు document ప్రివ్యూ. చిన్న స్క్రీన్‌లో పక్కకు స్క్రోల్ చేసి మొత్తం చూడండి; వివరాలు చదవడానికి లేదా మార్చడానికి Edit details తెరవండి. డౌన్‌లోడ్‌లో పూర్తి డాక్యుమెంట్ ఉంటుంది." : "Full-size document preview. On small screens, scroll sideways to see the whole document, or open Edit details to read and change fields. The download contains the full document."}</p>
+        <div className="overflow-x-auto pb-4" role="region" aria-label={te ? "బయోడేటా డాక్యుమెంట్ ప్రివ్యూ" : "Biodata document preview"} aria-describedby="biodata-preview-help" tabIndex={0}>
           <div
             ref={canvasRef}
             data-biodata-canvas="true"
@@ -823,7 +823,7 @@ export default function BiodataPage() {
                   )}
                 </div>
                 <span className="absolute -bottom-2 -right-2 bg-slate-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow border border-white">
-                  {te ? "వివరాలు ధృవీకరించబడలేదు" : "Details not verified"}
+                  {te ? "వివరాలు వెరిఫై అవ్వలేదు" : "Details not verified"}
                 </span>
               </div>
 
@@ -875,7 +875,7 @@ export default function BiodataPage() {
                       <span className="font-bold text-slate-900">{displayBiodataField(data.islamicJamath) || "—"}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 font-medium block">{te ? "నమాజ్ / దీన్ స్థితి" : "Prayer / faith practice"}</span>
+                      <span className="text-slate-500 font-medium block">{te ? "నమాజ్ / దీన్ స్టేటస్" : "Prayer / faith practice"}</span>
                       <span className="font-bold text-emerald-800">{displayBiodataField(data.namazStatus) || "—"}</span>
                     </div>
                   </div>
@@ -891,11 +891,11 @@ export default function BiodataPage() {
                       <span className="font-bold text-slate-900">{displayBiodataField(data.christianDenomination) || "—"}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 font-medium block">{te ? "చర్చి పేరు / ప్రాంతం" : "Church / parish"}</span>
+                      <span className="text-slate-500 font-medium block">{te ? "చర్చి పేరు / ప్లేస్" : "Church / parish"}</span>
                       <span className="font-bold text-slate-900">{displayBiodataField(data.churchName) || "—"}</span>
                     </div>
                     <div>
-                      <span className="text-slate-500 font-medium block">{te ? "బాప్టిజం స్థితి" : "Baptism status"}</span>
+                      <span className="text-slate-500 font-medium block">{te ? "బాప్టిజం స్టేటస్" : "Baptism status"}</span>
                       <span className="font-bold text-indigo-900">{displayBiodataField(data.baptismStatus) || "—"}</span>
                     </div>
                   </div>
@@ -906,7 +906,7 @@ export default function BiodataPage() {
                     <span>{te ? "కమ్యూనిటీ మరియు జ్యోతిష వివరాలు" : "Community and horoscope details"}</span>
                   </h3>
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-950">
-                    {te ? "క్రింది వివరాలు profile owner నమోదు చేసిన references మాత్రమే; పూర్తి లేదా verify అయిన జాతకం కాదు. అసలైన పత్రాన్ని స్వతంత్రంగా పరిశీలించండి." : "These are profile-owner-entered references only, not a complete or verified horoscope. Review any original document independently."}
+                    {te ? "క్రింది వివరాలు profile owner ఎంటర్ చేసిన references మాత్రమే; పూర్తి లేదా verify అయిన జాతకం కాదు. అసలైన డాక్యుమెంట్‌ను స్వతంత్రంగా చెక్ చేయండి." : "These are profile-owner-entered references only, not a complete or verified horoscope. Review any original document independently."}
                   </p>
                   <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-amber-50/40 p-3 rounded-2xl border border-gold/30">
                     <div>
@@ -950,11 +950,11 @@ export default function BiodataPage() {
               </h3>
               <div className="grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs">
                 <div className="flex justify-between border-b border-slate-100 pb-1">
-                  <span className="text-slate-500 font-medium">{te ? "తండ్రి పేరు / వృత్తి" : "Father's name / occupation"}</span>
+                  <span className="text-slate-500 font-medium">{te ? "తండ్రి పేరు / జాబ్" : "Father's name / occupation"}</span>
                   <span className="font-bold text-slate-900">{joinedBiodataFields(data.fatherName, displayBiodataField(data.fatherOccupation))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
-                  <span className="text-slate-500 font-medium">{te ? "తల్లి పేరు / వృత్తి" : "Mother's name / occupation"}</span>
+                  <span className="text-slate-500 font-medium">{te ? "తల్లి పేరు / జాబ్" : "Mother's name / occupation"}</span>
                   <span className="font-bold text-slate-900">{joinedBiodataFields(data.motherName, displayBiodataField(data.motherOccupation))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
@@ -975,7 +975,7 @@ export default function BiodataPage() {
             {/* 5. Section 3: సంప్రదించవలసిన వివరాలు (Contact Details) */}
             <div className="space-y-2 pb-4 border-b border-slate-200">
               <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
-                <Phone aria-hidden="true" className="h-4 w-4" /> <span>{te ? "సంప్రదింపు వివరాలు" : "Contact information"}</span>
+                <Phone aria-hidden="true" className="h-4 w-4" /> <span>{te ? "కాంటాక్ట్ వివరాలు" : "Contact information"}</span>
               </h3>
               <div className="grid grid-cols-2 gap-y-2 gap-x-6 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <div>
@@ -1001,14 +1001,14 @@ export default function BiodataPage() {
                 <p className="text-[11px] text-slate-700 font-medium leading-relaxed telugu">
                   {documentProfileId
                     ? (te
-                      ? <>ప్రొఫైల్ వివరాల కోసం <b>QR కోడ్ స్కాన్ చేయండి</b> లేదా <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> చూడండి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా ధృవీకరించబడలేదు.</>
+                      ? <>ప్రొఫైల్ వివరాల కోసం <b>QR కోడ్ స్కాన్ చేయండి</b> లేదా <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> చూడండి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా వెరిఫై అవ్వలేదు.</>
                       : <>Scan the <b>QR code</b> or visit <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> to view the profile. Details are member-submitted and not independently verified.</>)
                     : (te
-                      ? <>QR కోడ్ కోసం Profile IDతో వివరాలు లోడ్ చేయండి. బయోడేటా వివరాలు స్వతంత్రంగా ధృవీకరించబడలేదు.</>
+                      ? <>QR కోడ్ కోసం Profile IDతో వివరాలు లోడ్ చేయండి. బయోడేటా వివరాలు స్వతంత్రంగా వెరిఫై అవ్వలేదు.</>
                       : <>Load profile details to add its QR code. Biodata details are not independently verified.</>)}
                 </p>
                 <div className="text-[10px] text-slate-500 font-bold pt-0.5">
-                  {te ? "పరిచయం ముందుగా సభ్యులు అందించిన వివరాలను స్వతంత్రంగా నిర్ధారించుకోండి." : "Verify member-submitted details independently before making contact."}
+                  {te ? "పరిచయం ముందుగా సభ్యులు ఇచ్చిన వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేసుకోండి." : "Verify member-submitted details independently before making contact."}
                 </div>
               </div>
 
@@ -1019,7 +1019,7 @@ export default function BiodataPage() {
                 ) : (
                   <div className="w-20 h-20 bg-slate-100 flex items-center justify-center text-xs">QR</div>
                 )}
-                <span className="text-[9px] font-extrabold text-maroon block mt-0.5">{qrDataUrl ? (te ? "చూడటానికి స్కాన్ చేయండి" : "SCAN TO VIEW") : (te ? "PROFILE ID జోడించండి" : "ADD PROFILE ID")}</span>
+                <span className="text-[9px] font-extrabold text-maroon block mt-0.5">{qrDataUrl ? (te ? "చూడటానికి స్కాన్ చేయండి" : "SCAN TO VIEW") : (te ? "PROFILE ID యాడ్ చేయండి" : "ADD PROFILE ID")}</span>
               </div>
             </div>
           </div>

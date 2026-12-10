@@ -83,7 +83,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
               <div key={p.code} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
                 <div className="flex items-baseline justify-between">
                   <div className="font-bold text-[#7A0C2E] text-lg">{te ? (PLAN_NAMES_TE[p.code] || p.label) : apiDisplayMessage({ message_en: p.label }, false, "Plan")}</div>
-                  <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఉచితం" : "FREE") : `₹${p.price}`}</div>
+                  <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఫ్రీ" : "FREE") : `₹${p.price}`}</div>
                 </div>
                 <div className={`mt-1 text-sm text-gray-700 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>
                   {te
@@ -101,7 +101,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                 </ul>
                 {p.price === 0 ? (
                   <Link href="/register" className="mt-4 block text-center rounded-xl py-2.5 font-bold text-sm bg-gray-100 text-[#7A0C2E]">
-                    {te ? "ఉచితంగా మొదలుపెట్టండి" : "Start free"}
+                    {te ? "ఫ్రీగా మొదలుపెట్టండి" : "Start free"}
                   </Link>
                 ) : (
                   <div className="mt-4"><PayBox planCode={p.code} price={p.price} label={te ? (PLAN_NAMES_TE[p.code] || p.label) : p.label} /></div>
@@ -112,14 +112,14 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         {/* okka clarity line — numbers policy */}
         <div className="mt-5 flex items-start justify-center gap-1.5 text-center text-xs text-gray-500 telugu">
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
-          {te ? "ఎదుటి వ్యక్తి అంగీకరించాకే మీ ఖాతాలో ఆ అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. సందేశం తప్పక చేరుతుందని హామీ లేదు. తిరస్కరిస్తే ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
+          {te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని గ్యారంటీ లేదు. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
         </div>
       </section>
 
       {/* ADD-ONS + RENEWAL + REFERRAL + SPOTLIGHT — compact row */}
       <section className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <div className="font-bold text-[#7A0C2E] telugu"><Gift aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "అదనపు సేవలు" : "Add-ons"}</div>
+          <div className="font-bold text-[#7A0C2E] telugu"><Gift aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ఎక్స్‌ట్రా సేవలు" : "Add-ons"}</div>
           <ul className="mt-3 space-y-2 text-xs">
             {addons.map((a) => (
               <li key={a.code} className="flex items-start justify-between gap-2">
@@ -131,7 +131,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         </div>
         <div className="rounded-2xl border border-[#B8860B]/40 bg-[#FFF8E1] p-5">
           <div className="font-bold text-[#7A0C2E] telugu"><RefreshCw aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "పునరుద్ధరణ (పాత సభ్యులకు)" : "Renewal"}</div>
-          <div className="mt-3 text-sm telugu">₹{SITE_CONFIG.pricing.renewal.price} → <b>{SITE_CONFIG.pricing.renewal.profiles} {te ? "అభ్యర్థనలు" : "requests"}</b></div>
+          <div className="mt-3 text-sm telugu">₹{SITE_CONFIG.pricing.renewal.price} → <b>{SITE_CONFIG.pricing.renewal.profiles} {te ? "రిక్వెస్ట్‌లు" : "requests"}</b></div>
           <Link href="/requests#renew" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "మళ్లీ కొనుగోలు చేయండి →" : "Get renewal →"}</Link>
         </div>
         <div className="rounded-2xl border border-gold/40 bg-white p-5">
@@ -148,35 +148,35 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
               ? <>మీరు పరిచయం చేసిన వ్యక్తి మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్ (S_99/S_199/S_299/S_499) కోసం కనీసం ₹99 చెల్లించినప్పుడే, మీకు ఒక్కసారి ₹{SITE_CONFIG.pricing.referralPerPay} బహుమతికి అర్హత ఉండవచ్చు. అదనపు సేవలు, మళ్లీ కొనుగోళ్లు, వ్యాపార ప్లాన్లు, ఇతర మినహాయింపులు వర్తిస్తాయి. పరిశీలన తర్వాతే బహుమతి చెల్లింపును నిర్ణయిస్తారు.</>
               : <>A referrer may qualify once for ₹{SITE_CONFIG.pricing.referralPerPay} only after the referred user&apos;s first qualifying S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99. Add-ons, renewals, B2B plans and other exclusions apply; payout is manually reviewed.</>}
           </div>
-          <Link href="/referral" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "అర్హత నియమాలు చూడండి →" : "See eligibility rules →"}</Link>
+          <Link href="/referral" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "ఎలిజిబిలిటీ రూల్స్ చూడండి →" : "See eligibility rules →"}</Link>
         </div>
       </section>
 
       {/* PAYMENT + POLICIES — compact */}
       <section className="mt-10 grid md:grid-cols-2 gap-4">
         <div className="rounded-2xl bg-[#7A0C2E] text-white p-5">
-          <div className="font-bold text-sm"><CreditCard aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "చెల్లింపు" : "Payments"}</div>
-          <div className="mt-2 text-xs opacity-90">{te ? "చెల్లింపు సమయంలో అందుబాటులో ఉన్న మార్గాలను చూపిస్తాం. ఏ మార్గాలు పనిచేస్తాయనేది అప్పటి చెల్లింపు సదుపాయంపై ఆధారపడుతుంది." : "Available payment methods are shown at checkout; options depend on current payment configuration."}</div>
+          <div className="font-bold text-sm"><CreditCard aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "పేమెంట్" : "Payments"}</div>
+          <div className="mt-2 text-xs opacity-90">{te ? "పేమెంట్ సమయంలో అందుబాటులో ఉన్న మార్గాలను చూపిస్తాం. ఏ మార్గాలు పనిచేస్తాయనేది అప్పటి పేమెంట్ సదుపాయంపై ఆధారపడుతుంది." : "Available payment methods are shown at checkout; options depend on current payment configuration."}</div>
           <div className="mt-2 text-[11px] opacity-75">{te ? "స్వయంచాలక పునరుద్ధరణ ప్రారంభించలేదు." : "Auto-renewal is not enabled."}</div>
           {SITE_CONFIG.supportConfigured ? (
             <div className="mt-3 flex flex-wrap gap-x-2 text-[11px] opacity-75">
-              <span>{te ? "సహాయం:" : "Support:"}</span>
-              {SITE_CONFIG.supportLink ? <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline">{te ? "సహాయం కోసం WhatsApp" : "Configured WhatsApp"}</LocaleAnchor> : null}
+              <span>{te ? "హెల్ప్:" : "Support:"}</span>
+              {SITE_CONFIG.supportLink ? <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline">{te ? "హెల్ప్ కోసం WhatsApp" : "Configured WhatsApp"}</LocaleAnchor> : null}
               {SITE_CONFIG.supportPhoneDisplay ? <LocaleAnchor href={`tel:${SITE_CONFIG.supportPhoneDisplay.replace(/[^\d+]/g, "")}`} className="underline">{SITE_CONFIG.supportPhoneDisplay}</LocaleAnchor> : null}
               {SITE_CONFIG.supportEmail ? <LocaleAnchor href={`mailto:${SITE_CONFIG.supportEmail}`} className="underline">{SITE_CONFIG.supportEmail}</LocaleAnchor> : null}
             </div>
           ) : null}
         </div>
         <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <div className="font-bold text-[#7A0C2E] text-sm"><ScrollText aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "విధానాలు" : "Policies"}</div>
+          <div className="font-bold text-[#7A0C2E] text-sm"><ScrollText aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "పాలసీలు" : "Policies"}</div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <Link href="/refund" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><Undo2 aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "వాపసు" : "Refund"}</Link>
+            <Link href="/refund" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><Undo2 aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "రీఫండ్" : "Refund"}</Link>
             <Link href="/terms" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><FileText aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "నిబంధనలు" : "Terms"}</Link>
-            <Link href="/privacy" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><LockKeyhole aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "గోప్యత" : "Privacy"}</Link>
-            <Link href="/safety" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><ShieldCheck aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "భద్రత" : "Safety"}</Link>
+            <Link href="/privacy" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><LockKeyhole aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ప్రైవసీ" : "Privacy"}</Link>
+            <Link href="/safety" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><ShieldCheck aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "సెక్యూరిటీ" : "Safety"}</Link>
           </div>
           <div className="mt-3 text-[11px] text-gray-500 telugu">
-            <AlertTriangle aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలను స్వతంత్రంగా నిర్ధారించండి. అనుమానంగా ఉంటే ఫిర్యాదు చేయండి." : "Be cautious about requests for advance money. Verify details independently and report suspicious requests."}
+            <AlertTriangle aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయండి. అనుమానంగా ఉంటే ఫిర్యాదు చేయండి." : "Be cautious about requests for advance money. Verify details independently and report suspicious requests."}
           </div>
         </div>
       </section>
@@ -197,10 +197,10 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
       {/* CTA — clean */}
       <section className="mt-10 rounded-3xl gold-gradient p-6 text-center">
         <div className="text-lg font-extrabold text-[#7A0C2E] telugu">
-          {te ? "మొదటి 3 అభ్యర్థనలు ఉచితం. ఇప్పుడే మొదలుపెట్టండి" : "First 3 requests FREE — start now"}
+          {te ? "మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ. ఇప్పుడే మొదలుపెట్టండి" : "First 3 requests FREE — start now"}
         </div>
         <div className="mt-4 flex flex-wrap gap-3 justify-center">
-          <Link href="/register" className="rounded-xl bg-[#7A0C2E] text-white px-5 py-2.5 font-bold text-sm">{te ? "ఉచితంగా నమోదు చేసుకోండి →" : "Register FREE →"}</Link>
+          <Link href="/register" className="rounded-xl bg-[#7A0C2E] text-white px-5 py-2.5 font-bold text-sm">{te ? "ఫ్రీగా రిజిస్టర్ చేసుకోండి →" : "Register FREE →"}</Link>
           {SITE_CONFIG.supportLink ? (
             <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white/70 text-[#7A0C2E] px-5 py-2.5 font-bold text-sm border border-[#7A0C2E]/20">{te ? "WhatsApp లో అడగండి" : "Ask on WhatsApp"}</LocaleAnchor>
           ) : null}

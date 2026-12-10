@@ -39,10 +39,10 @@ for (const role of ['member', 'owner']) for (const lang of ['en', 'te']) for (co
       await page.getByRole('button', { name: role === 'member' ? (lang === 'en' ? 'Support' : 'సపోర్ట్ టికెట్లు') : (lang === 'en' ? '🧰 Data tools & daily matches' : '🧰 డేటా టూల్స్ & డైలీ మ్యాచ్‌లు'), exact: true }).click();
     };
     const errorText = role === 'member'
-      ? (lang === 'en' ? 'Your tickets could not be loaded. This is not an empty result. Reload before submitting again.' : 'మీ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ ఫలితం కాదు. మళ్లీ పంపే ముందు రీలోడ్ చేయండి.')
+      ? (lang === 'en' ? 'Your tickets could not be loaded. This is not an empty result. Reload before submitting again.' : 'మీ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ రిజల్ట్ కాదు. మళ్లీ పంపే ముందు రీలోడ్ చేయండి.')
       : (lang === 'en' ? 'Support tickets could not be loaded. This is not an empty queue. Please retry.' : 'సపోర్ట్ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ క్యూ కాదు. మళ్లీ ప్రయత్నించండి.');
     const emptyText = role === 'member'
-      ? (lang === 'en' ? 'No support tickets in your account.' : 'మీ ఖాతాలో సపోర్ట్ టికెట్లు లేవు.')
+      ? (lang === 'en' ? 'No support tickets in your account.' : 'మీ అకౌంట్‌లో సపోర్ట్ టికెట్లు లేవు.')
       : (lang === 'en' ? 'No open support tickets ✅' : 'ఓపెన్ సపోర్ట్ టికెట్లు లేవు ✅');
     const retry = page.getByRole('button', { name: lang === 'en' ? 'Retry tickets' : 'టికెట్లు మళ్లీ లోడ్ చేయండి', exact: true });
     const send = page.getByRole('button', { name: lang === 'en' ? 'Submit Support Ticket' : 'టికెట్ పంపండి', exact: true });

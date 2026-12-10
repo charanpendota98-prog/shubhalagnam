@@ -177,7 +177,7 @@ export default function DistrictsPage() {
           </div>
 
           <div role="status" className="text-xs font-bold text-slate-600 flex items-center gap-2">
-            <span>{te ? "ఫలితాలు:" : "Results:"}</span>
+            <span>{te ? "రిజల్ట్స్:" : "Results:"}</span>
             <span className="bg-amber-100 text-maroon px-3 py-1 rounded-full font-black text-xs border border-gold/40">
               {filteredDistricts.length} {te ? (activeTab === "TS" || activeTab === "AP" ? "జిల్లాలు" : "ప్రాంతాలు") : (activeTab === "TS" || activeTab === "AP" ? "districts" : "locations")}
             </span>
@@ -254,7 +254,7 @@ export default function DistrictsPage() {
           {filteredDistricts.length === 0 ? (
             <div className="rounded-2xl border border-amber-200 bg-white p-5 text-slate-700">
               <p>{te ? "ఈ వడపోతలకు ప్రాంతాలు కనిపించలేదు." : "No locations match these filters."}</p>
-              <button type="button" onClick={() => { setSearchQuery(""); setActiveTab("all"); }} className="mt-3 rounded-xl bg-maroon px-4 py-2 font-bold text-white">{te ? "వడపోతలను తొలగించండి" : "Clear filters"}</button>
+              <button type="button" onClick={() => { setSearchQuery(""); setActiveTab("all"); }} className="mt-3 rounded-xl bg-maroon px-4 py-2 font-bold text-white">{te ? "వడపోతలను డిలీట్ చేయండి" : "Clear filters"}</button>
             </div>
           ) : null}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
@@ -279,7 +279,7 @@ export default function DistrictsPage() {
                         {d.state === "TS" ? (te ? "తెలంగాణ" : "Telangana") : d.state === "AP" ? (te ? "ఆంధ్రప్రదేశ్" : "Andhra Pradesh") : (te ? "NRI / ఇతర" : "NRI / Other")}
                       </span>
                     </span>
-                    <span className="text-[10.5px] font-mono text-slate-400"><MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రాంతం" : "Location"}</span>
+                    <span className="text-[10.5px] font-mono text-slate-400"><MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్లేస్" : "Location"}</span>
                   </div>
 
                   <h4 className={`font-black text-base text-navy mt-2 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>{te ? d.te : d.en}</h4>
@@ -299,7 +299,7 @@ export default function DistrictsPage() {
                     className="py-2 px-3 rounded-xl maroon-gradient text-white font-bold text-xs shadow-xs hover:brightness-110 transition"
                     title={te ? "ఈ జిల్లా నుండి రిజిస్టర్ అవ్వండి" : "Register from this district"}
                   >
-                    <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "నమోదు" : "Register"}</>
+                    <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "రిజిస్టర్" : "Register"}</>
                   </Link>
                 </div>
               </div>
@@ -314,7 +314,7 @@ export default function DistrictsPage() {
               {te ? "మీ జిల్లాలో సరైన సంబంధం వెతుకుతున్నారా?" : "Looking for a match in your district?"}
             </h3>
             <p className="text-xs sm:text-sm text-rose-100 max-w-xl">
-              {te ? "ఈరోజే మన వివాహ వేదికపై ఉచితంగా నమోదు చేసుకోండి. మీ కులం, గోత్రం మరియు ప్రాంతానికి సరిపోయే సంబంధాలను కనుగొనండి." : "Register for free with Mana Vivaha and explore profiles that match your community, gothram, and location."}
+              {te ? "ఈరోజే మన వివాహ ప్లాట్‌ఫారమ్‌పై ఫ్రీగా రిజిస్టర్ చేసుకోండి. మీ కులం, గోత్రం మరియు ప్రాంతానికి సరిపోయే సంబంధాలను కనుగొనండి." : "Register for free with Mana Vivaha and explore profiles that match your community, gothram, and location."}
             </p>
           </div>
 
@@ -322,7 +322,7 @@ export default function DistrictsPage() {
             href="/register"
             className="px-6 py-3 rounded-2xl gold-gradient text-maroon font-black text-xs sm:text-sm shadow-lg hover-lift shrink-0"
           >
-            <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఉచిత నమోదు" : "Register free"}</>
+            <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఫ్రీ రిజిస్టర్" : "Register free"}</>
           </Link>
         </div>
       </div>

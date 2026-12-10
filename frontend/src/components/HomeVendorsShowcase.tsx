@@ -115,7 +115,7 @@ export default function HomeVendorsShowcase() {
             </p>
             <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">
               {te
-                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready promo kit మాత్రమే; directory listing కాదు. మొదటి directory-listing ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach హామీ లేదు."
+                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready promo kit మాత్రమే; directory listing కాదు. మొదటి directory-listing ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach గ్యారంటీ లేదు."
                 : "The ₹149 option is a one-day private share-ready promo kit, not a directory listing. The first directory-listing plan is Basic at ₹499. No external post or reach is guaranteed."}
             </p>
           </div>
@@ -175,12 +175,12 @@ export default function HomeVendorsShowcase() {
               <p className="ds-empty__title">{te ? "ఈ ఫిల్టర్‌కు ఇంకా listing ఏదీ లేదు" : "No listings for this filter yet"}</p>
               <p className="ds-empty__text">
                 {te
-                  ? "వెండర్లు సమర్పించిన listings మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని జోడించండి."
+                  ? "వెండర్లు పంపిన listings మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
                   : "Only vendor-submitted listings appear here. View the whole directory, or add your own business."}
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <Button href="/vendors" variant="outline">{te ? "అన్ని సేవలు చూడండి" : "View all services"}</Button>
-                <Button href="/vendors/register" variant="light">{te ? "మీ business జోడించండి" : "Add your business"}</Button>
+                <Button href="/vendors/register" variant="light">{te ? "మీ business యాడ్ చేయండి" : "Add your business"}</Button>
               </div>
             </div>
           )
@@ -213,8 +213,8 @@ export default function HomeVendorsShowcase() {
                   </div>
 
                   {v.listing_details_reviewed && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shrink-0" title={te ? "సమర్పించిన listing వివరాలపై staff review మాత్రమే; గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details only; this does not certify identity, licensing, or service quality."}>
-                      {te ? "Listing వివరాలు సమీక్షించారు" : "Listing details reviewed"}
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shrink-0" title={te ? "పంపిన listing వివరాలపై staff review మాత్రమే; ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details only; this does not certify identity, licensing, or service quality."}>
+                      {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}
                     </span>
                   )}
                 </div>
@@ -238,7 +238,7 @@ export default function HomeVendorsShowcase() {
                     <WhatsAppIcon className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                     <span>{te ? "వాట్సాప్ విచారణ" : "WhatsApp enquiry"}</span>
                   </LocaleAnchor>
-                ) : <span className="min-h-10 py-2 px-3 rounded-xl bg-gray-100 text-gray-500 text-xs text-center flex items-center justify-center">{te ? "సంప్రదింపు అందుబాటులో లేదు" : "Contact unavailable"}</span>}
+                ) : <span className="min-h-10 py-2 px-3 rounded-xl bg-gray-100 text-gray-500 text-xs text-center flex items-center justify-center">{te ? "కాంటాక్ట్ అందుబాటులో లేదు" : "Contact unavailable"}</span>}
                 <Link
                   href={`/vendors/${v.id}`}
                   className="min-h-10 py-2 px-3 rounded-xl border border-gold/60 hover:bg-amber-50 text-maroon font-bold text-xs text-center transition flex items-center justify-center"
@@ -252,7 +252,7 @@ export default function HomeVendorsShowcase() {
         </div>}
 
         <p className="mt-3 text-center text-[11px] leading-relaxed text-gray-500">
-          {te ? "వెండర్లు సమర్పించిన listings. వివరాల సమీక్ష గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు; బుకింగ్‌కు ముందు స్వయంగా నిర్ధారించండి." : "Vendor-submitted listings. A details review does not certify identity, licensing, or service quality; confirm independently before booking."}
+          {te ? "వెండర్లు పంపిన listings. వివరాల రివ్యూ ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు; బుకింగ్‌కు ముందు స్వయంగా కన్ఫర్మ్ చేయండి." : "Vendor-submitted listings. A details review does not certify identity, licensing, or service quality; confirm independently before booking."}
         </p>
 
         {/* Footer Banner Inside Card */}

@@ -31,17 +31,17 @@ export default function AuthGate({ title = "", note = "", admin = false }: { tit
           <KeyRound className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "ఫోన్ + పాస్‌వర్డ్ లాగిన్" : "Phone + password login"}
         </Link>
         <Link href="/register" className="inline-flex min-h-11 items-center rounded-xl border border-[#7A0C2E] px-4 py-2 text-sm font-semibold text-[#7A0C2E] hover:bg-rose-50">
-          <UserPlus className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "ఉచిత నమోదు (మొదటి 3 requests ఉచితం)" : "Register free (first 3 requests free)"}
+          <UserPlus className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "ఫ్రీ రిజిస్టర్ (మొదటి 3 requests ఫ్రీ)" : "Register free (first 3 requests free)"}
         </Link>
       </div>
       <p className={`mt-2 text-xs text-amber-700 ${te ? "telugu" : ""}`}>
         <LockKeyhole className="mr-1 inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" />{te
-          ? "Public profile/search లో phone numbers కనిపించవు. Owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; notification delivery హామీ లేదు."
+          ? "Public profile/search లో phone numbers కనిపించవు. Owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; notification delivery గ్యారంటీ లేదు."
           : "Phone numbers are not shown in public profile/search. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed."}
       </p>
       <p className={`mt-1.5 text-xs leading-relaxed text-amber-700 ${te ? "telugu" : ""}`}>
         {te
-          ? "పాస్‌వర్డ్ మర్చిపోయారా? ముందే ధృవీకరించిన ఈమెయిల్ ఉంటే /login లో రికవరీ చేసుకోవచ్చు. ఈమెయిల్ లేని ఖాతాకు ఆటోమేటిక్ రికవరీ లేదు."
+          ? "పాస్‌వర్డ్ మర్చిపోయారా? ముందే వెరిఫై చేసిన ఈమెయిల్ ఉంటే /login లో రికవరీ చేసుకోవచ్చు. ఈమెయిల్ లేని అకౌంట్‌కు ఆటోమేటిక్ రికవరీ లేదు."
           : "Forgot your password? If you verified an email earlier, recover it from /login. Accounts without a verified email have no automatic recovery."}
       </p>
     </div>

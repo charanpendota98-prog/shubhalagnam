@@ -66,8 +66,8 @@ export default function VendorsPage() {
   const vendors: Vendor[] = data?.vendors ?? EMPTY_VENDOR_LIST;
   const promoKit = (pkgs?.packages || []).find((p: any) => p.code === "V_SINGLE_POST");
   const listingPrices = (pkgs?.packages || []).filter((p: any) => !["V_SINGLE_POST", "V_STATUS_BLAST"].includes(p.code)).map((p: any) => Number(p.price)).filter((price: number) => Number.isFinite(price));
-  const promoKitPrice = Number.isFinite(Number(promoKit?.price)) ? promoKit.price : (te ? "నిర్ధారణ కాలేదు" : "unconfirmed");
-  const listingStart = listingPrices.length ? Math.min(...listingPrices) : (te ? "నిర్ధారణ కాలేదు" : "unconfirmed");
+  const promoKitPrice = Number.isFinite(Number(promoKit?.price)) ? promoKit.price : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "unconfirmed");
+  const listingStart = listingPrices.length ? Math.min(...listingPrices) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "unconfirmed");
   const districts = useMemo(() => {
     const set = new Set<string>();
     vendors.forEach((v) => v.district && set.add(v.district));
@@ -99,17 +99,17 @@ export default function VendorsPage() {
                 Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories.
                 <br />
                 {te ? <><b>Promo kit మరియు listing packages వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; listing కాదు); directory-listing package {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. External posting లేదా reach హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
-              </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
+              </> : <>{te ? "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach గ్యారంటీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
           actions={<><Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
                 {te ? <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />మీ business ని add చెయ్యండి</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />Add your business</>}
               </Link>
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
                 Ad packages
               </LocaleAnchor></>}
-          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")}</span>
-            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య నిర్ధారణ కాలేదు" : "Vendor count unconfirmed")}</span>
-            <span className="mv-stage__chip">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
-            <span className="mv-stage__chip">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
+          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
+            <span className="mv-stage__chip">{te ? "పేమెంట్‌తో చేసే లిస్టింగ్ రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
+            <span className="mv-stage__chip">{te ? "Enquiries dashboard లో రిజిస్టర్ అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
         />
       </section>
@@ -147,13 +147,13 @@ export default function VendorsPage() {
           )}
         </section>
 
-        {packageState !== "ready" && <p role={packageState === "failed" ? "alert" : "status"} className="mt-4 rounded-xl border border-amber-300 bg-white p-4">{te ? "Package ధరలు ఇంకా నిర్ధారణ కాలేదు. పాత ధరగా భావించవద్దు." : "Package prices are not yet confirmed. Do not rely on a previous price."}</p>}
-        {listError && <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-white p-4"><p>{te ? "Vendors నిర్ధారించలేకపోయాం. ఇది ఖాళీ జాబితా కాదు." : "Vendors could not be confirmed. This is not an empty result."}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button></div>}
+        {packageState !== "ready" && <p role={packageState === "failed" ? "alert" : "status"} className="mt-4 rounded-xl border border-amber-300 bg-white p-4">{te ? "Package ధరలు ఇంకా కన్ఫర్మ్ అవ్వలేదు. పాత ధరగా అనుకోవద్దు." : "Package prices are not yet confirmed. Do not rely on a previous price."}</p>}
+        {listError && <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-white p-4"><p>{te ? "Vendors కన్ఫర్మ్ చేయలేకపోయాం. ఇది ఖాళీ లిస్ట్ కాదు." : "Vendors could not be confirmed. This is not an empty result."}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button></div>}
         {/* DIRECTORY */}
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
-              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · నిర్ధారణ కాలేదు" : " · Unconfirmed") : ""}
+              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · కన్ఫర్మ్ అవ్వలేదు" : " · Unconfirmed") : ""}
             </h2>
             {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
           </div>
@@ -163,7 +163,7 @@ export default function VendorsPage() {
               <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
               <div className="mt-2 font-bold text-maroon">{te ? "ఈ filter కి vendors దొరకలేదు" : "No vendors for this filter"}</div>
               <div className="text-[12px] text-gray-600 mt-1 telugu">
-                {te ? "మీ business ను directory లో జోడించండి. Payment review listing placement కోసం మాత్రమే; ఇది business లేదా identity verification కాదు." : "Add your business to the directory. Payment review is for listing placement only; it does not verify the business or its identity."}
+                {te ? "మీ business ను directory లో యాడ్ చేయండి. Payment review listing placement కోసం మాత్రమే; ఇది business లేదా identity verification కాదు." : "Add your business to the directory. Payment review is for listing placement only; it does not verify the business or its identity."}
               </div>
               <Link href="/vendors/register" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
                 <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Free గా register చెయ్యండి" : "Register free"}</>
@@ -191,7 +191,7 @@ export default function VendorsPage() {
                     <div className="text-[11px] text-gray-500 mt-0.5">{[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).length ? `${[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).join(", ")}` : ""}</div>
                   </div>
                   <div className="text-right shrink-0">
-                    {v.listing_details_reviewed && <div title={te ? "సమర్పించిన listing వివరాలను staff సమీక్షించారు; ఇది వ్యాపార గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల సమీక్ష" : "Listing details reviewed"}</div>}
+                    {v.listing_details_reviewed && <div title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల రివ్యూ" : "Listing details reviewed"}</div>}
                     {v.package === "V_PREMIUM" && <div className="mt-1 text-[10px] font-bold text-maroon bg-gold/20 rounded-full px-2 py-0.5"><Crown aria-hidden="true" className="mr-1 inline h-3 w-3" />Premium</div>}
                   </div>
                 </div>
@@ -223,7 +223,7 @@ export default function VendorsPage() {
           <h2 className="font-bold text-maroon text-xl"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" /><Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & లిస్టింగ్ packages" /></h2>
           <p className="text-[12px] text-gray-600 mt-1 telugu">
             {(te ? pkgs?.headline_te : englishText(pkgs?.headline_en)) || (te
-              ? "Promo kit మరియు listing package terms వేర్వేరు. External posting లేదా reach హామీ లేదు."
+              ? "Promo kit మరియు listing package terms వేర్వేరు. External posting లేదా reach గ్యారంటీ లేదు."
               : "Promotion-kit and listing terms differ. External posting or reach is not guaranteed.")}
           </p>
           <div className="mt-4 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -253,7 +253,7 @@ export default function VendorsPage() {
                 {(pkgs?.addons || []).map((a: any) => (
                   <div key={a.code} className="flex flex-wrap items-center justify-between gap-1 border-b border-gray-100 py-1.5">
                     <span>{te ? a.name : englishText(a.name, "Add-on")}</span>
-                    <span className="text-right"><b className="text-maroon">Reference ₹{a.price}</b><span className="block text-[10px] text-gray-500">{te ? "ప్రస్తుతం online లో అందుబాటులో లేదు — చెల్లించవద్దు" : "Not currently available online — do not pay"}</span></span>
+                    <span className="text-right"><b className="text-maroon">Reference ₹{a.price}</b><span className="block text-[10px] text-gray-500">{te ? "ఇప్పుడు online లో అందుబాటులో లేదు — చెల్లించవద్దు" : "Not currently available online — do not pay"}</span></span>
                   </div>
                 ))}
               </div>
@@ -264,7 +264,7 @@ export default function VendorsPage() {
                 {(te ? (pkgs?.how_it_works_telugu || []) : (pkgs?.how_it_works_en || []).map((step: string) => englishText(step)).filter(Boolean)).map((s: string, index: number) => <li key={`${index}-${s}`}>{s.replace(/^\d️⃣?\.?\s*/, "")}</li>)}
               </ol>
               <div className="mt-2 text-[11px] text-gray-700 bg-cream border border-gold/30 rounded-xl px-3 py-2">
-                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Website నమోదు చేసిన impressions, clicks, enquiries dashboard లో కనిపిస్తాయి. బాహ్య reach లేదా delivery దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
+                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Website ఎంటర్ చేసిన impressions, clicks, enquiries dashboard లో కనిపిస్తాయి. బయటి reach లేదా delivery దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
               </div>
             </div>
           </div>
@@ -282,9 +282,9 @@ export default function VendorsPage() {
             <h3 className="font-bold"><><Megaphone aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ప్రచార సామగ్రి & delivery" : "Promotion assets & delivery"}</></h3>
             <ul className="mt-2 space-y-1 text-[12px] opacity-90">
               <li>{te ? "• Promo text/poster tools share చేయడానికి material తయారు చేస్తాయి; channel కి post చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
-              <li>{te ? "• Website ad-slot placement ఉన్న packages లో మాత్రమే; impressions లేదా ranking హామీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
-              <li>{te ? "• Enquiry form వివరాలు vendor dashboard లో నమోదు అవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
-              <li>{te ? "• WhatsApp contact vendor స్వయంగా number అందిస్తేనే చూపబడుతుంది; notification setup/delivery మీద ఆధారపడి ఉంటుంది." : "• A WhatsApp button appears only when the vendor provides that number; notifications depend on setup and delivery."}</li>
+              <li>{te ? "• Website ad-slot placement ఉన్న packages లో మాత్రమే; impressions లేదా ranking గ్యారంటీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
+              <li>{te ? "• Enquiry form వివరాలు vendor dashboard లో రిజిస్టర్ అవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
+              <li>{te ? "• WhatsApp contact vendor స్వయంగా number అందిస్తేనే కనిపిస్తుంది; notification setup/delivery మీద ఆధారపడి ఉంటుంది." : "• A WhatsApp button appears only when the vendor provides that number; notifications depend on setup and delivery."}</li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/vendors/register" className="gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">

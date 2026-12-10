@@ -132,7 +132,7 @@ export default function MePage() {
       if (res.ok && data.success) {
         setDeleteSuccessResult({
           congratulations: !!data.congratulations,
-          message: apiDisplayMessage(data, te, te ? "మీ ప్రొఫైల్ నిలిపివేయబడింది." : "Your profile has been hidden."),
+          message: apiDisplayMessage(data, te, te ? "మీ ప్రొఫైల్ ఆపేశాం." : "Your profile has been hidden."),
         });
         localStorage.removeItem("tsap_id");
         localStorage.removeItem("tsap_token");
@@ -141,7 +141,7 @@ export default function MePage() {
         alert(apiDisplayMessage(data, te, te ? "ప్రొఫైల్‌ను దాచలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The profile could not be hidden. Please try again."));
       }
     } catch {
-      alert(te ? "నెట్‌వర్క్ సమస్య ఏర్పడింది. దయచేసి మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again.");
+      alert(te ? "నెట్‌వర్క్ సమస్య ఏర్పడింది. ప్లీజ్ మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again.");
     } finally {
       setDeleting(false);
     }
@@ -153,9 +153,9 @@ export default function MePage() {
       <SceneStage
         base="hindu-1"
         step="05"
-        eyebrow={te ? "మన వివాహ · నా ఖాతా" : "MANA VIVAHA · MY ACCOUNT"}
-        title={te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}
-        lead={te ? "ప్రొఫైల్, అభిరుచులు, గోప్యత ఒకేచోట." : "Profile, preferences and privacy, in one place."}
+        eyebrow={te ? "మన వివాహ · నా అకౌంట్" : "MANA VIVAHA · MY ACCOUNT"}
+        title={te ? "మీ అకౌంట్, మీ నిర్ణయాలు." : "Your account, your choices."}
+        lead={te ? "ప్రొఫైల్, అభిరుచులు, ప్రైవసీ ఒకేచోట." : "Profile, preferences and privacy, in one place."}
       />
       {/* Account identity and existing account actions. */}
       <div className="mv-toolbar flex flex-col gap-2 border-b border-gold/30 pb-3 sm:flex-row sm:items-center sm:justify-between">
@@ -168,7 +168,7 @@ export default function MePage() {
             </p>
           ) : (
             <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8A6A1F]">
-              {te ? "నా ఖాతా" : "My account"}
+              {te ? "నా అకౌంట్" : "My account"}
             </p>
           )}
         </div>
@@ -177,7 +177,7 @@ export default function MePage() {
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
-            title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ శోధన నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
+            title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
           >
             <Heart aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{te ? "ప్రొఫైల్ దాచు" : "Hide profile"}</span>
@@ -192,8 +192,8 @@ export default function MePage() {
       {myId ? (
         <>
           <ReferralHighlightStrip myId={myId} />
-          <section className="account-sections" aria-label={te ? "ఖాతా విభాగాలు" : "Account sections"}>
-            <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన ఖాతా ఎంపికలు" : "Main account controls"}>
+          <section className="account-sections" aria-label={te ? "అకౌంట్ విభాగాలు" : "Account sections"}>
+            <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన అకౌంట్ ఎంపికలు" : "Main account controls"}>
               {TABS.filter(([v]) => ["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (
                 <button type="button" key={v} onClick={() => setTab(v)} aria-current={tab === v ? "page" : undefined} aria-controls="account-task-panel" className={tab === v ? "account-section is-active" : "account-section"}>
                   <AccountTabLabel tab={v}>{te ? t : en}</AccountTabLabel>
@@ -201,8 +201,8 @@ export default function MePage() {
               ))}
             </nav>
             <details className="account-secondary-nav">
-              <summary>{te ? "మరిన్ని ఖాతా సాధనాలు" : "More account tools"}</summary>
-              <nav aria-label={te ? "ఇతర ఖాతా ఎంపికలు" : "Other account controls"}>
+              <summary>{te ? "మరిన్ని అకౌంట్ సాధనాలు" : "More account tools"}</summary>
+              <nav aria-label={te ? "ఇతర అకౌంట్ ఎంపికలు" : "Other account controls"}>
                 {TABS.filter(([v]) => !["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (
                   <button type="button" key={v} onClick={() => setTab(v)} aria-current={tab === v ? "page" : undefined} aria-controls="account-task-panel" className={tab === v ? "account-section is-active" : "account-section"}>
                     <AccountTabLabel tab={v}>{te ? t : en}</AccountTabLabel>
@@ -231,7 +231,7 @@ export default function MePage() {
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
 
           <details className="account-activity">
-            <summary>{te ? "మీ ఖాతా కార్యకలాపాలు, సూచనలు" : "Your account activity and suggestions"}</summary>
+            <summary>{te ? "మీ అకౌంట్ కార్యకలాపాలు, సజెషన్‌లు" : "Your account activity and suggestions"}</summary>
           {/*  Smart Match Assistant — daily personalized briefing (top of dashboard) */}
           <div className="mt-4">
             <MatchAssistant />
@@ -252,7 +252,7 @@ export default function MePage() {
           {/* Account Deletion Footer Trigger */}
           <div className="mt-12 pt-6 border-t border-slate-200 text-center space-y-2">
             <p className="text-xs text-slate-500 font-medium">
-              {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ శోధన నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
+              {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
             </p>
             <button type="button"
               onClick={() => setShowDeleteModal(true)}
@@ -260,7 +260,7 @@ export default function MePage() {
             >
               <span className="inline-flex items-center gap-1"><Heart aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "వివాహం నిశ్చయమైంది" : "I am getting married"}</span>
               <span>•</span>
-              <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ శోధన నుంచి దాచండి" : "Hide profile from public search"}</span>
+              <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచండి" : "Hide profile from public search"}</span>
             </button>
           </div>
         </>
@@ -285,7 +285,7 @@ export default function MePage() {
                   <Heart aria-hidden="true" className="mx-auto h-12 w-12" />
                 </div>
                 <h3 id="profile-visibility-title" className="text-xl font-black text-[#7A0C2E]">
-                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ శోధన నుంచి దాచబడింది" : "Profile hidden from public search")}
+                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ సెర్చ్ నుంచి దాచాం" : "Profile hidden from public search")}
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed max-w-md mx-auto">
                   {deleteSuccessResult.message}
@@ -305,12 +305,12 @@ export default function MePage() {
                   <div className="flex items-center gap-2">
                     <span className="text-2xl"><Heart aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span>
                     <div>
-                      <h3 id="profile-visibility-title" className="font-black text-navy text-base">{te ? "ప్రొఫైల్ దృశ్యమానత / వివాహ స్థితి" : "Profile visibility / marriage status"}</h3>
+                      <h3 id="profile-visibility-title" className="font-black text-navy text-base">{te ? "ప్రొఫైల్ దృశ్యమానత / వివాహ స్టేటస్" : "Profile visibility / marriage status"}</h3>
                       <p className="text-xs text-slate-500 font-mono">ID: {myId}</p>
                     </div>
                   </div>
                   <button type="button"
-                    aria-label={te ? "మూసివేయండి" : "Close"}
+                    aria-label={te ? "క్లోజ్ చేయండి" : "Close"}
                     onClick={() => setShowDeleteModal(false)}
                     className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold"
                   >
@@ -320,7 +320,7 @@ export default function MePage() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-700 block">
-                    {te ? "ప్రొఫైల్‌ను పబ్లిక్ శోధన నుంచి దాచడానికి కారణాన్ని ఎంచుకోండి:" : "Choose why you want to hide your profile from public search:"}
+                    {te ? "ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచడానికి కారణాన్ని ఎంచుకోండి:" : "Choose why you want to hide your profile from public search:"}
                   </label>
 
                   <div className="space-y-2 text-xs">
@@ -398,17 +398,17 @@ export default function MePage() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "భాగస్వామి పేరు (ఐచ్ఛికం)" : "Partner name (optional)"}:</label>
-                        <input aria-label={te ? "భాగస్వామి పేరు" : "Partner name"}
+                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "పార్ట్‌నర్ పేరు (ఆప్షనల్)" : "Partner name (optional)"}:</label>
+                        <input aria-label={te ? "పార్ట్‌నర్ పేరు" : "Partner name"}
                           type="text"
                           value={partnerName}
                           onChange={(e) => setPartnerName(e.target.value)}
-                          placeholder={te ? "భాగస్వామి పేరు" : "Partner name"}
+                          placeholder={te ? "పార్ట్‌నర్ పేరు" : "Partner name"}
                           className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "భాగస్వామి ప్రొఫైల్ ID (ఐచ్ఛికం)" : "Partner profile ID (optional)"}:</label>
+                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "పార్ట్‌నర్ ప్రొఫైల్ ID (ఆప్షనల్)" : "Partner profile ID (optional)"}:</label>
                         <input aria-label="Profile ID"
                           type="text"
                           value={partnerId}
@@ -424,20 +424,20 @@ export default function MePage() {
                 {/* Feedback notes */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    {te ? "మీ అనుభవం లేదా అభిప్రాయం (ఐచ్ఛికం):" : "Your feedback or review (optional):"}
+                    {te ? "మీ అనుభవం లేదా అభిప్రాయం (ఆప్షనల్):" : "Your feedback or review (optional):"}
                   </label>
-                  <textarea aria-label={te ? "మన వివాహ సేవలు మీకు ఎలా అనిపించాయి? ఇతర వధూవరులకు సందేశం ఇవ్వండి…" : "How was your experience with Mana Vivaha? Share a note with other members…"}
+                  <textarea aria-label={te ? "మన వివాహ సేవలు మీకు ఎలా అనిపించాయి? ఇతర వధూవరులకు మెసేజ్ ఇవ్వండి…" : "How was your experience with Mana Vivaha? Share a note with other members…"}
                     rows={2}
                     value={deleteFeedback}
                     onChange={(e) => setDeleteFeedback(e.target.value)}
-                    placeholder={te ? "మన వివాహ సేవలు మీకు ఎలా అనిపించాయి? ఇతర వధూవరులకు సందేశం ఇవ్వండి…" : "How was your experience with Mana Vivaha? Share a note with other members…"}
+                    placeholder={te ? "మన వివాహ సేవలు మీకు ఎలా అనిపించాయి? ఇతర వధూవరులకు మెసేజ్ ఇవ్వండి…" : "How was your experience with Mana Vivaha? Share a note with other members…"}
                     className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:border-maroon focus:outline-none"
                   />
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు శోధనలో కనిపించవు. అంగీకరించిన అభ్యర్థనల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. నిల్వ చేసిన వివరాలు, చెల్లింపుల వివరాలు, తనిఖీ రికార్డులు, పాత రికార్డులు తొలగించబడవు. యాప్ వెలుపల భద్రపరిచిన నకళ్లు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
-                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల సంప్రదింపు వివరాలు" : "Privacy & grievance contact"}</Link>.
+                  {te ? "మీ వివరాలు ఇతరులకు సెర్చ్‌లో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ పర్మిషన్ రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, పేమెంట్స్ వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
+                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "ప్రైవసీ, ఫిర్యాదుల కాంటాక్ట్ వివరాలు" : "Privacy & grievance contact"}</Link>.
                 </p>
 
                 {/* Confirmation Checkbox */}
@@ -450,7 +450,7 @@ export default function MePage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
                   />
                   <label htmlFor="confirmDelete" className="cursor-pointer font-medium leading-relaxed">
-                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ శోధన నుంచి దాచడానికి అంగీకరిస్తున్నాను. అంగీకరించిన అభ్యర్థనల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు ప్రాప్యత రద్దు అవుతుంది. నిల్వ చేసిన రికార్డులు తొలగించబడవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
+                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
                   </label>
                 </div>
 
@@ -469,7 +469,7 @@ export default function MePage() {
                     onClick={handleDeleteAccount}
                     className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
                   >
-                    {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ శోధన నుంచి దాచండి" : "Hide profile from public search"}
+                    {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచండి" : "Hide profile from public search"}
                   </button>
                 </div>
               </>
@@ -689,12 +689,12 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         setMatchingCount(data.matching_count || 0);
         setPreviewMatches(data.preview_matches || []);
       } else if (status === 0) {
-        setMsg({ ok: false, text: te ? "ప్రిఫరెన్సెస్ సేవ్ అయ్యాయో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు రీలోడ్ చేయండి." : "Could not confirm preferences were saved. Reload before retrying." });
+        setMsg({ ok: false, text: te ? "ప్రిఫరెన్సెస్ సేవ్ అయ్యాయో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు రీలోడ్ చేయండి." : "Could not confirm preferences were saved. Reload before retrying." });
       } else {
         setMsg({ ok: false, text: te ? "ప్రిఫరెన్సెస్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Preferences were not saved. Please retry." });
       }
     } catch {
-      setMsg({ ok: false, text: te ? "ప్రిఫరెన్సెస్ సేవ్ అయ్యాయో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు రీలోడ్ చేయండి." : "Could not confirm preferences were saved. Reload before retrying." });
+      setMsg({ ok: false, text: te ? "ప్రిఫరెన్సెస్ సేవ్ అయ్యాయో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు రీలోడ్ చేయండి." : "Could not confirm preferences were saved. Reload before retrying." });
     } finally {
       setSaving(false);
     }
@@ -710,7 +710,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   if (loading) {
     return (
       <div className="mv-surface mv-surface__body text-center text-sm font-bold text-slate-500">
-        {te ? "మీ భాగస్వామి ప్రాధాన్యతలు లోడ్ అవుతున్నాయి…" : "Loading your partner preferences…"}
+        {te ? "మీ పార్ట్‌నర్ ప్రాధాన్యతలు లోడ్ అవుతున్నాయి…" : "Loading your partner preferences…"}
       </div>
     );
   }
@@ -730,7 +730,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               {te ? "మీకు ఎలాంటి సంబంధం కావాలి?" : "What are you looking for in a match?"}
             </h2>
             <p className="mt-1 max-w-xl text-xs text-white/85 sm:text-sm">
-              {te ? "మీ వయస్సు, కమ్యూనిటీ, విద్య, వృత్తి మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను శోధనలో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
+              {te ? "మీ వయస్సు, కమ్యూనిటీ, విద్య, జాబ్ మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను సెర్చ్‌లో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
             </p>
           </div>
 
@@ -828,7 +828,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               className="px-3 py-1.5 rounded-xl text-xs font-black bg-white border border-emerald-300 text-emerald-800 shadow-xs hover:bg-emerald-50 transition flex items-center gap-1 min-h-11"
             >
               <span><Landmark aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span>
-              <span>{te ? "ప్రభుత్వ ఉద్యోగులు" : "Government employees"}</span>
+              <span>{te ? "గవర్నమెంట్ ఉద్యోగులు" : "Government employees"}</span>
             </button>
 
             <button
@@ -853,7 +853,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               className="px-3 py-1.5 rounded-xl text-xs font-black bg-white border border-purple-300 text-purple-800 shadow-xs hover:bg-purple-50 transition flex items-center gap-1 min-h-11"
             >
               <span><Heart aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span>
-              <span>{te ? "కుల పరిమితి లేదు" : "Any community"}</span>
+              <span>{te ? "కుల లిమిట్ లేదు" : "Any community"}</span>
             </button>
           </div>
         </div>
@@ -871,7 +871,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{te ? "కనీస వయస్సు" : "Minimum age"}:</label>
+              <label className="font-bold text-slate-800 block mb-1">{te ? "Min Age" : "Minimum age"}:</label>
               <select aria-label={te ? "కనిష్ఠ వయస్సు" : "Minimum age"}
                 value={ageMin}
                 onChange={(e) => setAgeMin(Number(e.target.value))}
@@ -886,7 +886,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
             </div>
             <div>
               <label className="font-bold text-slate-800 block mb-1">{te ? "గరిష్ట వయస్సు" : "Maximum age"}:</label>
-              <select aria-label={te ? "గరిష్ఠ వయస్సు" : "Maximum age"}
+              <select aria-label={te ? "Max Age" : "Maximum age"}
                 value={ageMax}
                 onChange={(e) => setAgeMax(Number(e.target.value))}
                 className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-slate-800 focus:outline-none focus:border-maroon"
@@ -899,7 +899,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{te ? "కనీస ఎత్తు" : "Minimum height"}:</label>
+              <label className="font-bold text-slate-800 block mb-1">{te ? "Min Height" : "Minimum height"}:</label>
               <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Minimum height"}
                 value={heightMin}
                 onChange={(e) => setHeightMin(e.target.value)}
@@ -915,7 +915,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
             </div>
             <div>
               <label className="font-bold text-slate-800 block mb-1">{te ? "గరిష్ట ఎత్తు" : "Maximum height"}:</label>
-              <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Maximum height"}
+              <select aria-label={te ? "Max Height" : "Maximum height"}
                 value={heightMax}
                 onChange={(e) => setHeightMax(e.target.value)}
                 className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-slate-800 focus:outline-none focus:border-maroon"
@@ -1013,7 +1013,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               {availableSubCastes.length > 0 && (
                 <div className="pt-2 space-y-1.5">
                   <span className="text-xs font-bold text-slate-700 block">
-                    {te ? "ఉపకులాలు (ఐచ్ఛికం):" : "Sub-communities (optional):"}
+                    {te ? "ఉపకులాలు (ఆప్షనల్):" : "Sub-communities (optional):"}
                   </span>
                   <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 border border-slate-100 rounded-2xl bg-amber-50/40">
                     {availableSubCastes.map((sub) => {
@@ -1045,7 +1045,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         <div className="space-y-3 border-t border-slate-100 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 className="text-sm font-black text-maroon uppercase tracking-wider flex items-center gap-2">
-              <span><GraduationCap aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span> <span>{te ? "కోరుకునే విద్యార్హతలు" : "Preferred education"}</span>
+              <span><GraduationCap aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span> <span>{te ? "కోరుకునే ఎడ్యుకేషన్‌లు" : "Preferred education"}</span>
             </h3>
             <div className="flex items-center gap-2">
               <button
@@ -1140,7 +1140,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                     }
                     className="text-[11px] font-black text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 hover:bg-emerald-100 min-h-11"
                   >
-                    {te ? "ఉద్యోగం చేసే వధువులు" : "Working brides"}
+                    {te ? "జాబ్ చేసే వధువులు" : "Working brides"}
                   </button>
                 </>
               ) : (
@@ -1201,21 +1201,21 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
           {/* Minimum Income Bracket */}
           <div className="pt-2">
             <label className="font-bold text-slate-800 block text-xs mb-1">
-              {te ? "కనీస వార్షిక ఆదాయం" : "Minimum annual income"}:
+              {te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}:
             </label>
-            <select aria-label={te ? "కనిష్ఠ ఆదాయం" : "Minimum income"}
+            <select aria-label={te ? "కనిష్ఠ ఇన్‌కమ్" : "Minimum income"}
               value={minSalary}
               onChange={(e) => setMinSalary(e.target.value)}
               className="w-full sm:w-72 p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-maroon"
             >
-              <option value="Any">{te ? "ఏదైనా ఆదాయం" : "Any salary"}</option>
+              <option value="Any">{te ? "ఏదైనా ఇన్‌కమ్" : "Any salary"}</option>
               <option value="₹3 - 5 Lakhs / year">{te ? "₹3–5 లక్షలు / సంవత్సరం" : "₹3–5 lakh / year"}</option>
               <option value="₹5 - 7 Lakhs / year">{te ? "₹5–7 లక్షలు / సంవత్సరం" : "₹5–7 lakh / year"}</option>
               <option value="₹7 - 10 Lakhs / year">{te ? "₹7–10 లక్షలు / సంవత్సరం" : "₹7–10 lakh / year"}</option>
               <option value="₹10 - 15 Lakhs / year">{te ? "₹10–15 లక్షలు / సంవత్సరం" : "₹10–15 lakh / year"}</option>
               <option value="₹15 - 25 Lakhs / year">{te ? "₹15–25 లక్షలు / సంవత్సరం" : "₹15–25 lakh / year"}</option>
               <option value="₹25 - 50 Lakhs / year">{te ? "₹25–50 లక్షలు / సంవత్సరం" : "₹25–50 lakh / year"}</option>
-              <option value="₹50+ Lakhs (NRI / High Networth)">{te ? "₹50+ లక్షలు (NRI / అధిక ఆదాయం)" : "₹50+ lakh (NRI / high income)"}</option>
+              <option value="₹50+ Lakhs (NRI / High Networth)">{te ? "₹50+ లక్షలు (NRI / ఎక్కువ ఇన్‌కమ్)" : "₹50+ lakh (NRI / high income)"}</option>
             </select>
           </div>
         </div>
@@ -1298,12 +1298,12 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         {/* 6. Marital Status & Diet */}
         <div className="space-y-3 border-t border-slate-100 pt-4">
           <h3 className="text-sm font-black text-maroon uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-2">
-            <span><Heart aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span> <span>{te ? "వైవాహిక స్థితి & ఇతర అలవాట్లు" : "Marital status and lifestyle"}</span>
+            <span><Heart aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span> <span>{te ? "వైవాహిక స్టేటస్ & ఇతర అలవాట్లు" : "Marital status and lifestyle"}</span>
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="font-bold text-slate-800 block mb-1.5">{te ? "వైవాహిక స్థితి" : "Marital status"}:</label>
+              <label className="font-bold text-slate-800 block mb-1.5">{te ? "వైవాహిక స్టేటస్" : "Marital status"}:</label>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { v: "Never Married", l: te ? "మొదటి వివాహం" : "Never married" },
@@ -1348,7 +1348,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         {/* 7. Save Action Bar */}
         <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-600 font-medium text-center sm:text-left">
-            {te ? "సేవ్ చేసిన తర్వాత మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్‌ల సంఖ్య నవీకరించబడుతుంది." : "Saving updates the count of profiles matching your preferences."}
+            {te ? "సేవ్ చేసిన తర్వాత మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్‌ల సంఖ్య అప్‌డేట్ అవుతుంది." : "Saving updates the count of profiles matching your preferences."}
           </div>
 
           <button
@@ -1723,7 +1723,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label htmlFor="me-marital_status" className="font-bold text-slate-800 block mb-1">{te ? "వైవాహిక స్థితి" : "Marital status"}:</label>
+              <label htmlFor="me-marital_status" className="font-bold text-slate-800 block mb-1">{te ? "వైవాహిక స్టేటస్" : "Marital status"}:</label>
               <select id={`me-marital_status`}
                 value={profile.marital_status || ""}
                 onChange={(e) => setField("marital_status", e.target.value)}
@@ -2099,7 +2099,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 <option value="Vegetarian">{T("శాఖాహారం", "Vegetarian")}</option>
                 <option value="Non-Vegetarian">{T("మాంసాహారం", "Non-vegetarian")}</option>
               </select>
-              <p className="mt-1 text-[11px] text-slate-500">{T("ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది; భాగస్వామి ప్రాధాన్యతలతో పోల్చడానికి వాడబడుతుంది.", "If selected, this is shown on your public profile and used to compare against partner preferences.")}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{T("ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది; భాగస్వామి ప్రాధాన్యతలతో పోల్చడానికి యూజ్ అవుతుంది.", "If selected, this is shown on your public profile and used to compare against partner preferences.")}</p>
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
               <label htmlFor="me-expectations" className="font-bold text-slate-800 block mb-1">{T("భాగస్వామి నుంచి కోరుకునేవి", "Partner expectations")}:</label>
@@ -2184,7 +2184,7 @@ function StreakPanel({ myId }: { myId: string }) {
     const { ok, data, errorTelugu } = await apiPost<Row>("/api/streak/claim", { tsap_id: myId });
     setBusy(false);
     if (ok && data?.success) {
-      setMsg({ ok: true, text: apiDisplayMessage(data, te, te ? "రోజువారీ బోనస్ పొందారు." : "Daily bonus claimed.") });
+      setMsg({ ok: true, text: apiDisplayMessage(data, te, te ? "రోజువారీ బోనస్ తీసుకున్నారు." : "Daily bonus claimed.") });
       void load();
     } else setMsg({ ok: false, text: apiDisplayMessage(data, te, errorTelugu || (te ? "మళ్లీ ప్రయత్నించండి." : "Please try again.")) });
   };
@@ -2194,8 +2194,8 @@ function StreakPanel({ myId }: { myId: string }) {
       <p className="mt-2 text-4xl font-extrabold text-[#7A0C2E]">{st?.count ?? "—"}</p>
       <p className="text-[12px] text-slate-500">{te ? "రోజుల స్ట్రీక్" : "day streak"}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-3 text-[12px]">
-        <span className="rounded-full bg-amber-50 border border-amber-300 px-3 py-1"> {te ? "గరిష్ఠం" : "Best"}: {st?.best ?? "—"}</span>
-        <span className="rounded-full bg-emerald-50 border border-emerald-300 px-3 py-1"> {te ? "తదుపరి" : "Next"}: +{st?.next_bonus ?? "?"} {te ? "క్రెడిట్‌లు" : "credits"}</span>
+        <span className="rounded-full bg-amber-50 border border-amber-300 px-3 py-1"> {te ? "మాక్స్" : "Best"}: {st?.best ?? "—"}</span>
+        <span className="rounded-full bg-emerald-50 border border-emerald-300 px-3 py-1"> {te ? "నెక్స్ట్" : "Next"}: +{st?.next_bonus ?? "?"} {te ? "క్రెడిట్‌లు" : "credits"}</span>
       </div>
       {read !== "ready" && <div className="mt-3 space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "స్ట్రీక్ వివరాలు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Streak status could not be loaded. Please retry.") : (te ? "స్ట్రీక్ వివరాలు లోడ్ అవుతున్నాయి…" : "Loading streak status…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void load()}>{te ? "స్ట్రీక్ వివరాలు మళ్లీ లోడ్ చేయండి" : "Retry streak status"}</button>}</div>}
       <button type="button"
@@ -2228,7 +2228,7 @@ function UnlocksPanel({ myId }: { myId: string }) {
   useEffect(() => { void load(); return () => { epoch.current++; }; }, [load]);
   return <section className="mv-surface mv-surface__body">
     <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "మీరు అన్‌లాక్ చేసిన profiles" : "Your unlocked profiles"}</h2>
-    {read !== "ready" ? <div className="mt-3 space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "అన్‌లాక్ వివరాలు లోడ్ కాలేదు. ఇది ఖాళీ ఫలితం కాదు." : "Unlock history could not be loaded. This is not an empty result.") : (te ? "అన్‌లాక్ వివరాలు లోడ్ అవుతున్నాయి…" : "Loading unlock history…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void load()}>{te ? "అన్‌లాక్ వివరాలు మళ్లీ లోడ్ చేయండి" : "Retry unlock history"}</button>}</div>
+    {read !== "ready" ? <div className="mt-3 space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "అన్‌లాక్ వివరాలు లోడ్ కాలేదు. ఇది ఖాళీ రిజల్ట్ కాదు." : "Unlock history could not be loaded. This is not an empty result.") : (te ? "అన్‌లాక్ వివరాలు లోడ్ అవుతున్నాయి…" : "Loading unlock history…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void load()}>{te ? "అన్‌లాక్ వివరాలు మళ్లీ లోడ్ చేయండి" : "Retry unlock history"}</button>}</div>
     : list.length === 0 ? <p className="mt-3 text-sm text-slate-500">{te ? "ఇంకా ఏ profile ని unlock చేయలేదు." : "No unlocked profiles yet."}</p>
     : <div className="mt-3 divide-y divide-slate-100">{list.map(u => <div key={u.tsap_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span className="font-bold text-slate-800">{u.tsap_id}</span><span className="text-xs text-slate-500">{u.unlocked_at || (te ? "ఇటీవల" : "Recently")}</span></div>)}</div>}
   </section>;
@@ -2255,10 +2255,10 @@ function BoostPanel({ myId }: { myId: string }) {
       <div className="text-4xl" aria-hidden="true"><Zap aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "ప్రొఫైల్ ప్రమోషన్" : "Profile promotion"}</h2>
       <p className="mx-auto max-w-xl text-xs leading-relaxed text-slate-600">
-        {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. చెల్లింపు ధృవీకరించిన తర్వాత మాత్రమే అమలవుతుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
+        {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. పేమెంట్ వెరిఫై అయ్యాక మాత్రమే పని చేస్తుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
       </p>
       {loading ? <p className="text-sm text-slate-500" role="status">{te ? "ప్యాక్‌లను లోడ్ చేస్తున్నాం…" : "Loading packs…"}</p> : null}
-      {loadError ? <p className="text-sm text-rose-700" role="alert">{te ? "ప్రస్తుతం ప్యాక్‌లు లోడ్ కాలేదు." : "Promotion packs could not be loaded."}</p> : null}
+      {loadError ? <p className="text-sm text-rose-700" role="alert">{te ? "ఇప్పుడు ప్యాక్‌లు లోడ్ కాలేదు." : "Promotion packs could not be loaded."}</p> : null}
       {!loading && !loadError && packs.length === 0 ? <p className="text-sm text-slate-500">{te ? "ప్యాక్‌లు అందుబాటులో లేవు." : "No packs are currently available."}</p> : null}
       {packs.length > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
@@ -2344,7 +2344,7 @@ function VoicePanel({ myId }: { myId: string }) {
       });
       const d = await readApiJson(res);
       if (res.ok && d.success) setMsg({ ok: true, text: te ? "వాయిస్ బయోడేటా అప్‌లోడ్ అయింది!" : "Voice bio uploaded successfully." });
-      else setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "అప్‌లోడ్ విఫలమైంది. మళ్లీ ప్రయత్నించండి." : "Upload failed. Please try again.") });
+      else setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "అప్‌లోడ్ ఫెయిల్ అయింది. మళ్లీ ప్రయత్నించండి." : "Upload failed. Please try again.") });
     } catch {
       setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again." });
     }
@@ -2355,7 +2355,7 @@ function VoicePanel({ myId }: { myId: string }) {
     <section className="mv-surface mv-surface__body space-y-3 text-center">
       <div className="text-4xl"><Mic aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "వాయిస్ బయోడేటా" : "Voice bio"}</h2>
-      <p className="text-xs text-slate-600">{te ? "ఆడియో బయోడేటాను అప్‌లోడ్ చేసి మీ ప్రొఫైల్‌కు జోడించండి." : "Upload an audio bio to add it to your profile."}</p>
+      <p className="text-xs text-slate-600">{te ? "ఆడియో బయోడేటాను అప్‌లోడ్ చేసి మీ ప్రొఫైల్‌కు యాడ్ చేయండి." : "Upload an audio bio to add it to your profile."}</p>
       <label className="mx-auto block max-w-full text-xs text-slate-700">
         <span className="sr-only">{te ? "ఆడియో ఫైల్‌ను ఎంచుకోండి" : "Choose an audio file"}</span>
         <input type="file" accept="audio/*" onChange={handleVoiceUpload} className="max-w-full text-xs pt-2" />
@@ -2370,7 +2370,7 @@ function VoicePanel({ myId }: { myId: string }) {
           <button type="button" onClick={toggleVoicePrivacy} disabled={toggling}
             className="mt-2 w-full rounded-lg bg-[#7A0C2E] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
             {toggling ? (te ? "మారుతోంది…" : "Updating…") : voicePrivate
-              ? (te ? "Matches కి అనుమతించండి" : "Let matches hear it")
+              ? (te ? "Matches కి పర్మిషన్ ఇవ్వండి" : "Let matches hear it")
               : (te ? "PRIVATE చేయండి" : "Make private")}
           </button>
         </div>
@@ -2433,7 +2433,7 @@ function JathakamPanel({ myId }: { myId: string }) {
         setMsg({ ok: true, text: te ? d.message_telugu || "జాతక పత్రం review queue లోకి వెళ్లింది." : d.message_en || "The horoscope document is pending review." });
         await loadStatus();
       } else {
-        setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "అప్‌లోడ్ విఫలమైంది. మళ్లీ ప్రయత్నించండి." : "Upload failed. Please try again.") });
+        setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "అప్‌లోడ్ ఫెయిల్ అయింది. మళ్లీ ప్రయత్నించండి." : "Upload failed. Please try again.") });
       }
     } catch {
       setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again." });
@@ -2445,25 +2445,25 @@ function JathakamPanel({ myId }: { myId: string }) {
   const stateText = state === "pending_review"
     ? (te ? "Review పెండింగ్" : "Pending review")
     : state === "review_recorded"
-      ? (te ? "Review నమోదు అయింది" : "Review recorded")
+      ? (te ? "Review రిజిస్టర్ అయింది" : "Review recorded")
       : state === "rejected"
-        ? (te ? "తిరస్కరించబడింది" : "Rejected")
-        : (te ? "పత్రం సమర్పించలేదు" : "No document submitted");
+        ? (te ? "డిక్లైన్ అయింది" : "Rejected")
+        : (te ? "డాక్యుమెంట్ సమర్పించలేదు" : "No document submitted");
   const explanation = state === "pending_review"
-    ? (te ? "పత్రం అందింది. Verify అయ్యే వరకు chart, score లేదా dosha ఫలితాన్ని చూపించము." : "The document was received. No chart, score, or dosha result is shown while it is unverified.")
+    ? (te ? "డాక్యుమెంట్ అందింది. Verify అయ్యే వరకు chart, score లేదా dosha ఫలితాన్ని చూపించం." : "The document was received. No chart, score, or dosha result is shown while it is unverified.")
     : state === "review_recorded"
-      ? (te ? "Review స్థితి మాత్రమే నమోదు అయింది; ఇది authenticity certificate కాదు, పూర్తి chart ను automatic గా తయారు చేయదు." : "Only a review status is recorded; it is not an authenticity certificate and does not generate a complete chart automatically.")
+      ? (te ? "Review స్టేటస్ మాత్రమే రిజిస్టర్ అయింది; ఇది authenticity certificate కాదు, పూర్తి chart ను automatic గా తయారు చేయదు." : "Only a review status is recorded; it is not an authenticity certificate and does not generate a complete chart automatically.")
       : state === "rejected"
-        ? (te ? "ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు. అవసరమైతే అనుమతితో స్పష్టమైన పత్రాన్ని మళ్లీ పంపండి." : "No astrology result was generated. Re-upload a clearer document only when authorised.")
+        ? (te ? "ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు. అవసరం ఉంటే పర్మిషన్‌తో స్పష్టమైన డాక్యుమెంట్‌ను మళ్లీ పంపండి." : "No astrology result was generated. Re-upload a clearer document only when authorised.")
         : (te ? "నిజమైన PDF లేదా ఫోటోను అప్‌లోడ్ చేసిన తర్వాతే review ప్రారంభమవుతుంది." : "Review starts only after you upload a real PDF or photo.");
 
   return (
     <section className="mv-surface mv-surface__body text-center space-y-3">
       <div className="text-4xl" aria-hidden="true"><Orbit aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
-      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "నిజమైన జాతక పత్రం review" : "Real Jathakam document review"}</h2>
-      <p className="text-xs leading-relaxed text-slate-600">{te ? "Star-only లెక్కలు లేదా ఊహించిన chart చూపించము. మీ స్వంత జాతక పత్రాన్ని అప్‌లోడ్ చేసి review స్థితిని మాత్రమే చూడండి." : "We do not show star-only calculations or an invented chart. Upload your own horoscope document and see only its review state."}</p>
-      {read !== "ready" ? <div className="space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "జాతక పత్రం స్థితి లోడ్ కాలేదు. ఇది పత్రం లేనట్లు కాదు." : "Horoscope document status could not be loaded. This does not mean no document was submitted.") : (te ? "జాతక పత్రం స్థితి లోడ్ అవుతోంది…" : "Loading horoscope document status…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadStatus()}>{te ? "పత్రం స్థితి మళ్లీ లోడ్ చేయండి" : "Retry document status"}</button>}</div> : <div className="mv-note text-left">
-        <div className="text-[10px] font-extrabold uppercase tracking-wide text-amber-800">{te ? "ఆధార స్థితి" : "Evidence status"}</div>
+      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "నిజమైన జాతక డాక్యుమెంట్ review" : "Real Jathakam document review"}</h2>
+      <p className="text-xs leading-relaxed text-slate-600">{te ? "Star-only లెక్కలు లేదా ఊహించిన chart చూపించం. మీ స్వంత జాతక డాక్యుమెంట్‌ను అప్‌లోడ్ చేసి review స్టేటస్‌ను మాత్రమే చూడండి." : "We do not show star-only calculations or an invented chart. Upload your own horoscope document and see only its review state."}</p>
+      {read !== "ready" ? <div className="space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవ్వలేదు. ఇది డాక్యుమెంట్ లేనట్లు కాదు." : "Horoscope document status could not be loaded. This does not mean no document was submitted.") : (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవుతోంది…" : "Loading horoscope document status…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadStatus()}>{te ? "డాక్యుమెంట్ స్టేటస్ మళ్లీ లోడ్ చేయండి" : "Retry document status"}</button>}</div> : <div className="mv-note text-left">
+        <div className="text-[10px] font-extrabold uppercase tracking-wide text-amber-800">{te ? "ఆధార స్టేటస్" : "Evidence status"}</div>
         <div className="mt-1 text-sm font-extrabold text-slate-900">{stateText}</div>
         <p className="mt-1 text-xs leading-relaxed text-slate-700">{explanation}</p>
       </div>}
@@ -2510,7 +2510,7 @@ function AlertsPanel() {
       <div className="text-4xl" aria-hidden="true"><Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "మ్యాచ్ అలర్ట్స్" : "Match alerts"}</h2>
       <p className="mx-auto max-w-lg text-xs leading-relaxed text-slate-600">
-        {te ? "ఈ ఖాతాలో మ్యాచ్ అలర్ట్‌లను ఇంకా సెటప్ చేయలేదు. కొత్త ప్రొఫైల్‌లను మ్యాచెస్ పేజీలో చూడండి." : "Match alerts are not configured for this account yet. Browse available profiles on the Matches page."}
+        {te ? "ఈ అకౌంట్‌లో మ్యాచ్ అలర్ట్‌లను ఇంకా సెటప్ చేయలేదు. కొత్త ప్రొఫైల్‌లను మ్యాచెస్ పేజీలో చూడండి." : "Match alerts are not configured for this account yet. Browse available profiles on the Matches page."}
       </p>
       <Link href="/matches" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#7A0C2E] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#7A0C2E]">
         {te ? "మ్యాచెస్ చూడండి" : "Browse matches"}

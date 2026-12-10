@@ -45,14 +45,14 @@ export default function StatusPageClient() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-widest text-amber-200 font-semibold">
-              {te ? "పారదర్శక సిస్టమ్ స్థితి • Phase 11–12" : "Transparent System Posture • Phase 11–12"}
+              {te ? "పారదర్శక సిస్టమ్ స్టేటస్ • Phase 11–12" : "Transparent System Posture • Phase 11–12"}
             </p>
             <h1 className="text-2xl md:text-3xl font-bold mt-1 telugu">
-              {te ? "మన వివాహ ప్రత్యక్ష సిస్టమ్ స్థితి" : "Mana Vivaha Live System Status"}
+              {te ? "మన వివాహ ప్రత్యక్ష సిస్టమ్ స్టేటస్" : "Mana Vivaha Live System Status"}
             </h1>
             <p className="text-sm text-amber-100/90 mt-2 max-w-2xl telugu">
               {te
-                ? "ఈ పేజీ ఊహించిన uptime క్లెయిమ్‌లు చూపించదు. డేటాబేస్ సమానత్వం, ఇండెక్స్ శోధన మరియు ప్రొవైడర్ కాన్ఫిగరేషన్ నిజ స్థితిని మాత్రమే చూపుతుంది."
+                ? "ఈ పేజీ ఊహించిన uptime క్లెయిమ్‌లు చూపించదు. డేటాబేస్ సమానత్వం, ఇండెక్స్ సెర్చ్ మరియు ప్రొవైడర్ కాన్ఫిగరేషన్ నిజ స్టేటస్‌ను మాత్రమే చూపుతుంది."
                 : "This page reports live relational parity, rolling request health, and honest provider readiness without fabricated uptime claims."}
             </p>
           </div>
@@ -62,7 +62,7 @@ export default function StatusPageClient() {
             disabled={loading}
             className="rounded-xl bg-amber-300 text-[#3c0c19] font-semibold px-4 py-2.5 text-sm hover:bg-amber-200 transition disabled:opacity-60"
           >
-            {loading ? (te ? "తాజాకరిస్తోంది..." : "Refreshing...") : te ? "ఇప్పుడే తనిఖీ చేయండి" : "Refresh Live Check"}
+            {loading ? (te ? "తాజాకరిస్తోంది..." : "Refreshing...") : te ? "ఇప్పుడే చెక్ చేయండి" : "Refresh Live Check"}
           </button>
         </div>
       </header>
@@ -73,12 +73,12 @@ export default function StatusPageClient() {
         </div>
       )}
 
-      <p role="status" className="text-sm text-stone-600">{te ? "ఇది ప్రస్తుతం సేకరించిన request నమూనా మాత్రమే; lifetime uptime లేదా message delivery హామీ కాదు." : "This is a rolling sample of observed requests, not lifetime uptime or a message-delivery guarantee."}{data?.checked_at ? <> {te ? "తనిఖీ సమయం:" : "Checked:"} <time>{data.checked_at}</time></> : null}</p>
+      <p role="status" className="text-sm text-stone-600">{te ? "ఇది ఇప్పుడు సేకరించిన request నమూనా మాత్రమే; lifetime uptime లేదా message delivery గ్యారంటీ కాదు." : "This is a rolling sample of observed requests, not lifetime uptime or a message-delivery guarantee."}{data?.checked_at ? <> {te ? "చెక్ సమయం:" : "Checked:"} <time>{data.checked_at}</time></> : null}</p>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label={te ? "ప్రధాన కొలమానాలు" : "Core SLO Metrics"}>
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-            {te ? "మొత్తం స్థితి" : "Overall Status"}
+            {te ? "మొత్తం స్టేటస్" : "Overall Status"}
           </div>
           <div className="mt-2 flex items-center gap-2">
             <span
@@ -104,27 +104,27 @@ export default function StatusPageClient() {
             {loading ? "…" : measuredAvailability ? `${slo.observed_availability_pct}%` : slo.sample_size === 0 ? (te ? "నమూనా లేదు" : "No samples") : unavailable}
           </div>
           <p className="text-xs text-stone-600 mt-2">
-            {te ? "నమూనా అభ్యర్థనలు:" : "Observed requests in window:"} <strong>{slo.sample_size ?? "—"}</strong> • p95:{" "}
+            {te ? "నమూనా రిక్వెస్ట్‌లు:" : "Observed requests in window:"} <strong>{slo.sample_size ?? "—"}</strong> • p95:{" "}
             <strong>{hasSamples && typeof slo.p95_latency_ms === "number" ? `${slo.p95_latency_ms} ms` : "—"}</strong>
           </p>
         </div>
 
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-            {te ? "ఇండెక్స్ చేసిన శోధన v2" : "Indexed Search Projection v2"}
+            {te ? "ఇండెక్స్ చేసిన సెర్చ్ v2" : "Indexed Search Projection v2"}
           </div>
           <div data-testid="status-search" className="mt-2 text-base font-bold text-stone-900">
             {loading ? "…" : data?.components?.search_v2_projection || unavailable}
           </div>
           <p className="text-xs text-stone-600 mt-2">
-            {te ? "ప్రస్తుత తనిఖీ ఇచ్చిన search projection స్థితి" : "Search projection state returned by the current check"}
+            {te ? "ప్రస్తుత చెక్ ఇచ్చిన search projection స్టేటస్" : "Search projection state returned by the current check"}
           </p>
         </div>
       </section>
 
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-4">
         <h2 className="text-lg font-bold text-stone-900 telugu">
-          {te ? "ఇంటిగ్రేషన్ & ప్రొవైడర్ నిజ స్థితి" : "Honest Provider & Integration Readiness"}
+          {te ? "ఇంటిగ్రేషన్ & ప్రొవైడర్ నిజ స్టేటస్" : "Honest Provider & Integration Readiness"}
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           {[
@@ -179,9 +179,9 @@ export default function StatusPageClient() {
 
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-3">
         <h2 className="text-lg font-bold text-stone-900 telugu">
-          {te ? "డిజాస్టర్ రికవరీ (DR) ధృవీకరణ రుజువు" : "Disaster-Recovery (DR) Rehearsal Proof"}
+          {te ? "డిజాస్టర్ రికవరీ (DR) వెరిఫికేషన్ రుజువు" : "Disaster-Recovery (DR) Rehearsal Proof"}
         </h2>
-        {!data ? <p className="text-sm text-stone-600">{loading ? (te ? "తనిఖీ అవుతోంది…" : "Checking…") : unavailable}</p> : dr ? (
+        {!data ? <p className="text-sm text-stone-600">{loading ? (te ? "చెక్ అవుతోంది…" : "Checking…") : unavailable}</p> : dr ? (
           <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 text-sm space-y-1 text-stone-800">
             <div>
               <strong>Drill ID:</strong> {dr.drill_id} • <strong>Executed:</strong> {dr.at}
@@ -194,7 +194,7 @@ export default function StatusPageClient() {
         ) : (
           <p className="text-sm text-stone-600 telugu">
             {te
-              ? "ఈ ఎన్విరాన్‌మెంట్‌లో ఇంకా DR డ్రిల్ రికార్డ్ కాలేదు. నిర్వాహకులు కంట్రోల్ వర్క్‌స్పేస్ నుండి నాన్-డిస్ట్రక్టివ్ DR డ్రిల్ నడపవచ్చు."
+              ? "ఈ ఎన్విరాన్‌మెంట్‌లో ఇంకా DR డ్రిల్ రికార్డ్ కాలేదు. ఆర్గనైజర్స్ కంట్రోల్ వర్క్‌స్పేస్ నుండి నాన్-డిస్ట్రక్టివ్ DR డ్రిల్ నడపవచ్చు."
               : "No automated DR rehearsal has been recorded in this state store yet. Operators can trigger a non-destructive backup/restore drill from the Control Workspace."}
           </p>
         )}
@@ -203,7 +203,7 @@ export default function StatusPageClient() {
             {te ? "Trust & Safety సెంటర్" : "Trust & Safety Center"}
           </Link>
           <Link href="/privacy" className="text-[#7a162e] font-semibold underline">
-            {te ? "గోప్యతా విధానం" : "Privacy Controls"}
+            {te ? "ప్రైవసీ పాలసీ" : "Privacy Controls"}
           </Link>
         </div>
       </section>

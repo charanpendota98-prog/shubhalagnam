@@ -70,13 +70,13 @@ export default function DailyMatches() {
       return;
     }
     if (post && !window.confirm(te
-      ? "ఎంచుకున్న profile summaries ప్రస్తుత configured channels‌కు పంపడానికి ప్రయత్నించాలా? Live publishing enabled అయితే ఇది బాహ్య post అవుతుంది. Delivery హామీ లేదు."
+      ? "ఎంచుకున్న profile summaries ప్రస్తుత configured channels‌కు పంపడానికి ప్రయత్నించాలా? Live publishing enabled అయితే ఇది బయటి post అవుతుంది. Delivery గ్యారంటీ లేదు."
       : "Attempt to publish these profile summaries to currently configured channels? If live publishing is enabled, this sends external posts. Delivery is not guaranteed.")) return;
 
     setSaving(true);
     setFlash(post
-      ? (te ? "పోస్టింగ్ స్థితిని తనిఖీ చేస్తున్నాం…" : "Checking publishing result…")
-      : (te ? "Featured జాబితాను సేవ్ చేస్తున్నాం…" : "Saving featured list…"));
+      ? (te ? "పోస్టింగ్ స్టేటస్‌ను చెక్ చేస్తున్నాం…" : "Checking publishing result…")
+      : (te ? "Featured లిస్ట్‌ను సేవ్ చేస్తున్నాం…" : "Saving featured list…"));
     try {
       const response = await fetch("/api/admin/daily-matches", {
         method: "POST",
@@ -95,7 +95,7 @@ export default function DailyMatches() {
         : `${data.selected?.length || 0} profiles saved as today's featured list`);
       await load();
     } catch {
-      setFlash(te ? "API request విఫలమైంది" : "API request failed");
+      setFlash(te ? "API request ఫెయిల్ అయింది" : "API request failed");
     } finally {
       setSaving(false);
     }
@@ -109,7 +109,7 @@ export default function DailyMatches() {
         </h2>
         <p className="telugu mt-1 text-xs leading-relaxed text-gray-600">
           {te
-            ? <>ఇది admin-curated జాబితా మాత్రమే — compatibility, identity లేదా విజయంపై verdict కాదు. Active paid boost ఉన్న profiles‌కు <b>sponsored placement</b> ఇవ్వబడుతుంది; మిగతావి recent registration క్రమంలో ఉంటాయి. Posting వేరే, స్పష్టమైన action.</>
+            ? <>ఇది admin-curated జాబితా మాత్రమే — compatibility, identity లేదా విజయంపై verdict కాదు. Active paid boost ఉన్న profiles‌కు <b>sponsored placement</b> ఇస్తాం; మిగతావి recent registration క్రమంలో ఉంటాయి. Posting వేరే, స్పష్టమైన action.</>
             : <>This is an admin-curated list—not a compatibility, identity, or outcome verdict. Profiles with an active paid boost receive <b>sponsored placement</b>; others follow recency. Publishing is a separate, explicit action.</>}
         </p>
       </div>
@@ -159,7 +159,7 @@ export default function DailyMatches() {
           </thead>
           <tbody>
             {filtered.length === 0 ? (
-              <tr><td colSpan={4} className="p-4 text-center text-gray-500">{te ? "ఆమోదించిన profiles లేవు" : "No approved profiles found"}</td></tr>
+              <tr><td colSpan={4} className="p-4 text-center text-gray-500">{te ? "అప్రూవ్ చేసిన profiles లేవు" : "No approved profiles found"}</td></tr>
             ) : filtered.map((row) => {
               const displayedTerms = [row.caste, row.district, row.job, row.marital_status]
                 .map((value) => te ? String(value || "") : apiDisplayMessage({ message_en: value }, false, ""));
@@ -193,7 +193,7 @@ export default function DailyMatches() {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => void apply(false)} disabled={saving || loading}
           className="rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-          {te ? "Featured జాబితా సేవ్ చేయండి — post చేయవద్దు" : "Save featured list — no posting"}
+          {te ? "Featured లిస్ట్ సేవ్ చేయండి — post చేయవద్దు" : "Save featured list — no posting"}
         </button>
         <button type="button" onClick={() => void apply(true)} disabled={saving || loading}
           className="rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-[#7A0C2E] disabled:opacity-50">
@@ -211,7 +211,7 @@ export default function DailyMatches() {
             {" · "}{te ? "విఫలమైనవి" : "Failed"}: <b>{result.failed?.length || 0}</b>
           </p>}
           {result.posting_attempted && <p className="text-gray-600">
-            {te ? "API acceptance బాహ్య delivery లేదా views‌కు హామీ కాదు." : "API acceptance does not confirm external delivery or views."}
+            {te ? "API acceptance బయటి delivery లేదా views‌కు గ్యారంటీ కాదు." : "API acceptance does not confirm external delivery or views."}
           </p>}
         </div>
       )}

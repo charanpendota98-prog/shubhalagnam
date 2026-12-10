@@ -131,6 +131,7 @@ jobs:
           REQUIRE_VISUAL_TESTS: "1"
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/visual-results.json
+          BACKEND_URL: http://127.0.0.1:8000
         run: |
           mkdir -p artifacts
           npm run test:visual

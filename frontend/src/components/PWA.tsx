@@ -159,7 +159,7 @@ export default function PWA() {
         <img src="/icons/icon-192.png" alt={te ? "మన వివాహ" : "Mana Vivaha"} className="w-11 h-11 rounded-xl border border-gold/30" />
         <div className="flex-1 min-w-0">
           <div className="text-[12px] font-bold text-maroon">
-            {te ? "మన వివాహను హోమ్ స్క్రీన్‌కు జోడించండి" : "Add Mana Vivaha to your home screen"}
+            {te ? "మన వివాహను హోమ్ స్క్రీన్‌కు యాడ్ చేయండి" : "Add Mana Vivaha to your home screen"}
           </div>
           {iosMode ? (
             <div className="text-[11px] text-gray-600 telugu">
@@ -170,14 +170,14 @@ export default function PWA() {
           ) : (
             <div className="text-[11px] text-gray-600 telugu">
               {te
-                ? "హోమ్ స్క్రీన్‌పై షార్ట్‌కట్‌ను జోడించండి. తాజా సంబంధాలు, అభ్యర్థనల కోసం ఇంటర్నెట్ అవసరం."
+                ? "హోమ్ స్క్రీన్‌పై షార్ట్‌కట్‌ను యాడ్ చేయండి. తాజా సంబంధాలు, రిక్వెస్ట్‌ల కోసం ఇంటర్నెట్ అవసరం."
                 : "Add a home screen shortcut. Live matches and requests need internet."}
             </div>
           )}
         </div>
         <div className="flex flex-col gap-1">
           {!iosMode && (
-            <button type="button" onClick={install} className="px-3 py-2 rounded-xl maroon-gradient text-white text-[11px] font-bold">{te ? "జోడించండి" : "Install"}</button>
+            <button type="button" onClick={install} className="px-3 py-2 rounded-xl maroon-gradient text-white text-[11px] font-bold">{te ? "యాడ్ చేయండి" : "Install"}</button>
           )}
           <button type="button" onClick={close} className="px-3 py-1 text-[10px] text-gray-500">{te ? "తర్వాత" : "Later"}</button>
         </div>
