@@ -309,17 +309,26 @@ export default function OwnerPage() {
 
           <Card title="📢 Channels">
             {Object.keys(ch.by_tier || {}).length === 0 && <p className="text-[12px] text-slate-500">—</p>}
+            {/* Counts only, from the registry's own fields. There is no "live"
+                number behind this card - the API returns total, routing_eligible,
+                with_wa and inactive - so the old numerator rendered blank and the
+                bar width was NaN. A bar is also the wrong shape here: zero routed
+                destinations means nobody has filled the mapping in yet, not that
+                the site is empty, and a bar reads as the latter. */}
             <div className="space-y-1">
               {Object.entries(ch.by_tier || {}).map(([t, v]: [string, any]) => (
-                <div key={t} className="flex items-center gap-2 text-[12px]">
+                <div key={t} className="flex flex-wrap items-baseline gap-x-3 text-[12px]">
                   <span className="w-28 font-mono text-[11px]">{t}</span>
-                  <div className="h-2 flex-1 rounded-full bg-slate-100">
-                    <div className="h-2 rounded-full bg-green-600" style={{ width: `${v.total ? Math.round(100 * v.live / v.total) : 0}%` }} />
-                  </div>
-                  <span className="text-slate-600">{v.live}/{v.total}</span>
+                  <span className="text-slate-600">
+                    <b className="text-slate-900">{v.total ?? 0}</b> {te ? "నమోదు" : "listed"} ·{" "}
+                    <b className="text-slate-900">{v.routing_eligible ?? 0}</b> {te ? "routing" : "routed"} ·{" "}
+                    <b className="text-slate-900">{v.with_wa ?? 0}</b> WhatsApp
+                    {(v.inactive ?? 0) > 0 ? <> · {v.inactive} {te ? "inactive" : "inactive"}</> : null}
+                  </span>
                 </div>
               ))}
             </div>
+            <p className="mt-2 text-[10px] text-slate-500">{te ? "ఇవి registry లోని సంఖ్యలు; బయటి channel ఆరోగ్యం కాదు." : "These are registry counts, not external channel health."}</p>
             {(ch.gaps || []).length > 0 && (
               <p className="mt-2 text-[11px] text-amber-800">⚠️ {(ch.gaps || []).join(" • ")}</p>
             )}
