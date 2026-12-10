@@ -26,6 +26,7 @@ export default function SceneStage({
   tone = "wine",
   compact = false,
   align = "start",
+  aside,
   className,
 }: {
   base?: string;
@@ -40,6 +41,8 @@ export default function SceneStage({
   tone?: "wine" | "emerald" | "violet";
   compact?: boolean;
   align?: "start" | "center";
+  /** Card that sits beside the panel inside the band, e.g. a sign-up card on a hero. */
+  aside?: ReactNode;
   className?: string;
 }) {
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
@@ -65,12 +68,15 @@ export default function SceneStage({
           {step}
         </span>
       ) : null}
+      <div className={`mv-stage__body${aside ? " mv-stage__body--split" : ""}`}>
       <div className="mv-stage__panel">
         {kicker ? <div className="mv-stage__kicker">{kicker}</div> : null}
         {eyebrow ? <p className="mv-stage__eyebrow">{eyebrow}</p> : null}
         <h1 className="mv-stage__title">{title}</h1>
         {lead ? <p className="mv-stage__lead">{lead}</p> : null}
         {actions ? <div className="mv-stage__actions">{actions}</div> : null}
+      </div>
+      {aside ? <div className="mv-stage__aside">{aside}</div> : null}
       </div>
     </header>
   );

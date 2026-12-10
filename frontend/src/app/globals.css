@@ -4119,7 +4119,7 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
   position: relative; isolation: isolate; overflow: clip;
   display: grid; align-content: end;
   min-height: clamp(232px, 25vw, 330px);
-  padding: clamp(18px, 3vw, 40px);
+  padding: clamp(18px, 3vw, 40px) 0;
   margin-inline: calc(50% - 50vw);
   border-radius: 0;
   border: 0;
@@ -4182,7 +4182,8 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
      bottom scrim instead of a panel that would cover the whole frame. */
   /* Long titles and leads grow the band upward instead of eating the whole
      scene: the top padding keeps a window of the picture above the words. */
-  .mv-stage.mv-stage { min-height: clamp(268px, 66vw, 330px); padding: clamp(84px, 30vw, 124px) 14px 18px; align-content: end; }
+  .mv-stage.mv-stage { min-height: clamp(268px, 66vw, 330px); padding: clamp(84px, 30vw, 124px) 0 18px; align-content: end; }
+  .mv-stage__body { padding-inline: 20px; }
   .mv-stage__step { font-size: 2.7rem; top: 20px; right: 22px; opacity: 0.55; }
   .mv-stage .hero-bd__veil {
     background: linear-gradient(180deg, rgba(26, 4, 12, 0.1) 0%, rgba(26, 4, 12, 0.3) 40%, rgba(26, 4, 12, 0.8) 100%);
@@ -4215,3 +4216,19 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
 }
 /* A centred panel never spans the whole band: at least 40px of scene stays above it. */
 .mv-stage--center .mv-stage__panel { max-width: min(38rem, 100%); }
+/* Split band: the panel keeps its 38rem column and an aside card sits beside it. */
+/* The words sit on the standard content column, not on the band's own edge, so the
+   panel lines up with whatever is below it. 72rem = the site's max-w-6xl column. */
+.mv-stage__body {
+  display: grid; gap: clamp(14px, 2.4vw, 32px); align-items: center;
+  width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 16px;
+}
+.mv-stage__body--split { grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); }
+.mv-stage__aside { min-width: 0; }
+@media (max-width: 1023px) {
+  .mv-stage__body--split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  /* Phone keeps a 20px gutter inside the full-bleed band. */
+  .mv-stage .mv-stage__body { padding-inline: 20px; }
+}
