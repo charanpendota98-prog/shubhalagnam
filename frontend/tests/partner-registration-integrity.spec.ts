@@ -30,7 +30,7 @@ for(const mode of ['existing','wrong-dashboard','read-timeout','unsafe-link'])te
  if(mode==='read-timeout'){await expect.poll(()=>gets).toBe(1);await page.clock.fastForward(20_001);}
  if(['wrong-dashboard','read-timeout'].includes(mode)){await expect(page.locator('.mv-partner-workspace [role=alert]')).toContainText('counts could not be confirmed');await page.getByRole('button',{name:'View',exact:true}).click();await expect(page.locator('.mv-partner-workspace [role=alert]')).toHaveCount(0);}
  if(mode==='existing')await expect(page.getByRole('status').filter({hasText:'existing ID is shown'})).toBeVisible();
- if(mode==='unsafe-link'){await expect(page.getByRole('button',{name:' Copy link',exact:true})).toHaveCount(0);await expect(page.locator('.mv-partner-workspace')).toContainText('referral link could not be confirmed');}
+ if(mode==='unsafe-link'){await expect(page.getByRole('button',{name:'🔗 Copy link',exact:true})).toHaveCount(0);await expect(page.locator('.mv-partner-workspace')).toContainText('referral link could not be confirmed');}
  await expect(page.locator('.mv-partner-workspace')).toContainText('FIX0001');expect(posts).toBe(1);
 });
 test('rapid clicks submit once and unmount cancels a pending registration read',async({page})=>{

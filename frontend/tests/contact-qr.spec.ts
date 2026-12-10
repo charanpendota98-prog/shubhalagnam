@@ -12,8 +12,8 @@ for(const width of [390,1280])test(`contact QR dialog issues a token for the ver
   if(path==='/api/contact/token'){posts.push({path,body:r.request().postDataJSON()});return r.fulfill({json:{ok:true,token:TOKEN,expires_in:300}})}
   return r.fulfill({json:{success:true,rows:[],total:0,items:[]}})});
  await page.goto('/en/search/FICTIONAL');
- await page.getByRole('button',{name:' Contact after acceptance',exact:true}).click();
- await page.getByRole('button',{name:' View contact QR',exact:true}).click();
+ await page.getByRole('button',{name:'📞 Contact after acceptance',exact:true}).click();
+ await page.getByRole('button',{name:'📇 View contact QR',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Contact QR'});await expect(dialog).toBeVisible();await expect(dialog.locator('svg').first()).toBeVisible();
  expect(posts.filter(x=>x.path==='/api/contact/token').length).toBe(1);
  const tokenPost=posts.find(x=>x.path==='/api/contact/token')!;expect(tokenPost.body.viewer_id).toBe('COOKIE_OWNER');expect(tokenPost.body.target_id).toBe('FICTIONAL');

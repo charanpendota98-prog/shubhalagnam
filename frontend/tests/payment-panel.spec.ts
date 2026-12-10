@@ -20,13 +20,13 @@ for(const lang of ['en','te'])test(`payment panel draws no empty note paragraph 
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`payment panel controls fit ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:1000});await setup(page,lang);
  const offer=page.getByRole('textbox',{name:lang==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true});await offer.fill('SYNTHETIC');expect((await offer.boundingBox())!.width).toBeGreaterThan(150);await expect(offer).toHaveValue('SYNTHETIC');
- expect((await page.getByRole('button',{name:lang==='te'?'తనిఖీ చేయండి':'Check',exact:true}).boundingBox())!.width).toBeGreaterThan(150);await page.getByRole('button',{name:lang==='te'?'ఆర్డర్ సృష్టించండి ':'Order ',exact:true}).click();const utr=page.getByRole('textbox',{name:lang==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true});await utr.fill('123456789012');expect((await utr.boundingBox())!.width).toBeGreaterThan(150);await expect(utr).toHaveValue('123456789012');await expect(page.getByRole('button',{name:lang==='te'?'సమర్పించు':'Submit UTR',exact:true})).toBeEnabled();
+ expect((await page.getByRole('button',{name:lang==='te'?'తనిఖీ చేయండి':'Check',exact:true}).boundingBox())!.width).toBeGreaterThan(150);await page.getByRole('button',{name:lang==='te'?'ఆర్డర్ సృష్టించండి →':'Order →',exact:true}).click();const utr=page.getByRole('textbox',{name:lang==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true});await utr.fill('123456789012');expect((await utr.boundingBox())!.width).toBeGreaterThan(150);await expect(utr).toHaveValue('123456789012');await expect(page.getByRole('button',{name:lang==='te'?'సమర్పించు':'Submit UTR',exact:true})).toBeEnabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();await utr.locator('..').locator('..').screenshot({path:`artifacts/payment-panel/utr-${lang}-${width}.png`});
- await page.getByRole('button',{name:lang==='te'?' ఆఫర్ మార్చండి':' Change offer',exact:true}).click();await offer.locator('..').screenshot({path:`artifacts/payment-panel/offer-${lang}-${width}.png`});
+ await page.getByRole('button',{name:lang==='te'?'← ఆఫర్ మార్చండి':'← Change offer',exact:true}).click();await offer.locator('..').screenshot({path:`artifacts/payment-panel/offer-${lang}-${width}.png`});
 });
 for(const lang of ['en','te'])test(`checkout failure never asserts no debit ${lang}`,async({page})=>{
  await setup(page,lang,'razorpay');await page.evaluate(()=>{(window as any).Razorpay=class{callback:any;on(_event:string,callback:any){this.callback=callback}open(){this.callback({error:{description:'Synthetic failure'}})}}});
- await page.getByRole('button',{name:lang==='te'?'ఆర్డర్ సృష్టించండి ':'Order ',exact:true}).click();await page.getByRole('button',{name:/Razorpay/}).click();
+ await page.getByRole('button',{name:lang==='te'?'ఆర్డర్ సృష్టించండి →':'Order →',exact:true}).click();await page.getByRole('button',{name:/Razorpay/}).click();
  await expect(page.getByText(lang==='te'?/మళ్లీ ప్రయత్నించే ముందు మీ బ్యాంక్ స్థితి చూడండి/:/Check your bank status before retrying/)).toBeVisible();await expect(page.locator('main')).not.toContainText('no money was debited');await expect(page.getByRole('button',{name:/Razorpay/})).toBeEnabled();
 });
 

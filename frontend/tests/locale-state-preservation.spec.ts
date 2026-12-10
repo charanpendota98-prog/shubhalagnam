@@ -69,7 +69,7 @@ for(const lang of ['te','en'])test(`payment offer order and UTR survive language
  await setupPayment(page,lang);await page.getByRole('textbox',{name:lang==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true}).fill('SYNTHETIC');
  await switchLanguage(page,lang);const other=lang==='te'?'en':'te';
  await expect(page.getByRole('textbox',{name:other==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true})).toHaveValue('SYNTHETIC');expect(orderCalls).toBe(0);
- await page.getByRole('button',{name:other==='te'?'ఆర్డర్ సృష్టించండి ':'Order ',exact:true}).click();
+ await page.getByRole('button',{name:other==='te'?'ఆర్డర్ సృష్టించండి →':'Order →',exact:true}).click();
  await page.getByRole('textbox',{name:other==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true}).fill('123456789012');expect(orderCalls).toBe(1);
  await switchLanguage(page,other);await expect(page.getByRole('textbox',{name:lang==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true})).toHaveValue('123456789012');expect(orderCalls).toBe(1);
  await page.screenshot({path:`artifacts/locale-state/payment-${lang}.png`,animations:'disabled'});

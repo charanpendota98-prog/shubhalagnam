@@ -220,7 +220,7 @@ async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razo
   await page.locator('.account-secondary-nav summary').click();
   await page.getByRole('button', {name: lang === 'en' ? 'Boost' : 'బూస్ట్', exact: true}).click();
   await page.getByRole('button', {name: collapsedPay(lang)}).click();
-  await page.getByRole('button', {name: lang === 'en' ? 'Order ' : 'ఆర్డర్ సృష్టించండి ', exact: true}).click();
+  await page.getByRole('button', {name: lang === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true}).click();
   await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
 }
 const collapsedPay = (lang: Locale) => lang === 'en' ? / · Pay ₹99$/ : / · ₹99 చెల్లించండి$/;
@@ -250,6 +250,6 @@ for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is
   await expect(payNote(page, PAY.confirmed[other])).toBeVisible();
   // Neither the collapsed pack control nor the expanded order form may come back.
   await expect(page.getByRole('button', {name: collapsedPay(other)})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: other === 'en' ? 'Order ' : 'ఆర్డర్ సృష్టించండి ', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: other === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true})).toHaveCount(0);
   await expect(page.getByRole('button', {name: /Razorpay/})).toHaveCount(0);
 });
