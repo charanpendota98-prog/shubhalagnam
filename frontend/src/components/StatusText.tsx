@@ -2,6 +2,16 @@
 
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Flame,
+  HardDrive,
+  Mail,
+  Settings,
+  Camera,
+  CreditCard,
+  Mic,
+  ScanFace,
   Flag,
   Handshake,
   HeartHandshake,
@@ -83,6 +93,16 @@ const MAP: Record<string, Tone> = {
   "🚩": { Icon: Flag, tone: "text-red-600" },
   "💰": { Icon: Wallet, tone: "text-emerald-700" },
   "📝": { Icon: ScrollText, tone: "text-current" },
+  "📸": { Icon: Camera, tone: "text-current" },
+  "🎙": { Icon: Mic, tone: "text-current" },
+  "💳": { Icon: CreditCard, tone: "text-current" },
+  "🤳": { Icon: ScanFace, tone: "text-current" },
+  "💌": { Icon: Mail, tone: "text-current" },
+  "🔥": { Icon: Flame, tone: "text-amber-600" },
+  "💾": { Icon: HardDrive, tone: "text-current" },
+  "⚙": { Icon: Settings, tone: "text-current" },
+  "⬇": { Icon: ArrowDown, tone: "text-current" },
+  "⬆": { Icon: ArrowUp, tone: "text-current" },
   "💬": { Icon: MessageCircle, tone: "text-current" },
 };
 

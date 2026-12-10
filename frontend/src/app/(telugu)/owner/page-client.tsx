@@ -1,4 +1,6 @@
 "use client";
+import StatusText from "@/components/StatusText";
+import { Crown } from "lucide-react";
 
 import { readApiJson } from "@/lib/api";
 /**
@@ -15,7 +17,7 @@ const LEGACY_KEY_STORAGE = "tsap_admin_key";
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-3xl border border-rose-200 bg-white p-4">
-      <h2 className="text-sm font-extrabold text-[#7A0C2E]">{title}</h2>
+      <h2 className="text-sm font-extrabold text-[#7A0C2E]"><StatusText text={title} /></h2>
       <div className="mt-2">{children}</div>
     </section>
   );
@@ -179,7 +181,7 @@ export default function OwnerPage() {
     <div className="mx-auto max-w-4xl px-4 py-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-200 pb-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#7A0C2E]">👑 {te ? "Owner Control & Business Hub" : "Owner Control & Business Hub"}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[#7A0C2E]"><Crown aria-hidden="true" className="h-6 w-6 shrink-0 text-[#B8860B]" />{te ? "Owner Control & Business Hub" : "Owner Control & Business Hub"}</h1>
           <p className="text-[11px] text-slate-500">{te ? "Official Owner Management Console — Mana Vivaha" : "Official Owner Management Console — Mana Vivaha"}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -275,7 +277,7 @@ export default function OwnerPage() {
               <Stat v={users.boosted ?? "-"} l={te ? "boosted" : "boosted"} />
             </div>
             <p className="mt-2 text-[12px] text-slate-600">
-              📸 {users.with_photo ?? "-"} • 🎙️ {users.with_voice ?? "-"} • 💳 {users.credits_out ?? "-"} credits out • 👛 ₹{users.wallet_out ?? "-"} wallet out
+              <StatusText text={`📸 ${users.with_photo ?? "-"} with photo`} /> • <StatusText text={`🎙️ ${users.with_voice ?? "-"} with voice`} /> • <StatusText text={`💳 ${users.credits_out ?? "-"} credits out`} /> • <span>₹{users.wallet_out ?? "-"} wallet out</span>
             </p>
             <p className="mt-1 text-[10px] text-slate-500">{te ? "Recorded checks‌లో Phone OTP, photo review, లేదా manual ID review ఉండవచ్చు; ఇవి identity guarantee కావు." : "Recorded checks may include phone OTP, photo review, or manual ID review; they are not an identity guarantee."}</p>
           </Card>
@@ -287,7 +289,7 @@ export default function OwnerPage() {
               ))}
             </div>
             <p className="mt-2 text-[12px] font-bold text-emerald-700">
-              ✅ Accept rate: {funnel.accept_rate ?? "-"}% • 📋 Unlocks: {funnel.unlocks ?? "-"}
+              <StatusText text={`✅ Accept rate: ${funnel.accept_rate ?? "-"}%`} /> • <StatusText text={`📋 Unlocks: ${funnel.unlocks ?? "-"}`} />
             </p>
           </Card>
 
@@ -330,15 +332,15 @@ export default function OwnerPage() {
             </div>
             <p className="mt-2 text-[10px] text-slate-500">{te ? "ఇవి registry లోని సంఖ్యలు; బయటి channel ఆరోగ్యం కాదు." : "These are registry counts, not external channel health."}</p>
             {(ch.gaps || []).length > 0 && (
-              <p className="mt-2 text-[11px] text-amber-800">⚠️ {(ch.gaps || []).join(" • ")}</p>
+              <p className="mt-2 text-[11px] text-amber-800"><StatusText text={`⚠️ ${(ch.gaps || []).join(" • ")}`} /></p>
             )}
           </Card>
 
           <Card title="💾 Backup / Restore">
             <p className="text-[12px] leading-relaxed text-slate-600">{te ? "ఈ ZIP‌లో core database మరియు configure చేసిన JSON/JSONL application state మాత్రమే ఉంటాయి. Profile photos, cards, voice introductions, jathakams, posters, .env/secrets లేదా Docker volume ఇందులో ఉండవు. ఇది encrypted off-site backup కాదు. Restore వల్ల records తగ్గితే రెండో confirmation అడుగుతుంది; restore‌కు ముందు same-volume snapshot తీసుకుంటుంది, కానీ అది off-site backup‌కు ప్రత్యామ్నాయం కాదు. Production recovery కోసం మొత్తం data volume మరియు media‌ను encrypted off-host backup చేసి, isolated environment‌లో restore పరీక్షించాలి." : "This ZIP contains the core database and configured JSON/JSONL application state only. It excludes profile photos, cards, voice introductions, jathakams, posters, .env/secrets, and the Docker volume. It is not an encrypted off-site backup. A restore that would reduce active records requires a second confirmation, and a same-volume pre-restore snapshot is attempted first; neither replaces an off-site backup. For production recovery, back up the complete data volume and media off-host with encryption, then test a restore in an isolated environment."}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => void downloadBackup()} disabled={bbusy} className="rounded-2xl bg-[#7A0C2E] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-50">⬇️ {te ? "బ్యాకప్ download" : "Download backup"}</button>
-              <label className="cursor-pointer rounded-2xl border border-[#7A0C2E] px-4 py-2 text-[13px] font-bold text-[#7A0C2E]">⬆️ {te ? "Restore (zip)" : "Restore (zip)"}
+              <button type="button" onClick={() => void downloadBackup()} disabled={bbusy} className="rounded-2xl bg-[#7A0C2E] px-4 py-2 text-[13px] font-bold text-white disabled:opacity-50"><StatusText text={`⬇️ ${te ? "బ్యాకప్ download" : "Download backup"}`} /></button>
+              <label className="cursor-pointer rounded-2xl border border-[#7A0C2E] px-4 py-2 text-[13px] font-bold text-[#7A0C2E]"><StatusText text={`⬆️ ${te ? "Restore (zip)" : "Restore (zip)"}`} />
                 <input type="file" accept=".zip" className="hidden" onChange={(e) => { void restoreBackup(e.target.files?.[0]); e.target.value = ""; }} />
               </label>
             </div>
