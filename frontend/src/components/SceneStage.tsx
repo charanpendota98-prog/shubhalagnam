@@ -51,12 +51,21 @@ export default function SceneStage({
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
   // alongside the clip that HeroBackdrop already keeps as a poster.
   const [still, setStill] = useState(false);
+  // A card beside the panel only makes sense when there is room for two columns.
+  // On a phone it goes under the band instead, so the band does not eat the screen.
+  const [wide, setWide] = useState(true);
   useEffect(() => {
     const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (nav.connection?.saveData || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setStill(true);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
   }, []);
 
   return (
+    <>
     <header
       className={`mv-stage mv-stage--${tone}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
         className ? ` ${className}` : ""
@@ -79,9 +88,11 @@ export default function SceneStage({
         {lead ? <p className="mv-stage__lead">{lead}</p> : null}
         {actions ? <div className="mv-stage__actions">{actions}</div> : null}
       </div>
-      {aside ? <div className="mv-stage__aside">{aside}</div> : null}
+      {aside && wide ? <div className="mv-stage__aside">{aside}</div> : null}
       </div>
       {footer ? <div className="mv-stage__foot">{footer}</div> : null}
     </header>
+    {aside && !wide ? <div className="mv-stage__aside mv-stage__aside--below">{aside}</div> : null}
+    </>
   );
 }

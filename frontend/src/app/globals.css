@@ -4127,6 +4127,9 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
   border-bottom: 1px solid rgba(212, 175, 55, 0.45);
   background: #1a040c;
   box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.16);
+  /* Anything inside the band inherits light text, so a control without its own
+     colour class cannot end up dark on dark. */
+  color: #fff6ea;
 }
 /* Inside a card (auth card, confirmation panel) the stage is the card's own header. */
 .mv-stage.mv-stage--card {
@@ -4241,3 +4244,8 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
 @media (max-width: 767px) { .mv-stage__foot { padding-inline: 20px; } }
 /* A pill in the kicker reads as a label, not a banner: keep its text left-aligned. */
 .mv-stage__kicker > * { justify-content: flex-start; text-align: left; }
+/* Footer row that is just a row of chips: no divider. */
+.mv-stage.mv-stage--plainfoot .mv-stage__foot { border-top: 0; padding-top: 0.4rem; margin-top: 0.6rem; }
+/* A band card that drops below the band on narrow screens. */
+.mv-stage__aside--below { width: 100%; max-width: 72rem; margin: 1rem auto 0; padding-inline: 20px; }
+@media (min-width: 1024px) { .mv-stage__aside--below { display: none; } }
