@@ -7,6 +7,11 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Optional Playwright spec paths for browser QA (space or comma separated). Empty runs the full suite."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -132,6 +137,7 @@ jobs:
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/visual-results.json
           BACKEND_URL: http://127.0.0.1:8000
+          VISUAL_ONLY: ${{ inputs.only }}
         run: |
           mkdir -p artifacts
           npm run test:visual
@@ -170,6 +176,7 @@ jobs:
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/axe-results.json
           BACKEND_URL: http://127.0.0.1:8000
+          VISUAL_ONLY: ${{ inputs.only }}
         run: |
           mkdir -p artifacts
           npm run test:axe
