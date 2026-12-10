@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Eye, FileText, Heart, LoaderCircle, Phone, UserRound } from "lucide-react";
+import { Camera, Eye, FileText, Heart, IdCard, LoaderCircle, Phone, Star, UserRound } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import {
   CASTES,
@@ -96,9 +96,9 @@ function recordedCheckBadge(profile: Row, te: boolean) {
   const level = ["phone", "photo", "id"].includes(raw)
     ? raw
     : profile?.id_verified ? "id" : profile?.photo_verified ? "photo" : profile?.phone_verified ? "phone" : "";
-  if (level === "phone") return { icon: "📱", label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది." : "OTP confirms access to this phone number only." };
-  if (level === "photo") return { icon: "📷", label: te ? "ఫోటో review" : "Photo review", title: te ? "సమర్పించిన ఫోటో review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
-  if (level === "id") return { icon: "🪪", label: te ? "ID సమీక్ష" : "ID review", title: te ? "ప్రభుత్వ ID review status మాత్రమే; ఇతర profile వివరాలు నిర్ధారించబడవు." : "Government ID review status only; other profile details are not verified." };
+  if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది." : "OTP confirms access to this phone number only." };
+  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "సమర్పించిన ఫోటో review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
+  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID సమీక్ష" : "ID review", title: te ? "ప్రభుత్వ ID review status మాత్రమే; ఇతర profile వివరాలు నిర్ధారించబడవు." : "Government ID review status only; other profile details are not verified." };
   return null;
 }
 const MATCH_PAGE_SIZE = 24;
@@ -124,9 +124,9 @@ function salaryAmountLabel(amount: number, te: boolean): string {
 }
 
 const SORTS = [
-  { v: "new", l: "🆕 Recently added", lTe: "🆕 ఇటీవల జోడించినవి" },
-  { v: "age", l: "🎂 Age (low to high)", lTe: "🎂 వయసు (తక్కువ నుండి)" },
-  { v: "boosted", l: "📣 Promoted", lTe: "📣 ప్రమోట్ చేసినవి" },
+  { v: "new", l: "Recently added", lTe: "ఇటీవల జోడించినవి" },
+  { v: "age", l: "Age (low to high)", lTe: "వయసు (తక్కువ నుండి)" },
+  { v: "boosted", l: "Promoted", lTe: "ప్రమోట్ చేసినవి" },
 ];
 
 const DEFAULT_FILTERS: Row = DEFAULT_MATCH_FILTERS;
@@ -505,21 +505,21 @@ export default function MatchesPage() {
     if (filters.gender) {
       chips.push({
         key: "gender",
-        label: filters.gender === "Bride" ? (te ? "👰 వధువులు" : "👰 Brides") : (te ? "🤵 వరులు" : "🤵 Grooms"),
+        label: filters.gender === "Bride" ? (te ? "వధువులు" : "Brides") : (te ? "వరులు" : "Grooms"),
         clear: () => setF("gender", ""),
       });
     }
     if (filters.q) {
       chips.push({
         key: "keyword",
-        label: `🔍 ${String(filters.q).trim()}`,
+        label: `${String(filters.q).trim()}`,
         clear: () => setF("q", ""),
       });
     }
     if (filters.religion) {
       chips.push({
         key: "religion",
-        label: `${te ? "🕊️ మతం" : "🕊️ Religion"}: ${filters.religion}`,
+        label: `${te ? "మతం" : "Religion"}: ${filters.religion}`,
         clear: () => setF("religion", ""),
       });
     }
@@ -530,7 +530,7 @@ export default function MatchesPage() {
           if (c.trim()) {
             chips.push({
               key: `caste_${c}`,
-              label: `💍 ${te ? (CASTE_TELUGU[c.trim()] || c.trim()) : c.trim()}`,
+              label: `${te ? (CASTE_TELUGU[c.trim()] || c.trim()) : c.trim()}`,
               clear: () => toggleMulti("caste", c.trim()),
             });
           }
@@ -543,7 +543,7 @@ export default function MatchesPage() {
           if (sc.trim()) {
             chips.push({
               key: `sub_${sc}`,
-              label: `🪔 ${sc.trim()}`,
+              label: `${sc.trim()}`,
               clear: () => toggleMulti("sub_caste", sc.trim()),
             });
           }
@@ -556,7 +556,7 @@ export default function MatchesPage() {
           if (d.trim()) {
             chips.push({
               key: `dist_${d}`,
-              label: `📍 ${te ? (DISTRICT_TELUGU[d.trim()] || d.trim()) : d.trim()}`,
+              label: `${te ? (DISTRICT_TELUGU[d.trim()] || d.trim()) : d.trim()}`,
               clear: () => toggleMulti("district", d.trim()),
             });
           }
@@ -565,21 +565,21 @@ export default function MatchesPage() {
     if (filters.state) {
       chips.push({
         key: "state",
-        label: `🏛️ ${filters.state === "TS" ? "Telangana" : filters.state === "AP" ? "Andhra Pradesh" : "Other"}`,
+        label: `${filters.state === "TS" ? "Telangana" : filters.state === "AP" ? "Andhra Pradesh" : "Other"}`,
         clear: () => setF("state", ""),
       });
     }
     if (filters.marital_status) {
       chips.push({
         key: "marital_status",
-        label: `💍 ${filters.marital_status}`,
+        label: filters.marital_status,
         clear: () => setF("marital_status", ""),
       });
     }
     if (filters.children) {
       chips.push({
         key: "children",
-        label: `👶 ${filters.children}`,
+        label: `${filters.children}`,
         clear: () => setF("children", ""),
       });
     }
@@ -590,7 +590,7 @@ export default function MatchesPage() {
           if (e.trim()) {
             chips.push({
               key: `edu_${e}`,
-              label: `🎓 ${te ? (EDUCATION_TELUGU[e.trim()] || e.trim()) : e.trim()}`,
+              label: `${te ? (EDUCATION_TELUGU[e.trim()] || e.trim()) : e.trim()}`,
               clear: () => toggleMulti("education", e.trim()),
             });
           }
@@ -603,7 +603,7 @@ export default function MatchesPage() {
           if (j.trim()) {
             chips.push({
               key: `job_${j}`,
-              label: `💼 ${j.trim()}`,
+              label: `${j.trim()}`,
               clear: () => toggleMulti("job", j.trim()),
             });
           }
@@ -619,21 +619,21 @@ export default function MatchesPage() {
     if (filters.photo_only) {
       chips.push({
         key: "photo",
-        label: "📸 With Photo Only",
+        label: "With Photo Only",
         clear: () => setF("photo_only", false),
       });
     }
     if (filters.nri_only) {
       chips.push({
         key: "nri",
-        label: "🌍 NRI Only",
+        label: "NRI Only",
         clear: () => setF("nri_only", false),
       });
     }
     if (filters.age_min > 18 || filters.age_max < 60) {
       chips.push({
         key: "age",
-        label: `🎂 ${filters.age_min} - ${filters.age_max} yrs`,
+        label: `${filters.age_min} - ${filters.age_max} yrs`,
         clear: () => {
           setF("age_min", 18);
           setF("age_max", 60);
@@ -643,30 +643,30 @@ export default function MatchesPage() {
     if (filters.salary_min > 0) {
       chips.push({
         key: "salary_min",
-        label: `💰 ${salaryAmountLabel(Number(filters.salary_min), te)}+`,
+        label: `${salaryAmountLabel(Number(filters.salary_min), te)}+`,
         clear: () => setF("salary_min", 0),
       });
     }
     if (filters.salary_max > 0) {
       chips.push({
         key: "salary_max",
-        label: `💰 ${te ? "వరకు" : "Up to"} ${salaryAmountLabel(Number(filters.salary_max), te)}`,
+        label: `${te ? "వరకు" : "Up to"} ${salaryAmountLabel(Number(filters.salary_max), te)}`,
         clear: () => setF("salary_max", 0),
       });
     }
     if (filters.height_min || filters.height_max) {
       chips.push({
         key: "height",
-        label: `📏 ${filters.height_min ? heightLabel(String(filters.height_min)) : (te ? "ఏదైనా" : "Any")} – ${filters.height_max ? heightLabel(String(filters.height_max)) : (te ? "ఏదైనా" : "Any")}`,
+        label: `${filters.height_min ? heightLabel(String(filters.height_min)) : (te ? "ఏదైనా" : "Any")} – ${filters.height_max ? heightLabel(String(filters.height_max)) : (te ? "ఏదైనా" : "Any")}`,
         clear: () => { setF("height_min", ""); setF("height_max", ""); },
       });
     }
     const extraChips: [string, boolean, string][] = [
-      ["mother_tongue", Boolean(filters.mother_tongue), `🗣️ ${filters.mother_tongue}`],
-      ["family_type", Boolean(filters.family_type), `🏠 ${filters.family_type}`],
-      ["diet", Boolean(filters.diet), `🥗 ${dietSummary(filters.diet, te)}`],
-      ["city", Boolean(filters.city), `📍 ${filters.city}`],
-      ["country", Boolean(filters.country), `🌍 ${filters.country}`],
+      ["mother_tongue", Boolean(filters.mother_tongue), filters.mother_tongue],
+      ["family_type", Boolean(filters.family_type), filters.family_type],
+      ["diet", Boolean(filters.diet), dietSummary(filters.diet, te)],
+      ["city", Boolean(filters.city), filters.city],
+      ["country", Boolean(filters.country), filters.country],
       ["verification_level", Boolean(filters.verification_level), te ? "ధృవీకరణ రికార్డు ఎంపిక" : "Verification record chosen"],
       ["min_completeness", Number(filters.min_completeness) > 0, te ? `ప్రొఫైల్ ${filters.min_completeness}%+` : `Profile ${filters.min_completeness}%+`],
       ["exclude_viewed", Boolean(filters.exclude_viewed), te ? "చూసినవి దాచబడ్డాయి" : "Viewed hidden"],
@@ -685,7 +685,7 @@ export default function MatchesPage() {
       const rasiNames = String(filters.rasi).split(",").map((value) => RASIS.find((item) => item.en.toLowerCase() === value.trim().toLowerCase())?.display || value.trim());
       chips.push({
         key: "rasi",
-        label: `🌙 ${rasiNames.join(", ")}`,
+        label: `${rasiNames.join(", ")}`,
         clear: () => setF("rasi", ""),
       });
     }
@@ -695,7 +695,7 @@ export default function MatchesPage() {
           const match = NAKSHATRAS.find((item) => item.en.toLowerCase() === star.trim().toLowerCase());
           chips.push({
             key: `star_${star}`,
-            label: `⭐ ${te && match ? `${match.te} (${match.en})` : star.trim()}`,
+            label: `${te && match ? `${match.te} (${match.en})` : star.trim()}`,
             clear: () => toggleMulti("star", star.trim()),
           });
         }
@@ -704,7 +704,7 @@ export default function MatchesPage() {
     if (filters.dosham) {
       chips.push({
         key: "dosham",
-        label: `🪔 ${te ? "దోషం" : "Dosham"}: ${filters.dosham}`,
+        label: `${te ? "దోషం" : "Dosham"}: ${filters.dosham}`,
         clear: () => setF("dosham", ""),
       });
     }
@@ -1212,7 +1212,7 @@ export default function MatchesPage() {
           {/* Optional profile details: factual only, never a compatibility percentage */}
           <div className="border-t border-slate-100 pt-2 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              {star && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">⭐ {star}</span>}
+              {star && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{star}</span>}
               {rasi && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-700">{rasi}</span>}
             </div>
             {Array.isArray(row.observations) && row.observations.length > 0 ? (
@@ -1343,8 +1343,8 @@ export default function MatchesPage() {
               <div className="grid grid-cols-3 gap-1.5">
                 {[
                   { v: "", l: te ? "అన్నీ" : "All" },
-                  { v: "Bride", l: te ? "👰 వధువు" : "👰 Bride" },
-                  { v: "Groom", l: te ? "🤵 వరుడు" : "🤵 Groom" },
+                  { v: "Bride", l: te ? "వధువు" : "Bride" },
+                  { v: "Groom", l: te ? "వరుడు" : "Groom" },
                 ].map((g) => (
                   <button type="button"
                     key={g.v}
@@ -1402,9 +1402,9 @@ export default function MatchesPage() {
                 })}
               </div>
 
-              <input aria-label={te ? "🔍 కులం వెతకండి..." : "🔍 Search communities..."}
+              <input aria-label={te ? "కులం వెతకండి..." : "Search communities..."}
                 type="text"
-                placeholder={te ? "🔍 కులం వెతకండి..." : "🔍 Search communities..."}
+                placeholder={te ? "కులం వెతకండి..." : "Search communities..."}
                 value={casteSearch}
                 onChange={(e) => setCasteSearch(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-maroon"
@@ -1464,8 +1464,8 @@ export default function MatchesPage() {
               <div className="flex gap-1">
                 {[
                   { v: "", l: te ? "అన్నీ" : "All" },
-                  { v: "TS", l: `🏛️ TS (${TS_DISTRICTS.length})` },
-                  { v: "AP", l: `🌊 AP (${AP_DISTRICTS.length})` },
+                  { v: "TS", l: `TS (${TS_DISTRICTS.length})` },
+                  { v: "AP", l: `AP (${AP_DISTRICTS.length})` },
                 ].map((st) => (
                   <button type="button"
                     key={st.v}
@@ -1487,9 +1487,9 @@ export default function MatchesPage() {
                 </button>
               </div>
 
-              <input aria-label={te ? "🔍 జిల్లా వెతకండి..." : "🔍 Search districts..."}
+              <input aria-label={te ? "జిల్లా వెతకండి..." : "Search districts..."}
                 type="text"
-                placeholder={te ? "🔍 జిల్లా వెతకండి..." : "🔍 Search districts..."}
+                placeholder={te ? "జిల్లా వెతకండి..." : "Search districts..."}
                 value={districtSearch}
                 onChange={(e) => setDistrictSearch(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-maroon"
@@ -1662,7 +1662,7 @@ export default function MatchesPage() {
                 </div>
               </div>
               <div>
-                <label className="block font-black text-slate-800 mb-1">🪪 {te ? "ధృవీకరణ స్థాయి" : "Verification badge"}:</label>
+                <label className="block font-black text-slate-800 mb-1"><IdCard aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ధృవీకరణ స్థాయి" : "Verification badge"}:</label>
                 <select
                   aria-label={te ? "ధృవీకరణ స్థాయి" : "Verification badge"}
                   value={filters.verification_level || ""}
@@ -1996,7 +1996,7 @@ export default function MatchesPage() {
                 isMaritalFilterOptionSelected(filters.marital_status, "Pelli Kaledu") ? "bg-maroon text-white border-maroon shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-maroon"
               }`}
             >
-              {te ? "💍 పెళ్లి కాలేదు" : "💍 Never married"}
+              {te ? "పెళ్లి కాలేదు" : "Never married"}
             </button>
 
             <button type="button"
@@ -2005,7 +2005,7 @@ export default function MatchesPage() {
                 filters.marital_status === "Divorced" ? "bg-rose-700 text-white border-rose-700 shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-rose-700"
               }`}
             >
-              {te ? "❤️ రెండో వివాహం" : "❤️ Second marriage"}
+              {te ? "రెండో వివాహం" : "Second marriage"}
             </button>
 
             {!isGroomGender(filters.gender) && (
@@ -2279,8 +2279,8 @@ export default function MatchesPage() {
                     <div className="grid grid-cols-3 gap-2">
                       {[
                         { v: "", l: te ? "అన్నీ" : "All" },
-                        { v: "Bride", l: te ? "👰 వధువు" : "👰 Bride" },
-                        { v: "Groom", l: te ? "🤵 వరుడు" : "🤵 Groom" },
+                        { v: "Bride", l: te ? "వధువు" : "Bride" },
+                        { v: "Groom", l: te ? "వరుడు" : "Groom" },
                       ].map((g) => (
                         <button type="button"
                           key={g.v}
@@ -2426,9 +2426,9 @@ export default function MatchesPage() {
                       {RELIGIONS.map((religion) => <option key={religion} value={religion}>{religion}</option>)}
                     </select>
                   </label>
-                  <input aria-label={te ? "🔍 కులం వెతకండి..." : "🔍 Search communities..."}
+                  <input aria-label={te ? "కులం వెతకండి..." : "Search communities..."}
                     type="text"
-                    placeholder={te ? "🔍 కులం వెతకండి..." : "🔍 Search communities..."}
+                    placeholder={te ? "కులం వెతకండి..." : "Search communities..."}
                     value={casteSearch}
                     onChange={(e) => setCasteSearch(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs"
@@ -2471,8 +2471,8 @@ export default function MatchesPage() {
                   <div className="flex gap-2">
                     {[
                       { v: "", l: te ? "అన్నీ" : "All" },
-                      { v: "TS", l: `🏛️ TS (${TS_DISTRICTS.length})` },
-                      { v: "AP", l: `🌊 AP (${AP_DISTRICTS.length})` },
+                      { v: "TS", l: `TS (${TS_DISTRICTS.length})` },
+                      { v: "AP", l: `AP (${AP_DISTRICTS.length})` },
                     ].map((st) => (
                       <button type="button"
                         key={st.v}
@@ -2485,9 +2485,9 @@ export default function MatchesPage() {
                       </button>
                     ))}
                   </div>
-                  <input aria-label={te ? "🔍 జిల్లా వెతకండి..." : "🔍 Search districts..."}
+                  <input aria-label={te ? "జిల్లా వెతకండి..." : "Search districts..."}
                     type="text"
-                    placeholder={te ? "🔍 జిల్లా వెతకండి..." : "🔍 Search districts..."}
+                    placeholder={te ? "జిల్లా వెతకండి..." : "Search districts..."}
                     value={districtSearch}
                     onChange={(e) => setDistrictSearch(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs"
