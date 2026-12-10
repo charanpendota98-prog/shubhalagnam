@@ -180,7 +180,6 @@ jobs:
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/axe-results.json
           BACKEND_URL: http://127.0.0.1:8000
-          VISUAL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
           mkdir -p artifacts
           npm run test:axe
