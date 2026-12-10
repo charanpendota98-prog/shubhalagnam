@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import "./discovery-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { useLang } from "@/lib/lang";
 import { apiDisplayMessage, apiPost } from "@/lib/api";
@@ -276,7 +277,7 @@ export default function ProfileCompareStudio() {
   return (
     <div className="mv-discovery-workspace min-h-dvh bg-[#FDFBF7] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="mx-auto max-w-7xl space-y-7">
-        <header className="mx-auto max-w-3xl space-y-3 text-center">
+        <header className="w-full max-w-none space-y-3 text-center mv-hero-strip"><HeroBackdrop base="hindu-1" />
           <p className="inline-flex rounded-full border border-gold/40 bg-gold/15 px-4 py-1.5 text-xs font-bold text-maroon">
             {te ? "సంబంధాల పోలిక" : "MEMBER PROFILE COMPARISON"}
           </p>

@@ -3,6 +3,7 @@
 /** Direct profile lookup — only the real ID shared by a member can open it. */
 import { useState } from "react";
 import "@/components/discovery-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import Link from "@/components/LocaleLink";
 
 import { Duo } from "@/lib/duo";
@@ -23,7 +24,7 @@ export default function SearchIndexPage() {
   return (
     <div className="mv-discovery-workspace search-landing min-h-[calc(100svh-10rem)] px-4 py-8 sm:px-6 lg:py-14">
       <div className="mx-auto grid w-full max-w-5xl items-stretch gap-5 lg:grid-cols-[1.05fr_.95fr]">
-        <section className="search-landing__intro rounded-[2rem] p-6 text-white shadow-[0_26px_60px_-28px_rgba(92,8,34,.8)] sm:p-9">
+        <section className="search-landing__intro rounded-[2rem] p-6 text-white shadow-[0_26px_60px_-28px_rgba(92,8,34,.8)] sm:p-9 relative isolate overflow-hidden"><HeroBackdrop base="hindu-4" />
           <span className="ds-badge ds-badge--light">{te ? "సురక్షిత profile lookup" : "Secure profile lookup"}</span>
           <div className="mt-8 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl" aria-hidden="true">⌕</div>
           <h1 className="mt-5 max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">

@@ -51,7 +51,10 @@ test("homepage mounts the content-first story section instead of the photo film"
   assert.match(story, /IntersectionObserver/);
   // The old film section is gone from the DOM entirely.
   assert.doesNotMatch(story, /\.mp4/);
-  assert.doesNotMatch(story, /<video/);
+  // Short local scene loops are allowed (public/scenes, muted, lazy, poster); no remote media.
+  assert.doesNotMatch(story, /https?:\/\/[^"'`\s]+\.(webm|mp4)/);
+  assert.match(story, /preload="none"/);
+  assert.match(story, /prefers-reduced-motion/);
 });
 
 test("the stories route no longer mounts the AI-photo gallery", () => {

@@ -5,6 +5,8 @@ import "@/components/wedding-tools-workspace.css";
 import Link from "@/components/LocaleLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { authHeaders, readApiJson } from "@/lib/api";
 
 type ReviewRecord = {
@@ -42,7 +44,7 @@ const COPY = {
     loading: "Loading review state…",
     noId: "Enter the Profile ID from your own account, or open this page from My profile.",
     unavailable: "No horoscope document has been submitted for this profile.",
-    pending: "Document received. Review is pending. No chart, Porutham result, dosha result, score, or verdict is shown while the evidence is unverified.",
+    pending: "Document received. Review is pending. No chart, Jathakam result, dosha result, score, or verdict is shown while the evidence is unverified.",
     recorded: "A document review status is recorded. This is not an authenticity certificate and does not create a complete chart automatically. Ask a qualified astrologer to interpret the original document.",
     rejected: "The submitted document was not accepted for review. No astrology result was generated. Upload a clearer or corrected document only if you are authorised to do so.",
     statusTitle: "Evidence status",
@@ -88,7 +90,7 @@ const COPY = {
     loading: "Review స్థితి లోడ్ అవుతోంది…",
     noId: "మీ account లోని Profile ID ఇవ్వండి లేదా My profile నుంచి ఈ పేజీని తెరవండి.",
     unavailable: "ఈ ప్రొఫైల్‌కు జాతక పత్రం ఇంకా సమర్పించలేదు.",
-    pending: "పత్రం అందింది. Review పెండింగ్‌లో ఉంది. ఆధారం verify అయ్యే వరకు chart, Porutham, dosha, score లేదా తీర్పు చూపించము.",
+    pending: "పత్రం అందింది. Review పెండింగ్‌లో ఉంది. ఆధారం verify అయ్యే వరకు chart, జాతక ఫలితం, dosha, score లేదా తీర్పు చూపించము.",
     recorded: "పత్రం review స్థితి నమోదు అయింది. ఇది authenticity certificate కాదు; పూర్తి chart ను automatic గా తయారు చేయదు. అసలైన పత్రాన్ని అర్హత ఉన్న జ్యోతిష్య నిపుణుడితో పరిశీలించండి.",
     rejected: "సమర్పించిన పత్రం review కు అంగీకరించబడలేదు. ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు. మీరు అనుమతితో ఉంటే మాత్రమే స్పష్టమైన లేదా సరిచేసిన పత్రాన్ని మళ్లీ పంపండి.",
     statusTitle: "ఆధార స్థితి",
@@ -258,8 +260,10 @@ export default function PoruthamPageClient() {
 
   return (
     <div className="mv-wedding-workspace min-h-dvh bg-[#fffaf0] pb-20">
-      <section className="overflow-hidden bg-gradient-to-br from-[#5c0822] via-[#7a0c2e] to-[#0f766e] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <Tilt3D />
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#5c0822] via-[#7a0c2e] to-[#0f766e] text-white">
+        <HeroBackdrop base="hindu-3" />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[.16em] text-amber-100">🪐 {copy.eyebrow}</span>
           <h1 className="mt-4 max-w-4xl text-3xl font-black leading-tight sm:text-5xl">{copy.title}</h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/85 sm:text-base">{copy.intro}</p>
@@ -309,7 +313,7 @@ export default function PoruthamPageClient() {
             </div>
           </div>
 
-          <button type="button" onClick={() => void upload()} disabled={busy || loading} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#5c0822] via-[#7a0c2e] to-[#b47b08] px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+          <button type="button" onClick={() => void upload()} disabled={busy} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#5c0822] via-[#7a0c2e] to-[#b47b08] px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
             {busy ? copy.loading : `📤 ${copy.upload}`}
           </button>
           {message ? <p role={message.ok ? "status" : "alert"} className={`mt-4 rounded-xl border p-3 text-sm leading-6 ${message.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>{message.text}</p> : null}

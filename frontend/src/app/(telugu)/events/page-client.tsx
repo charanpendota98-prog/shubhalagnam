@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/editorial-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
@@ -174,7 +175,7 @@ export default function EventsPageClient() {
 
   return (
     <div className="mv-editorial-workspace max-w-6xl mx-auto px-4 py-8 space-y-8">
-      <header className="rounded-3xl bg-gradient-to-br from-[#5c1224] via-[#450e1c] to-[#26070f] text-white p-6 md:p-8 shadow-lg">
+      <header className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#5c1224] via-[#450e1c] to-[#26070f] text-white p-6 md:p-8 shadow-lg border border-gold/50"><HeroBackdrop base="hindu-2" />
         <p className="text-xs uppercase tracking-widest text-amber-200 font-semibold">
           {te ? "కమ్యూనిటీ వేదికలు • వివాహ బండిల్స్ • సంఘ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
         </p>

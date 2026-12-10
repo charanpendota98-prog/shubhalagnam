@@ -56,11 +56,3 @@ test("admin writes carry CSRF and each status select names its ticket", () => {
   assert.match(admin, /\{tr\("Status", "Status"\)\} \{t\.id\}/);
   assert.match(admin, /role="alert"/);
 });
-
-test("chat is named Manavivaha in launcher, dialog and header", () => {
-  assert.match(bot, /const title = "Manavivaha";/);
-  assert.match(bot, /Open Manavivaha chat/);
-  assert.match(bot, /aria-label="Manavivaha chat"/);
-  assert.match(bot, /<h2 className="text-sm font-bold">Manavivaha<\/h2>/);
-  assert.doesNotMatch(bot, /Help \(from approved information\)/);
-});

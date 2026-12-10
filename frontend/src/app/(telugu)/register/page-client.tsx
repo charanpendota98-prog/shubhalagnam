@@ -23,6 +23,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { CASTES as SEO_COMMUNITY_HUBS } from "@/lib/seo-pages";
 import { communityHubPath } from "@/lib/community-hub.mjs";
 import { useLang } from "@/lib/lang";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { apiDisplayMessage, getCsrfToken, readApiJson } from "@/lib/api";
 import { registerPasskey } from "@/lib/webauthn-client";
 import { fetchAuthCapabilities } from "@/lib/auth";
@@ -1780,7 +1781,8 @@ function Wizard() {
     <div className="mv-register-workspace min-h-dvh pb-28 sm:pb-36 bg-[#FAF7F2]" ref={topRef}>
       <div className="max-w-6xl mx-auto px-4 pt-5 pb-4">
         {/* Page heading (the single h1 of the form view) */}
-        <header className="space-y-1">
+        <header className="reg-hero space-y-1">
+          <HeroBackdrop base="hindu-3" />
           <h1 className="text-xl sm:text-2xl font-black text-navy">
             {T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
           </h1>
@@ -1827,14 +1829,13 @@ function Wizard() {
         {/* Stepper Progress Bar (Only in Full Mode) */}
         {regMode === "full" && (
           <div className="max-w-6xl mx-auto px-4 pb-2 pt-1">
-            <div className="flex items-center justify-between gap-1 sm:gap-2">
+            <div className="mv-stepper flex items-center justify-between gap-1 sm:gap-2">
               {registrationSteps.map((s) => {
                 const active = s.n === step;
                 const done = s.n < step;
                 return (
                   <button
                     key={s.n}
-                    aria-label={T(`దశ ${s.n}: ${s.labelTe}`, `Step ${s.n}: ${s.label}`)}
                     aria-current={active ? "step" : undefined}
                     type="button"
                     onClick={() => {
@@ -1862,6 +1863,7 @@ function Wizard() {
                         </div>
                       </div>
                     </div>
+                    <span className="sr-only sm:hidden">{te ? s.labelTe : s.label}</span>
                     <div className={`w-full h-1 rounded-full ${done ? "bg-emerald-600" : active ? "bg-maroon" : "bg-slate-200"}`} />
                   </button>
                 );
@@ -2397,6 +2399,7 @@ function Wizard() {
               <div className="bg-white rounded-3xl border border-gold/30 shadow-md p-4 sm:p-6 space-y-5">
                 {/* Step Header */}
                 <div className="mv-register-step-header border-b border-slate-100 pb-3 flex items-center justify-between gap-3">
+                  <HeroBackdrop base={`hindu-${((step - 1) % 4) + 1}`} />
                   <div>
                     <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                       <stepMeta.icon aria-hidden="true" className="mv-registration-result-icon" />

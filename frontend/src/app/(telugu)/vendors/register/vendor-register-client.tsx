@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 import { apiDisplayMessage, readApiJson, setVendorToken } from "@/lib/api";
 /**
@@ -203,7 +204,8 @@ export default function VendorRegisterPage() {
   /* ---------------- FORM ---------------- */
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-24">
-      <section className="maroon-gradient text-white">
+      <section className="maroon-gradient text-white hb-host">
+        <HeroBackdrop base="hindu-1" />
         <div className="max-w-3xl mx-auto px-4 py-8">
           <div className="text-[12px] opacity-90 mb-1">
             <Link href="/vendors" className="underline">← Vendors</Link>

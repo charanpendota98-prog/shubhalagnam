@@ -18,6 +18,8 @@ import { apiGet } from "@/lib/api";
 import { useLang, type Lang } from "@/lib/lang";
 import { ArrowRight, EyeOff, Gift, ShieldCheck, UserCheck } from "lucide-react";
 import WeddingStorySection from "@/components/WeddingStorySection";
+import ScrollReveal from "@/components/ScrollReveal";
+import Tilt3D from "@/components/Tilt3D";
 import DailyStrip from "@/components/DailyStrip";
 import ShowcaseStrip from "@/components/ShowcaseStrip";
 import AdSlot from "@/components/AdSlot";
@@ -260,6 +262,8 @@ export default function Home() {
           pages that already cover each step. No video bytes, no stock photos. */}
       <WeddingEditorialNote />
       <WeddingStorySection />
+      <ScrollReveal />
+      <Tilt3D />
 
       {/* Approved member stories only — hides itself when there are none. */}
       <HomeStories />
@@ -268,7 +272,7 @@ export default function Home() {
           (and photos) behind the free-registration path. */}
       <TeaserStrip />
 
-      <section className="hp-shell hp-section" aria-label={L.howTitle}>
+      <section className="hp-shell hp-section hp-dark" aria-label={L.howTitle}>
         <Reveal>
           <Badge>{L.howEyebrow}</Badge>
           <h2 className={`hp-title ${tg}`}>{L.howTitle}</h2>
@@ -293,7 +297,7 @@ export default function Home() {
       </section>
 
       {SITE_CONFIG.features.showPricing && (
-        <section className="hp-shell hp-section" aria-label={te ? "ధరల సారాంశం" : "Pricing summary"}>
+        <section className="hp-shell hp-section hp-dark" aria-label={te ? "ధరల సారాంశం" : "Pricing summary"}>
           <Reveal>
             <div className="hp-center">
               <Badge>{L.pricingEyebrow}</Badge>
@@ -327,7 +331,7 @@ export default function Home() {
       )}
 
       {SITE_CONFIG.features.showFaq && (
-        <section className="hp-shell hp-section" aria-label={L.faqTitle}>
+        <section className="hp-shell hp-section hp-dark" aria-label={L.faqTitle}>
           <Reveal>
             <div className="hp-center">
               <Badge>{L.faqEyebrow}</Badge>

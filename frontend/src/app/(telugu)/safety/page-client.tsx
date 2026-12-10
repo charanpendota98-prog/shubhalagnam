@@ -1,5 +1,6 @@
 "use client";
 import "@/components/trust-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 /**
  * /safety — TRUST & SAFETY CENTER (Telugu)
@@ -211,8 +212,9 @@ export default function SafetyPage() {
 
   return (
     <div className="mv-trust-workspace min-h-dvh bg-cream pb-36">
-      <section className="maroon-gradient text-white">
-        <div className="max-w-5xl mx-auto px-4 py-9">
+      <section className="maroon-gradient text-white relative isolate overflow-hidden">
+        <HeroBackdrop base="hindu-3" />
+        <div className="max-w-5xl mx-auto px-4 py-9 relative">
           <div className="text-[11px] font-bold bg-white/10 border border-white/20 rounded-full px-3 py-1 inline-block">
             <ShieldCheck className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Trust & Safety • మన వివాహ
           </div>

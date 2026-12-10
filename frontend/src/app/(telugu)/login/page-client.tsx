@@ -1,6 +1,7 @@
 "use client";
 /** Member sign-in and recovery, with availability supplied by auth capabilities. */
 import "./workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { useState, useEffect, useRef } from "react";
 import Link from "@/components/LocaleLink";
 import { KeyRound, Eye, EyeOff, Heart, RotateCcw } from "lucide-react";
@@ -265,7 +266,7 @@ export default function LoginPage() {
       <div className="w-full max-w-xl">
         
         {/* Brand Header */}
-        <div className="text-left mb-5">
+        <div className="text-left mb-5 mv-login-strip"><HeroBackdrop base="hindu-1" />
           <Link href="/" className="inline-flex items-center gap-2 mb-2">
             <Heart aria-hidden="true" className="mv-login-brand-icon" />
             <span className="font-extrabold text-2xl tracking-tight text-[#7A0C2E]">

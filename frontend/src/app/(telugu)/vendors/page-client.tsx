@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 /**
@@ -83,8 +84,9 @@ export default function VendorsPage() {
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-36">
       {/* HERO */}
-      <section className="maroon-gradient text-white">
-        <div className="max-w-7xl mx-auto px-4 py-9">
+      <section className="maroon-gradient text-white relative isolate overflow-hidden">
+        <HeroBackdrop base="hindu-3" />
+        <div className="max-w-7xl mx-auto px-4 py-9 relative">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold">

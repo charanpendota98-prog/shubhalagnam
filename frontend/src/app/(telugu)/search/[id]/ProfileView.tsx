@@ -9,6 +9,8 @@
  *   • ✅ Real /api/search/{id} data, honest 404s, consent-based contact access,
  *     and working block/report actions.
  */
+import Tilt3D from "@/components/Tilt3D";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { CalendarDays, Ruler, Landmark, GraduationCap, BriefcaseBusiness, Wallet, MapPin, Star, Heart, Baby, Salad, UserRound, UsersRound, Orbit, LockKeyhole, Ban, Flag, ShieldCheck, LoaderCircle, IdCard, FileText, MessageCircle, type LucideIcon } from "lucide-react";
@@ -545,6 +547,7 @@ export default function ProfileView() {
 
   return (
     <div className="mv-profile-workspace mx-auto max-w-5xl px-4 py-6">
+      <Tilt3D />
       <div className="profile-lookup flex items-center gap-2">
         <Link href="/matches" className="inline-flex min-h-11 items-center text-[12px] font-bold text-[#7A0C2E]">← Matches</Link>
         <div className="flex flex-1 items-center gap-2 rounded-2xl border border-rose-200 bg-white px-3 py-2">
@@ -573,7 +576,8 @@ export default function ProfileView() {
       {!loading && !err && data ? (
         <>
           <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3 profile-hero-head">
+              <HeroBackdrop base="hindu-4" />
               <div>
                 <h1 className="text-2xl font-extrabold text-[#7A0C2E]">{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</h1>
                 <p className="font-mono text-[12px] text-slate-500">{profile.tsap_id}</p>

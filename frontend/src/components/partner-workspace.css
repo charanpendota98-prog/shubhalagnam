@@ -9,3 +9,30 @@
 @media(max-width:639px){.mv-partner-workspace .grid-cols-2{grid-template-columns:minmax(0,1fr)}.mv-partner-workspace h1.flex{flex-wrap:wrap}.mv-partner-workspace .justify-between{gap:12px;flex-wrap:wrap}}
 
 .mv-partner-workspace .truncate{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* Referral hero backdrop (staging) */
+.mv-partner-workspace > section > .hero-bd { position:absolute; inset:0; z-index:-1; overflow:hidden; background:#1a040c; }
+@media (max-width:767px) { .mv-partner-workspace > section > .hero-bd .hero-bd__glow { display:none; } }
+
+/* Referral inner cards (staging): gold-edged glass depth, lift on hover. Visual only. */
+.mv-partner-workspace :is(section,article,div)[class*="rounded-3xl"][class*="bg-white"],
+.mv-partner-workspace :is(section,article,div)[class*="rounded-2xl"][class*="bg-white"] {
+  border-color: rgba(201,162,75,.5);
+  background-image: linear-gradient(160deg, rgba(255,243,220,.75), rgba(255,255,255,0) 55%);
+  box-shadow: 0 24px 50px -28px rgba(101,19,46,.55), inset 0 1px 0 rgba(255,255,255,.9);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.mv-partner-workspace :is(section,article,div)[class*="rounded-3xl"][class*="bg-white"]:hover { transform: translateY(-3px); box-shadow: 0 32px 56px -26px rgba(101,19,46,.65); }
+.mv-partner-workspace :is(button,a).maroon-gradient:not(:disabled) { box-shadow: 0 10px 26px -12px rgba(101,19,46,.7); }
+@media (prefers-reduced-motion: reduce) {
+  .mv-partner-workspace :is(section,article,div)[class*="rounded-3xl"][class*="bg-white"] { transition: none; }
+  .mv-partner-workspace :is(section,article,div)[class*="rounded-3xl"][class*="bg-white"]:hover { transform: none; }
+}
+/* 0041: vendor detail hero: scene band, scrim only under the content (staging, visual only) */
+.mv-partner-workspace > section.vendor-hero{padding-bottom:132px}
+.mv-partner-workspace > section.vendor-hero > .hero-bd .hero-bd__veil{background:linear-gradient(180deg,rgba(26,4,12,.95) 0,rgba(26,4,12,.95) calc(100% - 128px),rgba(26,4,12,0) calc(100% - 60px),rgba(26,4,12,0) 100%)}
+.mv-partner-workspace > section.vendor-hero > .hero-bd .hero-bd__media{opacity:1}
+.mv-partner-workspace > section.vendor-hero > .hero-bd .hero-bd__glow{display:none}
+.mv-partner-workspace > section.vendor-hero h1{text-shadow:0 2px 16px rgba(0,0,0,.5)}
+/* 0045: brighter vendor scene band (brighter clip + lift), scrim unchanged under the text */
+.mv-partner-workspace > section.vendor-hero > .hero-bd .hero-bd__media{filter:brightness(1.35) saturate(1.15)}

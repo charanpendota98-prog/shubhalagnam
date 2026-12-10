@@ -13,7 +13,7 @@ export const metadata: Metadata = translateMetadata({
 
 const TRAIL: Crumb[] = [
   { en: "Home", te: "హోమ్", href: "/" },
-  { en: "Porutham", te: "పొంతన", href: "/porutham"  },
+  { en: "Jathakam", te: "జాతకం", href: "/porutham"  },
 ];
 
 const SEO = buildPageSeo({ key: "porutham", path: "/porutham", trail: TRAIL, vars: {} });

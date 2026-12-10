@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/editorial-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import StoryNudge from "@/components/StoryNudge";
 
 /**
@@ -78,7 +79,7 @@ export default function StoriesClient() {
     <div className="mv-editorial-workspace mx-auto max-w-3xl px-4 py-8 pb-36">
       {/* Cinematic but content-first: the page header is a soft paper stage with
           original SVG art, no stock imagery and no invented stories. */}
-      <header className="relative overflow-hidden rounded-3xl border border-gold/40 bg-gradient-to-br from-[#fffdf8] via-[#fff8e7] to-[#fdf0dd] p-5 sm:p-7">
+      <header className="relative overflow-hidden rounded-3xl border border-gold/40 bg-gradient-to-br from-[#fffdf8] via-[#fff8e7] to-[#fdf0dd] p-5 sm:p-7 mv-stories-strip"><HeroBackdrop base="hindu-2" />
         <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,.34),transparent_66%)] blur-[6px]" />
         <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#8b5364]">
           {te ? "సభ్యులు పంచుకున్న క్షణాలు" : "Moments members chose to share"}

@@ -33,6 +33,8 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/l
 // any profile by guessing a tsap_id). authHeaders() attaches that token.
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import {
   CASTES,
   CASTES_DETAILED,
@@ -147,7 +149,9 @@ export default function MePage() {
 
   return (
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
+      <Tilt3D />
       <header className="account-intro">
+        <HeroBackdrop base="hindu-1" />
         <p>{te ? "మన వివాహ · నా ఖాతా" : "MANA VIVAHA · MY ACCOUNT"}</p>
         <h1>{te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}</h1>
         <p>{te ? "ప్రొఫైల్, అభిరుచులు, గోప్యత ఒకేచోట." : "Profile, preferences and privacy, in one place."}</p>

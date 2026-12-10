@@ -11,7 +11,8 @@ for(const path of paths)test(`restricted auth parity ${path}`,async({browser,req
   const c=await browser.newContext();await c.addInitScript(()=>{localStorage.setItem('tsap_id','PRIVATE-LOCALE-MEMBER');localStorage.setItem('tsap_name','PRIVATE-LOCALE-MEMBER');localStorage.setItem('tsap_lang','en');});
   const p=await c.newPage();const seen:string[]=[];
   await p.route('**/api/**',r=>{const url=new URL(r.request().url());seen.push(r.request().method()+' '+url.pathname);return r.fulfill({status:401,json:{detail:'Unauthorized'}})});
-  await p.goto(target);await p.waitForLoadState('networkidle');expect(await p.locator('main').innerText()).not.toContain('fictional-locale@example.invalid');
+  await p.goto(target);await p.waitForLoadState('networkidle');await p.waitForTimeout(1800);await p.waitForLoadState('networkidle');// SupportBot fetches /api/support-bot/config 1500ms after mount; wait past it so both locale visits record the same calls
+  expect(await p.locator('main').innerText()).not.toContain('fictional-locale@example.invalid');
   expect(seen.every(s=>s.startsWith('GET '))).toBeTruthy();
   if(['/admin','/control','/control/workspace'].includes(path))await expect(p).toHaveURL(new RegExp(localeHref('/control/login',lang)+'$'));
   calls.push([...new Set(seen)].sort());await c.close();

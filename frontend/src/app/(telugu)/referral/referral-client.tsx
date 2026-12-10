@@ -12,6 +12,8 @@ import Image from "next/image";
 import { toJpeg } from "html-to-image";
 import QRCode from "qrcode";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import { fallbackShareMessages, posterShareText } from "@/lib/referral-share-copy.mjs";
 import { Duo } from "@/lib/duo";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
@@ -377,11 +379,13 @@ export default function ReferralPage() {
 
   return (
     <div className="mv-partner-workspace min-h-dvh bg-[#FFF8E7] pb-36">
+      <Tilt3D />
       
       {/* ================= HERO SECTION ================= */}
-      <section className="maroon-gradient text-white relative overflow-hidden">
+      <section className="maroon-gradient text-white relative isolate overflow-hidden">
+        <HeroBackdrop base="hindu-2" />
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gold/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-6xl mx-auto px-4 py-8 relative">
+        <div className="max-w-6xl mx-auto px-4 py-8 relative z-10">
           
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl">

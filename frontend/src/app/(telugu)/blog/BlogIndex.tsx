@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/editorial-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 import Link from "@/components/LocaleLink";
 import { BookOpen, ShieldCheck } from "lucide-react";
@@ -13,7 +14,7 @@ export default function BlogIndex() {
 
   return (
     <div lang={te ? "te-IN" : "en-IN"} className="mv-editorial-workspace mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      <header className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-maroon to-[#4d071d] p-6 text-white sm:p-10">
+      <header className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-maroon to-[#4d071d] p-6 text-white sm:p-10 border border-gold/50 shadow-[0_24px_50px_-26px_rgba(101,19,46,.6)]"><HeroBackdrop base="hindu-4" />
         <p className={`text-xs font-bold uppercase tracking-[.2em] text-gold ${te ? "telugu" : ""}`}>
           {te ? "మన వివాహ మార్గదర్శి" : "Mana Vivaha Guides"}
         </p>

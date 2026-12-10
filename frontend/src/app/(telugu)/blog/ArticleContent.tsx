@@ -4,6 +4,7 @@ import "@/components/editorial-workspace.css";
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import HeroBackdrop from "@/components/HeroBackdrop";
 import type { BlogArticle } from "@/lib/blog";
 
 export default function ArticleContent({ article }: { article: BlogArticle }) {
@@ -24,7 +25,8 @@ export default function ArticleContent({ article }: { article: BlogArticle }) {
       </nav>
 
       <article className="mt-4 rounded-[2rem] border border-gold/25 bg-white p-5 shadow-sm sm:p-9">
-        <header className="border-b border-gold/25 pb-6">
+        <header className="art-hero">
+          <HeroBackdrop base="hindu-4" />
           <p className={`text-xs font-bold text-gold-deep ${te ? "telugu" : ""}`}>
             {te ? `మన వివాహ గైడ్ • ${article.readMinutes} నిమిషాలు` : `Mana Vivaha Guide • ${article.readMinutes}-minute read`}
           </p>

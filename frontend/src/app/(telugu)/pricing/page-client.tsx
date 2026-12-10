@@ -16,6 +16,8 @@ import PayBox from "@/components/PayBox";
 import OffersBanner from "@/components/OffersBanner";
 import BannerSlot from "@/components/BannerSlot";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 const withoutLeadingEmoji = (text: string) => text.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
 
@@ -54,8 +56,10 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
 
   return (
     <div className="mv-trust-workspace max-w-6xl mx-auto px-4 py-8 pb-36">
+      <Tilt3D />
       {/* HERO — okka line (R13 minimal) */}
-      <div className="text-center">
+      <div className="text-center price-hero">
+        <HeroBackdrop base="hindu-1" />
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#7A0C2E] telugu">
           {te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
         </h1>

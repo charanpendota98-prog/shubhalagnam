@@ -14,6 +14,7 @@
  *   keeps; note drafts live in component state only until they are saved.
  */
 
+import HeroBackdrop from "@/components/HeroBackdrop";
 import Link from "@/components/LocaleLink";
 import { Heart, Radio, UserRound } from "lucide-react";
 import "./discovery-workspace.css";
@@ -193,7 +194,8 @@ export default function ShortlistWorkspace() {
 
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}>
-      <header className="mv-discovery-heading">
+      <header className="mv-discovery-heading mv-hero-strip">
+        <HeroBackdrop base="hindu-2" />
         <h1>{te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}</h1>
         <p>{te ? "మీరు దాచుకున్న ప్రొఫైళ్లు, మీకు మాత్రమే కనిపించే నోట్స్." : "Profiles you saved, with private notes only you can see."}</p>
       </header>

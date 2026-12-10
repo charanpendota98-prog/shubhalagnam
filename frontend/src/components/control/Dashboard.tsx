@@ -4569,7 +4569,7 @@ export default function Dashboard() {
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-black text-navy">{te ? "🪐 నిజమైన జాతక పత్రం review" : "🪐 Real Jathakam document review"}</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{te ? "Profile star/rasi fields నుంచి score, chart లేదా Porutham ఫలితం తయారు చేయము." : "No score, chart, or Porutham result is generated from profile star/rasi fields."}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{te ? "Profile star/rasi fields నుంచి score, chart లేదా జాతక ఫలితం తయారు చేయము." : "No score, chart, or Jathakam result is generated from profile star/rasi fields."}</p>
               </div>
               <button aria-label={te ? "మూసివేయండి" : "Close"} type="button" onClick={() => setShowJathakamReview(false)} className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
             </div>

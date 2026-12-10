@@ -182,7 +182,7 @@ export default function SupportBot() {
 
   if (!enabled) return null;
 
-  const title = "Manavivaha";
+  const title = te ? "సహాయం" : "Help";
   return (
     <div className="no-print fixed bottom-24 right-4 z-40 lg:bottom-20" data-support-bot>
       {!open ? (
@@ -190,7 +190,7 @@ export default function SupportBot() {
           type="button"
           ref={launcherRef}
           onClick={() => setOpen(true)}
-          aria-label={te ? "Manavivaha chat తెరవండి" : "Open Manavivaha chat"}
+          aria-label={te ? "సహాయం chat తెరవండి" : "Open help chat"}
           className="focus-brand min-h-12 rounded-full bg-[#7a1f3d] px-4 py-2 text-sm font-bold text-white shadow-lg"
         >
           {title}
@@ -198,17 +198,14 @@ export default function SupportBot() {
       ) : (
         <section
           role="dialog"
-          aria-label="Manavivaha chat"
+          aria-label={te ? "సహాయం chat" : "Help chat"}
           className="flex h-[min(32rem,calc(100dvh-8rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#7a1f3d]/20 bg-white shadow-2xl"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
         >
           <header className="flex items-center justify-between bg-[#7a1f3d] px-3 py-2 text-white">
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold">Manavivaha</h2>
-              <p className="text-[11px] opacity-90">{te ? "అధికారిక సమాచారం నుంచి సహాయం" : "Help from approved information"}</p>
-            </div>
+            <h2 className="text-sm font-bold">{te ? "సహాయం (అధికారిక సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label={te ? "మూసివేయండి" : "Close"} className="focus-brand min-h-11 min-w-11 rounded-full text-lg">
               ×
             </button>

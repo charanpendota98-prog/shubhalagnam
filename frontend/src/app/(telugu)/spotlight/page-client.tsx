@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/community-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 /**
  * 🌟 /spotlight — paid sponsored profile placement
  * ==============================================================
@@ -137,7 +138,7 @@ export default function SpotlightPromotionPage() {
         </div>
 
         {/* Hero Header */}
-        <div className="maroon-gradient rounded-3xl p-6 sm:p-8 text-white text-center shadow-xl relative overflow-hidden">
+        <div className="maroon-gradient rounded-3xl p-6 sm:p-8 text-white text-center shadow-xl relative overflow-hidden hb-host"><HeroBackdrop base="hindu-4" />
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-gold/20 rounded-full blur-2xl pointer-events-none" />
           <div className="text-4xl mb-2">🌟</div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
