@@ -61,6 +61,19 @@ if (!available) {
 const only = (process.env.VISUAL_ONLY || "").trim();
 const effectiveArgs = only ? only.split(/[\s,]+/).filter(Boolean) : args;
 
+if (only) {
+  // A narrowed run must never read as a full gate. Say it in the log, as an
+  // annotation on the run page, and in the job summary.
+  const note = `NARROWED RUN (diagnosis only, not a merge gate): ${effectiveArgs.join(" ")}`;
+  console.log(`\n${note}\n`);
+  console.log(`::warning title=Narrowed browser QA run::${note}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Narrowed browser QA run\n\n${note}\n`);
+    } catch {}
+  }
+}
+
 const binary = path.join(frontendRoot, "node_modules", ".bin", "playwright");
 const runner = fs.existsSync(binary) ? binary : "npx";
 const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=json"] : [];
