@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 /**
@@ -84,37 +84,31 @@ export default function VendorsPage() {
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-36">
       {/* HERO */}
-      <section className="maroon-gradient text-white relative isolate overflow-hidden">
-        <HeroBackdrop base="hindu-3" />
-        <div className="max-w-7xl mx-auto px-4 py-9 relative">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold">
+      <section className="relative isolate">
+        <SceneStage
+          base="hindu-3"
+          eyebrow="Mana Vivaha · Vendors"
+          title={<>
                 🏪 <Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
-              </h1>
-              <p className="text-[13px] opacity-90 mt-2 telugu max-w-3xl">{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
+              </>}
+          lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
                 Catering • Photography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Makeup •
                 Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories.
                 <br />
                 {te ? <><b>Promo kit మరియు listing packages వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; listing కాదు); directory-listing package {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. External posting లేదా reach హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
-              </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
+              </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
+          actions={<><Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
                 {te ? "🏪 మీ business ని add చెయ్యండి" : "🏪 Add your business"}
               </Link>
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
                 Ad packages 💰
-              </LocaleAnchor>
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-            <span className="px-3 py-1 rounded-full bg-white/10">{cats.length || (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")} categories</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{data?.total ?? "…"} vendors listed</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span>
-          </div>
-        </div>
+              </LocaleAnchor></>}
+          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length || (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")} categories</span>
+            <span className="mv-stage__chip">{data?.total ?? "…"} vendors listed</span>
+            <span className="mv-stage__chip">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
+            <span className="mv-stage__chip">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
+          className="mv-stage--plainfoot"
+        />
       </section>
 
       <div className="max-w-7xl mx-auto px-4">
