@@ -42,7 +42,7 @@ export default function VendorDetailPage() {
     fetch(`/api/vendors/${encodeURIComponent(id)}`).then(async r => {
       const d = await readApiJson(r);
       if (!active) return;
-      if (r.status === 404) { setErr(te ? "Vendor కనుగొనబడలేదు" : "Vendor not found"); return; }
+      if (r.status === 404) { setErr(te ? "Vendor దొరకలేదు" : "Vendor not found"); return; }
       if (!r.ok || !d?.success || !d.vendor) throw new Error("Unavailable");
       setData(d);
     }).catch(() => { if (active) setErr(te ? "Vendor వివరాలు కన్ఫర్మ్ చేయలేకపోయాం" : "Vendor details could not be confirmed"); });
@@ -244,7 +244,7 @@ export default function VendorDetailPage() {
                   <div className="mt-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-[12px] text-emerald-900">
                     ✅ {leadRes.message_display}
                     <div className="mt-1 text-[11px]">{leadRes.vendor_notification_queued
-                      ? (te ? "WhatsApp notification queue లో చేర్చబడింది; delivery కన్ఫర్మేషన్ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
+                      ? (te ? "WhatsApp notification queue లో యాడ్ చేశాం; delivery కన్ఫర్మేషన్ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
                       : (te ? "Enquiry dashboard లో రిజిస్టర్ అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
                     {leadCompareMessage && <div className="mt-1">{leadCompareMessage}</div>}
                     {(leadRes.more_options || []).length > 0 && (
@@ -391,7 +391,7 @@ export default function VendorDetailPage() {
             </div>
             <div className="bg-white rounded-3xl border border-gold/30 p-5">
               <div className="font-bold text-maroon">📩 Recent enquiries</div>
-              {(dash?.recent_leads || []).length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా enquiries రిజిస్టర్ కాలేదు." : "No enquiries have been recorded yet."}</div>}
+              {(dash?.recent_leads || []).length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా enquiries రిజిస్టర్ అవ్వలేదు." : "No enquiries have been recorded yet."}</div>}
               <div className="mt-2 space-y-2">
                 {(dash?.recent_leads || []).map((l: any) => {
                   const district = te ? l.district : englishValue(l.district);

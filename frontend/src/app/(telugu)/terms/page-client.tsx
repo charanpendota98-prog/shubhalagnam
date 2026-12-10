@@ -271,7 +271,7 @@ export default function TermsPage() {
         <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
         <Link href="/refund" className="underline text-[#7A0C2E] font-bold">{te ? "రీఫండ్ పాలసీ" : "Refund Policy"}</Link>
         <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "ప్రైవసీ" : "Privacy"}</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "సెక్యూరిటీ" : "Safety"}</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
       </div>
     </div>
   );

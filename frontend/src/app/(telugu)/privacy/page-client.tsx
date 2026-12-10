@@ -144,7 +144,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. డేటా సెక్యూరిటీ" : "6. Data security"}>
+      <Section title={te ? "6. డేటా భద్రత" : "6. Data security"}>
         <ul>
           {te ? (
             <>

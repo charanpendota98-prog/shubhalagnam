@@ -50,7 +50,7 @@ export default function AstroConsole() {
       body: JSON.stringify({ ok, note: note[id] || "" }),
     });
     const data = await readApiJson(response);
-    setFlash(apiDisplayMessage(data, te, te ? "జాతక review స్టేటస్ నవీకరించబడింది." : "Document review status updated."));
+    setFlash(apiDisplayMessage(data, te, te ? "జాతక review స్టేటస్ అప్‌డేట్ అయింది." : "Document review status updated."));
     void loadQueue(qStatus);
     void loadStats();
   };

@@ -403,7 +403,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
             <div className={CARD}>
               <p className="text-[12.5px] text-[#6B5A46]">
                 {te
-                  ? "ఇంకా ఎవరూ మీ కోడ్‌తో రిజిస్టర్ కాలేదు. కింద “పంపడం” ట్యాబ్ లో ఒక్కొక్కరికి ఇన్విటేషన్ పంపితే ఎవరు తెరిచారో, ఎవరు చేరారో ఇక్కడ కనిపిస్తుంది."
+                  ? "ఇంకా ఎవరూ మీ కోడ్‌తో రిజిస్టర్ అవ్వలేదు. కింద “పంపడం” ట్యాబ్ లో ఒక్కొక్కరికి ఇన్విటేషన్ పంపితే ఎవరు తెరిచారో, ఎవరు చేరారో ఇక్కడ కనిపిస్తుంది."
                   : "Nobody has registered with your code yet. Send one invite per person from the Sending tab and you will see exactly who opened it and who joined."}
               </p>
             </div>

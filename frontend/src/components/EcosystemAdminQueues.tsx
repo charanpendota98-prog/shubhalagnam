@@ -57,7 +57,7 @@ export default function EcosystemAdminQueues() {
       });
       if (!r.ok) { setFlash(te ? "సహాయక స్టేటస్ మారలేదు. అనుమతులు చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Assist state was not changed. Check access and try again."); return; }
       if (!enabled) setAiResult(null);
-      setFlash(enabled ? (te ? "సలహా సహాయకం ప్రారంభమైంది." : "Assist advisory mode enabled") : (te ? "సహాయకం నిలిపివేయబడింది." : "Assist disabled"));
+      setFlash(enabled ? (te ? "సలహా సహాయకం ప్రారంభమైంది." : "Assist advisory mode enabled") : (te ? "సహాయకం ఆపేశాం." : "Assist disabled"));
     } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య. సహాయక స్టేటస్ మారిందని కన్ఫర్మేషన్ లేదు." : "Network problem. Assist state change is not confirmed."); }
   };
 
@@ -163,7 +163,7 @@ export default function EcosystemAdminQueues() {
         setFlash(typeof data.detail === "string" ? data.detail : (te ? "అప్పీల్ డిసిషన్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Appeal decision was not saved. Please retry."));
         return;
       }
-      setFlash(outcome === "reinstated" ? (te ? "ప్రొఫైల్ పునరుద్ధరించబడింది." : "Profile restored.") : (te ? "అప్పీల్ తిరస్కరించబడింది. ప్రస్తుత లిమిట్ అలాగే ఉంది." : "Appeal denied. Existing restriction retained."));
+      setFlash(outcome === "reinstated" ? (te ? "ప్రొఫైల్ పునరుద్ధరించబడింది." : "Profile restored.") : (te ? "అప్పీల్ డిక్లైన్ అయింది. ప్రస్తుత లిమిట్ అలాగే ఉంది." : "Appeal denied. Existing restriction retained."));
       await loadAll();
     } catch {
       setReplyFailed(true);
@@ -235,7 +235,7 @@ export default function EcosystemAdminQueues() {
 
       {parityUnavailable && (
         <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <p>{te ? "SQL parity వివరాలు అందుబాటులో లేవు. Sync స్టేటస్ కన్ఫర్మేషన్ కాలేదు." : "SQL parity details are unavailable. Sync status is not confirmed."}</p>
+          <p>{te ? "SQL parity వివరాలు అందుబాటులో లేవు. Sync స్టేటస్ కన్ఫర్మ్ అవ్వలేదు." : "SQL parity details are unavailable. Sync status is not confirmed."}</p>
           <button type="button" onClick={() => void loadAll()} className="mt-2 rounded-lg border border-amber-800 bg-white px-3 py-2 font-bold">
             {te ? "Parity మళ్లీ చూడండి" : "Retry parity check"}
           </button>

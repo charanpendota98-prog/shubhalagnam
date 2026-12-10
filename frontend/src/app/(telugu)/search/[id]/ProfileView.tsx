@@ -214,7 +214,7 @@ export default function ProfileView() {
     const brand = te ? "మన వివాహ (Mana Vivaha)" : "Mana Vivaha (మన వివాహ)";
     const title = `${name} (${loadedProfileId})${facts.length ? ` — ${facts.join(" • ")}` : ""} | ${brand}`;
     const description = te
-      ? "సభ్యులు అందించిన వివాహ ప్రొఫైల్. వివరాలు స్వతంత్రంగా ధృవీకరించబడవు; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే ఖాతా పేజీల్లో సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి."
+      ? "సభ్యులు అందించిన వివాహ ప్రొఫైల్. వివరాలు స్వతంత్రంగా వెరిఫై చేయము; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే ఖాతా పేజీల్లో సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి."
       : `${facts.length ? `${facts.join(" • ")}. ` : ""}Member-submitted profile. Details are not independently verified; contact details are available in account views only after profile-owner acceptance.`;
     document.title = title;
     const setMeta = (attribute: "name" | "property", key: string, content: string) => {
@@ -333,7 +333,7 @@ export default function ProfileView() {
       if (nl) { setNeedsLogin(true); return; }
       if (!ok || !d?.success || typeof d.saved !== "boolean") { setMsg({ ok: false, text: eTel || (te ? "Shortlist నవీకరించలేకపోయాం." : "Could not update your shortlist.") }); return; }
       setSavedNow(d.saved);
-      setMsg({ ok: true, text: localizedApiMessage(d, "షార్ట్‌లిస్ట్ నవీకరించబడింది.", "Shortlist updated.") });
+      setMsg({ ok: true, text: localizedApiMessage(d, "షార్ట్‌లిస్ట్ అప్‌డేట్ అయింది.", "Shortlist updated.") });
     } finally {
       setShortlistSaving(false);
     }
@@ -358,7 +358,7 @@ export default function ProfileView() {
         setSafetyPrompt("");
         setMsg({ ok: true, text: action === "block"
           ? localizedApiMessage(d, "ప్రొఫైల్ బ్లాక్ చేయబడింది.", "Profile blocked.")
-          : localizedApiMessage(d, "రిపోర్ట్ సమర్పించబడింది. సమీక్షకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
+          : localizedApiMessage(d, "రిపోర్ట్ పంపాం. సమీక్షకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
       } else setMsg({ ok: false, text: eTel || (te ? "యాక్షన్‌ను కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ చూడండి." : "Could not confirm the action. Please check again.") });
     } finally { safetyBusy.current = false; setSafetyPending(false); }
   };
@@ -381,7 +381,7 @@ export default function ProfileView() {
         : `🙏 Mana Vivaha profile — ${firstName(profile.full_name)} (${profile.tsap_id})`,
       details.length ? details.join(" • ") : "",
       te
-        ? "🔒 Contact details ఓనర్ అక్సెప్ట్ తర్వాత మాత్రమే కనిపిస్తాయి. ప్రొఫైల్ వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయండి."
+        ? "🔒 Contact details యజమాని అక్సెప్ట్ తర్వాత మాత్రమే కనిపిస్తాయి. ప్రొఫైల్ వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయండి."
         : "🔒 Contact details are shared only after the profile owner accepts. Verify profile information independently.",
       `${te ? "పూర్తి వివరాలు" : "Full details"}: ${SITE_CONFIG.siteUrl.replace(/\/+$/, "")}/search/${encodeURIComponent(String(profile.tsap_id))}`,
     ].filter(Boolean).join("\n");
@@ -662,9 +662,9 @@ export default function ProfileView() {
               <div className="flex flex-wrap gap-2 text-[11px]">
                   {profile.phone_verified
                     ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP రిజిస్టర్" : "Phone OTP recorded"}</span>
-                    : <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-slate-600" title={te ? "ఈ phone number కు OTP check రిజిస్టర్ కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP రిజిస్టర్ కాలేదు" : "Phone OTP not recorded"}</span>}
+                    : <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-slate-600" title={te ? "ఈ phone number కు OTP check రిజిస్టర్ అవ్వలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP రిజిస్టర్ అవ్వలేదు" : "Phone OTP not recorded"}</span>}
                   {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "గవర్నమెంట్ ID ను staff manual గా చెక్ చేశారు; ఇది ఇతర వివరాలను వెరిఫై చేయదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "గవర్నమెంట్ ID రివ్యూ" : "Government ID reviewed"}</span> : null}
-                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ రివ్యూ" : "Selfie reviewed"}</span> : null}
+                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో అప్రూవ్ అయింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ రివ్యూ" : "Selfie reviewed"}</span> : null}
                   {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><Zap aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బూస్ట్ చేశాం" : "Boosted"}</span> : null}
                   {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800"><Plane aria-hidden="true" className="mr-1 inline h-3 w-3" />NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
                   {profile.profession_label && profileText(profile.profession_label, "") ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{profileText(profile.profession_label, "")}</span> : null}

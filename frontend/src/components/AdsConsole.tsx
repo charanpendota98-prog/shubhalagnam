@@ -103,7 +103,7 @@ export default function AdsConsole() {
           aria-label="Status" className="rounded-full border px-3 py-1.5 text-xs">
           <option value="pending">pending</option><option value="active">active</option>
           <option value="paused">paused</option><option value="expired">expired</option>
-          <option value="rejected">{te ? "తిరస్కరించబడింది" : "Rejected"}</option><option value="">{te ? "అన్నీ" : "All statuses"}</option>
+          <option value="rejected">{te ? "డిక్లైన్ అయింది" : "Rejected"}</option><option value="">{te ? "అన్నీ" : "All statuses"}</option>
         </select>
       </div>
       <div className="mt-2 overflow-x-auto">

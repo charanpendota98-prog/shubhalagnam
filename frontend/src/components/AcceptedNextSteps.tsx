@@ -37,7 +37,7 @@ export default function AcceptedNextSteps() {
         ))}
       </ol>
       <Link href="/safety" className="mt-3 inline-flex min-h-11 items-center text-[13px] font-bold text-maroon underline">
-        {te ? "సెక్యూరిటీ సజెషన్‌లు చదవండి" : "Read the safety tips"}
+        {te ? "భద్రత సజెషన్‌లు చదవండి" : "Read the safety tips"}
       </Link>
     </section>
   );

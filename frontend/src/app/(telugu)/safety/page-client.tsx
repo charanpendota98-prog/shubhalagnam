@@ -224,7 +224,7 @@ export default function SafetyPage() {
             <>
               <span className="mv-stage__chip"><LockKeyhole className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Confidential reports</span>
               <span className="mv-stage__chip"><UserRoundCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాన్యువల్ రివ్యూ" : "Human moderation review"}</span>
-              <span className="mv-stage__chip"><ShieldCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Multi-reporter సెక్యూరిటీ" : "Multi-reporter anti-abuse"}</span>
+              <span className="mv-stage__chip"><ShieldCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Multi-reporter భద్రత" : "Multi-reporter anti-abuse"}</span>
               <Link href="/verify" className="gold-gradient text-maroon font-bold rounded-full px-3 py-1.5">{te ? "ప్రొఫైల్ వెరిఫికేషన్ →" : "Verify Profile →"}</Link>
             </>
           }
@@ -342,7 +342,7 @@ export default function SafetyPage() {
               ))}
             </div>
             <div className="mt-2 text-[11px] text-gray-500">
-              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా identity గ్యారంటీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
+              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా identity హామీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
             </div>
           </div>
 

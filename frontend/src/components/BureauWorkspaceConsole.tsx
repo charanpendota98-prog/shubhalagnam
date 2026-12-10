@@ -223,7 +223,7 @@ export default function BureauWorkspaceConsole() {
           </div>
           <input value={bizName} onChange={(e) => setBizName(e.target.value)} placeholder={te ? "బ్యూరో పేరు" : "Bureau business name"} aria-label="Bureau business name" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
           <div className="grid grid-cols-2 gap-2">
-            <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={te ? "ఓనర్ పేరు" : "Owner name"} aria-label="Bureau owner name" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+            <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={te ? "యజమాని పేరు" : "Owner name"} aria-label="Bureau owner name" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
             <input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder={te ? "జిల్లా" : "District"} aria-label="Bureau district" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
           </div>
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit contact phone"} aria-label="Bureau phone" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />

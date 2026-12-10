@@ -104,7 +104,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
       const res = await apiPost<Record<string, any>>("/api/auth/verify-email", { tsap_id: myId, code: c });
       if (!active.current) return;
       if (!res.ok) { fail(res); return; }
-      if (!confirmedEmailVerification(res.status, res.data)) { void load(); setNotice({ kind: "err", te: "వెరిఫికేషన్ కన్ఫర్మేషన్ కాలేదు. మళ్లీ ప్రయత్నించండి.", en: "Verification could not be confirmed. Please try again." }); return; }
+      if (!confirmedEmailVerification(res.status, res.data)) { void load(); setNotice({ kind: "err", te: "వెరిఫికేషన్ కన్ఫర్మ్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.", en: "Verification could not be confirmed. Please try again." }); return; }
       setCode("");
       setStage("verified");
       setNotice({ kind: "ok", te: "ఈమెయిల్ వెరిఫై అయింది.", en: "Email verified." });
@@ -119,7 +119,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
       if (!res.ok) { fail(res, true); return; }
       const out = confirmedEmailResend(res.status, res.data);
       if (out === "verified") { setStage("verified"); setNotice({ kind: "ok", te: "ఈమెయిల్ ఇప్పటికే వెరిఫై అయింది.", en: "Email is already verified." }); return; }
-      if (out !== "sent") { void load(); setNotice({ kind: "err", te: "కోడ్ పంపడం కన్ఫర్మేషన్ కాలేదు. మళ్లీ ప్రయత్నించండి.", en: "Sending the code could not be confirmed. Please try again." }); return; }
+      if (out !== "sent") { void load(); setNotice({ kind: "err", te: "కోడ్ పంపడం కన్ఫర్మ్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.", en: "Sending the code could not be confirmed. Please try again." }); return; }
       setNotice({ kind: "ok", te: "కొత్త కోడ్ పంపమని అభ్యర్థించాం.", en: "We asked for a new code to be sent." });
     });
   };

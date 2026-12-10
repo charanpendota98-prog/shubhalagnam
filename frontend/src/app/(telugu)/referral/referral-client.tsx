@@ -182,11 +182,11 @@ export default function ReferralPage() {
       if (!replies.every((r) => r.ok) || !dashboard.ok || !payouts.success) {
         throw new Error(te ? "తాజా వివరాలు రాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not refresh these details. Please retry.");
       }
-      if(recheckPayout&&payCheckRef.current&&!referralPayoutRecheck(dashboard,payouts,id))throw new Error(te?"స్టోరేజ్ మరియు రివ్యూలో ఉన్న మొత్తం కన్ఫర్మేషన్ కాలేదు. మళ్లీ ప్రయత్నించండి.":"Wallet and pending requests could not be confirmed. Please retry.");
+      if(recheckPayout&&payCheckRef.current&&!referralPayoutRecheck(dashboard,payouts,id))throw new Error(te?"స్టోరేజ్ మరియు రివ్యూలో ఉన్న మొత్తం కన్ఫర్మ్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.":"Wallet and pending requests could not be confirmed. Please retry.");
       setDash({ ...dashboard, payouts_live: payouts.payouts, payout_meta: payouts });
       setLbOptIn(!!dashboard.leaderboard_opt_in);
       setUpdatedAt(new Date());
-      if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ తాజాకరించబడింది. కొత్త అభ్యర్థనకు ముందు సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});}
+      if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ రిఫ్రెష్ అయింది. కొత్త అభ్యర్థనకు ముందు సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});}
       return true;
     } catch (error) {
       if (!request.signal.aborted) setErr(error instanceof Error ? error.message : (te ? "కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network error. Please retry."));
@@ -563,7 +563,7 @@ export default function ReferralPage() {
               {s.pending_friends ?? 0}
             </div>
             <span className="text-[11px] text-gray-500 mt-1">
-              {te ? "ఇది భవిష్యత్ ఆదాయ అంచనా కాదు. ఎలిజిబుల్ పేమెంట్ నమోదైతేనే బహుమతి లెక్కించబడుతుంది." : "This is not projected income; a reward is counted only when a qualifying payment is recorded."}
+              {te ? "ఇది భవిష్యత్ ఆదాయ అంచనా కాదు. ఎలిజిబుల్ పేమెంట్ నమోదైతేనే బహుమతి లెక్కిస్తాం." : "This is not projected income; a reward is counted only when a qualifying payment is recorded."}
             </span>
           </div>
 
@@ -988,7 +988,7 @@ export default function ReferralPage() {
               <div className="text-center py-12 space-y-3">
                 <div className="text-4xl"><Gift aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <div className="text-sm font-bold text-gray-700">
-                  {te ? "ఇంకా ఎవరూ మీ లింక్‌తో రిజిస్టర్ కాలేదు" : "No referrals registered yet"}
+                  {te ? "ఇంకా ఎవరూ మీ లింక్‌తో రిజిస్టర్ అవ్వలేదు" : "No referrals registered yet"}
                 </div>
                 <p className="text-xs text-gray-500 max-w-sm mx-auto">
                   {te ? "మీ referral link ను ఆసక్తి ఉన్న కుటుంబాలతో పంచుకోండి. Reward అనేది terms లోని ఎలిజిబిలిటీలపై ఆధారపడి ఉంటుంది." : "Share your referral link with interested families. Any reward depends on the eligibility terms."}

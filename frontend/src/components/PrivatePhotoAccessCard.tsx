@@ -38,7 +38,7 @@ export default function PrivatePhotoAccessCard({
       if (r.ok && d.success) {
         setStatusMsg(
           te
-            ? "✅ ప్రైవేట్ ఫోటో రిక్వెస్ట్ పంపాం. ప్రొఫైల్ ఓనర్ అప్రూవ్ చేసిన తర్వాత ఇక్కడ చూడవచ్చు."
+            ? "✅ ప్రైవేట్ ఫోటో రిక్వెస్ట్ పంపాం. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత ఇక్కడ చూడవచ్చు."
             : "✅ Private photo request sent. Once approved by the owner, click View Approved Photo below.",
         );
       } else {
@@ -67,7 +67,7 @@ export default function PrivatePhotoAccessCard({
       } else {
         setStatusMsg(
           te
-            ? "ఫోటో అనుమతి ఇంకా ఆమోదించబడలేదు లేదా గడువు ముగిసింది."
+            ? "ఫోటో అనుమతి ఇంకా అప్రూవ్ అవ్వలేదు లేదా గడువు ముగిసింది."
             : d.detail || "Photo permission is pending owner approval or has expired.",
         );
       }
@@ -84,7 +84,7 @@ export default function PrivatePhotoAccessCard({
         <span>🔒</span>
         <span>
           {te
-            ? "ప్రైవేట్ ఫోటో రక్షణ (ఓనర్ పర్మిషన్‌తో మాత్రమే కనిపిస్తుంది)"
+            ? "ప్రైవేట్ ఫోటో రక్షణ (యజమాని పర్మిషన్‌తో మాత్రమే కనిపిస్తుంది)"
             : "Private Photo Protected (Owner-Controlled Expiring Access)"}
         </span>
       </div>

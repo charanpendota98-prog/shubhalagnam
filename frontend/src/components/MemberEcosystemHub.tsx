@@ -379,7 +379,7 @@ export default function MemberEcosystemHub({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "తల్లిదండ్రులు లేదా తోబుట్టువులు సంబంధాలను షార్ట్‌లిస్ట్ చేసి సూచించడానికి ఆహ్వానించండి. కాంటాక్ట్ అన్‌లాక్ మరియు అకౌంట్ తొలగింపు ఎప్పుడూ ప్రొఫైల్ ఓనర్ చేతిలోనే ఉంటాయి."
+                ? "తల్లిదండ్రులు లేదా తోబుట్టువులు సంబంధాలను షార్ట్‌లిస్ట్ చేసి సూచించడానికి ఆహ్వానించండి. కాంటాక్ట్ అన్‌లాక్ మరియు అకౌంట్ తొలగింపు ఎప్పుడూ ప్రొఫైల్ యజమాని చేతిలోనే ఉంటాయి."
                 : "Invite parents, siblings, or guardians to shortlist and suggest matches with transparent activity logs. Contact sharing and account deletion remain strictly owner-only."}
             </p>
           </div>

@@ -68,14 +68,14 @@ export default function ElderReviewClient() {
       const d = await readApiJson(r);
       if (r.ok && d.success === true) {
         setNote("");
-        setFbSent(te ? "మీ note ప్రొఫైల్ ఓనర్ చెక్ కోసం సేవ్ అయింది." : "Your note was saved for the profile owner to review.");
+        setFbSent(te ? "మీ note ప్రొఫైల్ యజమాని చెక్ కోసం సేవ్ అయింది." : "Your note was saved for the profile owner to review.");
       } else {
         setFeedbackError(true);
         setFbSent(d?.detail || (te ? "Note సేవ్ కాలేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి." : "The note was not saved. Your entries are still here."));
       }
     } catch {
       setFeedbackError(true);
-      setFbSent(te ? "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ ఓనర్‌తో చెక్ చేయండి." : "Could not confirm whether the note was saved. Check with the profile owner before sending it again.");
+      setFbSent(te ? "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమాని‌తో చెక్ చేయండి." : "Could not confirm whether the note was saved. Check with the profile owner before sending it again.");
     } finally {
       setBusy(false);
     }
@@ -108,10 +108,10 @@ export default function ElderReviewClient() {
               {te ? "రివ్యూ లింక్ అందుబాటులో లేదు" : "Review Link Unavailable"}
             </h1>
             <p role="alert" className="text-xs text-slate-600">{err === "unavailable"
-              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ ఓనర్‌ని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
+              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమాని‌ని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
               : (te ? "ఇప్పుడు లింక్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. ఇది లింక్ ఎక్స్‌పైరీ ముగిసిందని కాదు." : "The link could not be checked right now. This does not confirm it has expired.")}</p>
             {err === "network" && <>
-              <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కించబడుతుంది." : "Clearing cookies or using another browser counts as another view."}</p>
+              <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కిస్తాం." : "Clearing cookies or using another browser counts as another view."}</p>
               <button type="button" onClick={() => setAttempt(x => x + 1)} className="rounded-xl bg-maroon px-4 py-2 text-white font-bold">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
             </>}
           </div>
@@ -138,7 +138,7 @@ export default function ElderReviewClient() {
               <p className="text-xs text-slate-600">{te ? "కుకీలు ఆన్‌లో ఉంటే, ఈ బ్రౌజర్‌లో మళ్లీ తెరిస్తే మరో వీక్షణ తగ్గదు. కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్ వాడితే కొత్త వీక్షణగా లెక్కిస్తాం. ఎక్స్‌పైరీ, రద్దు రూల్స్ అప్లై అవుతాయి." : "With cookies enabled, reopening in this browser does not use another view. Clearing cookies or using another browser counts as a new view. Expiry and revocation still apply."}</p>
               {p.photo_private ? (
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
-                  <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రొఫైల్ ఓనర్ ఫోటో ప్రైవసీ ఆన్ చేశారు (ఈ లింక్‌లో ఫోటో దాచబడింది)." : "Photo privacy is enabled by the profile owner (photo withheld on review links)."}
+                  <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రొఫైల్ యజమాని ఫోటో ప్రైవసీ ఆన్ చేశారు (ఈ లింక్‌లో ఫోటో దాచాం)." : "Photo privacy is enabled by the profile owner (photo withheld on review links)."}
                 </div>
               ) : null}
 

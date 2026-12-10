@@ -119,7 +119,7 @@ export function StoriesQueue() {
     const r = await fetch(`/api/admin/stories/${id}/action`,
       { method: "POST", headers: H(), body: JSON.stringify({ action, note: note[id] || "" }) });
     const d = await readApiJson(r);
-    const statusLabel = d.story?.status === "approved" ? (te ? "ఆమోదించబడింది" : "approved") : d.story?.status === "rejected" ? (te ? "తిరస్కరించబడింది" : "rejected") : d.story?.status;
+    const statusLabel = d.story?.status === "approved" ? (te ? "అప్రూవ్ అయింది" : "approved") : d.story?.status === "rejected" ? (te ? "డిక్లైన్ అయింది" : "rejected") : d.story?.status;
     setFlash(d.story ? `✅ ${id} → ${statusLabel}` : apiDisplayMessage(d, te, te ? "యాక్షన్‌ను పూర్తి చేయలేకపోయాం." : "Could not complete the action."));
     if (d.share_text) setShare(d.share_text);
     void load();
@@ -137,7 +137,7 @@ export function StoriesQueue() {
       {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white"><StatusText text={flash} /></div>}
       {share && (
         <div className="mb-2 rounded-xl border border-green-200 bg-green-50 p-2 text-xs">
-          <div className="font-bold text-green-800">{te ? "📢 ఆమోదించబడింది — ఈ పాఠ్యాన్ని ఒప్పుకోలుతో మాత్రమే పంచుకోండి:" : "📢 Approved — share this copy only with consent:"}</div>
+          <div className="font-bold text-green-800">{te ? "📢 అప్రూవ్ అయింది — ఈ పాఠ్యాన్ని ఒప్పుకోలుతో మాత్రమే పంచుకోండి:" : "📢 Approved — share this copy only with consent:"}</div>
           <pre className="mt-1 whitespace-pre-wrap">{share}</pre>
           <button type="button" onClick={() => { navigator.clipboard?.writeText(share); setFlash(te ? "📋 కాపీ అయింది" : "📋 Copied"); }} className="mt-1 rounded-full bg-green-700 px-3 py-1 font-bold text-white">📋 {te ? "కాపీ చేయండి" : "Copy"}</button>
         </div>
@@ -211,7 +211,7 @@ export function LeadsPanel() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold">{l.name || (te ? "పేరు ఇవ్వలేదు" : "Name not provided")}</span>
               {l.phone && whatsappPhoneLink(l.phone) && <LocaleAnchor href={whatsappPhoneLink(l.phone) || undefined} target="_blank" rel="noopener noreferrer" className="font-mono font-bold text-green-700 underline">📞 {l.phone}</LocaleAnchor>}
-              <span className={`px-2 py-0.5 rounded-full font-bold ${l.status === "converted" ? "bg-green-100 text-green-700" : l.status === "contacted" ? "bg-blue-100 text-blue-700" : "bg-orange-100 text-orange-700"}`}>{te ? ({ new: "కొత్తది", contacted: "సంప్రదించారు", converted: "మార్చబడింది" } as Record<string, string>)[l.status] || l.status : ({ new: "New", contacted: "Contacted", converted: "Converted" } as Record<string, string>)[l.status] || localizedCode(l.status, false, "Unknown")}</span>
+              <span className={`px-2 py-0.5 rounded-full font-bold ${l.status === "converted" ? "bg-green-100 text-green-700" : l.status === "contacted" ? "bg-blue-100 text-blue-700" : "bg-orange-100 text-orange-700"}`}>{te ? ({ new: "కొత్తది", contacted: "సంప్రదించారు", converted: "మార్చాం" } as Record<string, string>)[l.status] || l.status : ({ new: "New", contacted: "Contacted", converted: "Converted" } as Record<string, string>)[l.status] || localizedCode(l.status, false, "Unknown")}</span>
               <span className="text-gray-500">{l.gender} {l.age} • {l.district} {l.caste} • {l.source}</span>
               <span className="ml-auto text-gray-400">{te ? "ఫాలో-అప్‌లు:" : "Follow-ups:"} {l.touches ?? 1} • {String(l.at || "").slice(0, 16).replace("T", " ")}</span>
             </div>
@@ -265,7 +265,7 @@ export function PublishPanel() {
     const r = await fetch("/api/publish/digest", { method: "POST", headers: authHeaders(true) });
     const d = await readApiJson(r);
     setFlash(d.success
-      ? (te ? "✅ డైజెస్ట్ Telegram + WhatsApp క్యూలో చేర్చబడింది." : "✅ Digest added to the Telegram and WhatsApp queues.")
+      ? (te ? "✅ డైజెస్ట్ Telegram + WhatsApp క్యూలో యాడ్ చేశాం." : "✅ Digest added to the Telegram and WhatsApp queues.")
       : apiDisplayMessage(d, te, te ? "డైజెస్ట్‌ను క్యూలో చేర్చలేకపోయాం." : "Could not queue the digest."));
   };
 
@@ -275,7 +275,7 @@ export function PublishPanel() {
       {pub && (
         <div className="grid grid-cols-2 gap-2 text-center text-xs md:grid-cols-4">
           {[["Telegram", pub.telegram?.configured ? (te ? "రెడీ" : "Ready") : (te ? "పరీక్షా మోడ్" : "Dry run")], [te ? "WhatsApp మోడ్" : "WhatsApp mode", localizedCode(pub.whatsapp?.mode || pub.wa_mode, te, te ? "తెలియదు" : "Unknown")],
-            [te ? "వర్కర్" : "Worker", pub.worker_running ? (te ? "▶️ నడుస్తోంది" : "▶️ Running") : (te ? "⏸️ నిలిపివేయబడింది" : "⏸️ Paused")], [te ? "విఫలమైనవి" : "Failed", deadCount]].map(([l, v]) => (
+            [te ? "వర్కర్" : "Worker", pub.worker_running ? (te ? "▶️ నడుస్తోంది" : "▶️ Running") : (te ? "⏸️ ఆపేశాం" : "⏸️ Paused")], [te ? "విఫలమైనవి" : "Failed", deadCount]].map(([l, v]) => (
             <div key={l as string} className="rounded-xl border bg-gray-50 p-2">
               <div className="font-extrabold text-[#7A0C2E]"><StatusText text={String(v ?? "—")} /></div>
               <div className="text-[11px] text-gray-500"><StatusText text={String(l ?? "")} /></div>
@@ -361,7 +361,7 @@ export function PersonalizedDigestPanel() {
         <b className="text-[#7A0C2E]"><StatusText text="📬" /> {te ? "పర్సనల్ రోజువారీ డైజెస్ట్" : "Personalized daily digest"}</b>
         {prev?.send_gated && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">
-            <StatusText text="🔒" /> {te ? "పంపడం నిలిపివేయబడింది" : "Sending disabled"}
+            <StatusText text="🔒" /> {te ? "పంపడం ఆపేశాం" : "Sending disabled"}
           </span>
         )}
         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">{te ? "WhatsApp మోడ్" : "WhatsApp mode"}: {localizedCode(prev?.wa_mode, te, te ? "తెలియదు" : "Unknown")}</span>

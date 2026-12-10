@@ -123,7 +123,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       const d = await readApiJson(r);
       setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, r.ok
         ? (te ? "✅ UTR రిజిస్టర్ అయింది." : "✅ UTR submitted.")
-        : (te ? "UTR రిజిస్టర్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "The UTR could not be submitted. Please try again.")) });
+        : (te ? "UTR రిజిస్టర్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి." : "The UTR could not be submitted. Please try again.")) });
       if (r.ok) { setOrder({ ...order, status: "claimed" }); setUtr(""); }
     } catch { setMsg({ f: (te: boolean) => te ? "అనుసంధాన సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem — retry" }); }
     setClaimBusy(false);
@@ -188,7 +188,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
           });
           const d = await readApiJson(r);
           if (r.ok) {
-            setDone({ f: (te: boolean) => apiDisplayMessage(d, te, te ? "✅ పేమెంట్ నిర్ధారించబడింది." : "✅ Payment confirmed.") });
+            setDone({ f: (te: boolean) => apiDisplayMessage(d, te, te ? "✅ పేమెంట్ కన్ఫర్మ్ అయింది." : "✅ Payment confirmed.") });
             setOrder(null);
           } else {
             setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, te

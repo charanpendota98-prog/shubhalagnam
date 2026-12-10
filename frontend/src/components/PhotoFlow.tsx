@@ -100,7 +100,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
       ? (te ? "మరో ఫోటో అవసరం" : "Please choose another photo")
       : status === "loading"
         ? (te ? "ఫోటో స్టేటస్‌ను లోడ్ చేస్తున్నాం…" : "Loading photo status…")
-        : (te ? "ఫోటో స్టాఫ్ రివ్యూలో ఉంది" : "Photo is waiting for staff review");
+        : (te ? "ఫోటో సిబ్బంది రివ్యూలో ఉంది" : "Photo is waiting for staff review");
 
   return (
     <section className="rounded-2xl border border-gold/35 bg-white p-4 shadow-sm" aria-live="polite">
@@ -111,13 +111,13 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
           {status === "pending" ? (
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఫైల్, స్పష్టత చెక్‌లు పూర్తయ్యాయి. ప్రొఫైల్‌కు ఈ ఫోటో సరిపోతుందో స్టాఫ్ రివ్యూ చేస్తున్నారు. ఈ రివ్యూ వ్యక్తి ఐడీను వెరిఫై చేయదు. మీ ప్రైవసీ ఎంపిక అమల్లో ఉంటుంది. ఫోటో మార్చితే కొత్త ఫోటో స్టాఫ్ రివ్యూకి వెళ్తుంది. అప్రూవల్ వచ్చే వరకు అది ఇతరులకు కనిపించదు."
+                ? "ఫైల్, స్పష్టత చెక్‌లు పూర్తయ్యాయి. ప్రొఫైల్‌కు ఈ ఫోటో సరిపోతుందో సిబ్బంది రివ్యూ చేస్తున్నారు. ఈ రివ్యూ వ్యక్తి ఐడీను వెరిఫై చేయదు. మీ ప్రైవసీ ఎంపిక పని చేస్తుంది. ఫోటో మార్చితే కొత్త ఫోటో సిబ్బంది రివ్యూకి వెళ్తుంది. అప్రూవల్ వచ్చే వరకు అది ఇతరులకు కనిపించదు."
                 : "File and clarity checks passed. Staff are reviewing photo suitability. This is not identity verification; your privacy choice remains in effect. Replacing it sends the new photo for staff review. It stays private until approval."}
             </p>
           ) : status === "approved" ? (
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "స్టాఫ్ ఫోటోను అప్రూవ్ చేశారు. ఇది వ్యక్తి ఐడీను లేదా ప్రొఫైల్‌లోని ఇతర వివరాలను వెరిఫై చేయదు. ఫోటో ఎవరికి కనిపించాలనేది మీ ప్రైవసీ ఎంపిక, ప్రొఫైల్ అప్రూవల్‌పై ఆధారపడి ఉంటుంది."
+                ? "సిబ్బంది ఫోటోను అప్రూవ్ చేశారు. ఇది వ్యక్తి ఐడీను లేదా ప్రొఫైల్‌లోని ఇతర వివరాలను వెరిఫై చేయదు. ఫోటో ఎవరికి కనిపించాలనేది మీ ప్రైవసీ ఎంపిక, ప్రొఫైల్ అప్రూవల్‌పై ఆధారపడి ఉంటుంది."
                 : "Staff approved the photo. This does not verify identity or other profile details; visibility depends on your privacy choice and profile approval."}
             </p>
           ) : status === "rejected" ? (
@@ -129,7 +129,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
           ) : (
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "స్పష్టమైన అసలు ప్రొఫైల్ ఫోటోను అప్‌లోడ్ చేయండి. స్టాఫ్ రివ్యూ చేస్తారు. మీ ప్రైవసీ ఎంపిక అమల్లో ఉంటుంది."
+                ? "స్పష్టమైన అసలు ప్రొఫైల్ ఫోటోను అప్‌లోడ్ చేయండి. సిబ్బంది రివ్యూ చేస్తారు. మీ ప్రైవసీ ఎంపిక పని చేస్తుంది."
                 : "Upload a clear, original profile photo for staff review. Your privacy choice remains in effect."}
             </p>
           )}

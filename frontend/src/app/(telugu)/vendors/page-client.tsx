@@ -66,8 +66,8 @@ export default function VendorsPage() {
   const vendors: Vendor[] = data?.vendors ?? EMPTY_VENDOR_LIST;
   const promoKit = (pkgs?.packages || []).find((p: any) => p.code === "V_SINGLE_POST");
   const listingPrices = (pkgs?.packages || []).filter((p: any) => !["V_SINGLE_POST", "V_STATUS_BLAST"].includes(p.code)).map((p: any) => Number(p.price)).filter((price: number) => Number.isFinite(price));
-  const promoKitPrice = Number.isFinite(Number(promoKit?.price)) ? promoKit.price : (te ? "కన్ఫర్మేషన్ కాలేదు" : "unconfirmed");
-  const listingStart = listingPrices.length ? Math.min(...listingPrices) : (te ? "కన్ఫర్మేషన్ కాలేదు" : "unconfirmed");
+  const promoKitPrice = Number.isFinite(Number(promoKit?.price)) ? promoKit.price : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "unconfirmed");
+  const listingStart = listingPrices.length ? Math.min(...listingPrices) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "unconfirmed");
   const districts = useMemo(() => {
     const set = new Set<string>();
     vendors.forEach((v) => v.district && set.add(v.district));
@@ -106,8 +106,8 @@ export default function VendorsPage() {
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
                 Ad packages
               </LocaleAnchor></>}
-          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "కన్ఫర్మేషన్ కాలేదు" : "Unconfirmed")}</span>
-            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య కన్ఫర్మేషన్ కాలేదు" : "Vendor count unconfirmed")}</span>
+          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
             <span className="mv-stage__chip">{te ? "పేమెంట్‌తో చేసే లిస్టింగ్ రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
             <span className="mv-stage__chip">{te ? "Enquiries dashboard లో రిజిస్టర్ అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
@@ -147,13 +147,13 @@ export default function VendorsPage() {
           )}
         </section>
 
-        {packageState !== "ready" && <p role={packageState === "failed" ? "alert" : "status"} className="mt-4 rounded-xl border border-amber-300 bg-white p-4">{te ? "Package ధరలు ఇంకా కన్ఫర్మేషన్ కాలేదు. పాత ధరగా అనుకోవద్దు." : "Package prices are not yet confirmed. Do not rely on a previous price."}</p>}
+        {packageState !== "ready" && <p role={packageState === "failed" ? "alert" : "status"} className="mt-4 rounded-xl border border-amber-300 bg-white p-4">{te ? "Package ధరలు ఇంకా కన్ఫర్మ్ అవ్వలేదు. పాత ధరగా అనుకోవద్దు." : "Package prices are not yet confirmed. Do not rely on a previous price."}</p>}
         {listError && <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-white p-4"><p>{te ? "Vendors కన్ఫర్మ్ చేయలేకపోయాం. ఇది ఖాళీ లిస్ట్ కాదు." : "Vendors could not be confirmed. This is not an empty result."}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button></div>}
         {/* DIRECTORY */}
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
-              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · కన్ఫర్మేషన్ కాలేదు" : " · Unconfirmed") : ""}
+              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · కన్ఫర్మ్ అవ్వలేదు" : " · Unconfirmed") : ""}
             </h2>
             {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
           </div>

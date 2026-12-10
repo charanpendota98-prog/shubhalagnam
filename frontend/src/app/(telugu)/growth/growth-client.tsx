@@ -113,7 +113,7 @@ export default function GrowthPage() {
           <div className="text-[13px] font-bold text-maroon">🔐 Admin key (leads PII lock)</div>
           <p className="mt-1 text-[12px] text-gray-700">
 {te ? <>Leads list + stats లో customer phone numbers ఉంటాయి — కాబట్టి ఇవి <b>admin key</b> తోనే వస్తాయి.
-            Server లో <code>ADMIN_KEY</code> env పెట్టండి, అదే ఇక్కడ paste చెయ్యండి (ఈ browser లో save అవుతుంది; admin API requests తో server కి పంపబడుతుంది).</> : <>Leads list + stats contain customer phone numbers — so they come only with <b>admin key</b>.
+            Server లో <code>ADMIN_KEY</code> env పెట్టండి, అదే ఇక్కడ paste చెయ్యండి (ఈ browser లో save అవుతుంది; admin API requests తో server కి పంపుతాం).</> : <>Leads list + stats contain customer phone numbers — so they come only with <b>admin key</b>.
             Put <code>ADMIN_KEY</code> env on server, paste it here (saved in this browser and sent to the server with admin API requests).</>}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">

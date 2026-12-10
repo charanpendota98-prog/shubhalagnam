@@ -46,7 +46,7 @@ export default function PayConsole() {
       { method: "POST", headers: { ...authHeaders(true), "Content-Type": "application/json" },
         body: JSON.stringify({ utr: u }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "పేమెంట్ స్టేటస్ నవీకరించబడింది." : "Payment status updated."));
+    setFlash(apiDisplayMessage(d, te, te ? "పేమెంట్ స్టేటస్ అప్‌డేట్ అయింది." : "Payment status updated."));
     void load();
   };
 
@@ -59,7 +59,7 @@ export default function PayConsole() {
       { method: "POST", headers: { ...authHeaders(true), "Content-Type": "application/json" },
         body: JSON.stringify({ reason, note }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "Refund స్టేటస్ నవీకరించబడింది." : "Refund status updated."));
+    setFlash(apiDisplayMessage(d, te, te ? "Refund స్టేటస్ అప్‌డేట్ అయింది." : "Refund status updated."));
     void load();
   };
 

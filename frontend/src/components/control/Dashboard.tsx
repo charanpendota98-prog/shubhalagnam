@@ -83,7 +83,7 @@ function recordedCheckBadge(profile: any, telugu: boolean): RecordedCheckBadge |
   };
   if (level === "id") return {
     icon: "🪪", label: telugu ? "ప్రభుత్వ ID review" : "Government ID review",
-    title: telugu ? "ప్రభుత్వ ID review status మాత్రమే; ఇతర profile వివరాలు నిర్ధారించబడవు." : "Government ID review status only; other profile details are not verified.",
+    title: telugu ? "ప్రభుత్వ ID review status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified.",
   };
   return null;
 }
@@ -1802,7 +1802,7 @@ export default function Dashboard() {
               <div className="bg-white rounded-3xl p-10 text-center border border-gold/30 shadow-sm space-y-2">
                 <StatusText className="text-4xl" text="🔍" />
                 <h4 className="font-extrabold text-base text-navy">
-                  {tr("ప్రొఫైల్‌లు ఏవీ కనుగొనబడలేదు", "No profiles found")}
+                  {tr("ప్రొఫైల్‌లు ఏవీ దొరకలేదు", "No profiles found")}
                 </h4>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
                   {tr("మరొక ప్రొఫైల్ ID ప్రయత్నించండి లేదా ఫిల్టర్‌లను సడలించండి.", "Try another profile ID or broaden the filters.")}
@@ -2264,7 +2264,7 @@ export default function Dashboard() {
                   >
                     <option value="all">{te ? "అందరూ (All)" : "All"}</option>
                     <option value="verified">{te ? "చెక్ రిజిస్టర్ అయింది (ఐడీ గ్యారంటీ కాదు)" : "A check is recorded (not identity-verified)"}</option>
-                    <option value="unverified">{te ? "చెక్ రిజిస్టర్ కాలేదు" : "No check recorded"}</option>
+                    <option value="unverified">{te ? "చెక్ రిజిస్టర్ అవ్వలేదు" : "No check recorded"}</option>
                   </select>
                 </div>
 
@@ -2731,7 +2731,7 @@ export default function Dashboard() {
                   <p className="text-[10px] leading-relaxed text-slate-500">
                     {c.routing_eligible
                       ? (te ? "Routing కోసం రిజిస్టర్ అయింది; బయటి availability చెక్ కాలేదు." : "Marked for routing; external availability is not checked.")
-                      : (te ? "Routing destination రిజిస్టర్ కాలేదు." : "No routing destination is configured.")}
+                      : (te ? "Routing destination రిజిస్టర్ అవ్వలేదు." : "No routing destination is configured.")}
                   </p>
                   <div className="pt-1 flex flex-wrap gap-1">
                     {c.channel_bride ? (
@@ -3439,7 +3439,7 @@ export default function Dashboard() {
                     const isPending = po.status === "requested";
                     const isPaid = po.status === "paid";
                     const recipientPhone = po.tsap_id ? directoryProfiles.find((x) => x.tsap_id === po.tsap_id)?.phone || "" : "";
-                    const payoutMessage = tr(`🎉 శుభవార్త ${po.name} గారు!\n\nమన వివాహ రిఫరల్ ప్రోగ్రామ్ ద్వారా ₹${po.amount} చెల్లింపు మీ UPI ఖాతాకు పంపబడింది.\n${po.utr ? `UTR: ${po.utr}\n` : ""}\nవివరాలు: https://manavivaha.in/referral`, `🎉 Good news, ${po.name}!\n\nYour ₹${po.amount} payout through the Mana Vivaha referral program has been processed to your UPI account.\n${po.utr ? `UTR: ${po.utr}\n` : ""}\nDetails: https://manavivaha.in/referral`);
+                    const payoutMessage = tr(`🎉 శుభవార్త ${po.name} గారు!\n\nమన వివాహ రిఫరల్ ప్రోగ్రామ్ ద్వారా ₹${po.amount} చెల్లింపు మీ UPI ఖాతాకు పంపాం.\n${po.utr ? `UTR: ${po.utr}\n` : ""}\nవివరాలు: https://manavivaha.in/referral`, `🎉 Good news, ${po.name}!\n\nYour ₹${po.amount} payout through the Mana Vivaha referral program has been processed to your UPI account.\n${po.utr ? `UTR: ${po.utr}\n` : ""}\nDetails: https://manavivaha.in/referral`);
                     const payoutWaLink = whatsappPhoneLink(recipientPhone, payoutMessage);
                     const directUpiLink = po.upi_id
                       ? `upi://pay?pa=${encodeURIComponent(po.upi_id)}&pn=${encodeURIComponent(po.name || "")}&am=${po.amount}&cu=INR&tn=${encodeURIComponent(`ManaVivaha_Payout_${po.id}`)}`

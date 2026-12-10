@@ -261,7 +261,7 @@ export default function SecondMarriagePage() {
               <span className="text-amber-200"><Lock aria-hidden="true" className="h-6 w-6" /></span>
               <div>
                 <div className="text-xs font-black text-amber-200">{te ? "ప్రైవసీ నియంత్రణలు" : "Privacy controls"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "ఫోటో సెట్టింగ్ ఆప్షనల్; పబ్లిక్‌గా ఫోన్ దాచబడుతుంది" : "Photo setting is optional; phone is masked publicly"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "ఫోటో సెట్టింగ్ ఆప్షనల్; పబ్లిక్‌గా ఫోన్ దాచుతాం" : "Photo setting is optional; phone is masked publicly"}</div>
               </div>
             </div>
 
@@ -285,7 +285,7 @@ export default function SecondMarriagePage() {
               <span className="text-amber-200"><Handshake aria-hidden="true" className="h-6 w-6" /></span>
               <div>
                 <div className="text-xs font-black text-amber-200">{te ? "ఒప్పుకోలు తర్వాత కాంటాక్ట్" : "Consent-led contact"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "ఓనర్ అక్సెప్ట్ తర్వాత accepted-request account views లో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "యజమాని అక్సెప్ట్ తర్వాత accepted-request account views లో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
               </div>
             </div>
           </div>
@@ -561,8 +561,8 @@ export default function SecondMarriagePage() {
                         {(row.phone_verified || row.photo_verified || row.id_verified) && (
                           <div className="absolute -bottom-2 -right-1 flex max-w-[calc(100%-8px)] flex-wrap justify-end gap-1">
                             {row.phone_verified && <span title={te ? "OTP ఈ ఫోన్ నంబర్‌కు యాక్సెస్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది" : "OTP confirms access to this phone number only"} className="rounded bg-sky-700 px-1 py-0.5 text-[8px] text-white shadow">Phone OTP</span>}
-                            {row.photo_verified && <span title={te ? "ఫోటో రివ్యూ రిజిస్టర్; ఇది ఐడీ లేదా ఇతర వివరాల వెరిఫికేషన్ కాదు" : "Photo review recorded; not an identity or profile-details guarantee"} className="rounded bg-emerald-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ఫోటో రివ్యూ" : "Photo reviewed"}</span>}
-                            {row.id_verified && <span title={te ? "గవర్నమెంట్ ఐడీ పత్ర రివ్యూ రిజిస్టర్; ఇతర వివరాలు నిర్ధారించబడవు" : "Government ID review recorded; other profile details are not verified"} className="rounded bg-blue-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ID రివ్యూ" : "ID reviewed"}</span>}
+                            {row.photo_verified && <span title={te ? "ఫోటో రివ్యూ రికార్డ్; ఇది ఐడీ లేదా ఇతర వివరాల వెరిఫికేషన్ కాదు" : "Photo review recorded; not an identity or profile-details guarantee"} className="rounded bg-emerald-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ఫోటో రివ్యూ" : "Photo reviewed"}</span>}
+                            {row.id_verified && <span title={te ? "గవర్నమెంట్ ఐడీ పత్ర రివ్యూ రికార్డ్; ఇతర వివరాలు వెరిఫై చేయము" : "Government ID review recorded; other profile details are not verified"} className="rounded bg-blue-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ID రివ్యూ" : "ID reviewed"}</span>}
                           </div>
                         )}
                       </div>
@@ -702,7 +702,7 @@ export default function SecondMarriagePage() {
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
               {te
-                ? "కన్వర్సేషన్‌ను కంటిన్యూ చేయాలా వద్దా మీరే నిర్ణయించండి. ఓనర్ అక్సెప్ట్ తర్వాత అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల అకౌంట్ వీక్షణల్లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp నోటిఫికేషన్‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్టేటస్ కన్ఫర్మ్ అవ్వదు."
+                ? "కన్వర్సేషన్‌ను కంటిన్యూ చేయాలా వద్దా మీరే నిర్ణయించండి. యజమాని అక్సెప్ట్ తర్వాత అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల అకౌంట్ వీక్షణల్లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp నోటిఫికేషన్‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్టేటస్ కన్ఫర్మ్ అవ్వదు."
                 : "Choose whether to continue the conversation. Owner acceptance grants contact access in account views; a configured WhatsApp notification may include the details, but delivery/read status is not confirmed."}
             </p>
             {SITE_CONFIG.supportWhatsapp ? (

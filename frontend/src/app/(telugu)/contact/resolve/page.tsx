@@ -72,7 +72,7 @@ function ResolveInner() {
       {state.phase === "login" ? (
         <div>
           <p className="text-base font-bold text-slate-800">{te ? "🔒 ఈ పరికరంలో మీ account కి login చేయండి" : "🔒 Log in to your account on this device"}</p>
-          <p className="mt-2 text-sm text-slate-600">{te ? "QR ఓనర్ session లోనే ఇది ఓపెన్ అవుతుంది. Login తర్వాత profile page నుండి కొత్త QR తీయండి." : "The QR opens only in its owner's session. After logging in, create a fresh QR from the profile page."}</p>
+          <p className="mt-2 text-sm text-slate-600">{te ? "QR యజమాని session లోనే ఇది ఓపెన్ అవుతుంది. Login తర్వాత profile page నుండి కొత్త QR తీయండి." : "The QR opens only in its owner's session. After logging in, create a fresh QR from the profile page."}</p>
           <Link href="/login" className="mt-4 inline-block rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white">{te ? "Login" : "Log in"}</Link>
         </div>
       ) : null}

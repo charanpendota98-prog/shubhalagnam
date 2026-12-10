@@ -331,7 +331,7 @@ export default function Phase2MemberWorkspace({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "మీ పర్మిషన్ లేకుండా అలర్ట్‌లు పంపబడవు. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) నోటిఫికేషన్‌లు ఆపివేయబడతాయి."
+                ? "మీ పర్మిషన్ లేకుండా అలర్ట్‌లు పంపము. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) నోటిఫికేషన్‌లు ఆపివేయబడతాయి."
                 : "Strictly opt-in: alerts default to off, honor IST quiet hours, and can be disabled in one tap."}
             </p>
           </div>

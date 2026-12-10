@@ -39,7 +39,7 @@ export default function SearchIndexPage() {
           <div className="mt-8 grid gap-2.5 sm:grid-cols-3">
             {[
               ["01", te ? "నిజమైన ID" : "Real ID"],
-              ["02", te ? "ఓనర్ నియంత్రణ" : "Owner control"],
+              ["02", te ? "యజమాని నియంత్రణ" : "Owner control"],
               ["03", te ? "ముందు ప్రైవసీ" : "Privacy first"],
             ].map(([number, label]) => (
               <div key={number} className="rounded-2xl border border-white/15 bg-white/[.08] p-3">

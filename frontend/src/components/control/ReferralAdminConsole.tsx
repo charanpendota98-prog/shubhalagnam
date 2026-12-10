@@ -122,7 +122,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
     if (!Number.isFinite(rupees) || rupees <= 0) { setNote(tr("సరైన మొత్తం ఇవ్వండి", "Enter a valid amount")); return; }
     void act("config", () => post("/api/control/referral/config", {
       key: cfgKey, value_paise: Math.round(rupees * 100), reason: cfgReason.trim(),
-    }), tr("కొత్త మొత్తం రేపు (UTC) నుండి అమలవుతుంది", "New amount takes effect the next UTC day"));
+    }), tr("కొత్త మొత్తం రేపు (UTC) నుండి పని చేస్తుంది", "New amount takes effect the next UTC day"));
   };
 
   // ---- ban form ----
@@ -226,7 +226,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
       <section className="rounded-xl border border-gold/30 bg-white p-4">
         <h3 className="text-sm font-semibold">{tr("మొత్తాల config (తగ్గించడం మాత్రమే)", "Amount config (lower-only)")}</h3>
         <p className="mt-1 text-xs text-slate-500">
-          {tr("కొత్త మొత్తం ప్రస్తుత అమలులో ఉన్న దాని కంటే తక్కువగా ఉండాలి; రేపు (UTC) నుండి అమలవుతుంది; గత ledger rows మారవు.",
+          {tr("కొత్త మొత్తం ప్రస్తుత అమలులో ఉన్న దాని కంటే తక్కువగా ఉండాలి; రేపు (UTC) నుండి పని చేస్తుంది; గత ledger rows మారవు.",
               "A new amount must be below the current effective value; it takes effect the next UTC day; past ledger rows never change.")}
         </p>
         <table className="mt-3 w-full text-sm">

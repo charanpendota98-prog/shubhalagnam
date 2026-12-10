@@ -58,7 +58,7 @@ export default function CreatorCampaigns({identity,partnerToken}:{identity:strin
    if(!ok||!campaignObject(d)||d.success!==true||!validCampaign(d.campaign)){if(status===401||status===403){setRows([]);setUpdated("");}throw new Error("unconfirmed");}
    const expected=body as {name?:string;channel?:string;status?:string};
    if(path===endpoint?(d.campaign.name!==expected.name?.trim().replace(/\s+/g," ")||d.campaign.channel!==expected.channel||d.campaign.status!=="active"):(d.campaign.id!==path.split("/").at(-2)||d.campaign.status!==expected.status))throw new Error("unconfirmed");setName("");setVideo("");await load();
-  }catch{if(current===epoch.current){setError(te?"మార్పు కన్ఫర్మేషన్ కాలేదు. మళ్లీ చేసే ముందు తాజా వివరాలు చూడండి.":"Change not confirmed. Refresh and check before trying again.");}}
+  }catch{if(current===epoch.current){setError(te?"మార్పు కన్ఫర్మ్ అవ్వలేదు. మళ్లీ చేసే ముందు తాజా వివరాలు చూడండి.":"Change not confirmed. Refresh and check before trying again.");}}
   finally{if(current===epoch.current){lock.current=false;setBusy(false);}}
  };
  const copy=async(text:string)=>{try{await navigator.clipboard.writeText(text);setNotice(te?"కాపీ అయింది.":"Copied.");}catch{setNotice(te?"లింక్‌ను ఎంచుకుని కాపీ చేయండి.":"Select and copy the link below.");}};

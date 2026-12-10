@@ -129,7 +129,7 @@ export default function EventsPageClient() {
       if (!res.ok) throw new Error(json?.detail || "Could not submit bundle enquiry.");
       setToast(
         te
-          ? `✅ వివాహ బండిల్ ఎంక్వైరీ (${json.enquiry?.enquiry_id}) పంపబడింది.`
+          ? `✅ వివాహ బండిల్ ఎంక్వైరీ (${json.enquiry?.enquiry_id}) పంపాం.`
           : `✅ Wedding bundle enquiry (${json.enquiry?.enquiry_id}) recorded.`
       );
     } catch (err: any) {
@@ -293,7 +293,7 @@ export default function EventsPageClient() {
                 className="text-xs font-semibold text-[#7a162e] underline pt-1"
               >
                 {selectedBundle === b.bundle_id
-                  ? te ? "✓ ఎంచుకోబడింది" : "✓ Selected for enquiry"
+                  ? te ? "✓ ఎంచుకున్నాం" : "✓ Selected for enquiry"
                   : te ? "ఈ బండిల్ ఎంచుకోండి" : "Select bundle"}
               </button>
             </div>
@@ -360,7 +360,7 @@ export default function EventsPageClient() {
           {reads.portals !== "ready" ? readNotice("portals") : portals.length === 0 ? (
             <p className="text-sm text-stone-600 telugu">
               {te
-                ? "ఇంకా సంఘ పోర్టల్స్ రిజిస్టర్ కాలేదు. అప్రూవల్ తీసుకున్న సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
+                ? "ఇంకా సంఘ పోర్టల్స్ రిజిస్టర్ అవ్వలేదు. అప్రూవల్ తీసుకున్న సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
                 : "No verified association portals published yet. Approved community organizations appear here with strict owner-consent boundaries."}
             </p>
           ) : (

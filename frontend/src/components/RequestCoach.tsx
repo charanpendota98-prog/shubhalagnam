@@ -152,7 +152,7 @@ export default function RequestCoach({
 
         <div className="mt-4">
           <h3 className="text-xs font-black text-slate-900">
-            {te ? "ఆ ప్రొఫైల్ ఓనర్‌కి ఏమి వెళ్తుంది" : "What the profile owner receives"}
+            {te ? "ఆ ప్రొఫైల్ యజమాని‌కి ఏమి వెళ్తుంది" : "What the profile owner receives"}
           </h3>
           <ul className="mt-1.5 space-y-1">
             {(data.what_owner_receives || []).map((item) => (

@@ -96,8 +96,8 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఎలాంటి ఫలితాలు లేవు": "No options found",
   "ఎంచుకోండి (Select)…": "Select…",
   "మీ పూర్తి పేరు నమోదు చేయండి": "Enter your full name",
-  "వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కించబడుతుంది": "Age is calculated from the date of birth.",
-  "DOB ఎంచుకున్న తర్వాత లెక్కించబడుతుంది": "Calculated after you enter your date of birth",
+  "వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కిస్తాం": "Age is calculated from the date of birth.",
+  "DOB ఎంచుకున్న తర్వాత లెక్కిస్తాం": "Calculated after you enter your date of birth",
   "మతం ఎంచుకోండి (Select religion)": "Select a religion",
   "కులం / సంఘం ఎంచుకోండి…": "Select a community…",
   "సంఘాల జాబితా లోడ్ అవుతోంది…": "Loading communities…",
@@ -747,7 +747,7 @@ function RequiredProfilePhoto({
 
       <p className={`px-4 pb-4 text-[11px] leading-relaxed text-slate-500 sm:px-5 ${te ? "telugu" : ""}`}>
         {te
-          ? "JPEG, PNG లేదా WebP · HEIC‌ను browser చదవగలిగితే ఉపయోగించవచ్చు · మాక్స్ 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpness‌ను చెక్ చేస్తుంది; suitability‌ను స్టాఫ్ రివ్యూ చేస్తారు."
+          ? "JPEG, PNG లేదా WebP · HEIC‌ను browser చదవగలిగితే ఉపయోగించవచ్చు · మాక్స్ 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpness‌ను చెక్ చేస్తుంది; suitability‌ను సిబ్బంది రివ్యూ చేస్తారు."
           : "JPEG, PNG, or WebP; HEIC works only if your browser can read it · up to 25 MB original · compressed before upload. The server checks file integrity, dimensions, brightness, sharpness and one detectable face. This is not identity or liveness verification. Detection can be wrong; staff still review suitability."}
       </p>
     </section>
@@ -778,7 +778,7 @@ function Wizard() {
   const [photoSelected, setPhotoSelected] = useState(false);
   const [photoErrorCode, setPhotoErrorCode] = useState<ProfilePhotoError["code"] | null>(null);
   const photoInfo = photoSelected ? T(
-    "ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు. పంపినప్పుడు నాణ్యతతో పాటు ఒక ముఖం కనిపిస్తుందో తనిఖీ చేస్తాం. సరైన ముఖాన్ని కూడా గుర్తించకపోవచ్చు; సిబ్బంది సమీక్ష ఇంకా అవసరం.",
+    "ఫోటో ఎంపికైంది; ఇంకా అప్రూవ్ అవ్వలేదు. పంపినప్పుడు నాణ్యతతో పాటు ఒక ముఖం కనిపిస్తుందో తనిఖీ చేస్తాం. సరైన ముఖాన్ని కూడా గుర్తించకపోవచ్చు; సిబ్బంది సమీక్ష ఇంకా అవసరం.",
     "Selected, not approved. On submission, the server checks image quality and requires one detectable face. Detection can miss a valid portrait; staff review is still required.",
   ) : "";
   const photoError = photoErrorCode ? profilePhotoErrorMessage(photoErrorCode, te) : "";
@@ -1492,7 +1492,7 @@ function Wizard() {
             </h1>
             <p className="text-xs sm:text-sm text-gold-light font-medium" lang={te ? "te-IN" : "en-IN"}>
               {T(
-                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "ఆమోదించబడింది" : "సమీక్ష కోసం సమర్పించబడింది"}`,
+                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "అప్రూవ్ అయింది" : "సమీక్ష కోసం పంపాం"}`,
                 `Profile ID: ${tsap} • ${profileApproved ? "Approved" : "Submitted for review"}`,
               )}
             </p>
@@ -1561,7 +1561,7 @@ function Wizard() {
             {result.email_verify?.required && !result.email_verify?.verified && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 my-4">
                 <h3 className="text-sm font-bold text-blue-900 mb-2"><Mail aria-hidden="true" className="mv-registration-result-icon" /> {te ? "ఈమెయిల్ వెరిఫికేషన్" : "Email Verification"}</h3>
-                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించబడింది. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
+                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అక్సెప్ట్ అయింది. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
                   ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపాం." : "An 8-digit code has been sent to your email.")
                   : (te ? "కోడ్ పంపడం కుదరలేదు. మీ ఈమెయిల్ ఇంకా వెరిఫై అవ్వలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
                 {!emailVerified && <form onSubmit={verifyRegistrationEmail} className="space-y-2">
@@ -1587,12 +1587,12 @@ function Wizard() {
                   </button>
                   <p id="email-resend-feedback" role={emailResendFeedback === "password" || emailResendFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="text-xs leading-relaxed text-blue-900">
                     {emailResendFeedback === "password" ? T("మీ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.", "Enter your account password.")
-                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించబడింది. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
+                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అక్సెప్ట్ అయింది. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
                       : emailResendFeedback === "unconfirmed" ? T("కొత్త కోడ్ అభ్యర్థనను నిర్ధారించలేకపోయాం. పాస్‌వర్డ్ తనిఖీ చేసి, కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. పాత కోడ్ మారలేదు; ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "We could not confirm a new code request. Check your password and try again later. Your entered code is unchanged; your email is not verified yet.") : ""}
                   </p>
                 </form>}
                 <p id="email-verification-feedback" role={emailVerifyFeedback === "invalid" || emailVerifyFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="mt-2 text-xs leading-relaxed text-blue-900">
-                  {emailVerifyFeedback === "verified" ? T("మీ ఈమెయిల్ ధృవీకరించబడింది. పాస్‌వర్డ్ రికవరీకి దీన్ని ఉపయోగించవచ్చు.", "Your email is verified. You can use it for password recovery.")
+                  {emailVerifyFeedback === "verified" ? T("మీ ఈమెయిల్ వెరిఫై అయింది. పాస్‌వర్డ్ రికవరీకి దీన్ని ఉపయోగించవచ్చు.", "Your email is verified. You can use it for password recovery.")
                     : emailVerifyFeedback === "invalid" ? T("ఈమెయిల్‌లో వచ్చిన 8 అంకెల కోడ్ నమోదు చేయండి.", "Enter the eight-digit code from your email.")
                       : emailVerifyFeedback === "unconfirmed" ? T("ఈమెయిల్ ధృవీకరణ పూర్తయిందని నిర్ధారించలేకపోయాం. కోడ్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.", "We could not confirm email verification. Check the code and try again.") : ""}
                 </p>
@@ -1607,10 +1607,10 @@ function Wizard() {
               </div>
               <div className="flex flex-col items-start sm:items-end gap-1.5">
                 <span className={`px-3 py-1.5 text-xs font-black rounded-full border ${profileApproved ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-amber-100 text-amber-900 border-amber-300"}`}>
-                  {profileApproved ? T("ప్రొఫైల్ ఆమోదించబడింది", "Profile approved") : T("సమీక్ష కోసం వేచి ఉంది", "Review pending")}
+                  {profileApproved ? T("ప్రొఫైల్ అప్రూవ్ అయింది", "Profile approved") : T("సమీక్ష కోసం వేచి ఉంది", "Review pending")}
                 </span>
                 <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
-                  {phoneVerified ? T("ఫోన్ OTP ధృవీకరించబడింది", "Phone OTP verified") : T("ఫోన్ OTP ధృవీకరించబడలేదు", "Phone not OTP verified")}
+                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP ధృవీకరించబడలేదు", "Phone not OTP verified")}
                 </span>
               </div>
             </div>
@@ -2051,7 +2051,7 @@ function Wizard() {
                   required
                   type="date"
                   max={maxDobForAge(f.gender === "Groom" ? 21 : 18)}
-                  hint="వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కించబడుతుంది"
+                  hint="వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కిస్తాం"
                 />
                 <TextField
                   label="వయసు (Age in Years)"
@@ -2059,7 +2059,7 @@ function Wizard() {
                   onChange={(v) => set("age", v)}
                   type="number"
                   disabled
-                  placeholder="DOB ఎంచుకున్న తర్వాత లెక్కించబడుతుంది"
+                  placeholder="DOB ఎంచుకున్న తర్వాత లెక్కిస్తాం"
                 />
               </div>
 
@@ -3069,7 +3069,7 @@ function RegisterFallback() {
           {lang === "te" ? "మన వివాహలో ఫ్రీ రిజిస్టర్" : "Free registration with Mana Vivaha"}
         </h1>
         <p className="mt-2 text-sm text-slate-700">
-          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఫ్రీగా ప్రొఫైల్ క్రియేట్ చేయండి. ఫోటో ప్రైవసీ ఎంపికలను రివ్యూ చేయండి; ప్రొఫైల్ ఓనర్ అక్సెప్ట్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
+          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఫ్రీగా ప్రొఫైల్ క్రియేట్ చేయండి. ఫోటో ప్రైవసీ ఎంపికలను రివ్యూ చేయండి; ప్రొఫైల్ యజమాని అక్సెప్ట్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
         </p>
         <ul className="mt-4 space-y-1.5 text-left text-[13px] text-slate-600 mx-auto max-w-sm">
           {lang === "te" ? <>

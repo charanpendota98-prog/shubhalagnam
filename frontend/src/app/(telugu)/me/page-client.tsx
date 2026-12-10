@@ -132,7 +132,7 @@ export default function MePage() {
       if (res.ok && data.success) {
         setDeleteSuccessResult({
           congratulations: !!data.congratulations,
-          message: apiDisplayMessage(data, te, te ? "మీ ప్రొఫైల్ నిలిపివేయబడింది." : "Your profile has been hidden."),
+          message: apiDisplayMessage(data, te, te ? "మీ ప్రొఫైల్ ఆపేశాం." : "Your profile has been hidden."),
         });
         localStorage.removeItem("tsap_id");
         localStorage.removeItem("tsap_token");
@@ -285,7 +285,7 @@ export default function MePage() {
                   <Heart aria-hidden="true" className="mx-auto h-12 w-12" />
                 </div>
                 <h3 id="profile-visibility-title" className="text-xl font-black text-[#7A0C2E]">
-                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ సెర్చ్ నుంచి దాచబడింది" : "Profile hidden from public search")}
+                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ సెర్చ్ నుంచి దాచాం" : "Profile hidden from public search")}
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed max-w-md mx-auto">
                   {deleteSuccessResult.message}
@@ -436,7 +436,7 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు సెర్చ్‌లో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ పర్మిషన్ రద్దు అవుతుంది. స్టోరేజ్ చేసిన వివరాలు, పేమెంట్స్ వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
+                  {te ? "మీ వివరాలు ఇతరులకు సెర్చ్‌లో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ పర్మిషన్ రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, పేమెంట్స్ వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
                   <Link href="/privacy" className="font-bold text-maroon underline">{te ? "ప్రైవసీ, ఫిర్యాదుల కాంటాక్ట్ వివరాలు" : "Privacy & grievance contact"}</Link>.
                 </p>
 
@@ -450,7 +450,7 @@ export default function MePage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
                   />
                   <label htmlFor="confirmDelete" className="cursor-pointer font-medium leading-relaxed">
-                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ యాక్సెస్ రద్దు అవుతుంది. స్టోరేజ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
+                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
                   </label>
                 </div>
 
@@ -1348,7 +1348,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         {/* 7. Save Action Bar */}
         <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-600 font-medium text-center sm:text-left">
-            {te ? "సేవ్ చేసిన తర్వాత మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్‌ల సంఖ్య నవీకరించబడుతుంది." : "Saving updates the count of profiles matching your preferences."}
+            {te ? "సేవ్ చేసిన తర్వాత మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్‌ల సంఖ్య అప్‌డేట్ అవుతుంది." : "Saving updates the count of profiles matching your preferences."}
           </div>
 
           <button
@@ -2099,7 +2099,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
                 <option value="Vegetarian">{T("శాఖాహారం", "Vegetarian")}</option>
                 <option value="Non-Vegetarian">{T("మాంసాహారం", "Non-vegetarian")}</option>
               </select>
-              <p className="mt-1 text-[11px] text-slate-500">{T("ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది; భాగస్వామి ప్రాధాన్యతలతో పోల్చడానికి వాడబడుతుంది.", "If selected, this is shown on your public profile and used to compare against partner preferences.")}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{T("ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది; భాగస్వామి ప్రాధాన్యతలతో పోల్చడానికి యూజ్ అవుతుంది.", "If selected, this is shown on your public profile and used to compare against partner preferences.")}</p>
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
               <label htmlFor="me-expectations" className="font-bold text-slate-800 block mb-1">{T("భాగస్వామి నుంచి కోరుకునేవి", "Partner expectations")}:</label>
@@ -2255,7 +2255,7 @@ function BoostPanel({ myId }: { myId: string }) {
       <div className="text-4xl" aria-hidden="true"><Zap aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "ప్రొఫైల్ ప్రమోషన్" : "Profile promotion"}</h2>
       <p className="mx-auto max-w-xl text-xs leading-relaxed text-slate-600">
-        {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. పేమెంట్ వెరిఫై చేసిన తర్వాత మాత్రమే అమలవుతుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
+        {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. పేమెంట్ వెరిఫై అయ్యాక మాత్రమే పని చేస్తుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
       </p>
       {loading ? <p className="text-sm text-slate-500" role="status">{te ? "ప్యాక్‌లను లోడ్ చేస్తున్నాం…" : "Loading packs…"}</p> : null}
       {loadError ? <p className="text-sm text-rose-700" role="alert">{te ? "ఇప్పుడు ప్యాక్‌లు లోడ్ కాలేదు." : "Promotion packs could not be loaded."}</p> : null}
@@ -2447,7 +2447,7 @@ function JathakamPanel({ myId }: { myId: string }) {
     : state === "review_recorded"
       ? (te ? "Review రిజిస్టర్ అయింది" : "Review recorded")
       : state === "rejected"
-        ? (te ? "తిరస్కరించబడింది" : "Rejected")
+        ? (te ? "డిక్లైన్ అయింది" : "Rejected")
         : (te ? "డాక్యుమెంట్ సమర్పించలేదు" : "No document submitted");
   const explanation = state === "pending_review"
     ? (te ? "డాక్యుమెంట్ అందింది. Verify అయ్యే వరకు chart, score లేదా dosha ఫలితాన్ని చూపించం." : "The document was received. No chart, score, or dosha result is shown while it is unverified.")
@@ -2462,7 +2462,7 @@ function JathakamPanel({ myId }: { myId: string }) {
       <div className="text-4xl" aria-hidden="true"><Orbit aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "నిజమైన జాతక డాక్యుమెంట్ review" : "Real Jathakam document review"}</h2>
       <p className="text-xs leading-relaxed text-slate-600">{te ? "Star-only లెక్కలు లేదా ఊహించిన chart చూపించం. మీ స్వంత జాతక డాక్యుమెంట్‌ను అప్‌లోడ్ చేసి review స్టేటస్‌ను మాత్రమే చూడండి." : "We do not show star-only calculations or an invented chart. Upload your own horoscope document and see only its review state."}</p>
-      {read !== "ready" ? <div className="space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ కాలేదు. ఇది డాక్యుమెంట్ లేనట్లు కాదు." : "Horoscope document status could not be loaded. This does not mean no document was submitted.") : (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవుతోంది…" : "Loading horoscope document status…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadStatus()}>{te ? "డాక్యుమెంట్ స్టేటస్ మళ్లీ లోడ్ చేయండి" : "Retry document status"}</button>}</div> : <div className="mv-note text-left">
+      {read !== "ready" ? <div className="space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవ్వలేదు. ఇది డాక్యుమెంట్ లేనట్లు కాదు." : "Horoscope document status could not be loaded. This does not mean no document was submitted.") : (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవుతోంది…" : "Loading horoscope document status…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadStatus()}>{te ? "డాక్యుమెంట్ స్టేటస్ మళ్లీ లోడ్ చేయండి" : "Retry document status"}</button>}</div> : <div className="mv-note text-left">
         <div className="text-[10px] font-extrabold uppercase tracking-wide text-amber-800">{te ? "ఆధార స్టేటస్" : "Evidence status"}</div>
         <div className="mt-1 text-sm font-extrabold text-slate-900">{stateText}</div>
         <p className="mt-1 text-xs leading-relaxed text-slate-700">{explanation}</p>

@@ -98,7 +98,7 @@ function recordedCheckBadge(profile: Row, te: boolean) {
     : profile?.id_verified ? "id" : profile?.photo_verified ? "photo" : profile?.phone_verified ? "phone" : "";
   if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "OTP confirms access to this phone number only." };
   if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "పంపిన ఫోటో review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
-  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID review status మాత్రమే; ఇతర profile వివరాలు నిర్ధారించబడవు." : "Government ID review status only; other profile details are not verified." };
+  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID review status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified." };
   return null;
 }
 const MATCH_PAGE_SIZE = 24;
@@ -613,7 +613,7 @@ export default function MatchesPage() {
     if (filters.verified_only) {
       chips.push({
         key: "verified",
-        label: te ? "ఫోన్ OTP / ఫోటో / ID రివ్యూ రిజిస్టర్" : "Phone OTP, photo or government ID review recorded",
+        label: te ? "ఫోన్ OTP / ఫోటో / ID రివ్యూ రికార్డ్" : "Phone OTP, photo or government ID review recorded",
         clear: () => setF("verified_only", false),
       });
     }
@@ -933,7 +933,7 @@ export default function MatchesPage() {
       applySavedSearch(match);
       setSavedSearchNotice({
         tone: "success",
-        text: `${te ? "మీ saved search వర్తించబడింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన సెర్చ్" : "Saved search")}`,
+        text: `${te ? "మీ saved search అప్లై అయింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన సెర్చ్" : "Saved search")}`,
       });
     } else {
       setSavedSearchNotice({
@@ -1045,7 +1045,7 @@ export default function MatchesPage() {
         : previous.filter((savedId) => savedId !== id));
       setSaveNotice({
         tone: "success",
-        text: apiDisplayMessage(data, te, te ? "Shortlist నవీకరించబడింది." : "Shortlist updated."),
+        text: apiDisplayMessage(data, te, te ? "Shortlist అప్‌డేట్ అయింది." : "Shortlist updated."),
         showShortlist: true,
       });
     } catch {
@@ -1147,7 +1147,7 @@ export default function MatchesPage() {
                   aria-label={isSaving
                     ? (te ? "ఎంపికల లిస్ట్‌ను మారుస్తున్నాము" : "Updating shortlist")
                     : !sessionReady || (!!sessionAuthenticated && !savedLoaded)
-                      ? (te ? "ఎంపికల లిస్ట్ స్టేటస్ లోడ్ అవుతోంది" : "Loading shortlist status")
+                      ? (te ? "ఎంపికల లిస్ట్ లోడ్ అవుతోంది" : "Loading shortlist status")
                       : !sessionAuthenticated || !myTsapId
                         ? (te ? "ఎంపికల లిస్ట్‌లో చేర్చడానికి ప్రవేశించండి" : "Log in to save this profile")
                         : isSaved
@@ -1224,7 +1224,7 @@ export default function MatchesPage() {
               )}
               <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-[11px] text-slate-500">
                 <span><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "నంబర్:" : "Contact:"}</span>
-                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచబడింది" : "Hidden for privacy")}</span>
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy")}</span>
               </div>
             </div>
           </div>
@@ -1692,7 +1692,7 @@ export default function MatchesPage() {
                   <option value="">{te ? "అన్ని ప్రొఫైల్‌లు" : "All profiles"}</option>
                   <option value="phone,photo,id">{te ? "ఫోన్ OTP లేదా అంతకంటే ఎక్కువ రిజిస్టర్ అయినవి" : "Phone OTP or more recorded"}</option>
                   <option value="photo,id">{te ? "ఫోటో రివ్యూ లేదా ID రివ్యూ" : "Photo review or ID review"}</option>
-                  <option value="id">{te ? "ID రివ్యూ రిజిస్టర్ అయినవి" : "ID review recorded"}</option>
+                  <option value="id">{te ? "ID రివ్యూ రికార్డ్ అయినవి" : "ID review recorded"}</option>
                 </select>
                 <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు గ్యారంటీ కాదు." : "This shows only the review we recorded. It is not a guarantee of identity or safety."}</p>
               </div>
@@ -1830,8 +1830,8 @@ export default function MatchesPage() {
             {personalFilterNote && (
               <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                 {personalFilterNote === "sign_in"
-                  ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి సైన్ ఇన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచబడలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
-                  : (te ? "మీ ప్రొఫైల్‌లో గోత్రం రిజిస్టర్ కాలేదు, అందుకే ఏ ప్రొఫైల్ దాచబడలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
+                  ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి సైన్ ఇన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
+                  : (te ? "మీ ప్రొఫైల్‌లో గోత్రం రిజిస్టర్ అవ్వలేదు, అందుకే ఏ ప్రొఫైల్ దాచలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
               </p>
             )}
             {activeChips.length > 0 && (
@@ -2233,7 +2233,7 @@ export default function MatchesPage() {
                             <span>{alertsEnabled
                               ? (te ? "తొలగిస్తే ఈ saved search‌కు వచ్చే alerts కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
                               : legacyAlertNeedsConsent
-                                ? (te ? "ఈ పాత search‌కు స్పష్టమైన alert ఒప్పుకోలు రిజిస్టర్ కాలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
+                                ? (te ? "ఈ పాత search‌కు స్పష్టమైన alert ఒప్పుకోలు రిజిస్టర్ అవ్వలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
                                 : (te ? "ఈ saved search మాత్రమే డిలీట్ అవుతుంది." : "Only this saved search will be deleted.")}</span>
                             <button type="button" onClick={() => setConfirmDeleteSearchId("")} className="min-h-11 rounded-lg px-3 font-bold text-slate-700 underline">{te ? "రద్దు" : "Cancel"}</button>
                           </div>
@@ -2252,7 +2252,7 @@ export default function MatchesPage() {
                 <span className="text-xl"><Lock aria-hidden="true" className="h-5 w-5" /></span>
                 <div>
                   <span className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ల ప్రైవసీ రూల్: " : "Phone privacy: "}</span>
-                  <span className="text-slate-700">{te ? "మొదటి 3 కాంటాక్ట్ రిక్వెస్ట్‌లు ఫ్రీ. నేరుగా నంబర్లు చూపించం; ఓనర్ ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
+                  <span className="text-slate-700">{te ? "మొదటి 3 కాంటాక్ట్ రిక్వెస్ట్‌లు ఫ్రీ. నేరుగా నంబర్లు చూపించం; యజమాని ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
                 </div>
               </div>
               <Link href="/pricing" className="mv-btn mv-btn--gold min-h-11 shrink-0 self-start px-3.5 text-xs sm:self-auto">
@@ -2435,7 +2435,7 @@ export default function MatchesPage() {
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
                         <option value="phone,photo,id">{te ? "ఫోన్ OTP లేదా అంతకంటే ఎక్కువ" : "Phone OTP or more"}</option>
                         <option value="photo,id">{te ? "ఫోటో రివ్యూ లేదా ID రివ్యూ" : "Photo review or ID review"}</option>
-                        <option value="id">{te ? "ID రివ్యూ రిజిస్టర్" : "ID review recorded"}</option>
+                        <option value="id">{te ? "ID రివ్యూ రికార్డ్" : "ID review recorded"}</option>
                       </select>
                       <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు గ్యారంటీ కాదు; వివరాలను మీరే కన్ఫర్మ్ చేసుకోండి." : "This shows only the review we recorded. It is not a guarantee of identity or safety; confirm details yourself."}</span>
                     </label>
@@ -2730,7 +2730,7 @@ export default function MatchesPage() {
               </label>
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
                 {te
-                  ? "ఈ saved search మీ అకౌంట్‌లో మాత్రమే ఉంటుంది. Notifications, WhatsApp సందేశాలు లేదా ఇతర alerts పంపబడవు."
+                  ? "ఈ saved search మీ అకౌంట్‌లో మాత్రమే ఉంటుంది. Notifications, WhatsApp సందేశాలు లేదా ఇతర alerts పంపము."
                   : "This saved search stays in your account. It will not enable notifications, WhatsApp messages, or other alerts."}
               </div>
               {(filters.exclude_viewed || filters.exclude_interested || filters.skip_same_gothram || Number(filters.min_completeness) > 0) && (

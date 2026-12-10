@@ -102,8 +102,8 @@ export default function VendorRegisterPage() {
   const supportWhatsappLink = whatsappPhoneLink(supportWhatsapp);
   const promoKit = pkgs.find((p) => p.code === "V_SINGLE_POST");
   const listingPrices = pkgs.filter((p) => !["V_SINGLE_POST", "V_STATUS_BLAST"].includes(p.code)).map((p) => p.price);
-  const promoKitPrice = promoKit?.price ?? (te ? "కన్ఫర్మేషన్ కాలేదు" : "unconfirmed");
-  const listingStart = listingPrices.length ? Math.min(...listingPrices) : (te ? "కన్ఫర్మేషన్ కాలేదు" : "unconfirmed");
+  const promoKitPrice = promoKit?.price ?? (te ? "కన్ఫర్మ్ అవ్వలేదు" : "unconfirmed");
+  const listingStart = listingPrices.length ? Math.min(...listingPrices) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "unconfirmed");
   const copy = (t: string, k: string) => { navigator.clipboard?.writeText(t); setCopied(k); setTimeout(() => setCopied(""), 1500); };
 
   /* ---------------- SUCCESS ---------------- */
@@ -200,7 +200,7 @@ export default function VendorRegisterPage() {
             </div>
           </div>
           {res.vendor_token && <div className="bg-white rounded-2xl border border-gold/30 p-4 text-[12px]">
-            <div className="font-bold text-maroon"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "ఓనర్ డ్యాష్‌బోర్డ్ యాక్సెస్" : "Owner dashboard access"}</div>
+            <div className="font-bold text-maroon"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "యజమాని డ్యాష్‌బోర్డ్ యాక్సెస్" : "Owner dashboard access"}</div>
             <p className="mt-1 text-gray-600">{te ? "Private enquiries చూడటానికి ఈ access code అవసరం. ఇది ఈ browser లో save అయింది; మీ business owner తో మాత్రమే share చేయండి." : "This access code is required to view private enquiries. It was saved in this browser; share it only with the business owner."}</p>
             <button type="button" onClick={() => copy(String(res.vendor_token), "vendor-token")}
               className="mt-2 border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
@@ -251,7 +251,7 @@ export default function VendorRegisterPage() {
           </div>
         )}
 
-        {(cats.length === 0 || pkgs.length === 0) && <div role="status" className="rounded-xl border border-amber-300 bg-white p-4"><p>{te ? "Category మరియు package వివరాలు ఇంకా కన్ఫర్మేషన్ కాలేదు. రిక్వెస్ట్ పంపలేరు." : "Category and package details are not yet confirmed. Submission is unavailable."}</p><button type="button" onClick={() => window.location.reload()} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button></div>}
+        {(cats.length === 0 || pkgs.length === 0) && <div role="status" className="rounded-xl border border-amber-300 bg-white p-4"><p>{te ? "Category మరియు package వివరాలు ఇంకా కన్ఫర్మ్ అవ్వలేదు. రిక్వెస్ట్ పంపలేరు." : "Category and package details are not yet confirmed. Submission is unavailable."}</p><button type="button" onClick={() => window.location.reload()} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button></div>}
         {/* CATEGORY */}
         <div className="bg-white rounded-3xl border border-gold/30 p-4">
           <label className="text-[13px] font-bold text-ink">1. {te ? "మీ category" : "Your category"} <span className="text-maroon">*</span></label>

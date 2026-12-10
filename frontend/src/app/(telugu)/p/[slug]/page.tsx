@@ -85,7 +85,7 @@ export default function CmsPage() {
       <Link href="/" className="text-xs font-bold text-[#7A0C2E]">← {te ? "హోమ్" : "Home"}</Link>
       {!p && <h1 className="mt-4 text-2xl font-bold text-maroon">{te ? "సమాచార పేజీ" : "Information Page"}</h1>}
       {loadState === "loading" && <p role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p>}
-      {missing && <p role="status" className="mt-6 text-gray-600">{te ? "ఈ పేజీ కనుగొనబడలేదు." : "This page was not found."}</p>}
+      {missing && <p role="status" className="mt-6 text-gray-600">{te ? "ఈ పేజీ దొరకలేదు." : "This page was not found."}</p>}
       {loadState === "failed" && <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
         <p>{te ? "పేజీని కన్ఫర్మ్ చేయలేకపోయాం. ఇది పేజీ ప్రచురించలేదని అర్థం కాదు." : "The page could not be confirmed. This does not mean it is unpublished."}</p>
         <button type="button" className="mt-2 font-bold underline" onClick={() => setAttempt(n => n + 1)}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>

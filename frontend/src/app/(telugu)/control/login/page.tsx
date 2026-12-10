@@ -50,7 +50,7 @@ export default function ControlLogin() {
         throw new Error(detail && (te || !containsTelugu(detail)) ? detail : fallback);
       }
       if (data?.success === false || !["owner", "worker", "moderator", "support", "finance"].includes(data?.role)) {
-        throw new Error(te ? "Sign-in కన్ఫర్మేషన్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Sign-in could not be confirmed. Please try again.");
+        throw new Error(te ? "Sign-in కన్ఫర్మ్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి." : "Sign-in could not be confirmed. Please try again.");
       }
       router.replace(data.role === "owner" ? "/control" : "/control/workspace");
     } catch (e) {
@@ -165,7 +165,7 @@ export default function ControlLogin() {
 
         <p className={`mt-5 text-center text-[11px] text-slate-400 ${te ? "telugu" : ""}`}>
           {te
-            ? "ప్రైవసీ మరియు సెక్యూరిటీ కోసం ఈ పోర్టల్ పబ్లిక్ సైట్‌లో లింక్ చేయబడలేదు • మన వివాహ © 2026"
+            ? "ప్రైవసీ మరియు సెక్యూరిటీ కోసం ఈ పోర్టల్ పబ్లిక్ సైట్‌లో లింక్ ఇవ్వము • మన వివాహ © 2026"
             : "This private portal is not linked from the public site • Mana Vivaha © 2026"}
         </p>
         <Link href="/" className={`mt-3 flex min-h-10 items-center justify-center rounded-lg text-xs font-semibold text-[#7A0C2E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] ${te ? "telugu" : ""}`}>

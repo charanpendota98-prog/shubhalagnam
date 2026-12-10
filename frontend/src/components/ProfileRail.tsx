@@ -63,7 +63,7 @@ export default function ProfileRail({ kind, profileId, viewerId = "" }: { kind: 
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.photo_url} alt="" loading="lazy" className="h-full w-full object-cover" />
                 ) : <div className="grid h-full place-items-center text-slate-300" aria-hidden="true">{p.full_name ? <UserRound className="h-8 w-8" /> : <Gem className="h-8 w-8" />}</div>}
-                {p.id_verified ? <span title={te ? "గవర్నమెంట్ ID రివ్యూ రిజిస్టర్; ఇతర profile వివరాలు నిర్ధారించబడవు" : "Government ID review recorded; other profile details are not verified"} className="absolute left-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-extrabold text-white shadow"><IdCard aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ID రివ్యూ" : "ID reviewed"}</span> : null}
+                {p.id_verified ? <span title={te ? "గవర్నమెంట్ ID రివ్యూ రికార్డ్; ఇతర profile వివరాలు వెరిఫై చేయము" : "Government ID review recorded; other profile details are not verified"} className="absolute left-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-extrabold text-white shadow"><IdCard aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ID రివ్యూ" : "ID reviewed"}</span> : null}
               </div>
               <div className="p-2.5">
                 <p className="truncate text-[12px] font-extrabold text-ink">{p.full_name || p.tsap_id}</p>

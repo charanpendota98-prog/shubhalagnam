@@ -16,7 +16,7 @@ export const AGING_LABELS = {
 export const FUNNEL_LABELS = {
   registered: { en: "Registered", te: "రిజిస్టర్ అయ్యారు" },
   photo_added: { en: "Added a photo", te: "ఫోటో జోడించారు" },
-  approved: { en: "Approved", te: "ఆమోదించబడింది" },
+  approved: { en: "Approved", te: "అప్రూవ్ అయింది" },
   sent_first_interest: { en: "Sent a first request", te: "మొదటి రిక్వెస్ట్ పంపారు" },
 };
 

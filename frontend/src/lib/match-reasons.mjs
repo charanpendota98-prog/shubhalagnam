@@ -226,7 +226,7 @@ export function relaxSuggestions(filters, options = {}) {
       icon: "🪪",
       active: () => filters.verified_only === true,
       en: "Include profiles without a recorded review",
-      te: "రివ్యూ రిజిస్టర్ లేని ప్రొఫైళ్లను కూడా చూపించు",
+      te: "రివ్యూ రికార్డ్ లేని ప్రొఫైళ్లను కూడా చూపించు",
       patch: { verified_only: false },
     },
     {

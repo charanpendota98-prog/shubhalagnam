@@ -257,7 +257,7 @@ export default function LoginPage() {
       showFeedback(te ? "సర్వర్ కన్ఫర్మేషన్ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
-    showFeedback(apiDisplayMessage(data, te, te ? "పాస్‌వర్డ్ విజయవంతంగా మార్చబడింది! లాగిన్ అవుతున్నారు..." : "Password changed successfully. Signing in…"), "ok");
+    showFeedback(apiDisplayMessage(data, te, te ? "పాస్‌వర్డ్ విజయవంతంగా మార్చాం! లాగిన్ అవుతున్నారు..." : "Password changed successfully. Signing in…"), "ok");
     go(String(data?.tsap_id || ""), String(data?.auth_token || ""), true);
   }
 

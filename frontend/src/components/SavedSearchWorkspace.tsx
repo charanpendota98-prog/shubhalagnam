@@ -194,7 +194,7 @@ export default function SavedSearchWorkspace() {
     if (!ok || data?.success !== true || data.search_id !== id || data.alert_enabled !== enable) {
       setNotice({
         tone: "error",
-        text: te ? "సజెషన్‌ల మార్పు కన్ఫర్మేషన్ కాలేదు. మళ్లీ తెరిచి ఎంపికను చూడండి." : "The alert update was not confirmed. Reload and check the setting before trying again.",
+        text: te ? "సజెషన్‌ల మార్పు కన్ఫర్మ్ అవ్వలేదు. మళ్లీ తెరిచి ఎంపికను చూడండి." : "The alert update was not confirmed. Reload and check the setting before trying again.",
       });
       return;
     }
@@ -220,7 +220,7 @@ export default function SavedSearchWorkspace() {
     if (!ok || !validAlertsResult(data, searches)) {
       setNotice({
         tone: "error",
-        text: te ? "సజెషన్‌ల రిజల్ట్ కన్ఫర్మేషన్ కాలేదు. మళ్లీ పంపే ముందు వాట్సాప్ చూడండి." : "The alert result could not be confirmed. Check WhatsApp before sending again.",
+        text: te ? "సజెషన్‌ల రిజల్ట్ కన్ఫర్మ్ అవ్వలేదు. మళ్లీ పంపే ముందు వాట్సాప్ చూడండి." : "The alert result could not be confirmed. Check WhatsApp before sending again.",
       });
       return;
     }
@@ -250,14 +250,14 @@ export default function SavedSearchWorkspace() {
     if (!ok || data?.success !== true) {
       setNotice({
         tone: "error",
-        text: te ? "తొలగింపు కన్ఫర్మేషన్ కాలేదు. మళ్లీ తెరిచి చూడండి." : "Deletion was not confirmed. Reload and check before trying again.",
+        text: te ? "తొలగింపు కన్ఫర్మ్ అవ్వలేదు. మళ్లీ తెరిచి చూడండి." : "Deletion was not confirmed. Reload and check before trying again.",
       });
       return;
     }
     const current = await load();
     if (epoch !== actionEpoch.current) return;
     if (!current || current.some((row) => row.search_id === id)) {
-      setNotice({ tone: "error", text: te ? "తొలగింపు కన్ఫర్మేషన్ కాలేదు. మళ్లీ తెరిచి చూడండి." : "Deletion could not be confirmed. Reload and check before trying again." });
+      setNotice({ tone: "error", text: te ? "తొలగింపు కన్ఫర్మ్ అవ్వలేదు. మళ్లీ తెరిచి చూడండి." : "Deletion could not be confirmed. Reload and check before trying again." });
       return;
     }
     setNotice({ tone: "info", text: te ? "దాచుకున్న సెర్చ్‌ను తొలగించాం." : "Saved search deleted." });

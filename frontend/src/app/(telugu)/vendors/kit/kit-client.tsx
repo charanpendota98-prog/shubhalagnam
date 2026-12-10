@@ -174,7 +174,7 @@ export default function VendorShareKitPage() {
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon" />
             </label>
             <label className="block text-xs font-bold text-gray-700">
-              {te ? "ఓనర్ యాక్సెస్ కోడ్" : "Owner access code"}
+              {te ? "యజమాని యాక్సెస్ కోడ్" : "Owner access code"}
               <input type="password" value={token} onChange={(event) => { requestVersion.current++; setToken(event.target.value); setKit(null); setNotice(""); }} autoComplete="off" maxLength={1000}
                 placeholder={te ? "Registration సమయంలో వచ్చిన code" : "Code returned at registration"}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon" />

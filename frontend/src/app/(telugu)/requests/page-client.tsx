@@ -274,9 +274,9 @@ export default function RequestsPage() {
       s === "pending"
         ? te ? "చెక్‌లో ఉంది" : "Pending"
         : s === "accepted"
-        ? te ? "ఆమోదించబడింది" : "Accepted"
+        ? te ? "అప్రూవ్ అయింది" : "Accepted"
         : s === "declined"
-        ? te ? "తిరస్కరించబడింది" : "Declined"
+        ? te ? "డిక్లైన్ అయింది" : "Declined"
         : s === "expired"
         ? te ? "ఎక్స్‌పైరీ అయింది" : "Expired"
         : s === "withdrawn"
@@ -295,7 +295,7 @@ export default function RequestsPage() {
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
-          lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ ఓనర్ అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
+          lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
         />
         <section className="requests-identity" aria-label={te ? "ఎలా పని చేస్తుంది" : "How this works"}>
           <details className="requests-rules"><summary>{te ? "పర్మిషన్, క్రెడిట్లు, సమాచారం అందడం గురించి" : "Consent, credits and delivery rules"}</summary>
@@ -431,7 +431,7 @@ export default function RequestsPage() {
                         ) : it.status === "accepted" ? (
                           <div className="mv-note mv-note--cool flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] font-semibold">
 
-                            <span>{te ? "ఆమోదించబడింది. వారి ఫోన్ (మాస్క్ చేసినది):" : "Accepted — their phone (masked):"}</span>
+                            <span>{te ? "అప్రూవ్ అయింది. వారి ఫోన్ (మాస్క్ చేసినది):" : "Accepted — their phone (masked):"}</span>
                             <b className="font-mono text-[13px] tracking-tight text-[#0b4f4a]">{it.requester_phone || "—"}</b>
                             <Link href={`/search/${encodeURIComponent(it.from_id || "")}?contact=qr`} className="font-bold text-maroon underline"><QrCode focusable="false" aria-hidden="true" className="inline h-3.5 w-3.5 align-text-bottom" />{te ? " Contact QR చూడండి" : " View contact QR"}</Link>
                             <span className="text-[11px] font-medium text-slate-600">
@@ -440,7 +440,7 @@ export default function RequestsPage() {
                           </div>
                         ) : (
                           <div className="text-[12px] text-gray-500 italic py-1">
-                            {it.status === "declined" ? (it.credit_refunded ? (te ? "ఆసక్తి రిక్వెస్ట్ తిరస్కరించబడింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Interest declined • 1 credit returned") : (te ? "ఆసక్తి రిక్వెస్ట్ తిరస్కరించబడింది" : "Interest declined")) : it.status === "expired" ? (it.credit_refunded ? (te ? "ఎక్స్‌పైరీ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Expired • 1 credit returned") : (te ? "ఎక్స్‌పైరీ అయింది" : "Expired")) : te ? `ఈ అభ్యర్థన: ${it.status}` : `This request: ${it.status}`}
+                            {it.status === "declined" ? (it.credit_refunded ? (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Interest declined • 1 credit returned") : (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది" : "Interest declined")) : it.status === "expired" ? (it.credit_refunded ? (te ? "ఎక్స్‌పైరీ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Expired • 1 credit returned") : (te ? "ఎక్స్‌పైరీ అయింది" : "Expired")) : te ? `ఈ అభ్యర్థన: ${it.status}` : `This request: ${it.status}`}
                           </div>
                         )}
                         <Link href={`/search/${it.from_id}`} className="text-[13px] font-bold text-maroon hover:underline px-2 py-2 flex items-center">
@@ -510,7 +510,7 @@ export default function RequestsPage() {
         {tab === "send" && (
           <div className="grid md:grid-cols-2 gap-5">
             <div className="mv-surface mv-surface__body">
-              <SectionHeading eyebrow={duo("1 credit = 1 interest request", "1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} title={` ${duo("Send interest", "ఆసక్తి తెలపండి")}`} subtitle={te ? "ప్రొఫైల్ ID ఇవ్వండి. సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది. ప్రొఫైల్ ఓనర్ అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు పంచుతాం." : "Enter a profile ID — notification availability depends on configuration; contact sharing follows owner acceptance."} telugu align="left" />
+              <SectionHeading eyebrow={duo("1 credit = 1 interest request", "1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} title={` ${duo("Send interest", "ఆసక్తి తెలపండి")}`} subtitle={te ? "ప్రొఫైల్ ID ఇవ్వండి. సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు పంచుతాం." : "Enter a profile ID — notification availability depends on configuration; contact sharing follows owner acceptance."} telugu align="left" />
               <div className="mt-4 space-y-3">
                 <div>
                   <label className="text-[12px] font-bold text-ink">{te ? "ప్రొఫైల్ ID *" : "Profile ID *"}</label>
@@ -583,7 +583,7 @@ export default function RequestsPage() {
                   <ol className="mt-2 text-[12px] text-gray-700 space-y-1 list-decimal list-inside">
                     <li>{te ? "మీ ప్రొఫైల్ ID, వారి ప్రొఫైల్ ID ఇవ్వండి. రిక్వెస్ట్‌కు 1 క్రెడిట్ ఖర్చవుతుంది." : "Enter your ID + their ID → we send request (1 credit)"}</li>
                     <li>{te ? "సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది." : "Notification availability depends on configured services"}</li>
-                    <li>{te ? "ప్రొఫైల్ ఓనర్ అప్రూవ్ చేసిన తర్వాత, సంబంధిత అకౌంట్స్‌లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని గ్యారంటీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
+                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత అకౌంట్స్‌లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని గ్యారంటీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
                     <li>{te ? "డిక్లైన్ చేస్తే లేదా ఏడు రోజుల పాటు రిప్లై రాకపోతే ఎక్స్‌పైరీ అయితే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Decline or seven-day no-response expiry returns one request credit once (not a cash refund)"}</li>
                   </ol>
                   <div className="mt-3 text-[11px] text-gray-600">{te ? "ఇక్కడ చాట్ లేదు. అవాంఛిత ప్రవర్తనను ఫిర్యాదు చేయవచ్చు లేదా బ్లాక్ చేయవచ్చు. బయట జరిగే కాల్స్, సందేశాలను ఈ సేవ నియంత్రించదు." : "No in-site chat. Use report/block controls for unwanted behavior; the service cannot control external calls/messages."}</div>
@@ -631,14 +631,14 @@ export default function RequestsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <div className="mt-2 text-[11px] text-gray-600">{te ? "ఇంకా కాంటాక్ట్ వివరాలు పంచుకున్న రిజిస్టర్ లేదు. ప్రొఫైల్ ఓనర్ అప్రూవ్ చేసినప్పుడు రికార్డ్ అవుతుంది. సమాచారం అందిందనడానికి ఇది ఆధారం కాదు." : "No contact-access event yet — owner acceptance is recorded here; this is not proof of notification delivery."}</div>
+                    <div className="mt-2 text-[11px] text-gray-600">{te ? "ఇంకా కాంటాక్ట్ వివరాలు పంచుకున్న రిజిస్టర్ లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసినప్పుడు రికార్డ్ అవుతుంది. సమాచారం అందిందనడానికి ఇది ఆధారం కాదు." : "No contact-access event yet — owner acceptance is recorded here; this is not proof of notification delivery."}</div>
                   )}
                 </div>
               )}
 
               {wa?.queued != null && Number(wa.queued) > 0 && (
                 <div className="bg-navy text-white rounded-2xl p-4">
-                  <div className="font-bold text-[13px]"> {te ? "WhatsApp పంపే లిస్ట్ స్టేటస్" : "WhatsApp queue status"}</div>
+                  <div className="font-bold text-[13px]"> {te ? "WhatsApp పంపే లిస్ట్" : "WhatsApp queue status"}</div>
                   <div className="text-[11px] opacity-90 mt-1">{te ? `పంపే జాబితాలో ${wa.queued} నమోదులు ఉన్నాయి. సమాచారం అందిందని నిర్ధారణ కాలేదు.` : `${wa.queued} queue entries reported; external delivery is not confirmed.`}</div>
                 </div>
               )}
@@ -708,7 +708,7 @@ export default function RequestsPage() {
                     </div>
                   ))}
                   {!(views.viewers?.length || views.viewers_masked?.length) && (
-                    <div className="text-[12px] text-gray-500">{te ? "ఇంకా వీక్షకులు రిజిస్టర్ కాలేదు." : "No viewers have been recorded yet."}</div>
+                    <div className="text-[12px] text-gray-500">{te ? "ఇంకా వీక్షకులు రిజిస్టర్ అవ్వలేదు." : "No viewers have been recorded yet."}</div>
                   )}
                 </div>
               </>
@@ -863,7 +863,7 @@ function RequestProfileFacts({ profile, te }: { profile: Record<string, any> | n
     [p.caste, field(p.gothram) ? `${te ? "గోత్రం" : "Gothram"}: ${field(p.gothram)}` : ""],
     [p.star, field(p.rasi) ? `${te ? "రాశి" : "Moon sign"}: ${field(p.rasi)}` : ""],
   ].map(values => values.map(field).filter(Boolean).join(" · ")).filter(Boolean);
-  const verification = ({ phone: te ? "ఫోన్ OTP: ఈ నంబర్ యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "Phone OTP: confirms access to this number only.", photo: te ? "పంపిన ఫోటో చెక్ మాత్రమే. ఐడీ వెరిఫికేషన్ కాదు." : "Submitted photo review only. Not an identity check.", id: te ? "గవర్నమెంట్ ID చెక్ స్టేటస్ మాత్రమే. ఇతర వివరాలు నిర్ధారించబడవు." : "Government ID review status only. Other details are not verified." } as Record<string, string>)[p.verification_level];
+  const verification = ({ phone: te ? "ఫోన్ OTP: ఈ నంబర్ యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "Phone OTP: confirms access to this number only.", photo: te ? "పంపిన ఫోటో చెక్ మాత్రమే. ఐడీ వెరిఫికేషన్ కాదు." : "Submitted photo review only. Not an identity check.", id: te ? "గవర్నమెంట్ ID చెక్ స్టేటస్ మాత్రమే. ఇతర వివరాలు వెరిఫై చేయము." : "Government ID review status only. Other details are not verified." } as Record<string, string>)[p.verification_level];
   return <div className="mt-1 text-[12px] leading-relaxed text-gray-600">{verification && <p className="text-[11px] text-emerald-800">{verification}</p>}{groups.length ? groups.map((line, i) => <p key={i}>{line}</p>) : <p>{te ? "ఈ ప్రొఫైల్‌లో ఇతర వివరాలు ఇవ్వలేదు." : "No other profile details were supplied."}</p>}</div>;
 }
 

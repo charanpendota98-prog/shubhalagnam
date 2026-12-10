@@ -109,7 +109,7 @@ export default function DailyMatches() {
         </h2>
         <p className="telugu mt-1 text-xs leading-relaxed text-gray-600">
           {te
-            ? <>ఇది admin-curated జాబితా మాత్రమే — compatibility, identity లేదా విజయంపై verdict కాదు. Active paid boost ఉన్న profiles‌కు <b>sponsored placement</b> ఇవ్వబడుతుంది; మిగతావి recent registration క్రమంలో ఉంటాయి. Posting వేరే, స్పష్టమైన action.</>
+            ? <>ఇది admin-curated జాబితా మాత్రమే — compatibility, identity లేదా విజయంపై verdict కాదు. Active paid boost ఉన్న profiles‌కు <b>sponsored placement</b> ఇస్తాం; మిగతావి recent registration క్రమంలో ఉంటాయి. Posting వేరే, స్పష్టమైన action.</>
             : <>This is an admin-curated list—not a compatibility, identity, or outcome verdict. Profiles with an active paid boost receive <b>sponsored placement</b>; others follow recency. Publishing is a separate, explicit action.</>}
         </p>
       </div>

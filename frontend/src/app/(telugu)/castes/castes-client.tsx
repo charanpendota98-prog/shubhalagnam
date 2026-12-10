@@ -519,7 +519,7 @@ export default function CastesClient() {
                         {te ? (isSelfDescribed ? "మ్యాచ్‌లు చూడండి" : "సంబంధాలు చూడండి") : (isSelfDescribed ? "Browse matches" : `Find ${community.en} matches`)}
                       </Link>
                       <Link href="/register" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-[10px] font-extrabold text-slate-700 transition hover:border-maroon/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                        {te ? "రిజిస్టర్ స్టార్ట్ చేయండి" : "Start registration"}
+                        {te ? "రిజిస్ట్రేషన్ స్టార్ట్ చేయండి" : "Start registration"}
                       </Link>
                     </div>
                     <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">

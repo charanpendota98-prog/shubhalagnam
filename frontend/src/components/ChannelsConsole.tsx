@@ -77,7 +77,7 @@ export default function ChannelsConsole() {
     const r = await fetch(pause ? "/api/wa/pause?reason=admin-console" : "/api/wa/resume", { method: "POST", headers: authHeaders(true) });
     const d = await readApiJson(r);
     setFlash(d.ok
-      ? (pause ? (te ? "⏸️ పోస్టర్ పంపిణీ నిలిపివేయబడింది." : "⏸️ Posting paused.") : (te ? "▶️ పోస్టింగ్ మళ్లీ ప్రారంభమైంది." : "▶️ Posting resumed."))
+      ? (pause ? (te ? "⏸️ పోస్టర్ పంపిణీ ఆపేశాం." : "⏸️ Posting paused.") : (te ? "▶️ పోస్టింగ్ మళ్లీ ప్రారంభమైంది." : "▶️ Posting resumed."))
       : apiDisplayMessage(d, te, te ? "పోస్టర్ స్టేటస్‌ను మార్చలేకపోయాం." : "Could not update posting status."));
     void load(q);
   };

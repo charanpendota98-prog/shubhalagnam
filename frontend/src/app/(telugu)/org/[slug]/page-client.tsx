@@ -51,7 +51,7 @@ export default function OrgPortalClient() {
             ? te ? "పోర్టల్ లోడ్ అవుతోంది..." : "Loading Organization Portal..."
             : portal
             ? te ? portal.org_name_te || portal.org_name_en : portal.org_name_en
-            : missing ? (te ? "సంఘ పోర్టల్ కనుగొనబడలేదు" : "Organization Portal Not Found") : (te ? "సంఘ పోర్టల్ అందుబాటులో లేదు" : "Organization Portal Unavailable")}
+            : missing ? (te ? "సంఘ పోర్టల్ దొరకలేదు" : "Organization Portal Not Found") : (te ? "సంఘ పోర్టల్ అందుబాటులో లేదు" : "Organization Portal Unavailable")}
         </h1>
         {portal && (
           <p className="text-sm text-amber-100/90 mt-2 max-w-3xl telugu">
@@ -62,7 +62,7 @@ export default function OrgPortalClient() {
 
       {(err || missing) && (
         <div role="alert" className="rounded-2xl border border-stone-200 bg-white p-6 space-y-3">
-          <p className="text-sm text-stone-700">{missing ? (te ? "ఈ పోర్టల్ కనుగొనబడలేదు." : "This portal was not found.") : (te ? "పోర్టల్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The portal details could not be confirmed. Try again.")}</p>
+          <p className="text-sm text-stone-700">{missing ? (te ? "ఈ పోర్టల్ దొరకలేదు." : "This portal was not found.") : (te ? "పోర్టల్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The portal details could not be confirmed. Try again.")}</p>
           {!missing && <button type="button" className="font-bold underline" onClick={() => setAttempt(n => n + 1)}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>}
           <Link href="/events" className="inline-block text-xs font-semibold text-[#7a162e] underline">
             {te ? "← అన్ని సంఘ పోర్టల్స్ & ప్లాట్‌ఫారమ్‌లకు తిరిగి వెళ్ళండి" : "← Back to Community Events & Portals"}
