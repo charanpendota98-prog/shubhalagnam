@@ -168,7 +168,13 @@ export default function ProfileView() {
   // for every profile therefore bought a request that could not succeed and a
   // console error for a refusal the API makes on purpose. Ask only when the
   // owner has opted in, and swallow the refusal without logging it.
-  const voiceShared = data?.profile?.voice_private === false || data?.voice_private === false;
+  // Ask unless the payload says the recording is private. The flag is a boolean
+  // when present, but the serializer only sets it for the profile owner, so a
+  // member viewing another member sees no flag at all - and treating that as
+  // "private" would silently drop every voice note members are meant to hear.
+  // An extra refused request is noise; a missing note is a broken feature.
+  const voicePrivate = data?.profile?.voice_private ?? data?.voice_private;
+  const voiceShared = voicePrivate !== true;
   useEffect(() => {
     const id = loadedProfileId;
     if (!id) return;
