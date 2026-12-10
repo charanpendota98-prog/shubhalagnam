@@ -32,7 +32,7 @@ for(const lang of ['te','en'])test(`registration preserves typed fields File and
  await expect(page.locator('input[type=password]').first()).toHaveValue('synthetic-test-only');await expect(preview).toHaveAttribute('src',photo!);await expect(page.getByText(other==='en'?'Selected, not approved.':'ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు.',{exact:false})).toBeVisible();await expect(page.locator('#registration-consent')).toBeChecked();
  await preview.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/locale-state/selected-photo-${lang}.png`,animations:'disabled'});
  await page.getByRole('button',{name:other==='en'?'Create my profile in 1 minute':'1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();
- await expect(page.getByRole('heading',{name:other==='en'?'Registration Successful!':'రిజిస్టర్ విజయవంతంగా పూర్తయింది!',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:other==='en'?'Registration Successful!':'నమోదు విజయవంతంగా పూర్తయింది!',exact:true})).toBeVisible();
  expect(submissions).toBe(1);expect(bodies[0].includes(Buffer.from('name="photo_file"'))).toBe(true);expect(bodies[0].includes(Buffer.from([0xff,0xd8,0xff]))).toBe(true);
  const code=page.locator('#email-verify-code');await code.fill('12345678');await switchLanguage(page,other);await expect(code).toHaveValue('12345678');await expect(page.locator('.mv-register-workspace')).toContainText('SYN-STATE');expect(submissions).toBe(1);
  const storage=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));expect(storage).not.toContain('synthetic-test-only');expect(storage).not.toContain('data:image');expect(storage).not.toContain(photo!);
