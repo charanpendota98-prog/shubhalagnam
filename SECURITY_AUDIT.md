@@ -563,3 +563,20 @@ server before the bytes leave: a CSS or canvas blur in the browser ships the
 real image and is cosmetic only. Dropping `photo_url` from the teaser is not a
 substitute for that decision, and a client-side blur must never be described
 as privacy.
+
+### Rate limiting on the search surface - what was considered and declined
+
+`/api/search` already carried a per-IP burst guard at 120 requests per 60
+seconds, which is why a 50-request probe saw no `429`. The signed-out limit is
+a tightening of that existing guard (20 per 60 seconds), not a new mechanism.
+Both numbers now live in `hardening.SEARCH_READ_LIMITS`, next to `RL_RULES`.
+
+Considered and declined: normalising dynamic ids into a route template inside
+`hardening.rate_limit_hit()` so its bucket key stops hashing the raw path (as it
+does today, which gives every `/api/search/{id}` its own bucket). Declined on
+blast radius, not on disagreement: that helper is shared by every limited route
+in the application, and changing its key shape mid-security-fix would change
+behaviour everywhere to buy a marginal tightening on one route. The search
+routes therefore apply their own IP-keyed limit, which is the axis that matters
+here because the attack is one client walking many ids. If this is ever
+revisited, that is the trade to re-open deliberately rather than by accident.

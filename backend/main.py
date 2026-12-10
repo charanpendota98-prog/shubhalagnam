@@ -9934,10 +9934,14 @@ def advanced_search(
 
     if _list_viewer is None and not _search_is_staff(request):
         teaser_page = [_search_teaser(row) for row in results_page]
+        # Same envelope shape as the signed-in response, with the member-bearing
+        # sections empty, so a page never has to know two shapes.
         return {
             "total": total_matched, "count": len(teaser_page), "offset": offset, "limit": limit,
             "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
             "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
+            "filters": {}, "facets": {}, "gothram_exclusion": {},
+            "legacy_porutham_sort_ignored": legacy_porutham_sort_ignored,
         }
     return {
         "total": total_matched, "count": len(results_page), "offset": offset, "limit": limit,

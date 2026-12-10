@@ -563,7 +563,7 @@ export default function ProfileView() {
       [te ? "వైవాహిక స్థితి" : "Marital status", String(t.marital_status || "—")],
       [te ? "జిల్లా" : "District", String(t.district || "—")],
       [te ? "రాష్ట్రం" : "State", String(t.state || "—")],
-      [te ? "ఫోటో" : "Photo", t.has_photo ? (te ? "ఉంది" : "Available") : (te ? "లేదు" : "Not added")],
+      [te ? "ఫోటో" : "Photo", t.has_photo ? "Available" : "Not added"],
     ];
     return (
       <div className="mv-profile-workspace mx-auto max-w-3xl px-4 py-6">

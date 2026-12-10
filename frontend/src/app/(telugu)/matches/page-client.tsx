@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Gem, Globe, Globe2, Heart, House, IdCard, IndianRupee, Landmark, Languages, Laptop, LoaderCircle, Lock, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, Waves, X } from "lucide-react";
+import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Gem, Globe, Globe2, Heart, House, IdCard, IndianRupee, Landmark, Languages, Laptop, LoaderCircle, Lock, LogIn, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, Waves, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import {
   CASTES,
@@ -171,6 +171,7 @@ export default function MatchesPage() {
   const [heightAdjusted, setHeightAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
   const [rows, setRows] = useState<Row[]>([]);
+  const [signinRequired, setSigninRequired] = useState(false);
   const [total, setTotal] = useState<number>(0);
   const [nextOffset, setNextOffset] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -753,7 +754,22 @@ export default function MatchesPage() {
 
       const r = await fetch(`/api/search?${q.toString()}`, { headers: authHeaders(), signal: controller.signal });
       if (!r.ok) throw new Error("Failed to fetch matches");
-      const data = readMatchPage(await readApiJson(r), offset, MATCH_PAGE_SIZE);
+      const raw = await readApiJson(r);
+      // Signed-out visitors get a teaser envelope. It has no member fields, so it
+      // cannot go through the strict page parser; the page asks them to sign in.
+      if (raw && typeof raw === "object" && (raw as Row).signin_required === true) {
+        if (curId === reqId.current) {
+          setSigninRequired(true);
+          setRows([]);
+          setTotal(0);
+          setNextOffset(0);
+          setRequestError(false);
+          setLoadMoreError(false);
+        }
+        return;
+      }
+      setSigninRequired(false);
+      const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
         setRows((previous) => append ? mergeMatchPages(previous, data.rows) : data.rows);
@@ -1861,6 +1877,25 @@ export default function MatchesPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : signinRequired ? (
+              <div role="status" className="mv-surface mv-surface__body space-y-3 text-center">
+                <div className="text-maroon"><Lock aria-hidden="true" className="mx-auto h-9 w-9" /></div>
+                <h3 className="text-base font-black text-slate-900">{te ? "పూర్తి ప్రొఫైల్స్ సభ్యులకే" : "Full profiles are for signed-in members"}</h3>
+                <p className="text-xs text-slate-600">
+                  {te
+                    ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. ఉచిత నమోదు చేసుకోండి — మొదటి 3 అభ్యర్థనలు ఉచితం."
+                    : "Name, caste, education, occupation and family details are shown to signed-in members. Register free, including your first three interest requests."}
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white">
+                    <LogIn aria-hidden="true" className="h-4 w-4" />
+                    {te ? "లాగిన్" : "Sign in"}
+                  </Link>
+                  <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
+                    {te ? "ఉచిత నమోదు" : "Register free"}
+                  </Link>
+                </div>
               </div>
             ) : requestError ? (
               <div role="alert" className="mv-surface mv-surface__body space-y-3 text-center">
