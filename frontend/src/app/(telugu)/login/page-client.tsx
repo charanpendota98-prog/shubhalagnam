@@ -1,7 +1,7 @@
 "use client";
 /** Member sign-in and recovery, with availability supplied by auth capabilities. */
 import "./workspace.css";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 import { useState, useEffect, useRef } from "react";
 import Link from "@/components/LocaleLink";
 import { KeyRound, Eye, EyeOff, Heart, RotateCcw } from "lucide-react";
@@ -266,22 +266,31 @@ export default function LoginPage() {
       <div className="w-full max-w-xl">
         
         {/* Brand Header */}
-        <div className="text-left mb-5 mv-login-strip"><HeroBackdrop base="hindu-1" />
-          <Link href="/" className="inline-flex items-center gap-2 mb-2">
-            <Heart aria-hidden="true" className="mv-login-brand-icon" />
-            <span className="font-extrabold text-2xl tracking-tight text-[#7A0C2E]">
-              మన వివాహ <span className="text-gold">Mana Vivaha</span>
-            </span>
-          </Link>
-          <h1 className="text-xl font-extrabold text-slate-800 flex items-center gap-2">
-            <KeyRound aria-hidden="true" className="mv-login-icon" />
-            {te ? "సభ్యుల లాగిన్" : "Member Login"}
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
-            {te
-              ? "మీ ఇన్‌బాక్స్, వచ్చిన అభ్యర్థనలు, సేవ్ చేసిన సంబంధాలను చూడటానికి లాగిన్ అవ్వండి."
-              : "Sign in to view your inbox, received requests, and saved matches."}
-          </p>
+        <div className="mb-5">
+          <SceneStage
+            base="hindu-1"
+            compact
+            kicker={
+              <Link href="/" className="inline-flex items-center gap-2">
+                <Heart aria-hidden="true" className="mv-login-brand-icon" />
+                <span className="font-extrabold text-2xl tracking-tight">
+                  మన వివాహ <span className="text-gold">Mana Vivaha</span>
+                </span>
+              </Link>
+            }
+            eyebrow={te ? "మన వివాహ · లాగిన్" : "MANA VIVAHA · SIGN IN"}
+            title={
+              <span className="inline-flex items-center gap-2">
+                <KeyRound aria-hidden="true" className="mv-login-icon" />
+                {te ? "సభ్యుల లాగిన్" : "Member Login"}
+              </span>
+            }
+            lead={
+              te
+                ? "మీ ఇన్‌బాక్స్, వచ్చిన అభ్యర్థనలు, సేవ్ చేసిన సంబంధాలను చూడటానికి లాగిన్ అవ్వండి."
+                : "Sign in to view your inbox, received requests, and saved matches."
+            }
+          />
         </div>
 
         {/* Login Card */}

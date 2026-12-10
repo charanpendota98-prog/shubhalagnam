@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import HeroBackdrop from "@/components/HeroBackdrop";
 
 /**
@@ -13,10 +13,11 @@ import HeroBackdrop from "@/components/HeroBackdrop";
  *
  * Motion (clip, parallax, light sweep) comes from HeroBackdrop, which mounts the clip
  * only when motion is allowed and stays poster-only on reduced motion, Save-Data or a
- * slow connection. The sweep is CSS and is switched off under prefers-reduced-motion.
+ * slow connection. The sweep is CSS, so Save-Data and reduced motion switch it off too.
  */
 export default function SceneStage({
   base = "hindu-4",
+  kicker,
   eyebrow,
   title,
   lead,
@@ -24,21 +25,38 @@ export default function SceneStage({
   actions,
   tone = "wine",
   compact = false,
+  align = "start",
   className,
 }: {
   base?: string;
+  /** Optional row above the eyebrow, e.g. the brand link on sign-in. */
+  kicker?: ReactNode;
   eyebrow?: string;
-  title: string;
-  lead?: string;
+  title: ReactNode;
+  lead?: ReactNode;
   /** Decorative stage number, e.g. "01". Hidden from assistive tech. */
   step?: string;
   actions?: ReactNode;
   tone?: "wine" | "emerald" | "violet";
   compact?: boolean;
+  align?: "start" | "center";
   className?: string;
 }) {
+  // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
+  // alongside the clip that HeroBackdrop already keeps as a poster.
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (nav.connection?.saveData || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setStill(true);
+  }, []);
+
   return (
-    <header className={`mv-stage mv-stage--${tone}${compact ? " mv-stage--compact" : ""}${className ? ` ${className}` : ""}`}>
+    <header
+      className={`mv-stage mv-stage--${tone}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
+        className ? ` ${className}` : ""
+      }`}
+      data-still={still ? "1" : undefined}
+    >
       <HeroBackdrop base={base} />
       <span className="mv-stage__frame" aria-hidden="true" />
       <span className="mv-stage__sweep" aria-hidden="true" />
@@ -48,6 +66,7 @@ export default function SceneStage({
         </span>
       ) : null}
       <div className="mv-stage__panel">
+        {kicker ? <div className="mv-stage__kicker">{kicker}</div> : null}
         {eyebrow ? <p className="mv-stage__eyebrow">{eyebrow}</p> : null}
         <h1 className="mv-stage__title">{title}</h1>
         {lead ? <p className="mv-stage__lead">{lead}</p> : null}

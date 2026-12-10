@@ -23,6 +23,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { CASTES as SEO_COMMUNITY_HUBS } from "@/lib/seo-pages";
 import { communityHubPath } from "@/lib/community-hub.mjs";
 import { useLang } from "@/lib/lang";
+import SceneStage from "@/components/SceneStage";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { apiDisplayMessage, getCsrfToken, readApiJson } from "@/lib/api";
 import { registerPasskey } from "@/lib/webauthn-client";
@@ -1781,15 +1782,13 @@ function Wizard() {
     <div className="mv-register-workspace min-h-dvh pb-28 sm:pb-36 bg-[#FAF7F2]" ref={topRef}>
       <div className="max-w-6xl mx-auto px-4 pt-5 pb-4">
         {/* Page heading (the single h1 of the form view) */}
-        <header className="reg-hero space-y-1">
-          <HeroBackdrop base="hindu-3" />
-          <h1 className="text-xl sm:text-2xl font-black text-navy">
-            {T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
-            {T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; review చేసే వరకు ఏదీ publish కాదు. మొదటి 3 interest requests ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
-          </p>
-        </header>
+        <SceneStage
+          base="hindu-3"
+          compact
+          eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}
+          title={T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
+          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; review చేసే వరకు ఏదీ publish కాదు. మొదటి 3 interest requests ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
+        />
 
       </div>
       {/* ---------- Top Header Bar ----------

@@ -17,7 +17,7 @@ import OffersBanner from "@/components/OffersBanner";
 import BannerSlot from "@/components/BannerSlot";
 import { useLang } from "@/lib/lang";
 import Tilt3D from "@/components/Tilt3D";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 
 const withoutLeadingEmoji = (text: string) => text.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
 
@@ -58,15 +58,13 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
     <div className="mv-trust-workspace max-w-6xl mx-auto px-4 py-8 pb-36">
       <Tilt3D />
       {/* HERO — okka line (R13 minimal) */}
-      <div className="text-center price-hero">
-        <HeroBackdrop base="hindu-1" />
-        <h1 className="text-3xl md:text-4xl font-extrabold text-[#7A0C2E] telugu">
-          {te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
-        </h1>
-        <p className="mt-2 text-sm text-gray-600 telugu">
-          {te ? <>మొదటి <b>3 అభ్యర్థనలు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
-        </p>
-      </div>
+      <SceneStage
+        base="hindu-1"
+        align="center"
+        eyebrow={te ? "మన వివాహ · ప్రణాళికలు" : "MANA VIVAHA · PLANS"}
+        title={te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
+        lead={te ? <span className="telugu">మొదటి <b>3 అభ్యర్థనలు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</span> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
+      />
 
       <div role="status" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="font-bold">{snapshot.paymentMode === "unconfigured" ? (te ? "ప్రస్తుతం చెల్లింపులు చేయలేరు" : "Paid checkout is currently unavailable") : (te ? "చెల్లింపు ముందు ప్రస్తుత స్థితి తనిఖీ చేయండి" : "Check current payment availability before paying")}</p>
