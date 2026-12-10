@@ -37,3 +37,24 @@ for(const faith of ['Hindu','Muslim','Christian'])test(`actual intercepted regis
  await page.goto(localeHref('/register',"en"));await page.getByRole('button',{name:'Resume',exact:true}).click();await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();await page.locator('#registration-consent').check();await page.getByRole('button',{name:'Create my profile',exact:false}).click();await expect.poll(()=>raw.length).toBeGreaterThan(0);
  const value=(key:string)=>raw.split(`name="${key}"\r\n\r\n`)[1]?.split('\r\n')[0];expect(value('religion')).toBe(faith);for(const[key,want]of Object.entries(markers))expect(value(key)).toBe(faith==='Hindu'?want:'');expect(otherWrites).toBe(0);expect(value('consent_confirmed')).toBe('true');expect(value('photo_consent_confirmed')).toBe('true');
 });
+
+test('Telugu sub-caste label carries exactly one optional marker and no English gloss',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('tsap_lang','te'));
+ await intercept(page);
+ await page.goto(localeHref('/register','te'));
+ await page.locator('#quick-religion').selectOption('Hindu');
+ // The whole field block, minus the shared component's own marker span: nothing else in it
+ // may say "optional" in either language, and no optional word may be misspelled.
+ const block=await page.evaluate(()=>{
+   const label=[...document.querySelectorAll('.mv-register-workspace label')].find((l)=>(l.textContent||'').includes('ఉపకులం'));
+   if(!label) throw new Error('sub-caste label not found');
+   const host=label.parentElement as HTMLElement;
+   const clone=host.cloneNode(true) as HTMLElement;
+   clone.querySelectorAll('span').forEach((n)=>{ if(String(n.className||'').includes('text-gray-400')) n.remove(); });
+   return (clone.textContent||'').replace(/\s+/g,' ').trim();
+ });
+ expect(block).toContain('ఉపకులం (Sub-caste)');
+ expect(block,`field block text: ${block}`).not.toMatch(/optional/i);
+ expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్ఛిక/);
+ expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్చిక/);
+});

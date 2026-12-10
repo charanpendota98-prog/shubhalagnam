@@ -107,9 +107,9 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఉపకులం ఎంచుకోండి…": "Select a subgroup…",
   "ఉపకులాల జాబితా లోడ్ అవుతోంది…": "Loading subgroups…",
   "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if the right option is not listed.",
-  "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Optional. Choose ‘Other / self-described’ if the right option is not listed.",
+  "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Choose ‘Other / self-described’ if the right option is not listed.",
   "వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి": "Enter your own description, if applicable",
-  "ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this optional detail. You can enter your own description.",
+  "ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this detail. You can enter your own description.",
   "జిల్లా ఎంచుకోండి…": "Select a district…",
   "ధృవీకరణ & సంబంధాల అప్‌డేట్స్ కోసం": "For verification and match updates",
   "10 అంకెల మొబైల్ నంబర్": "10-digit mobile number",
@@ -175,6 +175,31 @@ const REGISTRANT_OPTIONS = [
   { v: "relative", te: "బంధువు", en: "Relative", gender: "" },
 ] as const;
 
+// Brother, sister and బంధువు imply no gender, so the answer that the public
+// profile shows ("listed by") cannot be derived for them and stays a choice.
+const LISTED_BY_ASKED = ["brother", "sister", "relative"];
+
+function ListedByField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { lang } = useLang();
+  const te = lang === "te";
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor="profile-listed-by" className="text-xs font-bold text-slate-800">{te ? "ఈ ప్రొఫైల్ ఎవరు చేర్చారు (ఐచ్ఛికం)" : "This profile is listed by (optional)"}</label>
+      <select
+        id="profile-listed-by"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+      >
+        <option value="">{te ? "ఎంచుకోండి / తెలియజేయలేదు" : "Select / not specified"}</option>
+        <option value="Self">{te ? "నా కోసం నేనే" : "Myself"}</option>
+        <option value="Parents">{te ? "తల్లిదండ్రులు" : "Parents"}</option>
+      </select>
+      <p className="text-[11px] text-slate-500">{te ? "ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది." : "If selected, this is shown on your public profile."}</p>
+    </div>
+  );
+}
+
 function derivedGenderFor(registrant: string) {
   const option = REGISTRANT_OPTIONS.find((item) => item.v === registrant);
   return option && option.gender ? option.gender : "";
@@ -215,7 +240,8 @@ function communityCopy(religion: string, te: boolean) {
     placeholder: te ? `${noun} ఎంచుకోండి…` : hindu ? "Select a caste…" : "Select a community…",
     custom: te ? `మీ ${noun} పేరు (Enter ${hindu ? "caste" : "community"} name)` : hindu ? "Enter caste name" : "Enter community name",
     fallback: te ? noun : hindu ? "Caste" : "Community",
-    subField: te ? `${sub}${hindu ? " (Sub-caste - Optional)" : other ? " (Sub-community)" : " (Optional)"}` : hindu ? "Sub-caste (optional)" : "Sub-community (optional)",
+    // The field renders its own optional marker, so the gloss never repeats one.
+    subField: te ? `${sub} (${hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community"})` : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community",
     subPlaceholder: te ? `${sub} ఎంచుకోండి…` : "Select a sub-community…",
     subCustom: te ? `${sub} పేరు (Enter subgroup name)` : "Enter subgroup name",
   };
@@ -2220,6 +2246,10 @@ function Wizard() {
               </div>
               )}
 
+              {LISTED_BY_ASKED.includes(String(f.registrant || "")) && (
+                <ListedByField value={String(f.profile_for || "")} onChange={(v) => set("profile_for", v)} />
+              )}
+
               {/* 2. Full Name */}
               <TextField
                 label={profileNameCopy(String(f.registrant || ""), te).label}
@@ -2270,7 +2300,7 @@ function Wizard() {
                     value={f.sub_caste}
                     onChange={setSubcaste}
                     placeholder={community.subPlaceholder}
-                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
                   />
                 ) : (
                   <TextField
@@ -2279,7 +2309,7 @@ function Wizard() {
                     onChange={(v) => set("sub_caste", v)}
                     maxLength={100}
                     placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
-                    hint="ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
+                    hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                   />
                 )}
                 {f.sub_caste === "Other / self-described" && (
@@ -2297,13 +2327,13 @@ function Wizard() {
               {/* 4.5. Education & Profession */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-3 rounded-2xl border border-slate-200">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} (Optional)</label>
+                  <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత (ఐచ్ఛికం)", "Education (optional)")}</label>
                   <select aria-label={te ? "విద్యార్హత" : "Education"}
                     value={f.education}
                     onChange={(e) => set("education", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
-                    <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")} (Optional)</option>
+                    <option value="">{T("విద్యార్హత ఎంచుకోండి (ఐచ్ఛికం)", "Select education (optional)")}</option>
                     {EDUCATIONS.map((e) => (
                       <option key={e} value={e}>
                         {e}
@@ -2313,13 +2343,13 @@ function Wizard() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-800">{T("ఉద్యోగం / హోదా", "Job title")} (Optional)</label>
+                  <label className="text-xs font-bold text-slate-800">{T("ఉద్యోగం / హోదా (ఐచ్ఛికం)", "Job title (optional)")}</label>
                   <select aria-label={te ? "ఉద్యోగం" : "Occupation"}
                     value={f.job}
                     onChange={(e) => set("job", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
-                    <option value="">{T("ఉద్యోగం ఎంచుకోండి", "Select occupation")} (Optional)</option>
+                    <option value="">{T("ఉద్యోగం ఎంచుకోండి (ఐచ్ఛికం)", "Select occupation (optional)")}</option>
                     {/* Homemaker describes a woman's work — never offered for a Groom. */}
                     {!isGroomGender(f.gender) && (
                       <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
@@ -2749,6 +2779,9 @@ function Wizard() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {LISTED_BY_ASKED.includes(String(f.registrant || "")) && (
+                        <ListedByField value={String(f.profile_for || "")} onChange={(v) => set("profile_for", v)} />
+                      )}
                       <div className="space-y-1.5">
                         <label htmlFor="full-diet" className="text-xs font-bold text-slate-800">{T("ఆహారపు అలవాటు (ఐచ్ఛికం)", "Diet (optional)")}</label>
                         <select
@@ -2802,7 +2835,7 @@ function Wizard() {
                           value={f.sub_caste}
                           onChange={setSubcaste}
                           placeholder={community.subPlaceholder}
-                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
                         />
                       ) : (
                         <TextField
@@ -2811,7 +2844,7 @@ function Wizard() {
                           onChange={(v) => set("sub_caste", v)}
                           maxLength={100}
                           placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
-                          hint="ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
+                          hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                         />
                       )}
                       {f.sub_caste === "Other / self-described" && (
