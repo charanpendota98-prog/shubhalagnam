@@ -10,7 +10,7 @@ const BUCKETS = [
   { key: "strong_preference", en: "🎯 Strong Preference", te: "🎯 మీ ప్రాధాన్యతలకు సరిపోయేవి" },
   { key: "recently_joined", en: "✨ Recently Joined", te: "✨ ఇటీవల చేరినవి" },
   { key: "location_matches", en: "📍 Same Location", te: "📍 మీ ప్రాంత సంబంధాలు" },
-  { key: "similar_preferences", en: "🤝 Similar Background", te: "🤝 సమాన విద్య/వృత్తి" },
+  { key: "similar_preferences", en: "🤝 Similar Background", te: "🤝 సమాన విద్య/జాబ్" },
   { key: "saved_search_matches", en: "🔖 Saved Search", te: "🔖 సేవ్ చేసిన సెర్చ్" },
 ] as const;
 
@@ -81,7 +81,7 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
           </h2>
           <p className="text-[11px] text-slate-500">
             {te
-              ? "మీరు నమోదు చేసిన ప్రాధాన్యతల ఆధారంగా మాత్రమే (కృత్రిమ స్కోర్లు లేవు)."
+              ? "మీరు ఎంటర్ చేసిన ప్రాధాన్యతల ఆధారంగా మాత్రమే (కృత్రిమ స్కోర్లు లేవు)."
               : "Grouped strictly by explicit member-entered preferences — no synthetic compatibility scores."}
           </p>
         </div>
@@ -110,7 +110,7 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
 
       {list.length === 0 ? (
         <p className="mt-2 text-xs text-slate-500">
-          {te ? "ఈ విభాగంలో ప్రస్తుతం ప్రొఫైల్‌లు లేవు." : "No profiles in this category yet — update your Partner Preferences in My Account to refine."}
+          {te ? "ఈ విభాగంలో ఇప్పుడు ప్రొఫైల్‌లు లేవు." : "No profiles in this category yet — update your Partner Preferences in My Account to refine."}
         </p>
       ) : (
         // A rail, not a grid: three cards at most, scrolling sideways inside

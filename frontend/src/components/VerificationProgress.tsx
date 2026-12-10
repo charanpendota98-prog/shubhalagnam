@@ -58,7 +58,7 @@ export default function VerificationProgress({ tsapId }: { tsapId: string }) {
     setError("");
     const { ok, data: d } = await apiGet<Progress>(`/api/verification/${encodeURIComponent(tsapId)}/progress`);
     if (ok && d) setData(d);
-    else setError(te ? "స్థితి లోడ్ కాలేదు — లాగిన్ చేసి మళ్లీ ప్రయత్నించండి." : "Could not load your status — sign in and try again.");
+    else setError(te ? "స్టేటస్ లోడ్ కాలేదు — లాగిన్ చేసి మళ్లీ ప్రయత్నించండి." : "Could not load your status — sign in and try again.");
   }, [tsapId, te]);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function VerificationProgress({ tsapId }: { tsapId: string }) {
   if (!tsapId) return null;
   if (error) {
     return (
-      <section className="mx-auto max-w-3xl px-4 py-4" aria-label={te ? "ధృవీకరణ పురోగతి" : "Verification progress"}>
+      <section className="mx-auto max-w-3xl px-4 py-4" aria-label={te ? "వెరిఫికేషన్ పురోగతి" : "Verification progress"}>
         <p className="rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600">{error}</p>
       </section>
     );
@@ -81,15 +81,15 @@ export default function VerificationProgress({ tsapId }: { tsapId: string }) {
   return (
     <section
       className="mx-auto max-w-3xl px-4 py-5"
-      aria-label={te ? "ధృవీకరణ పురోగతి" : "Verification progress"}
+      aria-label={te ? "వెరిఫికేషన్ పురోగతి" : "Verification progress"}
     >
       <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-base font-black text-[#7A0C2E]">
-          <VerificationIcon name="basic" />{te ? "రికార్డ్ చేసిన తనిఖీలు" : "Recorded checks"}
+          <VerificationIcon name="basic" />{te ? "రికార్డ్ చేసిన చెక్‌లు" : "Recorded checks"}
         </h2>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
           {te
-            ? "ప్రతి తనిఖీ ఏమి నమోదు చేస్తుంది, ఏమి నిర్ధారించదు — రెండూ ఇక్కడ చూడండి."
+            ? "ప్రతి చెక్ ఏమి రిజిస్టర్ చేస్తుంది, ఏమి కన్ఫర్మ్ చేయదు — రెండూ ఇక్కడ చూడండి."
             : "See exactly what each check records — and what it does not confirm."}
         </p>
 
@@ -109,16 +109,16 @@ export default function VerificationProgress({ tsapId }: { tsapId: string }) {
                   }`}
                 >
                   {check.recorded
-                    ? te ? "నమోదైంది" : "Recorded"
+                    ? te ? "రికార్డ్ అయింది" : "Recorded"
                     : te ? "ఇంకా లేదు" : "Not recorded"}
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
-                <span className="font-bold">{te ? "నమోదు చేసేది: " : "Records: "}</span>
+                <span className="font-bold">{te ? "రిజిస్టర్ చేసేది: " : "Records: "}</span>
                 {te ? check.records_te : check.records_en}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-rose-800">
-                <span className="font-bold">{te ? "నిర్ధారించదు: " : "Does not: "}</span>
+                <span className="font-bold">{te ? "కన్ఫర్మ్ చేయదు: " : "Does not: "}</span>
                 {te ? check.does_not_te : check.does_not_en}
               </p>
               {!check.recorded && (
@@ -135,7 +135,7 @@ export default function VerificationProgress({ tsapId }: { tsapId: string }) {
 
         <div className="mt-5 border-t border-slate-200 pt-4">
           <h3 className="text-xs font-black text-slate-900">
-            {te ? "నమోదు చేసిన వివరాలు" : "Details provided"}
+            {te ? "ఎంటర్ చేసిన వివరాలు" : "Details provided"}
           </h3>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {sections.map((section) => (

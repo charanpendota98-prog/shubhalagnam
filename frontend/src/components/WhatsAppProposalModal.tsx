@@ -98,21 +98,21 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
     let greeting = "";
     if (tone === "parent") {
       greeting = te
-        ? `నమస్కారం అండి!\nమేము మన వివాహలోని ఒక సంబంధం వివరాలను మీ పరిశీలన కోసం పంపుతున్నాము:`
+        ? `నమస్కారం అండి!\nమేము మన వివాహలోని ఒక సంబంధం వివరాలను మీ చెక్ కోసం పంపుతున్నాము:`
         : `Hello!\nWe are sharing a Telugu matrimony profile from Mana Vivaha for your consideration:`;
     } else if (tone === "self") {
       greeting = te
-        ? `నమస్కారం అండి!\nనేను మన వివాహ (Mana Vivaha) లో నా పెళ్లి సంబంధం కోసం వివరాలను పంపుతున్నాను. దయచేసి పరిశీలించండి:`
+        ? `నమస్కారం అండి!\nనేను మన వివాహ (Mana Vivaha) లో నా పెళ్లి సంబంధం కోసం వివరాలను పంపుతున్నాను. ప్లీజ్ చెక్ చేయండి:`
         : `Hello!\nI am sharing my matrimony profile from Mana Vivaha for your consideration:`;
     } else {
       greeting = te
-        ? `శుభోదయం / నమస్కారం అండి!\nమన బంధువులు లేదా పరిచయస్తులలో ఒకరి వివాహ ప్రొఫైల్ వివరాలను మీ పరిశీలన కోసం పంపుతున్నాము:`
+        ? `శుభోదయం / నమస్కారం అండి!\nమన బంధువులు లేదా పరిచయస్తులలో ఒకరి వివాహ ప్రొఫైల్ వివరాలను మీ చెక్ కోసం పంపుతున్నాము:`
         : `Greetings!\nHere are the details of a prospective matrimony profile for your consideration:`;
     }
 
     const lines = [
       greeting,
-      `${te ? "\nప్రొఫైల్ గుర్తింపు" : "\nProfile ID"}: ${profile.tsap_id}`,
+      `${te ? "\nప్రొఫైల్ ఐడీ" : "\nProfile ID"}: ${profile.tsap_id}`,
       `${te ? "పేరు" : "Name"}: ${profile.full_name || (te ? "పేరు ఇవ్వలేదు" : "Name not provided")}`,
     ];
     const height = displayField(profile.height);
@@ -123,10 +123,10 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
     const education = displayField(profile.education);
     if (education) lines.push(`${te ? "చదువు" : "Education"}: ${education}`);
     const work = [profile.job, profile.company].map(displayField).filter(Boolean).join(" · ");
-    if (work) lines.push(`${te ? "ఉద్యోగం" : "Occupation"}: ${work}`);
+    if (work) lines.push(`${te ? "జాబ్" : "Occupation"}: ${work}`);
 
     const salary = displayField(profile.salary);
-    if (includeSalary && salary) lines.push(`${te ? "వార్షిక ఆదాయం" : "Annual income"}: ${salary}`);
+    if (includeSalary && salary) lines.push(`${te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}: ${salary}`);
 
     const location = [profile.district, profile.state].map(displayField).filter(Boolean).join(", ");
     if (location) lines.push(`${te ? "ఊరు / జిల్లా" : "Location"}: ${location}`);
@@ -143,12 +143,12 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
           return shown ? `${label}: ${shown}` : "";
         })
         .filter(Boolean);
-      if (astroParts.length) lines.push(`${te ? "జాతక సూచనలు (సభ్యుడు నమోదు చేసినవి; ధృవీకరించలేదు)" : "Horoscope references (member-entered; not verified)"}: ${astroParts.join(" • ")}`);
+      if (astroParts.length) lines.push(`${te ? "జాతక సజెషన్‌లు (సభ్యుడు ఎంటర్ చేసినవి; ధృవీకరించలేదు)" : "Horoscope references (member-entered; not verified)"}: ${astroParts.join(" • ")}`);
     }
 
     const maritalStatus = te ? displayField(profile.marital_status) : englishMaritalStatus(profile.marital_status);
     if (maritalStatus && !["pelli kaledu", "never married", "single"].includes(maritalStatus.toLowerCase())) {
-      lines.push(`${te ? "వైవాహిక స్థితి" : "Marital status"}: ${maritalStatus}`);
+      lines.push(`${te ? "వైవాహిక స్టేటస్" : "Marital status"}: ${maritalStatus}`);
     }
 
     lines.push(te
@@ -162,7 +162,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
     }
 
     lines.push(te ? "\nమన వివాహ. తెలుగు వివాహ ప్రొఫైల్ సేవ" : "\nMana Vivaha. Telugu matrimony profile service");
-    lines.push(te ? "వివరాలను కుటుంబ సభ్యులతో కలిసి పరిశీలించి స్వతంత్రంగా ధృవీకరించండి." : "Review the details with your family and verify them independently.");
+    lines.push(te ? "వివరాలను కుటుంబ సభ్యులతో కలిసి చెక్ చేసి స్వతంత్రంగా వెరిఫై చేయండి." : "Review the details with your family and verify them independently.");
 
     return lines.join("\n");
   };
@@ -228,13 +228,13 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
                 {te ? "వాట్సాప్‌లో పంచుకోండి" : "Share WhatsApp Proposal"}
               </h3>
               <p id={descriptionId} className="text-[11px] text-amber-200 font-medium">
-                {te ? "సందేశాన్ని పరిశీలించి కాపీ చేయండి లేదా వాట్సాప్‌లో తెరవండి." : "Review the message, then copy it or open it in WhatsApp."}
+                {te ? "సందేశాన్ని చెక్ చేసి కాపీ చేయండి లేదా వాట్సాప్‌లో తెరవండి." : "Review the message, then copy it or open it in WhatsApp."}
               </p>
           </div>
           <button type="button"
             ref={closeRef}
             onClick={onClose}
-            aria-label={te ? "మూసివేయండి" : "Close"}
+            aria-label={te ? "క్లోజ్ చేయండి" : "Close"}
             className="mv-proposal-close min-w-11 min-h-11 shrink-0 rounded-full bg-white/20 text-white hover:bg-white/30 flex items-center justify-center font-bold text-sm transition"
           >
             <X aria-hidden="true" className="h-4 w-4" />
@@ -297,7 +297,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
                 onChange={(e) => setIncludeSalary(e.target.checked)}
                 className="rounded accent-[#7A0C2E]"
               />
-              <span>{te ? "ఆదాయం చేర్చు" : "Include Salary"}</span>
+              <span>{te ? "ఇన్‌కమ్ చేర్చు" : "Include Salary"}</span>
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
@@ -323,13 +323,13 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
               <label className="text-xs font-bold text-slate-700">
-                {te ? "వాట్సాప్ సందేశం ముందస్తు వీక్షణ:" : "Live WhatsApp Message Preview:"}
+                {te ? "వాట్సాప్ మెసేజ్ ముందస్తు వీక్షణ:" : "Live WhatsApp Message Preview:"}
               </label>
               <span className="shrink-0 whitespace-nowrap text-[10px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                {te ? "పంపే ముందు పరిశీలించండి" : "Review before sending"}
+                {te ? "పంపే ముందు చెక్ చేయండి" : "Review before sending"}
               </span>
             </div>
-            <pre tabIndex={0} aria-label={te ? "సందేశం ముందస్తు వీక్షణ" : "Message preview"} className="w-full bg-[#E5DDD5]/40 border border-[#25D366]/30 rounded-2xl p-3.5 text-xs text-slate-800 font-sans whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto">
+            <pre tabIndex={0} aria-label={te ? "మెసేజ్ ముందస్తు వీక్షణ" : "Message preview"} className="w-full bg-[#E5DDD5]/40 border border-[#25D366]/30 rounded-2xl p-3.5 text-xs text-slate-800 font-sans whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto">
               {text}
             </pre>
           </div>
@@ -341,7 +341,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
             <p role="alert" className="mb-3 text-xs font-semibold text-red-800">
               {actionError === "copy"
                 ? te ? "కాపీ కాలేదు. మళ్లీ ప్రయత్నించండి లేదా ప్రివ్యూలోని సందేశాన్ని ఎంచుకుని కాపీ చేయండి." : "Could not copy. Try again or select and copy the message in the preview."
-                : te ? "వాట్సాప్ తెరుచుకోలేదు. పాప్-అప్‌లను అనుమతించి మళ్లీ ప్రయత్నించండి లేదా సందేశాన్ని కాపీ చేయండి." : "WhatsApp did not open. Allow pop-ups and try again, or copy the message."}
+                : te ? "వాట్సాప్ తెరుచుకోలేదు. పాప్-అప్‌లను పర్మిషన్ ఇచ్చి మళ్లీ ప్రయత్నించండి లేదా సందేశాన్ని కాపీ చేయండి." : "WhatsApp did not open. Allow pop-ups and try again, or copy the message."}
             </p>
           )}
           <div className="mv-proposal-actions">
@@ -355,7 +355,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
             }`}
           >
             {copied ? <Check aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Clipboard aria-hidden="true" className="h-4 w-4 shrink-0" />}
-            <span>{copied ? (te ? "కాపీ చేయబడింది!" : "Copied!") : te ? "టెక్స్ట్ కాపీ చేయి" : "Copy Text"}</span>
+            <span>{copied ? (te ? "కాపీ చేశాం!" : "Copied!") : te ? "టెక్స్ట్ కాపీ చేయి" : "Copy Text"}</span>
           </button>
 
           <button

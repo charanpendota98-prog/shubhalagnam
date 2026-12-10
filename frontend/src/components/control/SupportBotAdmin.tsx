@@ -74,7 +74,7 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
       : tr("ON", "ON");
   return (
     <div className="space-y-4 text-sm">
-      <section aria-label={tr("Bot స్థితి", "Bot status")} className="flex flex-wrap items-center gap-3">
+      <section aria-label={tr("Bot స్టేటస్", "Bot status")} className="flex flex-wrap items-center gap-3">
         <h2 className="text-base font-black">{tr("Support bot", "Support bot")}</h2>
         <span className="rounded-full bg-gray-100 px-3 py-1 font-bold" data-testid="bot-state">{state}</span>
         <button

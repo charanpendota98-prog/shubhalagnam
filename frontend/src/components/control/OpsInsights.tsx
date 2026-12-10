@@ -93,9 +93,9 @@ export default function OpsInsights({ analytics, series }: Props) {
       </section>
 
       <section aria-labelledby="ops-engagement" className={PANEL}>
-        <h3 id="ops-engagement" className={TITLE}>{<StatusText text={te ? "💬 అభ్యర్థనలు & సేవ్‌లు" : "💬 Requests & saves"} />}</h3>
+        <h3 id="ops-engagement" className={TITLE}>{<StatusText text={te ? "💬 రిక్వెస్ట్‌లు & సేవ్‌లు" : "💬 Requests & saves"} />}</h3>
         {statuses.length === 0 ? (
-          <p className={EMPTY}>{te ? "ఇంకా అభ్యర్థనలు లేవు." : "No interest requests yet."}</p>
+          <p className={EMPTY}>{te ? "ఇంకా రిక్వెస్ట్‌లు లేవు." : "No interest requests yet."}</p>
         ) : (
           <ul className="space-y-1.5">
             {statuses.map((row) => {
@@ -114,7 +114,7 @@ export default function OpsInsights({ analytics, series }: Props) {
         )}
         <dl className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
           {[
-            { label: te ? "అభ్యర్థనలు" : "Requests", value: Math.max(0, Number(engagement.interests_total) || 0) },
+            { label: te ? "రిక్వెస్ట్‌లు" : "Requests", value: Math.max(0, Number(engagement.interests_total) || 0) },
             { label: te ? "Saved searches" : "Saved searches", value: savedTotal },
             { label: te ? "షార్ట్‌లిస్ట్" : "Shortlists", value: Math.max(0, Number(engagement.shortlist_entries) || 0) },
           ].map((item) => (

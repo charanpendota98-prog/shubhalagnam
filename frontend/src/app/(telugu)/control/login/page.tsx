@@ -45,16 +45,16 @@ export default function ControlLogin() {
       if (!response.ok) {
         const detail = typeof data?.detail === "string" ? data.detail : "";
         const fallback = te
-          ? "చెల్లని యూజర్‌నేమ్ లేదా పాస్‌వర్డ్. మీకు కేటాయించిన వివరాలను తనిఖీ చేయండి."
+          ? "చెల్లని యూజర్‌నేమ్ లేదా పాస్‌వర్డ్. మీకు కేటాయించిన వివరాలను చెక్ చేయండి."
           : "Sign-in failed. Check your assigned username and password.";
         throw new Error(detail && (te || !containsTelugu(detail)) ? detail : fallback);
       }
       if (data?.success === false || !["owner", "worker", "moderator", "support", "finance"].includes(data?.role)) {
-        throw new Error(te ? "Sign-in నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Sign-in could not be confirmed. Please try again.");
+        throw new Error(te ? "Sign-in కన్ఫర్మేషన్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Sign-in could not be confirmed. Please try again.");
       }
       router.replace(data.role === "owner" ? "/control" : "/control/workspace");
     } catch (e) {
-      const fallback = te ? "లాగిన్ విఫలమైంది. మళ్లీ ప్రయత్నించండి." : "Sign-in failed. Please try again.";
+      const fallback = te ? "లాగిన్ ఫెయిల్ అయింది. మళ్లీ ప్రయత్నించండి." : "Sign-in failed. Please try again.";
       const message = e instanceof Error ? e.message : fallback;
       setError(!te && containsTelugu(message) ? fallback : message);
     } finally {
@@ -73,12 +73,12 @@ export default function ControlLogin() {
           </div>
           <h1 className="text-2xl font-black text-[#0F1F3C]">Mana Vivaha · మన వివాహ</h1>
           <p className={`text-xs font-bold uppercase tracking-widest text-[#7A0C2E] ${te ? "telugu" : ""}`}>
-            {te ? "అధికారిక ఆపరేషన్స్ & అడ్మిన్ లాగిన్" : "Private operations sign-in"}
+            {te ? "అఫీషియల్ ఆపరేషన్స్ & అడ్మిన్ లాగిన్" : "Private operations sign-in"}
           </p>
         </div>
 
         <form onSubmit={submit} className="space-y-5 rounded-3xl border border-gold/30 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-7">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1" role="group" aria-label={te ? "ఖాతా పాత్రను ఎంచుకోండి" : "Choose account role"}>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1" role="group" aria-label={te ? "అకౌంట్ పాత్రను ఎంచుకోండి" : "Choose account role"}>
             <button
               type="button"
               disabled={busy}
@@ -105,7 +105,7 @@ export default function ControlLogin() {
             <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
             <p className={`leading-relaxed ${te ? "telugu" : ""}`}>
               {te
-                ? "అధీకృత సిబ్బందికి మాత్రమే. మీ పాత్ర మరియు అనుమతుల ఆధారంగా యాక్సెస్ పరిమితం చేయబడుతుంది."
+                ? "అధీకృత స్టాఫ్‌కి మాత్రమే. మీ పాత్ర మరియు అనుమతుల ఆధారంగా యాక్సెస్ పరిమితం చేస్తాం."
                 : "Authorized staff only. Access is limited according to your account role and permissions."}
             </p>
           </div>
@@ -165,7 +165,7 @@ export default function ControlLogin() {
 
         <p className={`mt-5 text-center text-[11px] text-slate-400 ${te ? "telugu" : ""}`}>
           {te
-            ? "గోప్యత మరియు భద్రత కోసం ఈ పోర్టల్ పబ్లిక్ సైట్‌లో లింక్ చేయబడలేదు • మన వివాహ © 2026"
+            ? "ప్రైవసీ మరియు సెక్యూరిటీ కోసం ఈ పోర్టల్ పబ్లిక్ సైట్‌లో లింక్ చేయబడలేదు • మన వివాహ © 2026"
             : "This private portal is not linked from the public site • Mana Vivaha © 2026"}
         </p>
         <Link href="/" className={`mt-3 flex min-h-10 items-center justify-center rounded-lg text-xs font-semibold text-[#7A0C2E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] ${te ? "telugu" : ""}`}>

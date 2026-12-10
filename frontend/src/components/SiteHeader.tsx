@@ -61,12 +61,12 @@ const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: st
 const NAV_MAIN: NavItem[] = [
   { href: "/", en: "Home", te: "Home" },
   { href: "/matches", en: "Matches", te: "Matches" },
-  { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం" },
+  { href: "/second-marriage", en: "Second Marriage", te: "రీమ్యారేజ్" },
   { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్" },
   { href: "/channels", en: "Channels", te: "ఛానెళ్లు" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
   { href: "/castes", en: "Communities", te: "కులాలు", xl: true },
-  { href: "/pricing", en: "Payments", te: "చెల్లింపులు", xl: true },
+  { href: "/pricing", en: "Payments", te: "పేమెంట్స్", xl: true },
   { href: "/referral", en: "Referral", te: "Referral", xl: true },
 ];
 
@@ -79,7 +79,7 @@ const NAV_EARN: NavItem[] = [
 ];
 
 const NAV_MORE: NavItem[] = [
-  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం (Second Marriage)" },
+  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "రీమ్యారేజ్ (Second Marriage)" },
   { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు" },
   { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి" },
   { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్" },
@@ -89,7 +89,7 @@ const NAV_MORE: NavItem[] = [
   { href: "/muhurtham", en: "Muhurthams", te: "ముహూర్తాలు 2026-27" },
   { href: "/stories", en: "Stories", te: "కథలు" },
   { href: "/vendors", en: "Vendors", te: "వెండర్లు" },
-  { href: "/safety", en: "Safety", te: "భద్రత" },
+  { href: "/safety", en: "Safety", te: "సెక్యూరిటీ" },
   { href: "/verify", en: "Verify profile", te: "Profile verify" },
 ];
 
@@ -322,7 +322,7 @@ export default function SiteHeader() {
                 <IdCard className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <div>
                   <div>{te ? "తెలుగు బయోడేటా మేకర్" : "Free Biodata Maker"}</div>
-                  <div className="text-[10px] font-normal text-gray-500">{te ? "1 నిమిషంలో ఉచిత HD కార్డ్" : "Instant Wedding Biodata"}</div>
+                  <div className="text-[10px] font-normal text-gray-500">{te ? "1 నిమిషంలో ఫ్రీ HD కార్డ్" : "Instant Wedding Biodata"}</div>
                 </div>
               </Link>
               <Link
@@ -421,7 +421,7 @@ export default function SiteHeader() {
             href="/register"
             className="hidden md:inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
           >
-            <span>{te ? "ఉచిత నమోదు" : "Free Register"}</span>
+            <span>{te ? "ఫ్రీ రిజిస్టర్" : "Free Register"}</span>
           </Link>
           <button type="button"
             aria-label="Menu"
@@ -495,7 +495,7 @@ export default function SiteHeader() {
               href="/register"
               className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
             >
-              {te ? "ఉచిత నమోదు" : "Register free"}
+              {te ? "ఫ్రీ రిజిస్టర్" : "Register free"}
             </Link>
           </div>
           <div className="flex justify-center pt-3">

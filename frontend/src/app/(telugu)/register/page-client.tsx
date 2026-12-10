@@ -324,11 +324,11 @@ function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (che
           className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]"
         />
         <span>{lang === "te"
-          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. సేవా నిబంధనలు మరియు గోప్యతా విధానం ప్రకారం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
+          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు పర్మిషన్ ఉంది. సేవా నిబంధనలు మరియు ప్రైవసీ పాలసీ ప్రకారం వివరాలను ప్రాసెస్ చేయడానికి నేను ఒప్పుకుంటున్నాను."
           : "I confirm that this profile is mine or that I have permission to submit it. I consent to processing under the Terms and Privacy Policy."}</span>
       </label>
       <div className="pl-6 text-[11px]">
-        {lang === "te" ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-maroon underline">{lang === "te" ? "సేవా నిబంధనలు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-maroon underline">{lang === "te" ? "గోప్యతా విధానం" : "Privacy Policy"}</Link>
+        {lang === "te" ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-maroon underline">{lang === "te" ? "సేవా నిబంధనలు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-maroon underline">{lang === "te" ? "ప్రైవసీ పాలసీ" : "Privacy Policy"}</Link>
       </div>
     </div>
   );
@@ -689,7 +689,7 @@ function RequiredProfilePhoto({
           <div className="min-w-0 flex-1">
             <div className={`text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`} aria-live="polite">
               {preparing
-                ? (te ? "ఫోటో సిద్ధం చేస్తున్నాం…" : "Preparing your photo…")
+                ? (te ? "ఫోటో రెడీ చేస్తున్నాం…" : "Preparing your photo…")
                 : (te ? "ఫోటో ఎంపికైంది" : "Photo selected")}
             </div>
             {file ? <div className="mt-0.5 truncate text-[11px] text-slate-500">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</div> : null}
@@ -718,7 +718,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile review ఆమోదం తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో సమీక్ష identity verification కాదు."
+                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile review అప్రూవల్ తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో రివ్యూ identity verification కాదు."
                 : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
             </span>
           </span>
@@ -734,11 +734,11 @@ function RequiredProfilePhoto({
           />
           <span className="min-w-0">
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>
-              {te ? "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు అనుమతి ఉంది" : "I have permission to upload this photo"} <span className="text-rose-700" aria-hidden="true">*</span>
+              {te ? "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు పర్మిషన్ ఉంది" : "I have permission to upload this photo"} <span className="text-rose-700" aria-hidden="true">*</span>
             </span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఈ ప్రొఫైల్‌లో ఉన్న వ్యక్తి అనుమతితో ఫోటోను సమర్పిస్తున్నానని నిర్ధారిస్తున్నాను. వేరొకరి కోసం నమోదు చేస్తే, ముందుగా వారి అనుమతి పొందండి."
+                ? "ఈ ప్రొఫైల్‌లో ఉన్న వ్యక్తి పర్మిషన్‌తో ఫోటోను సమర్పిస్తున్నానని నిర్ధారిస్తున్నాను. వేరొకరి కోసం రిజిస్టర్ చేస్తే, ముందుగా వారి పర్మిషన్ పొందండి."
                 : "I confirm that the person represented by this profile has given permission for this photo to be submitted. If registering for someone else, obtain their consent first."}
             </span>
           </span>
@@ -747,7 +747,7 @@ function RequiredProfilePhoto({
 
       <p className={`px-4 pb-4 text-[11px] leading-relaxed text-slate-500 sm:px-5 ${te ? "telugu" : ""}`}>
         {te
-          ? "JPEG, PNG లేదా WebP · HEIC‌ను browser చదవగలిగితే ఉపయోగించవచ్చు · గరిష్ఠం 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpness‌ను తనిఖీ చేస్తుంది; suitability‌ను సిబ్బంది సమీక్షిస్తారు."
+          ? "JPEG, PNG లేదా WebP · HEIC‌ను browser చదవగలిగితే ఉపయోగించవచ్చు · మాక్స్ 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpness‌ను చెక్ చేస్తుంది; suitability‌ను స్టాఫ్ రివ్యూ చేస్తారు."
           : "JPEG, PNG, or WebP; HEIC works only if your browser can read it · up to 25 MB original · compressed before upload. The server checks file integrity, dimensions, brightness, sharpness and one detectable face. This is not identity or liveness verification. Detection can be wrong; staff still review suitability."}
       </p>
     </section>
@@ -1562,8 +1562,8 @@ function Wizard() {
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 my-4">
                 <h3 className="text-sm font-bold text-blue-900 mb-2"><Mail aria-hidden="true" className="mv-registration-result-icon" /> {te ? "ఈమెయిల్ వెరిఫికేషన్" : "Email Verification"}</h3>
                 <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించబడింది. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
-                  ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపబడింది." : "An 8-digit code has been sent to your email.")
-                  : (te ? "కోడ్ పంపడం సాధ్యపడలేదు. మీ ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
+                  ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపాం." : "An 8-digit code has been sent to your email.")
+                  : (te ? "కోడ్ పంపడం కుదరలేదు. మీ ఈమెయిల్ ఇంకా వెరిఫై అవ్వలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
                 {!emailVerified && <form onSubmit={verifyRegistrationEmail} className="space-y-2">
                   <label htmlFor="email-verify-code" className="block text-xs font-semibold text-blue-900">{T("ఈమెయిల్‌లో వచ్చిన 8 అంకెల కోడ్", "Eight-digit email code")}</label>
                   <div className="flex flex-wrap gap-2">
@@ -2124,7 +2124,7 @@ function Wizard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-3 rounded-2xl border border-slate-200">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} (Optional)</label>
-                  <select aria-label={te ? "విద్యార్హత" : "Education"}
+                  <select aria-label={te ? "ఎడ్యుకేషన్" : "Education"}
                     value={f.education}
                     onChange={(e) => set("education", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -2140,7 +2140,7 @@ function Wizard() {
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("ఉద్యోగం / హోదా", "Job title")} (Optional)</label>
-                  <select aria-label={te ? "ఉద్యోగం" : "Occupation"}
+                  <select aria-label={te ? "జాబ్" : "Occupation"}
                     value={f.job}
                     onChange={(e) => set("job", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -2203,7 +2203,7 @@ function Wizard() {
                   onChange={(v) => set("email", v.trim().toLowerCase())}
                   type="email"
                   placeholder="your.email@example.com"
-                  hint={te ? "ఐచ్ఛికం. ధృవీకరించిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
+                  hint={te ? "ఆప్షనల్. వెరిఫై చేసిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
                 />
                 <TextField
                   label="10 అంకెల మొబైల్ (WhatsApp Number)"
@@ -2508,7 +2508,7 @@ function Wizard() {
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("వైవాహిక స్థితి", "Marital status")} *</label>
-                        <select aria-label={te ? "వైవాహిక స్థితి" : "Marital status"}
+                        <select aria-label={te ? "వైవాహిక స్టేటస్" : "Marital status"}
                           value={f.marital_status}
                           onChange={(e) => {
                             setF((prev) => ({ ...prev, marital_status: e.target.value, children: "" }));
@@ -2710,7 +2710,7 @@ function Wizard() {
                         the "Homemaker / గృహిణి" sector. */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వృత్తి / ఉద్యోగ రంగం", "Work sector")} *</label>
-                      <select aria-label={te ? "వృత్తి రంగం" : "Work sector"}
+                      <select aria-label={te ? "జాబ్ సెక్టర్" : "Work sector"}
                         value={f.work_type}
                         onChange={(e) => set("work_type", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -2729,7 +2729,7 @@ function Wizard() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} *</label>
-                      <select aria-label={te ? "విద్యార్హత" : "Education"}
+                      <select aria-label={te ? "ఎడ్యుకేషన్" : "Education"}
                         value={f.education}
                         onChange={(e) => set("education", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -2794,7 +2794,7 @@ function Wizard() {
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వార్షిక వేతనం", "Annual salary")} *</label>
-                      <select aria-label={te ? "ఆదాయం" : "Income"}
+                      <select aria-label={te ? "ఇన్‌కమ్" : "Income"}
                         value={f.salary}
                         onChange={(e) => set("salary", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -2852,7 +2852,7 @@ function Wizard() {
                         onChange={(v) => set("email", v.trim().toLowerCase())}
                         type="email"
                         placeholder="your.email@example.com"
-                        hint={te ? "ధృవీకరించిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
+                        hint={te ? "వెరిఫై చేసిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
                       />
                       <TextField
                         label="10 అంకెల మొబైల్ (WhatsApp No)"
@@ -3066,10 +3066,10 @@ function RegisterFallback() {
     <div className="min-h-dvh bg-[#FAF7F2] px-4 py-10">
       <div className="mx-auto max-w-lg text-center">
         <h1 className="text-xl font-extrabold text-maroon">
-          {lang === "te" ? "మన వివాహలో ఉచిత నమోదు" : "Free registration with Mana Vivaha"}
+          {lang === "te" ? "మన వివాహలో ఫ్రీ రిజిస్టర్" : "Free registration with Mana Vivaha"}
         </h1>
         <p className="mt-2 text-sm text-slate-700">
-          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఉచితంగా ప్రొఫైల్ సృష్టించండి. ఫోటో గోప్యతా ఎంపికలను సమీక్షించండి; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
+          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఫ్రీగా ప్రొఫైల్ క్రియేట్ చేయండి. ఫోటో ప్రైవసీ ఎంపికలను రివ్యూ చేయండి; ప్రొఫైల్ ఓనర్ అక్సెప్ట్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
         </p>
         <ul className="mt-4 space-y-1.5 text-left text-[13px] text-slate-600 mx-auto max-w-sm">
           {lang === "te" ? <>
@@ -3083,14 +3083,14 @@ function RegisterFallback() {
           </>}
         </ul>
         <div className="mt-6 w-10 h-10 border-4 border-maroon border-t-transparent rounded-full animate-spin mx-auto" aria-hidden="true" />
-        <p className="mt-2 text-xs font-bold text-maroon">{lang === "te" ? "నమోదు ఫారమ్ లోడ్ అవుతోంది…" : "Loading the registration form…"}</p>
+        <p className="mt-2 text-xs font-bold text-maroon">{lang === "te" ? "రిజిస్టర్ ఫారమ్ లోడ్ అవుతోంది…" : "Loading the registration form…"}</p>
         <p className="mt-4 text-xs text-slate-500">{lang === "te" ? "ఫారమ్ కనిపించకపోతే పేజీని మళ్లీ లోడ్ చేయండి." : "If the form does not appear, reload the page."}</p>
         {SITE_CONFIG.supportLink ? (
           <p className="mt-2 text-xs text-slate-500">
             <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="font-bold text-maroon underline">
-              {lang === "te" ? "WhatsApp సహాయం" : "WhatsApp support link"}
+              {lang === "te" ? "WhatsApp హెల్ప్" : "WhatsApp support link"}
             </LocaleAnchor>
-            <span>{lang === "te" ? " — బాహ్య సేవ లభ్యతను ఈ పేజీ నిర్ధారించదు." : " — External service availability is not checked by this page."}</span>
+            <span>{lang === "te" ? " — బయటి సేవ లభ్యతను ఈ పేజీ కన్ఫర్మ్ చేయదు." : " — External service availability is not checked by this page."}</span>
           </p>
         ) : null}
       </div>

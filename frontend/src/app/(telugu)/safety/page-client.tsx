@@ -112,7 +112,7 @@ export default function SafetyPage() {
     if (!sessionReady) return;
     if (!myId) {
       setNeedsLogin(true);
-      setMsg({ ok: false, text: te ? "Report పంపడానికి ముందు మీ ఖాతాలో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
+      setMsg({ ok: false, text: te ? "Report పంపడానికి ముందు మీ అకౌంట్‌లో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
       return;
     }
     if (!report.target_id.trim()) { setMsg({ ok: false, text: te ? "ఎవరిని report చెయ్యాలి — Profile ID ఇవ్వండి" : "Whom to report — enter Profile ID" }); return; }
@@ -156,7 +156,7 @@ export default function SafetyPage() {
       setMsg({ ok, text: ok ? (d.message_telugu || (remove ? "Profile unblocked." : "Profile blocked.")) : (typeof d.detail === "string" ? d.detail : fallback) });
       if (ok) await loadMine(myId);
     } catch {
-      setMsg({ ok: false, text: te ? "Block మార్పును నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not confirm the block change. Please retry." });
+      setMsg({ ok: false, text: te ? "Block మార్పును కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not confirm the block change. Please retry." });
     } finally { blockPending.current = false; setBlockBusy(false); }
   };
   const doBlock = (blocked: string) => changeBlock(blocked, false);
@@ -181,7 +181,7 @@ export default function SafetyPage() {
     if (!sessionReady) return;
     if (!myId) { setNeedsLogin(true); return; }
     if (appealReason.trim().length < 10) {
-      setMsg({ ok: false, text: te ? "కనీసం 10 అక్షరాలలో వివరాలు రాయండి." : "Please describe your appeal in at least 10 characters." });
+      setMsg({ ok: false, text: te ? "మినిమమ్ 10 అక్షరాలలో వివరాలు రాయండి." : "Please describe your appeal in at least 10 characters." });
       return;
     }
     setBusy(true);
@@ -223,9 +223,9 @@ export default function SafetyPage() {
           actions={
             <>
               <span className="mv-stage__chip"><LockKeyhole className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Confidential reports</span>
-              <span className="mv-stage__chip"><UserRoundCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాన్యువల్ సమీక్ష" : "Human moderation review"}</span>
-              <span className="mv-stage__chip"><ShieldCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Multi-reporter భద్రత" : "Multi-reporter anti-abuse"}</span>
-              <Link href="/verify" className="gold-gradient text-maroon font-bold rounded-full px-3 py-1.5">{te ? "ప్రొఫైల్ ధృవీకరణ →" : "Verify Profile →"}</Link>
+              <span className="mv-stage__chip"><UserRoundCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాన్యువల్ రివ్యూ" : "Human moderation review"}</span>
+              <span className="mv-stage__chip"><ShieldCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Multi-reporter సెక్యూరిటీ" : "Multi-reporter anti-abuse"}</span>
+              <Link href="/verify" className="gold-gradient text-maroon font-bold rounded-full px-3 py-1.5">{te ? "ప్రొఫైల్ వెరిఫికేషన్ →" : "Verify Profile →"}</Link>
             </>
           }
         />
@@ -261,7 +261,7 @@ export default function SafetyPage() {
         <div className="bg-white rounded-[1.5rem] border border-rose-200 p-5">
           <div className="font-bold text-rose-800 text-[16px] flex items-center gap-2" data-testid="safety-report-title"><Flag className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "గోప్యంగా రిపోర్ట్ చేయండి" : "Submit a confidential report"}</div>
           <div className="text-[12px] text-gray-600 mt-1">
-            {te ? "Fake profile / advance money / harassment / photo misuse — మీ ఖాతాలో లాగిన్ అయి report చేయండి. సమీక్ష కోసం report మీ ఖాతా Profile ID తో నమోదవుతుంది; ఇది anonymous submission కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
+            {te ? "Fake profile / advance money / harassment / photo misuse — మీ అకౌంట్‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ అకౌంట్ Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submission కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-3">
             <div className="md:col-span-1">
@@ -270,9 +270,9 @@ export default function SafetyPage() {
                 placeholder="RED001" className="input-mobile font-mono" aria-label={te ? "ఎవరిని report? (Profile ID)" : "Whom to report? (Profile ID)"} />
             </div>
             <div className="md:col-span-1">
-              <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ ఖాతా Profile ID" : "Your account Profile ID"}</label>
+              <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ అకౌంట్ Profile ID" : "Your account Profile ID"}</label>
               <input id="safety-account-id" value={myId} readOnly
-                placeholder={sessionReady ? (te ? "ముందు login అవ్వండి" : "Sign in first") : (te ? "ఖాతా తనిఖీ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
+                placeholder={sessionReady ? (te ? "ముందు login అవ్వండి" : "Sign in first") : (te ? "అకౌంట్ చెక్ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
@@ -310,11 +310,11 @@ export default function SafetyPage() {
         {/* ---- verification + blocks ---- */}
         <div className="grid md:grid-cols-2 gap-4">
           <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
-            <div className="font-bold text-maroon text-[15px]"><CircleCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ ధృవీకరణ బ్యాడ్జ్‌లు" : "Your verification badges"}</div>
+            <div className="font-bold text-maroon text-[15px]"><CircleCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ వెరిఫికేషన్ బ్యాడ్జ్‌లు" : "Your verification badges"}</div>
             {verify ? (
               <>
                 <div className="mt-2 text-[13px] text-gray-700">
-                  {te ? "ప్రస్తుత స్థితి:" : "Recorded status:"} <b><VerificationIcon name={verify.level} />{verificationLabel(te ? verify.telugu : (verify.english || verify.telugu))}</b>
+                  {te ? "ప్రస్తుత స్టేటస్:" : "Recorded status:"} <b><VerificationIcon name={verify.level} />{verificationLabel(te ? verify.telugu : (verify.english || verify.telugu))}</b>
                 </div>
                 <div className="mt-1 text-[12px] text-gray-600 telugu">
                   {te ? `తదుపరి అడుగు: ${verify.next_step_telugu}` : `Next step: ${verify.next_step_en || verify.next_step_telugu}`}
@@ -329,10 +329,10 @@ export default function SafetyPage() {
                   </div>
                 )}
               </>
-            ) : <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ ఖాతాలో లాగిన్ అయితే నమోదైన ధృవీకరణ బ్యాడ్జ్‌లు ఇక్కడ కనిపిస్తాయి." : "Sign in to view recorded verification badges on your profile."}</div>}
+            ) : <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ అకౌంట్‌లో లాగిన్ అయితే రికార్డ్ అయిన వెరిఫికేషన్ బ్యాడ్జ్‌లు ఇక్కడ కనిపిస్తాయి." : "Sign in to view recorded verification badges on your profile."}</div>}
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/verify" className="px-4 py-2 rounded-xl bg-maroon text-white font-bold text-[12px]">
-                <Camera className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "సెల్ఫీ / విద్య / ఉద్యోగ ధృవీకరణ →" : "Submit Selfie / Education / Employment →"}
+                <Camera className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "సెల్ఫీ / విద్య / ఉద్యోగ వెరిఫికేషన్ →" : "Submit Selfie / Education / Employment →"}
               </Link>
               {levels.filter((l) => l.level !== "none" && l.level !== "phone").map((l) => (
                 <button key={l.level} type="button" onClick={() => requestVerify(l.level)} disabled={!myId || !sessionReady}
@@ -342,7 +342,7 @@ export default function SafetyPage() {
               ))}
             </div>
             <div className="mt-2 text-[11px] text-gray-500">
-              {te ? "బ్యాడ్జ్‌లు సమర్పించిన ఆధారాల బృంద సమీక్షను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా identity హామీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
+              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా identity గ్యారంటీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
             </div>
           </div>
 
@@ -351,7 +351,7 @@ export default function SafetyPage() {
             <div className="font-bold text-maroon text-[15px]"><Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ block list" : "Your block list"}{myId && blockReadState === "ready" ? ` (${blocks.length})` : ""}</div>
             {!myId ? <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ block list చూడటానికి login అవ్వండి." : "Sign in to view your block list."}</div> : <>
               {blockReadState === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "Block list లోడ్ అవుతోంది…" : "Loading your block list…"}</div>}
-              {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ block list లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన list. ప్రస్తుత స్థితి కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
+              {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ block list లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన list. ప్రస్తుత స్టేటస్ కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
               {blockReadState === "ready" && blocks.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఎవరూ block చెయ్యలేదు" : "Nobody blocked"} <ThumbsUp className="inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" /></div>}
               <button type="button" onClick={() => void loadBlocks(myId)} disabled={blockReadState === "loading" || blockBusy} className="mt-2 px-3 py-2 rounded-xl border border-gold/40 text-maroon font-bold text-[12px] disabled:opacity-50">{blockReadState === "error" ? (te ? "Block list మళ్లీ ప్రయత్నించండి" : "Retry block list") : (te ? "Block list మళ్లీ లోడ్ చెయ్యి" : "Refresh block list")}</button>
             </>}
@@ -371,7 +371,7 @@ export default function SafetyPage() {
         {/* ---- Member Moderation Appeal ---- */}
         <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
           <div className="font-bold text-maroon text-[15px]">
-            <Scale className="inline-block h-4 w-4 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాడరేషన్ అప్పీల్ (ప్రొఫైల్ తాత్కాలికంగా దాచబడితే)" : "Moderation Appeal (if your profile was paused for review)"}
+            <Scale className="inline-block h-4 w-4 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాడరేషన్ అప్పీల్ (ప్రొఫైల్ టెంపరరీగా దాచబడితే)" : "Moderation Appeal (if your profile was paused for review)"}
           </div>
           <p className="mt-1 text-[12px] text-gray-600">
             {te

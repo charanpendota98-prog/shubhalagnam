@@ -34,16 +34,16 @@ export default function OfflinePage() {
             <Heart aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "సంబంధాలు చూడండి" : "See matches"}
           </Link>
           <Link href="/porutham" className="py-3 rounded-2xl border border-maroon/25 text-maroon font-bold text-[13px]">
-            <FileCheck aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "జాతక పత్రాల పరిశీలన" : "Jathakam document review"}
+            <FileCheck aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "జాతక పత్రాల చెక్" : "Jathakam document review"}
           </Link>
         </div>
         {SITE_CONFIG.supportLink ? (
           <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white focus-brand">
-            {te ? "వాట్సాప్ సహాయం తెరవండి" : "Open WhatsApp support (configured contact)"}
+            {te ? "వాట్సాప్ హెల్ప్ తెరవండి" : "Open WhatsApp support (configured contact)"}
           </LocaleAnchor>
         ) : (
           <p className="mt-4 text-[11px] text-gray-500">
-            {te ? "ఈ వెబ్‌సైట్‌లో వాట్సాప్ సహాయ సంప్రదింపు వివరాలు అందుబాటులో లేవు." : "WhatsApp support is not configured for this deployment."}
+            {te ? "ఈ వెబ్‌సైట్‌లో వాట్సాప్ సహాయ కాంటాక్ట్ వివరాలు అందుబాటులో లేవు." : "WhatsApp support is not configured for this deployment."}
           </p>
         )}
       </div>

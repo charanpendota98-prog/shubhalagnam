@@ -50,7 +50,7 @@ function ResolveInner() {
     if (started.current) return;   // redeem exactly once: the token is single-use
     started.current = true;
     if (!token) {
-      setState({ phase: "error", message: te ? "QR లింక్ పూర్తిగా లేదు — మళ్లీ QR సృష్టించండి." : "The QR link is incomplete — please create a fresh QR." });
+      setState({ phase: "error", message: te ? "QR లింక్ పూర్తిగా లేదు — మళ్లీ QR క్రియేట్ చేయండి." : "The QR link is incomplete — please create a fresh QR." });
       return;
     }
     void apiPost<ResolveOk>("/api/contact/resolve", { token }).then(({ ok, data, needsLogin, errorTelugu }) => {
@@ -59,7 +59,7 @@ function ResolveInner() {
       } else if (needsLogin) {
         setState({ phase: "login" });
       } else {
-        setState({ phase: "error", message: errorTelugu || (te ? "ఈ QR ఇక చెల్లదు (గడువు ముగిసింది లేదా ఇప్పటికే వాడారు)." : "This QR is no longer valid (expired or already used).") });
+        setState({ phase: "error", message: errorTelugu || (te ? "ఈ QR ఇక చెల్లదు (ఎక్స్‌పైరీ అయింది లేదా ఇప్పటికే వాడారు)." : "This QR is no longer valid (expired or already used).") });
       }
     });
   }, [token, te]);
@@ -72,7 +72,7 @@ function ResolveInner() {
       {state.phase === "login" ? (
         <div>
           <p className="text-base font-bold text-slate-800">{te ? "🔒 ఈ పరికరంలో మీ account కి login చేయండి" : "🔒 Log in to your account on this device"}</p>
-          <p className="mt-2 text-sm text-slate-600">{te ? "QR యజమాని session లోనే ఇది ఓపెన్ అవుతుంది. Login తర్వాత profile page నుండి కొత్త QR తీయండి." : "The QR opens only in its owner's session. After logging in, create a fresh QR from the profile page."}</p>
+          <p className="mt-2 text-sm text-slate-600">{te ? "QR ఓనర్ session లోనే ఇది ఓపెన్ అవుతుంది. Login తర్వాత profile page నుండి కొత్త QR తీయండి." : "The QR opens only in its owner's session. After logging in, create a fresh QR from the profile page."}</p>
           <Link href="/login" className="mt-4 inline-block rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white">{te ? "Login" : "Log in"}</Link>
         </div>
       ) : null}
@@ -90,7 +90,7 @@ function ResolveInner() {
             className="mt-4 inline-block rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white">
             💬 {te ? "WhatsApp ఓపెన్ చేయండి" : "Open WhatsApp"}
           </LocaleAnchor>
-          <p className="mt-3 text-[12px] text-slate-500">{te ? "నంబర్ ఈ పేజీలో చూపించము — WhatsApp లోనే సంభాషణ కొనసాగుతుంది." : "The number is not shown on this page — the conversation continues in WhatsApp."}</p>
+          <p className="mt-3 text-[12px] text-slate-500">{te ? "నంబర్ ఈ పేజీలో చూపించం — WhatsApp లోనే కన్వర్సేషన్ కొనసాగుతుంది." : "The number is not shown on this page — the conversation continues in WhatsApp."}</p>
         </div>
       ) : null}
     </div>

@@ -1,0 +1,572 @@
+check,severity,file,line,te,en,detail
+te_no_telugu,high,src/app/(telugu)/channels/page-client.tsx,107,Directory listings,Channel listings,te slot has no Telugu script [te?:]
+te_no_telugu,high,src/app/(telugu)/channels/page-client.tsx,108,Telegram URLs,Telegram links listed,te slot has no Telugu script [te?:]
+aria_literal,high,src/app/(telugu)/growth/growth-client.tsx,120,,Admin key,"aria-label is a fixed English string, not tied to the language switch"
+te_equals_en,high,src/app/(telugu)/growth/growth-client.tsx,250,📲 Opt-in follow-up,📲 Opt-in follow-up,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/app/(telugu)/growth/growth-client.tsx,268,🛡️ WhatsApp queue & sending controls,🛡️ WhatsApp queue & sending controls,te slot is identical to en slot and has no Telugu [te?:]
+te_no_telugu,high,src/app/(telugu)/me/page-client.tsx,874,Min Age,Minimum age,te slot has no Telugu script [te?:]
+te_no_telugu,high,src/app/(telugu)/me/page-client.tsx,889,Max Age,Maximum age,te slot has no Telugu script [te?:]
+te_no_telugu,high,src/app/(telugu)/me/page-client.tsx,902,Min Height,Minimum height,te slot has no Telugu script [te?:]
+te_no_telugu,high,src/app/(telugu)/me/page-client.tsx,918,Max Height,Maximum height,te slot has no Telugu script [te?:]
+te_equals_en,high,src/app/(telugu)/owner/page-client.tsx,184,Owner Control & Business Hub,Owner Control & Business Hub,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/app/(telugu)/owner/page-client.tsx,185,Official Owner Management Console — Mana Vivaha,Official Owner Management Console — Mana Vivaha,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/app/(telugu)/owner/page-client.tsx,221,One-time emergency admin key (memory only),One-time emergency admin key (memory only),te slot is identical to en slot and has no Telugu [te?:]
+aria_literal,high,src/app/(telugu)/owner/page-client.tsx,221,,Admin key,"aria-label is a fixed English string, not tied to the language switch"
+te_no_telugu,high,src/app/(telugu)/owner/page-client.tsx,328,routing,routed,te slot has no Telugu script [te?:]
+aria_literal,high,src/app/(telugu)/stories/stories-client.tsx,174,,Partner Profile ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,108,,Vendor ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,110,,Vendor access code,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,113,,Title,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,115,,Offer,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,118,,Scope,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,122,,Days,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,125,,State,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,151,,Image,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/campaign/campaign-client.tsx,153,,Video,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/page-client.tsx,138,,Search vendors,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,274,,Business name,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,277,,Experience (years),"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,281,,Mobile number * (10 digits),"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,286,,City / town *,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,287,,District,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,288,,Select option,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,296,,Service areas,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,298,,Rate range,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,300,,Text area,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/app/(telugu)/vendors/register/vendor-register-client.tsx,302,,Photo/logo URL,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,103,,Status,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,139,,Title,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,140,,Offer,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,142,,Days,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,143,,State,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,145,,Districts,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,146,,Slots,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,148,,Start,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,149,,End,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AdsConsole.tsx,158,,UTR,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/AstroConsole.tsx,81,,Status,"aria-label is a fixed English string, not tied to the language switch"
+te_equals_en,high,src/components/AstroConsole.tsx,100,Review note (optional),Review note (optional),te slot is identical to en slot and has no Telugu [te?:]
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,224,,Bureau business name,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,226,,Bureau owner name,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,227,,Bureau district,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,229,,Bureau phone,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,245,,Bureau ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,246,,Bureau access key,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,266,,Seat operator name,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,267,,Seat role,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,289,,Client TSAP ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,290,,Client family label,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,291,,Client requirements note,"aria-label is a fixed English string, not tied to the language switch"
+te_no_telugu,high,src/components/BureauWorkspaceConsole.tsx,317,Partner API v2 • CRM Webhook & Data Export,Partner API v2 • CRM Webhook & Tenant Export,te slot has no Telugu script [te?:]
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,333,,Bureau SLA tier,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/BureauWorkspaceConsole.tsx,344,,HTTPS partner CRM webhook URL,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ChannelsConsole.tsx,126,,Min gap,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ChannelsConsole.tsx,128,,Max gap,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ChannelsConsole.tsx,142,,Bulk import,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ChannelsConsole.tsx,169,,Audience,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ChannelsConsole.tsx,172,,Tier,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ChannelsConsole.tsx,207,,Note,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,96,,Slug,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,97,,Tags,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,98,,Title EN,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,99,,Title TE,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,101,,Body EN,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,102,,Body TE,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,132,,Groom,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,133,,Bride,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,134,,District,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,135,,Date,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,136,,Tags,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,144,,Story TE,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,145,,Story EN,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,172,,Text EN,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,173,,Text TE,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ContentConsole.tsx,175,,Pages,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/control/BureauOverview.tsx,34,,Bureau operations,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/control/BureauOverview.tsx,58,,Bureau result pages,"aria-label is a fixed English string, not tied to the language switch"
+te_equals_en,high,src/components/control/ChannelCoverage.tsx,117,WhatsApp configuration gaps,WhatsApp configuration gaps,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/components/control/OwnerCommandCenter.tsx,11,Pending spotlight reviews,Pending spotlight reviews,te slot is identical to en slot and has no Telugu [te?:]
+aria_literal,high,src/components/control/OwnerCommandCenter.tsx,12,,Owner command center,"aria-label is a fixed English string, not tied to the language switch"
+te_no_telugu,high,src/components/control/OwnerCommandCenter.tsx,16,Audit,Audit trail,te slot has no Telugu script [te?:]
+aria_literal,high,src/components/control/OwnerCommandCenter.tsx,16,,Owner review queues,"aria-label is a fixed English string, not tied to the language switch"
+te_no_telugu,high,src/components/control/SupportBotAdmin.tsx,73,OFF (kill switch),OFF (kill switch is on),te slot has no Telugu script [t()]
+aria_literal,high,src/components/CreatorCampaigns.tsx,66,,Creator campaigns,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/CreatorClub.tsx,21,,Creator channel playbook,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/CreatorClub.tsx,25,,Choose a creator channel,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/CreatorClub.tsx,32,,Join Manavivaha Creator Club,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/CreatorClub.tsx,57,,Creator Club badge progress,"aria-label is a fixed English string, not tied to the language switch"
+te_equals_en,high,src/components/DataTools.tsx,29,⚠️ API error,⚠️ API error,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/components/DataTools.tsx,44,⚠️ API error,⚠️ API error,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/components/DataTools.tsx,57,codes + earnings,codes + earnings,te slot is identical to en slot and has no Telugu [te?:]
+te_no_telugu,high,src/components/DataTools.tsx,88,Money/plan active (safe),Active money (safe),te slot has no Telugu script [te?:]
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,266,,Verification review note,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,300,,Appeal resolution note,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,341,,Support reply,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,372,,Appointment coordinator note,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,486,,Legal hold TSAP ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,493,,Legal hold reason,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,638,,Event organizer,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/EcosystemAdminQueues.tsx,663,,Organization slug,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/HomeMatchSearch.tsx,52,,Min Age,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/HomeMatchSearch.tsx,53,,Max Age,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/HomeMatchSearch.tsx,56,,Min Height,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/HomeMatchSearch.tsx,57,,Max Height,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,225,,Buyer Profile ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,252,,Buyer Telegram chat id,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,268,,Order select,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,277,,UTR,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,294,,Min age,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,296,,Max age,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,300,,District,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,303,,Marital,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,312,,State,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,316,,Job,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,318,,Min salary,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,319,,NRI,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MatchSend.tsx,380,,Via,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MemberEcosystemHub.tsx,458,,Suggested Profile ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/MemberEcosystemHub.tsx,465,,Family note,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,106,,Title,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,107,,Percent off,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,108,,Flat off,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,109,,Applies to,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,110,,Valid from,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,111,,Valid to,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/OffersConsole.tsx,112,,Max uses,"aria-label is a fixed English string, not tied to the language switch"
+te_no_telugu,high,src/components/PayConsole.tsx,56,Manual refund ki return-proof note mandatory (UTR/memo) - audit,Manual refund needs return-proof note (UTR/memo) - audit,te slot has no Telugu script [te?:]
+aria_literal,high,src/components/PayConsole.tsx,112,,amount,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/PayConsole.tsx,144,,UTR,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/PayConsole.tsx,155,,refund reason,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/PayConsole.tsx,157,,refund note,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,349,,Alert frequency,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,362,,Quiet hours start,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,372,,Quiet hours end,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,480,,Device label,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,531,,Review link label,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,537,,Expiry hours,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,604,,Preferred consultation date,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,610,,Consultation time slot,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,620,,Consultation topic,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,633,,Consultation notes,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,677,,Payment order reference,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,686,,Refund amount in INR,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/Phase2MemberWorkspace.tsx,693,,Refund reason,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/QuickUnlockModal.tsx,488,,Merchant UPI ID,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ReferralPro.tsx,208,,Retry advanced details,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ReferralPro.tsx,217,,Refresh advanced details,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/ReferralReport.tsx,92,,🔍 id / name / district…,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/SupportBot.tsx,279,,Leave this field empty,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/VendorVerifiedReviews.tsx,137,,Event date,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/VendorVerifiedReviews.tsx,144,,Event city,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/VendorVerifiedReviews.tsx,152,,Estimated budget,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/VendorVerifiedReviews.tsx,159,,Quote requirements,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/VendorVerifiedReviews.tsx,179,,Star rating,"aria-label is a fixed English string, not tied to the language switch"
+aria_literal,high,src/components/VendorVerifiedReviews.tsx,191,,Vendor review comment,"aria-label is a fixed English string, not tied to the language switch"
+te_no_telugu,high,src/components/WANumbersConsole.tsx,33,Channel posts (120–170s gaps),Channel posts,"te slot has no Telugu script [{te,en}]"
+te_no_telugu,high,src/components/WANumbersConsole.tsx,34,Interest/referral DMs (60–120s),Interest/referral messages,"te slot has no Telugu script [{te,en}]"
+te_equals_en,high,src/components/WANumbersConsole.tsx,40,✅ WhatsApp authenticated,✅ WhatsApp authenticated,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/components/WANumbersConsole.tsx,42,🔒 Logged out,🔒 Logged out,te slot is identical to en slot and has no Telugu [te?:]
+te_no_telugu,high,src/components/WANumbersConsole.tsx,187,Resume,Resume sender,te slot has no Telugu script [te?:]
+te_no_telugu,high,src/components/WANumbersConsole.tsx,227,+91... authorized number,+countrycode authorized number,te slot has no Telugu script [te?:]
+te_equals_en,high,src/components/WANumbersConsole.tsx,244,internal bridge URL,internal bridge URL,te slot is identical to en slot and has no Telugu [te?:]
+aria_literal,high,src/components/WANumbersConsole.tsx,250,,bridge token,"aria-label is a fixed English string, not tied to the language switch"
+te_equals_en,high,src/components/WorkerOpsPanel.tsx,23,🟢 Worker heartbeat healthy,🟢 Worker heartbeat healthy,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,high,src/components/WorkerOpsPanel.tsx,97,Safe error summaries,Safe error summaries,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/bureau/page-client.tsx,44,interest requests,interest requests,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/app/(telugu)/channels/page-client.tsx,128,"వెతకండి — Reddy, NRI, Brahmin...","Search — Reddy, NRI, Brahmin...",English ratio 0.75 (3/4); e.g. reddy nri brahmin [te?:]
+te_equals_en,medium,src/app/(telugu)/growth/growth-client.tsx,228,Follow-up,Follow-up,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,390,Min Age,Min Age,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,390,Max Age,Max Age,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,391,Min Age,Min Age,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,391,Max Age,Max Age,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,1587,Min Height,Min Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,1588,Min Height,Min Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,1594,Max Height,Max Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,1595,Max Height,Max Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,2372,Min Height,Min Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,2373,Min Height,Min Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,2383,Max Height,Max Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/matches/page-client.tsx,2384,Max Height,Max Height,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,245,orders,orders,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,246,paid,paid,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,247,pending,pending,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,248,refunded,refunded,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,272,approved,approved,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,273,pending,pending,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,274,banned,banned,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,279,boosted,boosted,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,308,paid refs,paid refs,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,309,referrers,referrers,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/app/(telugu)/owner/page-client.tsx,345,Restore (zip),Restore (zip),te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/app/(telugu)/vendors/campaign/campaign-client.tsx,143,🏠 Home hero (rate quote ప్రకారం),🏠 Home hero (rate from quote),English ratio 0.75 (3/4); e.g. hero rate quote [te?:]
+te_english_ratio,medium,src/components/BureauWorkspaceConsole.tsx,246,Owner లేదా Seat Key,Owner Key or Seat Key,English ratio 0.75 (3/4); e.g. owner seat key [te?:]
+te_english_ratio,medium,src/components/ChannelsConsole.tsx,94,Telegram/WhatsApp directory links ఇక్కడ map చెయ్యండి — URL host/format validate అవుతుంది; external availability చెక్ చేయం.,Map Telegram/WhatsApp directory links here — URL host/format is validated; external availability is not checked.,English ratio 0.62 (8/13); e.g. directory links map host format validate [te?:]
+te_english_ratio,medium,src/components/control/BureauOverview.tsx,37,"Owner-only, read-only overview. Tenant keys, contacts, సభ్యుల IDs, notes ఇక్కడ చూపించబడవు.","Owner-only, read-only overview. No tenant keys, contacts, member IDs or notes are shown here.",English ratio 0.73 (8/11); e.g. owner-only read-only overview tenant keys contacts [te?:]
+te_equals_en,medium,src/components/control/Dashboard.tsx,1271,Private operations,Private operations,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/control/Dashboard.tsx,1286,Private operations,Private operations,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/components/control/Dashboard.tsx,3960,UTR / రసీదు / proof reference,"UTR, receipt, or proof reference",English ratio 0.75 (3/4); e.g. utr proof reference [t()]
+te_equals_en,medium,src/components/control/OpsInsights.tsx,118,Saved searches,Saved searches,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/control/OwnerCommandCenter.tsx,11,Visits,Visits,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/control/OwnerCommandCenter.tsx,11,Partners,Partners,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/control/OwnerCommandCenter.tsx,11,Pending stories,Pending stories,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/components/control/OwnerCommandCenter.tsx,13,మీ operations command center,Your operations command center,English ratio 0.75 (3/4); e.g. operations command center [te?:]
+te_equals_en,medium,src/components/control/OwnerCommandCenter.tsx,16,Reports,Reports,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/components/control/ReferralAdminConsole.tsx,279,Review క్యూ (engine flags),Review queue (engine flags),English ratio 0.75 (3/4); e.g. review engine flags [t()]
+te_equals_en,medium,src/components/control/ReferralAdminConsole.tsx,308,Clear,Clear,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/control/ReferralAdminConsole.tsx,346,Lift,Lift,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/control/ReferralAdminConsole.tsx,358,Identifier,Identifier,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/control/SupportBotAdmin.tsx,69,Loading...,Loading...,te slot is identical to en slot and has no Telugu [t()]
+te_english_ratio,medium,src/components/control/SupportBotAdmin.tsx,71,OFF (server flag కాదు),OFF (server flag not set),English ratio 0.75 (3/4); e.g. off server flag [t()]
+te_equals_en,medium,src/components/control/SupportBotAdmin.tsx,78,Support bot,Support bot,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/control/SupportBotAdmin.tsx,116,Tickets,Tickets,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/control/SupportBotAdmin.tsx,117,Escalation tickets,Escalation tickets,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/control/SupportBotAdmin.tsx,125,Status,Status,te slot is identical to en slot and has no Telugu [t()]
+te_equals_en,medium,src/components/DataTools.tsx,56,Leads,Leads,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/DataTools.tsx,57,Referral partners,Referral partners,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/components/EcosystemAdminQueues.tsx,480,Phase 7 — Dispute Legal Holds (Destructive Purge ఆగుతుంది),Phase 7 — Dispute Legal Holds (Blocks Destructive Purge),English ratio 0.86 (6/7); e.g. phase dispute legal holds destructive purge [te?:]
+te_english_ratio,medium,src/components/EcosystemAdminQueues.tsx,540,Phase 8 — Governed Feature Flags (డిఫాల్ట్‌గా మూసివేత),Phase 8 — Governed Feature Flags (Default-Closed),English ratio 0.67 (4/6); e.g. phase governed feature flags [te?:]
+te_english_ratio,medium,src/components/MatchSend.tsx,155,Payment review owner access మాత్రమే,Only the owner can review payment references,English ratio 0.75 (3/4); e.g. review owner access [te?:]
+te_english_ratio,medium,src/components/MatchSend.tsx,156,⚠️ Order select/create చెయ్యండి,⚠️ Select/create an order,English ratio 0.75 (3/4); e.g. order select create [te?:]
+te_english_ratio,medium,src/components/OffersConsole.tsx,133,Live offers లేవు — presets ON చెయ్యండి.,No live offers — turn presets ON.,English ratio 0.67 (4/6); e.g. live offers presets on [te?:]
+te_english_ratio,medium,src/components/PayConsole.tsx,44,"⚠️ UTR = 12 digits (bank statement తో match చెయ్యండి, audit కి mandatory)","⚠️ UTR = 12 digits (match with bank statement, mandatory for audit)",English ratio 0.67 (6/9); e.g. utr digits bank statement audit mandatory [te?:]
+te_equals_en,medium,src/components/WANumbersConsole.tsx,35,Backup (failover),Backup (failover),"te slot is identical to en slot and has no Telugu [{te,en}]"
+te_english_ratio,medium,src/components/WANumbersConsole.tsx,172,"OTP, channels, personal/referral మరియు optional backup lanes విడిగా చేయండి.","Operate isolated OTP, channels, personal/referral, and optional backup lanes.",English ratio 0.63 (5/8); e.g. channels personal optional backup lanes [te?:]
+te_equals_en,medium,src/components/WANumbersConsole.tsx,249,+countrycode number,+countrycode number,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/components/WorkerOpsPanel.tsx,63,"ఇది least-privilege operational snapshot మాత్రమే: queue depth, heartbeat, retries, dead letters, pause state మరియు safe error categories. Owner money, PII, message bodies, QR, pairing codes లేదా bridge tokens ఇక్కడ ఉండవు.","Least-privilege operational snapshot only: queue depth, heartbeat, retries, dead letters, pause state, and safe error categories. Owner money, PII, message bodies, QR, pairing codes, and bridge tokens are withheld.",English ratio 0.79 (22/28); e.g. least-privilege operational snapshot queue depth heartbeat [te?:]
+te_equals_en,medium,src/components/WorkerOpsPanel.tsx,72,Retrying,Retrying,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/WorkerOpsPanel.tsx,73,Dead letters,Dead letters,te slot is identical to en slot and has no Telugu [te?:]
+te_equals_en,medium,src/components/WorkerOpsPanel.tsx,85,Sender lanes,Sender lanes,te slot is identical to en slot and has no Telugu [te?:]
+te_english_ratio,medium,src/components/WorkerOpsPanel.tsx,93,Configured sender lanes లేవు.,No configured sender lanes.,English ratio 0.75 (3/4); e.g. configured sender lanes [te?:]
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/contact/resolve,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/events,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/saved-searches,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/shortlist,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/status,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/admin,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/admin/photos,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/control/workspace,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/control/legacy,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/owner,route has no localized metadata entry
+metadata_i18n,medium,src/lib/metadata-i18n.ts,0,,/growth,route has no localized metadata entry
+jsx_literal,low,src/app/(telugu)/biodata/biodata-client.tsx,1005,,Scan the,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/biodata/biodata-client.tsx,1008,,Load profile details to add its QR code. Biodata details are not independently verified.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/castes/[slug]/caste-client.tsx,102,,Profile post:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/castes/[slug]/caste-client.tsx,109,,Profile post:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/channels/page-client.tsx,103,,"After profile approval, a post may be queued for relevant destinations if publishing is configured and the service has access. Delivery is not guaranteed. Telegram and WhatsApp link availability is not checked automatically.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/districts/page-client.tsx,122,,Find meaningful matches,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/growth/growth-client.tsx,116,,ADMIN_KEY,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/growth/growth-client.tsx,116,,Leads list + stats contain customer phone numbers — so they come only with,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/growth/growth-client.tsx,117,,ADMIN_KEY,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/growth/growth-client.tsx,121,,ADMIN_KEY…,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/growth/growth-client.tsx,142,,Admin panel,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/growth/growth-client.tsx,169,,Member profile coverage,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/matches/page-client.tsx,2074,,Software / IT,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/matches/page-client.tsx,2083,,Govt Jobs,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/matches/page-client.tsx,2110,,NRI Profiles,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/muhurtham/page-client.tsx,80,,Vivaha Muhurtham Reference Calendar,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/owner/page-client.tsx,299,,🔥 Engagement,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/owner/page-client.tsx,314,,📢 Channels,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/owner/page-client.tsx,341,,💾 Backup / Restore,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/owner/page-client.tsx,352,,⚙️ System,"title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/porutham/page-client.tsx,312,,"PDF, JPG, PNG or WebP · max 8 MB",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/porutham/page-client.tsx,345,,No shortcut,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/pricing/page-client.tsx,72,,"Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,29,,In short:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,73,,Posting your profile in channels/WhatsApp + showing matching profiles.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,75,,"Fraud detection, moderation, block/report handling, safety alerts.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,76,,"Payments, receipts, GST invoices, referral payouts.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,87,,Other members:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,89,,Payment gateway:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,96,,Other members:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,98,,Payment gateway:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,111,,Photo private mode:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,118,,Photo private mode:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,121,,Screenshotting/sharing outside — a,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,138,,We use,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,139,,Tracking? No,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,158,,Support team members get,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,169,,Active profile:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,170,,Automated cleanup job:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,171,,Visitor analytics:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,172,,"Payment, consent, support, safety records:",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,176,,Active profile:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,177,,Automated cleanup job:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,178,,Visitor analytics:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,179,,"Payment, consent, support, and safety records:",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,191,,Consent withdraw:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,192,,Marketing opt-out:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,196,,View / correct:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,198,,Consent withdraw:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,199,,Marketing opt-out:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/privacy/page-client.tsx,214,,This service is,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/referral/referral-client.tsx,393,,Manavivaha Creator Club,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/referral/referral-client.tsx,786,,Share this QR only with people who may want to register.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/referral/referral-client.tsx,789,,"Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded. Payout requests receive manual review.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/referral/referral-client.tsx,875,,Free registration • 3 interest requests,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/referral/referral-client.tsx,1262,,Dashboard recognition only,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,29,,In short:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,45,,Decline / no response:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,48,,Duplicate / wrong payment:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,49,,Technical failure:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,55,,Decline / no response:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,58,,Duplicate / wrong payment:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,59,,Technical failure:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,73,,Bureau / B2B plans,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,79,,After numbers are shared or a match is finalized.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,80,,Cases where the account was blocked for fake / wrong details.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,82,,Bureau / B2B plans,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,103,,We verify and inform approve/decline within,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,104,,"On approval, credited to your bank/UPI in",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,105,,Refund confirmation email is sent to you.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,121,,To cancel a plan — tell support. Remaining credits can be used till,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,122,,No auto-renewal,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,134,,GST invoice,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,139,,Receipt for every payment comes on email/WhatsApp.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,140,,Need a,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,140,,GST invoice,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,157,,Contact our support first. The response and refund timelines in this policy apply to your complaint.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/refund/page-client.tsx,159,,Fraudulent chargebacks may lead to temporary account suspension.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2153,,Software Engineer / IT,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2154,,Govt Employee / PSU,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2155,,Bank Officer / Finance,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2156,,Doctor / Healthcare,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2157,,Teacher / Professor,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2158,,Business / Self Employed,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2159,,Farmer / Agriculture,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2160,,Private Sector Professional,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2161,,Student / Looking for Job,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/register/page-client.tsx,2205,,your.email@example.com,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2242,,Offers are available for the,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,2287,,"Complete the basic registration now. Later, use",English text written directly in JSX
+aria_literal,low,src/app/(telugu)/register/page-client.tsx,2854,,your.email@example.com,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,3080,,Profile registration is free,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/register/page-client.tsx,3082,,Review privacy controls before sharing personal information,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/requests/page-client.tsx,697,,To see viewer names,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/requests/page-client.tsx,754,,Bureau/agents:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/requests/page-client.tsx,754,,Bureau/agents:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/safety/page-client.tsx,225,,Confidential reports,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/safety/page-client.tsx,270,,RED001,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/spotlight/page-client.tsx,169,,Promo ID:,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/spotlight/page-client.tsx,277,,https://youtube.com/shorts/...,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/status/page-client.tsx,187,,Drill ID:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/status/page-client.tsx,190,,Verified Pass:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/status/page-client.tsx,191,,Recovery Duration:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,36,,Telugu matrimony platform,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,44,,Telugu matrimony platform,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,46,,We are,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,66,,Profiles must be created of your,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,67,,One person — one,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,85,,Details you give must be,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,88,,"Photo private mode / watermark — these options exist, your choice.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,99,,Interest Request,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,106,,No casual chatting / DM feature,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,107,,Interest Request,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,108,,Contact details appear in accepted-request account views after the profile owner accepts. Contact details of declined requests are not disclosed.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,110,,Daily limits and anti-spam duplicate request guards are strictly enforced.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,128,,Asking for advance / registration / visa / hospital money,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,129,,"Harassment, caste/religion abuse, stalking, repeated unwanted requests.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,132,,"Automated scraping, bots, bulk fake registrations.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,142,,"Plans, add-ons, renewal prices —",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,145,,Refund rules →,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,150,,"Plans, add-ons, renewal prices — clearly listed on the",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,152,,No auto-renewal,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,153,,Refund rules → in the,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,154,,Prices may change anytime — but we never withhold features of a plan you paid for.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,174,,"For matters, meetings, or money dealings between individuals, we are",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,176,,Report fraud immediately in,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,192,,"Terms violations, fake details, fraud reports, repeated complaints → warning →",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,204,,Indian law,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,204,,"Hyderabad, Telangana",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,210,,These terms follow,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,210,,Indian law,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,210,,"Hyderabad, Telangana",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,211,,"When terms update, we change the date on this page — small additions come with new features.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,212,,If you have a dispute — first email,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,233,,Current status:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,234,,Who can take part:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,235,,What counts:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,238,,Fraud controls:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,239,,No income promise:,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/terms/page-client.tsx,256,,"We acknowledge a complaint within 48 hours and respond within 15 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/[id]/page.tsx,236,,Status poster,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,107,,Vendor ID*,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,108,,Your registered vendor ID,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,110,,Access code from your vendor registration,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,112,,Ad title*,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,113,,Enter a concise campaign title,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,115,,Describe your offer,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,127,,Verified HTTPS destination (optional),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,151,,Image URL (optional),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/campaign/campaign-client.tsx,153,,YouTube video URL (optional),"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/vendors/page-client.tsx,101,,Promotion kits and listing packages are different.,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/page-client.tsx,104,,Add your business,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/page-client.tsx,106,,Ad packages,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/page-client.tsx,211,,Details / Enquiry,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/page-client.tsx,302,,"Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at",English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,198,,Vendors directory,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,273,,Business name,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,277,,Experience (years),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,280,,Mobile number * (10 digits),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,286,,City / town *,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,286,,City / town *,English text written directly in JSX
+aria_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,287,,District,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,290,,Andhra Pradesh,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,295,,Service areas,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,297,,Rate range,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,299,,Text area,English text written directly in JSX
+jsx_literal,low,src/app/(telugu)/vendors/register/vendor-register-client.tsx,301,,Photo/logo URL,English text written directly in JSX
+jsx_literal,low,src/components/AdsConsole.tsx,112,,Media/Slots,English text written directly in JSX
+jsx_literal,low,src/components/AdsConsole.tsx,112,,UTR / Action,English text written directly in JSX
+aria_literal,low,src/components/AdsConsole.tsx,139,,Title,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,140,,Offer,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,142,,days,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,143,,state,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,145,,districts (csv),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,146,,slots (csv),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,148,,start YYYY-MM-DD,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,149,,end YYYY-MM-DD,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/AdsConsole.tsx,158,,UTR,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/AstroConsole.tsx,90,,Note / action,English text written directly in JSX
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,235,,Bureau ID:,English text written directly in JSX
+aria_literal,low,src/components/BureauWorkspaceConsole.tsx,245,,BUR-XXXXXX,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/BureauWorkspaceConsole.tsx,266,,Staff name,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/BureauWorkspaceConsole.tsx,290,,Family reference label,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/BureauWorkspaceConsole.tsx,291,,Requirements note,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,297,,Save Client Note,English text written directly in JSX
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,303,,Tenant Client Roster,English text written directly in JSX
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,336,,Standard SLA Tier,English text written directly in JSX
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,337,,Priority Partner SLA,English text written directly in JSX
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,338,,Dedicated Enterprise SLA,English text written directly in JSX
+aria_literal,low,src/components/BureauWorkspaceConsole.tsx,343,,https://crm.partner.example/manavivaha-hook,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/BureauWorkspaceConsole.tsx,352,,Save v2 Config,English text written directly in JSX
+jsx_literal,low,src/components/ChannelsConsole.tsx,115,,WhatsApp configuration gaps:,English text written directly in JSX
+aria_literal,low,src/components/ChannelsConsole.tsx,168,,Search caste / channel…,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/ChannelsConsole.tsx,173,,All groups,English text written directly in JSX
+aria_literal,low,src/components/ChannelsConsole.tsx,201,,https://t.me/...,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ChannelsConsole.tsx,202,,https://whatsapp.com/channel/...,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ChannelsConsole.tsx,207,,note,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/ContentConsole.tsx,70,,Website content here —,English text written directly in JSX
+aria_literal,low,src/components/ContentConsole.tsx,96,,slug (about-us),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,97,,"tags (csv: info, trust)","placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,98,,Title (English),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,101,,Body (English) — paragraphs,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,132,,Groom name,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,133,,Bride name,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,134,,District,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,135,,Date YYYY-MM-DD,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,136,,tags (csv),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,143,,Photo preview unavailable,"alt is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,145,,Story (English),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,154,,Story photo unavailable,"alt is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,172,,Text (English),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,174,,Link (/pricing …),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/ContentConsole.tsx,175,,"pages (all / home,pricing)","placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Charts.tsx,59,,No data yet.,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,1367,,Configured WhatsApp contact; availability is not monitored,"title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,1390,,Live Site,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,1606,,Manually grant a plan; this does not verify identity or approve the profile,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,1971,,WhatsApp Chat with Match,"title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,2046,,Today Registered,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,2072,,Free / Call Follow-up,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,2083,,Paid plan members,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,2086,,Identity / photo review is separate,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,2098,,With Photo,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,2149,,Print directory profiles sheet,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,2157,,Export all directory profiles to CSV,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,2391,,Photo Uploaded,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,2521,,Activate a current interest-request plan,"title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,2589,,Retry queue,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,2608,,Previous members,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,2687,,"Phone OTP, photo review, or manual ID review record; not identity proof.","title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,2895,,Andhra Pradesh,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,2923,,"B.Tech, MBBS...","placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,2932,,Software Engineer...,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,3003,,Create a campaign request,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3010,,Registered vendor ID,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3014,,Campaign title,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3018,,Target scope,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3021,,All regions,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3038,,Choose a state,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3038,,Andhra Pradesh,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,3048,,https://…,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,3052,,https://…,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,3081,,Campaigns and review queue,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3091,,No campaigns in this view. Member data and campaign records are not fabricated.,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3113,,Actual payment reference / UTR,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3120,,Approve after receipt review,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3121,,Reject with reason,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3125,,Pause campaign,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3492,,UTR / Bank Ref:,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,3507,,Open in PhonePe / Google Pay with prefilled amount,"title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,3602,,Allegation under review,English text written directly in JSX
+jsx_literal,low,src/components/control/Dashboard.tsx,3613,,Hide profile,English text written directly in JSX
+aria_literal,low,src/components/control/Dashboard.tsx,3745,,Copy formatted contact list to clipboard,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,3755,,Share profile cards without exposing phone numbers,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,3765,,Share profile cards WITH full phone numbers,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,3775,,Broadcast to Telegram Channel,"title is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/control/Dashboard.tsx,3785,,Clear selected list,"title is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/control/Dashboard.tsx,3964,,Interest-request credits:,English text written directly in JSX
+jsx_literal,low,src/components/control/OwnerCommandCenter.tsx,13,,OWNER WORKSPACE,English text written directly in JSX
+aria_literal,low,src/components/control/ReferralAdminConsole.tsx,384,,TSAP-…,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/CreatorCampaigns.tsx,75,,https://youtu.be/...,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/CreatorCampaigns.tsx,75,,"YouTube, Instagram, Telegram · HTTPS",English text written directly in JSX
+jsx_literal,low,src/components/CreatorClub.tsx,58,,Manavivaha Creator Club,English text written directly in JSX
+jsx_literal,low,src/components/DailyMatches.tsx,113,,"This is an admin-curated list—not a compatibility, identity, or outcome verdict. Profiles with an active paid boost receive",English text written directly in JSX
+jsx_literal,low,src/components/DataTools.tsx,82,,"Eligible records older than three years from profile creation are archived before removal from active stores. Archives currently have no automatic purge deadline, so this is not complete erasure. Records with a balance, pending payout, active plan, or boost are skipped.",English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,220,,Phase 2 SQL Identity Parity:,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,270,,Approve Badge,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,303,,Restore Profile,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,306,,Deny Appeal,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,375,,Confirm Slot,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,378,,Mark Completed,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,395,,Media Quarantine:,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,414,,Run Non-Destructive DR Drill,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,513,,Place Hold,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,655,,Publish Event,English text written directly in JSX
+jsx_literal,low,src/components/EcosystemAdminQueues.tsx,683,,Publish Org Portal,English text written directly in JSX
+jsx_literal,low,src/components/FeaturedStories.tsx,117,,An English version of this story is not available. Switch to Telugu to read the original.,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,52,,Min Age,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,53,,Max Age,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,56,,Min Height,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,57,,Max Height,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,59,,Any place,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,59,,Andhra Pradesh,English text written directly in JSX
+jsx_literal,low,src/components/HomeMatchSearch.tsx,59,,NRI / Abroad,English text written directly in JSX
+jsx_literal,low,src/components/LegacyLanguageHint.tsx,24,,View in English,English text written directly in JSX
+jsx_literal,low,src/components/MatchSend.tsx,217,,Payment does not reveal phone numbers. Contact details are available only after the profile owner accepts an interest request.,English text written directly in JSX
+aria_literal,low,src/components/MatchSend.tsx,224,,Buyer Profile ID,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/MatchSend.tsx,229,,Load profiles,English text written directly in JSX
+aria_literal,low,src/components/MatchSend.tsx,251,,Buyer /myid (chat id),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/MatchSend.tsx,276,,UTR / ref no,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/MatchSend.tsx,315,,Job (Software/Doctor…),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/MatchSend.tsx,317,,Min salary ₹,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/MatchSend.tsx,326,,Search: name/job/ID…,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/MatchSend.tsx,342,,Contact access,English text written directly in JSX
+aria_literal,low,src/components/MemberEcosystemHub.tsx,457,,TSAP ID (e.g. RED001),"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/OffersConsole.tsx,90,,Festival offer codes apply the advertised discount to eligible purchases. The server enforces validity dates and usage limits.,English text written directly in JSX
+aria_literal,low,src/components/OffersConsole.tsx,105,,Enter offer code,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,106,,Title (Diwali Dhamaka),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,107,,% off,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,108,,₹ flat off,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,109,,"applies: credits,assisted,ads,boost","placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,110,,from YYYY-MM-DD,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,111,,to YYYY-MM-DD,"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/OffersConsole.tsx,112,,max uses,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/PayConsole.tsx,84,,Razorpay payments,English text written directly in JSX
+aria_literal,low,src/components/PayConsole.tsx,109,,TSAP-ID (clawback),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/PayConsole.tsx,111,,\u20B9 amt,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/PayConsole.tsx,121,,No records.,English text written directly in JSX
+aria_literal,low,src/components/PayConsole.tsx,144,,UTR (12-digit),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/PayConsole.tsx,155,,reason (customer_request),"placeholder is a fixed English string, not tied to the language switch"
+aria_literal,low,src/components/Phase2MemberWorkspace.tsx,530,,Label (e.g. Peddamma Review),"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/QuickLead.tsx,69,,Register for free whenever you are ready:,English text written directly in JSX
+jsx_literal,low,src/components/QuickLead.tsx,69,,Create a profile,English text written directly in JSX
+jsx_literal,low,src/components/QuickLead.tsx,112,,Andhra Pradesh,English text written directly in JSX
+jsx_literal,low,src/components/QuickUnlockModal.tsx,672,,WhatsApp support is unavailable.,English text written directly in JSX
+aria_literal,low,src/components/ReferralReport.tsx,92,,🔍 id / name / district…,"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/ReferralReport.tsx,146,,No referrers yet.,English text written directly in JSX
+jsx_literal,low,src/components/Showcase.tsx,87,,Review and select the profiles you want to feature for one community each week. The showcase can appear on the homepage.,English text written directly in JSX
+jsx_literal,low,src/components/SiteHeader.tsx,304,,Compare Profiles,English text written directly in JSX
+jsx_literal,low,src/components/WANumbersConsole.tsx,211,,Sent today,English text written directly in JSX
+aria_literal,low,src/components/WANumbersConsole.tsx,250,,bridge token (never returned),"placeholder is a fixed English string, not tied to the language switch"
+jsx_literal,low,src/components/WeddingGallery.tsx,18,,WEDDING GALLERY,English text written directly in JSX

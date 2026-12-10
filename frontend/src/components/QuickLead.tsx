@@ -48,7 +48,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
       });
       const d = await readApiJson(r);
       if (r.ok && d.success) {
-        setMsg({ ok: true, text: (te ? d.message_telugu : d.message_en) || (te ? "మీ అభ్యర్థన నమోదు అయింది." : "Your request was recorded.") });
+        setMsg({ ok: true, text: (te ? d.message_telugu : d.message_en) || (te ? "మీ రిక్వెస్ట్ రిజిస్టర్ అయింది." : "Your request was recorded.") });
         setDone(true);
         localStorage.setItem(HIDE_KEY, "1");
       } else {
@@ -63,7 +63,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
   if (done) {
     return (
       <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
-        <div className="font-bold text-emerald-900 text-[14px]">{te ? "✅ అభ్యర్థన నమోదు అయింది" : "✅ Request recorded"}</div>
+        <div className="font-bold text-emerald-900 text-[14px]">{te ? "✅ రిక్వెస్ట్ రిజిస్టర్ అయింది" : "✅ Request recorded"}</div>
         <div className="text-[12px] text-emerald-800 mt-1 telugu">{msg?.text}</div>
         <div className="text-[11px] text-emerald-700 mt-2">
           {te ? <>మీకు అనుకూలమైనప్పుడు <LocaleAnchor href="/register" className="underline font-bold">ఉచిత నమోదు</LocaleAnchor> ప్రారంభించండి.</> : <>Register for free whenever you are ready: <LocaleAnchor href="/register" className="underline font-bold">Create a profile</LocaleAnchor>.</>}
@@ -78,8 +78,8 @@ export default function QuickLead({ source = "site", compact = false }: { source
         <div className="flex items-center gap-3">
           <div className="text-2xl">📱</div>
           <div className="flex-1 min-w-0">
-            <div className="font-bold text-[14px]">{te ? "రిజిస్ట్రేషన్ సహాయం కావాలా?" : "Need help with registration?"}</div>
-            <div className="text-[11px] opacity-90 telugu">{te ? "Follow-up అభ్యర్థన పంపండి. సంప్రదింపు/సమయం అందుబాటుపై ఆధారపడుతుంది." : "Request a follow-up. Contact and timing depend on availability."}</div>
+            <div className="font-bold text-[14px]">{te ? "రిజిస్ట్రేషన్ హెల్ప్ కావాలా?" : "Need help with registration?"}</div>
+            <div className="text-[11px] opacity-90 telugu">{te ? "Follow-up రిక్వెస్ట్ పంపండి. కాంటాక్ట్/సమయం అందుబాటుపై ఆధారపడుతుంది." : "Request a follow-up. Contact and timing depend on availability."}</div>
           </div>
           <button type="button" onClick={() => setOpen(true)} className="shrink-0 gold-gradient text-maroon font-bold text-[13px] px-4 py-2.5 rounded-xl">
             Start
@@ -88,8 +88,8 @@ export default function QuickLead({ source = "site", compact = false }: { source
       ) : (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="font-bold text-[14px]">{te ? "📱 సంప్రదింపు అభ్యర్థన" : "📱 Contact request"}</div>
-            <button type="button" aria-label={te ? "మూసివేయండి" : "Close"} onClick={() => setOpen(false)} className="text-[12px] opacity-80">✕</button>
+            <div className="font-bold text-[14px]">{te ? "📱 కాంటాక్ట్ రిక్వెస్ట్" : "📱 Contact request"}</div>
+            <button type="button" aria-label={te ? "క్లోజ్ చేయండి" : "Close"} onClick={() => setOpen(false)} className="text-[12px] opacity-80">✕</button>
           </div>
           <input value={form.phone} inputMode="tel" autoComplete="tel" placeholder={te ? "Mobile number (10 అంకెలు) *" : "Mobile number (10 digits) *"}
             onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })}
@@ -121,14 +121,14 @@ export default function QuickLead({ source = "site", compact = false }: { source
           <label htmlFor="quicklead-contact-consent" className="flex items-start gap-2 rounded-xl border border-white/30 bg-white/10 p-3 text-[11px] leading-relaxed">
             <input id="quicklead-contact-consent" type="checkbox" checked={contactConsent}
               onChange={(event) => setContactConsent(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-amber-400" />
-            <span>{te ? "ఈ registration సహాయం అభ్యర్థన గురించి phone లేదా WhatsApp ద్వారా సంప్రదించడానికి అంగీకరిస్తున్నాను. ప్రచార సందేశాలకు కాదు; సమయం హామీ కాదు." : "I agree to be contacted by phone or WhatsApp about this registration-assistance request only. No promotional messages; timing is not guaranteed."}</span>
+            <span>{te ? "ఈ registration హెల్ప్ రిక్వెస్ట్ గురించి phone లేదా WhatsApp ద్వారా సంప్రదించడానికి ఒప్పుకుంటున్నాను. ప్రచార సందేశాలకు కాదు; సమయం గ్యారంటీ కాదు." : "I agree to be contacted by phone or WhatsApp about this registration-assistance request only. No promotional messages; timing is not guaranteed."}</span>
           </label>
           <button type="button" onClick={submit} disabled={busy || !contactConsent}
             className="w-full py-3.5 rounded-2xl gold-gradient text-maroon font-bold text-[15px] disabled:cursor-not-allowed disabled:opacity-60">
-            {busy ? (te ? "నమోదు అవుతోంది…" : "Submitting…") : te ? "✅ Follow-up అభ్యర్థన పంపండి" : "✅ Request follow-up"}
+            {busy ? (te ? "రిజిస్టర్ అవుతోంది…" : "Submitting…") : te ? "✅ Follow-up రిక్వెస్ట్ పంపండి" : "✅ Request follow-up"}
           </button>
           {msg && <div className={`text-[12px] ${msg.ok ? "text-emerald-200" : "text-amber-200"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</div>}
-          <div className="text-[10px] opacity-80">{te ? "🔒 Number public లో చూపించము; అభ్యర్థించిన సహాయం కోసం మాత్రమే ఉపయోగిస్తాం • 🚫 In-site chat లేదు" : "🔒 Your number is not shown publicly and is used only for requested assistance • 🚫 No in-site chat"}</div>
+          <div className="text-[10px] opacity-80">{te ? "🔒 Number public లో చూపించం; అడిగిన హెల్ప్ కోసం మాత్రమే ఉపయోగిస్తాం • 🚫 In-site chat లేదు" : "🔒 Your number is not shown publicly and is used only for requested assistance • 🚫 No in-site chat"}</div>
         </div>
       )}
     </div>

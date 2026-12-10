@@ -19,13 +19,13 @@ export default function TermsPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "Terms of Use (సేవా నియమాలు)" : "Terms of Use"}
+        {te ? "Terms of Use (సేవా రూల్స్)" : "Terms of Use"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">
-        {te ? "చివరిగా నవీకరించినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
+        {te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ప్రస్తుతం అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
+      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ఇప్పుడు అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
 
       <LegalSectionIndex te={te} />
 
@@ -91,7 +91,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. అధికారిక సంప్రదింపుల విధానం (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
+      <Section title={te ? "4. అఫీషియల్ కాంటాక్ట్స్ పాలసీ (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
         <ul>
           {te ? (
             <>
@@ -135,7 +135,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. ఫీజులు & చెల్లింపులు" : "6. Fees & payments"}>
+      <Section title={te ? "6. ఫీజులు & పేమెంట్స్" : "6. Fees & payments"}>
         <ul>
           {te ? (
             <>
@@ -262,16 +262,16 @@ export default function TermsPage() {
       <section aria-labelledby="business-contact-heading" className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">
         <h2 id="business-contact-heading" className="font-bold text-[#7A0C2E]">{te ? "Business contact వివరాలు" : "Business contact details"}</h2>
         {POLICY_SUPPORT_EMAIL ? <p className="mt-3">Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></p> : null}
-        {SITE_CONFIG.owner.name ? <p className="mt-2">{te ? "వ్యాపార సంప్రదింపు" : "Business contact"}: {SITE_CONFIG.owner.name}</p> : null}
+        {SITE_CONFIG.owner.name ? <p className="mt-2">{te ? "వ్యాపార కాంటాక్ట్" : "Business contact"}: {SITE_CONFIG.owner.name}</p> : null}
         {SITE_CONFIG.owner.contactNumber ? <p className="mt-2"><LocaleAnchor className="underline" href={`tel:${SITE_CONFIG.owner.contactNumber}`}>{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></p> : null}
-        <p className="mt-3">{te ? "ఇవి సంప్రదింపు వివరాలు మాత్రమే. ఈ page digital signature లేదా service agreement acceptance కి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
+        <p className="mt-3">{te ? "ఇవి కాంటాక్ట్ వివరాలు మాత్రమే. ఈ page digital signature లేదా service agreement acceptance కి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
         <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
-        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">{te ? "రీఫండ్ విధానం" : "Refund Policy"}</Link>
+        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">{te ? "రీఫండ్ పాలసీ" : "Refund Policy"}</Link>
         <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "ప్రైవసీ" : "Privacy"}</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "సెక్యూరిటీ" : "Safety"}</Link>
       </div>
     </div>
   );

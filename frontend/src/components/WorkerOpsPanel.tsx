@@ -35,11 +35,11 @@ export default function WorkerOpsPanel() {
     try {
       const response = await fetch("/api/control/worker/ops", { credentials: "include", cache: "no-store" });
       const result = await readApiJson(response);
-      if (!response.ok || !result.success) throw new Error(apiDisplayMessage(result, te, te ? "Operations స్థితి లోడ్ కాలేదు." : "Could not load worker operations."));
+      if (!response.ok || !result.success) throw new Error(apiDisplayMessage(result, te, te ? "Operations స్టేటస్ లోడ్ కాలేదు." : "Could not load worker operations."));
       setData(result);
       setError("");
     } catch (reason: any) {
-      setError(reason?.message || (te ? "Operations స్థితి లోడ్ కాలేదు." : "Could not load worker operations."));
+      setError(reason?.message || (te ? "Operations స్టేటస్ లోడ్ కాలేదు." : "Could not load worker operations."));
     } finally { setLoading(false); }
   }, [te]);
 
@@ -71,7 +71,7 @@ export default function WorkerOpsPanel() {
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><div className="text-xl font-black text-slate-900">{queue.depth ?? 0}</div><div className="text-[11px] font-bold text-slate-500">{te ? "క్యూ లో" : "Queue depth"}</div></div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><div className="text-xl font-black text-slate-900">{queue.retrying ?? 0}</div><div className="text-[11px] font-bold text-slate-500">{te ? "Retrying" : "Retrying"}</div></div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><div className="text-xl font-black text-slate-900">{data.dead_letters ?? 0}</div><div className="text-[11px] font-bold text-slate-500">{te ? "Dead letters" : "Dead letters"}</div></div>
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><div className="text-xl font-black text-slate-900">{data.failed_total ?? 0}</div><div className="text-[11px] font-bold text-slate-500">{te ? "నమోదైన failures" : "Recorded failures"}</div></div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><div className="text-xl font-black text-slate-900">{data.failed_total ?? 0}</div><div className="text-[11px] font-bold text-slate-500">{te ? "రిజిస్టర్ అయిన failures" : "Recorded failures"}</div></div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
             <span className={`rounded-full px-3 py-1 font-bold ${heartbeat.className}`}><StatusText text={heartbeat.label} /></span>
@@ -102,7 +102,7 @@ export default function WorkerOpsPanel() {
             </div>
           </div>
         </>
-      ) : !error ? <p className="mt-4 text-sm font-bold text-slate-500">{te ? "స్థితి లోడ్ అవుతోంది…" : "Loading operations status…"}</p> : null}
+      ) : !error ? <p className="mt-4 text-sm font-bold text-slate-500">{te ? "స్టేటస్ లోడ్ అవుతోంది…" : "Loading operations status…"}</p> : null}
     </section>
   );
 }

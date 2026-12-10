@@ -67,7 +67,7 @@ for (const key of KEYS) {
   const te = pageFaq(key, { te: true }).map((row) => row.a).join(" ");
   const namesALimit = /not (independently )?verified|not guaranteed|(no|not|never)[^.]{0,60}guarantee|does not (verify|guarantee|decide|generate)|authenticity certificate|verif\w+ nothing|unavailable|confirm/i;
   check(`${key}: states at least one honest limit`, namesALimit.test(en));
-  check(`${key}: Telugu copy states a limit too`, /హామీ|ధృవీకరించ|నిర్ధారించ|లేదు/.test(te));
+  check(`${key}: Telugu copy states a limit too`, /హామీ|గ్యారంటీ|ధృవీకరించ|వెరిఫై|నిర్ధారించ|కన్ఫర్మ్|లేదు/.test(te));
 }
 
 // page-specific promises that must be present

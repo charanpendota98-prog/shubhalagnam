@@ -110,11 +110,11 @@ export default function LoginPage() {
   async function onPasswordLogin() {
     const p = digits();
     if (p.length !== 10) {
-      showFeedback(te ? "దయచేసి 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
+      showFeedback(te ? "ప్లీజ్ 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
       return;
     }
     if (!password) {
-      showFeedback(te ? "దయచేసి మీ పాస్‌వర్డ్ ఎంటర్ చేయండి" : "Please enter your password", "err");
+      showFeedback(te ? "ప్లీజ్ మీ పాస్‌వర్డ్ ఎంటర్ చేయండి" : "Please enter your password", "err");
       return;
     }
     const requestId = begin();
@@ -124,14 +124,14 @@ export default function LoginPage() {
     );
     if (!finish(requestId)) return;
     if (!ok) {
-      showFeedback(error || (te ? "లాగిన్ విఫలమైంది. పాస్‌వర్డ్ సరిచూసుకోండి." : "Login failed. Check your credentials."), "err");
+      showFeedback(error || (te ? "లాగిన్ ఫెయిల్ అయింది. పాస్‌వర్డ్ సరిచూసుకోండి." : "Login failed. Check your credentials."), "err");
       return;
     }
     if (status !== 200 || !confirmedAuthSession(data)) {
-      showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ప్రయత్నించే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      showFeedback(te ? "సర్వర్ కన్ఫర్మేషన్ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
-    showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ విజయవంతమైంది! మీ ఖాతాలోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");
+    showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ విజయవంతమైంది! మీ అకౌంట్‌లోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");
     go(String(data?.tsap_id || ""), String(data?.auth_token || ""), true);
   }
 
@@ -139,7 +139,7 @@ export default function LoginPage() {
     if (!capabilities?.phone_otp) return;
     const p = digits();
     if (p.length !== 10) {
-      showFeedback(te ? "10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (6/7/8/9 తో ప్రారంభం)" : "Enter 10-digit mobile number (starts 6/7/8/9)", "err");
+      showFeedback(te ? "10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (6/7/8/9 తో స్టార్ట్)" : "Enter 10-digit mobile number (starts 6/7/8/9)", "err");
       return;
     }
     const requestId = begin();
@@ -151,20 +151,20 @@ export default function LoginPage() {
       return;
     }
     if (status !== 200 || !confirmedAuthAck(data)) {
-      showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ప్రయత్నించే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      showFeedback(te ? "సర్వర్ కన్ఫర్మేషన్ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
     const d = data || {};
     setStage("otp");
     setCountdown(30);
-    showFeedback(apiDisplayMessage(d, te, te ? "OTP పంపించాం — మీ SMS/WhatsApp తనిఖీ చేయండి" : "OTP sent. Check your SMS or WhatsApp."), "ok");
+    showFeedback(apiDisplayMessage(d, te, te ? "OTP పంపించాం — మీ SMS/WhatsApp చెక్ చేయండి" : "OTP sent. Check your SMS or WhatsApp."), "ok");
   }
 
   async function onVerify() {
     const c = code.trim();
     const expectedLen = phone.includes("@") ? 8 : 4;
     if (!c || c.length < expectedLen) {
-      showFeedback(te ? "దయచేసి OTP కోడ్ నమోదు చేయండి" : "Please enter the OTP code", "err");
+      showFeedback(te ? "ప్లీజ్ OTP కోడ్ ఎంటర్ చేయండి" : "Please enter the OTP code", "err");
       return;
     }
     const requestId = begin();
@@ -176,7 +176,7 @@ export default function LoginPage() {
       return;
     }
     if (status !== 200 || !confirmedPhoneVerification(data)) {
-      showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ప్రయత్నించే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      showFeedback(te ? "సర్వర్ కన్ఫర్మేషన్ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
     const d = (data || {}) as { auth_token?: string; tsap_id?: string; has_account?: boolean; message_telugu?: string; message_en?: string; message?: string };
@@ -184,7 +184,7 @@ export default function LoginPage() {
       showFeedback(apiDisplayMessage(d, te, te ? "లాగిన్ విజయవంతమైంది!" : "Login successful."), "ok");
       go(String(d.tsap_id), String(d.auth_token), true);
     } else {
-      showFeedback(te ? "మొబైల్ నంబర్ ధృవీకరణ పూర్తయింది. ఇప్పుడు నమోదు చేయండి." : "Phone verified. Continue registration.", "ok");
+      showFeedback(te ? "మొబైల్ నంబర్ వెరిఫికేషన్ పూర్తయింది. ఇప్పుడు ఎంటర్ చేయండి." : "Phone verified. Continue registration.", "ok");
       router.push("/register?phone=" + digits());
     }
   }
@@ -192,7 +192,7 @@ export default function LoginPage() {
   async function onForgotSend() {
     const isEmail = phone.includes("@");
     if (isEmail ? !capabilities?.email_recovery_configured : !capabilities?.phone_otp) {
-      showFeedback(te ? "అందుబాటులో ఉన్న ధృవీకరించిన ఈమెయిల్ రికవరీని వాడండి." : "Use previously verified email recovery when available. Phone OTP is unavailable.", "err");
+      showFeedback(te ? "అందుబాటులో ఉన్న వెరిఫై చేసిన ఈమెయిల్ రికవరీని వాడండి." : "Use previously verified email recovery when available. Phone OTP is unavailable.", "err");
       return;
     }
     const p = isEmail ? phone.trim().toLowerCase() : digits();
@@ -210,22 +210,22 @@ export default function LoginPage() {
     );
     if (!finish(requestId)) return;
     if (!ok) {
-      showFeedback(error || (te ? "ఈమెయిల్ ధృవీకరణ కోడ్ పంపడంలో సమస్య ఏర్పడింది. పాస్‌వర్డ్ రీసెట్ ఈమెయిల్ కోడ్‌తో మాత్రమే జరుగుతుంది; ఫోన్ OTP అందుబాటులో లేదు." : "Could not send the email verification code. Password reset uses an emailed code only; phone OTP is unavailable."), "err");
+      showFeedback(error || (te ? "ఈమెయిల్ వెరిఫికేషన్ కోడ్ పంపడంలో సమస్య ఏర్పడింది. పాస్‌వర్డ్ రీసెట్ ఈమెయిల్ కోడ్‌తో మాత్రమే జరుగుతుంది; ఫోన్ OTP అందుబాటులో లేదు." : "Could not send the email verification code. Password reset uses an emailed code only; phone OTP is unavailable."), "err");
       return;
     }
     if (status !== 200 || !confirmedAuthAck(data)) {
-      showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ప్రయత్నించే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      showFeedback(te ? "సర్వర్ కన్ఫర్మేషన్ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
     setFStage("reset");
     setCountdown(30);
-    showFeedback(apiDisplayMessage(data, te, te ? "అర్హత ఉన్న ధృవీకరించిన ఖాతాకు రికవరీ కోడ్ కోరబడింది." : "Recovery requested. If eligible, check your verified email for the code."), "ok");
+    showFeedback(apiDisplayMessage(data, te, te ? "ఎలిజిబిలిటీ ఉన్న వెరిఫై చేసిన అకౌంట్‌కు రికవరీ కోడ్ అడిగారు." : "Recovery requested. If eligible, check your verified email for the code."), "ok");
   }
 
   async function onReset() {
     const expectedLen = phone.includes("@") ? 8 : 4;
     if (code.trim().length < expectedLen) {
-      showFeedback(te ? "ఈమెయిల్‌కు వచ్చిన ధృవీకరణ కోడ్ నమోదు చేయండి" : "Enter the verification code sent to your email", "err");
+      showFeedback(te ? "ఈమెయిల్‌కు వచ్చిన వెరిఫికేషన్ కోడ్ ఎంటర్ చేయండి" : "Enter the verification code sent to your email", "err");
       return;
     }
     if (newPw.length < 8 || newPw.length > 72) {
@@ -250,11 +250,11 @@ export default function LoginPage() {
     );
     if (!finish(requestId)) return;
     if (!ok) {
-      showFeedback(error || (te ? "పాస్‌వర్డ్ రీసెట్ విఫలమైంది." : "Password reset failed. Please try again."), "err");
+      showFeedback(error || (te ? "పాస్‌వర్డ్ రీసెట్ ఫెయిల్ అయింది." : "Password reset failed. Please try again."), "err");
       return;
     }
     if (status !== 200 || !confirmedAuthSession(data)) {
-      showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ప్రయత్నించే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
+      showFeedback(te ? "సర్వర్ కన్ఫర్మేషన్ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
     showFeedback(apiDisplayMessage(data, te, te ? "పాస్‌వర్డ్ విజయవంతంగా మార్చబడింది! లాగిన్ అవుతున్నారు..." : "Password changed successfully. Signing in…"), "ok");
@@ -288,7 +288,7 @@ export default function LoginPage() {
             }
             lead={
               te
-                ? "మీ ఇన్‌బాక్స్, వచ్చిన అభ్యర్థనలు, సేవ్ చేసిన సంబంధాలను చూడటానికి లాగిన్ అవ్వండి."
+                ? "మీ ఇన్‌బాక్స్, వచ్చిన రిక్వెస్ట్‌లు, సేవ్ చేసిన సంబంధాలను చూడటానికి లాగిన్ అవ్వండి."
                 : "Sign in to view your inbox, received requests, and saved matches."
             }
           />
@@ -332,7 +332,7 @@ export default function LoginPage() {
               <div className="mv-login-recovery-heading flex items-center justify-between gap-3 pb-2 border-b border-slate-100">
                 <span className="text-xs font-bold text-maroon flex items-center gap-1.5">
                   <RotateCcw aria-hidden="true" className="mv-login-icon" />
-                  {te ? "ధృవీకరించిన ఈమెయిల్‌తో రికవరీ" : "Recover with verified email"}
+                  {te ? "వెరిఫై చేసిన ఈమెయిల్‌తో రికవరీ" : "Recover with verified email"}
                 </span>
                 <button type="button"
                   onClick={() => { setForgot(false); setFStage("phone"); showFeedback(""); }}
@@ -345,7 +345,7 @@ export default function LoginPage() {
               <div>
                 <label htmlFor="f-phone" className="block text-xs font-bold text-slate-700 mb-1">
                   {(!capabilities?.phone_otp || phone.includes("@"))
-                    ? (te ? "ముందే ధృవీకరించిన ఈమెయిల్" : "Previously verified email")
+                    ? (te ? "ముందే వెరిఫై చేసిన ఈమెయిల్" : "Previously verified email")
                     : (te ? "రిజిస్టర్డ్ మొబైల్ నంబర్" : "Registered Mobile Number")}
                 </label>
                 <div className="relative flex items-center">
@@ -360,7 +360,7 @@ export default function LoginPage() {
                     maxLength={forgot ? 100 : 10}
                     disabled={fStage === "reset"}
                     onChange={(e) => setPhone(forgot ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 10))}
-                    placeholder={te ? "ముందే ధృవీకరించిన ఈమెయిల్" : "Previously verified email"}
+                    placeholder={te ? "ముందే వెరిఫై చేసిన ఈమెయిల్" : "Previously verified email"}
                     className={`w-full ${!capabilities?.phone_otp || phone.includes("@") ? "pl-4" : "pl-12"} pr-4 py-3 rounded-xl border border-slate-200 text-base font-semibold focus:border-maroon focus:ring-1 focus:ring-maroon outline-none disabled:bg-slate-50`}
                   />
                 </div>
@@ -371,8 +371,8 @@ export default function LoginPage() {
                   <div>
                     <label htmlFor="f-otp" className="block text-xs font-bold text-slate-700 mb-1">
                       {phone.includes("@")
-                        ? (te ? "ఈమెయిల్ ధృవీకరణ కోడ్ (8 అంకెలు)" : "Email verification code (8 digits)")
-                        : (te ? "ధృవీకరణ కోడ్ (4 అంకెలు)" : "Verification code (4 digits)")}
+                        ? (te ? "ఈమెయిల్ వెరిఫికేషన్ కోడ్ (8 అంకెలు)" : "Email verification code (8 digits)")
+                        : (te ? "వెరిఫికేషన్ కోడ్ (4 అంకెలు)" : "Verification code (4 digits)")}
                     </label>
                     <input
                       id="f-otp"
@@ -380,7 +380,7 @@ export default function LoginPage() {
                       value={code}
                       maxLength={phone.includes("@") ? 8 : 4}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, phone.includes("@") ? 8 : 4))}
-                      placeholder={te ? "ధృవీకరణ కోడ్ నమోదు చేయండి" : "Enter verification code"}
+                      placeholder={te ? "వెరిఫికేషన్ కోడ్ ఎంటర్ చేయండి" : "Enter verification code"}
                       className="w-full text-center tracking-[0.4em] py-3 rounded-xl border border-slate-200 text-xl font-bold font-mono focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
                     />
                   </div>
@@ -411,14 +411,14 @@ export default function LoginPage() {
 
                   <div>
                     <label htmlFor="f-confirmpw" className="block text-xs font-bold text-slate-700 mb-1">
-                      {te ? "పాస్‌వర్డ్ నిర్ధారణ" : "Confirm Password"}
+                      {te ? "పాస్‌వర్డ్ కన్ఫర్మేషన్" : "Confirm Password"}
                     </label>
                     <input
                       id="f-confirmpw"
                       type={showPw ? "text" : "password"}
                       value={confirmPw}
                       onChange={(e) => setConfirmPw(e.target.value)}
-                      placeholder={te ? "పాస్‌వర్డ్ మళ్లీ నమోదు చేయండి" : "Re-enter password"}
+                      placeholder={te ? "పాస్‌వర్డ్ మళ్లీ ఎంటర్ చేయండి" : "Re-enter password"}
                       className="w-full px-4 py-3 rounded-xl border border-slate-200 text-base font-medium focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
                     />
                   </div>
@@ -504,7 +504,7 @@ export default function LoginPage() {
                         else void onVerify();
                       }
                     }}
-                    placeholder={te ? "నమోదు చేసిన మొబైల్ నంబర్" : "Registered mobile number"}
+                    placeholder={te ? "ఎంటర్ చేసిన మొబైల్ నంబర్" : "Registered mobile number"}
                     className="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 text-base font-semibold focus:border-maroon focus:ring-1 focus:ring-maroon outline-none disabled:bg-slate-50"
                   />
                 </div>
@@ -580,7 +580,7 @@ export default function LoginPage() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") void onVerify();
                     }}
-                    placeholder={te ? "OTP కోడ్ నమోదు చేయండి" : "Enter OTP code"}
+                    placeholder={te ? "OTP కోడ్ ఎంటర్ చేయండి" : "Enter OTP code"}
                     className="w-full text-center tracking-[0.4em] py-3 rounded-xl border border-slate-200 text-2xl font-bold font-mono focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
                   />
                   <div className="flex justify-between items-center text-xs text-slate-500 mt-2">
@@ -660,13 +660,13 @@ export default function LoginPage() {
           <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status">
             <p className="font-bold text-maroon">{te ? "మొబైల్ నంబర్ + పాస్‌వర్డ్" : "Phone number + password"}</p>
             <p className="mt-1">{capabilitiesError
-              ? (te ? "అదనపు లాగిన్ పద్ధతుల స్థితి తెలియడం లేదు. పాస్‌వర్డ్‌తో లాగిన్ ప్రయత్నించండి." : "We could not check other sign-in methods. You can still try your password.")
-              : !capabilities ? (te ? "లాగిన్ పద్ధతులు తనిఖీ చేస్తున్నాం..." : "Checking sign-in methods...")
+              ? (te ? "ఎక్స్‌ట్రా లాగిన్ పద్ధతుల స్టేటస్ తెలియడం లేదు. పాస్‌వర్డ్‌తో లాగిన్ ప్రయత్నించండి." : "We could not check other sign-in methods. You can still try your password.")
+              : !capabilities ? (te ? "లాగిన్ మెథడ్స్ చెక్ చేస్తున్నాం..." : "Checking sign-in methods...")
               : capabilities.phone_otp ? (te ? "ఫోన్ OTP అందుబాటులో ఉంది." : "Phone OTP is available.")
-              : (te ? "ఫోన్ OTP ప్రస్తుతం అందుబాటులో లేదు. ఫోన్ ధృవీకరించబడిందని భావించవద్దు." : "Phone OTP is currently unavailable. A phone number alone is not proof of verified ownership.")}</p>
+              : (te ? "ఫోన్ OTP ఇప్పుడు అందుబాటులో లేదు. ఫోన్ వెరిఫై అయిందని అనుకోవద్దు." : "Phone OTP is currently unavailable. A phone number alone is not proof of verified ownership.")}</p>
             {capabilities && <p className="mt-2 text-xs leading-relaxed">{capabilities.email_recovery_configured
-              ? (te ? "ముందే ధృవీకరించిన ఈమెయిల్‌తో పాస్‌వర్డ్ రికవరీ చేయవచ్చు. ఈమెయిల్ లేని ఖాతాకు పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ లేదు." : "Password recovery uses a previously verified email. Without one, a forgotten password has no automatic recovery while phone OTP is unavailable.")
-              : (te ? "ఈమెయిల్ రికవరీ కూడా ప్రస్తుతం అందుబాటులో లేదు. మీ పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "Email recovery is not available right now. Keep your password safe; phone-only accounts have no automatic password recovery.")}</p>}
+              ? (te ? "ముందే వెరిఫై చేసిన ఈమెయిల్‌తో పాస్‌వర్డ్ రికవరీ చేయవచ్చు. ఈమెయిల్ లేని అకౌంట్‌కు పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ లేదు." : "Password recovery uses a previously verified email. Without one, a forgotten password has no automatic recovery while phone OTP is unavailable.")
+              : (te ? "ఈమెయిల్ రికవరీ కూడా ఇప్పుడు అందుబాటులో లేదు. మీ పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "Email recovery is not available right now. Keep your password safe; phone-only accounts have no automatic password recovery.")}</p>}
           </div>
 
         </div>
@@ -688,8 +688,8 @@ export default function LoginPage() {
                   go(String(res.tsap_id || ""), String(res.auth_token || ""), true);
                 } else {
                   showFeedback(res.unconfirmed
-                    ? (te ? "సర్వర్ లాగిన్‌ను నిర్ధారించలేదు. మళ్లీ ప్రయత్నించండి." : "The server did not confirm sign-in. Please try again.")
-                    : res.message || (te ? "లాగిన్ విఫలమైంది." : "Sign-in failed."), "err");
+                    ? (te ? "సర్వర్ లాగిన్‌ను కన్ఫర్మ్ చేయలేదు. మళ్లీ ప్రయత్నించండి." : "The server did not confirm sign-in. Please try again.")
+                    : res.message || (te ? "లాగిన్ ఫెయిల్ అయింది." : "Sign-in failed."), "err");
                 }
               }}
               disabled={busy || !capabilities?.passkeys_configured}
@@ -697,21 +697,21 @@ export default function LoginPage() {
             >
               <KeyRound aria-hidden="true" className="mv-login-icon" /> {te ? "Passkey తో లాగిన్ (వేలిముద్ర / ఫేస్ లాక్)" : "Sign in with Passkey"}
             </button>
-            {!capabilities?.passkeys_configured && <p className="mt-2 text-xs text-slate-500">{te ? "Passkey లాగిన్ ప్రస్తుతం అందుబాటులో లేదు." : "Passkey sign-in is not available right now."}</p>}
+            {!capabilities?.passkeys_configured && <p className="mt-2 text-xs text-slate-500">{te ? "Passkey లాగిన్ ఇప్పుడు అందుబాటులో లేదు." : "Passkey sign-in is not available right now."}</p>}
           </div>
 
         {/* Register Free CTA Footer */}
         <div className="mt-6 text-center space-y-3">
           <p className="text-xs text-slate-600">
-            {te ? "ఇంకా ఖాతా లేదా?" : "Don't have an account yet?"}{" "}
+            {te ? "ఇంకా అకౌంట్ లేదా?" : "Don't have an account yet?"}{" "}
             <Link href="/register" className="font-extrabold text-[#7A0C2E] hover:underline inline-flex items-center gap-1">
-              <span>{te ? "ఉచిత నమోదు" : "Register Free"}</span>
+              <span>{te ? "ఫ్రీ రిజిస్టర్" : "Register Free"}</span>
               <span>→</span>
             </Link>
           </p>
 
           <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-[11px] text-slate-500 pt-2">
-            <span className="flex items-center gap-1">{te ? "గోప్యతకు ప్రాధాన్యం" : "Privacy-minded"}</span>
+            <span className="flex items-center gap-1">{te ? "ప్రైవసీకు ప్రాధాన్యం" : "Privacy-minded"}</span>
             <span aria-hidden="true">•</span>
             <span className="flex items-center gap-1">{te ? "ఫోన్ నంబర్ రక్షణ" : "Phone number privacy"}</span>
             <span aria-hidden="true">•</span>

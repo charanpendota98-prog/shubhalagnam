@@ -78,7 +78,7 @@ export default function ChannelsConsole() {
     const d = await readApiJson(r);
     setFlash(d.ok
       ? (pause ? (te ? "⏸️ పోస్టర్ పంపిణీ నిలిపివేయబడింది." : "⏸️ Posting paused.") : (te ? "▶️ పోస్టింగ్ మళ్లీ ప్రారంభమైంది." : "▶️ Posting resumed."))
-      : apiDisplayMessage(d, te, te ? "పోస్టర్ స్థితిని మార్చలేకపోయాం." : "Could not update posting status."));
+      : apiDisplayMessage(d, te, te ? "పోస్టర్ స్టేటస్‌ను మార్చలేకపోయాం." : "Could not update posting status."));
     void load(q);
   };
   const saveGaps = async () => {
@@ -91,7 +91,7 @@ export default function ChannelsConsole() {
   return (
     <div>
       <p className="telugu mt-2 text-xs text-gray-500">
-        {te ? "Telegram/WhatsApp directory links ఇక్కడ map చెయ్యండి — URL host/format validate అవుతుంది; external availability తనిఖీ చేయబడదు." : "Map Telegram/WhatsApp directory links here — URL host/format is validated; external availability is not checked."}
+        {te ? "Telegram/WhatsApp directory links ఇక్కడ map చెయ్యండి — URL host/format validate అవుతుంది; external availability చెక్ చేయం." : "Map Telegram/WhatsApp directory links here — URL host/format is validated; external availability is not checked."}
         Bulk paste → preview → apply.
       </p>
       {flash && <div className="my-2 rounded-xl bg-[#0F1F3C] text-white text-xs p-2">{flash}</div>}

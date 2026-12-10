@@ -38,14 +38,14 @@ export default function PrivatePhotoAccessCard({
       if (r.ok && d.success) {
         setStatusMsg(
           te
-            ? "✅ ప్రైవేట్ ఫోటో అభ్యర్థన పంపబడింది. ప్రొఫైల్ యజమాని ఆమోదించిన తర్వాత ఇక్కడ చూడవచ్చు."
+            ? "✅ ప్రైవేట్ ఫోటో రిక్వెస్ట్ పంపాం. ప్రొఫైల్ ఓనర్ అప్రూవ్ చేసిన తర్వాత ఇక్కడ చూడవచ్చు."
             : "✅ Private photo request sent. Once approved by the owner, click View Approved Photo below.",
         );
       } else {
         setStatusMsg(d.detail || "Could not request photo access.");
       }
     } catch {
-      setStatusMsg(te ? "ఫోటో అభ్యర్థన పంపడం సాధ్యం కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not request photo access. Please try again.");
+      setStatusMsg(te ? "ఫోటో రిక్వెస్ట్ పంపడం సాధ్యం కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not request photo access. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -84,7 +84,7 @@ export default function PrivatePhotoAccessCard({
         <span>🔒</span>
         <span>
           {te
-            ? "ప్రైవేట్ ఫోటో రక్షణ (యజమాని అనుమతితో మాత్రమే కనిపిస్తుంది)"
+            ? "ప్రైవేట్ ఫోటో రక్షణ (ఓనర్ పర్మిషన్‌తో మాత్రమే కనిపిస్తుంది)"
             : "Private Photo Protected (Owner-Controlled Expiring Access)"}
         </span>
       </div>
@@ -96,8 +96,8 @@ export default function PrivatePhotoAccessCard({
               <input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={te ? "చిన్న పరిచయం (ఐచ్ఛికం)…" : "Polite note to family (optional)…"}
-                aria-label={te ? "ప్రైవేట్ ఫోటో అభ్యర్థన సందేశం" : "Private photo request note"}
+                placeholder={te ? "చిన్న పరిచయం (ఆప్షనల్)…" : "Polite note to family (optional)…"}
+                aria-label={te ? "ప్రైవేట్ ఫోటో రిక్వెస్ట్ మెసేజ్" : "Private photo request note"}
                 className="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs"
               />
               <button
@@ -106,7 +106,7 @@ export default function PrivatePhotoAccessCard({
                 onClick={() => void requestAccess()}
                 className="rounded-xl bg-[#7A0C2E] px-3.5 py-2 font-bold text-white disabled:opacity-50"
               >
-                {te ? "ఫోటో అనుమతి అడగండి" : "Request Photo Access"}
+                {te ? "ఫోటో పర్మిషన్ అడగండి" : "Request Photo Access"}
               </button>
               <button
                 type="button"
@@ -114,7 +114,7 @@ export default function PrivatePhotoAccessCard({
                 onClick={() => void viewSignedPhoto()}
                 className="rounded-xl border border-[#7A0C2E] bg-white px-3.5 py-2 font-bold text-[#7A0C2E] disabled:opacity-50"
               >
-                {te ? "ఆమోదించిన ఫోటో చూడు" : "View Approved Photo"}
+                {te ? "అప్రూవ్ చేసిన ఫోటో చూడు" : "View Approved Photo"}
               </button>
             </div>
           ) : (
@@ -138,7 +138,7 @@ export default function PrivatePhotoAccessCard({
       ) : (
         <p className="text-slate-600">
           {te
-            ? "ప్రైవేట్ ఫోటో అనుమతి కోరడానికి దయచేసి లాగిన్ అవ్వండి."
+            ? "ప్రైవేట్ ఫోటో పర్మిషన్ కోరడానికి ప్లీజ్ లాగిన్ అవ్వండి."
             : "Sign in to request owner permission to view this private photo."}
         </p>
       )}

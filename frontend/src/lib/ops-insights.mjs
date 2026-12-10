@@ -17,14 +17,14 @@ export const FUNNEL_LABELS = {
   registered: { en: "Registered", te: "రిజిస్టర్ అయ్యారు" },
   photo_added: { en: "Added a photo", te: "ఫోటో జోడించారు" },
   approved: { en: "Approved", te: "ఆమోదించబడింది" },
-  sent_first_interest: { en: "Sent a first request", te: "మొదటి అభ్యర్థన పంపారు" },
+  sent_first_interest: { en: "Sent a first request", te: "మొదటి రిక్వెస్ట్ పంపారు" },
 };
 
 export const INTEREST_STATUS_LABELS = {
   pending: { en: "Awaiting reply", te: "సమాధానం కోసం" },
-  accepted: { en: "Accepted", te: "అంగీకరించారు" },
+  accepted: { en: "Accepted", te: "ఒప్పుకున్నారు" },
   declined: { en: "Declined", te: "తిరస్కరించారు" },
-  expired: { en: "Expired", te: "గడువు ముగిసింది" },
+  expired: { en: "Expired", te: "ఎక్స్‌పైరీ అయింది" },
   withdrawn: { en: "Withdrawn", te: "ఉపసంహరించారు" },
 };
 

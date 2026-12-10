@@ -28,7 +28,7 @@ const CUSTOMS: { title: Copy; body: Copy }[] = [
     },
   },
   {
-    title: { te: "3. అల్పాహారం మరియు సంభాషణ", en: "3. Refreshments and conversation" },
+    title: { te: "3. అల్పాహారం మరియు కన్వర్సేషన్", en: "3. Refreshments and conversation" },
     body: {
       te: "అల్పాహారం లేదా పానీయాలు కుటుంబ ఇష్టానుసారం అందించవచ్చు. ఆతిథ్యం సరళంగా ఉంచి, అందరికీ సౌకర్యంగా మాట్లాడుకునే సమయం ఇవ్వండి.",
       en: "Families may offer refreshments or drinks if they wish. Keep hospitality simple and leave enough time for everyone to talk comfortably.",
@@ -47,11 +47,11 @@ const FAMILY_TOPICS: { id: string; title: Copy; desc: Copy }[] = [
   {
     id: "family",
     title: { te: "కుటుంబ నేపథ్యం మరియు అలవాట్లు", en: "Family background and everyday habits" },
-    desc: { te: "కుటుంబ జీవనం, ఆహారపు అలవాట్లు, వ్యక్తిగత పరిమితులు వంటి విషయాలను గౌరవంగా మాట్లాడుకోండి.", en: "Discuss family life, food preferences, and personal boundaries respectfully." },
+    desc: { te: "కుటుంబ జీవనం, ఆహారపు అలవాట్లు, పర్సనల్ లిమిట్స్ వంటి విషయాలను గౌరవంగా మాట్లాడుకోండి.", en: "Discuss family life, food preferences, and personal boundaries respectfully." },
   },
   {
     id: "work",
-    title: { te: "ఉద్యోగం, కెరీర్ మరియు నివాసం", en: "Work, career, and where to live" },
+    title: { te: "జాబ్, కెరీర్ మరియు నివాసం", en: "Work, career, and where to live" },
     desc: { te: "ప్రస్తుత పని, భవిష్యత్ లక్ష్యాలు, వివాహం తర్వాత నగరం లేదా దేశం మారే అవకాశాలపై మాట్లాడుకోండి.", en: "Talk about current work, future goals, and whether either person may relocate after marriage." },
   },
   {
@@ -62,7 +62,7 @@ const FAMILY_TOPICS: { id: string; title: Copy; desc: Copy }[] = [
   {
     id: "plans",
     title: { te: "వివాహ వేడుక మరియు ప్రణాళికలు", en: "Wedding plans and practical arrangements" },
-    desc: { te: "తేదీలు, ప్రదేశం, వేడుక పరిమాణం మరియు ఖర్చుల గురించి పరస్పర అంగీకారంతో చర్చించండి.", en: "Discuss dates, venue, the size of the event, and costs by mutual agreement." },
+    desc: { te: "తేదీలు, ప్రదేశం, వేడుక పరిమాణం మరియు ఖర్చుల గురించి పరస్పర అక్సెప్ట్‌తో చర్చించండి.", en: "Discuss dates, venue, the size of the event, and costs by mutual agreement." },
   },
   {
     id: "responsibilities",
@@ -78,14 +78,14 @@ const CANDIDATE_TOPICS: { title: Copy; question: Copy }[] = [
   },
   {
     title: { te: "2. కెరీర్ మరియు భవిష్యత్ లక్ష్యాలు", en: "2. Career and future goals" },
-    question: { te: "మీ కెరీర్‌లో తదుపరి లక్ష్యాలు ఏమిటి? చదువు లేదా పని కోసం వేరే నగరానికి వెళ్లే ఆలోచన ఉందా?", en: "What are your next career goals? Might you want to relocate for work or further study?" },
+    question: { te: "మీ కెరీర్‌లో నెక్స్ట్ లక్ష్యాలు ఏమిటి? చదువు లేదా పని కోసం వేరే నగరానికి వెళ్లే ఆలోచన ఉందా?", en: "What are your next career goals? Might you want to relocate for work or further study?" },
   },
   {
     title: { te: "3. కుటుంబ విలువలు మరియు బాధ్యతలు", en: "3. Family values and responsibilities" },
-    question: { te: "కుటుంబంతో గడిపే సమయం, పెద్దల సంరక్షణ, వ్యక్తిగత స్వేచ్ఛ గురించి మీ ఆలోచనలు ఏమిటి?", en: "What are your thoughts on time with family, caring for elders, and maintaining individual independence?" },
+    question: { te: "కుటుంబంతో గడిపే సమయం, పెద్దల సంరక్షణ, పర్సనల్ స్వేచ్ఛ గురించి మీ ఆలోచనలు ఏమిటి?", en: "What are your thoughts on time with family, caring for elders, and maintaining individual independence?" },
   },
   {
-    title: { te: "4. భాగస్వామ్యంపై అంచనాలు", en: "4. Expectations of a partnership" },
+    title: { te: "4. పార్ట్‌నర్‌షిప్‌పై అంచనాలు", en: "4. Expectations of a partnership" },
     question: { te: "పరస్పర గౌరవం, నిర్ణయాలు కలిసి తీసుకోవడం, విభేదాలను పరిష్కరించడం మీకు ఎలా ఉండాలి?", en: "What do mutual respect, shared decision-making, and resolving disagreements look like to you?" },
   },
 ];
@@ -94,13 +94,13 @@ const DOS: Copy[] = [
   { te: "నిజాయితీగా, సహజంగా మాట్లాడండి; చూపించడానికి మాత్రమే వివరాలు జోడించకండి.", en: "Be honest and genuine; do not add details just to impress." },
   { te: "ఇరు కుటుంబాల వారితో మర్యాదగా, ప్రశాంతంగా మాట్లాడండి.", en: "Speak respectfully and calmly with both families." },
   { te: "ప్రతి ఒక్కరికీ ప్రశ్నలు అడగడానికి, సమాధానం ఆలోచించడానికి సమయం ఇవ్వండి.", en: "Give everyone time to ask questions and consider their answers." },
-  { te: "ఫోన్‌ను పక్కన పెట్టి, సంభాషణపై శ్రద్ధ పెట్టండి.", en: "Put phones aside and give the conversation your attention." },
+  { te: "ఫోన్‌ను పక్కన పెట్టి, కన్వర్సేషన్‌పై శ్రద్ధ పెట్టండి.", en: "Put phones aside and give the conversation your attention." },
 ];
 
 const DONTS: Copy[] = [
-  { te: "అక్కడికక్కడే నిర్ణయం చెప్పమని ఒత్తిడి చేయకండి.", en: "Do not pressure anyone to make an immediate decision." },
+  { te: "అక్కడికక్కడే డిసిషన్ చెప్పమని ఒత్తిడి చేయకండి.", en: "Do not pressure anyone to make an immediate decision." },
   { te: "జీతం లేదా ఆస్తుల గురించి అవమానకరంగా ప్రశ్నించకండి.", en: "Do not ask about income or assets in a demeaning way." },
-  { te: "అంగీకారం లేకుండా వ్యక్తిగత లేదా గత సంబంధాల గురించి ప్రశ్నించకండి.", en: "Do not ask intrusive questions about private matters or past relationships without consent." },
+  { te: "అక్సెప్ట్ లేకుండా పర్సనల్ లేదా గత సంబంధాల గురించి ప్రశ్నించకండి.", en: "Do not ask intrusive questions about private matters or past relationships without consent." },
   { te: "సరిపోకపోతే అవమానించకుండా, గౌరవంగా స్పందించండి.", en: "If it is not a fit, respond respectfully rather than insulting anyone." },
 ];
 
@@ -116,7 +116,7 @@ export default function PelliChoopuluGuide() {
   const tabLabels: Record<Tab, Copy> = {
     customs: { te: "ఆచారాలు", en: "Customs" },
     parents: { te: "కుటుంబ చెక్‌లిస్ట్", en: "Family checklist" },
-    candidates: { te: "ఇద్దరి సంభాషణ", en: "Private conversation" },
+    candidates: { te: "ఇద్దరి కన్వర్సేషన్", en: "Private conversation" },
     dos_donts: { te: "చేయాల్సినవి / వద్దనేవి", en: "Do’s and don’ts" },
   };
 
@@ -167,7 +167,7 @@ export default function PelliChoopuluGuide() {
           </h1>
           <p className={`mx-auto max-w-2xl text-sm leading-7 text-gray-700 ${te ? "telugu" : ""}`}>
             {te
-              ? "సంప్రదాయాలు ప్రాంతం, మతం, కుటుంబం ప్రకారం మారుతాయి. అందరికీ సౌకర్యంగా ఉండే విధంగా, పరస్పర గౌరవం మరియు అంగీకారంతో ముందుకు వెళ్లండి."
+              ? "సంప్రదాయాలు ప్లేస్, మతం, కుటుంబం ప్రకారం మారుతాయి. అందరికీ సౌకర్యంగా ఉండే విధంగా, పరస్పర గౌరవం మరియు అక్సెప్ట్‌తో ముందుకు వెళ్లండి."
               : "Customs vary by region, religion, and family. Agree together on what feels comfortable; mutual respect and consent matter most."}
           </p>
         </header>
@@ -198,7 +198,7 @@ export default function PelliChoopuluGuide() {
               <span aria-hidden="true">🪔</span>{te ? "కుటుంబ సంప్రదాయాలు మరియు ఆతిథ్యం" : "Family customs and hospitality"}
             </h2>
             <p className={`rounded-2xl bg-amber-50 p-4 text-xs leading-6 text-amber-950 ${te ? "telugu" : ""}`}>
-              {te ? "ఇవి కొన్ని కుటుంబాల్లో కనిపించే ఉదాహరణలు మాత్రమే; అందరికీ ఒకే సంప్రదాయం వర్తించదు. ఇద్దరి కుటుంబాలు అంగీకరించిన ఆచారాలనే అనుసరించండి." : "These are examples from some families, not rules for everyone. Follow only the customs that both families are comfortable with."}
+              {te ? "ఇవి కొన్ని కుటుంబాల్లో కనిపించే ఉదాహరణలు మాత్రమే; అందరికీ ఒకే సంప్రదాయం అప్లై అవ్వదు. ఇద్దరి కుటుంబాలు అక్సెప్ట్ చేసిన ఆచారాలనే అనుసరించండి." : "These are examples from some families, not rules for everyone. Follow only the customs that both families are comfortable with."}
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               {CUSTOMS.map((item) => (
@@ -245,10 +245,10 @@ export default function PelliChoopuluGuide() {
           <section id="pelli-panel-candidates" role="tabpanel" aria-labelledby="pelli-tab-candidates" tabIndex={0} className="space-y-5 rounded-3xl border border-gold/30 bg-white p-5 shadow-xl sm:p-8">
             <div>
               <h2 className={`text-xl font-extrabold text-maroon ${te ? "telugu" : ""}`}>
-                {te ? "ఇద్దరి వ్యక్తిగత సంభాషణ" : "A private conversation between the two of you"}
+                {te ? "ఇద్దరి పర్సనల్ కన్వర్సేషన్" : "A private conversation between the two of you"}
               </h2>
               <p className={`mt-2 text-xs leading-6 text-gray-600 ${te ? "telugu" : ""}`}>
-                {te ? "ఇద్దరూ అంగీకరిస్తే, కుటుంబ సభ్యుల ఒత్తిడి లేకుండా ప్రశాంతంగా మాట్లాడుకునే సమయం కేటాయించండి." : "If both people agree, set aside calm time to talk without pressure from family members."}
+                {te ? "ఇద్దరూ ఒప్పుకుంటే, కుటుంబ సభ్యుల ఒత్తిడి లేకుండా ప్రశాంతంగా మాట్లాడుకునే సమయం కేటాయించండి." : "If both people agree, set aside calm time to talk without pressure from family members."}
               </p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -285,7 +285,7 @@ export default function PelliChoopuluGuide() {
           </h2>
           <p className={`mx-auto max-w-xl text-xs leading-6 text-amber-100 ${te ? "telugu" : ""}`}>
             {te
-              ? "సభ్యులు అందించిన ప్రొఫైల్స్‌ను చూడండి. Verification సూచనలు నిర్దిష్ట checks‌ను మాత్రమే తెలియజేస్తాయి; అవి గుర్తింపు లేదా వివాహానికి హామీ కావు."
+              ? "సభ్యులు ఇచ్చిన ప్రొఫైల్స్‌ను చూడండి. Verification సజెషన్‌లు నిర్దిష్ట checks‌ను మాత్రమే తెలియజేస్తాయి; అవి ఐడీ లేదా వివాహానికి గ్యారంటీ కావు."
               : "Browse member-submitted profiles. Verification labels refer only to specific recorded checks; they are not identity or marriage guarantees."}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -293,7 +293,7 @@ export default function PelliChoopuluGuide() {
               {te ? "సంబంధాలు చూడండి" : "Browse matches"}
             </Link>
             <Link href="/register" className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-              {te ? "ఉచిత నమోదు" : "Register for free"}
+              {te ? "ఫ్రీ రిజిస్టర్" : "Register for free"}
             </Link>
           </div>
         </section>

@@ -40,7 +40,7 @@ export default function ScamGuide() {
         ))}
       </ul>
       <p className={`mt-3 text-[12px] text-gray-700 ${te ? "telugu" : ""}`}>
-        {te ? "అనుమానం వస్తే ఈ పేజీలోని రిపోర్ట్ ఫారమ్‌తో రిపోర్ట్ చేయండి. ఈ పేజీ సాధారణ సూచనలు మాత్రమే, ఎవరైనా నిజమైనవారని హామీ కాదు." : "If something feels wrong, use the report form on this page. This is general guidance, not a guarantee that any person is genuine."}
+        {te ? "అనుమానం వస్తే ఈ పేజీలోని రిపోర్ట్ ఫారమ్‌తో రిపోర్ట్ చేయండి. ఈ పేజీ సాధారణ సజెషన్‌లు మాత్రమే, ఎవరైనా నిజమైనవారని గ్యారంటీ కాదు." : "If something feels wrong, use the report form on this page. This is general guidance, not a guarantee that any person is genuine."}
       </p>
     </section>
   );

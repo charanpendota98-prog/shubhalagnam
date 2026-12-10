@@ -52,15 +52,15 @@ export default function HomeMatchSearch() {
         <label>Min Age<select aria-label="Min Age" value={minAge} onChange={e=>age("min",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
         <label>Max Age<select aria-label="Max Age" value={maxAge} onChange={e=>age("max",+e.target.value)}>{ages.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
       </div></fieldset>
-      <fieldset className="home-search-card__range"><legend>Height <span>{te ? "అవసరమైతే" : "Optional"}</span></legend><div>
+      <fieldset className="home-search-card__range"><legend>Height <span>{te ? "అవసరం ఉంటే" : "Optional"}</span></legend><div>
         <label>Min Height<select aria-label="Min Height" value={minHeight} onChange={e=>height("min",e.target.value)}><option value="">Any</option>{HEIGHTS.map(v=><option key={v} value={v}>{heightLabel(v)}</option>)}</select></label>
         <label>Max Height<select aria-label="Max Height" value={maxHeight} onChange={e=>height("max",e.target.value)}><option value="">Any</option>{HEIGHTS.map(v=><option key={v} value={v}>{heightLabel(v)}</option>)}</select></label>
       </div></fieldset>
       <label className="home-search-card__place"><span className="home-search-card__label"><MapPin size={13} aria-hidden="true"/>Place</span><select aria-label={te ? "ప్రదేశం" : "Place"} value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option><option value="TS">Telangana</option><option value="AP">Andhra Pradesh</option><option value="NRI">NRI / Abroad</option></select></label>
-      {adjusted && <p className="home-search-card__adjusted" role="status">{te ? "కనిష్ఠ పరిమితి గరిష్ఠ పరిమితి కంటే ఎక్కువగా ఉండకూడదు. రెండింటినీ మీరు ఎంచుకున్న విలువకు మార్చాం." : "Min cannot be higher than Max. Both now use the selected value."}</p>}
+      {adjusted && <p className="home-search-card__adjusted" role="status">{te ? "కనిష్ఠ లిమిట్ మాక్స్ లిమిట్ కంటే ఎక్కువగా ఉండకూడదు. రెండింటినీ మీరు ఎంచుకున్న విలువకు మార్చాం." : "Min cannot be higher than Max. Both now use the selected value."}</p>}
       <button className="home-search-card__submit" type="submit"><Search size={17} aria-hidden="true"/>{te ? "సంబంధాలు చూడండి" : "Find profiles"}<ArrowRight size={17} aria-hidden="true"/></button>
     </form>
-    <p className="home-search-card__safety"><ShieldCheck size={15} aria-hidden="true"/><span>{te ? "వారు అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి. సభ్యుని వివరాలను మీరూ సరిచూసుకోండి." : "Contact details appear after they accept. Check profile details yourself."} <Link href="/safety">{te?"భద్రతా సూచనలు":"Safety tips"}</Link></span></p>
+    <p className="home-search-card__safety"><ShieldCheck size={15} aria-hidden="true"/><span>{te ? "వారు అక్సెప్ట్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సభ్యుని వివరాలను మీరూ సరిచూసుకోండి." : "Contact details appear after they accept. Check profile details yourself."} <Link href="/safety">{te?"సెక్యూరిటీ సజెషన్‌లు":"Safety tips"}</Link></span></p>
   </section>;
 }
 

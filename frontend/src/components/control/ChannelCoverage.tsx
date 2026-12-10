@@ -128,7 +128,7 @@ export default function ChannelCoverage() {
       {err && <p className="text-[12px] text-[#B3261E]">{err}</p>}
       <p className="text-[11px] leading-relaxed text-[#8A6A1F]">
         {te
-          ? "ఇది ఆపరేటర్ సేవ్ చేసిన లింకుల లెక్క మాత్రమే. ఛానెల్ నిజంగా పని చేస్తుందా, బాట్ పోస్ట్ చేయగలదా అన్నది ఇక్కడ తనిఖీ చేయబడదు."
+          ? "ఇది ఆపరేటర్ సేవ్ చేసిన లింకుల లెక్క మాత్రమే. ఛానెల్ నిజంగా పని చేస్తుందా, బాట్ పోస్ట్ చేయగలదా అన్నది ఇక్కడ చెక్ చేయం."
           : "Counts operator-saved links only. Nothing here verifies that a channel is live, public or that the bot can post to it."}
       </p>
     </div>

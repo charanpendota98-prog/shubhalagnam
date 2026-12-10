@@ -36,9 +36,9 @@ const LANE_META: Record<string, { icon: string; te: string; en: string }> = {
 };
 
 function authLabel(auth: AuthState | undefined, te: boolean): string {
-  if (!auth) return te ? "ఇంకా తనిఖీ చేయలేదు" : "Not checked yet";
+  if (!auth) return te ? "ఇంకా చెక్ చేయలేదు" : "Not checked yet";
   if (auth.connected) return te ? "✅ WhatsApp authenticated" : "✅ WhatsApp authenticated";
-  if (auth.qr_available) return te ? "📷 QR సిద్ధంగా ఉంది" : "📷 QR ready";
+  if (auth.qr_available) return te ? "📷 QR రెడీగా ఉంది" : "📷 QR ready";
   if (auth.state === "logged_out") return te ? "🔒 Logged out" : "🔒 Logged out";
   if (auth.error_code) return te ? "⚠️ Bridge status అందుబాటులో లేదు" : "⚠️ Bridge status unavailable";
   return te ? "⏳ Login అవసరం" : "⏳ Login required";
@@ -93,7 +93,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
         const names = (d.instances || []).map((item: Row) => String(item.name));
         await Promise.all(names.map((name: string) => loadAuth(name)));
       } else {
-        setFlash(apiDisplayMessage(d, te, te ? "నంబర్ జాబితాను లోడ్ చేయలేకపోయాం." : "Could not load the number list."));
+        setFlash(apiDisplayMessage(d, te, te ? "నంబర్ లిస్ట్‌ను లోడ్ చేయలేకపోయాం." : "Could not load the number list."));
       }
       const qst = await fetch("/api/admin/poster", { headers: authHeaders(true), credentials: "include", cache: "no-store" }).then((r) => readApiJson(r));
       if (qst?.success) setQueue(qst);
@@ -115,7 +115,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
       if (d?.success && url === "/api/admin/wa/numbers") setF((current) => ({ ...current, token: "" }));
       setFlash(apiDisplayMessage(d, te, d.success
         ? (te ? "✅ పని పూర్తయింది." : "✅ Action completed.")
-        : (te ? "⚠️ చర్య విఫలమైంది." : "⚠️ The action failed.")));
+        : (te ? "⚠️ యాక్షన్ ఫెయిల్ అయింది." : "⚠️ The action failed.")));
       await load();
     } catch { setFlash(te ? "API లోపం. మళ్లీ ప్రయత్నించండి." : "API error. Please try again."); }
     setBusy(false);
@@ -131,7 +131,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
         setQrByName((current) => ({ ...current, [name]: image }));
         setFlash(te ? "📷 QR చూపిస్తున్నాం. WhatsApp Linked Devices లో scan చేయండి." : "📷 QR shown. Scan it from WhatsApp Linked Devices.");
       } else {
-        setFlash(apiDisplayMessage(d, te, te ? "QR ఇంకా సిద్ధంగా లేదు." : "QR is not ready yet."));
+        setFlash(apiDisplayMessage(d, te, te ? "QR ఇంకా రెడీగా లేదు." : "QR is not ready yet."));
       }
       await loadAuth(name);
     } catch { setFlash(te ? "QR లోడ్ కాలేదు." : "Could not load the QR."); }
@@ -154,12 +154,12 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
       if (d.success && d.pairing_code) {
         // Deliberately keep the code only in React memory for this open admin view.
         setPairingByName((current) => ({ ...current, [name]: String(d.pairing_code) }));
-        setFlash(te ? "🔐 Pairing code సిద్ధంగా ఉంది. WhatsApp లో వెంటనే నమోదు చేయండి." : "🔐 Pairing code ready. Enter it in WhatsApp promptly.");
+        setFlash(te ? "🔐 Pairing code రెడీగా ఉంది. WhatsApp లో వెంటనే ఎంటర్ చేయండి." : "🔐 Pairing code ready. Enter it in WhatsApp promptly.");
       } else {
         setFlash(apiDisplayMessage(d, te, te ? "Pairing code ఇవ్వలేకపోయాం." : "Could not request a pairing code."));
       }
       await loadAuth(name);
-    } catch { setFlash(te ? "Pairing code అభ్యర్థన విఫలమైంది." : "Pairing-code request failed."); }
+    } catch { setFlash(te ? "Pairing code రిక్వెస్ట్ ఫెయిల్ అయింది." : "Pairing-code request failed."); }
     finally { setAuthBusy((current) => ({ ...current, [name]: false })); }
   };
 
@@ -169,11 +169,11 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-bold text-[#7A0C2E]"><StatusText text="📱" /> <Duo en="WhatsApp Operations Console" te="వాట్సాప్ ఆపరేషన్స్ కన్సోల్" /></h3>
-          <p className="mt-0.5 text-[11px] text-slate-500">{te ? "OTP, channels, personal/referral మరియు optional backup lanes విడిగా నిర్వహించండి." : "Operate isolated OTP, channels, personal/referral, and optional backup lanes."}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">{te ? "OTP, channels, personal/referral మరియు optional backup lanes విడిగా చేయండి." : "Operate isolated OTP, channels, personal/referral, and optional backup lanes."}</p>
         </div>
         <button type="button" onClick={() => void load()} className="min-h-10 rounded-lg px-3 text-xs font-bold underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
       </div>
-      <p className="text-[11px] leading-relaxed text-gray-600">{te ? "ఈ owner-only panel authenticated application boundary ద్వారా మాత్రమే QR/pairing state తెస్తుంది. Bridge ports‌ను publicగా expose చేయాల్సిన అవసరం లేదు. ఇది local sender state మాత్రమే; WhatsApp reachability, recipient delivery లేదా చదివినట్లు నిర్ధారణ కాదు." : "This owner-only panel retrieves QR and pairing state only through the authenticated application boundary; bridge ports do not need to be public. It shows local sender state only, not WhatsApp reachability, recipient delivery, or reading."}</p>
+      <p className="text-[11px] leading-relaxed text-gray-600">{te ? "ఈ owner-only panel authenticated application boundary ద్వారా మాత్రమే QR/pairing state తెస్తుంది. Bridge ports‌ను publicగా expose చేయాల్సిన అవసరం లేదు. ఇది local sender state మాత్రమే; WhatsApp reachability, recipient delivery లేదా చదివినట్లు కన్ఫర్మేషన్ కాదు." : "This owner-only panel retrieves QR and pairing state only through the authenticated application boundary; bridge ports do not need to be public. It shows local sender state only, not WhatsApp reachability, recipient delivery, or reading."}</p>
       {flash ? <p className="mt-1 text-[12px] font-medium text-maroon" role="status"><StatusText text={flash} /></p> : null}
       {queue ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
@@ -213,7 +213,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
                 {n.last_error ? <span className="text-rose-700"> · {String(n.last_error).slice(0, 70)}</span> : null}
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" disabled={isBusy} onClick={() => void loadAuth(name)} className="min-h-10 rounded-lg border border-slate-300 px-3 py-1.5 font-bold">🔎 {te ? "Auth స్థితి" : "Check auth"}</button>
+                <button type="button" disabled={isBusy} onClick={() => void loadAuth(name)} className="min-h-10 rounded-lg border border-slate-300 px-3 py-1.5 font-bold">🔎 {te ? "Auth స్టేటస్" : "Check auth"}</button>
                 <button type="button" disabled={isBusy || Boolean(auth?.connected)} onClick={() => void showQr(name)} className="min-h-10 rounded-lg border border-indigo-300 px-3 py-1.5 font-bold text-indigo-800 disabled:opacity-40">📷 {te ? "QR చూపించు" : "Show QR"}</button>
                 <button type="button" disabled={busy} onClick={() => void act("POST", `/api/admin/wa/numbers/${encodeURIComponent(name)}`, { paused: !n.paused })} className="min-h-10 rounded-lg border border-slate-300 px-3 py-1.5 font-bold">
                   {n.paused ? <StatusText text="▶️ Resume" /> : <StatusText text="⏸️ Pause" />}
@@ -227,7 +227,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
                     <input type="tel" inputMode="tel" autoComplete="off" value={phoneByName[name] || ""} onChange={(e) => setPhoneByName((current) => ({ ...current, [name]: e.target.value }))} placeholder={te ? "+91... authorized number" : "+countrycode authorized number"} aria-label={te ? `${name} pairing phone` : `${name} pairing phone`} className="min-h-10 min-w-[180px] flex-1 rounded-lg border border-indigo-200 px-2 text-base sm:text-xs" />
                     <button type="button" disabled={isBusy} onClick={() => void requestPairing(name)} className="min-h-10 rounded-lg bg-indigo-700 px-3 py-1.5 font-bold text-white disabled:opacity-50">🔢 {te ? "Code అడగండి" : "Request code"}</button>
                   </div>
-                  {pairing ? <div className="mt-2 rounded-lg bg-white p-2 text-center"><span className="text-[10px] text-slate-500">{te ? "ఈ viewలో మాత్రమే code" : "Code shown only in this view"}</span><output className="mt-0.5 block font-mono text-xl font-black tracking-[0.3em] text-indigo-900" aria-live="polite">{pairing}</output><button type="button" onClick={() => { void navigator.clipboard?.writeText(pairing); setFlash(te ? "📋 Code కాపీ అయింది; historyలో నిల్వ చేయలేదు." : "📋 Code copied; it is not stored in history."); }} className="mt-1 min-h-9 rounded-lg border border-indigo-200 px-3 text-xs font-bold">📋 {te ? "కాపీ" : "Copy"}</button></div> : null}
+                  {pairing ? <div className="mt-2 rounded-lg bg-white p-2 text-center"><span className="text-[10px] text-slate-500">{te ? "ఈ viewలో మాత్రమే code" : "Code shown only in this view"}</span><output className="mt-0.5 block font-mono text-xl font-black tracking-[0.3em] text-indigo-900" aria-live="polite">{pairing}</output><button type="button" onClick={() => { void navigator.clipboard?.writeText(pairing); setFlash(te ? "📋 Code కాపీ అయింది; historyలో స్టోరేజ్ చేయలేదు." : "📋 Code copied; it is not stored in history."); }} className="mt-1 min-h-9 rounded-lg border border-indigo-200 px-3 text-xs font-bold">📋 {te ? "కాపీ" : "Copy"}</button></div> : null}
                 </div>
               ) : null}
               {qr ? <div className="mt-2 rounded-lg border border-indigo-100 bg-white p-2 text-center"><img src={qr} alt={te ? `${name} WhatsApp login QR` : `${name} WhatsApp login QR`} className="mx-auto h-52 w-52" /><p className="mt-1 text-[10px] text-slate-500">{te ? "Scan పూర్తయ్యే వరకు refresh చేయండి." : "Refresh auth status after scanning."}</p></div> : null}
@@ -241,14 +241,14 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
         <div className="text-[12px] font-bold text-maroon">+ <Duo en="Add authorized bridge instance" te="అధికారిక bridge instance జోడించండి" /></div>
         <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
           <input aria-label={te ? "Instance పేరు" : "Instance name"} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={te ? "Instance పేరు" : "Instance name"} className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
-          <input aria-label={te ? "అధికారిక bridge endpoint URL" : "Authorized bridge endpoint URL"} value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder={te ? "internal bridge URL" : "internal bridge URL"} className="col-span-2 min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
+          <input aria-label={te ? "అఫీషియల్ bridge endpoint URL" : "Authorized bridge endpoint URL"} value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder={te ? "internal bridge URL" : "internal bridge URL"} className="col-span-2 min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
           <select aria-label={te ? "లేన్" : "Lane"} value={f.lane} onChange={(e) => setF({ ...f, lane: e.target.value })} className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs">
             {(["otp", "channels", "personal", "both"] as const).map((l) => <option key={l} value={l}>{LANE_META[l].te ? (te ? LANE_META[l].te : LANE_META[l].en) : ""}</option>)}
           </select>
-          <input aria-label={te ? "రోజువారీ పరిమితి" : "Daily cap"} value={f.daily_cap} onChange={(e) => setF({ ...f, daily_cap: e.target.value })} placeholder={te ? "రోజువారీ పరిమితి" : "Daily cap"} inputMode="numeric" className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
-          <input aria-label={te ? "అధికారిక WhatsApp నంబర్" : "Authorized WhatsApp number with country code"} value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder={te ? "+countrycode number" : "+countrycode number"} inputMode="tel" className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
+          <input aria-label={te ? "రోజువారీ లిమిట్" : "Daily cap"} value={f.daily_cap} onChange={(e) => setF({ ...f, daily_cap: e.target.value })} placeholder={te ? "రోజువారీ లిమిట్" : "Daily cap"} inputMode="numeric" className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
+          <input aria-label={te ? "అఫీషియల్ WhatsApp నంబర్" : "Authorized WhatsApp number with country code"} value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder={te ? "+countrycode number" : "+countrycode number"} inputMode="tel" className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
           <input type="password" aria-label="bridge token" value={f.token} onChange={(e) => setF({ ...f, token: e.target.value })} placeholder="bridge token (never returned)" autoComplete="new-password" spellCheck={false} className="col-span-2 min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
-          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/admin/wa/numbers", { ...f, daily_cap: Number(f.daily_cap) || 60 })} className="min-h-10 rounded-lg maroon-gradient px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-50"><StatusText text="✅" /> {te ? "జోడించండి" : "Add instance"}</button>
+          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/admin/wa/numbers", { ...f, daily_cap: Number(f.daily_cap) || 60 })} className="min-h-10 rounded-lg maroon-gradient px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-50"><StatusText text="✅" /> {te ? "యాడ్ చేయండి" : "Add instance"}</button>
         </div>
         <p className="mt-1 text-[10px] text-slate-500">{te ? "Productionలో bridge token తప్పనిసరి; token browser responseలో తిరిగి రాదు." : "Production bridges must use a token; the token is never returned to the browser."}</p>
       </div>

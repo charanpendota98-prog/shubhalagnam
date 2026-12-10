@@ -109,7 +109,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
   const act = useCallback(async (key: string, fn: () => Promise<unknown>, ok: string) => {
     setBusy(key); setNote("");
     try { await fn(); setNote(ok); await load(); }
-    catch (e) { setNote(`${tr("విఫలమైంది", "Failed")}: ${e instanceof Error ? e.message : "error"}`); }
+    catch (e) { setNote(`${tr("ఫెయిల్ అయింది", "Failed")}: ${e instanceof Error ? e.message : "error"}`); }
     finally { setBusy(""); }
   }, [load, tr]);
 
@@ -160,7 +160,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
         reason: adjReason.trim(), adjust_id: adjustId.current,
       });
       newAdjustId();
-    }, tr("సర్దుబాటు నమోదైంది", "Adjustment recorded"));
+    }, tr("సర్దుబాటు రికార్డ్ అయింది", "Adjustment recorded"));
   };
 
   // Keyed member:flag - the same engine flag lands on many members at once,
@@ -169,7 +169,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
 
   const configLabel = (k: string) =>
     k === "commission_paise"
-      ? tr("commission (చెల్లింపు referral)", "commission (per paid referral)")
+      ? tr("commission (పేమెంట్ referral)", "commission (per paid referral)")
       : tr(`బోనస్ ${k.split(":")[1]} చెల్లింపు referrals వద్ద`, `bonus at ${k.split(":")[1]} paid referrals`);
 
   if (loadError) {
@@ -209,7 +209,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
       <section className="rounded-xl border border-gold/30 bg-white p-4">
         <h3 className="text-sm font-semibold">{tr("రివార్డుల kill switch", "Rewards kill switch")}</h3>
         <p className="mt-1 text-xs text-slate-500">
-          {tr("ఇది admin switch స్థితి మాత్రమే: కొత్త rewards mint అవడం ఆపివేస్తుంది, clawbacks ఎప్పుడూ ఆగవు. ప్రధాన env flag ఆఫ్ లో ఉంటే ఈ switch తెరిచినా rewards mint అవ్వు. Checkout లైవ్ అయ్యే వరకు referrals కేవలం track మాత్రమే.",
+          {tr("ఇది admin switch స్టేటస్ మాత్రమే: కొత్త rewards mint అవడం ఆపివేస్తుంది, clawbacks ఎప్పుడూ ఆగవు. ప్రధాన env flag ఆఫ్ లో ఉంటే ఈ switch తెరిచినా rewards mint అవ్వు. Checkout లైవ్ అయ్యే వరకు referrals మాత్రమే track మాత్రమే.",
               "This is the admin switch only: it pauses new reward mints and never gates clawbacks. When the master env flag is off, nothing mints even with this switch on. Until checkout is live, referrals only track and nothing credits.")}
         </p>
         {owner && (
@@ -217,7 +217,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             void act("kill", () => post("/api/control/referral/kill-switch", { killed: !overview.rewards_killed }),
               overview.rewards_killed ? tr("Rewards తిరిగి ప్రారంభమయ్యాయి", "Rewards resumed") : tr("Rewards ఆపివేయబడ్డాయి", "Rewards paused"))}
             className={`mt-3 min-h-11 rounded-lg px-4 text-sm font-semibold text-white ${overview.rewards_killed ? "bg-emerald-600" : "bg-red-600"}`}>
-            {busy === "kill" ? "…" : overview.rewards_killed ? tr("Rewards తిరిగి ప్రారంభించండి", "Resume reward mints") : tr("Rewards ఆపివేయండి", "Pause reward mints")}
+            {busy === "kill" ? "…" : overview.rewards_killed ? tr("Rewards తిరిగి స్టార్ట్ చేయండి", "Resume reward mints") : tr("Rewards ఆఫ్ చేయండి", "Pause reward mints")}
           </button>
         )}
       </section>
@@ -281,13 +281,13 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
           {tr("Refund-rate freeze లేదా early-cohort review లో ఉన్న సభ్యులు. Clear చేసినా threshold మళ్లీ దాటితే engine మళ్లీ flag వేస్తుంది.",
               "Members under a refund-rate freeze or early-cohort review. Clearing is manual; the engine re-arms on the next threshold crossing.")}
         </p>
-        {flagged.length === 0 && <div className="mt-2 text-sm text-slate-500">{tr("ప్రస్తుతం review లో ఎవరూ లేరు", "No members are in review right now.")}</div>}
+        {flagged.length === 0 && <div className="mt-2 text-sm text-slate-500">{tr("ఇప్పుడు review లో ఎవరూ లేరు", "No members are in review right now.")}</div>}
         {flagged.map((f) => (
           <div key={f.member} className="mt-3 rounded-lg border border-slate-200 p-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-mono font-semibold">{f.member}</span>
               <span className="text-xs text-slate-500">
-                {tr("అర్హత referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("హోల్డ్‌బ్యాక్", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
+                {tr("ఎలిజిబిలిటీ referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("హోల్డ్‌బ్యాక్", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
               </span>
             </div>
             {f.flags.map((fl) => {
@@ -303,7 +303,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
                       <button type="button" disabled={busy === `flag-${fkey}` || !(flagReasons[fkey] || "").trim()} onClick={() =>
                         void act(`flag-${fkey}`, () => post(`/api/control/referral/member/${encodeURIComponent(f.member)}/flag-action`, {
                           action: "clear_flag", flag: fl.flag, reason: (flagReasons[fkey] || "").trim(),
-                        }), tr("Flag clear చేయబడింది", "Flag cleared"))}
+                        }), tr("Flag clear చేశాం", "Flag cleared"))}
                         className="min-h-11 rounded-lg bg-slate-800 px-3 font-semibold text-white disabled:opacity-50">
                         {tr("Clear", "Clear")}
                       </button>
@@ -326,7 +326,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
           </label>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          {tr("Ban ఒక identifier ను అనుసరిస్తుంది - అదే member/phone/device/instrument/destination షేర్ చేసే ఏ ఖాతాకైనా వర్తిస్తుంది.",
+          {tr("Ban ఒక identifier ను అనుసరిస్తుంది - అదే member/phone/device/instrument/destination షేర్ చేసే ఏ అకౌంట్‌కైనా వర్తిస్తుంది.",
               "A ban follows the identifier to every account that shares it.")}
         </p>
         {bans.length === 0 && <div className="mt-2 text-sm text-slate-500">{tr("చురుకు bans లేవు", "No active bans.")}</div>}
@@ -337,11 +337,11 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             <span className="font-mono">{b.kind === "device_hash" ? `${b.value.slice(0, 6)}…` : b.value}</span>
             <span className="text-slate-500">{b.reason} · {b.created_by} · {b.created_at}</span>
             {b.lifted_at
-              ? <span className="rounded bg-emerald-100 px-2 py-1 text-emerald-900">{tr("తొలగించబడింది", "Lifted")} {b.lifted_at}</span>
+              ? <span className="rounded bg-emerald-100 px-2 py-1 text-emerald-900">{tr("డిలీట్ అయింది", "Lifted")} {b.lifted_at}</span>
               : canWrite && (
                 <button type="button" disabled={busy === `lift-${b.ban_id}`} onClick={() =>
                   void act(`lift-${b.ban_id}`, () => post(`/api/control/referral/bans/${encodeURIComponent(b.ban_id)}/lift`, { reason: "lifted via console" }),
-                    tr("Ban lift చేయబడింది", "Ban lifted"))}
+                    tr("Ban lift చేశాం", "Ban lifted"))}
                   className="min-h-11 rounded-lg bg-red-600 px-3 font-semibold text-white disabled:opacity-50">
                   {tr("Lift", "Lift")}
                 </button>
@@ -363,7 +363,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             </label>
             <button type="button" disabled={busy === "ban" || !banValue.trim() || !banReason.trim()} onClick={() =>
               void act("ban", () => post("/api/control/referral/bans", { kind: banKind, value: banValue.trim(), reason: banReason.trim() }),
-                tr("Ban నమోదైంది", "Ban recorded"))}
+                tr("Ban రికార్డ్ అయింది", "Ban recorded"))}
               className="min-h-11 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
               {busy === "ban" ? "…" : tr("Ban చేయండి", "Ban")}
             </button>

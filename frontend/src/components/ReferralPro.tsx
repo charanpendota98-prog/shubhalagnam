@@ -182,7 +182,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
       setNotice({
         ok: false,
         text: (te ? res.data?.message_telugu : res.data?.message_en)
-          || (te ? "ఆహ్వానం సృష్టించలేకపోయాం" : "The invite could not be created"),
+          || (te ? "ఇన్విటేషన్ సృష్టించలేకపోయాం" : "The invite could not be created"),
       });
     }
   }
@@ -220,7 +220,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
           { id: "wallet", label: te ? "💰 వాలెట్ స్టేట్‌మెంట్" : "💰 Wallet statement" },
           { id: "earnings", label: te ? "🧮 ఎలా లెక్కించాం" : "🧮 How it adds up" },
           { id: "sending", label: te ? "📨 పంపడం (ఒక్కొక్కరికి)" : "📨 Sending (per person)" },
-          { id: "insights", label: te ? "💡 స్మార్ట్ సూచనలు" : "💡 Smart tips" },
+          { id: "insights", label: te ? "💡 స్మార్ట్ సజెషన్‌లు" : "💡 Smart tips" },
         ] as { id: Panel; label: string }[]).map((tab) => (
           <button
             key={tab.id}
@@ -249,7 +249,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
               </div>
               <div className="rounded-2xl border border-gold/25 bg-white px-3 py-2">
                 <p className="text-[10px] font-black uppercase tracking-wide text-[#8A6A1F]">
-                  {te ? "సమీక్షలో" : "In review"}
+                  {te ? "రివ్యూలో" : "In review"}
                 </p>
                 <p className="text-2xl font-black text-[#8A6A1F]">{inr(totals?.pending_payout ?? 0)}</p>
               </div>
@@ -274,7 +274,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
                 <p className="text-[11px] font-black text-[#4A3B2A]">
                   {identity.reconciles
                     ? (te ? "✅ ఈ లెక్క సరిపోతుంది" : "✅ This statement balances")
-                    : (te ? "⚠️ ఈ లెక్క సరిపోలేదు — సహాయం అడగండి" : "⚠️ This statement does not balance — please contact support")}
+                    : (te ? "⚠️ ఈ లెక్క సరిపోలేదు — హెల్ప్ అడగండి" : "⚠️ This statement does not balance — please contact support")}
                 </p>
                 <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#6B5A46]">
                   {te ? identity.formula_te : identity.formula_en}
@@ -316,7 +316,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
             ) : entries.length === 0 ? (
               <p className="mt-3 text-[12px] text-[#6B5A46]">
                 {te
-                  ? "ఇంకా లావాదేవీలు లేవు. ఒక స్నేహితుడు అర్హమైన ప్లాన్ చెల్లించినప్పుడు ఇక్కడ కనిపిస్తుంది."
+                  ? "ఇంకా లావాదేవీలు లేవు. ఒక స్నేహితుడు ఎలిజిబుల్ ప్లాన్ చెల్లించినప్పుడు ఇక్కడ కనిపిస్తుంది."
                   : "No transactions yet. The first eligible plan payment from a friend shows up here."}
               </p>
             ) : (
@@ -358,7 +358,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
                 {te ? "⬇️ CSV డౌన్‌లోడ్" : "⬇️ Download CSV"}
               </LocaleAnchor>
               <span className="text-[10.5px] text-[#8A6A1F]">
-                {te ? "స్క్రీన్ లోని అదే లెక్కలు, అదే తనిఖీతో" : "Same numbers as this screen, with the same check"}
+                {te ? "స్క్రీన్ లోని అదే లెక్కలు, అదే చెక్‌తో" : "Same numbers as this screen, with the same check"}
               </span>
             </div>
 
@@ -385,10 +385,10 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
             {earnings && (
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {([
-                  { label: te ? "రివార్డ్ పొందినవారు" : "Rewarded", value: earnings.counts.rewarded },
+                  { label: te ? "రివార్డ్ తీసుకున్నవారు" : "Rewarded", value: earnings.counts.rewarded },
                   { label: te ? "వేచి ఉన్నవారు" : "Waiting", value: earnings.counts.waiting },
                   { label: te ? "రివర్స్" : "Reversed", value: earnings.counts.reversed },
-                  { label: te ? "ఆహ్వానం మాత్రమే" : "Invited only", value: earnings.counts.invited_only },
+                  { label: te ? "ఇన్విటేషన్ మాత్రమే" : "Invited only", value: earnings.counts.invited_only },
                 ]).map((kpi) => (
                   <div key={kpi.label} className="rounded-2xl border border-gold/25 bg-white px-3 py-2">
                     <p className="text-[10px] font-black uppercase tracking-wide text-[#8A6A1F]">{kpi.label}</p>
@@ -403,7 +403,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
             <div className={CARD}>
               <p className="text-[12.5px] text-[#6B5A46]">
                 {te
-                  ? "ఇంకా ఎవరూ మీ కోడ్‌తో నమోదు కాలేదు. కింద “పంపడం” ట్యాబ్ లో ఒక్కొక్కరికి ఆహ్వానం పంపితే ఎవరు తెరిచారో, ఎవరు చేరారో ఇక్కడ కనిపిస్తుంది."
+                  ? "ఇంకా ఎవరూ మీ కోడ్‌తో రిజిస్టర్ కాలేదు. కింద “పంపడం” ట్యాబ్ లో ఒక్కొక్కరికి ఇన్విటేషన్ పంపితే ఎవరు తెరిచారో, ఎవరు చేరారో ఇక్కడ కనిపిస్తుంది."
                   : "Nobody has registered with your code yet. Send one invite per person from the Sending tab and you will see exactly who opened it and who joined."}
               </p>
             </div>
@@ -449,11 +449,11 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
         <div className="space-y-3">
           <div className={CARD}>
             <h4 className="text-sm font-black text-[#7A0C2E]">
-              {te ? "ఒక్కొక్కరికి ఆహ్వానం" : "One invite per person"}
+              {te ? "ఒక్కొక్కరికి ఇన్విటేషన్" : "One invite per person"}
             </h4>
             <p className="mt-1 text-[11.5px] leading-relaxed text-[#6B5A46]">
               {te
-                ? "పేరు ఇచ్చి ఆహ్వానం సృష్టించండి — ప్రతి ఆహ్వానానికి దాని సొంత లింక్ ఉంటుంది, కాబట్టి ఎవరు తెరిచారో, ఎవరు చేరారో మీకు కనిపిస్తుంది. మేము ఎవరికీ మీ తరపున సందేశం పంపము; మీరే పంపాలి."
+                ? "పేరు ఇచ్చి ఇన్విటేషన్ క్రియేట్ చేయండి — ప్రతి ఇన్విటేషన్‌కు దాని సొంత లింక్ ఉంటుంది, కాబట్టి ఎవరు తెరిచారో, ఎవరు చేరారో మీకు కనిపిస్తుంది. మేము ఎవరికీ మీ తరపున మెసేజ్ పంపం; మీరే పంపాలి."
                 : "Create an invite with a name and it gets its own link, so you can see who opened it and who joined. We never message anyone on your behalf — you press send."}
             </p>
 
@@ -468,8 +468,8 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
               <input
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder={te ? "ఫోన్ (ఐచ్ఛికం)" : "Phone (optional)"}
-                aria-label={te ? "ఫోన్ (ఐచ్ఛికం)" : "Phone (optional)"}
+                placeholder={te ? "ఫోన్ (ఆప్షనల్)" : "Phone (optional)"}
+                aria-label={te ? "ఫోన్ (ఆప్షనల్)" : "Phone (optional)"}
                 inputMode="numeric"
                 className="min-h-[44px] rounded-2xl border border-gold/30 px-3 text-[13px] outline-none focus:border-[#7A0C2E]"
               />
@@ -492,7 +492,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
               disabled={sending}
               className={`${BTN} mt-3 w-full sm:w-auto bg-[#7A0C2E] text-white hover:bg-[#5E0A23] disabled:opacity-60`}
             >
-              {sending ? (te ? "సిద్ధం చేస్తున్నాం…" : "Preparing…") : (te ? "✉️ ఆహ్వానం సిద్ధం చేయి" : "✉️ Create invite")}
+              {sending ? (te ? "రెడీ చేస్తున్నాం…" : "Preparing…") : (te ? "✉️ ఇన్విటేషన్ రెడీ చేయి" : "✉️ Create invite")}
             </button>
 
             {notice && (
@@ -591,7 +591,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
             <div className="mt-3 grid grid-cols-3 gap-2">
               {([
                 { label: te ? "క్లిక్‌లు" : "Clicks", value: insights.conversion.clicks },
-                { label: te ? "నమోదులు" : "Joined", value: insights.conversion.registrations },
+                { label: te ? "రిజిస్ట్రేషన్లు" : "Joined", value: insights.conversion.registrations },
                 { label: te ? "రివార్డ్" : "Rewarded", value: insights.conversion.rewarded },
               ]).map((kpi) => (
                 <div key={kpi.label} className="rounded-2xl border border-gold/25 bg-[#FFF7EC] px-3 py-2">

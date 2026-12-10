@@ -50,7 +50,7 @@ export default function BureauWorkspaceConsole() {
         setToast(d?.detail || "Could not update v2 settings.");
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -71,7 +71,7 @@ export default function BureauWorkspaceConsole() {
         setToast(d?.detail || "Could not export tenant bundle.");
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -96,7 +96,7 @@ export default function BureauWorkspaceConsole() {
         setToast(d?.detail || "Could not create bureau workspace.");
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -121,7 +121,7 @@ export default function BureauWorkspaceConsole() {
         setToast(d?.detail || "Invalid bureau ID or access key.");
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -145,7 +145,7 @@ export default function BureauWorkspaceConsole() {
         setToast(d?.detail || "Could not add seat.");
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -163,7 +163,7 @@ export default function BureauWorkspaceConsole() {
         await openWorkspace(ws.bureau_id, bureauKey);
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -195,7 +195,7 @@ export default function BureauWorkspaceConsole() {
         setToast(d?.detail || "Could not record client.");
       }
     } catch {
-      setToast(te ? "అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
+      setToast(te ? "రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు తాజా workspace వివరాలు చూడండి." : "The request could not be confirmed. Check the latest workspace details before retrying.");
     } finally {
       setBusy(false);
     }
@@ -209,7 +209,7 @@ export default function BureauWorkspaceConsole() {
         </h2>
         <p className="text-xs text-gray-600 mt-1">
           {te
-            ? "ప్రతి బ్యూరోకు వేర్వేరు టెనెంట్ ID, రద్దు చేయగల కోఆర్డినేటర్ సీట్లు మరియు కుటుంబ అనుమతితో క్లయింట్ నోట్స్ ఉంటాయి. ఇది సభ్యుల కాంటాక్ట్ గోప్యతను దాటవేయదు."
+            ? "ప్రతి బ్యూరోకు వేర్వేరు టెనెంట్ ID, రద్దు చేయగల కోఆర్డినేటర్ సీట్లు మరియు కుటుంబ పర్మిషన్‌తో క్లయింట్ నోట్స్ ఉంటాయి. ఇది సభ్యుల కాంటాక్ట్ ప్రైవసీను దాటవేయదు."
             : "Each bureau receives an isolated tenant workspace, revocable operator seats, and consent-checked client notes without exposing private member contacts."}
         </p>
       </div>
@@ -223,7 +223,7 @@ export default function BureauWorkspaceConsole() {
           </div>
           <input value={bizName} onChange={(e) => setBizName(e.target.value)} placeholder={te ? "బ్యూరో పేరు" : "Bureau business name"} aria-label="Bureau business name" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
           <div className="grid grid-cols-2 gap-2">
-            <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={te ? "యజమాని పేరు" : "Owner name"} aria-label="Bureau owner name" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+            <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={te ? "ఓనర్ పేరు" : "Owner name"} aria-label="Bureau owner name" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
             <input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder={te ? "జిల్లా" : "District"} aria-label="Bureau district" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
           </div>
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit contact phone"} aria-label="Bureau phone" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
@@ -284,7 +284,7 @@ export default function BureauWorkspaceConsole() {
 
           {(ws.viewer_role === "owner" || ws.viewer_role === "coordinator") && (
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-2">
-              <div className="font-bold text-[#7A0C2E]">{te ? "కుటుంబ అనుమతితో క్లయింట్ ప్రొఫైల్ నోట్" : "Record Consented Client Profile"}</div>
+              <div className="font-bold text-[#7A0C2E]">{te ? "కుటుంబ పర్మిషన్‌తో క్లయింట్ ప్రొఫైల్ నోట్" : "Record Consented Client Profile"}</div>
               <div className="grid gap-2 sm:grid-cols-3">
                 <input value={clientId} onChange={(e) => setClientId(e.target.value.toUpperCase())} placeholder="Member TSAP ID" aria-label="Client TSAP ID" className="rounded-xl border border-slate-200 px-3 py-1.5 font-mono" />
                 <input value={clientLabel} onChange={(e) => setClientLabel(e.target.value)} placeholder="Family reference label" aria-label="Client family label" className="rounded-xl border border-slate-200 px-3 py-1.5" />
@@ -292,7 +292,7 @@ export default function BureauWorkspaceConsole() {
               </div>
               <label className="flex items-center gap-2 text-[11px] text-slate-700">
                 <input type="checkbox" checked={clientConsent} onChange={(e) => setClientConsent(e.target.checked)} />
-                <span>{te ? "ఈ సభ్యుని / కుటుంబ అనుమతి తీసుకున్నామని నిర్ధారిస్తున్నాను." : "I confirm explicit permission from this member/family to track their profile ID in our bureau roster."}</span>
+                <span>{te ? "ఈ సభ్యుని / కుటుంబ పర్మిషన్ తీసుకున్నామని నిర్ధారిస్తున్నాను." : "I confirm explicit permission from this member/family to track their profile ID in our bureau roster."}</span>
               </label>
               <button type="button" onClick={() => void recordClient()} className="rounded-xl bg-[#7A0C2E] px-4 py-1.5 font-bold text-white">Save Client Note</button>
             </div>

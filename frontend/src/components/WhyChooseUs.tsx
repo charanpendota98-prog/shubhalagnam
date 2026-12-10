@@ -67,7 +67,7 @@ export default function WhyChooseUs() {
               </div>
               <div className="relative rounded-2xl border border-white/15 bg-black/15 p-4 sm:p-5">
                 <div className="text-lg font-bold sm:text-xl">{lang === "en" ? "You choose what to share" : "ఏమి పంచుకోవాలో మీరే ఎంచుకోండి"}</div>
-                <p className="mt-1 text-sm leading-relaxed text-white/80">{lang === "en" ? "Review member-provided details; owner acceptance grants contact access in your account, not confirmed message delivery." : "సభ్యులు అందించిన వివరాలను పరిశీలించండి; owner accept చేస్తే account లో contact access వస్తుంది, కానీ సందేశం చేరిందని నిర్ధారణ కాదు."}</p>
+                <p className="mt-1 text-sm leading-relaxed text-white/80">{lang === "en" ? "Review member-provided details; owner acceptance grants contact access in your account, not confirmed message delivery." : "సభ్యులు ఇచ్చిన వివరాలను చెక్ చేయండి; owner accept చేస్తే account లో contact access వస్తుంది, కానీ మెసేజ్ చేరిందని కన్ఫర్మేషన్ కాదు."}</p>
               </div>
             </div>
             <div className="absolute -bottom-4 left-4 flex items-center gap-2 rounded-2xl bg-white/95 px-4 py-2.5 shadow-brand">

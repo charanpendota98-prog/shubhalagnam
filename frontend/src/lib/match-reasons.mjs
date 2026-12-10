@@ -28,7 +28,7 @@ export const REASON_LIMIT = 3;
 
 export const REASON_DISCLAIMER = {
   en: "These notes restate the filters you set and the details the member submitted. They are not a compatibility score and do not verify anyone.",
-  te: "ఇవి మీరు పెట్టిన ఫిల్టర్లు, సభ్యులు సమర్పించిన వివరాలను మాత్రమే చూపిస్తాయి. ఇవి సరిపోలిక స్కోరు కాదు; ఎవరినీ నిర్ధారించవు.",
+  te: "ఇవి మీరు పెట్టిన ఫిల్టర్లు, సభ్యులు పంపిన వివరాలను మాత్రమే చూపిస్తాయి. ఇవి సరిపోలిక స్కోరు కాదు; ఎవరినీ నిర్ధారించవు.",
 };
 
 const norm = (value) => String(value ?? "").trim().toLowerCase();
@@ -190,7 +190,7 @@ export function matchReasons(row, filters, options = {}) {
       id: "verified",
       icon: "🪪",
       en: "A review check is recorded (not an identity guarantee)",
-      te: "సమీక్ష నమోదైంది (ఇది గుర్తింపు హామీ కాదు)",
+      te: "రివ్యూ రికార్డ్ అయింది (ఇది ఐడీ గ్యారంటీ కాదు)",
     });
   }
 
@@ -226,7 +226,7 @@ export function relaxSuggestions(filters, options = {}) {
       icon: "🪪",
       active: () => filters.verified_only === true,
       en: "Include profiles without a recorded review",
-      te: "సమీక్ష నమోదు లేని ప్రొఫైళ్లను కూడా చూపించు",
+      te: "రివ్యూ రిజిస్టర్ లేని ప్రొఫైళ్లను కూడా చూపించు",
       patch: { verified_only: false },
     },
     {
@@ -282,7 +282,7 @@ export function relaxSuggestions(filters, options = {}) {
       icon: "💰",
       active: () => (toNumber(filters.salary_min) ?? 0) > 0,
       en: "Remove the minimum income",
-      te: "కనీస ఆదాయ ఫిల్టర్‌ను తీసివేయి",
+      te: "మినిమమ్ ఆదాయ ఫిల్టర్‌ను తీసివేయి",
       patch: { salary_min: 0 },
     },
     {
@@ -290,7 +290,7 @@ export function relaxSuggestions(filters, options = {}) {
       icon: "💍",
       active: () => String(filters.marital_status || "").trim().length > 0,
       en: "Any marital status",
-      te: "ఏ వైవాహిక స్థితి అయినా సరే",
+      te: "ఏ వైవాహిక స్టేటస్ అయినా సరే",
       patch: { marital_status: "" },
     },
     {
