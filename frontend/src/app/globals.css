@@ -132,7 +132,11 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
   height: 31px;
   flex: 0 0 116px;
   padding: 3px;
-  overflow: hidden;
+  /* visible, not hidden. The buttons carry an invisible -11px hit pad below,
+     and that pad is the real touch target: the pill stays 23px of glyph row.
+     Clipping it to the 31px pill is what left this control 32px tall on a
+     phone. Nothing paints outside the pill, so nothing shows. */
+  overflow: visible;
   border: 1px solid #dfbdc7;
   border-radius: 999px;
   background: #fffaf7;

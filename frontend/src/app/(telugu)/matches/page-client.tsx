@@ -1436,7 +1436,7 @@ export default function MatchesPage() {
                   return (
                     <label
                       key={c}
-                      className={`flex items-center justify-between gap-2 p-1.5 rounded-xl text-xs cursor-pointer transition ${
+                      className={`flex min-h-11 items-center justify-between gap-2 p-1.5 rounded-xl text-xs cursor-pointer transition ${
                         checked ? "bg-amber-50 text-maroon font-black" : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -1521,7 +1521,7 @@ export default function MatchesPage() {
                   return (
                     <label
                       key={d}
-                      className={`flex items-center justify-between gap-2 p-1.5 rounded-xl text-xs cursor-pointer transition ${
+                      className={`flex min-h-11 items-center justify-between gap-2 p-1.5 rounded-xl text-xs cursor-pointer transition ${
                         checked ? "bg-amber-50 text-maroon font-black" : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -1614,7 +1614,7 @@ export default function MatchesPage() {
                 <label className="block text-xs font-bold text-slate-700">{te ? "నక్షత్రం" : "Nakshatra"}</label>
                 <div className="max-h-32 overflow-y-auto space-y-1 rounded-xl border border-slate-100 p-2">
                   {NAKSHATRAS.map((star) => (
-                    <label key={star.en} className="flex min-h-9 items-center gap-2 text-xs cursor-pointer">
+                    <label key={star.en} className="flex min-h-11 items-center gap-2 text-xs cursor-pointer">
                       <input aria-label={te ? "నక్షత్రం" : "Nakshatra"} type="checkbox" checked={isMultiSelected("star", star.en)} onChange={() => toggleMulti("star", star.en)} className="accent-[#7A0C2E] rounded" />
                       <span>{te ? `${star.te} (${star.en})` : star.en}</span>
                     </label>
