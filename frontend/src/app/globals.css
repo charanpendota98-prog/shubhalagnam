@@ -132,7 +132,10 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
   height: 31px;
   flex: 0 0 116px;
   padding: 3px;
-  overflow: hidden;
+  /* Not clipped: the buttons carry an invisible 44px hit pad (see ::after below),
+     and `overflow: hidden` here was cutting that pad down to the painted pill. */
+  overflow: visible;
+  position: relative;
   border: 1px solid #dfbdc7;
   border-radius: 999px;
   background: #fffaf7;

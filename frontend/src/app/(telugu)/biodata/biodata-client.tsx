@@ -791,7 +791,7 @@ export default function BiodataPage() {
             ref={canvasRef}
             data-biodata-canvas="true"
             id="biodata-canvas"
-            className={`w-[800px] min-w-[800px] mx-auto rounded-3xl ${selectedTheme.canvasBg} border-4 ${selectedTheme.border} p-8 shadow-2xl text-slate-900 transition-all space-y-6 relative overflow-hidden [overflow-wrap:anywhere]`}
+            className={`w-full max-w-[800px] md:w-[800px] md:min-w-[800px] mx-auto rounded-3xl ${selectedTheme.canvasBg} border-4 ${selectedTheme.border} p-4 sm:p-6 md:p-8 shadow-2xl text-slate-900 transition-all space-y-6 relative overflow-hidden [overflow-wrap:anywhere]`}
           >
             {/* Faith copy is explicit; decorative font glyphs are not required for export. */}
             {/* 1. Auspicious Top Header Banner */}
@@ -822,7 +822,7 @@ export default function BiodataPage() {
                     </div>
                   )}
                 </div>
-                <span className="absolute -bottom-2 -right-2 bg-slate-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow border border-white">
+                <span className="absolute -bottom-2 -right-2 bg-slate-700 text-white text-[11px] md:text-[10px] font-bold px-2 py-0.5 rounded-full shadow border border-white">
                   {te ? "వివరాలు ధృవీకరించబడలేదు" : "Details not verified"}
                 </span>
               </div>
@@ -865,7 +865,7 @@ export default function BiodataPage() {
                   <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
                     <span>{te ? "ఇస్లామిక్ మరియు కమ్యూనిటీ వివరాలు" : "Islamic and community details"}</span>
                   </h3>
-                  <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-2 gap-x-4 text-[13px] md:text-xs bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "ఫిర్కా / శాఖ" : "Sect / maslak"}</span>
                       <span className="font-bold text-slate-900">{displayBiodataField(data.islamicSect) || "—"}</span>
@@ -885,7 +885,7 @@ export default function BiodataPage() {
                   <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
                     <span>{te ? "క్రైస్తవ తెగ మరియు చర్చి వివరాలు" : "Christian denomination and church"}</span>
                   </h3>
-                  <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-indigo-50/50 p-3 rounded-2xl border border-indigo-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-2 gap-x-4 text-[13px] md:text-xs bg-indigo-50/50 p-3 rounded-2xl border border-indigo-200">
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "తెగ / డినామినేషన్" : "Denomination"}</span>
                       <span className="font-bold text-slate-900">{displayBiodataField(data.christianDenomination) || "—"}</span>
@@ -905,10 +905,10 @@ export default function BiodataPage() {
                   <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
                     <span>{te ? "కమ్యూనిటీ మరియు జ్యోతిష వివరాలు" : "Community and horoscope details"}</span>
                   </h3>
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-950">
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] md:text-[10px] leading-5 text-amber-950">
                     {te ? "క్రింది వివరాలు profile owner నమోదు చేసిన references మాత్రమే; పూర్తి లేదా verify అయిన జాతకం కాదు. అసలైన పత్రాన్ని స్వతంత్రంగా పరిశీలించండి." : "These are profile-owner-entered references only, not a complete or verified horoscope. Review any original document independently."}
                   </p>
-                  <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-amber-50/40 p-3 rounded-2xl border border-gold/30">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-2 gap-x-4 text-[13px] md:text-xs bg-amber-50/40 p-3 rounded-2xl border border-gold/30">
                     <div>
                       <span className="text-slate-500 font-medium block">{te ? "కులం / ఉపకులం" : "Community / sub-community"}</span>
                       <span className="font-bold text-slate-900">{displayBiodataField(data.caste)} {displayBiodataField(data.subCaste) ? `(${displayBiodataField(data.subCaste)})` : ""}</span>
@@ -948,7 +948,7 @@ export default function BiodataPage() {
               <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
                 <UsersRound aria-hidden="true" className="h-4 w-4" /> <span>{te ? "కుటుంబ నేపథ్యం మరియు ఆస్తులు" : "Family background and assets"}</span>
               </h3>
-              <div className="grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2.5 gap-x-6 text-[13px] md:text-xs">
                 <div className="flex justify-between border-b border-slate-100 pb-1">
                   <span className="text-slate-500 font-medium">{te ? "తండ్రి పేరు / వృత్తి" : "Father's name / occupation"}</span>
                   <span className="font-bold text-slate-900">{joinedBiodataFields(data.fatherName, displayBiodataField(data.fatherOccupation))}</span>
@@ -977,7 +977,7 @@ export default function BiodataPage() {
               <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
                 <Phone aria-hidden="true" className="h-4 w-4" /> <span>{te ? "సంప్రదింపు వివరాలు" : "Contact information"}</span>
               </h3>
-              <div className="grid grid-cols-2 gap-y-2 gap-x-6 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-6 text-[13px] md:text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <div>
                   <span className="text-slate-500 font-medium block">{te ? "సంప్రదించవలసిన వ్యక్తి" : "Contact person"}</span>
                   <span className="font-bold text-slate-900">{joinedBiodataFields(data.contactPerson, data.phone)}</span>
@@ -998,7 +998,7 @@ export default function BiodataPage() {
                     {te ? "మన వివాహ (Mana Vivaha) — ప్రొఫైల్ లింక్" : "Mana Vivaha (మన వివాహ) — Profile link"}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-700 font-medium leading-relaxed telugu">
+                <p className="text-[12px] md:text-[11px] text-slate-700 font-medium leading-relaxed telugu">
                   {documentProfileId
                     ? (te
                       ? <>ప్రొఫైల్ వివరాల కోసం <b>QR కోడ్ స్కాన్ చేయండి</b> లేదా <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> చూడండి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా ధృవీకరించబడలేదు.</>
@@ -1007,7 +1007,7 @@ export default function BiodataPage() {
                       ? <>QR కోడ్ కోసం Profile IDతో వివరాలు లోడ్ చేయండి. బయోడేటా వివరాలు స్వతంత్రంగా ధృవీకరించబడలేదు.</>
                       : <>Load profile details to add its QR code. Biodata details are not independently verified.</>)}
                 </p>
-                <div className="text-[10px] text-slate-500 font-bold pt-0.5">
+                <div className="text-[11px] md:text-[10px] text-slate-500 font-bold pt-0.5">
                   {te ? "పరిచయం ముందుగా సభ్యులు అందించిన వివరాలను స్వతంత్రంగా నిర్ధారించుకోండి." : "Verify member-submitted details independently before making contact."}
                 </div>
               </div>
@@ -1019,7 +1019,7 @@ export default function BiodataPage() {
                 ) : (
                   <div className="w-20 h-20 bg-slate-100 flex items-center justify-center text-xs">QR</div>
                 )}
-                <span className="text-[9px] font-extrabold text-maroon block mt-0.5">{qrDataUrl ? (te ? "చూడటానికి స్కాన్ చేయండి" : "SCAN TO VIEW") : (te ? "PROFILE ID జోడించండి" : "ADD PROFILE ID")}</span>
+                <span className="text-[11px] md:text-[9px] font-extrabold text-maroon block mt-0.5">{qrDataUrl ? (te ? "చూడటానికి స్కాన్ చేయండి" : "SCAN TO VIEW") : (te ? "PROFILE ID జోడించండి" : "ADD PROFILE ID")}</span>
               </div>
             </div>
           </div>
