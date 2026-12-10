@@ -111,9 +111,9 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
         <>
           <button type="button" aria-expanded={open} aria-controls="fit-choice-rows"
             onClick={() => setOpen((v) => !v)}
-            className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-[12px] font-bold text-slate-800">
+            className="mt-2 flex w-full flex-col items-start gap-1 rounded-lg border border-slate-200 px-3 py-2 text-left text-[12px] font-bold text-slate-800 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <span>{progressLine(state, l)}</span>
-            <span className="underline">{open ? copy.hideChoices : copy.showChoices}</span>
+            <span className="shrink-0 underline">{open ? copy.hideChoices : copy.showChoices}</span>
           </button>
           <div id="fit-choice-rows" hidden={!open} className="mt-1 divide-y divide-slate-100">
             {rows.map((key) => {
@@ -121,10 +121,12 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
               const label = fitKeyLabel(key, l);
               return (
                 <label key={key} className="flex items-start gap-2 py-1.5 text-[12px]">
-                  <input type="checkbox" className="mt-0.5" checked={row.counted} aria-label={copy.countOne(label)}
+                  <input type="checkbox" className="mt-0.5 shrink-0" checked={row.counted} aria-label={copy.countOne(label)}
                     onChange={(e) => setState((s) => setCounted(s, key, e.target.checked) as ChoiceState)} />
-                  <span className="font-bold text-slate-800">{label}</span>
-                  <span className="text-slate-700">{row.values.join(" • ")}</span>
+                  <span className="min-w-0 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2">
+                    <span className="block font-bold text-slate-800 sm:shrink-0">{label}</span>
+                    <span className="block text-slate-700 sm:min-w-0">{row.values.join(" • ")}</span>
+                  </span>
                 </label>
               );
             })}

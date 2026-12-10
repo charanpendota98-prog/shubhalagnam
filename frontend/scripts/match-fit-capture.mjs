@@ -20,6 +20,9 @@ const included = read("include.json");
 
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
+// Element shots of a tall panel stitch the viewport, so fixed chrome (header,
+// bottom bar, skip link) lands in the middle of the image and covers rows.
+const hideChrome = (page) => page.addStyleTag({ content: "header, footer, nav, .fixed, .sticky { visibility: hidden !important; }" });
 const results = [];
 
 for (const width of [390, 1440]) {
@@ -52,8 +55,9 @@ for (const width of [390, 1440]) {
   await page.screenshot({ path: path.join(outDir, `page-${width}-bestfit-collapsed.png`), animations: "disabled" });
   await panel.getByRole("button", { name: /Show choices/ }).click();
   await page.waitForTimeout(200);
-  await panel.screenshot({ path: path.join(outDir, `panel-${width}-expanded.png`), animations: "disabled" });
   await page.screenshot({ path: path.join(outDir, `page-${width}-bestfit-expanded.png`), animations: "disabled" });
+  await hideChrome(page);
+  await panel.screenshot({ path: path.join(outDir, `panel-${width}-expanded.png`), animations: "disabled" });
   const hiddenLine = await panel.locator("p.font-bold.text-slate-800").first().innerText().catch(() => "");
   let unlistedNote = "";
   if (await panel.getByRole("button", { name: "Include these" }).count()) {
@@ -63,10 +67,47 @@ for (const width of [390, 1440]) {
     unlistedNote = (await panel.locator("li p.text-slate-600").last().innerText().catch(() => "")).trim();
     await panel.locator("li").last().scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(outDir, `page-${width}-include.png`), animations: "disabled" });
+    // Panel only: the page below the fit section is answered by a harness stub,
+    // so a full-page shot would show "Could not load profiles" and prove nothing.
+    await panel.screenshot({ path: path.join(outDir, `panel-${width}-include.png`), animations: "disabled" });
   }
   const counts = await panel.locator("li p.text-maroon").allInnerTexts();
   results.push({ width, orderBest, hiddenLine, unlistedNote, counts });
+  await page.close();
+}
+
+// Telugu pass at phone width: the labels are longer, so this is where a
+// mid-word break would show up first.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/profile/preferences" && route.request().method() === "GET") return route.fulfill({ json: prefs });
+    if (url.pathname === "/api/profile/preferences") return route.fulfill({ json: { success: true } });
+    if (url.pathname === "/api/profile/SYN-ME") return route.fulfill({ json: profile });
+    if (url.pathname === "/api/matches/partner-preferred") {
+      return route.fulfill({ json: url.searchParams.get("sort") === "best_fit" ? bestFit : newest });
+    }
+    return route.fulfill({ json: { success: true, authenticated: true, tsap_id: "SYN-ME", items: [], profiles: [], matches: [], total: 0 } });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("tsap_id", "SYN-ME");
+    localStorage.setItem("tsap_token", "synthetic-only");
+    localStorage.setItem("tsap_lang", "te");
+  });
+  await page.goto(`${base}/matches`, { waitUntil: "domcontentloaded" });
+  const panel = page.locator("section[aria-label='మీ ప్రాధాన్యతల జాబితా']");
+  await panel.waitFor({ state: "visible", timeout: 60000 });
+  await page.getByRole("button", { name: /ఎక్కువ సరిపోయే/ }).click();
+  await page.waitForSelector("text=/చూసిన \\d+ లో \\d+ సరిపోయాయి/", { timeout: 30000 });
+  await page.waitForTimeout(300);
+  const orderBestTe = await panel.locator("li > a p:first-child").allInnerTexts();
+  await panel.getByRole("button", { name: /ఎంపికలు చూపించు/ }).click();
+  await page.waitForTimeout(300);
+  await hideChrome(page);
+  await panel.screenshot({ path: path.join(outDir, "panel-390-expanded-te.png"), animations: "disabled" });
+  const countsTe = await panel.locator("li p.text-maroon").allInnerTexts();
+  results.push({ width: 390, lang: "te", orderBest: orderBestTe, counts: countsTe });
   await page.close();
 }
 await browser.close();
