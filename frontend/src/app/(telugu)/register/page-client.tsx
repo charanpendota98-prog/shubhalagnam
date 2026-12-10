@@ -107,9 +107,9 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఉపకులం ఎంచుకోండి…": "Select a subgroup…",
   "ఉపకులాల జాబితా లోడ్ అవుతోంది…": "Loading subgroups…",
   "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if the right option is not listed.",
-  "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Optional. Choose ‘Other / self-described’ if the right option is not listed.",
+  "ఇది ఐచ్ఛికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Optional. Choose ‘Other / self-described’ if the right option is not listed.",
   "వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి": "Enter your own description, if applicable",
-  "ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this optional detail. You can enter your own description.",
+  "ఈ ఐచ్ఛిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this optional detail. You can enter your own description.",
   "జిల్లా ఎంచుకోండి…": "Select a district…",
   "ధృవీకరణ & సంబంధాల అప్‌డేట్స్ కోసం": "For verification and match updates",
   "10 అంకెల మొబైల్ నంబర్": "10-digit mobile number",
@@ -2096,7 +2096,7 @@ function Wizard() {
                     value={f.sub_caste}
                     onChange={setSubcaste}
                     placeholder="ఉపకులం ఎంచుకోండి…"
-                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్ఛికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
                   />
                 ) : (
                   <TextField
@@ -2105,7 +2105,7 @@ function Wizard() {
                     onChange={(v) => set("sub_caste", v)}
                     maxLength={100}
                     placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
-                    hint="ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
+                    hint="ఈ ఐచ్ఛిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                   />
                 )}
                 {f.sub_caste === "Other / self-described" && (
@@ -2637,7 +2637,7 @@ function Wizard() {
                           value={f.sub_caste}
                           onChange={setSubcaste}
                           placeholder="ఉపకులం ఎంచుకోండి…"
-                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్ఛికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
                         />
                       ) : (
                         <TextField
@@ -2646,7 +2646,7 @@ function Wizard() {
                           onChange={(v) => set("sub_caste", v)}
                           maxLength={100}
                           placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
-                          hint="ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
+                          hint="ఈ ఐచ్ఛిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                         />
                       )}
                       {f.sub_caste === "Other / self-described" && (
