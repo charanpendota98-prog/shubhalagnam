@@ -1,5 +1,7 @@
 "use client";
 
+import { BarChart3, Check, CircleAlert, ClipboardCopy, KeyRound, ListChecks, LoaderCircle, Lock, Package, Smartphone, Store, Wallet } from "lucide-react";
+
 import "@/components/partner-workspace.css";
 import SceneStage from "@/components/SceneStage";
 
@@ -138,9 +140,14 @@ export default function VendorRegisterPage() {
 
         <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
           <div className="bg-white rounded-3xl border border-gold/30 p-5">
-            <div className="font-bold text-maroon text-[15px]">{res.checkout_available
-              ? (te ? <>💰 Payment instructions — ₹{res.amount}</> : <>💰 Payment instructions — ₹{res.amount}</>)
-              : (te ? "⏸️ Checkout configure కాలేదు — payment చేయవద్దు" : "⏸️ Checkout is not configured — do not pay yet")}</div>
+            <div className="flex items-center gap-2 font-bold text-maroon text-[15px]">
+              {res.checkout_available
+                ? <Wallet aria-hidden="true" className="h-4 w-4 shrink-0" />
+                : <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              <span>{res.checkout_available
+                ? `Payment instructions — ₹${res.amount}`
+                : (te ? "Checkout configure కాలేదు — payment చేయవద్దు" : "Checkout is not configured — do not pay yet")}</span>
+            </div>
             <div className="text-[12px] text-gray-600 mt-1">
               {isShareKitPackage
                 ? (te ? <>Package: <b>{res.package.name}</b> (₹{res.amount}). ఇది share-ready promotional material మాత్రమే; directory listing కాదు. Payment-reference మరియు business-details review తర్వాత private kit access నిర్ణయిస్తారు.</>
@@ -149,53 +156,53 @@ export default function VendorRegisterPage() {
                   : <>Package: <b>{packageName}</b> ({res.package.days} days). Listing activation follows payment-reference review; payment does not verify the business or its identity.</>)}
             </div>
             <ol className="mt-3 space-y-1 text-[12px] text-gray-700 list-decimal list-inside">
-              {paymentSteps.map((s: string, index: number) => <li key={`${index}-${s}`}>{s.replace(/^\d️⃣?\.?\s*/, "")}</li>)}
+              {paymentSteps.map((s: string, index: number) => <li key={`${index}-${s}`}>{s.replace(/^[\s\uFE0F\u20E3]*\d+[\uFE0F\u20E3]*[.)]?\s*/u, "")}</li>)}
             </ol>
             <div className="mt-3 flex flex-wrap gap-2">
               {res.phonepe_link && (
                 <LocaleAnchor href={res.phonepe_link} className="gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                  {te ? "📱 PhonePe / UPI తో pay చెయ్యండి" : "📱 Pay with PhonePe / UPI"}
+                  <Smartphone aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "PhonePe / UPI తో pay చెయ్యండి" : "Pay with PhonePe / UPI"}
                 </LocaleAnchor>
               )}
               {res.checkout_available && <button type="button" onClick={() => copy(String(res.vendor_id), "ref")}
                 className="border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                {copied === "ref" ? (te ? "కాపీ అయింది ✓" : "copied ✓") : (te ? "📋 Payment note కోసం ID copy" : "📋 Copy ID for payment note")}
+                {copied === "ref" ? (te ? "కాపీ అయింది ✓" : "copied ✓") : <><ClipboardCopy aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Payment note కోసం ID copy" : "Copy ID for payment note"}</>}
               </button>}
             </div>
             {res.upi_id && <div className="mt-2 text-[12px] text-gray-600">UPI ID: <b>{res.upi_id}</b></div>}
           </div>
 
           <div className="bg-cream border border-gold/40 rounded-3xl p-5">
-            <div className="font-bold text-maroon">{te ? "✅ Payment తర్వాత ఏం అవుతుంది?" : "✅ What happens after payment?"}</div>
-            <ul className="mt-2 space-y-1 text-[12px] text-gray-700">
+            <div className="flex items-center gap-2 font-bold text-maroon"><ListChecks aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "Payment తర్వాత ఏం అవుతుంది?" : "What happens after payment?"}</span></div>
+            <ol className="mt-2 space-y-1 text-[12px] text-gray-700 list-decimal list-inside">
               {isShareKitPackage ? <>
-                <li>1️⃣ {te ? "చెల్లింపు రిఫరెన్స్ మరియు business details review తర్వాతే private share kit సిద్ధంగా ఉంటుంది." : "The private share kit becomes available only after payment-reference and business-details review."}</li>
-                <li>2️⃣ {te ? "ఇందులో డైరెక్టరీ లిస్టింగ్, వెబ్‌సైట్‌లో చోటు, లేదా బయటి ఛానెళ్లలో పోస్టింగ్ / రీచ్ హామీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
-                <li>3️⃣ {te ? "మీరు materials స్వయంగా review చేసి share చేయవచ్చు; పంపిణీ లేదా delivery ను ఈ site చేయదు." : "Review and share the materials yourself; this site does not distribute them or confirm delivery."}</li>
+                <li>{te ? "చెల్లింపు రిఫరెన్స్ మరియు business details review తర్వాతే private share kit సిద్ధంగా ఉంటుంది." : "The private share kit becomes available only after payment-reference and business-details review."}</li>
+                <li>{te ? "ఇందులో డైరెక్టరీ లిస్టింగ్, వెబ్‌సైట్‌లో చోటు, లేదా బయటి ఛానెళ్లలో పోస్టింగ్ / రీచ్ హామీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
+                <li>{te ? "మీరు materials స్వయంగా review చేసి share చేయవచ్చు; పంపిణీ లేదా delivery ను ఈ site చేయదు." : "Review and share the materials yourself; this site does not distribute them or confirm delivery."}</li>
               </> : <>
-                <li>1️⃣ {te ? "చెల్లింపు రిఫరెన్స్ సమీక్ష తర్వాత లిస్టింగ్ ఆన్ అవుతుంది; ఇది వ్యాపారం / గుర్తింపు ధృవీకరణ కాదు" : "Listing activation after payment-reference review; this is not business or identity verification"}</li>
-                <li>2️⃣ {te ? "ప్రమోషన్ టెక్స్ట్ / పోస్టర్ టూల్స్ షేర్ చేయడానికి సిద్ధమైన మెటీరియల్ తయారు చేస్తాయి; బయటి ఛానెళ్లకు ఆటోమేటిక్‌గా పోస్ట్ చేయవు." : "Promo text/poster tools provide share-ready material; there is no automatic external channel post."}</li>
-                <li>3️⃣ {te ? "Website నమోదు చేసిన impressions, clicks, enquiries మాత్రమే dashboard లో కనిపిస్తాయి." : "The dashboard shows impressions, clicks, and enquiries recorded by this site."}</li>
-                <li>4️⃣ {te ? "WhatsApp notification, valid WhatsApp number మరియు delivery setup ఉంటేనే ప్రయత్నిస్తాం; delivery/time హామీ కాదు." : "A WhatsApp notification is attempted only with an explicitly supplied number and configured delivery; delivery and response time are not guaranteed."}</li>
+                <li>{te ? "చెల్లింపు రిఫరెన్స్ సమీక్ష తర్వాత లిస్టింగ్ ఆన్ అవుతుంది; ఇది వ్యాపారం / గుర్తింపు ధృవీకరణ కాదు" : "Listing activation after payment-reference review; this is not business or identity verification"}</li>
+                <li>{te ? "ప్రమోషన్ టెక్స్ట్ / పోస్టర్ టూల్స్ షేర్ చేయడానికి సిద్ధమైన మెటీరియల్ తయారు చేస్తాయి; బయటి ఛానెళ్లకు ఆటోమేటిక్‌గా పోస్ట్ చేయవు." : "Promo text/poster tools provide share-ready material; there is no automatic external channel post."}</li>
+                <li>{te ? "Website నమోదు చేసిన impressions, clicks, enquiries మాత్రమే dashboard లో కనిపిస్తాయి." : "The dashboard shows impressions, clicks, and enquiries recorded by this site."}</li>
+                <li>{te ? "WhatsApp notification, valid WhatsApp number మరియు delivery setup ఉంటేనే ప్రయత్నిస్తాం; delivery/time హామీ కాదు." : "A WhatsApp notification is attempted only with an explicitly supplied number and configured delivery; delivery and response time are not guaranteed."}</li>
               </>}
-            </ul>
+            </ol>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href={isShareKitPackage ? "/vendors/kit" : `/vendors/${v.id}`} className="maroon-gradient text-white font-bold text-[12px] px-4 py-2.5 rounded-xl">
                 {isShareKitPackage
-                  ? (te ? "🧰 ప్రైవేట్ ప్రమోషన్ కిట్ (సమీక్ష తర్వాత)" : "🧰 Private promo kit (after review)")
-                  : (te ? "📊 మీ vendor page (dashboard)" : "📊 Your vendor page (dashboard)")}
+                  ? <><Package aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "ప్రైవేట్ ప్రమోషన్ కిట్ (సమీక్ష తర్వాత)" : "Private promo kit (after review)"}</>
+                  : <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "మీ vendor page (dashboard)" : "Your vendor page (dashboard)"}</>}
               </Link>
               <Link href="/vendors" className="border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                🏪 Vendors directory
+                <Store aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Vendors directory
               </Link>
             </div>
           </div>
           {res.vendor_token && <div className="bg-white rounded-2xl border border-gold/30 p-4 text-[12px]">
-            <div className="font-bold text-maroon">{te ? "🔐 యజమాని డ్యాష్‌బోర్డ్ యాక్సెస్" : "🔐 Owner dashboard access"}</div>
+            <div className="font-bold text-maroon"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "యజమాని డ్యాష్‌బోర్డ్ యాక్సెస్" : "Owner dashboard access"}</div>
             <p className="mt-1 text-gray-600">{te ? "Private enquiries చూడటానికి ఈ access code అవసరం. ఇది ఈ browser లో save అయింది; మీ business owner తో మాత్రమే share చేయండి." : "This access code is required to view private enquiries. It was saved in this browser; share it only with the business owner."}</p>
             <button type="button" onClick={() => copy(String(res.vendor_token), "vendor-token")}
               className="mt-2 border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-              {copied === "vendor-token" ? (te ? "కాపీ అయింది ✓" : "Copied ✓") : (te ? "🔑 యాక్సెస్ కోడ్ కాపీ చేయండి" : "🔑 Copy access code")}
+              {copied === "vendor-token" ? (te ? "కాపీ అయింది ✓" : "Copied ✓") : <><KeyRound aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "యాక్సెస్ కోడ్ కాపీ చేయండి" : "Copy access code"}</>}
             </button>
           </div>}
           {supportWhatsappLink && <div className="text-[11px] text-gray-500 text-center">
@@ -225,7 +232,7 @@ export default function VendorRegisterPage() {
             Catering, photography, decorations, hall, tent, pandit, jewellery, makeup, DJ, invitations, cars, planner —
             {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. Enquiries dashboard లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
           </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
-            actions={<><span className="mv-stage__chip">{te ? "✅ రెండు నిమిషాల ఫారం" : "✅ Two-minute form"}</span>
+            actions={<><span className="mv-stage__chip"><><Check aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "రెండు నిమిషాల ఫారం" : "Two-minute form"}</></span>
             <span className="mv-stage__chip">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రమోషన్ మెటీరియల్" : "Share-ready promo material"}</span>
             <span className="mv-stage__chip mv-stage__chip--gold">{te ? "Enquiries dashboard లో" : "Enquiries in dashboard"}</span></>}
           />
@@ -306,7 +313,7 @@ export default function VendorRegisterPage() {
                 </div>
                 <div className="text-[11px] text-gray-600 mt-0.5">{te ? p.telugu : englishText(p.description_en || p.perks?.[0], "Package details are available after selection.")}</div>
                 <ul className="mt-1 grid sm:grid-cols-2 gap-x-3 text-[10px] text-gray-600">
-                  {(p.perks || []).slice(0, 4).map((perk) => te ? perk : englishText(perk, "")).filter(Boolean).map((perk) => <li key={perk}>✅ {perk}</li>)}
+                  {(p.perks || []).slice(0, 4).map((perk) => te ? perk : englishText(perk, "")).filter(Boolean).map((perk) => <li key={perk} className="flex items-start gap-1"><Check aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />{perk}</li>)}
                 </ul>
               </button>
             ))}
@@ -319,12 +326,12 @@ export default function VendorRegisterPage() {
         </div>
 
         <div className="bg-cream border border-gold/40 rounded-2xl px-4 py-3 text-[11px] text-gray-700">
-{te ? <>🔒 మీరు ఇచ్చిన business phone listing లో Call contact గా కనిపించవచ్చు. WhatsApp button కోసం వేరే WhatsApp number ఇవ్వండి; అది ఖాళీగా ఉంటే button ఉండదు. Customer enquiry లోని contact details ఎంపిక చేసిన vendor కి మరియు అవసరమైన site operations కోసం పంపబడవచ్చు. Terms: manavivaha.in/terms</> : <>🔒 The supplied business phone may appear as a call contact. Provide a separate WhatsApp number for a WhatsApp button; if blank, no button is shown. Contact details from an enquiry are sent to the selected vendor and may be processed for site operations. Terms: manavivaha.in/terms</>}
+{te ? <><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />మీరు ఇచ్చిన business phone listing లో Call contact గా కనిపించవచ్చు. WhatsApp button కోసం వేరే WhatsApp number ఇవ్వండి; అది ఖాళీగా ఉంటే button ఉండదు. Customer enquiry లోని contact details ఎంపిక చేసిన vendor కి మరియు అవసరమైన site operations కోసం పంపబడవచ్చు. Terms: manavivaha.in/terms</> : <><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />The supplied business phone may appear as a call contact. Provide a separate WhatsApp number for a WhatsApp button; if blank, no button is shown. Contact details from an enquiry are sent to the selected vendor and may be processed for site operations. Terms: manavivaha.in/terms</>}
         </div>
 
         <button type="button" onClick={submit} disabled={busy || !selectedPkg || cats.length === 0}
           className="w-full maroon-gradient text-white font-bold text-[15px] py-4 rounded-2xl disabled:opacity-60">
-          {busy ? (te ? "⏳ Submit అవుతుంది…" : "⏳ Submitting…") : te ? "🏪 Vendor request పంపండి (free signup)" : "🏪 Send vendor request (free signup)"}
+          {busy ? <><LoaderCircle aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />{te ? "Submit అవుతుంది…" : "Submitting…"}</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Vendor request పంపండి (free signup)" : "Send vendor request (free signup)"}</>}
         </button>
       </div>
     </div>
