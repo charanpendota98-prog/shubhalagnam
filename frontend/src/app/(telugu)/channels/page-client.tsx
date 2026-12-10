@@ -7,6 +7,7 @@ import { ALL_CHANNELS, CHANNEL_STATS, CHANNEL_TIERS, Channel } from "@/lib/chann
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
+import { Megaphone } from "lucide-react";
 import { resolveChannelLinks, useChannelDirectoryLinks } from "@/lib/channel-links";
 
 const CHANNEL_NAME_COLLATOR = new Intl.Collator("en", { sensitivity: "base", numeric: true });
@@ -87,7 +88,7 @@ export default function ChannelsPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-4 gap-2">
           <Link href="/" className="text-sm font-bold text-[#7A0C2E] shrink-0">← {te ? "హోమ్" : "Home"}</Link>
-          <div className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate">📢 {te ? "మా ఛానళ్లు" : "Our Channels"}</div>
+          <div className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate"><Megaphone aria-hidden="true" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />{te ? "మా ఛానళ్లు" : "Our Channels"}</div>
           <Link href="/register" className="hidden min-[380px]:inline-flex min-h-10 items-center text-xs bg-[#7A0C2E] text-white px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap">
             {te ? "ఉచిత నమోదు" : "Register FREE"}
           </Link>
@@ -95,7 +96,7 @@ export default function ChannelsPage() {
 
         {/* Hero + stats */}
         <div className="maroon-gradient rounded-[1.5rem] p-6 text-white">
-          <h1 className="font-bold text-xl">📢 <Duo en="Mana Vivaha — Channel Directory" te="మన వివాహ — ఛానల్ డైరెక్టరీ" /></h1>
+          <h1 className="font-bold text-xl"><Megaphone aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Mana Vivaha — Channel Directory" te="మన వివాహ — ఛానల్ డైరెక్టరీ" /></h1>
           <p className="text-xs sm:text-sm mt-2 opacity-90 leading-relaxed">
             {te
               ? <>ప్రొఫైల్ ఆమోదం తర్వాత, publishing configuration మరియు channel access అనుమతిస్తే సంబంధిత destination కు post queue కావచ్చు. Delivery హామీ కాదు. ఇక్కడి Telegram/WhatsApp links availability ను మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
@@ -124,7 +125,7 @@ export default function ChannelsPage() {
         {/* Filters */}
         <div className="mt-4 bg-white rounded-[1.5rem] p-4 card-shadow">
           <input value={q} onChange={e => setQ(e.target.value)}
-            placeholder={te ? "🔍 వెతకండి — Reddy, NRI, Brahmin..." : "🔍 Search — Reddy, NRI, Brahmin..."}
+            placeholder={te ? "వెతకండి — Reddy, NRI, Brahmin..." : "Search — Reddy, NRI, Brahmin..."}
             className="w-full p-3 rounded-xl bg-gray-50 border text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7A0C2E]" aria-label={te ? "ఛానల్స్ వెతకండి" : "Search channels"} />
           <div className="flex flex-wrap gap-2 mt-3">
             <button type="button" aria-pressed={tier === "ALL"} onClick={() => setTier("ALL")}
@@ -143,7 +144,7 @@ export default function ChannelsPage() {
             {(["all", "Bride", "Groom"] as const).map((g) => (
               <button key={g} type="button" aria-pressed={gender === g} onClick={() => setGender(g)}
                 className={`min-h-9 px-3 py-1 rounded-full text-[11px] font-bold border ${gender === g ? "bg-[#7A0C2E] text-white" : "bg-white"}`}>
-                {g === "all" ? (te ? "అన్నీ" : "All") : g === "Bride" ? "👰 Bride" : "🤵 Groom"}
+                {g === "all" ? (te ? "అన్నీ" : "All") : g === "Bride" ? "Bride" : "Groom"}
               </button>
             ))}
             {(tier !== "ALL" || q || gender !== "all") && (
@@ -212,7 +213,7 @@ export default function ChannelsPage() {
 
         {list.length === 0 && (
           <div className="mt-4 bg-white rounded-[1.5rem] p-8 text-center text-sm text-gray-500">
-            {te ? "ఈ filter కి channels లేవు — వేరొకటి try చెయ్యండి 🔍" : "No channels for this filter — try another 🔍"}
+            {te ? "ఈ filter కి channels లేవు — వేరొకటి try చెయ్యండి" : "No channels for this filter — try another"}
           </div>
         )}
 

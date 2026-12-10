@@ -13,6 +13,8 @@ import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import { apiDisplayMessage, apiGet, apiPost, TSAP_KEY } from "@/lib/api";
 import FeaturedStories from "@/components/FeaturedStories";
+import StatusText from "@/components/StatusText";
+import { Heart, HeartHandshake, Loader2, MessageCircle, PenLine } from "lucide-react";
 
 type Story = {
   story_id: string;
@@ -85,7 +87,7 @@ export default function StoriesClient() {
           {te ? "సభ్యులు పంచుకున్న క్షణాలు" : "Moments members chose to share"}
         </p>
         <h1 className="mt-1 text-2xl font-extrabold text-[#7A0C2E] sm:text-3xl">
-          💑 <Duo en="Member Stories" te="సభ్యుల కథలు" />
+          <HeartHandshake aria-hidden="true" className="mr-2 inline h-6 w-6 align-[-0.15em] text-[#7A0C2E]" /><Duo en="Member Stories" te="సభ్యుల కథలు" />
         </h1>
         <p className={`mt-2 max-w-xl text-sm leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
           {te
@@ -94,7 +96,7 @@ export default function StoriesClient() {
         </p>
       </header>
       <div className="mt-4"><FeaturedStories limit={6} /></div>
-      <h2 className="mt-8 text-xl font-extrabold text-rose-900">💬 <Duo en="Community stories" te="మీ కథలు" /></h2>
+      <h2 className="mt-8 text-xl font-extrabold text-rose-900"><MessageCircle aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Community stories" te="మీ కథలు" /></h2>
       <p className="mt-1 text-gray-600">
         {te ? "సభ్యులు పంపిన కథలు పరిశీలన తర్వాత, అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. నమోదు తర్వాత మొదటి 3 interest requests FREE." : "Member-submitted stories appear here after review, when available. The first 3 interest requests are free after registration."}
       </p>
@@ -126,7 +128,7 @@ export default function StoriesClient() {
       <div className="mt-6 space-y-4">
         {stories.map((s) => (
           <article key={s.story_id} className="rounded-2xl border border-rose-100 bg-white p-5 shadow-sm">
-            <p className="break-words font-bold text-rose-900">💬 {s.couple_names || (te ? "సభ్యుల కథనం" : "Member story")}{s.district ? ` · ${te ? s.district : apiDisplayMessage({ message_en: s.district }, false, "")}` : ""}</p>
+            <p className="break-words font-bold text-rose-900"><MessageCircle aria-hidden="true" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />{s.couple_names || (te ? "సభ్యుల కథనం" : "Member story")}{s.district ? ` · ${te ? s.district : apiDisplayMessage({ message_en: s.district }, false, "")}` : ""}</p>
             {s.couple_names ? <p className="mt-0.5 text-[11px] text-gray-500">{te ? "సభ్యులు తెలిపిన పేరు" : "Name supplied with the story"}</p> : null}
             <p lang={te ? "te-IN" : "en-IN"} className={`mt-2 whitespace-pre-wrap text-gray-700 ${te ? "telugu" : ""}`}>
               “{te ? s.text : apiDisplayMessage({ message_en: s.text }, false, "This story was submitted in another language. Switch to Telugu to read the original.")}”
@@ -138,7 +140,7 @@ export default function StoriesClient() {
                 aria-label={te ? `${s.likes} likes, like చెయ్యండి` : `${s.likes} likes, like it`}
                 className="rounded-full bg-rose-50 px-3 py-1 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
               >
-                ❤️ {s.likes} {liked.has(s.story_id) ? "· Thanks!" : ""}
+                <Heart aria-hidden="true" className="mr-1 inline h-4 w-4 align-[-0.15em]" />{s.likes} {liked.has(s.story_id) ? "· Thanks!" : ""}
               </button>
               <span className="text-xs text-gray-400">{(s.created_at || "").slice(0, 10)}</span>
             </div>
@@ -151,7 +153,7 @@ export default function StoriesClient() {
       </div>
 
       <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
-        <h2 className="text-xl font-bold text-emerald-900">{te ? "📝 మీ story పంపండి" : "📝 Send your story"}</h2>
+        <h2 className="text-xl font-bold text-emerald-900"><PenLine aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" />{te ? "మీ story పంపండి" : "Send your story"}</h2>
         <p className="text-sm leading-relaxed text-gray-600">{te ? "మీరు పంచుకోవాలనుకునే వివరాలనే ఇవ్వండి. ప్రచురణకు ముందు moderation ఉంటుంది; సమయం హామీ కాదు. Moderation గుర్తింపు, సంబంధం లేదా పెళ్లి వివరాలను స్వతంత్రంగా నిర్ధారించదు." : "Share only details you are comfortable publishing. Stories are moderated before possible publication; no review time is guaranteed. Moderation does not independently verify identity, relationship, or wedding details."}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ప్రచురించడానికి పేర్లు (ఐచ్ఛికం; సమ్మతితో)" : "Names to publish (optional; with consent)"}</span>
@@ -173,9 +175,9 @@ export default function StoriesClient() {
           className="w-full font-normal mt-2 w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
         <button type="button" onClick={submit} disabled={sending}
           className="mt-3 rounded-xl bg-emerald-700 px-5 py-2 font-bold text-white hover:bg-emerald-800 disabled:opacity-60">
-          {sending ? (te ? "⏳ పంపిస్తున్నా…" : "⏳ Sending…") : te ? "💑 Story పంపు" : "💑 Send story"}
+          {sending ? (<><Loader2 aria-hidden="true" className="mr-1.5 inline h-4 w-4 animate-spin" />{te ? "పంపిస్తున్నా…" : "Sending…"}</>) : (<><HeartHandshake aria-hidden="true" className="mr-1.5 inline h-4 w-4" />{te ? "Story పంపు" : "Send story"}</>)}
         </button>
-        {msg && <p role="status" className="mt-2 text-sm font-semibold text-gray-700">{msg}</p>}
+        {msg && <p role="status" className="mt-2 text-sm font-semibold text-gray-700"><StatusText text={msg} /></p>}
       </div>
     </div>
   );
