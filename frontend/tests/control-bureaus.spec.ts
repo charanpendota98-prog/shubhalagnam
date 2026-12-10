@@ -20,7 +20,9 @@ async function fixture(page:Page, role="owner",lang="en",empty=false) {
   return route.fulfill({json});
  });return {status:(s:number)=>{status=s;},requests:()=>requests,seen};
 }
-async function open(page:Page,lang='en') {await page.goto(localeHref('/control',lang));await page.getByRole('button',{name:lang==='en'?'🏢 Bureaus':'🏢 బ్యూరోలు',exact:true}).click();return page.getByRole('region',{name:'Bureau operations'});}
+async function open(page:Page,lang='en') {await page.goto(localeHref('/control',lang));// StatusText renders the tab's leading pictograph as an aria-hidden icon, so the
+// accessible name is the word alone. Requiring the emoji can never match.
+ await page.getByRole('button',{name:lang==='en'?'Bureaus':'బ్యూరోలు',exact:true}).click();return page.getByRole('region',{name:'Bureau operations'});}
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`bureau owner ${lang} ${width} layout and axe`,async({page})=>{
  await page.setViewportSize({width,height:900});await fixture(page,'owner',lang);const region=await open(page,lang);await expect(region.locator('article')).toHaveCount(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();const scan=await new AxeBuilder({page}).include('section[aria-label="Bureau operations"]').analyze();expect(scan.violations).toEqual([]);
