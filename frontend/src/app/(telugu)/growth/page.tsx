@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { requireControlPage } from "@/lib/control-page";
 import GrowthClient from "./growth-client";
 
 /** Internal ops dashboard — excluded from search indexing. */
 export const metadata: Metadata = {
-  title: "Ops overview | Mana Vivaha · మన వివాహ",
   robots: { index: false, follow: false },
 };
 
-export default function GrowthPage() {
+export default async function GrowthPage() {
+  await requireControlPage();
   return <GrowthClient />;
 }
