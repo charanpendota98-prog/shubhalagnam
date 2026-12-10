@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useLang } from "@/lib/lang";
+import { hasInlineHelp } from "@/lib/support-inline";
 
 type Bi = { en: string; te: string };
 type Card = { id: string; topic: string; source: string; title: Bi; summary: Bi; body: Bi };
@@ -60,6 +61,11 @@ async function post(path: string, body: Record<string, unknown>) {
 }
 
 export default function SupportBot() {
+  // The home search card carries its own help link, so the launcher does not
+  // float there: a field sits under that corner at most scroll positions. The
+  // card is detected in the DOM rather than by route, because the route this
+  // component sees is not always the path in the address bar.
+  const [cardOnPage, setCardOnPage] = useState(false);
   const { lang } = useLang();
   const te = lang === "te";
   const [enabled, setEnabled] = useState(false);
@@ -94,6 +100,29 @@ export default function SupportBot() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
+
+  // The inline link in the home search card opens this panel through an event,
+  // because the panel lives here and the link lives in the card.
+  useEffect(() => {
+    const openPanel = () => setOpen(true);
+    // The card announces itself when it mounts, which is later than this
+    // component, so the launcher knows to stand down on the home page.
+    const cardMounted = () => setCardOnPage(true);
+    window.addEventListener("tsap:support-open", openPanel);
+    window.addEventListener("tsap:support-inline", cardMounted);
+    return () => {
+      window.removeEventListener("tsap:support-open", openPanel);
+      window.removeEventListener("tsap:support-inline", cardMounted);
+    };
+  }, []);
+
+  // Tell the page the bot is on, so a help link is never rendered dead.
+  useEffect(() => {
+    if (!enabled) return;
+    document.documentElement.dataset.supportBotEnabled = "on";
+    setCardOnPage(hasInlineHelp() || Boolean(document.querySelector(".home-search-card")));
+    return () => { delete document.documentElement.dataset.supportBotEnabled; };
+  }, [enabled]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -181,6 +210,7 @@ export default function SupportBot() {
   };
 
   if (!enabled) return null;
+  if (cardOnPage && !open) return null;
 
   const title = te ? "సహాయం" : "Help";
   return (

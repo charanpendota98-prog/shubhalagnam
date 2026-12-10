@@ -1,14 +1,20 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import Link from "@/components/LocaleLink";
 import { ArrowRight, MapPin, Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useLang } from "@/lib/lang";
 import { HEIGHTS, heightLabel } from "@/lib/telugu-data";
+import { markInlineHelp } from "@/lib/support-inline";
 
 export default function HomeMatchSearch() {
   const router = useLocaleRouter();
+  // The card owns the help entry point on this page, so the floating launcher
+  // stands down while this is mounted.
+  useEffect(() => {
+    markInlineHelp();
+  }, []);
   const te = useLang().lang === "te";
   const [gender, setGender] = useState("");
   const [minAge, setMinAge] = useState(18);
@@ -42,7 +48,11 @@ export default function HomeMatchSearch() {
   }
   const ages = Array.from({ length: 43 }, (_, i) => i + 18);
   return <section className="home-search-card" aria-label="Profile search">
-    <div className="home-search-card__heading"><span><SlidersHorizontal size={18} aria-hidden="true"/></span><div><p>{te ? "మీ ఎంపికతో మొదలు పెట్టండి" : "A good place to start"}</p><h2>{te ? "మీకు నచ్చే సంబంధాన్ని వెతకండి" : "Find your kind of person"}</h2></div></div>
+    <div className="home-search-card__heading"><span><SlidersHorizontal size={18} aria-hidden="true"/></span><div><p>{te ? "మీ ఎంపికతో మొదలు పెట్టండి" : "A good place to start"}</p><h2>{te ? "మీకు నచ్చే సంబంధాన్ని వెతకండి" : "Find your kind of person"}</h2></div>
+      {/* The home route has no floating help launcher: a form field sits under that corner
+          at most scroll positions. The card carries the entry point instead, as a quiet
+          secondary link that cannot compete with the search action. */}
+      <button type="button" className="home-search-card__help" onClick={() => window.dispatchEvent(new Event("tsap:support-open"))}>{te ? "సహాయం కావాలా?" : "Need help?"}</button></div>
     <form onSubmit={submit} role="search" aria-label="Profile search">
       <div className="home-search-card__who" role="group" aria-label={te ? "వధువు లేదా వరుడు" : "Bride or Groom"}>
         <span className="home-search-card__label">{te ? "మీరు వెతికేది" : "Looking for"}</span>
