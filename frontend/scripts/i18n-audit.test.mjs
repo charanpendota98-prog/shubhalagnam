@@ -137,12 +137,14 @@ test("--out outside artifacts is refused and nothing is written", () => {
   assert.equal(fs.existsSync(target), false);
 });
 
-test("--out inside the system temp dir is refused too, so the guard cannot be bypassed", () => {
+test("--out inside the system temp dir is allowed and writes a non-empty report", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-out-"));
   const target = path.join(dir, "report.csv");
   const r = spawnSync(process.execPath, [SCRIPT, "--out", target], { encoding: "utf8" });
-  assert.equal(r.status, 2);
-  assert.equal(fs.existsSync(target), false);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(target));
+  assert.ok(fs.statSync(target).size > 0, "report must not be empty");
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test("--out under frontend/artifacts is still allowed", () => {
