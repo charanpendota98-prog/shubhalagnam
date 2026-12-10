@@ -596,3 +596,24 @@ equivalent), which is a paid dependency Cherry has not approved. The cap is a
 memory-safety ceiling and must not be read as a defence against distributed
 abuse; if the guard ever needs to hold against that, this is the line to
 re-open.
+
+### Emergency path - the backend half alone can ship first
+
+The exposure is closed by four files: `backend/main.py`, `backend/hardening.py`,
+`backend/test_search_surface_privacy.py` and this document. That subset applies
+cleanly to `origin/main` a0902d4 (`git apply --check`, no conflicts) and closes
+the data exposure on its own, which means the security fix does not have to
+wait for the redesign that happens to be in the same branch.
+
+What it does not fix: the frontend at a0902d4 has no teaser branch, so a
+signed-out profile page would treat the teaser as a normal success and render a
+mostly empty profile with no sign-in call to action, and `/matches` would land
+in its existing generic error card. A stranger would read that as a broken site
+rather than a locked one.
+
+It is still strictly better than the current behaviour, and that is the point
+of writing it down: an ugly locked page beats a page that hands over caste and
+salary. So if members start arriving before the redesign is approved, deploy
+the backend subset immediately and ship the frontend half when it is ready,
+rather than holding the fix behind a design review. The decision is made here
+so it does not have to be worked out under pressure.
