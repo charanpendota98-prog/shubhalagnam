@@ -59,7 +59,7 @@ async function setupPayment(page:Page,lang:string,mode='manual_upi'){
 for(const lang of ['te','en'])test(`profile unsaved edit and photo upload survive language ${lang}`,async({page})=>{
  const writes=await setupEditor(page,lang);await page.locator('#me-full_name').fill('Unsaved Synthetic Edit');
  await page.getByLabel(lang==='en'?'Choose a replacement profile photo':'కొత్త ప్రొఫైల్ ఫోటో ఎంచుకోండి',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');
- await expect(page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్టేటస్/})).toContainText('100%');
+ await expect(page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్థితి/})).toContainText('100%');
  await switchLanguage(page,lang);await expect(page.locator('#me-full_name')).toHaveValue('Unsaved Synthetic Edit');expect(writes()).toHaveLength(0);
  await page.locator('form button[type=submit]').last().click();await expect.poll(()=>writes().length).toBe(1);expect(writes()[0].full_name).toBe('Unsaved Synthetic Edit');
  await page.screenshot({path:`artifacts/locale-state/editor-${lang}.png`,animations:'disabled'});
