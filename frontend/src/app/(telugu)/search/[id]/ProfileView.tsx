@@ -162,14 +162,25 @@ export default function ProfileView() {
   const [interestNote, setInterestNote] = useState("");
   const [sentRequestId, setSentRequestId] = useState("");
 
+  // A profile only has something to hear when its owner opted in: the public
+  // payload carries voice_private, and /api/voice answers 404 uniformly when the
+  // recording is private, missing, unapproved or the viewer is blocked. Asking
+  // for every profile therefore bought a request that could not succeed and a
+  // console error for a refusal the API makes on purpose. Ask only when the
+  // owner has opted in, and swallow the refusal without logging it.
+  const voiceShared = data?.profile?.voice_private === false || data?.voice_private === false;
   useEffect(() => {
     const id = loadedProfileId;
     if (!id) return;
     setVoiceUrl("");
-    void apiGet<Row>(`/api/voice/${encodeURIComponent(id)}`).then(({ ok, data }) => {
-      if (ok && data?.has_voice) setVoiceUrl(String(data.voice_url || ""));
-    });
-  }, [loadedProfileId]);
+    if (!voiceShared) return;
+    let alive = true;
+    fetch(`/api/voice/${encodeURIComponent(id)}`, { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (alive && j && j.has_voice) setVoiceUrl(String(j.voice_url || "")); })
+      .catch(() => { /* expected refusal: no recording to play */ });
+    return () => { alive = false; };
+  }, [loadedProfileId, voiceShared]);
 
   const profile: Row = useMemo(() => data?.profile || {}, [data?.profile]);
   const rawChildren = String(profile.children ?? "").trim();
