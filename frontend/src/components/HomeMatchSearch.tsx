@@ -166,7 +166,7 @@ export default function HomeMatchSearch() {
   const ages = Array.from({ length: 43 }, (_, i) => i + 18);
   const anyOption = te ? "ఏదైనా" : "Any";
   const casteLabel = te ? "కులం / సంఘం" : "Community";
-  const selectedCaste = caste ? (te && CASTE_TELUGU[caste] ? CASTE_TELUGU[caste] : caste) : (te ? "అన్ని కులాలు" : "All communities");
+  const selectedCaste = caste ? (te && CASTE_TELUGU[caste] ? CASTE_TELUGU[caste] : caste) : (te ? "అన్ని సంఘాలు" : "All communities");
   const selectedDistrict = district ? (te && DISTRICT_TELUGU[district] ? DISTRICT_TELUGU[district] : district) : (te ? "అన్ని జిల్లాలు" : "All districts");
   const chips = QUICK_CHIPS.filter((chip) => !(gender === "Groom" && chip.label === "Housewife"));
 
@@ -203,7 +203,7 @@ export default function HomeMatchSearch() {
             />
             <div className="home-search-card__options" role="listbox" aria-label={casteLabel}>
               <button type="button" role="option" aria-selected={caste === ""} onClick={() => { setCaste(""); setCasteOpen(false); setCasteQuery(""); }}>
-                <span>{te ? "అన్ని కులాలు" : "All communities"}</span>
+                <span>{te ? "అన్ని సంఘాలు" : "All communities"}</span>
               </button>
               {filteredCastes.map((name) => (
                 <button key={name} type="button" role="option" aria-selected={caste === name} onClick={() => { setCaste(name); setCasteOpen(false); setCasteQuery(""); }}>

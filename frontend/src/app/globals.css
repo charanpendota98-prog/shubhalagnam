@@ -3909,6 +3909,15 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 
 /* Login and register are text pills from 360px up: shrink them, not the row. */
 .brand-header .header-auth-pill { white-space: nowrap; flex-shrink: 0; }
+/* The brand never pushes the language toggle or the auth pills: it truncates,
+   and below 420px the wordmark text steps aside and the logo carries the brand. */
+.brand-header .brand-lockup { min-width: 0; overflow: hidden; }
+.brand-header .brand-name,
+.brand-header .brand-name-telugu { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 419px) {
+  .brand-header .brand-name,
+  .brand-header .brand-name-telugu { display: none; }
+}
 @media (max-width: 399px) {
   .brand-header .header-home { gap: 6px; }
   .brand-header .header-home img { width: 30px; height: 30px; }
