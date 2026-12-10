@@ -83,25 +83,6 @@ export function verifyOtp(phone: string, code: string) {
   );
 }
 
-/** Login state verify (token valid aa?) */
-export function useAuthCheck() {
-  const [state, setState] = useState<{ checking: boolean; valid: boolean; tsapId: string }>({ checking: true, valid: false, tsapId: "" });
-  const check = useCallback(async () => {
-    setState((s) => ({ ...s, checking: true }));
-    const token = getToken();
-    const tsapId = getTsapId();
-    // A fresh session is represented by the HttpOnly cookie; the non-secret
-    // profile id is only a UI hint. Let the server decide validity.
-    if (!token && !tsapId) { setState({ checking: false, valid: false, tsapId: "" }); return; }
-    const result = await apiGet<{ valid?: boolean; tsap_id?: string }>("/api/auth/verify");
-    if (result.status === 401) clearAuth();
-    const d = (result.data || {}) as { valid?: boolean; tsap_id?: string };
-    setState({ checking: false, valid: result.ok && !!d.valid, tsapId: String(d.tsap_id || "") });
-  }, []);
-  useEffect(() => { void check(); }, [check]);
-  return { ...state, recheck: check };
-}
-
 export type AuthCapabilities = {
   password_login: boolean;
   login_identifier: "phone";

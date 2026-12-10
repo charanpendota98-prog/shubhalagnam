@@ -108,7 +108,7 @@ import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
 from hardening import (
-    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip,
+    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip, member_credential_presented,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
     sign_token, verify_token, token_from_request, is_admin, is_automation, clean, req_text,
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
@@ -10742,9 +10742,18 @@ def security_posture_endpoint(request: Request = None):
 
 @app.get("/api/auth/verify")
 def auth_verify(request: Request = None):
-    """Token valid aa? Frontend login state కి (ఎవరికీ token undo cheptundi, PII లేదు)."""
+    """Token valid aa? Frontend login state కి (ఎవరికీ token undo cheptundi, PII లేదు).
+
+    Two different questions used to share one 401. "Nobody signed in" is not an
+    authentication failure: every public page load asks this before anyone signs
+    in, and a 401 made every anonymous visit log a failed request in the browser
+    console. No credential now answers 200 with valid false. A credential that
+    was actually presented and is wrong or expired stays a 401.
+    """
     ident = token_from_request(request)
     if not ident:
+        if not member_credential_presented(request):
+            return {"success": True, "valid": False, "tsap_id": ""}
         return JSONResponse(status_code=401, content={"success": False, "valid": False,
                                                       "message_telugu": "🔒 Token లేదు/expire — OTP login చెయ్యండి"})
     u = _find_user(ident["tsap_id"])

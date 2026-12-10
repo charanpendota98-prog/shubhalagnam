@@ -334,6 +334,20 @@ def _header_token(request: Request) -> str:
     return raw
 
 
+def member_credential_presented(request: Request) -> bool:
+    """True when the request carried a member credential at all, valid or not.
+
+    Lets a route tell "nobody signed in" apart from "someone presented a bad
+    credential": the first is an ordinary anonymous request, the second is an
+    authentication failure.
+    """
+    if request is None:
+        return False
+    if _header_token(request):
+        return True
+    return bool(MEMBER_COOKIE_SESSIONS and request.cookies.get(MEMBER_SESSION_COOKIE))
+
+
 def token_from_request(request: Request) -> Optional[Dict[str, Any]]:
     raw = _header_token(request)
     if not raw and MEMBER_COOKIE_SESSIONS and request is not None:

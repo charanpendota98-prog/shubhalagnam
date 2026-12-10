@@ -140,7 +140,9 @@ for ep, label in [(f"/api/credits/{U1}", "credits"), (f"/api/interest/sent/{U1}"
                   (f"/api/verification/{U1}", "verification")]:
     check(f"B4 {label} token lekunda 401", client.get(ep).status_code == 401, ep)
 check("B5 auth/verify token tho 200", client.get("/api/auth/verify", headers={"X-Tsap-Token": tok}).json()["valid"])
-check("B6 auth/verify token lekunda 401", client.get("/api/auth/verify").status_code == 401)
+_no_cred = client.get("/api/auth/verify")
+check("B6 auth/verify token lekunda 200 valid:false (nobody signed in is not a failure)",
+      _no_cred.status_code == 200 and _no_cred.json().get("valid") is False, _no_cred.text[:120])
 check("B7 token API (dev) issue avutundi", len(H.sign_token(U1)) > 30)
 set_env(TSAP_AUTH_MODE="off", WA_TEST_FAST="1")
 
