@@ -46,7 +46,10 @@ for (const width of [390, 1440]) {
     localStorage.setItem("tsap_lang", "en");
   });
   await page.goto(`${base}/en/matches`, { waitUntil: "domcontentloaded" });
-  const panel = page.locator('section[aria-label="Your preferences list"]');
+  // Locate the panel by its own sort control, not by the member-facing aria-label:
+  // the Telugu copy pass owns that label and rewrites it (#343), and a capture that
+  // breaks on a wording change proves nothing about the matching.
+  const panel = page.locator("section").filter({ has: page.getByRole("button", { name: "Most matched first" }) });
   await panel.waitFor({ state: "visible", timeout: 60000 });
   // Newest first as the page loads it: recorded so the two orders can be
   // compared as orders, not as labels.
@@ -105,7 +108,10 @@ for (const width of [390, 1440]) {
     localStorage.setItem("tsap_lang", "en");
   });
   await page.goto(`${base}/en/matches`, { waitUntil: "domcontentloaded" });
-  const panel = page.locator('section[aria-label="Your preferences list"]');
+  // Locate the panel by its own sort control, not by the member-facing aria-label:
+  // the Telugu copy pass owns that label and rewrites it (#343), and a capture that
+  // breaks on a wording change proves nothing about the matching.
+  const panel = page.locator("section").filter({ has: page.getByRole("button", { name: "Most matched first" }) });
   await panel.waitFor({ state: "visible", timeout: 60000 });
   await page.getByRole("button", { name: "Most matched first" }).click();
   await page.waitForTimeout(600);
@@ -137,7 +143,7 @@ for (const width of [390, 1440]) {
     localStorage.setItem("tsap_lang", "te");
   });
   await page.goto(`${base}/matches`, { waitUntil: "domcontentloaded" });
-  const panel = page.locator("section[aria-label='మీ ప్రాధాన్యతల జాబితా']");
+  const panel = page.locator("section").filter({ has: page.getByRole("button", { name: /ఎక్కువ సరిపోయే/ }) });
   await panel.waitFor({ state: "visible", timeout: 60000 });
   await page.getByRole("button", { name: /ఎక్కువ సరిపోయే/ }).click();
   await page.waitForSelector("text=/మీ \\d+ ఎంపికల్లో \\d+ కలిశాయి|మీ \\d+ ఎంపికలు అన్నీ కలిశాయి/", { timeout: 30000 });
