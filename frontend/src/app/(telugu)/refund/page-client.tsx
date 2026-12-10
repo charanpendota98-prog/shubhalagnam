@@ -37,20 +37,20 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Zero usage (7 days):</b> Register అయి ₹ pay చేసి, <b>ఒక్క request కూడా</b> పంపకపోతే —
+              <li><b>Zero usage (7 days):</b> Register అయి ₹99 లేదా అంతకంటే ఎక్కువ pay చేసి, <b>ఒక్క request కూడా</b> పంపకపోతే —
                 payment date నుంచి <b>7 రోజుల</b> లోపు అడిగితే <b>100% refund</b> (same payment method కి).</li>
               <li><b>Decline / no response:</b> మీ request ని target వాళ్లు decline చేస్తే లేదా{" "}
-                <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది
+                <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది{" "}
                 (ఇది automatic గా జరుగుతుంది).</li>
               <li><b>Duplicate / wrong payment:</b> ఒకటే order రెండు సార్లు pay అయితే, verify చేసి 3–5 working days లో refund.</li>
               <li><b>Technical failure:</b> మీ payment success అయింది కానీ credits add అవ్వకపోతే — screenshot పంపండి, 24h లో fix లేదా refund.</li>
             </>
           ) : (
             <>
-              <li><b>Zero usage (7 days):</b> registered and paid ₹ but sent <b>not even one request</b> —
+              <li><b>Zero usage (7 days):</b> registered and paid ₹99 or more but sent <b>not even one request</b> —
                 ask within <b>7 days</b> of payment date for <b>100% refund</b> (to the same payment method).</li>
               <li><b>Decline / no response:</b> if the target declines your request or doesn&apos;t
-                respond within <b>7 days</b> — that <b>1 credit is refunded to your account</b>
+                respond within <b>7 days</b> — that <b>1 credit is refunded to your account</b>{" "}
                 (this happens automatically).</li>
               <li><b>Duplicate / wrong payment:</b> if one order gets paid twice, we verify and refund in 3–5 working days.</li>
               <li><b>Technical failure:</b> payment succeeded but credits weren&apos;t added — send a screenshot, fixed or refunded in 24h.</li>
