@@ -29,7 +29,7 @@ for(const lang of ['te','en'])test(`registration preserves typed fields File and
  const preview=page.locator('img[src^="blob:"]').first();await expect(preview).toBeVisible();const photo=await preview.getAttribute('src');
  await switchLanguage(page,lang);const other=lang==='te'?'en':'te';
  await expect(page.getByLabel(other==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false})).toHaveValue('Synthetic Capability Test');
- await expect(page.locator('input[type=password]').first()).toHaveValue('synthetic-test-only');await expect(preview).toHaveAttribute('src',photo!);await expect(page.getByText(other==='en'?'Selected, not approved.':'ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు.',{exact:false})).toBeVisible();await expect(page.locator('#registration-consent')).toBeChecked();
+ await expect(page.locator('input[type=password]').first()).toHaveValue('synthetic-test-only');await expect(preview).toHaveAttribute('src',photo!);await expect(page.getByText(other==='en'?'Selected, not approved.':'ఫోటో ఎంపికైంది; ఇంకా అప్రూవ్ అవ్వలేదు',{exact:false})).toBeVisible();await expect(page.locator('#registration-consent')).toBeChecked();
  await preview.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/locale-state/selected-photo-${lang}.png`,animations:'disabled'});
  await page.getByRole('button',{name:other==='en'?'Create my profile in 1 minute':'1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();
  await expect(page.getByRole('heading',{name:other==='en'?'Registration Successful!':'నమోదు విజయవంతంగా పూర్తయింది!',exact:true})).toBeVisible();
