@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {localeHref} from './locale-href';
+import {grantControlSession} from './fixtures/control-session';
 const paths=['/admin','/admin/photos','/control','/control/workspace','/control/login','/owner','/growth','/review/FICTIONAL-LOCALE-NONEXISTENT'];
 for(const path of paths)test(`restricted auth parity ${path}`,async({browser,request})=>{
  const calls:string[][]=[];
@@ -29,7 +30,7 @@ for(const role of ['owner','worker','moderator','support','finance'])test(`restr
  for(const lang of ['te','en']){
   const c=await browser.newContext(),p=await c.newPage();let writes=0;const calls:string[]=[];
   await p.route('**/api/**',r=>{const path=new URL(r.request().url()).pathname;calls.push(path);if(r.request().method()!=='GET')writes++;return r.fulfill({json:path==='/api/control/me'?{role,username:'FICTIONAL-LOCALE-STAFF',csrf:'FICTIONAL-CSRF'}:path==='/api/control/analytics'?{role,totals:{profiles:0,pending:0,approved:0,rejected:0,with_photo:0,recorded_checks:0,males:0,females:0,open_reports:0,photos_pending:0,interests:0,posts:0},signups:{today:0,last_7d:0,series:[]},top_castes:[],top_states:[],top_districts:[]}:{success:true,items:[],queue:[],count:0,totals:{},growth:{},referrals:{},content:{},channels:{}}})});
-  await p.goto(localeHref('/control',lang));await p.waitForLoadState('networkidle');
+  await grantControlSession(p);await p.goto(localeHref('/control',lang));await p.waitForLoadState('networkidle');
   results.push({calls:[...new Set(calls)].sort(),ownerRegion:await p.getByRole('region',{name:'Owner command center'}).count(),writes});await c.close();
  }
  expect(results[1]).toEqual(results[0]);expect(results[0].writes).toBe(0);expect(results[0].ownerRegion).toBe(role==='owner'?1:0);
