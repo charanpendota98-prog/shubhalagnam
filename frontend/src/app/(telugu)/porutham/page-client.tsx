@@ -8,6 +8,7 @@ import { useLang } from "@/lib/lang";
 import Tilt3D from "@/components/Tilt3D";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { authHeaders, readApiJson } from "@/lib/api";
+import { Lock, Orbit, ScrollText, Upload } from "lucide-react";
 
 type ReviewRecord = {
   id: string;
@@ -264,7 +265,7 @@ export default function PoruthamPageClient() {
       <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#5c0822] via-[#7a0c2e] to-[#0f766e] text-white">
         <HeroBackdrop base="hindu-3" />
         <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-          <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[.16em] text-amber-100">🪐 {copy.eyebrow}</span>
+          <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[.16em] text-amber-100"><Orbit aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{copy.eyebrow}</span>
           <h1 className="mt-4 max-w-4xl text-3xl font-black leading-tight sm:text-5xl">{copy.title}</h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/85 sm:text-base">{copy.intro}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-white/90">
@@ -278,7 +279,7 @@ export default function PoruthamPageClient() {
       <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(19rem,.65fr)] lg:px-8 lg:py-8">
         <section className="rounded-[1.75rem] border border-amber-200 bg-white p-5 shadow-[0_18px_55px_rgba(92,8,34,.08)] sm:p-7" aria-labelledby="jathakam-upload-title">
           <div className="flex items-start gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-2xl" aria-hidden="true">📜</span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50" aria-hidden="true"><ScrollText className="h-6 w-6 text-[#b47b08]" /></span>
             <div>
               <h2 id="jathakam-upload-title" className="text-xl font-extrabold text-[#5c0822] sm:text-2xl">{copy.uploadTitle}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">{copy.uploadCopy}</p>
@@ -314,7 +315,7 @@ export default function PoruthamPageClient() {
           </div>
 
           <button type="button" onClick={() => void upload()} disabled={busy} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#5c0822] via-[#7a0c2e] to-[#b47b08] px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-            {busy ? copy.loading : `📤 ${copy.upload}`}
+            {busy ? copy.loading : <><Upload aria-hidden="true" className="mr-1.5 inline h-4 w-4" />{copy.upload}</>}
           </button>
           {message ? <p role={message.ok ? "status" : "alert"} className={`mt-4 rounded-xl border p-3 text-sm leading-6 ${message.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>{message.text}</p> : null}
         </section>
@@ -353,9 +354,9 @@ export default function PoruthamPageClient() {
       </div>
 
       <div className="mx-auto mt-6 flex max-w-6xl flex-wrap gap-3 px-4 sm:px-6 lg:px-8">
-        <Link href="/me" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#7a0c2e] px-4 py-2.5 text-sm font-bold text-white">🪐 {copy.account}</Link>
+        <Link href="/me" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#7a0c2e] px-4 py-2.5 text-sm font-bold text-white"><Orbit aria-hidden="true" className="mr-1.5 inline h-4 w-4" />{copy.account}</Link>
         <Link href="/register" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#7a0c2e]/25 bg-white px-4 py-2.5 text-sm font-bold text-[#7a0c2e]">{copy.register}</Link>
-        <Link href="/safety" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700">🔒 {copy.safety}</Link>
+        <Link href="/safety" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700"><Lock aria-hidden="true" className="mr-1.5 inline h-4 w-4" />{copy.safety}</Link>
       </div>
     </div>
   );

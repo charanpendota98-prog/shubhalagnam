@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Globe, Heart, House, IdCard, Languages, LoaderCircle, Lock, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, X } from "lucide-react";
+import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Gem, Globe, Globe2, Heart, House, IdCard, IndianRupee, Landmark, Languages, Laptop, LoaderCircle, Lock, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, Waves, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import {
   CASTES,
@@ -1085,11 +1085,11 @@ export default function MatchesPage() {
         {/* 🏛️ TOP-RIGHT BADGES: state (Telangana/Andhra Pradesh) neatga + 2nd Marriage (only if applicable) */}
         <div className="matches-profile-badges flex flex-wrap items-center gap-2 px-4 pt-4">
           {row.state && <span className="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-navy/90 text-white shadow-sm backdrop-blur-sm whitespace-nowrap">
-            🏛️ {stateLabel(row.state, te)}
+            <Landmark aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{stateLabel(row.state, te)}
           </span>}
           {isSecondMarriage(row.marital_status) && (
             <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-sm whitespace-nowrap">
-              {te ? "💍 2వ వివాహం" : "💍 2nd Marriage"}
+              <><Gem aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "2వ వివాహం" : "2nd Marriage"}</>
             </span>
           )}
         </div>
@@ -1185,7 +1185,7 @@ export default function MatchesPage() {
                   </span>
                   {children && children !== "None" && (
                     <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
-                      👶 {children}
+                      <Baby aria-hidden="true" className="mr-1 inline h-3 w-3" />{children}
                     </span>
                   )}
                 </div>
@@ -1199,7 +1199,11 @@ export default function MatchesPage() {
 
               {(district || row.state || salary) && (
                 <p className="break-words text-[11.5px] leading-relaxed text-slate-500">
-                  {[district ? `📍 ${district}` : "", row.state ? stateFullName(row.state, te) : "", salary ? `💰 ${salary}` : ""].filter(Boolean).join(" • ")}
+                  {[
+                    district ? <span key="d" className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="h-3 w-3" />{district}</span> : null,
+                    row.state ? <span key="s">{stateFullName(row.state, te)}</span> : null,
+                    salary ? <span key="m" className="inline-flex items-center gap-1"><IndianRupee aria-hidden="true" className="h-3 w-3" />{salary}</span> : null,
+                  ].filter(Boolean).reduce<React.ReactNode[]>((acc, node, i) => (i === 0 ? [node] : [...acc, <span key={`sep-${i}`} aria-hidden="true"> • </span>, node]), [])}
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-[11px] text-slate-500">
@@ -1723,7 +1727,7 @@ export default function MatchesPage() {
             <div className="mv-surface mv-surface__body mv-card flex flex-wrap items-center justify-between gap-3 !p-3.5 sm:!p-4">
               <div>
                 <h2 aria-live="polite" aria-atomic="true" className="text-base font-black text-slate-900 sm:text-lg">
-                  🔍 {loading || searchPending
+                  <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{loading || searchPending
                     ? (te ? "వెతుకుతున్నాము…" : "Searching…")
                     : requestError
                       ? (te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Could not load profiles")
@@ -1834,7 +1838,7 @@ export default function MatchesPage() {
               </div>
             )}
 
-            <p className="matches-privacy text-slate-700">🔒 {te ? "Contact వివరాలు సమ్మతి, ప్లాన్ నియమాల ప్రకారమే కనిపిస్తాయి." : "Contact details are shared only under consent and plan rules."}</p>
+            <p className="matches-privacy text-slate-700"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Contact వివరాలు సమ్మతి, ప్లాన్ నియమాల ప్రకారమే కనిపిస్తాయి." : "Contact details are shared only under consent and plan rules."}</p>
 
             {/* Matches Cards Grid */}
             {!loading && !searchPending && !requestError && rows.length > 0 && (
@@ -1967,7 +1971,7 @@ export default function MatchesPage() {
               }`}
             >
               <span><Target aria-hidden="true" className="h-6 w-6" /></span>
-              <span>{prefLoading ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : prefApplied ? (te ? "✓ నా ప్రిఫరెన్సెస్ అప్లై అయ్యాయి" : "✓ Preferences applied") : (te ? "🎯 నా సేవ్ చేసిన ప్రిఫరెన్సెస్" : "🎯 Apply saved preferences")}</span>
+              <span>{prefLoading ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : prefApplied ? (te ? "✓ నా ప్రిఫరెన్సెస్ అప్లై అయ్యాయి" : "✓ Preferences applied") : <><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "నా సేవ్ చేసిన ప్రిఫరెన్సెస్" : "Apply saved preferences"}</>}</span>
             </button>
 
             <button type="button"
@@ -2028,7 +2032,7 @@ export default function MatchesPage() {
                 isMultiSelected("job", "Software / IT / Tech") ? "bg-navy text-white border-navy shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-navy"
               }`}
             >
-              💻 Software / IT
+              <Laptop aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Software / IT
             </button>
 
             <button type="button"
@@ -2037,7 +2041,7 @@ export default function MatchesPage() {
                 isMultiSelected("job", "Govt / PSU") ? "bg-maroon text-white border-maroon shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-maroon"
               }`}
             >
-              🏛️ Govt Jobs
+              <Landmark aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Govt Jobs
             </button>
 
             <button type="button"
@@ -2046,7 +2050,7 @@ export default function MatchesPage() {
                 filters.state === "TS" ? "bg-maroon text-white border-maroon shadow-xs" : "bg-white text-slate-700 border-slate-200"
               }`}
             >
-              📍 Telangana ({TS_DISTRICTS.length})
+              <MapPin aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Telangana ({TS_DISTRICTS.length})
             </button>
 
             <button type="button"
@@ -2055,7 +2059,7 @@ export default function MatchesPage() {
                 filters.state === "AP" ? "bg-maroon text-white border-maroon shadow-xs" : "bg-white text-slate-700 border-slate-200"
               }`}
             >
-              🌊 Andhra Pradesh ({AP_DISTRICTS.length})
+              <Waves aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Andhra Pradesh ({AP_DISTRICTS.length})
             </button>
 
             <button type="button"
@@ -2064,7 +2068,7 @@ export default function MatchesPage() {
                 filters.nri_only ? "bg-indigo-700 text-white border-indigo-700 shadow-xs" : "bg-white text-slate-700 border-slate-200"
               }`}
             >
-              🌍 NRI Profiles
+              <Globe2 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />NRI Profiles
             </button>
 
             {activeChips.length > 0 && (

@@ -196,10 +196,10 @@ export default function VerifyPage() {
 
         <div className="grid sm:grid-cols-2 gap-3 text-[12px]">
           {[
-            { icon: "📸", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో సమీక్ష", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ సమీక్ష." },
-            { icon: "🤳", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
-            { icon: "🎓", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ పరిశీలన." },
-            { icon: "💼", en: "Employment / Profession", te: "ఉద్యోగ / వృత్తి బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
+            { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో సమీక్ష", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ సమీక్ష." },
+            { icon: "selfie", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
+            { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ పరిశీలన." },
+            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / వృత్తి బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
           ].map((item) => (
             <div key={item.en} className="rounded-xl border border-gold/25 bg-cream p-3">
               <div className="font-bold text-ink"><VerificationIcon name={item.icon} />{te ? item.te : item.en}</div>
