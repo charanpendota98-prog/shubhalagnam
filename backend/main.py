@@ -4405,6 +4405,9 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     # Review state and rejection reasons are available only through the owner-gated status route.
     if is_owner:
         pub["voice_private"] = _voice_is_private(user)
+    # Privacy flag lives at both levels so any consumer reads the same value:
+    # the search response root and the profile object itself.
+    pub["is_photo_blur"] = bool(private_photo and not is_owner)
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
@@ -4973,6 +4976,9 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
                     if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
+    # Same privacy field the search route returns; this route is owner-only, so
+    # the photo is never blurred for the person looking at their own record.
+    safe_profile["is_photo_blur"] = False
     safe_profile["phone_verified"] = bool(user.get("phone_verified"))
     safe_profile["photo_verified"] = bool(user.get("selfie_verified") or user.get("photo_status") == "approved")
     safe_profile["id_verified"] = bool(user.get("id_verified"))
@@ -5497,6 +5503,7 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
             "is_verified": safety.has_verification_evidence(profile),
             "verification": safety.verification_badge(profile)["level"],
             "quality_percent": profile_completeness(profile).get("percent", 0),
+            "is_photo_blur": private_photo,
         })
         safe_rows.append(row)
 
