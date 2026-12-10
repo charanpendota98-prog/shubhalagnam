@@ -224,12 +224,17 @@ const MAP: Record<string, Tone> = {
   "🌞": { Icon: Sun, tone: "text-amber-600" },
 };
 
-const EMOJI_LEAD = /^([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{25A0}-\u{25FF}\u{2300}-\u{23FF}\u2139\u2049\u203C\u24C2\u3030\u303D\u3297\u3299])\uFE0F?/u;
+// Every pictograph, not a hand-kept list of blocks: two sweeps missed whole ranges
+// (Geometric Shapes, Misc Technical) because the list was the bug.
+const EMOJI_LEAD = /^(\p{Extended_Pictographic})\uFE0F?/u;
+// ©, ® and ™ are Extended_Pictographic but are ordinary text in copy.
+const TEXT_PRESENTATION = new Set([0x00A9, 0x00AE, 0x2122]);
 
 export default function StatusText({ text, className = "" }: { text: string; className?: string }) {
   const match = text.match(EMOJI_LEAD);
-  const entry = match ? MAP[match[1]] : undefined;
-  if (!match || !entry) return <>{text}</>;
+  const isPictograph = match && !TEXT_PRESENTATION.has(match[1].codePointAt(0) ?? 0);
+  const entry = isPictograph ? MAP[match[1]] : undefined;
+  if (!isPictograph || !entry) return <>{text}</>;
   const rest = text.slice(match[0].length).trimStart();
   const { Icon, tone, spin } = entry;
   return (
