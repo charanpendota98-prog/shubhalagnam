@@ -5,6 +5,7 @@
  * control worker snapshot: no member IDs, phone numbers, message bodies, QR
  * contents, pairing codes, tokens, money, or owner-only configuration actions.
  */
+import { Wrench } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 import { Duo } from "@/lib/duo";
@@ -56,7 +57,7 @@ export default function WorkerOpsPanel() {
     <section className="rounded-3xl border border-gold/30 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="worker-ops-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="worker-ops-title" className="text-lg font-black text-[#7A0C2E]">🛠️ <Duo en="Worker operations" te="వర్కర్ ఆపరేషన్స్" /></h2>
+          <h2 id="worker-ops-title" className="flex items-center gap-1.5 text-lg font-black text-[#7A0C2E]"><Wrench aria-hidden="true" className="h-4 w-4 shrink-0" /><Duo en="Worker operations" te="వర్కర్ ఆపరేషన్స్" /></h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600">{te ? "ఇది least-privilege operational snapshot మాత్రమే: queue depth, heartbeat, retries, dead letters, pause state మరియు safe error categories. Owner money, PII, message bodies, QR, pairing codes లేదా bridge tokens ఇక్కడ ఉండవు." : "Least-privilege operational snapshot only: queue depth, heartbeat, retries, dead letters, pause state, and safe error categories. Owner money, PII, message bodies, QR, pairing codes, and bridge tokens are withheld."}</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading} className="min-h-10 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold disabled:opacity-50">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
