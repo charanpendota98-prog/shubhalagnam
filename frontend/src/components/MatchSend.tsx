@@ -92,7 +92,7 @@ export default function MatchSend() {
       setData(d);
       setFlash(te ? `✅ ${d.count} filtered profiles లోడ్ అయ్యాయి` : `✅ ${d.count} filtered profiles loaded`);
       if (d.role === "owner") void loadOrders();
-    } catch { setFlash(te ? "⚠️ API error — backend check చెయ్యండి" : "⚠️ API error — check backend"); }
+    } catch { setFlash(te ? "⚠️ వివరాలు లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "⚠️ Could not load the details. Please try again."); }
     finally { setLoading(false); }
   };
 

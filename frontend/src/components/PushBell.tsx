@@ -63,7 +63,7 @@ export default function PushBell({ myId }: { myId: string }) {
       const p = await Notification.requestPermission();
       setPerm(p);
       if (p !== "granted") { setMsg(te ? "🔕 అనుమతి నిరాకరించబడింది — బ్రౌజర్ సెట్టింగ్‌లలో అనుమతించండి" : "🔕 Permission denied — allow notifications in your browser settings"); setBusy(false); return; }
-      if (!vapid) { setMsg(te ? "ℹ️ సర్వర్ పుష్ కీలు (VAPID) ఇంకా అమర్చలేదు — నిర్వాహకుడికి తెలియజేయండి" : "ℹ️ Server push keys (VAPID) are not configured yet — contact the administrator"); setBusy(false); return; }
+      if (!vapid) { setMsg(te ? "ℹ️ ఈ పరికరంలో పుష్ అలర్ట్‌లు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి." : "ℹ️ Push alerts are not available on this device yet. Please try again later."); setBusy(false); return; }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(vapid) });
       const { ok, data, errorTelugu } = await apiPost<{ message_telugu?: string }>("/api/push/subscribe", {
@@ -115,7 +115,7 @@ export default function PushBell({ myId }: { myId: string }) {
         <span className={`rounded-full px-3 py-1 text-[12px] font-bold ${on ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
           {on ? <><Bell aria-hidden="true" className="mr-1 inline h-3 w-3" />ON</> : <><BellOff aria-hidden="true" className="mr-1 inline h-3 w-3" />OFF</>}
         </span>
-        {mode === "preview" && <span className="text-[11px] text-amber-700"><Info aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సర్వర్ ప్రివ్యూ మోడ్ (VAPID కీలు ఇంకా రాలేదు)" : "server preview mode (VAPID keys pending)"}</span>}
+        {mode === "preview" && <span className="text-[11px] text-amber-700"><Info aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "అలర్ట్‌లు ఇంకా ప్రారంభం కాలేదు" : "alerts are not active yet"}</span>}
         {perm === "denied" && <span className="text-[11px] text-red-700"><TriangleAlert aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బ్రౌజర్ అనుమతి ఆపివేయబడింది" : "browser permission blocked"}</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">

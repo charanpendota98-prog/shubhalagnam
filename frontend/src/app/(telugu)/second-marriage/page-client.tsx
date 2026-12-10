@@ -695,7 +695,7 @@ export default function SecondMarriagePage() {
                 <h3 className="font-black text-base text-maroon">
                   {te ? "పునర్వివాహ సంబంధాల గురించి ప్రశ్నలున్నాయా?" : "Questions about remarriage listings?"}
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="text-[13px] leading-relaxed text-slate-600">
                   {te ? "ఇక్కడి వివరాలను సభ్యులు అందించారు; నిర్ణయం తీసుకునే ముందు స్వతంత్రంగా నిర్ధారించండి." : "Listings are member-submitted; verify details independently before making decisions."}
                 </p>
               </div>

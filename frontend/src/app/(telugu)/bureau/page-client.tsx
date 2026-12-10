@@ -75,7 +75,7 @@ export default function BureauPage() {
 
         <p className="text-center text-[13px] text-gray-600 max-w-2xl mx-auto -mt-3 mb-6">{T.sub}</p>
 
-        {planState !== "ready" && <div role={planState === "failed" ? "alert" : "status"} className="mb-5 rounded-2xl border border-amber-300 bg-white p-4"><p>{planState === "loading" ? (te ? "Plans లోడ్ అవుతున్నాయి…" : "Loading plans…") : (te ? "ధరలను నిర్ధారించలేకపోయాం. Payment ఎంపికలు చూపలేదు." : "Prices could not be confirmed. Payment options have not been shown.")}</p>{planState === "failed" && <button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>}</div>}
+        {planState !== "ready" && <div role={planState === "failed" ? "alert" : "status"} className="mb-5 rounded-2xl border border-amber-300 bg-white p-4"><p className="text-[13.5px] leading-relaxed">{planState === "loading" ? (te ? "Plans లోడ్ అవుతున్నాయి…" : "Loading plans…") : (te ? "ధరలను నిర్ధారించలేకపోయాం. Payment ఎంపికలు చూపలేదు." : "Prices could not be confirmed. Payment options have not been shown.")}</p>{planState === "failed" && <button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>}</div>}
         {planState === "ready" && plans.length === 0 && <p role="status">{te ? "ప్రస్తుతం B2B plans లేవు." : "No B2B plans are currently available."}</p>}
         <div className={`grid gap-4 ${plans.length > 1 ? "md:grid-cols-2" : ""} max-w-4xl mx-auto`}>
           {plans.map((p) => (
