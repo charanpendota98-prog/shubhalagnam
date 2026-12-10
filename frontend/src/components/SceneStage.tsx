@@ -28,6 +28,7 @@ export default function SceneStage({
   align = "start",
   aside,
   footer,
+  photo,
   className,
 }: {
   base?: string;
@@ -46,6 +47,12 @@ export default function SceneStage({
   aside?: ReactNode;
   /** Row under the band's body, on the same grid, e.g. a lookup form. */
   footer?: ReactNode;
+  /**
+   * The band's own subject instead of a scene, e.g. a member's photo on a profile.
+   * Callers only pass this when the owner has allowed the photo; nothing renders
+   * a protected photo here.
+   */
+  photo?: { src: string; alt?: string } | null;
   className?: string;
 }) {
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
@@ -67,12 +74,17 @@ export default function SceneStage({
   return (
     <>
     <header
-      className={`mv-stage mv-stage--${tone}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
+      className={`mv-stage mv-stage--${tone}${photo ? " mv-stage--photo" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
         className ? ` ${className}` : ""
       }`}
       data-still={still ? "1" : undefined}
     >
-      <HeroBackdrop base={base} />
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="mv-stage__photo" src={photo.src} alt={photo.alt || ""} />
+      ) : (
+        <HeroBackdrop base={base} />
+      )}
       <span className="mv-stage__frame" aria-hidden="true" />
       <span className="mv-stage__sweep" aria-hidden="true" />
       {step ? (

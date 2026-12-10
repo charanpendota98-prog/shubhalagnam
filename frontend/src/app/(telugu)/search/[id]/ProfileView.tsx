@@ -10,7 +10,7 @@
  *     and working block/report actions.
  */
 import Tilt3D from "@/components/Tilt3D";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, GraduationCap, Heart, IdCard, Landmark, LoaderCircle, LockKeyhole, MapPin, MessageCircle, Orbit, Plane, Ruler, Salad, ScanFace, ShieldCheck, Star, UserRound, UsersRound, Wallet, Zap, type LucideIcon } from "lucide-react";
@@ -545,6 +545,14 @@ export default function ProfileView() {
     return () => window.clearInterval(timer);
   }, [showContactQr]);
 
+  // The band carries the member's own photo when the profile allows it. A protected
+  // photo is never rendered here at all: the same permission state that keeps it out of
+  // the photo card below keeps it out of the band.
+  const bandPhoto = data && data.is_photo_blur !== true && profile.photo_url
+    ? { src: String(profile.photo_url), alt: "" }
+    : null;
+  const photoPrivate = Boolean(data && data.is_photo_blur === true);
+
   return (
     <div className="mv-profile-workspace mx-auto max-w-5xl px-4 py-6">
       <Tilt3D />
@@ -575,13 +583,13 @@ export default function ProfileView() {
 
       {!loading && !err && data ? (
         <>
-          <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
-            <div className="flex items-start justify-between gap-3 profile-hero-head">
-              <HeroBackdrop base="hindu-4" />
-              <div className="profile-hero-body">
-                <h1 className="text-2xl font-extrabold text-[#7A0C2E]">{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</h1>
-                <p className="font-mono text-[12px] text-slate-500">{profile.tsap_id}</p>
-                <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+          <SceneStage
+            base="hindu-4"
+            className="mv-stage--profile"
+            eyebrow={`${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}`}
+            title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</span>}
+            actions={<>
+              <div className="flex flex-wrap gap-2 text-[11px]">
                   {profile.phone_verified
                     ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
                     : <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-slate-600" title={te ? "ఈ phone number కు OTP check నమోదు కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP నమోదు కాలేదు" : "Phone OTP not recorded"}</span>}
@@ -590,13 +598,13 @@ export default function ProfileView() {
                   {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><Zap aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బూస్ట్ చేయబడింది" : "Boosted"}</span> : null}
                   {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800"><Plane aria-hidden="true" className="mr-1 inline h-3 w-3" />NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
                   {profile.profession_label && profileText(profile.profession_label, "") ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{profileText(profile.profession_label, "")}</span> : null}
-                </div>
               </div>
-              <div className="shrink-0 rounded-2xl bg-rose-50 px-3 py-2 text-center">
-                <p className="text-lg font-extrabold text-[#7A0C2E]">{quality?.percent ?? 0}%</p>
-                <p className="text-[10px] text-slate-500">{te ? "ప్రొఫైల్ పూర్తి" : "Profile complete"}</p>
-              </div>
-            </div>
+              <span className="mv-stage__chip">{quality?.percent ?? 0}% {te ? "ప్రొఫైల్ పూర్తి" : "Profile complete"}</span>
+              {photoPrivate ? <span className="mv-stage__chip"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />{te ? "ఫోటో గోప్యతలో ఉంది" : "Photo kept private"}</span> : null}
+            </>}
+            photo={bandPhoto}
+          />
+          <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
 
             {myTsapId && profile.tsap_id === myTsapId ? (
               <div className="mt-3 flex items-center justify-between bg-amber-50 border border-amber-300 rounded-2xl p-3">
