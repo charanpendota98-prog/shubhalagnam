@@ -22,6 +22,25 @@ const baseURL = process.env.VISUAL_BASE_URL || `http://127.0.0.1:${PORT}`;
 const startServer = process.env.VISUAL_NO_SERVER !== "1";
 const productionServer = process.env.VISUAL_PRODUCTION === "1";
 
+/**
+ * Isolated test-only control-session verifier (see tests/fixtures/control-verifier.mjs).
+ *
+ * The dashboards check a control session server-side against `${BACKEND_URL}/api/control/me`.
+ * CI has no backend and browser interception cannot answer a server-side check, so this
+ * loopback verifier answers that single call for one synthetic, non-secret test token.
+ * The app is pointed at it for this run only; nothing in src/ or the build knows it exists.
+ */
+const CONTROL_VERIFIER_PORT = Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8000);
+const controlVerifierOrigin = `http://127.0.0.1:${CONTROL_VERIFIER_PORT}`;
+const controlVerifier = {
+  command: `CONTROL_TEST_VERIFIER=1 CONTROL_TEST_VERIFIER_PORT=${CONTROL_VERIFIER_PORT} node tests/fixtures/control-verifier.mjs`,
+  url: `${controlVerifierOrigin}/__control-test-verifier`,
+  reuseExistingServer: !process.env.CI,
+  timeout: 30_000,
+  stdout: "pipe" as const,
+  stderr: "pipe" as const,
+};
+
 export default defineConfig({
   testDir: "./tests",
   timeout: 90_000,
@@ -51,15 +70,23 @@ export default defineConfig({
   ],
   ...(startServer
     ? {
-        webServer: {
-          // Bind to the same loopback host as baseURL so Next.js accepts dev assets.
-          command: productionServer
-            ? `npm run start -- --hostname 127.0.0.1 --port ${PORT}`
-            : `npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
-          url: baseURL,
-          reuseExistingServer: true,
-          timeout: 180_000,
-        },
+        webServer: [
+          controlVerifier,
+          {
+            // Bind to the same loopback host as baseURL so Next.js accepts dev assets.
+            command: productionServer
+              ? `npm run start -- --hostname 127.0.0.1 --port ${PORT}`
+              : `npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
+            url: baseURL,
+            reuseExistingServer: true,
+            timeout: 180_000,
+            // The page gate reads BACKEND_URL at request time. Point it at the
+            // loopback verifier for this run; every other backend read still fails
+            // the way it does in CI with no backend, because the verifier kills
+            // those sockets.
+            env: { BACKEND_URL: controlVerifierOrigin },
+          },
+        ],
       }
     : {}),
 });

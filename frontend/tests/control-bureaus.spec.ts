@@ -1,4 +1,5 @@
 import {localeHref} from "./locale-href";
+import {grantControlSession} from "./fixtures/control-session";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
@@ -6,7 +7,7 @@ import path from "node:path";
 const evidence=path.join(process.cwd(),"artifacts","control-bureaus");fs.mkdirSync(evidence,{recursive:true});
 async function fixture(page:Page, role="owner",lang="en",empty=false) {
  let status=200,requests=0;const seen:string[]=[];
- await page.addInitScript(l=>localStorage.setItem("tsap_lang",l),lang);
+ await page.addInitScript(l=>localStorage.setItem("tsap_lang",l),lang);await grantControlSession(page);
  await page.route('**/api/**',async route=>{
   const u=new URL(route.request().url());let json:any={success:true};
   if(u.pathname==='/api/control/me')json={role,username:'synthetic-owner',csrf:'synthetic-only'};

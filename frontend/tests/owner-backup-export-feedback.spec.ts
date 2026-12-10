@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {localeHref} from './locale-href';
+import {grantControlSession} from "./fixtures/control-session";
 import fs from 'node:fs';
 
 fs.mkdirSync('artifacts/owner-backup-export',{recursive:true});
@@ -18,7 +19,7 @@ for(const lang of ['en','te'])for(const mode of ['http','network','success'])tes
   }
   return route.fulfill({json:{success:true}});
  });
- await page.goto(localeHref('/owner',lang));
+ await grantControlSession(page);await page.goto(localeHref('/owner',lang));
  const button=page.getByRole('button',{name:lang==='en'?'⬇️ Download backup':'⬇️ బ్యాకప్ download',exact:true});
  await expect(button).toBeVisible();
  const downloadPromise=mode==='success'?page.waitForEvent('download',{timeout:15000}):null;
