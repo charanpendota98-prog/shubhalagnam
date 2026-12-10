@@ -1,7 +1,8 @@
 "use client";
 
 import "@/components/partner-workspace.css";
-import { Crown, IndianRupee, MapPin, Search, Star, Store } from "lucide-react";
+import { Crown, IndianRupee, LoaderCircle, MapPin, Search, Star, Store } from "lucide-react";
+import { VendorCategoryIcon } from "@/lib/vendor-category-icon";
 import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
@@ -123,7 +124,7 @@ export default function VendorsPage() {
             {cats.map((c) => (
               <button type="button" key={c.key} aria-pressed={cat === c.key} onClick={() => setCat(cat === c.key ? "" : c.key)}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-bold border ${cat === c.key ? "maroon-gradient text-white border-transparent" : "border-maroon/20 text-maroon"}`}>
-                {c.icon} {categoryName(c)}{c.count ? ` · ${c.count}` : ""}
+                <VendorCategoryIcon slug={c.key} className="mr-1 inline h-3.5 w-3.5 align-[-0.15em]" />{categoryName(c)}{c.count ? ` · ${c.count}` : ""}
               </button>
             ))}
           </div>
@@ -151,9 +152,9 @@ export default function VendorsPage() {
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
-              {cat ? `${cats.find((c) => c.key === cat)?.icon || ""} ${cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}` : te ? "అన్ని vendors" : "All vendors"} — {loading ? "…" : listError ? (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed") : vendors.length}
+              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని vendors" : "All vendors"} — {loading ? "…" : listError ? (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed") : vendors.length}
             </h2>
-            {loading && <span className="text-[11px] text-gray-500 shrink-0">⏳ {duo("loading…", "లోడ్ అవుతోంది…")}</span>}
+            {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
           </div>
 
           {!loading && !listError && vendors.length === 0 && (
@@ -182,11 +183,11 @@ export default function VendorsPage() {
                 <div className="px-4 pt-4 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-lg">{v.icon}</span>
+                      <VendorCategoryIcon slug={v.category} className="h-4 w-4 shrink-0 text-maroon" />
                       <h3 className="font-bold text-maroon text-[15px] truncate">{v.business_name}</h3>
                     </div>
                     <div className="text-[11px] text-gray-600 mt-0.5">{category}</div>
-                    <div className="text-[11px] text-gray-500 mt-0.5">{[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).length ? `📍 ${[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).join(", ")}` : ""}</div>
+                    <div className="text-[11px] text-gray-500 mt-0.5">{[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).length ? `${[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).join(", ")}` : ""}</div>
                   </div>
                   <div className="text-right shrink-0">
                     {v.listing_details_reviewed && <div title={te ? "సమర్పించిన listing వివరాలను staff సమీక్షించారు; ఇది వ్యాపార గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల సమీక్ష" : "Listing details reviewed"}</div>}

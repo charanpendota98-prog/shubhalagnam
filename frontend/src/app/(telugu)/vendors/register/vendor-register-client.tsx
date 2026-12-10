@@ -15,6 +15,7 @@ import { apiDisplayMessage, readApiJson, setVendorToken } from "@/lib/api";
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { VendorCategoryIcon, hasVendorCategoryIcon } from "@/lib/vendor-category-icon";
 import { whatsappPhoneLink } from "@/lib/wa";
 
 type Cat = { key: string; en: string; te: string; icon: string; kw: string };
@@ -227,7 +228,7 @@ export default function VendorRegisterPage() {
             base="hindu-1"
             compact
             eyebrow="Mana Vivaha · Vendors"
-            title={te ? "🏪 మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "🏪 Add your business to Mana Vivaha"}
+            title={<><Store aria-hidden="true" className="mr-2 inline h-6 w-6 align-[-0.15em] text-amber-200" />{te ? "మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "Add your business to Mana Vivaha"}</>}
             lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
             Catering, photography, decorations, hall, tent, pandit, jewellery, makeup, DJ, invitations, cars, planner —
             {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. Enquiries dashboard లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
@@ -257,7 +258,7 @@ export default function VendorRegisterPage() {
             {cats.map((c) => (
               <button key={c.key} type="button" aria-pressed={f.category === c.key} onClick={() => set("category", c.key)}
                 className={`rounded-2xl border-2 p-2.5 text-left text-[12px] font-semibold ${f.category === c.key ? "border-maroon bg-maroon-soft" : "border-gold/30 bg-white"}`}>
-                <div className="text-lg">{c.icon}</div>
+                {hasVendorCategoryIcon(c.key) ? <VendorCategoryIcon slug={c.key} className="h-5 w-5 text-maroon" /> : null}
                 <div className="text-maroon">{c.en}</div>
                 {te && <div className="text-[10px] text-gray-500 telugu">{c.te}</div>}
               </button>

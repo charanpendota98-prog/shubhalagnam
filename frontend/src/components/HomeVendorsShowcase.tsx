@@ -9,6 +9,7 @@ import { apiDisplayMessage, readApiJson } from "@/lib/api";
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { VendorCategoryIcon } from "@/lib/vendor-category-icon";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { safeWhatsAppPhoneLink } from "@/lib/wa";
 import { Button, PillScroller } from "@/components/ui";
@@ -54,13 +55,13 @@ function categoryLabel(vendor: Vendor, te: boolean): string {
 }
 
 const CATEGORY_CHIPS = [
-  { key: "all", label_te: "అన్నీ (All)", label_en: "All", icon: "✨" },
-  { key: "photography", label_te: "ఫోటోగ్రఫీ", label_en: "Photography", icon: "📸" },
-  { key: "catering", label_te: "విందు భోజనం", label_en: "Catering", icon: "🍛" },
-  { key: "decorations", label_te: "అలంకరణలు", label_en: "Decorations", icon: "🌸" },
-  { key: "makeup", label_te: "మేకప్ & బ్యూటీ", label_en: "Makeup", icon: "💄" },
-  { key: "banquet_hall", label_te: "కళ్యాణ మండపం", label_en: "Function Hall", icon: "🏛️" },
-  { key: "wedding_planner", label_te: "ప్లానర్స్", label_en: "Planners", icon: "📋" },
+  { key: "all", label_te: "అన్నీ (All)", label_en: "All" },
+  { key: "photography", label_te: "ఫోటోగ్రఫీ", label_en: "Photography" },
+  { key: "catering", label_te: "విందు భోజనం", label_en: "Catering" },
+  { key: "decorations", label_te: "అలంకరణలు", label_en: "Decorations" },
+  { key: "makeup", label_te: "మేకప్ & బ్యూటీ", label_en: "Makeup" },
+  { key: "banquet_hall", label_te: "కళ్యాణ మండపం", label_en: "Function Hall" },
+  { key: "wedding_planner", label_te: "ప్లానర్స్", label_en: "Planners" },
 ];
 
 export default function HomeVendorsShowcase() {
@@ -150,7 +151,7 @@ export default function HomeVendorsShowcase() {
               onClick={() => setActiveCat(c.key)}
               className={`pill whitespace-nowrap ${activeCat === c.key ? "pill--on" : "pill--quiet"}`}
             >
-              <span aria-hidden="true">{c.icon}</span>
+              <VendorCategoryIcon slug={c.key} className="h-3.5 w-3.5" />
               <span>{te ? c.label_te : c.label_en}</span>
             </button>
           ))}
