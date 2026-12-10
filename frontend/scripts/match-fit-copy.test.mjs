@@ -20,6 +20,17 @@ test("card line has no percentage and omits not listed when zero", () => {
     "మీ 8 ఎంపికల్లో ఒకటి కలిసింది · ఈ ప్రొఫైల్ 1 వివరం ఇవ్వలేదు");
 });
 
+test("nothing blank and not everything matched is the bare count, no second clause", () => {
+  // A profile that answered every choice and still does not match needs no
+  // explanation on the card, and "answered the rest" was a second claim nobody asked for.
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "en"), "5 of your 8 choices match");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "te"), "మీ 8 ఎంపికల్లో 5 కలిశాయి");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 0 }, "en"), "1 of your 8 choices matches");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 0 }, "te"), "మీ 8 ఎంపికల్లో ఒకటి కలిసింది");
+  assert.ok(!/answered|మిగిలినవి/.test(fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "en")
+    + fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "te")));
+});
+
 test("under 3 confirmed or bad input shows no count", () => {
   assert.equal(fitCardLine({ ...fit, show_count: false }), "");
   assert.equal(fitCardLine(null), "");
