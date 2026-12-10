@@ -58,6 +58,11 @@ export default function SceneStage({
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
   // alongside the clip that HeroBackdrop already keeps as a poster.
   const [still, setStill] = useState(false);
+  // A member photo that fails to load must not leave the band as a blank dark box:
+  // fall back to the scene, which is what the band looks like with no photo at all.
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => { setPhotoFailed(false); }, [photo?.src]);
+  const showPhoto = Boolean(photo?.src) && !photoFailed;
   // A card beside the panel only makes sense when there is room for two columns.
   // On a phone it goes under the band instead, so the band does not eat the screen.
   const [wide, setWide] = useState(true);
@@ -74,14 +79,14 @@ export default function SceneStage({
   return (
     <>
     <header
-      className={`mv-stage mv-stage--${tone}${photo ? " mv-stage--photo" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
+      className={`mv-stage mv-stage--${tone}${showPhoto ? " mv-stage--photo" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
         className ? ` ${className}` : ""
       }`}
       data-still={still ? "1" : undefined}
     >
-      {photo ? (
+      {showPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="mv-stage__photo" src={photo.src} alt={photo.alt || ""} />
+        <img className="mv-stage__photo" src={photo!.src} alt={photo!.alt || ""} onError={() => setPhotoFailed(true)} />
       ) : (
         <HeroBackdrop base={base} />
       )}
