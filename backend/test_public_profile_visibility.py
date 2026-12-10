@@ -26,6 +26,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 class PublicProfileVisibilityTests(unittest.TestCase):
     profile_id = "TSAP-TEST-VISIBILITY-1"
+    viewer_id = "TSAP-TEST-VISIBILITY-VIEWER"
 
     def setUp(self) -> None:
         self.profile = {
@@ -54,6 +55,23 @@ class PublicProfileVisibilityTests(unittest.TestCase):
         # App startup may restore the isolated test store; inject the fixture afterwards.
         main.DB_USERS[:] = [u for u in main.DB_USERS if u.get("tsap_id") != self.profile_id]
         main.DB_USERS.append(self.profile)
+        # /api/search/{id} answers a signed-out caller with a teaser (0090), so the
+        # member-shape checks below view the profile the way another member does.
+        self.viewer = {
+            "tsap_id": self.viewer_id,
+            "full_name": "Visibility Test Viewer",
+            "gender": "Groom",
+            "age": 31,
+            "status": "approved",
+            "is_approved": True,
+            "is_active": True,
+            "photo_status": "approved",
+            "photo_private": False,
+            "privacy_mode": "public",
+        }
+        main.DB_USERS[:] = [u for u in main.DB_USERS if u.get("tsap_id") != self.viewer_id]
+        main.DB_USERS.append(self.viewer)
+        self.member_headers = {"X-Tsap-Token": main.sign_token(self.viewer_id)}
         main._reindex_users()
 
     def test_deactivation_removes_profile_from_public_search_but_owner_can_access_it(self) -> None:
@@ -92,7 +110,7 @@ class PublicProfileVisibilityTests(unittest.TestCase):
     def test_photo_visibility_is_rechecked_and_photo_status_is_owner_only(self) -> None:
         self.profile["photo_private"] = True
         self.profile["privacy_mode"] = "private"
-        hidden_photo = self.client.get(f"/api/search/{self.profile_id}")
+        hidden_photo = self.client.get(f"/api/search/{self.profile_id}", headers=self.member_headers)
         self.assertEqual(hidden_photo.status_code, 200)
         public_profile = hidden_photo.json()["profile"]
         self.assertEqual(public_profile["photo_url"], "")
@@ -192,7 +210,7 @@ class PublicProfileVisibilityTests(unittest.TestCase):
     def test_external_photo_urls_are_not_returned_or_used_for_photo_only_search(self) -> None:
         self.profile["photo_url"] = "https://images.invalid/member.jpg"
         self.profile["photo_urls"] = ["https://images.invalid/member.jpg"]
-        response = self.client.get(f"/api/search/{self.profile_id}")
+        response = self.client.get(f"/api/search/{self.profile_id}", headers=self.member_headers)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["profile"]["photo_url"], "")
         self.assertFalse(response.json()["profile"]["has_photo"])

@@ -46,6 +46,11 @@ jobs:
         working-directory: backend
         shell: bash
         run: |
+          # GitHub runs `shell: bash` as `bash -e`, which would abort the loop on the
+          # first failing script. `set +e` is the whole point of this job: keep going
+          # and collect every exit code. The gate keeps `set -euo pipefail` and still
+          # stops at the first failure.
+          set +e
           set -uo pipefail
           passed=0
           failed=()
@@ -79,6 +84,11 @@ jobs:
         working-directory: backend
         shell: bash
         run: |
+          # GitHub runs `shell: bash` as `bash -e`, which would abort the loop on the
+          # first failing script. `set +e` is the whole point of this job: keep going
+          # and collect every exit code. The gate keeps `set -euo pipefail` and still
+          # stops at the first failure.
+          set +e
           set -uo pipefail
           passed=0
           failed=()
