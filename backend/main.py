@@ -116,6 +116,7 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid,
+    SEARCH_READ_LIMITS,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -4407,8 +4408,8 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> None:
     except Exception:
         pass
     import time as _time
-    window = 60.0
-    cap = 120 if signed_in else 20
+    cap, window = SEARCH_READ_LIMITS["member" if signed_in else "anonymous"]
+    window = float(window)
     ip = client_ip(request)
     now = _time.time()
     with _SEARCH_RL_LOCK:
