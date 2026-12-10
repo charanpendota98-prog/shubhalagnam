@@ -52,10 +52,15 @@ for (const width of [390, 1440]) {
   // compared as orders, not as labels.
   const orderNewest = await panel.locator("li > a p:first-child").allInnerTexts();
   await page.screenshot({ path: path.join(outDir, `page-${width}-newest.png`), animations: "disabled" });
+  // The list itself, both orders: the page shot only shows the top of the page,
+  // so the order has to be photographed where the order is.
+  await hideChrome(page);
+  await panel.locator("ul.mt-3.space-y-2").screenshot({ path: path.join(outDir, `list-${width}-newest.png`), animations: "disabled" });
   await page.getByRole("button", { name: "Most matched first" }).click();
   await page.waitForSelector("text=/\\d+ matched of \\d+ checked/", { timeout: 30000 });
   await page.waitForTimeout(300);
   const orderBest = await panel.locator("li > a p:first-child").allInnerTexts();
+  await panel.locator("ul.mt-3.space-y-2").screenshot({ path: path.join(outDir, `list-${width}-bestfit.png`), animations: "disabled" });
   await page.screenshot({ path: path.join(outDir, `page-${width}-bestfit-collapsed.png`), animations: "disabled" });
   await panel.getByRole("button", { name: /Show choices/ }).click();
   await page.waitForTimeout(200);
