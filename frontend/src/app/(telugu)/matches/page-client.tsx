@@ -1747,7 +1747,9 @@ export default function MatchesPage() {
                     ? (te ? "వెతుకుతున్నాము…" : "Searching…")
                     : requestError
                       ? (te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Could not load profiles")
-                      : rows.length > 0 && rows.length < total
+                      : signinRequired
+                        ? (te ? "సభ్యుల ప్రొఫైల్స్" : "Member profiles")
+                        : rows.length > 0 && rows.length < total
                         ? (te ? `${total} ప్రొఫైల్స్‌లో ${rows.length} చూపిస్తున్నాం` : `Showing ${rows.length} of ${total} matching profiles`)
                         : (te ? `${total} సరిపోలే ప్రొఫైల్స్ లభించాయి` : `${total} matching profiles found`)}
                 </h2>
@@ -2688,7 +2690,9 @@ export default function MatchesPage() {
                 {te ? "రీసెట్ చేయండి" : "Reset"}
               </button>
               <button type="button" onClick={() => setSheet(false)} className="flex-2 py-3 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
-                {te ? `ఫిల్టర్లు వర్తింపజేయండి (${total})` : `Apply filters (${total})`}
+                {signinRequired
+                  ? (te ? "ఫిల్టర్లు వర్తింపజేయండి" : "Apply filters")
+                  : (te ? `ఫిల్టర్లు వర్తింపజేయండి (${total})` : `Apply filters (${total})`)}
               </button>
             </div>
           </div>

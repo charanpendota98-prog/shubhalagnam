@@ -4398,13 +4398,19 @@ def _search_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _search_rate_limit(request: Optional[Request], signed_in: bool) -> None:
-    """Per-IP burst limit on the search surface. Signed-out callers get less."""
+def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[Dict[str, Any]]:
+    """Per-IP burst limit on the search surface. Signed-out callers get less.
+
+    Returns the limit envelope (limit, window_seconds, retry_after and a Telugu
+    line) so the caller can answer 429 through hardening.too_many, the same
+    shape and the same language every other limiter in this app uses. None when
+    the request is inside its budget.
+    """
     if request is None:
-        return
+        return None
     try:
         if dev_mode():
-            return
+            return None
     except Exception:
         pass
     import time as _time
@@ -4417,13 +4423,17 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> None:
         if len(bucket) >= cap:
             retry = max(1, int(window - (now - bucket[0])))
             _SEARCH_RL[ip] = bucket
-            raise HTTPException(
-                429,
-                "Too many searches from this connection. Please slow down and try again.",
-                headers={"Retry-After": str(retry)},
-            )
+            return {
+                "limit": cap,
+                "window_seconds": int(window),
+                "retry_after": retry,
+                "message_telugu": (
+                    f"\u26a0\ufe0f చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
+                ),
+            }
         bucket.append(now)
         _SEARCH_RL[ip] = bucket
+    return None
 
 
 @app.get("/api/search/{tsap_id}")
@@ -4436,7 +4446,9 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     - Factual, member-entered profile comparison only
     """
     _viewer_ident = _member_viewer(request)
-    _search_rate_limit(request, _viewer_ident is not None)
+    _search_limited = _search_rate_limit(request, _viewer_ident is not None)
+    if _search_limited:
+        return too_many(_search_limited)
     user = _find_user(tsap_id)
     if not user or _is_synthetic_profile(user):
         # Never expose a deleted/fictional record through an ID-guessable public route.
@@ -9641,7 +9653,9 @@ def advanced_search(
     Frontend /matches page idi use chestundi; an approved-member-empty result stays empty (no demo fallback).
     """
     _list_viewer = _member_viewer(request)
-    _search_rate_limit(request, _list_viewer is not None)
+    _search_limited = _search_rate_limit(request, _list_viewer is not None)
+    if _search_limited:
+        return too_many(_search_limited)
     # WAVE 9 - clamp + sanitize (mundu limit=-1 -> 75 rows; age_min>age_max silently 0 results)
     limit = clamp_int(limit, "limit", 1, 100, 30)
     offset = clamp_int(offset, "offset", 0, 100000, 0)

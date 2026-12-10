@@ -120,6 +120,27 @@ def test_burst_trips_rate_limit_and_429_body_carries_no_identity(client):
         assert secret not in limited.text
 
 
+def test_429_body_matches_the_app_limit_envelope_and_speaks_telugu(client):
+    """Every other limiter in this app answers with success/error/limit/window/
+    retry_after plus Telugu. A bare FastAPI detail string is a shape and a
+    language regression, so the search limiter must not use one."""
+    for _ in range(25):
+        client.get("/api/search")
+    r = client.get("/api/search")
+    assert r.status_code == 429
+    body = r.json()
+    assert "detail" not in body, f"bare detail envelope: {body}"
+    assert body.get("success") is False
+    assert body.get("error") == "rate_limited"
+    assert body.get("limit") == 20
+    assert body.get("window_seconds") == 60
+    assert isinstance(body.get("retry_after"), int) and body["retry_after"] >= 1
+    assert body["retry_after"] == int(r.headers.get("Retry-After", 0))
+    assert body.get("help_telugu")
+    assert body.get("message_telugu")
+    assert any("\u0c00" <= ch <= "\u0c7f" for ch in body["message_telugu"]), "no Telugu in the message"
+
+
 def test_signed_in_member_still_gets_full_profile(client):
     token = sign_token({"tsap_id": "MV000001"})
     headers = {"X-Tsap-Token": token}
