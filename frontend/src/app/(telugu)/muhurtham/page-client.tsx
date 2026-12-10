@@ -73,7 +73,7 @@ export default function MuhurthamPage() {
         <div className="max-w-6xl mx-auto px-4 py-12">
           <Reveal>
             <div className="inline-flex items-center gap-2 bg-white/15 border border-white/25 rounded-full px-4 py-1.5 text-xs font-bold shadow-sm">
-              <Crown aria-hidden="true" className="mr-1 inline h-5 w-5" />{te ? "వివాహ ముహూర్తాల సూచిక క్యాలెండర్" : "Muhurtham reference calendar"} • 2026-2027
+              <Crown aria-hidden="true" className="mr-1 inline h-5 w-5" />{te ? "ముహూర్తాల సూచిక క్యాలెండర్" : "Muhurtham calendar"}<span className="whitespace-nowrap"> • 2026-2027</span>
             </div>
 
             <h1 className="mt-4 text-3xl md:text-5xl font-black tracking-tight telugu">

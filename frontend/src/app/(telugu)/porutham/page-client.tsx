@@ -269,9 +269,9 @@ export default function PoruthamPageClient() {
           <h1 className="mt-4 max-w-4xl text-3xl font-black leading-tight sm:text-5xl">{copy.title}</h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-white/85 sm:text-base">{copy.intro}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-white/90">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">✓ Evidence required</span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">✓ No fabricated chart</span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">✓ Pending states stay pending</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">✓ {te ? "ఆధారం అవసరం" : "Evidence required"}</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">✓ {te ? "కల్పిత జాతకం ఉండదు" : "No fabricated chart"}</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">✓ {te ? "పెండింగ్ స్థితులు పెండింగ్‌లోనే ఉంటాయి" : "Pending states stay pending"}</span>
           </div>
         </div>
       </section>
