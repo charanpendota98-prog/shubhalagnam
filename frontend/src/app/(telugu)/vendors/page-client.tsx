@@ -3,6 +3,7 @@
 import "@/components/partner-workspace.css";
 import { BarChart3, Check, Crown, IndianRupee, Link2, LoaderCircle, MapPin, Megaphone, MessageCircle, Plus, RefreshCw, Search, Star, Store, Target, TriangleAlert } from "lucide-react";
 import { VendorCategoryIcon } from "@/lib/vendor-category-icon";
+import { packagePerks } from "@/lib/vendor-perks";
 import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
@@ -234,7 +235,7 @@ export default function VendorsPage() {
                 </div>
                 <div className="text-[12px] text-gray-700 mt-1">{te ? p.telugu : englishText(p.description_en, englishText(p.perks?.[0], "Package details are provided in the selected plan."))}</div>
                 <ul className="mt-2 space-y-1 text-[11px] text-gray-700">
-                  {(p.perks || []).map((x: string) => te ? x : englishText(x, "")).filter(Boolean).map((x: string) => <li key={x} className="flex items-start gap-1.5"><Check aria-hidden="true" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>{x}</span></li>)}
+                  {packagePerks(p, te).map((x: string) => te ? x : englishText(x, "")).filter(Boolean).map((x: string) => <li key={x} className="flex items-start gap-1.5"><Check aria-hidden="true" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>{x}</span></li>)}
                 </ul>
                 {(te ? p.best_for : englishText(p.best_for_en)) && <div className="mt-2 text-[11px] text-maroon bg-cream rounded-xl px-2 py-1"><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? p.best_for : englishText(p.best_for_en)}</div>}
                 <Link href={`/vendors/register?package=${p.code}`}

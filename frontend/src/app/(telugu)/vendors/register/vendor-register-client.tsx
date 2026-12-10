@@ -16,10 +16,11 @@ import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { VendorCategoryIcon, hasVendorCategoryIcon } from "@/lib/vendor-category-icon";
+import { packagePerks } from "@/lib/vendor-perks";
 import { whatsappPhoneLink } from "@/lib/wa";
 
 type Cat = { key: string; en: string; te: string; icon: string; kw: string };
-type Pkg = { code: string; name: string; price: number; days: number; telugu: string; description_en?: string; perks: string[] };
+type Pkg = { code: string; name: string; price: number; days: number; telugu: string; description_en?: string; perks: string[]; perks_te?: string[] };
 
 const EMPTY = {
   business_name: "", owner_name: "", category: "", phone: "", whatsapp: "", city: "", district: "",
@@ -314,7 +315,7 @@ export default function VendorRegisterPage() {
                 </div>
                 <div className="text-[11px] text-gray-600 mt-0.5">{te ? p.telugu : englishText(p.description_en || p.perks?.[0], "Package details are available after selection.")}</div>
                 <ul className="mt-1 grid sm:grid-cols-2 gap-x-3 text-[10px] text-gray-600">
-                  {(p.perks || []).slice(0, 4).map((perk) => te ? perk : englishText(perk, "")).filter(Boolean).map((perk) => <li key={perk} className="flex items-start gap-1"><Check aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />{perk}</li>)}
+                  {packagePerks(p, te).slice(0, 4).map((perk) => te ? perk : englishText(perk, "")).filter(Boolean).map((perk) => <li key={perk} className="flex items-start gap-1"><Check aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />{perk}</li>)}
                 </ul>
               </button>
             ))}
