@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
         {te ? "Privacy Policy (గోప్యతా విధానం)" : "Privacy Policy"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">Last updated: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
+      <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా నవీకరించినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
@@ -37,8 +37,8 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Profile:</b> పేరు, gender, DOB/age, height, marital status, caste, religion, district/state, education, job, salary range, gothram, nakshatram/rasi (మీ ఇష్టంతో), about, photo(s).</li>
-              <li><b>Contact:</b> mobile number, optional WhatsApp number, guardian contact (optional). Login is by phone number plus the password you set; phone OTP is not used.</li>
+              <li><b>Profile:</b> పేరు, gender, పుట్టిన తేదీ/వయసు, ఎత్తు, వివాహ స్థితి, కులం, మతం, జిల్లా/రాష్ట్రం, చదువు, ఉద్యోగం, జీతం పరిధి, గోత్రం, నక్షత్రం/రాశి (మీ అనుమతితో), about, ఫోటో(లు).</li>
+              <li><b>Contact:</b> mobile number, WhatsApp number (అవసరమైతే), guardian contact (అవసరమైతే). Login మీరు పెట్టుకున్న phone number మరియు password తోనే; phone OTP వాడము.</li>
               <li><b>Activity:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (security కోసం).</li>
               <li><b>Payments:</b> payment ID, amount, plan వంటి records. Card/UPI payment credentials మన దగ్గర store చేయము. Paid checkout ప్రస్తుతం అందుబాటులో లేదు. Verified checkout destination కనిపించే వరకు డబ్బు పంపవద్దు. Payment handling వివరాలను paid checkout ప్రారంభించే ముందు update చేస్తాం.</li>
               <li><b>Support:</b> మీరు పంపిన messages/screenshots (complaints resolve చెయ్యడానికి).</li>
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
             <>
               <li>మీ profile ని channels/WhatsApp లో post చెయ్యడం + matching profiles చూపించడం.</li>
               <li>Requests ను account views లో నమోదు చేసి చూపించడం; external notification delivery నిర్ధారించబడదు.</li>
-              <li>Fraud detection, moderation, block/report handling, safety alerts.</li>
+              <li>మోసం గుర్తించడం, moderation, block/report పరిష్కారం, safety alerts.</li>
               <li>Payments, receipts, GST invoices, referral payouts.</li>
               <li>Service updates (plan expiry reminder, కొత్త matches) — marketing messages కి <b>opt-out</b> option ఉంది.</li>
             </>
@@ -145,7 +145,7 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li>Password-protected accounts, encrypted transport (HTTPS), access limited to authorized team members.</li>
+              <li>Password ఉన్న accounts, encrypted transport (HTTPS), access మా అధికారం ఉన్న team members కి మాత్రమే.</li>
               <li>Support team members కి కూడా <b>need-to-know</b> access మాత్రమే — logs audit చేస్తాం.</li>
               <li>Security incident జరిగితే — assessment తర్వాత applicable law ప్రకారం అవసరమైన notification/action తీసుకుంటాం; fixed deadline హామీ ఇవ్వము.</li>
             </>

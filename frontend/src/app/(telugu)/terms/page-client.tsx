@@ -21,7 +21,7 @@ export default function TermsPage() {
         {te ? "Terms of Use (సేవా నియమాలు)" : "Terms of Use"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">
-        {te ? "చివరిగా మార్చినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
+        {te ? "చివరిగా నవీకరించినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
       </div>
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ప్రస్తుతం అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
@@ -73,7 +73,7 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>ఇచ్చే details <b>నిజం</b> గా ఉండాలి — age, marital status, job, income, caste, photo.</li>
-              <li>Fake photos, other person photos, morphed images → <b>immediate ban</b> + legal action.</li>
+              <li>Fake ఫోటోలు, ఇతరుల ఫోటోలు, edit చేసిన ఫోటోలు → <b>వెంటనే ban</b> + legal action.</li>
               <li>మీ profile కి copyright మీదే. Profile post ని మన channels/WhatsApp లో promote చెయ్యడానికి <b>permission ఇస్తున్నారు</b> (name, photo, details తో — మీ privacy settings బట్టి).</li>
               <li>Photo private mode / watermark — ఈ options ఉన్నాయి, మీ ఇష్టం.</li>
             </>
@@ -115,10 +115,10 @@ export default function TermsPage() {
           {te ? (
             <>
               <li><b>Advance / registration / visa / hospital money అడగడం</b> — ఇది fraud. Report అయితే ban + police complaint.</li>
-              <li>Harassment, caste/religion abuses, stalking, repeated unwanted requests.</li>
+              <li>వేధింపులు, కులం/మతం పేరుతో దూషణలు, వెంటపడటం, పదేపదే అయిష్టమైన requests.</li>
               <li>Business promotions, ads, other websites links channel/WhatsApp లో పెట్టడం.</li>
               <li>Other profiles data (photos/numbers) ని బయట share చెయ్యడం.</li>
-              <li>Automated scraping, bots, bulk fake registrations.</li>
+              <li>ఆటోమేటిక్ scraping, bots, ఒకేసారి చాలా fake registrations.</li>
             </>
           ) : (
             <>
@@ -180,7 +180,7 @@ export default function TermsPage() {
         <ul>
           {te ? (
             <>
-              <li>Terms violate, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
+              <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
               <li>మీరు account delete చెయ్యాలంటే — /privacy లో process (data delete, credits forfeit).</li>
             </>

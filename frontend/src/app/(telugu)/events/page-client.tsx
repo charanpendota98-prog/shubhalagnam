@@ -393,8 +393,12 @@ export default function EventsPageClient() {
           </h2>
           {reads.insights !== "ready" ? readNotice("insights") : <>
           <p className="text-xs text-stone-600">
-            {insights?.privacy_guarantee ||
-              (te ? "5 కంటే తక్కువ సభ్యుల సమూహాల గణాంకాలను చూపించరు. ఇవి సమగ్ర గణాంకాలు మాత్రమే; వ్యక్తి వివరాలు కావు." : "Counts for groups smaller than 5 members are suppressed. These are aggregate counts, not individual profile details.")}
+            {te
+              ? (insights?.privacy_guarantee && /[\u0c00-\u0c7f]/.test(insights.privacy_guarantee)
+                  ? insights.privacy_guarantee
+                  : "5 కంటే తక్కువ సభ్యుల సమూహాల గణాంకాలను చూపించరు. ఇవి సమగ్ర గణాంకాలు మాత్రమే; వ్యక్తి వివరాలు కావు.")
+              : (insights?.privacy_guarantee ||
+                  "Counts for groups smaller than 5 members are suppressed. These are aggregate counts, not individual profile details.")}
           </p>
           <div className="text-xs text-stone-700 space-y-1">
             <div>
