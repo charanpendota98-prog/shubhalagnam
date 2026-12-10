@@ -4157,6 +4157,12 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
 .mv-stage__title { margin: 0.35rem 0 0; font-size: clamp(1.45rem, 3vw, 2.35rem); line-height: 1.18; font-weight: 800; color: #fff6ea; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.55); }
 .mv-stage__lead { margin: 0.55rem 0 0; font-size: clamp(0.92rem, 1.1vw, 1.02rem); line-height: 1.7; color: #f1e1d2; }
 .mv-stage__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+.mv-stage__chip {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.35rem 0.7rem; border-radius: 999px;
+  background: rgba(255, 246, 220, 0.1); border: 1px solid rgba(255, 246, 220, 0.24);
+  color: #fff6ea; font-size: 0.75rem; font-weight: 700;
+}
 @media (max-width: 767px) {
   /* On a phone the stage keeps the scene in view: the words sit on the band's own
      bottom scrim instead of a panel that would cover the whole frame. */
