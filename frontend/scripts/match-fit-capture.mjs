@@ -76,6 +76,38 @@ for (const width of [390, 1440]) {
   await page.close();
 }
 
+// Below-threshold pass: a member who confirmed two choices. The engine shows no
+// count, so this proves the panel does not invent one at a lower threshold.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  const lowConfirmed = read("low_confirmed.json");
+  const prefsLow = read("prefs_low.json");
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/profile/preferences" && route.request().method() === "GET") return route.fulfill({ json: prefsLow });
+    if (url.pathname === "/api/profile/preferences") return route.fulfill({ json: { success: true } });
+    if (url.pathname === "/api/profile/SYN-ME") return route.fulfill({ json: profile });
+    if (url.pathname === "/api/matches/partner-preferred") return route.fulfill({ json: lowConfirmed });
+    return route.fulfill({ json: { success: true, authenticated: true, tsap_id: "SYN-ME", items: [], profiles: [], matches: [], total: 0 } });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("tsap_id", "SYN-ME");
+    localStorage.setItem("tsap_token", "synthetic-only");
+    localStorage.setItem("tsap_lang", "en");
+  });
+  await page.goto(`${base}/en/matches`, { waitUntil: "domcontentloaded" });
+  const panel = page.locator('section[aria-label="Your preferences list"]');
+  await panel.waitFor({ state: "visible", timeout: 60000 });
+  await page.getByRole("button", { name: "Most matched first" }).click();
+  await page.waitForTimeout(600);
+  const countLines = await panel.locator("li p.text-maroon").allInnerTexts();
+  const needThree = await panel.getByText("Confirm at least 3 choices to see the count").count();
+  await hideChrome(page);
+  await panel.screenshot({ path: path.join(outDir, "panel-390-two-confirmed.png"), animations: "disabled" });
+  results.push({ width: 390, lang: "en", twoConfirmed: { countLines, needThree } });
+  await page.close();
+}
+
 // Telugu pass at phone width: the labels are longer, so this is where a
 // mid-word break would show up first.
 {
