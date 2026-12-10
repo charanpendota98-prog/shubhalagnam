@@ -31,8 +31,14 @@ from fastapi.testclient import TestClient  # noqa: E402
 import main  # noqa: E402
 import phase2_store  # noqa: E402
 import quality  # noqa: E402
+from hardening import sign_token  # noqa: E402
 
 client = TestClient(main.app, raise_server_exceptions=False)
+
+# /api/search gives signed-out callers a teaser with no member identity (see
+# test_search_surface_privacy.py), so the diet narrowing is exercised the way a
+# member actually searches: signed in, with the viewer's own token.
+VIEWER_HEADERS = {"X-Tsap-Token": sign_token({"tsap_id": "MVDSF00001"})}
 
 
 def member(tsap_id, gender="Groom", **extra):
@@ -65,27 +71,38 @@ def ids(response):
     return {row["tsap_id"] for row in response.json()["results"] if row["tsap_id"].startswith("MVDSF0001")}
 
 
+def search(query: str):
+    return client.get("/api/search?" + query, headers=VIEWER_HEADERS)
+
+
 class DietSearchFilter(unittest.TestCase):
     def test_single_value_narrows(self):
-        self.assertEqual(ids(client.get("/api/search?gender=groom&diet=Vegetarian")), {"MVDSF00010", "MVDSF00013"})
-        self.assertEqual(ids(client.get("/api/search?gender=groom&diet=Non-Vegetarian")), {"MVDSF00011"})
+        self.assertEqual(ids(search("gender=groom&diet=Vegetarian")), {"MVDSF00010", "MVDSF00013"})
+        self.assertEqual(ids(search("gender=groom&diet=Non-Vegetarian")), {"MVDSF00011"})
 
     def test_multi_value_matches_any(self):
         self.assertEqual(
-            ids(client.get("/api/search?gender=groom&diet=Vegetarian,Non-Vegetarian")),
+            ids(search("gender=groom&diet=Vegetarian,Non-Vegetarian")),
             {"MVDSF00010", "MVDSF00011", "MVDSF00013"},
         )
 
     def test_unset_diet_never_matches(self):
-        got = ids(client.get("/api/search?gender=groom&diet=Vegetarian,Non-Vegetarian"))
+        got = ids(search("gender=groom&diet=Vegetarian,Non-Vegetarian"))
         self.assertNotIn("MVDSF00012", got)
 
     def test_no_filter_returns_all(self):
-        got = ids(client.get("/api/search?gender=groom"))
+        got = ids(search("gender=groom"))
         self.assertEqual(got, {"MVDSF00010", "MVDSF00011", "MVDSF00012", "MVDSF00013"})
 
+    def test_signed_out_search_returns_teaser_rows_without_identity(self):
+        body = client.get("/api/search?gender=groom&diet=Vegetarian").json()
+        self.assertIs(body.get("teaser"), True)
+        self.assertTrue(body.get("results"))
+        for row in body["results"]:
+            self.assertNotIn("tsap_id", row)
+
     def test_overlong_diet_rejected(self):
-        response = client.get("/api/search?gender=groom&diet=" + "x" * 501)
+        response = search("gender=groom&diet=" + "x" * 501)
         self.assertIn(response.status_code, (400, 422), response.text)
 
 

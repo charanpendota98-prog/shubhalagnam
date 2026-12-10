@@ -55,6 +55,11 @@ test("a route never gets two <h1>s: the band stands down where the page has its 
   assert.ok(none >= 12, `expected the owning pages to opt out, got ${none}`);
   // These workspaces now own their headings. Test both sides of the contract:
   // the frame must stand down AND the route's content must supply an h1.
+  // A page may render that h1 itself or open with the shared SceneStage, whose
+  // required `title` is the page's one h1. Either way the heading comes from the
+  // page's own source; the shared band is what must never add a second one.
+  const stage = fs.readFileSync(path.join(ROOT, "src/components/SceneStage.tsx"), "utf8");
+  assert.match(stage, /<h1[ >]/, "SceneStage must render the page h1 it is given");
   const workspaceOwners = {
     "/me": "src/app/(telugu)/me/page-client.tsx",
     "/matches": "src/app/(telugu)/matches/page-client.tsx",
@@ -69,7 +74,7 @@ test("a route never gets two <h1>s: the band stands down where the page has its 
     assert.match(entry, /intro: "none"/, `${route} owns its h1; the shared band must not duplicate it`);
     assert.match(entry, /headlineTe: /, `${route} retains bilingual fallback metadata`);
     const owner = fs.readFileSync(path.join(ROOT, source), "utf8");
-    assert.match(owner, /<h1[ >]/, `${route} must supply its own h1`);
+    assert.match(owner, /<h1[ >]|<SceneStage/, `${route} must supply its own h1`);
     assert.match(owner, /te \?/, `${route} must retain localized content`);
   }
   for (const owned of ["/register", "/search", "/vendors", "/safety", "/porutham"]) {

@@ -26,7 +26,14 @@ let sessionProbe: Promise<SessionProbeResult> | null = null;
 function probeSession(): Promise<SessionProbeResult> {
   if (!sessionProbe) {
     sessionProbe = apiGet<{ valid?: boolean; tsap_id?: string }>("/api/auth/verify")
-      .then(({ ok, data }) => (ok && data?.valid ? data : null))
+      .then((result) => {
+        // A 401 is the server rejecting a credential that was actually presented,
+        // i.e. an expired session or a stale migration token. Drop the stale local
+        // copy so the next request stops presenting it. A signed-out visitor sends
+        // no credential and gets 200 valid:false, which clears nothing.
+        if (result.status === 401) clearAuth();
+        return result.ok && result.data?.valid ? result.data : null;
+      })
       .catch(() => null)
       .finally(() => { sessionProbe = null; });
   }
