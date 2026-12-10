@@ -63,7 +63,7 @@ import FitMatchesPanel from "@/components/FitMatchesPanel";
 import { fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 import Tilt3D from "@/components/Tilt3D";
 import DistrictAdBanner from "@/components/DistrictAdBanner";
 import QuickUnlockModal from "@/components/QuickUnlockModal";
@@ -1276,14 +1276,15 @@ export default function MatchesPage() {
   return (
     <div className="mv-matches-workspace min-h-dvh bg-[#FAF7F2] pb-24 sm:pb-28">
       <Tilt3D />
-      <header className="matches-intro max-w-7xl mx-auto px-4 pt-5">
-        <div className="matches-hero">
-        <HeroBackdrop base="hindu-4" />
-        <p className="font-bold text-maroon">{te ? "మన వివాహ · సంబంధాలు" : "MANA VIVAHA · MATCHES"}</p>
-        <h1 className="text-2xl font-bold text-maroon">{te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}</h1>
-        <p className="text-slate-700">{te ? "వివరాలు చూడండి. మీకు ముఖ్యమైన వాటితో వెతకండి." : "Explore profiles. Filter by what matters to you."}</p>
-        </div>
-      </header>
+      <div className="matches-intro max-w-7xl mx-auto px-4 pt-5">
+        <SceneStage
+          base="hindu-4"
+          step="01"
+          eyebrow={te ? "మన వివాహ · సంబంధాలు" : "MANA VIVAHA · MATCHES"}
+          title={te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}
+          lead={te ? "వివరాలు చూడండి. మీకు ముఖ్యమైన వాటితో వెతకండి." : "Explore profiles. Filter by what matters to you."}
+        />
+      </div>
       {fitPanelEnabled(process.env.NEXT_PUBLIC_MATCH_FIT_UI_ENABLED) ? (
         <div className="max-w-7xl mx-auto px-4 pt-4"><FitMatchesPanel /></div>
       ) : null}

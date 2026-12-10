@@ -19,7 +19,7 @@
 
 import Link from "@/components/LocaleLink";
 import "./discovery-workspace.css";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiPost, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
@@ -269,11 +269,13 @@ export default function SavedSearchWorkspace() {
 
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "నా శోధనలు" : "My saved searches"}>
-      <header className="mv-discovery-heading mv-hero-strip">
-        <HeroBackdrop base="hindu-3" />
-        <h1>{te ? "దాచుకున్న శోధనలు, సూచనలు" : "Saved searches and alerts"}</h1>
-        <p>{te ? "మీరు దాచుకున్న శోధనలను తెరవండి. కొత్త ప్రొఫైళ్ల గురించి సూచనలు కావాలో ఎంచుకోండి." : "Open your saved filters and choose whether to receive alerts."}</p>
-      </header>
+      <SceneStage
+        base="hindu-3"
+        step="04"
+        eyebrow={te ? "మన వివాహ · శోధనలు" : "MANA VIVAHA · SAVED SEARCHES"}
+        title={te ? "దాచుకున్న శోధనలు, సూచనలు" : "Saved searches and alerts"}
+        lead={te ? "మీరు దాచుకున్న శోధనలను తెరవండి. కొత్త ప్రొఫైళ్ల గురించి సూచనలు కావాలో ఎంచుకోండి." : "Open your saved filters and choose whether to receive alerts."}
+      />
       <div className="mb-4 flex justify-end sm:mb-6">
         <Link
           href="/matches"
