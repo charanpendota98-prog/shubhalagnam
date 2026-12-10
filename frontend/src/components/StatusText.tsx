@@ -2,6 +2,16 @@
 
 import {
   AlertTriangle,
+  BarChart3,
+  Building2,
+  Gift,
+  Landmark,
+  Megaphone,
+  Radio,
+  SlidersHorizontal,
+  Users,
+  Wrench,
+  Zap,
   Bell,
   BellOff,
   CheckCircle2,
@@ -13,6 +23,7 @@ import {
   Lock,
   MessageCircle,
   PartyPopper,
+  ShieldCheck,
   Smartphone,
   XCircle,
 } from "lucide-react";
@@ -39,6 +50,18 @@ const MAP: Record<string, Tone> = {
   "🔒": { Icon: Lock, tone: "text-current" },
   "👑": { Icon: Crown, tone: "text-amber-600" },
   "👷": { Icon: HardHat, tone: "text-current" },
+  "📊": { Icon: BarChart3, tone: "text-current" },
+  "👥": { Icon: Users, tone: "text-current" },
+  "🏛": { Icon: Landmark, tone: "text-current" },
+  "📡": { Icon: Radio, tone: "text-current" },
+  "📱": { Icon: Smartphone, tone: "text-current" },
+  "🛠": { Icon: Wrench, tone: "text-current" },
+  "⚡": { Icon: Zap, tone: "text-amber-600" },
+  "🎛": { Icon: SlidersHorizontal, tone: "text-current" },
+  "🏢": { Icon: Building2, tone: "text-current" },
+  "🎁": { Icon: Gift, tone: "text-current" },
+  "📢": { Icon: Megaphone, tone: "text-current" },
+  "🛡": { Icon: ShieldCheck, tone: "text-current" },
   "💬": { Icon: MessageCircle, tone: "text-current" },
 };
 

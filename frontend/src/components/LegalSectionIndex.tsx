@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Item = { id: string; label: string };
+type Item = { id: string; label: string; number: string };
 
 /**
  * A jump list for the long legal pages. The sections are the page's own
@@ -17,11 +17,18 @@ export default function LegalSectionIndex({ te }: { te: boolean }) {
   useEffect(() => {
     const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-legal-section]"));
     const next = nodes
-      .map((node) => {
+      .map((node, index) => {
         const raw = (node.querySelector("h2")?.textContent || "").trim();
-        // The heading carries its own "1." prefix; the list numbers them, so
-        // the number is shown once as a badge instead of twice in the label.
-        return { id: node.id, label: raw.replace(/^\d+[.)]\s*/, "") };
+        // The heading carries its own "1." prefix. The badge shows that same
+        // number - not the list position - so the index can never disagree with
+        // the heading it points at; a heading with no number falls back to its
+        // position in the page.
+        const own = raw.match(/^(\d+)[.)]\s*/);
+        return {
+          id: node.id,
+          label: raw.replace(/^\d+[.)]\s*/, ""),
+          number: own ? own[1] : String(index + 1),
+        };
       })
       .filter((item) => item.id && item.label);
     setItems(next);
@@ -38,7 +45,7 @@ export default function LegalSectionIndex({ te }: { te: boolean }) {
         {te ? "ఈ పేజీలో" : "On this page"}
       </p>
       <ol className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3">
-        {items.map((item, index) => (
+        {items.map((item) => (
           <li key={item.id}>
             <a
               href={`#${item.id}`}
@@ -48,7 +55,7 @@ export default function LegalSectionIndex({ te }: { te: boolean }) {
                 aria-hidden="true"
                 className="mt-[1px] inline-flex h-4 w-4 shrink-0 self-start items-center justify-center rounded-full bg-[#7A0C2E] text-[9px] font-black text-white"
               >
-                {index + 1}
+                {item.number}
               </span>
               <span>{item.label}</span>
             </a>

@@ -13,6 +13,7 @@
  * • Overview, Profile Queue, Castes, Add Profile, Ads, Vendors, Spotlight, Referrals, Reports, Revenue, Audit
  */
 
+import StatusText from "@/components/StatusText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
@@ -1420,7 +1421,7 @@ export default function Dashboard() {
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-maroon"
               }`}
             >
-              {x.label}
+              <StatusText text={x.label} />
             </button>
           ))}
         </div>
