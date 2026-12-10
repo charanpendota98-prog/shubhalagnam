@@ -21,7 +21,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`reject moc
  await page.setViewportSize({width,height:850});const writes=await fixture(page,lang);
  await page.getByRole('button',{name:/^(Sign in with Passkey|Passkey తో లాగిన్ \(వేలిముద్ర \/ ఫేస్ లాక్\))/}).click();
  await expect(page.locator('[role=status][aria-live=polite]')).not.toHaveClass(/emerald/);
- await expect(page.locator('[role=status][aria-live=polite]')).toContainText(lang==='te'?'నిర్ధారించలేదు':'did not confirm');
+ await expect(page.locator('[role=status][aria-live=polite]')).toContainText(lang==='te'?'కన్ఫర్మ్ చేయలేదు':'did not confirm');
  await page.waitForTimeout(750);await expect(page).toHaveURL(/\/login$/);
  expect(await page.evaluate(()=>localStorage.getItem('tsap_id'))).toBeNull();expect(writes).toEqual(['/api/auth/passkey/login/begin','/api/auth/passkey/login/finish']);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
@@ -48,7 +48,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`bounded pa
  await page.route('**/api/auth/passkey/login/begin',async r=>{calls++;if(stall)return;await r.fulfill({json:{success:true,options:{challenge:'YQ'},challenge_id:'fictional-challenge'}})});
  const button=page.getByRole('button',{name:/^(Sign in with Passkey|Passkey తో లాగిన్ \(వేలిముద్ర \/ ఫేస్ లాక్\))/}),feedback=page.locator('[role=status][aria-live=polite]');
  await page.clock.install();await button.click();await expect.poll(()=>calls).toBe(1);await page.clock.fastForward(20_001);
- await expect(feedback).toContainText(lang==='te'?'నిర్ధారించలేదు':'did not confirm');await expect(button).toBeEnabled();expect(await page.evaluate(()=>localStorage.getItem('tsap_id'))).toBeNull();
+ await expect(feedback).toContainText(lang==='te'?'కన్ఫర్మ్ చేయలేదు':'did not confirm');await expect(button).toBeEnabled();expect(await page.evaluate(()=>localStorage.getItem('tsap_id'))).toBeNull();
  await page.clock.resume();await page.locator('h1').click();await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`artifacts/passkey-contract/timeout-${lang}-${width}.png`,fullPage:true});
  stall=false;await page.clock.resume();await button.click();await expect(page).toHaveURL(/\/requests$/);expect(await page.evaluate(()=>localStorage.getItem('tsap_id'))).toBe('FICTIONAL-PASSKEY');
 });
