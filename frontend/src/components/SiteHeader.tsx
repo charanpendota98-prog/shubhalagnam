@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type NavItem = { href: string; en: string; te: string; icon: string; xl?: boolean };
+type NavItem = { href: string; en: string; te: string; xl?: boolean };
 
 /* ADVANCED-PASS 1 — Design system upgrade: emoji icons (🏠💘📢 etc.) swapped
    for a crisp, consistent SVG icon set. Emoji render wildly differently
@@ -25,8 +25,9 @@ type NavItem = { href: string; en: string; te: string; icon: string; xl?: boolea
    premium matrimony brand — a single vector icon set looks identical and
    polished everywhere. Keyed by href so the *same* destination always gets
    the *same* icon across desktop pills, the Studios dropdown and the
-   mobile menu. The `icon` emoji field stays in NAV_* arrays (future-proof/
-   backward compatible) but is no longer rendered directly. */
+   mobile menu. The emoji field that used to sit on every NAV_* entry is gone
+   rather than kept as dead data: a field nobody renders is a field somebody
+   eventually renders by accident. */
 const ICON_MAP: Record<string, LucideIcon> = {
   "/": Home,
   "/matches": HeartHandshake,
@@ -58,38 +59,38 @@ const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: st
 
 /* Desktop pills — neat & clean single labels */
 const NAV_MAIN: NavItem[] = [
-  { href: "/", en: "Home", te: "Home", icon: "🏠" },
-  { href: "/matches", en: "Matches", te: "Matches", icon: "💘" },
-  { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం", icon: "💍" },
-  { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్", icon: "🌟" },
-  { href: "/channels", en: "Channels", te: "ఛానెళ్లు", icon: "📢" },
+  { href: "/", en: "Home", te: "Home" },
+  { href: "/matches", en: "Matches", te: "Matches" },
+  { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం" },
+  { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్" },
+  { href: "/channels", en: "Channels", te: "ఛానెళ్లు" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
-  { href: "/castes", en: "Communities", te: "కులాలు", icon: "🪔", xl: true },
-  { href: "/pricing", en: "Payments", te: "చెల్లింపులు", icon: "💰", xl: true },
-  { href: "/referral", en: "Referral", te: "Referral", icon: "🤝", xl: true },
+  { href: "/castes", en: "Communities", te: "కులాలు", xl: true },
+  { href: "/pricing", en: "Payments", te: "చెల్లింపులు", xl: true },
+  { href: "/referral", en: "Referral", te: "Referral", xl: true },
 ];
 
 const NAV_EARN: NavItem[] = [
-  { href: "/spotlight", en: "Promote Profile (Spotlight)", te: "ప్రొఫైల్ ప్రమోట్ (స్పాట్‌లైట్)", icon: "🌟" },
-  { href: "/referral", en: "Referral dashboard", te: "రెఫరల్ డాష్‌బోర్డ్", icon: "🤝" },
-  { href: "/referral/register", en: "Become a referrer", te: "రెఫరర్‌గా చేరండి", icon: "🎁" },
-  { href: "/bureau", en: "Bureau (B2B)", te: "బ్యూరో (B2B)", icon: "🏛️" },
-  { href: "/vendors/register", en: "List your business", te: "మీ business చేర్చండి", icon: "📝" },
+  { href: "/spotlight", en: "Promote Profile (Spotlight)", te: "ప్రొఫైల్ ప్రమోట్ (స్పాట్‌లైట్)" },
+  { href: "/referral", en: "Referral dashboard", te: "రెఫరల్ డాష్‌బోర్డ్" },
+  { href: "/referral/register", en: "Become a referrer", te: "రెఫరర్‌గా చేరండి" },
+  { href: "/bureau", en: "Bureau (B2B)", te: "బ్యూరో (B2B)" },
+  { href: "/vendors/register", en: "List your business", te: "మీ business చేర్చండి" },
 ];
 
 const NAV_MORE: NavItem[] = [
-  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం (Second Marriage)", icon: "💍" },
-  { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు", icon: "🏛️" },
-  { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి", icon: "⚖️" },
-  { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్", icon: "☕" },
-  { href: "/me", en: "Account", te: "Account", icon: "🙋" },
-  { href: "/lagna-patrika", en: "Lagna Patrika Studio", te: "శుభ లగ్న పత్రిక స్టూడియో", icon: "📜" },
-  { href: "/biodata", en: "Biodata Maker", te: "బయోడేటా మేకర్", icon: "🎴" },
-  { href: "/muhurtham", en: "Muhurthams", te: "ముహూర్తాలు 2026-27", icon: "🗓️" },
-  { href: "/stories", en: "Stories", te: "కథలు", icon: "💑" },
-  { href: "/vendors", en: "Vendors", te: "వెండర్లు", icon: "🏪" },
-  { href: "/safety", en: "Safety", te: "భద్రత", icon: "🛡️" },
-  { href: "/verify", en: "Verify profile", te: "Profile verify", icon: "✅" },
+  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం (Second Marriage)" },
+  { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు" },
+  { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి" },
+  { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్" },
+  { href: "/me", en: "Account", te: "Account" },
+  { href: "/lagna-patrika", en: "Lagna Patrika Studio", te: "శుభ లగ్న పత్రిక స్టూడియో" },
+  { href: "/biodata", en: "Biodata Maker", te: "బయోడేటా మేకర్" },
+  { href: "/muhurtham", en: "Muhurthams", te: "ముహూర్తాలు 2026-27" },
+  { href: "/stories", en: "Stories", te: "కథలు" },
+  { href: "/vendors", en: "Vendors", te: "వెండర్లు" },
+  { href: "/safety", en: "Safety", te: "భద్రత" },
+  { href: "/verify", en: "Verify profile", te: "Profile verify" },
 ];
 
 // Core destinations must remain available even when the bottom bar is absent
@@ -111,7 +112,7 @@ const NAV_MOBILE_MORE = NAV_MORE.filter((item) => !["/second-marriage", "/me", "
 // destinations stay available in this compact, keyboard-operable disclosure.
 const NAV_DESKTOP_MORE: NavItem[] = [
   ...NAV_MOBILE_MAIN,
-  { href: "/castes", en: "Communities", te: "కులాలు", icon: "🪔" },
+  { href: "/castes", en: "Communities", te: "కులాలు" },
   ...NAV_MORE.filter((item) => item.href !== "/me"),
 ];
 
