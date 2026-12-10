@@ -44,7 +44,8 @@ VOICE_MEDIA_DIR = os.path.join(MEDIA_ROOT, "voice")
 JATHAKAM_MEDIA_DIR = os.path.join(MEDIA_ROOT, "jathakam")
 
 # Import our modules
-from models import RegisterRequest, RegisterResponse, SearchResponse, MatchResult, is_never_married_status
+from models import (RegisterRequest, RegisterResponse, SearchResponse, MatchResult,
+                    is_never_married_status, marital_status_matches)
 from card_generator import generate_profile_id
 from credits import PLANS, can_view_number, deduct_credit, add_credits
 from referral import (
@@ -4706,7 +4707,9 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
     cand_marital = str(candidate.get("marital_status") or "").strip()
     if pref_marital and cand_marital:
         any_status = any(value.casefold() in {"any", "all", "అన్నీ"} for value in pref_marital)
-        if not any_status and not _has_overlap(cand_marital, pref_marital):
+        # Compare the state the labels mean, not the letters: registration writes
+        # "Pelli Kaledu" where the preference form writes "Never Married".
+        if not any_status and not marital_status_matches(cand_marital, pref_marital):
             return False, []
         add_check("marital_status", "Marital status", True,
                   f"Candidate lists {cand_marital}, within the selected marital-status options.",

@@ -9,6 +9,7 @@ import pytest
 from fastapi import HTTPException
 
 import quality as QUALITY
+from models import marital_status_matches
 
 SRC = Path(__file__).resolve().parents[1] / "main.py"
 NEEDED = {"get_partner_preferred_matches", "_match_fit_enabled"}
@@ -37,6 +38,9 @@ def _build(users, monkeypatch, flag):
             lambda u, p, c: (c["tsap_id"] != u["tsap_id"], [{"key": "x", "status": "met"}]),
         "_generate_default_preferences": lambda u: {"age_min": 18, "age_max": 60},
         "safe_user": lambda c: {k: v for k, v in c.items() if k not in ("password_hash",)},
+        # The eligibility function compares marital status by meaning, so the
+        # harness scope has to carry that helper as well as the module names.
+        "marital_status_matches": marital_status_matches,
     }
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SRC), "exec"), scope)
     return scope["get_partner_preferred_matches"]
@@ -242,6 +246,9 @@ def _build_real(users, monkeypatch):
         "require_owner": lambda *a: None,
         "_generate_default_preferences": lambda u: {"age_min": 18, "age_max": 60},
         "safe_user": lambda c: {k: v for k, v in c.items() if k not in ("password_hash",)},
+        # The eligibility function compares marital status by meaning, so the
+        # harness scope carries that helper as well as the module names.
+        "marital_status_matches": marital_status_matches,
     }
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SRC), "exec"), scope)
     return scope["get_partner_preferred_matches"]

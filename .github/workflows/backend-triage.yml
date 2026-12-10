@@ -27,7 +27,7 @@ concurrency:
 jobs:
   triage:
     name: Backend triage (report-only, not a gate)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -37,7 +37,14 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-test.txt
       - name: Install bounded voice-validation runtime
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -version | head -1
+          else
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Install pinned test dependencies
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
