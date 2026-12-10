@@ -587,36 +587,44 @@ export default function ProfileView() {
         <div className="profile-lookup flex items-center gap-2">
           <Link href="/matches" className="inline-flex min-h-11 items-center text-[12px] font-bold text-[#7A0C2E]">← Matches</Link>
         </div>
-        <section className="mt-4 rounded-3xl border border-gold/30 bg-white p-6 card-shadow">
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#7A0C2E]">
-            <Lock aria-hidden="true" className="h-3.5 w-3.5" />
-            {te ? "లాగిన్ అవసరం" : "Sign-in required"}
-          </p>
-          <h1 className="mt-2 text-2xl font-black text-navy">
-            {te ? "పూర్తి ప్రొఫైల్ సభ్యులకే" : "Full profiles are for signed-in members"}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {te
-              ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
-              : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
-          </p>
-          <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-            {teaserRows.map(([label, value]) => (
-              <div key={label} className="rounded-xl bg-cream px-3 py-2">
-                <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</dt>
-                <dd className="font-bold text-navy">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white">
-              <LogIn aria-hidden="true" className="h-4 w-4" />
-              {te ? "లాగిన్" : "Sign in"}
-            </Link>
-            <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
-              <UserRound aria-hidden="true" className="h-4 w-4" />
-              {te ? "ఉచిత నమోదు" : "Register free"}
-            </Link>
+        <section className="relative mt-4 overflow-hidden rounded-3xl border border-[#D4AF37]/40 shadow-xl">
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(160deg,#2B0410_0%,#7A0C2E_52%,#3A0616_100%)]" />
+          <div aria-hidden="true" className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#D4AF37]/20 blur-3xl" />
+          <div className="relative p-5 sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/25">
+                <Lock aria-hidden="true" className="h-5 w-5 text-[#F4D58D]" />
+              </span>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#F4D58D]">
+                {te ? "లాగిన్ అవసరం" : "Sign-in required"}
+              </p>
+            </div>
+            <h1 className="mt-4 text-[26px] font-black leading-tight text-white sm:text-3xl">
+              {te ? "పూర్తి ప్రొఫైల్ సభ్యులకే" : "Full profiles are for signed-in members"}
+            </h1>
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/75 sm:text-sm">
+              {te
+                ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
+                : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {teaserRows.map(([label, value]) => (
+                <li key={label} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/15">
+                  <span className="text-white/55">{label}</span>
+                  <span className="ml-1.5">{value}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F4D58D] px-5 py-3 text-sm font-black text-[#3A0616] shadow-lg transition hover:brightness-105">
+                <LogIn aria-hidden="true" className="h-4 w-4" />
+                {te ? "లాగిన్" : "Sign in"}
+              </Link>
+              <Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10">
+                <UserRound aria-hidden="true" className="h-4 w-4" />
+                {te ? "ఉచిత నమోదు" : "Register free"}
+              </Link>
+            </div>
           </div>
         </section>
       </div>
