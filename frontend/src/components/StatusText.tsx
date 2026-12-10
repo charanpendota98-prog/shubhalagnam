@@ -1,0 +1,55 @@
+"use client";
+
+import {
+  AlertTriangle,
+  Bell,
+  BellOff,
+  CheckCircle2,
+  ClipboardList,
+  Info,
+  Loader2,
+  Lock,
+  MessageCircle,
+  PartyPopper,
+  Smartphone,
+  XCircle,
+} from "lucide-react";
+
+type Tone = { Icon: typeof Info; tone: string; spin?: boolean };
+
+/**
+ * Renders a status sentence whose leading character is an emoji codepoint as a
+ * real icon plus the plain sentence. The string itself is never rewritten, so
+ * any outbound copy (SMS, WhatsApp, email) keeps the plain-text form.
+ */
+const MAP: Record<string, Tone> = {
+  "✅": { Icon: CheckCircle2, tone: "text-emerald-600" },
+  "✔": { Icon: CheckCircle2, tone: "text-emerald-600" },
+  "❌": { Icon: XCircle, tone: "text-red-600" },
+  "⚠": { Icon: AlertTriangle, tone: "text-amber-600" },
+  "ℹ": { Icon: Info, tone: "text-sky-700" },
+  "🔔": { Icon: Bell, tone: "text-emerald-700" },
+  "🔕": { Icon: BellOff, tone: "text-slate-600" },
+  "🎉": { Icon: PartyPopper, tone: "text-amber-600" },
+  "📲": { Icon: Smartphone, tone: "text-current" },
+  "⏳": { Icon: Loader2, tone: "text-current", spin: true },
+  "📋": { Icon: ClipboardList, tone: "text-current" },
+  "🔒": { Icon: Lock, tone: "text-current" },
+  "💬": { Icon: MessageCircle, tone: "text-current" },
+};
+
+const EMOJI_LEAD = /^([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}])\uFE0F?/u;
+
+export default function StatusText({ text, className = "" }: { text: string; className?: string }) {
+  const match = text.match(EMOJI_LEAD);
+  const entry = match ? MAP[match[1]] : undefined;
+  if (!match || !entry) return <>{text}</>;
+  const rest = text.slice(match[0].length).trimStart();
+  const { Icon, tone, spin } = entry;
+  return (
+    <span className={`inline-flex items-start gap-1.5 ${className}`}>
+      <Icon aria-hidden="true" className={`mt-[2px] h-3.5 w-3.5 shrink-0 ${tone} ${spin ? "animate-spin" : ""}`} />
+      <span>{rest}</span>
+    </span>
+  );
+}
