@@ -39,3 +39,25 @@
 .mv-wedding-workspace button:not(:disabled), .mv-wedding-workspace a[class*="rounded-"] { transition: transform .2s ease, box-shadow .2s ease; }
 .mv-wedding-workspace button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 26px -12px rgba(101,19,46,.6); }
 @media (prefers-reduced-motion: reduce) { .mv-wedding-workspace button:not(:disabled), .mv-wedding-workspace a[class*="rounded-"] { transition: none; } .mv-wedding-workspace button:not(:disabled):hover { transform: none; } }
+
+/* Screen preview only. The downloaded document is rendered from an offscreen
+   copy and print keeps the document layout. Keep this unlayered alongside the
+   workspace CSS so it wins over the layered Tailwind document utilities. */
+@media screen and (max-width: 767px) {
+  [data-biodata-preview] {width:100%;min-width:0;max-width:800px;padding:1rem;}
+  [data-biodata-preview] .biodata-detail-grid {grid-template-columns:minmax(0,1fr);font-size:13px;}
+  [data-biodata-preview] .biodata-family-grid > div {grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;gap:.125rem;min-height:44px;}
+  [data-biodata-preview] .biodata-family-grid > div > span:last-child {font-size:15px;}
+  [data-biodata-preview] .biodata-preview-note {font-size:11px;}
+}
+@media print {
+  body:has([data-biodata-preview]) {display:block;min-height:0;padding:0!important;margin:0!important;}
+  body:has([data-biodata-preview]) > :not(main) {display:none!important;}
+  main:has([data-biodata-preview]) {margin:0!important;padding:0!important;min-height:0!important;}
+  main:has([data-biodata-preview]) .route-frame {min-height:0;overflow:visible;}
+  main:has([data-biodata-preview]) :is(section, aside):not(:has([data-biodata-preview])):not([data-biodata-preview] *) {display:none;}
+  .mv-wedding-workspace:has([data-biodata-preview]) {padding:0;min-height:0;}
+  .mv-wedding-workspace:has([data-biodata-preview]) > div > :not(.biodata-preview-region) {display:none;}
+  .biodata-preview-region {overflow:visible;padding:0;margin:0!important;}
+  #biodata-canvas[data-biodata-preview] {width:800px;min-width:0;}
+}
