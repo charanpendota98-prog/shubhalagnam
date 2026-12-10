@@ -49,7 +49,7 @@ export default function FitMatchesPanel() {
   if (!myId) return null;
   const hiddenLine = choice === "best_fit" ? hiddenCounterLine(hidden, l) : "";
   return (
-    <section aria-label={te ? "మీ ప్రాధాన్యతల జాబితా" : "Your preferences list"} className="mb-4 rounded-2xl border border-gold/30 bg-white p-4">
+    <section aria-label={te ? "మీ ప్రాధాన్యతల లిస్ట్" : "Your preferences list"} className="mb-4 rounded-2xl border border-gold/30 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[14px] font-bold text-maroon">{te ? "మీ ప్రాధాన్యతల ప్రకారం" : "By your preferences"}</h2>
         <div role="group" aria-label={te ? "క్రమం" : "Order"} className="flex gap-1.5 text-[12px] font-bold">
@@ -70,7 +70,7 @@ export default function FitMatchesPanel() {
       {state === "loading" ? <p className="mt-3 text-[12px] text-slate-600" role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p> : null}
       {state === "error" ? (
         <p className="mt-3 text-[12px] text-slate-700" role="alert">
-          {te ? "జాబితా లోడ్ కాలేదు." : "Could not load the list."}{" "}
+          {te ? "లిస్ట్ లోడ్ కాలేదు." : "Could not load the list."}{" "}
           <button type="button" className="font-bold underline" onClick={() => void load(myId, choice)}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
         </p>
       ) : null}

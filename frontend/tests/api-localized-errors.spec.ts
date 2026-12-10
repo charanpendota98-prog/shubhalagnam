@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {apiDisplayMessage} from '../src/lib/api';
 import fixtures from './fixtures/profile-update-errors.json';
-const te='చర్యను పూర్తి చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
+const te='యాక్షన్‌ను పూర్తి చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.';
 const en='Could not complete the action. Please try again.';
 for(const [key,payload] of Object.entries(fixtures))test(`real backend locale fields ${key}`,()=>{
  expect(apiDisplayMessage(payload,true,te)).toBe(payload.detail_te);

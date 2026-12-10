@@ -77,7 +77,7 @@ export default function Showcase() {
           ? `✅ ${d.selected?.length ?? 0} profiles ఎంచుకున్నారు · ${d.posted?.length ?? 0} పోస్టు చేశారు · తర్వాత: ${d.next_caste || "—"}`
           : `✅ Selected ${d.selected?.length ?? 0} profiles · posted ${d.posted?.length ?? 0} · next: ${nextCommunity || "—"}`));
         setCur({ caste: d.caste, matches: [] });
-      } else setFlash(apiDisplayMessage(d, te, te ? "చర్య విఫలమైంది." : "The action failed. Please try again."));
+      } else setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ ఫెయిల్ అయింది." : "The action failed. Please try again."));
     } catch { setFlash(te ? "⚠️ API లోపం" : "⚠️ API error. Please try again."); }
   };
 

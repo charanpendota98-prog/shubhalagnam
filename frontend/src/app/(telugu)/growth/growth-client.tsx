@@ -91,7 +91,7 @@ export default function GrowthPage() {
       const response = await fetch(`/api/leads/followup/${encodeURIComponent(id)}`, { method: "POST", headers: authHeaders(true) });
       const d = await readApiJson(response);
       if (!response.ok || d.success === false) throw new Error(apiDisplayMessage(d, te, te ? "Follow-up queue కాలేదు." : "Follow-up was not queued."));
-      setNote(apiDisplayMessage(d, te, te ? "Follow-up queue అయింది; delivery నిర్ధారణ లేదు." : "Follow-up queued; delivery is not confirmed."));
+      setNote(apiDisplayMessage(d, te, te ? "Follow-up queue అయింది; delivery కన్ఫర్మేషన్ లేదు." : "Follow-up queued; delivery is not confirmed."));
       load();
     } catch (error: any) { setNote(error?.message || (te ? "Follow-up పంపలేదు" : "Follow-up not sent")); }
     setBusy("");
@@ -99,7 +99,7 @@ export default function GrowthPage() {
 
   const waAction = async (path: string) => {
     const d = await fetch(path, { method: "POST" }).then((r) => readApiJson(r));
-    setNote(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "The action was completed."));
+    setNote(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "The action was completed."));
     load();
   };
 
@@ -113,7 +113,7 @@ export default function GrowthPage() {
           <div className="text-[13px] font-bold text-maroon">🔐 Admin key (leads PII lock)</div>
           <p className="mt-1 text-[12px] text-gray-700">
 {te ? <>Leads list + stats లో customer phone numbers ఉంటాయి — కాబట్టి ఇవి <b>admin key</b> తోనే వస్తాయి.
-            Server లో <code>ADMIN_KEY</code> env పెట్టండి, అదే ఇక్కడ paste చెయ్యండి (ఈ browser లో save అవుతుంది; admin API requests తో server కి పంపబడుతుంది).</> : <>Leads list + stats contain customer phone numbers — so they come only with <b>admin key</b>.
+            Server లో <code>ADMIN_KEY</code> env పెట్టండి, అదే ఇక్కడ paste చెయ్యండి (ఈ browser లో save అవుతుంది; admin API requests తో server కి పంపుతాం).</> : <>Leads list + stats contain customer phone numbers — so they come only with <b>admin key</b>.
             Put <code>ADMIN_KEY</code> env on server, paste it here (saved in this browser and sent to the server with admin API requests).</>}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -134,7 +134,7 @@ export default function GrowthPage() {
           <h1 className="mt-3 text-2xl md:text-3xl font-bold"><Duo en="Site traffic → Leads → Profiles" te="సందర్శకులు → లీడ్స్ → ప్రొఫైళ్లు" /></h1>
           <p className="mt-2 max-w-3xl text-[13px] opacity-90">
             {te
-              ? "ఈ డాష్‌బోర్డ్‌లో నమోదు అయిన సందర్శకుల activity, leads మాత్రమే కనిపిస్తాయి. Contact consent ఉన్నప్పుడు మాత్రమే follow-up queue చేయండి; queue చేయడం delivery నిర్ధారణ కాదు."
+              ? "ఈ డాష్‌బోర్డ్‌లో రిజిస్టర్ అయిన సందర్శకుల activity, leads మాత్రమే కనిపిస్తాయి. Contact consent ఉన్నప్పుడు మాత్రమే follow-up queue చేయండి; queue చేయడం delivery కన్ఫర్మేషన్ కాదు."
               : "This dashboard shows recorded visitor activity and leads. Queue follow-ups only when contact consent is recorded; queueing does not confirm delivery."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
@@ -150,7 +150,7 @@ export default function GrowthPage() {
         {note && <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-[13px]">{note}</div>}
 
         {!stats ? (
-          <div role="status" className="text-gray-500 text-sm">{statsLoading ? (te ? "Load అవుతుంది…" : "Loading…") : (te ? "గణాంకాలు అందుబాటులో లేవు. Admin access తనిఖీ చేసి మళ్లీ ప్రయత్నించండి." : "Statistics unavailable. Check admin access and try again.")}</div>
+          <div role="status" className="text-gray-500 text-sm">{statsLoading ? (te ? "Load అవుతుంది…" : "Loading…") : (te ? "స్టాట్స్ అందుబాటులో లేవు. Admin access చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Statistics unavailable. Check admin access and try again.")}</div>
         ) : (
           <>
             {/* ---- KPI row ---- */}
@@ -225,7 +225,7 @@ export default function GrowthPage() {
                   <thead>
                     <tr className="text-left text-gray-500">
                       <th className="py-1">{te ? "లీడ్" : "Lead"}</th><th>{te ? "నంబర్" : "Number"}</th><th>{te ? "లింగం" : "Gender"}</th><th>{te ? "జిల్లా" : "District"}</th>
-                      <th>{te ? "మూలం" : "Source"}</th><th>{te ? "స్థితి" : "Status"}</th><th>{te ? "సంప్రదింపు అంగీకారం" : "Contact consent"}</th><th>{te ? "Follow-up" : "Follow-up"}</th>
+                      <th>{te ? "మూలం" : "Source"}</th><th>{te ? "స్టేటస్" : "Status"}</th><th>{te ? "కాంటాక్ట్ అక్సెప్ట్" : "Contact consent"}</th><th>{te ? "Follow-up" : "Follow-up"}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -242,7 +242,7 @@ export default function GrowthPage() {
                             {te ? (l.status || "—") : apiDisplayMessage({ message_en: l.status }, false, "Unknown")}
                           </span>
                         </td>
-                        <td>{l.contact_consent ? (te ? "అవును — registration సహాయం మాత్రమే" : "Yes — registration help only") : (te ? "లేదు" : "No")}</td>
+                        <td>{l.contact_consent ? (te ? "అవును — registration హెల్ప్ మాత్రమే" : "Yes — registration help only") : (te ? "లేదు" : "No")}</td>
                         <td>
                           {l.contact_consent && !l.followup_queued_at ? (
                             <button type="button" onClick={() => followup(l.id)} disabled={busy === l.id}
@@ -250,14 +250,14 @@ export default function GrowthPage() {
                               {busy === l.id ? "…" : te ? "📲 Opt-in follow-up" : "📲 Opt-in follow-up"}
                             </button>
                           ) : l.followup_queued_at ? (
-                            <span className="text-[10px] text-amber-800">{te ? "Queued; delivery నిర్ధారణ లేదు" : "Queued; delivery not confirmed"}</span>
+                            <span className="text-[10px] text-amber-800">{te ? "Queued; delivery కన్ఫర్మేషన్ లేదు" : "Queued; delivery not confirmed"}</span>
                           ) : (
-                            <span className="text-[10px] text-slate-500">{te ? "సంప్రదింపు consent లేదు" : "No contact opt-in"}</span>
+                            <span className="text-[10px] text-slate-500">{te ? "కాంటాక్ట్ consent లేదు" : "No contact opt-in"}</span>
                           )}
                         </td>
                       </tr>
                     ))}
-                    {!leads.length && <tr><td colSpan={8} className="py-3 text-gray-500">{te ? "ఇంకా leads లేవు — సహాయం కోసం స్వచ్ఛందంగా contact consent ఇచ్చినప్పుడు మాత్రమే follow-up చేయండి." : "No leads yet — follow up only when a person has explicitly opted in to registration help."}</td></tr>}
+                    {!leads.length && <tr><td colSpan={8} className="py-3 text-gray-500">{te ? "ఇంకా leads లేవు — హెల్ప్ కోసం స్వచ్ఛందంగా contact consent ఇచ్చినప్పుడు మాత్రమే follow-up చేయండి." : "No leads yet — follow up only when a person has explicitly opted in to registration help."}</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -280,7 +280,7 @@ export default function GrowthPage() {
               </div>
               <div className="mt-2 text-[11px] text-gray-500">
                 {te
-                  ? "కాన్ఫిగర్ చేసిన delayలు, సమయ పరిమితులు sending controls మాత్రమే; ఇవి platform restrictions‌ను నివారించవు లేదా delivery‌ను హామీ ఇవ్వవు."
+                  ? "కాన్ఫిగర్ చేసిన delayలు, సమయ లిమిట్స్ sending controls మాత్రమే; ఇవి platform restrictions‌ను నివారించవు లేదా delivery‌ను గ్యారంటీ ఇవ్వవు."
                   : "Configured delays and time windows are sending controls only; they do not prevent platform restrictions or guarantee delivery."}
               </div>
             </div>

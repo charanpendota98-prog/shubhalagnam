@@ -209,7 +209,7 @@ export default function HeroQuickSearch() {
           </div>
 
           {/* State Filter Buttons */}
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto scrollbar-hide p-1 bg-slate-100 rounded-xl border border-gray-200" role="group" aria-label={te ? "ప్రాంతం" : "Region"}>
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto scrollbar-hide p-1 bg-slate-100 rounded-xl border border-gray-200" role="group" aria-label={te ? "ప్లేస్" : "Region"}>
             <button
               type="button"
               aria-pressed={stateFilter === "ALL"}
@@ -253,7 +253,7 @@ export default function HeroQuickSearch() {
           </div>
 
           <span className="hidden sm:inline-flex items-center text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-2 rounded-xl">
-            ✓ {te ? "మొదటి 3 ఇంట్రెస్ట్‌లు ఉచితం" : "First 3 interests free"}
+            ✓ {te ? "మొదటి 3 ఇంట్రెస్ట్‌లు ఫ్రీ" : "First 3 interests free"}
           </span>
         </div>
 
@@ -318,7 +318,7 @@ export default function HeroQuickSearch() {
                   ))}
                   {filteredCastes.length === 0 && (
                     <div className="p-3 text-center text-xs text-gray-500">
-                      {te ? "ఫలితాలు లేవు — 'All Castes' ఎంచుకోండి" : "No matches found"}
+                      {te ? "రిజల్ట్స్ లేవు — 'All Castes' ఎంచుకోండి" : "No matches found"}
                     </div>
                   )}
                 </div>
@@ -412,7 +412,7 @@ export default function HeroQuickSearch() {
                   ))}
                   {filteredDistricts.length === 0 && (
                     <div className="p-3 text-center text-xs text-gray-500">
-                      {te ? "ఫలితాలు లేవు" : "No districts found"}
+                      {te ? "రిజల్ట్స్ లేవు" : "No districts found"}
                     </div>
                   )}
                 </div>

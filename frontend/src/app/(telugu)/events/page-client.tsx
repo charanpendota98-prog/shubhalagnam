@@ -56,7 +56,7 @@ export default function EventsPageClient() {
 
   const readNotice = (key: string) => reads[key] === "ready" ? null : (
     <div role={reads[key] === "failed" ? "alert" : "status"} className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-stone-800">
-      <p>{reads[key] === "loading" ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : (te ? "ఈ సమాచారం నిర్ధారించలేకపోయాం. ఖాళీ జాబితా లేదా సున్నా అని భావించవద్దు." : "This information could not be confirmed. Do not treat it as an empty list or a zero count.")}</p>
+      <p>{reads[key] === "loading" ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : (te ? "ఈ సమాచారం కన్ఫర్మ్ చేయలేకపోయాం. ఖాళీ లిస్ట్ లేదా సున్నా అని అనుకోవద్దు." : "This information could not be confirmed. Do not treat it as an empty list or a zero count.")}</p>
       {reads[key] === "failed" && <button type="button" className="mt-2 font-semibold underline" onClick={() => void loadAll()}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>}
     </div>
   );
@@ -79,7 +79,7 @@ export default function EventsPageClient() {
     const review = rsvpReview[eventId];
     const count = Number(review?.count);
     if (!review?.consent || !Number.isInteger(count) || count < 1 || count > 6) {
-      setToast(te ? "హాజరయ్యే వారి సంఖ్య (1–6) మరియు RSVP అనుమతిని నిర్ధారించండి." : "Review the attendee count (1–6) and explicitly confirm RSVP consent.");
+      setToast(te ? "హాజరయ్యే వారి సంఖ్య (1–6) మరియు RSVP పర్మిషన్‌ని కన్ఫర్మ్ చేయండి." : "Review the attendee count (1–6) and explicitly confirm RSVP consent.");
       return;
     }
     setBusy(true);
@@ -93,8 +93,8 @@ export default function EventsPageClient() {
       const json = await readApiJson<any>(res);
       if (!res.ok) throw new Error(json?.detail || "RSVP could not be saved.");
       setToast(json?.status === "already_registered"
-        ? (te ? "ఈ ఖాతాకు RSVP ఇప్పటికే నమోదైంది. కొత్త RSVP సృష్టించలేదు." : "This account already has an RSVP. No new RSVP was created.")
-        : (te ? "✅ మీ RSVP నమోదు అయింది." : "✅ Your consented RSVP has been recorded."));
+        ? (te ? "ఈ అకౌంట్‌కు RSVP ఇప్పటికే రికార్డ్ అయింది. కొత్త RSVP సృష్టించలేదు." : "This account already has an RSVP. No new RSVP was created.")
+        : (te ? "✅ మీ RSVP రిజిస్టర్ అయింది." : "✅ Your consented RSVP has been recorded."));
       updateRsvp(eventId, { consent: false });
       await loadAll();
     } catch (e: any) {
@@ -129,7 +129,7 @@ export default function EventsPageClient() {
       if (!res.ok) throw new Error(json?.detail || "Could not submit bundle enquiry.");
       setToast(
         te
-          ? `✅ వివాహ బండిల్ ఎంక్వైరీ (${json.enquiry?.enquiry_id}) పంపబడింది.`
+          ? `✅ వివాహ బండిల్ ఎంక్వైరీ (${json.enquiry?.enquiry_id}) పంపాం.`
           : `✅ Wedding bundle enquiry (${json.enquiry?.enquiry_id}) recorded.`
       );
     } catch (err: any) {
@@ -178,11 +178,11 @@ export default function EventsPageClient() {
       <SceneStage
         base="hindu-2"
         compact
-        eyebrow={te ? "కమ్యూనిటీ వేదికలు • వివాహ బండిల్స్ • సంఘ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
-        title={te ? "పరిచయ వేదికలు & వివాహ సేవల హబ్" : "Verified Parichaya Vedikas & Wedding Services Hub"}
+        eyebrow={te ? "కమ్యూనిటీ ప్లాట్‌ఫారమ్‌లు • వివాహ బండిల్స్ • సంఘ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
+        title={te ? "పరిచయ ప్లాట్‌ఫారమ్‌లు & వివాహ సేవల హబ్" : "Verified Parichaya Vedikas & Wedding Services Hub"}
         lead={
           te
-            ? "ధృవీకరించిన కుటుంబ పరిచయ వేదికలు, స్పష్టమైన వివాహ బండిల్స్ మరియు k-anonymous కమ్యూనిటీ గణాంకాలు. ఎవరి ఫోన్ నంబర్ అనుమతి లేకుండా షేర్ చేయబడదు."
+            ? "వెరిఫై చేసిన కుటుంబ పరిచయ ప్లాట్‌ఫారమ్‌లు, స్పష్టమైన వివాహ బండిల్స్ మరియు k-anonymous కమ్యూనిటీ స్టాట్స్. ఎవరి ఫోన్ నంబర్ పర్మిషన్ లేకుండా షేర్ చేయం."
             : "Verified family gatherings, transparent wedding vendor bundles, white-label association portals, and k-anonymous aggregate demand insights."
         }
       />
@@ -197,7 +197,7 @@ export default function EventsPageClient() {
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold text-stone-900 telugu">
-            {te ? "ధృవీకరించిన పరిచయ వేదికలు (Community Events)" : "Verified Parichaya Vedika & Community Events"}
+            {te ? "వెరిఫై చేసిన పరిచయ ప్లాట్‌ఫారమ్‌లు (Community Events)" : "Verified Parichaya Vedika & Community Events"}
           </h2>
           {!myId && (
             <Link href="/login" className="text-xs font-semibold text-[#7a162e] underline">
@@ -208,7 +208,7 @@ export default function EventsPageClient() {
         {reads.events !== "ready" ? readNotice("events") : events.length === 0 ? (
           <p className="text-sm text-stone-600 telugu">
             {te
-              ? "ప్రస్తుతం షెడ్యూల్ చేసిన పరిచయ వేదికలు లేవు. ధృవీకరించిన నిర్వాహకులు జోడించిన వెంటనే ఇక్కడ కనిపిస్తాయి."
+              ? "ఇప్పుడు షెడ్యూల్ చేసిన పరిచయ ప్లాట్‌ఫారమ్‌లు లేవు. వెరిఫై చేసిన ఆర్గనైజర్స్ జోడించిన వెంటనే ఇక్కడ కనిపిస్తాయి."
               : "No upcoming community events are scheduled yet. Events appear here only when published by verified organizers."}
           </p>
         ) : (
@@ -221,13 +221,13 @@ export default function EventsPageClient() {
                 </div>
                 <h3 className="font-bold text-stone-900 telugu">{te ? ev.title_te || ev.title_en : ev.title_en}</h3>
                 <p className="text-xs text-stone-600">
-                  {te ? "నిర్వాహకులు:" : "Organizer:"} <strong>{ev.organizer}</strong> • {ev.community_focus}
+                  {te ? "ఆర్గనైజర్స్:" : "Organizer:"} <strong>{ev.organizer}</strong> • {ev.community_focus}
                 </p>
                 <div className="border-t border-stone-200 pt-3 space-y-3">
                   <p className="text-xs text-stone-600">
-                    {te ? "నమోదైన RSVP ఖాతాలు:" : "Registered RSVP accounts:"} <strong>{ev.rsvp_count ?? (te ? "అందుబాటులో లేదు" : "Unavailable")}</strong> / {ev.capacity}
+                    {te ? "రిజిస్టర్ అయిన RSVP అకౌంట్స్:" : "Registered RSVP accounts:"} <strong>{ev.rsvp_count ?? (te ? "అందుబాటులో లేదు" : "Unavailable")}</strong> / {ev.capacity}
                   </p>
-                  <p className="text-xs text-stone-600">{te ? "Capacity ఖాతా RSVPలను లెక్కిస్తుంది; హాజరయ్యే వ్యక్తుల మొత్తం కాదు. స్థలం, సమయం మరియు ఇతర ఏర్పాట్లను నిర్వాహకులతో నిర్ధారించండి." : "Capacity counts account RSVPs, not total attendees. Confirm the venue, time and other arrangements with the organizer."}</p>
+                  <p className="text-xs text-stone-600">{te ? "Capacity అకౌంట్ RSVPలను లెక్కిస్తుంది; హాజరయ్యే వ్యక్తుల మొత్తం కాదు. స్థలం, సమయం మరియు ఇతర ఏర్పాట్లను ఆర్గనైజర్స్‌తో కన్ఫర్మ్ చేయండి." : "Capacity counts account RSVPs, not total attendees. Confirm the venue, time and other arrangements with the organizer."}</p>
                   <label className="block text-sm font-semibold text-stone-700">
                     <span>{te ? "హాజరయ్యే వారి సంఖ్య (1–6)" : "Attendees in this RSVP (1–6)"}</span>
                     <input type="number" min={1} max={6} step={1} inputMode="numeric"
@@ -238,13 +238,13 @@ export default function EventsPageClient() {
                   <label className="flex items-start gap-2 text-sm text-stone-700">
                     <input type="checkbox" className="mt-1 shrink-0" checked={rsvpReview[ev.event_id]?.consent || false}
                       onChange={e => updateRsvp(ev.event_id, { consent: e.target.checked })} />
-                    <span>{te ? "పై వేదిక మరియు నేను ఇచ్చిన హాజరు సంఖ్యను సమీక్షించాను. ఈ ఖాతా నుండి ఈ RSVP నమోదుకు నా అనుమతి ఉంది." : "I reviewed this event and the attendee count I entered. I consent to recording this RSVP from my account."}</span>
+                    <span>{te ? "పై ప్లాట్‌ఫారమ్ మరియు నేను ఇచ్చిన హాజరు సంఖ్యను రివ్యూ చేశాను. ఈ అకౌంట్ నుండి ఈ RSVP రిజిస్టర్‌కు నా పర్మిషన్ ఉంది." : "I reviewed this event and the attendee count I entered. I consent to recording this RSVP from my account."}</span>
                   </label>
                   <button type="button"
                     disabled={busy || !rsvpReview[ev.event_id]?.consent || !Number.isInteger(Number(rsvpReview[ev.event_id]?.count)) || Number(rsvpReview[ev.event_id]?.count) < 1 || Number(rsvpReview[ev.event_id]?.count) > 6}
                     onClick={() => void rsvpEvent(ev.event_id)}
                     className="rounded-xl bg-[#7a162e] text-white text-xs font-semibold px-3.5 py-2 hover:bg-[#5f1023] disabled:opacity-50">
-                    {te ? "అనుమతితో RSVP" : "Consented RSVP"}
+                    {te ? "పర్మిషన్‌తో RSVP" : "Consented RSVP"}
                   </button>
                 </div>
               </div>
@@ -261,13 +261,13 @@ export default function EventsPageClient() {
           </h2>
           <p className="text-xs text-stone-600 mt-1 telugu">
             {te
-              ? "సూచనాత్మక బడ్జెట్ పరిధి మాత్రమే; సేవా జాబితాలు ప్రొఫైల్ ధృవీకరణకు పూర్తిగా వేరు."
+              ? "అంచనా బడ్జెట్ పరిధి మాత్రమే; సేవా లిస్ట్‌లు ప్రొఫైల్ వెరిఫికేషన్‌కు పూర్తిగా వేరు."
               : "Indicative transparent budget ranges across verified vendor categories. Service listings are independent from member verification."}
           </p>
         </div>
 
         {readNotice("bundles")}
-        {reads.bundles === "ready" && bundles.length === 0 && <p role="status" className="text-sm text-stone-600">{te ? "ప్రస్తుతం ప్రచురించిన బండిల్స్ లేవు." : "No wedding bundles are currently published."}</p>}
+        {reads.bundles === "ready" && bundles.length === 0 && <p role="status" className="text-sm text-stone-600">{te ? "ఇప్పుడు పబ్లిష్ చేసిన బండిల్స్ లేవు." : "No wedding bundles are currently published."}</p>}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {bundles.map((b) => (
             <div
@@ -293,7 +293,7 @@ export default function EventsPageClient() {
                 className="text-xs font-semibold text-[#7a162e] underline pt-1"
               >
                 {selectedBundle === b.bundle_id
-                  ? te ? "✓ ఎంచుకోబడింది" : "✓ Selected for enquiry"
+                  ? te ? "✓ ఎంచుకున్నాం" : "✓ Selected for enquiry"
                   : te ? "ఈ బండిల్ ఎంచుకోండి" : "Select bundle"}
               </button>
             </div>
@@ -338,7 +338,7 @@ export default function EventsPageClient() {
                 checked={bundleConsent}
                 onChange={(e) => setBundleConsent(e.target.checked)}
               />
-              <span>{te ? "వెండర్ సంప్రదింపుకు నా అనుమతి ఉంది" : "Share my enquiry with bundle coordinators"}</span>
+              <span>{te ? "వెండర్ కాంటాక్ట్‌కు నా పర్మిషన్ ఉంది" : "Share my enquiry with bundle coordinators"}</span>
             </label>
             <button
               type="submit"
@@ -355,12 +355,12 @@ export default function EventsPageClient() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-3">
           <h2 className="text-lg font-bold text-stone-900 telugu">
-            {te ? "ధృవీకరించిన సంఘ పోర్టల్స్ (Org Portals)" : "Verified Community Association Portals"}
+            {te ? "వెరిఫై చేసిన సంఘ పోర్టల్స్ (Org Portals)" : "Verified Community Association Portals"}
           </h2>
           {reads.portals !== "ready" ? readNotice("portals") : portals.length === 0 ? (
             <p className="text-sm text-stone-600 telugu">
               {te
-                ? "ఇంకా సంఘ పోర్టల్స్ నమోదు కాలేదు. ఆమోదం పొందిన సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
+                ? "ఇంకా సంఘ పోర్టల్స్ రిజిస్టర్ అవ్వలేదు. అప్రూవల్ తీసుకున్న సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
                 : "No verified association portals published yet. Approved community organizations appear here with strict owner-consent boundaries."}
             </p>
           ) : (
@@ -389,7 +389,7 @@ export default function EventsPageClient() {
 
         <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-3">
           <h2 className="text-lg font-bold text-stone-900 telugu">
-            {te ? "k-Anonymous కమ్యూనిటీ డిమాండ్ గణాంకాలు (k ≥ 5)" : "k-Anonymous Demand Insights (k ≥ 5 Floor)"}
+            {te ? "k-Anonymous కమ్యూనిటీ డిమాండ్ స్టాట్స్ (k ≥ 5)" : "k-Anonymous Demand Insights (k ≥ 5 Floor)"}
           </h2>
           {reads.insights !== "ready" ? readNotice("insights") : <>
           <p className="text-xs text-stone-600">
@@ -402,9 +402,9 @@ export default function EventsPageClient() {
           </p>
           <div className="text-xs text-stone-700 space-y-1">
             <div>
-              <strong>{te ? "మొత్తం ఆమోదించిన ప్రొఫైల్స్:" : "Approved Pool:"}</strong>{" "}
+              <strong>{te ? "మొత్తం అప్రూవ్ చేసిన ప్రొఫైల్స్:" : "Approved Pool:"}</strong>{" "}
               {insights?.total_approved_profiles ?? (te ? "అందుబాటులో లేదు" : "Unavailable")} •{" "}
-              <strong>{te ? "గోప్యత కోసం దాచిన చిన్న సమూహాలు:" : "Suppressed small cohorts (<5):"}</strong>{" "}
+              <strong>{te ? "ప్రైవసీ కోసం దాచిన చిన్న సమూహాలు:" : "Suppressed small cohorts (<5):"}</strong>{" "}
               {typeof insights?.suppressed_small_cohorts?.districts === "number" && typeof insights?.suppressed_small_cohorts?.communities === "number"
                 ? insights.suppressed_small_cohorts.districts + insights.suppressed_small_cohorts.communities
                 : (te ? "అందుబాటులో లేదు" : "Unavailable")}
@@ -426,7 +426,7 @@ export default function EventsPageClient() {
       {/* 4. Phase 8 Community Ambassador Application */}
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-4">
         <h2 className="text-lg font-bold text-stone-900 telugu">
-          {te ? "ధృవీకరించిన కమ్యూనిటీ అంబాసిడర్ దరఖాస్తు" : "Verified Community Ambassador Program"}
+          {te ? "వెరిఫై చేసిన కమ్యూనిటీ అంబాసిడర్ దరఖాస్తు" : "Verified Community Ambassador Program"}
         </h2>
         <form onSubmit={applyAmbassador} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <label className="text-xs font-semibold text-stone-700 space-y-1">
@@ -439,7 +439,7 @@ export default function EventsPageClient() {
             />
           </label>
           <label className="text-xs font-semibold text-stone-700 space-y-1">
-            <span>{te ? "సంఘం / ప్రాంతం" : "Community Focus"}</span>
+            <span>{te ? "సంఘం / ప్లేస్" : "Community Focus"}</span>
             <input
               value={ambCommunity}
               onChange={(e) => setAmbCommunity(e.target.value)}
@@ -447,7 +447,7 @@ export default function EventsPageClient() {
             />
           </label>
           <label className="text-xs font-semibold text-stone-700 space-y-1 md:col-span-3">
-            <span>{te ? "మీ కుటుంబ/సేవా నేపథ్యం (కనీసం 15 అక్షరాలు)" : "How will you help families verify profiles responsibly? (min 15 chars)"}</span>
+            <span>{te ? "మీ కుటుంబ/సేవా నేపథ్యం (మినిమమ్ 15 అక్షరాలు)" : "How will you help families verify profiles responsibly? (min 15 chars)"}</span>
             <textarea
               value={ambStatement}
               onChange={(e) => setAmbStatement(e.target.value)}

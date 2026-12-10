@@ -28,7 +28,7 @@ export default function RasiChart(_props: Props) {
       <p className="font-extrabold">{te ? "రాశి chart అందుబాటులో లేదు" : "Rasi chart unavailable"}</p>
       <p className="mt-1">
         {te
-          ? "సభ్యుడు నమోదు చేసిన star/rasi వివరాలతో chart గీయము. అసలైన పత్రం మరియు తగిన professional review లేకుండా లగ్నం, houses లేదా గ్రహస్థానాలను ఊహించము."
+          ? "సభ్యుడు ఎంటర్ చేసిన star/rasi వివరాలతో chart గీయము. అసలైన డాక్యుమెంట్ మరియు తగిన professional review లేకుండా లగ్నం, houses లేదా గ్రహస్థానాలను ఊహించము."
           : "A chart is not drawn from member-entered star/rasi fields. Without an appropriate real document and professional review, lagna, houses, and planetary placements are never guessed."}
       </p>
     </div>

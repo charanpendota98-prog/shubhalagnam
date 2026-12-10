@@ -74,7 +74,7 @@ export default function ProfileInsights({ viewerId, profileId }: { viewerId: str
             </span>
             <span className="mt-0.5 block text-[11px] text-slate-600">
               {te
-                ? "ఇద్దరూ నమోదు చేసిన వివరాల ఆధారంగా — ఎటువంటి score లేదు."
+                ? "ఇద్దరూ ఎంటర్ చేసిన వివరాల ఆధారంగా — ఎటువంటి score లేదు."
                 : "Based on details both members entered — never a score."}
             </span>
           </span>
@@ -88,7 +88,7 @@ export default function ProfileInsights({ viewerId, profileId }: { viewerId: str
             {shared.length > 0 && (
               <div>
                 <h3 className="text-xs font-black text-slate-900">
-                  {te ? "ఇద్దరూ నమోదు చేసినవి" : "Entered by both profiles"}
+                  {te ? "ఇద్దరూ ఎంటర్ చేసినవి" : "Entered by both profiles"}
                 </h3>
                 <ul className="mt-1.5 space-y-1">
                   {shared.map((line) => (
@@ -167,7 +167,7 @@ export default function ProfileInsights({ viewerId, profileId }: { viewerId: str
             )}
 
             <p className="text-[11px] text-slate-600">
-              {te ? "ఈ ప్రొఫైల్‌లో నమోదైన వివరాలు: " : "Details provided on this profile: "}
+              {te ? "ఈ ప్రొఫైల్‌లో రిజిస్టర్ అయిన వివరాలు: " : "Details provided on this profile: "}
               <span className="font-black text-[#7A0C2E]">
                 {details.provided}/{details.total}
               </span>

@@ -10,7 +10,7 @@ export default function HomeSecondMarriageSection() {
   const { lang } = useLang();
   const te = lang === "te";
   const supportText = te
-    ? "నమస్తే, పునర్వివాహ సేవల గురించి సమాచారం కావాలి."
+    ? "నమస్తే, రీమ్యారేజ్ సేవల గురించి సమాచారం కావాలి."
     : "Hello, I would like information about the remarriage directory.";
   const supportUrl = whatsappPhoneLink(SITE_CONFIG.supportWhatsapp, supportText);
 
@@ -23,7 +23,7 @@ export default function HomeSecondMarriageSection() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/20 px-3 py-1 text-xs font-black uppercase tracking-wide text-amber-200">
               <Gem className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{te ? "పునర్వివాహ ప్రత్యేక విభాగం" : "SECOND MARRIAGE & REMARRIAGE"}</span>
+              <span>{te ? "రీమ్యారేజ్ ప్రత్యేక విభాగం" : "SECOND MARRIAGE & REMARRIAGE"}</span>
             </div>
             <h2 className="text-xl font-black tracking-tight telugu sm:text-2xl md:text-3xl">
               {te ? (
@@ -34,7 +34,7 @@ export default function HomeSecondMarriageSection() {
             </h2>
             <p className="max-w-2xl text-xs font-medium leading-relaxed text-rose-100/90 sm:text-sm">
               {te
-                ? "ఈ directory లోని వివరాలు సభ్యులు అందించినవి. వ్యక్తి వివరాలు, గుర్తింపు మరియు చట్టపరమైన స్థితిని స్వతంత్రంగా ధృవీకరించండి."
+                ? "ఈ directory లోని వివరాలు సభ్యులు ఇచ్చినవి. వ్యక్తి వివరాలు, ఐడీ మరియు చట్టపరమైన స్టేటస్‌ను స్వతంత్రంగా వెరిఫై చేయండి."
                 : "Listings are member-submitted. Independently confirm a person’s details, identity and legal status before making decisions."}
             </p>
           </div>
@@ -45,14 +45,14 @@ export default function HomeSecondMarriageSection() {
               className="inline-flex items-center gap-1.5 rounded-2xl gold-gradient px-5 py-2.5 text-xs font-black text-maroon shadow-md transition hover-lift sm:text-sm"
             >
               <Gem className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{te ? "పునర్వివాహ సంబంధాలు చూడండి" : "Browse Remarriage Listings"}</span>
+              <span>{te ? "రీమ్యారేజ్ సంబంధాలు చూడండి" : "Browse Remarriage Listings"}</span>
               <span aria-hidden="true">→</span>
             </Link>
             <Link
               href="/biodata?remarriage=true"
               className="rounded-2xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 sm:text-sm"
             >
-              <FileText className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "పునర్వివాహ బయోడేటా" : "Remarriage Biodata"}
+              <FileText className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "రీమ్యారేజ్ బయోడేటా" : "Remarriage Biodata"}
             </Link>
           </div>
         </div>
@@ -61,37 +61,37 @@ export default function HomeSecondMarriageSection() {
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
-              <h3 className="text-xs font-black text-amber-200">{te ? "గోప్యతా సెట్టింగులు" : "Privacy settings"}</h3>
+              <h3 className="text-xs font-black text-amber-200">{te ? "ప్రైవసీ సెట్టింగులు" : "Privacy settings"}</h3>
               <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "ఫోటో మరియు contact visibility సెట్టింగులపై ఆధారపడి ఉంటుంది." : "Photo and contact visibility depend on profile settings and consent."}</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
-              <h3 className="text-xs font-black text-amber-200">{te ? "సభ్యుడు అందించిన వివరాలు" : "Member-submitted details"}</h3>
+              <h3 className="text-xs font-black text-amber-200">{te ? "సభ్యుడు ఇచ్చిన వివరాలు" : "Member-submitted details"}</h3>
               <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "Profile approval అనేది identity లేదా legal verification కాదు." : "Profile approval is not identity or legal verification."}</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
             <Scale className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
-              <h3 className="text-xs font-black text-amber-200">{te ? "స్వతంత్రంగా నిర్ధారించండి" : "Verify independently"}</h3>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "చట్టపరమైన పత్రాలు మరియు కుటుంబ వివరాలను స్వయంగా పరిశీలించండి." : "Review relevant legal documents and family details yourself."}</p>
+              <h3 className="text-xs font-black text-amber-200">{te ? "స్వతంత్రంగా కన్ఫర్మ్ చేయండి" : "Verify independently"}</h3>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "చట్టపరమైన డాక్యుమెంట్స్ మరియు కుటుంబ వివరాలను స్వయంగా చెక్ చేయండి." : "Review relevant legal documents and family details yourself."}</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
             <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
               <h3 className="text-xs font-black text-amber-200">{te ? "సహాయ ఎంపికలు" : "Support options"}</h3>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "Support ప్రతిస్పందన సమయం మారవచ్చు." : "Support response times may vary."}</p>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "Support ప్రతిరిప్లై సమయం మారవచ్చు." : "Support response times may vary."}</p>
             </div>
           </div>
         </div>
 
         <div className="relative flex flex-col items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/30 p-4 text-center sm:flex-row sm:text-left">
           <p className="text-xs leading-relaxed text-rose-100">
-            <span className="font-bold text-amber-200">{te ? "పునర్వివాహ సేవల గురించి ప్రశ్నలున్నాయా?" : "Questions about the remarriage service?"}</span>{" "}
-            {te ? "Directory లోని ప్రొఫైళ్ల వివరాలను స్వతంత్రంగా పరిశీలించండి. WhatsApp support link ఉంటే అది configured contact ను మాత్రమే తెరుస్తుంది." : "Review listings independently. A WhatsApp support link is shown only when a contact has been configured; external availability is not monitored."}
+            <span className="font-bold text-amber-200">{te ? "రీమ్యారేజ్ సేవల గురించి ప్రశ్నలున్నాయా?" : "Questions about the remarriage service?"}</span>{" "}
+            {te ? "Directory లోని ప్రొఫైళ్ల వివరాలను స్వతంత్రంగా చెక్ చేయండి. WhatsApp support link ఉంటే అది configured contact ను మాత్రమే తెరుస్తుంది." : "Review listings independently. A WhatsApp support link is shown only when a contact has been configured; external availability is not monitored."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {supportUrl ? (
@@ -101,7 +101,7 @@ export default function HomeSecondMarriageSection() {
                 rel="noopener noreferrer"
                 className="whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500"
               >
-                <MessageCircle className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "WhatsApp సహాయం" : "WhatsApp support"}
+                <MessageCircle className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "WhatsApp హెల్ప్" : "WhatsApp support"}
               </LocaleAnchor>
             ) : null}
             <Link href="/second-marriage" className="whitespace-nowrap rounded-xl border border-white/25 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/10">

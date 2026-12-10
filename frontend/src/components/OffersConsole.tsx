@@ -36,7 +36,7 @@ export default function OffersConsole() {
   const seed = async () => {
     const r = await fetch("/api/admin/offers/seed", { method: "POST", headers: H(), body: JSON.stringify({}) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
     void load();
   };
   const create = async () => {
@@ -46,7 +46,7 @@ export default function OffersConsole() {
       max_uses: Number(f.max_uses || 100), min_amount: Number(f.min_amount || 0), festival: f.festival,
     }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
     if (r.ok) { setF({ ...f, code: "", title: "" }); void load(); }
   };
   const startEdit = (o: Row) => {
@@ -65,20 +65,20 @@ export default function OffersConsole() {
       max_uses: Number(f.max_uses || 100), min_amount: Number(f.min_amount || 0), festival: f.festival,
     }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
     if (r.ok) { cancelEdit(); void load(); }
   };
   const del = async (code: string) => {
     if (!confirm(te ? `${code} — promo code ని permanent గా తీసెయ్యాలా?` : `${code} — permanently delete this promo code?`)) return;
     const r = await fetch(`/api/admin/offers/${encodeURIComponent(code)}`, { method: "DELETE", headers: H() });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
     void load();
   };
   const toggle = async (code: string) => {
     const r = await fetch(`/api/admin/offers/${code}/toggle`, { method: "POST", headers: H() });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
     void load();
   };
 
@@ -91,14 +91,14 @@ export default function OffersConsole() {
       </p>
       <div className="flex gap-2 my-2">
         <button type="button" onClick={() => void seed()} className="rounded-xl bg-[#7A0C2E] text-white px-4 py-2 text-xs font-bold">
-          <StatusText text="🪔" /> {te ? "పండుగ ఆఫర్‌లను ప్రారంభించండి" : "Enable available festival offers"}
+          <StatusText text="🪔" /> {te ? "పండుగ ఆఫర్‌లను స్టార్ట్ చేయండి" : "Enable available festival offers"}
         </button>
         <button type="button" onClick={() => void load()} className="text-xs underline ml-auto">↻ refresh</button>
       </div>
       {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] text-white text-xs p-2">{flash}</div>}
       <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
         <div className="font-bold text-[#7A0C2E] flex items-center justify-between">
-          <span>{editing ? <><StatusText text="✏️" /> {te ? "ఆఫర్ సవరించండి" : "Edit offer"}: {editing}</> : <><StatusText text="➕" /> {te ? "కొత్త ఆఫర్" : "Create an offer"}</>}</span>
+          <span>{editing ? <><StatusText text="✏️" /> {te ? "ఆఫర్ ఎడిట్ చేయండి" : "Edit offer"}: {editing}</> : <><StatusText text="➕" /> {te ? "కొత్త ఆఫర్" : "Create an offer"}</>}</span>
           {editing && <button type="button" onClick={cancelEdit} className="text-[11px] underline">{te ? "రద్దు" : "Cancel"}</button>}
         </div>
         <div className="grid md:grid-cols-4 gap-2">
@@ -124,9 +124,9 @@ export default function OffersConsole() {
             <span className="text-green-700 font-bold">{o.pct_off ? `${o.pct_off}%` : `₹${o.flat_off}`} OFF</span>
             <span className="text-gray-500">{(o.applies_to || []).join(",")} {o.valid_to ? `• till ${o.valid_to}` : ""} • used {o.used || 0}/{o.max_uses || 0}</span>
             <span className="ml-auto flex gap-1">
-              <button type="button" aria-label={te ? "ఆఫర్‌ను సవరించండి" : "Edit offer"} onClick={() => startEdit(o)} className="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700"><StatusText text="✏️" /></button>
+              <button type="button" aria-label={te ? "ఆఫర్‌ను ఎడిట్ చేయండి" : "Edit offer"} onClick={() => startEdit(o)} className="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700"><StatusText text="✏️" /></button>
               <button type="button" onClick={() => void toggle(o.code)} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">ON/OFF</button>
-              <button type="button" aria-label={te ? "ఆఫర్‌ను తొలగించండి" : "Delete offer"} onClick={() => void del(o.code)} className="rounded-lg border border-rose-300 px-2 py-1 text-[11px] font-bold text-rose-700"><StatusText text="🗑️" /></button>
+              <button type="button" aria-label={te ? "ఆఫర్‌ను డిలీట్ చేయండి" : "Delete offer"} onClick={() => void del(o.code)} className="rounded-lg border border-rose-300 px-2 py-1 text-[11px] font-bold text-rose-700"><StatusText text="🗑️" /></button>
             </span>
           </div>
         ))}

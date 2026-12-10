@@ -178,11 +178,11 @@ export default function ShortlistWorkspace() {
     const { ok, status, data } = await apiPost<{ success?: boolean; saved?: boolean }>("/api/save", { tsap_id: myId, saved_id: profileId, saved: false });
     setRemovingId("");
     if (status === 0) {
-      setNotice({ tone: "error", text: te ? "తొలగించబడిందో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm removal. Retrying is safe." });
+      setNotice({ tone: "error", text: te ? "తొలగించబడిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm removal. Retrying is safe." });
       return;
     }
     if (!ok || data?.success !== true || data.saved !== false) {
-      setNotice({ tone: "error", text: te ? "తీసివేయడం సాధ్యపడలేదు. మళ్లీ ప్రయత్నించండి." : "Could not remove it. Please try again." });
+      setNotice({ tone: "error", text: te ? "తీసివేయడం కుదరలేదు. మళ్లీ ప్రయత్నించండి." : "Could not remove it. Please try again." });
       return;
     }
     setItems((previous) => previous.filter((item) => String(item.profile?.tsap_id) !== profileId));
@@ -229,7 +229,7 @@ export default function ShortlistWorkspace() {
         <EmptyState
           icon={<Radio aria-hidden="true" className="h-6 w-6" />}
           title={te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు" : "We couldn't load your shortlist"}
-          description={te ? "జాబితా రాలేదు. దాచుకున్న ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మళ్లీ ప్రయత్నించండి." : "The list is unavailable. This does not mean there are no saved profiles. Please retry."}
+          description={te ? "లిస్ట్ రాలేదు. దాచుకున్న ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మళ్లీ ప్రయత్నించండి." : "The list is unavailable. This does not mean there are no saved profiles. Please retry."}
           action={
             <Button variant="outline" onClick={() => setAttempt((value) => value + 1)}>
               {te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}
@@ -296,7 +296,7 @@ export default function ShortlistWorkspace() {
                           label={te ? "నా ప్రైవేట్ నోట్" : "My private note"}
                           hint={
                             te
-                              ? "ఇది మీకు మాత్రమే — ఆ ప్రొఫైల్ యజమానికి పంపబడదు."
+                              ? "ఇది మీకు మాత్రమే — ఆ ప్రొఫైల్ యజమాని‌కి పంపబడదు."
                               : "Only you see this — it is never sent to the profile owner."
                           }
                         >

@@ -70,7 +70,7 @@ export default function RequestTimeline({ requestId }: { requestId: string }) {
             {te ? "🕒 Request టైమ్‌లైన్" : "🕒 Request timeline"}
           </h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
-            {data.completed_steps ?? 0}/{data.total_steps ?? 0} {te ? "నమోదైన దశలు" : "recorded steps"}
+            {data.completed_steps ?? 0}/{data.total_steps ?? 0} {te ? "రిజిస్టర్ అయిన దశలు" : "recorded steps"}
           </span>
         </div>
 
@@ -81,7 +81,7 @@ export default function RequestTimeline({ requestId }: { requestId: string }) {
             {data.expires_at ? (
               <>
                 {" · "}
-                {te ? "గడువు: " : "Expires: "}
+                {te ? "ఎక్స్‌పైరీ: " : "Expires: "}
                 {when(data.expires_at)}
               </>
             ) : null}

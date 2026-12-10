@@ -13,7 +13,7 @@ async function fill(page:Page,lang:string){
  await page.goto(localeHref('/register',lang));await page.getByRole('button',{name:/Bride|వధువు/}).click();await page.getByLabel(lang==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false}).fill('Synthetic Capability Test');await page.locator('input[type=date]').fill('1998-01-01');await page.locator('#quick-religion').selectOption('Hindu');
  await page.getByRole('button',{name:/Select a community|కులం \/ సంఘం ఎంచుకోండి/}).click();await page.getByRole('button',{name:lang==='en'?'Kapu':'కాపు (Kapu)',exact:true}).click();await page.getByLabel(lang==='en'?'State':'రాష్ట్రం',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district|జిల్లా ఎంచుకోండి/}).click();await page.getByRole('button',{name:/Hyderabad|హైదరాబాద్/}).click();
  await page.getByLabel(lang==='en'?'Mobile number (10 digits)':'10 అంకెల మొబైల్ (WhatsApp Number)',{exact:false}).fill('9000000001');await page.getByLabel(lang==='en'?'Password (minimum 8 characters)':'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)',{exact:true}).fill('synthetic-test-only');
- await page.getByLabel(lang==='en'?'Choose a photo from your gallery':'గ్యాలరీ నుంచి ఫోటో ఎంచుకోండి',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo|ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు అనుమతి ఉంది/}).check();await page.locator('#registration-consent').check();
+ await page.getByLabel(lang==='en'?'Choose a photo from your gallery':'గ్యాలరీ నుంచి ఫోటో ఎంచుకోండి',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo|ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు పర్మిషన్ ఉంది/}).check();await page.locator('#registration-consent').check();
  
 }
 
@@ -29,7 +29,7 @@ for(const lang of ['te','en'])test(`registration preserves typed fields File and
  const preview=page.locator('img[src^="blob:"]').first();await expect(preview).toBeVisible();const photo=await preview.getAttribute('src');
  await switchLanguage(page,lang);const other=lang==='te'?'en':'te';
  await expect(page.getByLabel(other==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false})).toHaveValue('Synthetic Capability Test');
- await expect(page.locator('input[type=password]').first()).toHaveValue('synthetic-test-only');await expect(preview).toHaveAttribute('src',photo!);await expect(page.getByText(other==='en'?'Selected, not approved.':'ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు.',{exact:false})).toBeVisible();await expect(page.locator('#registration-consent')).toBeChecked();
+ await expect(page.locator('input[type=password]').first()).toHaveValue('synthetic-test-only');await expect(preview).toHaveAttribute('src',photo!);await expect(page.getByText(other==='en'?'Selected, not approved.':'ఫోటో ఎంపికైంది; ఇంకా అప్రూవ్ అవ్వలేదు',{exact:false})).toBeVisible();await expect(page.locator('#registration-consent')).toBeChecked();
  await preview.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/locale-state/selected-photo-${lang}.png`,animations:'disabled'});
  await page.getByRole('button',{name:other==='en'?'Create my profile in 1 minute':'1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();
  await expect(page.getByRole('heading',{name:other==='en'?'Registration Successful!':'నమోదు విజయవంతంగా పూర్తయింది!',exact:true})).toBeVisible();
@@ -69,7 +69,7 @@ for(const lang of ['te','en'])test(`payment offer order and UTR survive language
  await setupPayment(page,lang);await page.getByRole('textbox',{name:lang==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true}).fill('SYNTHETIC');
  await switchLanguage(page,lang);const other=lang==='te'?'en':'te';
  await expect(page.getByRole('textbox',{name:other==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true})).toHaveValue('SYNTHETIC');expect(orderCalls).toBe(0);
- await page.getByRole('button',{name:other==='te'?'ఆర్డర్ సృష్టించండి →':'Order →',exact:true}).click();
+ await page.getByRole('button',{name:other==='te'?'ఆర్డర్ క్రియేట్ చేయండి →':'Order →',exact:true}).click();
  await page.getByRole('textbox',{name:other==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true}).fill('123456789012');expect(orderCalls).toBe(1);
  await switchLanguage(page,other);await expect(page.getByRole('textbox',{name:lang==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true})).toHaveValue('123456789012');expect(orderCalls).toBe(1);
  await page.screenshot({path:`artifacts/locale-state/payment-${lang}.png`,animations:'disabled'});
@@ -84,7 +84,7 @@ for(const lang of ['te','en'])test(`contact modal payment language never resets 
   if(p.startsWith('/api/pay/qr/'))return r.fulfill({status:404,body:''});
   return r.fulfill({json:{success:true,valid:true,tsap_id:'SYN-STATE',items:[],saved:[],searches:[],plans:[],mode:'manual_upi'}});
  });
- await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'సంప్రదించండి',exact:true}).click();
+ await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'కాంటాక్ట్ చేయండి',exact:true}).click();
  await expect.poll(()=>unlocks).toBe(1);
  await page.locator('input[placeholder]').last().fill('SYNTHETIC');
  // The modal covers the header. Dispatch the same toggle click without closing the workflow.

@@ -52,7 +52,7 @@ export default function DataTools() {
 
   const exports = [
     { icon: "👥", label: te ? "ప్రొఫైళ్లు (full data)" : "Profiles (full data)", path: "/api/admin/export/users.csv", note: te ? "ID, name, phone, caste, plan, wallet — అన్నీ" : "ID, name, phone, caste, plan, wallet — all" },
-    { icon: "💳", label: te ? "చెల్లింపులు" : "Payments", path: "/api/admin/export/payments.csv", note: "orders + status + UTR" },
+    { icon: "💳", label: te ? "పేమెంట్స్" : "Payments", path: "/api/admin/export/payments.csv", note: "orders + status + UTR" },
     { icon: "📞", label: te ? "Leads" : "Leads", path: "/api/admin/export/leads.csv", note: te ? "follow-up కోసం phones" : "phones for follow-up" },
     { icon: "🤝", label: te ? "Referral partners" : "Referral partners", path: "/api/admin/referrals/partners.csv", note: te ? "codes + earnings" : "codes + earnings" },
   ];

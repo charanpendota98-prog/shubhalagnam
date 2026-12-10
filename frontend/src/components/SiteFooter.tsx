@@ -89,7 +89,7 @@ export default function SiteFooter() {
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `మొత్తం ${CHANNEL_STATS.total} వివరాలు (${CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా)` : `${CHANNEL_STATS.total} total directory listings (${CHANNEL_STATS.by_tier.L3_CASTE} community)`}</span>
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "Telegram, అమల్లో ఉన్న WhatsApp సేవలు" : "Telegram + configured WhatsApp"}</span>
-            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "ఫోటో గోప్యత ఎంపికలు" : "Photo privacy settings"}</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "ఫోటో ప్రైవసీ ఎంపికలు" : "Photo privacy settings"}</span>
           </div>
         </div>
 
@@ -115,14 +115,14 @@ export default function SiteFooter() {
         {/* Trust + contact */}
         <div>
           <div className="font-bold text-gold text-[13px] uppercase tracking-wide">
-            {te ? "నమ్మకం, భద్రత" : "Trust & Safety"}
+            {te ? "నమ్మకం, సెక్యూరిటీ" : "Trust & Safety"}
           </div>
           <div className="mt-3 space-y-2 text-xs opacity-85">
             {[
-              te ? "పాస్‌వర్డ్‌తో ఖాతా యాక్సెస్" : "Password-protected account access",
-              te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ సమీక్ష" : "Profile review before public approval",
+              te ? "పాస్‌వర్డ్‌తో అకౌంట్ యాక్సెస్" : "Password-protected account access",
+              te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ రివ్యూ" : "Profile review before public approval",
               te ? "మీ ఫోటో ఎవరికి కనిపించాలో ఎంచుకోవచ్చు. తయారైన కార్డులపై వాటర్‌మార్క్ ఉండవచ్చు" : "Optional photo privacy settings • generated cards may carry a watermark",
-              te ? "ఎదుటి వ్యక్తి అంగీకరించాకే మీ ఖాతాలో ఆ అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. సందేశం తప్పక చేరుతుందని హామీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
+              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని గ్యారంటీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
               te ? "అనుమానాస్పద ప్రొఫైల్‌పై ఫిర్యాదు చేయండి" : "Report suspicious profiles",
             ].map((txt) => (
               <div key={txt} className="flex items-start gap-1.5">
@@ -132,11 +132,11 @@ export default function SiteFooter() {
             ))}
           </div>
           <div className="mt-4 text-xs opacity-75">
-            <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "నమోదైన ఛానళ్ల వివరాలు" : "Configured channel listings"}</Link></div>
+            <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Configured channel listings"}</Link></div>
             <div>Telegram: {SITE_CONFIG.officialChannel}</div>
             <div>{te ? "వెబ్‌సైట్" : "Site"}: {SITE_CONFIG.domain}</div>
             {SITE_CONFIG.supportEmail ? <div>{te ? "సహాయ ఈమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${SITE_CONFIG.supportEmail}`} className="underline underline-offset-2">{SITE_CONFIG.supportEmail}</LocaleAnchor></div> : null}
-            {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో సహాయం" : "Configured WhatsApp support"}</LocaleAnchor></div> : null}
+            {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో హెల్ప్" : "Configured WhatsApp support"}</LocaleAnchor></div> : null}
             {SITE_CONFIG.supportPhoneDisplay ? <div>{te ? "ఫోన్" : "Phone"}: <LocaleAnchor href={`tel:${SITE_CONFIG.supportPhoneDisplay.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2">{SITE_CONFIG.supportPhoneDisplay}</LocaleAnchor></div> : null}
           </div>
         </div>
@@ -147,7 +147,7 @@ export default function SiteFooter() {
           <div className="inline-flex items-center gap-1">© {year} {SITE_CONFIG.brandName}{SITE_CONFIG.legalName ? ` (${SITE_CONFIG.legalName})` : ""} • {te ? "తెలంగాణ, ఆంధ్రప్రదేశ్ కోసం ప్రేమతో" : "Made for TS/AP with"} <Heart className="w-3 h-3 inline text-rose-400" fill="currentColor" strokeWidth={0} aria-hidden="true" /></div>
           <div className="inline-flex items-center gap-1.5 text-center md:text-right">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" strokeWidth={2.25} aria-hidden="true" />
-            {te ? "ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలు నిర్ధారించండి. అనుమానంగా ఉంటే ఫిర్యాదు చేయండి." : "Report advance-money demands immediately — beware of fraud!"}
+            {te ? "ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలు కన్ఫర్మ్ చేయండి. అనుమానంగా ఉంటే ఫిర్యాదు చేయండి." : "Report advance-money demands immediately — beware of fraud!"}
           </div>
         </div>
       </div>

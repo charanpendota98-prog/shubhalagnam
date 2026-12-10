@@ -103,7 +103,7 @@ export default function AdsConsole() {
           aria-label="Status" className="rounded-full border px-3 py-1.5 text-xs">
           <option value="pending">pending</option><option value="active">active</option>
           <option value="paused">paused</option><option value="expired">expired</option>
-          <option value="rejected">{te ? "తిరస్కరించబడింది" : "Rejected"}</option><option value="">{te ? "అన్నీ" : "All statuses"}</option>
+          <option value="rejected">{te ? "డిక్లైన్ అయింది" : "Rejected"}</option><option value="">{te ? "అన్నీ" : "All statuses"}</option>
         </select>
       </div>
       <div className="mt-2 overflow-x-auto">
@@ -158,15 +158,15 @@ export default function AdsConsole() {
                         placeholder="UTR" aria-label="UTR" className="w-28 rounded-lg border px-2 py-1" />
                       <div className="flex gap-1">
                         <button type="button" onClick={() => void approve(c.id)} className="rounded-full bg-green-600 px-3 py-1 text-white"><StatusText text="✅ Live" /></button>
-                        <button type="button" aria-label={te ? "ప్రకటనను తిరస్కరించండి" : "Reject campaign"} onClick={() => void act(c.id, "reject")} className="rounded-full bg-red-500 px-3 py-1 text-white"><StatusText text="❌" /></button>
+                        <button type="button" aria-label={te ? "ప్రకటనను డిక్లైన్ చేయండి" : "Reject campaign"} onClick={() => void act(c.id, "reject")} className="rounded-full bg-red-500 px-3 py-1 text-white"><StatusText text="❌" /></button>
                       </div>
                     </div>
                   ) : (
                     <div className="flex gap-1">
                       {c.status === "active"
-                        ? <button type="button" aria-label={te ? "ప్రకటనను నిలిపివేయండి" : "Pause campaign"} onClick={() => void act(c.id, "pause")} className="rounded-full bg-gray-200 px-3 py-1"><StatusText text="⏸️" /></button>
-                        : <button type="button" aria-label={te ? "ప్రకటనను పునఃప్రారంభించండి" : "Resume campaign"} onClick={() => void act(c.id, "resume")} className="rounded-full bg-green-600 px-3 py-1 text-white"><StatusText text="▶️" /></button>}
-                      <button type="button" aria-label={te ? "ప్రకటనను ముగించండి" : "Expire campaign"} onClick={() => void act(c.id, "expire")} className="rounded-full bg-gray-200 px-3 py-1"><StatusText text="⏳" /></button>
+                        ? <button type="button" aria-label={te ? "ప్రకటనను ఆపేయండి" : "Pause campaign"} onClick={() => void act(c.id, "pause")} className="rounded-full bg-gray-200 px-3 py-1"><StatusText text="⏸️" /></button>
+                        : <button type="button" aria-label={te ? "ప్రకటనను పునఃస్టార్ట్ చేయండి" : "Resume campaign"} onClick={() => void act(c.id, "resume")} className="rounded-full bg-green-600 px-3 py-1 text-white"><StatusText text="▶️" /></button>}
+                      <button type="button" aria-label={te ? "ప్రకటనను ఎండ్ చేయండి" : "Expire campaign"} onClick={() => void act(c.id, "expire")} className="rounded-full bg-gray-200 px-3 py-1"><StatusText text="⏳" /></button>
                     </div>
                   )}
                 </td>

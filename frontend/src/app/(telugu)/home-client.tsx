@@ -226,13 +226,13 @@ export default function Home() {
       {/* 🔎 Deeper search: community + district + age, the same member-entered
           facts the /matches filters read. Sits below the fold so the hero search
           stays the single primary action. */}
-      <section className="hp-shell hp-section" aria-label={te ? "వివరమైన శోధన" : "Advanced profile search"} id="advanced-search">
+      <section className="hp-shell hp-section" aria-label={te ? "వివరమైన సెర్చ్" : "Advanced profile search"} id="advanced-search">
         <div className="hp-center">
-          <Badge>{te ? "వివరమైన శోధన" : "Advanced search"}</Badge>
+          <Badge>{te ? "వివరమైన సెర్చ్" : "Advanced search"}</Badge>
           <h2 className={`hp-title ${tg}`}>{te ? "కులం, జిల్లా, వయస్సుతో వెతకండి" : "Search by community, district and age"}</h2>
           <p className={`hp-sub ${tg}`}>
             {te
-              ? "సభ్యులు నమోదు చేసిన వివరాల ఆధారంగా మాత్రమే ఫలితాలు. ఏ ఫిల్టర్ లేకున్నా అన్ని సంబంధాలు చూపిస్తుంది."
+              ? "సభ్యులు ఎంటర్ చేసిన వివరాల ఆధారంగా మాత్రమే రిజల్ట్స్. ఏ ఫిల్టర్ లేకున్నా అన్ని సంబంధాలు చూపిస్తుంది."
               : "Results follow the details members entered. Leave every filter empty to see all profiles."}
           </p>
         </div>
@@ -352,7 +352,7 @@ export default function Home() {
         </section>
       )}
 
-      <section className="hp-shell hp-section--tight" aria-label={te ? "భద్రత మరియు గోప్యత" : "Safety and privacy"}>
+      <section className="hp-shell hp-section--tight" aria-label={te ? "సెక్యూరిటీ మరియు ప్రైవసీ" : "Safety and privacy"}>
         <div className="hp-safety">
           <div className="hp-safety__lead">
             <span className="hp-safety__icon" aria-hidden="true">

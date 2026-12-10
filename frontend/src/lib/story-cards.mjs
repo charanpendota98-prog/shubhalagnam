@@ -97,6 +97,6 @@ export function storyCards(stories, options = {}) {
  */
 export function storyDisclaimer(te) {
   return te
-    ? "ఈ కథలు సభ్యులు పంపినవి, ప్రచురణకు మాత్రమే సమీక్షించబడ్డాయి — గుర్తింపు లేదా సంబంధ వివరాలు స్వతంత్రంగా ధృవీకరించబడవు."
+    ? "ఈ కథలు సభ్యులు పంపినవి, పబ్లిషింగ్‌కు మాత్రమే రివ్యూ చేయబడ్డాయి — ఐడీ లేదా సంబంధ వివరాలు స్వతంత్రంగా వెరిఫై చేయము."
     : "Stories are member-submitted and reviewed for publication only — identity and relationship details are not independently verified.";
 }

@@ -107,19 +107,19 @@ export function savedSearchParts(filters, te) {
   if (f.district) parts.push(`${te ? "జిల్లా" : "District"}: ${joinValues(f.district)}`);
   if (f.state) parts.push(`${te ? "రాష్ట్రం" : "State"}: ${joinValues(f.state)}`);
   if (f.education) parts.push(`${te ? "విద్య" : "Education"}: ${joinValues(f.education)}`);
-  if (f.job) parts.push(`${te ? "వృత్తి" : "Work"}: ${joinValues(f.job)}`);
+  if (f.job) parts.push(`${te ? "జాబ్" : "Work"}: ${joinValues(f.job)}`);
   if (f.marital_status) {
-    parts.push(`${te ? "వైవాహిక స్థితి" : "Marital status"}: ${joinValues(f.marital_status)}`);
+    parts.push(`${te ? "వైవాహిక స్టేటస్" : "Marital status"}: ${joinValues(f.marital_status)}`);
   }
   if (f.rasi) parts.push(`${te ? "రాశి" : "Rasi"}: ${f.rasi}`);
   if (f.star) parts.push(`${te ? "నక్షత్రం" : "Nakshatra"}: ${joinValues(f.star)}`);
   if (f.dosham) parts.push(`${te ? "దోషం" : "Dosham"}: ${joinValues(f.dosham)}`);
   if (Number(f.salary_min) > 0) {
-    parts.push(`${te ? "కనీస ఆదాయం" : "Min income"}: ₹${Number(f.salary_min)}`);
+    parts.push(`${te ? "మినిమమ్ ఇన్‌కమ్" : "Min income"}: ₹${Number(f.salary_min)}`);
   }
   if (f.nri_only === true || f.nri_only === "true") parts.push(te ? "NRI మాత్రమే" : "NRI only");
   if (f.verified_only === true || f.verified_only === "true") {
-    parts.push(te ? "ధృవీకరించినవే" : "Verified only");
+    parts.push(te ? "వెరిఫై చేసినవే" : "Verified only");
   }
   if (f.photo_only === true || f.photo_only === "true") {
     parts.push(te ? "ఫోటో ఉన్నవే" : "With photo");
@@ -129,7 +129,7 @@ export function savedSearchParts(filters, te) {
   if (f.city) parts.push(`${te ? "నగరం" : "City"}: ${f.city}`);
   if (f.family_type) parts.push(`${te ? "కుటుంబ రకం" : "Family type"}: ${joinValues(f.family_type)}`);
   if (f.diet) parts.push(`${te ? "ఆహారపు అలవాటు" : "Diet"}: ${dietSummary(f.diet, te)}`);
-  if (f.verification_level) parts.push(te ? "ధృవీకరణ రికార్డు ఎంపిక" : "Verification record chosen");
+  if (f.verification_level) parts.push(te ? "వెరిఫికేషన్ రికార్డు ఎంపిక" : "Verification record chosen");
   if (f.q) parts.push(`${te ? "కీవర్డ్" : "Keyword"}: ${String(f.q).trim()}`);
   return parts;
 }
@@ -143,7 +143,7 @@ export function savedSearchParts(filters, te) {
  */
 export function summarizeSavedSearch(filters, te, limit = SUMMARY_PART_LIMIT) {
   const parts = savedSearchParts(filters, te);
-  if (!parts.length) return te ? "శోధన ఫిల్టర్లు" : "Search filters";
+  if (!parts.length) return te ? "సెర్చ్ ఫిల్టర్లు" : "Search filters";
   const kept = parts.slice(0, limit);
   const overflow = parts.length - kept.length;
   const text = kept.join(" · ");

@@ -93,7 +93,7 @@ export default function StoryNudge() {
 
       <p className="mt-3 text-[11px] leading-relaxed text-[#8A6A1F]">
         {te
-          ? "Story పంపడం వల్ల ఎవరూ verified అవ్వరు; ఇది గుర్తింపు రుజువు కాదు. Review తర్వాతే ప్రచురణ — హామీ కాదు."
+          ? "Story పంపడం వల్ల ఎవరూ verified అవ్వరు; ఇది ఐడీ రుజువు కాదు. Review తర్వాతే పబ్లిషింగ్ — గ్యారంటీ కాదు."
           : "Sharing a story verifies nobody and is not proof of identity. Review comes first; publication is never guaranteed."}
       </p>
     </section>
