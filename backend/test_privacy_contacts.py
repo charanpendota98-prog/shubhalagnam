@@ -225,7 +225,12 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("public channel aggregate matches the visible directory",
           int(channel_stats.get("total", -1)) == len(visible_channel_rows), channel_stats)
 
-    search_response = client.get(f"/api/search/{GROOM_ID}")
+    # The direct-ID route answers a signed-out caller with a teaser as well (0090), so the
+    # public member shape below is read with a session. The signed-out answer is pinned
+    # separately, a few checks down, so the teaser contract is asserted rather than
+    # passing vacuously against an empty payload.
+    search_response = client.get(f"/api/search/{GROOM_ID}",
+                                 headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)})
     groom_data = search_response.json()
     groom_profile = groom_data.get("profile", {})
     check("direct-ID search returns current public member shape", search_response.status_code == 200
@@ -239,6 +244,18 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           {"about": groom_profile.get("about_myself"), "family": groom_profile.get("family_details")})
     check("direct-ID profile never exposes moderation state", "photo_status" not in groom_profile)
     check("direct-ID public payload has no raw contact fields", not leaks(groom_data), leaks(groom_data)[:4])
+    signed_out_direct = client.get(f"/api/search/{GROOM_ID}")
+    signed_out_body = signed_out_direct.json()
+    signed_out_profile = signed_out_body.get("profile") or {}
+    check("signed-out direct-ID search is a teaser that carries no identity",
+          signed_out_direct.status_code == 200
+          and signed_out_body.get("teaser") is True
+          and signed_out_body.get("signin_required") is True
+          and signed_out_body.get("can_view_profile") is False
+          and "tsap_id" not in signed_out_profile
+          and not leaks(signed_out_body),
+          {"teaser": signed_out_body.get("teaser"),
+           "keys": sorted(signed_out_profile.keys())[:10]})
     check("leak detector flags an internal-only religion key (guard is live)",
           bool(leaks({"a": {"religion": "Muslim"}})), leaks({"a": {"religion": "Muslim"}}))
     check("stored fixture really carries religion (so the public checks are meaningful)",
