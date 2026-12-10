@@ -105,7 +105,7 @@ eq("non-array input is empty", storyCards(undefined), []);
 // ---------------------------------------------------------------- disclaimer
 
 check("English disclaimer says not verified", /not independently verified/i.test(storyDisclaimer(false)));
-check("Telugu disclaimer says not verified", /వెరిఫై చేయము|ధృవీకరించబడవు/.test(storyDisclaimer(true)));
+check("Telugu disclaimer says not verified", /స్వతంత్రంగా వెరిఫై చేయము/.test(storyDisclaimer(true)));
 check("disclaimer never promises an outcome", !/guarantee/i.test(storyDisclaimer(false)));
 
 // ---------------------------------------------------------------- wiring
