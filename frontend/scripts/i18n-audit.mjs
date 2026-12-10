@@ -241,8 +241,10 @@ function main() {
   const artifacts = path.resolve(here, "..", "artifacts");
   const out = path.resolve(get("--out", path.join(artifacts, "i18n-audit", "report.csv")));
   const inside = (dir) => out === dir || out.startsWith(dir + path.sep);
-  if (!inside(artifacts) && !inside(path.resolve(os.tmpdir()))) {
-    console.error(`i18n audit: refusing to write ${out}; the report goes under frontend/artifacts/ or the system temp dir only`);
+  // The report goes under frontend/artifacts/ and nowhere else. A temp dir used to be
+  // allowed, which made the guard bypassable by pointing --out at anything under /tmp.
+  if (!inside(artifacts)) {
+    console.error(`i18n audit: refusing to write ${out}; the report goes under frontend/artifacts/ only`);
     process.exit(2);
   }
   const { rows, files } = runAudit({ root, ratio: Number(get("--ratio", "0.6")), minWords: Number(get("--min-words", "4")) });

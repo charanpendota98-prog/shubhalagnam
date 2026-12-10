@@ -130,11 +130,28 @@ test("the default run writes only under artifacts and never touches src", () => 
   assert.deepEqual(tree(src).map((p) => `${p}:${fs.statSync(p).mtimeMs}`), before);
 });
 
-test("--out outside artifacts and the temp dir is refused and nothing is written", () => {
+test("--out outside artifacts is refused and nothing is written", () => {
   const target = path.join(HERE, "..", "src", "i18n-audit-should-not-exist.csv");
   const r = spawnSync(process.execPath, [SCRIPT, "--out", target], { encoding: "utf8" });
   assert.equal(r.status, 2);
   assert.equal(fs.existsSync(target), false);
+});
+
+test("--out inside the system temp dir is refused too, so the guard cannot be bypassed", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-out-"));
+  const target = path.join(dir, "report.csv");
+  const r = spawnSync(process.execPath, [SCRIPT, "--out", target], { encoding: "utf8" });
+  assert.equal(r.status, 2);
+  assert.equal(fs.existsSync(target), false);
+});
+
+test("--out under frontend/artifacts is still allowed", () => {
+  const dir = path.join(HERE, "..", "artifacts", "i18n-audit-test");
+  const target = path.join(dir, "report.csv");
+  const r = spawnSync(process.execPath, [SCRIPT, "--out", target], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(target));
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test("runAudit includes the metadata check and the source scan together", () => {
