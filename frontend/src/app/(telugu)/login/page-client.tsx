@@ -103,7 +103,10 @@ export default function LoginPage() {
     const owner = attempt.current;
     redirectTimer.current = setTimeout(() => {
       if (attempt.current !== owner) return;
-      router.push(hasAccount ? "/requests" : "/register?phone=" + digits());
+      // Honour a same-origin return path (/me sends one) but never an off-site one.
+      const wanted = new URLSearchParams(window.location.search).get("next") || "";
+      const safeNext = wanted.startsWith("/") && !wanted.startsWith("//") ? wanted : "";
+      router.push(hasAccount ? (safeNext || "/requests") : "/register?phone=" + digits());
     }, 600);
   };
 
