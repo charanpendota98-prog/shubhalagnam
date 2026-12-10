@@ -10,7 +10,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`portable r
  await page.goto(localeHref('/register',lang));const root=page.locator('.mv-register-workspace');await expect(page.locator('#quick-religion')).toBeVisible();await portable(root);
  const bride=page.getByRole('button',{name:lang==='en'?'Bride':'వధువు',exact:true});await expect(bride).toHaveAccessibleName(lang==='en'?'Bride':'వధువు');await bride.click();await expect(bride).toHaveAttribute('aria-pressed','true');expect(await bride.locator('svg').count()).toBe(1);
  await page.screenshot({animations:'disabled',path:`${out}/${lang}-${width}-quick-top.png`});
- await page.getByRole('button',{name:lang==='en'?'Create my profile in 1 minute':'1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();await portable(root);
+ await page.getByRole('button',{name:lang==='en'?'Create my profile':'నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();await portable(root);
  for(const step of [1,2,3,4,5]){
   await page.evaluate(({step,data})=>sessionStorage.setItem('test_registration_portability_seed',JSON.stringify({step,data})),{step,data:draft});await page.reload();await page.getByRole('button',{name:lang==='en'?'Resume':'కొనసాగించండి',exact:true}).click();await page.getByRole('button',{name:/5-step full registration|5-దశల పూర్తి నమోదు/}).click();const heading=page.locator('.mv-register-step-header h2');await expect(heading).toContainText(lang==='en'?`Step ${step} of 5`:`దశ ${step} / 5`);await portable(root);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await heading.scrollIntoViewIfNeeded();await page.screenshot({animations:'disabled',path:`${out}/${lang}-${width}-step${step}.png`});
  }
