@@ -106,7 +106,7 @@ export default function VendorsPage() {
                 Ad packages
               </LocaleAnchor></>}
           footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")}</span>
-            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : "… vendors listed"}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య నిర్ధారణ కాలేదు" : "Vendor count unconfirmed")}</span>
             <span className="mv-stage__chip">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
             <span className="mv-stage__chip">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
@@ -119,7 +119,7 @@ export default function VendorsPage() {
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={!cat} onClick={() => setCat("")}
               className={`px-3 py-1.5 rounded-full text-[12px] font-bold border ${!cat ? "maroon-gradient text-white border-transparent" : "border-maroon/20 text-maroon"}`}>
-              {te ? "అన్నీ" : "All"} ({data?.total ?? "…"})
+              {te ? "అన్నీ" : "All"}{typeof data?.total === "number" ? ` (${data.total})` : ""}
             </button>
             {cats.map((c) => (
               <button type="button" key={c.key} aria-pressed={cat === c.key} onClick={() => setCat(cat === c.key ? "" : c.key)}
@@ -152,7 +152,7 @@ export default function VendorsPage() {
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
-              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{loading ? " …" : listError ? (te ? " · నిర్ధారణ కాలేదు" : " · Unconfirmed") : ""}
+              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · నిర్ధారణ కాలేదు" : " · Unconfirmed") : ""}
             </h2>
             {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
           </div>
