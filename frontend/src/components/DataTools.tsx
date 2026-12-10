@@ -69,15 +69,15 @@ export default function DataTools() {
         {exports.map((e) => (
           <button type="button" key={e.path} onClick={() => dl(e.path)}
             className="rounded-2xl border border-[#7A0C2E]/20 bg-white p-4 text-left shadow-sm hover:border-[#7A0C2E]/50">
-            <div className="font-bold text-[#7A0C2E]">{e.icon} {e.label}</div>
+            <div className="font-bold text-[#7A0C2E]"><StatusText text={e.icon} /> {e.label}</div>
             <div className="mt-1 text-[11px] text-gray-500">{e.note}</div>
-            <div className="mt-2 text-[11px] font-bold text-[#B8860B]">⬇️ {te ? "డౌన్‌లోడ్" : "Download"}</div>
+            <div className="mt-2 text-[11px] font-bold text-[#B8860B]"><StatusText text="⬇️" /> {te ? "డౌన్‌లోడ్" : "Download"}</div>
           </button>
         ))}
       </div>
 
       {/* RETENTION */}
-      <h3 className="mt-8 font-bold text-[#7A0C2E]">🗑️ {te ? "3 సంవత్సరాల Retention" : "3-Year Retention"}</h3>
+      <h3 className="mt-8 font-bold text-[#7A0C2E]"><StatusText text="🗑️" /> {te ? "3 సంవత్సరాల Retention" : "3-Year Retention"}</h3>
       <p className="telugu mt-1 text-xs text-gray-500">
         {te ? <>Profile create చేసిన తేదీ నుంచి 3 సంవత్సరాలు దాటిన అర్హమైన records ను archive చేసి active store నుంచి తొలగిస్తాం. ఆ archive కు automatic purge deadline ప్రస్తుతం లేదు; ఇది పూర్తి erasure కాదు. Balance, pending payout, active plan లేదా boost ఉన్నవి skip అవుతాయి.</> : <>Eligible records older than three years from profile creation are archived before removal from active stores. Archives currently have no automatic purge deadline, so this is not complete erasure. Records with a balance, pending payout, active plan, or boost are skipped.</>}
       </p>
@@ -97,12 +97,12 @@ export default function DataTools() {
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => void runRetention()} disabled={busy || !toDelete.length}
           className="rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-          🗑️ {te ? "ఇప్పుడే run చెయ్యి (archive + delete)" : "Run now (archive + delete)"}
+          <StatusText text="🗑️" /> {te ? "ఇప్పుడే run చెయ్యి (archive + delete)" : "Run now (archive + delete)"}
         </button>
         <button type="button" onClick={() => void loadPreview()} disabled={busy}
-          className="rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-[#7A0C2E]">🔄 {te ? "ప్రివ్యూ రిఫ్రెష్" : "Refresh preview"}</button>
+          className="rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-[#7A0C2E]"><StatusText text="🔄" /> {te ? "ప్రివ్యూ రిఫ్రెష్" : "Refresh preview"}</button>
       </div>
-      {flash ? <div className="mt-3 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white">{flash}</div> : null}
+      {flash ? <div className="mt-3 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white"><StatusText text={flash} /></div> : null}
     </div>
   );
 }
