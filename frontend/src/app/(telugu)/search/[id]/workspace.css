@@ -90,3 +90,13 @@
 @media (max-width: 767px) {
   .mv-profile-workspace .profile-hero-body { padding: 12px 14px; }
 }
+
+/* On a small phone the lookup bar should not take a line of its own above the band:
+   the back link and the search sit on one row so the profile's name stays on screen. */
+@media (max-width: 479px) {
+  .mv-profile-workspace .profile-lookup { flex-wrap: nowrap; gap: 6px; }
+  .mv-profile-workspace .profile-lookup > div { min-width: 0; padding: 4px 8px; }
+  .mv-profile-workspace .profile-lookup > a { flex: none; font-size: 11px; }
+  .mv-profile-workspace .profile-lookup input { min-width: 0; width: 100%; }
+  .mv-profile-workspace .profile-lookup button { flex: none; min-height: 36px; padding-inline: 10px; }
+}

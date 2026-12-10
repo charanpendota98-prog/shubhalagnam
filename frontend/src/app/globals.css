@@ -4296,19 +4296,31 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 .mv-stage--photo > .mv-stage__frame { border-color: rgba(255, 246, 220, 0.22); }
 /* Up to 1100px there is no room for a photo beside the panel without the panel
    landing on the face, so the photo becomes a contained card above the panel. */
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
+  /* The card owns the band instead of floating small inside it, and its height is
+     capped by the viewport so a short phone still shows who the profile is. */
   .mv-stage--photo.mv-stage { min-height: 0; padding-top: 14px; }
   .mv-stage--photo > .mv-stage__photo {
     position: relative; inset: auto; z-index: 0;
-    width: min(100%, 260px); height: auto; aspect-ratio: 4 / 5;
+    width: min(72vw, 440px); height: auto;
+    max-height: 42vh; aspect-ratio: 4 / 5;
     margin: 0 auto 12px; border-radius: 16px;
     border: 1px solid rgba(212, 175, 55, 0.45);
     object-position: center 18%;
     -webkit-mask-image: none; mask-image: none;
   }
+  .mv-stage--photo .mv-stage__body { justify-items: center; }
+  .mv-stage--photo .mv-stage__panel { margin-inline: auto; }
 }
 
 /* Telugu must not break inside a word. keep-all stops the mid-word breaks the
    browser otherwise allows, and overflow-wrap only steps in for a word that is
    genuinely wider than its box, so a normal word never splits. */
 .telugu, [lang="te"] { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* Between 901 and 1100 the side-by-side layout survives by narrowing the panel
+   instead of dropping to the card, which keeps the band compact and the face clear. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .mv-stage--photo > .mv-stage__photo { width: min(52%, 640px); }
+  .mv-stage--photo .mv-stage__panel { max-width: min(44%, 420px); }
+}
