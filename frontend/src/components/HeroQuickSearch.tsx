@@ -9,6 +9,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 
 import { useLang } from "@/lib/lang";
+import StatusText from "@/components/StatusText";
 import {
   CASTES,
   CASTE_TELUGU,
@@ -248,7 +249,7 @@ export default function HeroQuickSearch() {
                 stateFilter === "NRI" ? "bg-amber-500 text-maroon shadow-xs" : "text-gray-600 hover:text-black"
               }`}
             >
-              ✈️ NRI
+              <StatusText text="✈️ NRI" />
             </button>
           </div>
 

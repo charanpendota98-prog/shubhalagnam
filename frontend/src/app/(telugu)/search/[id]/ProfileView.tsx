@@ -17,6 +17,7 @@ import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, Grad
 import { useParams } from "next/navigation";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import AuthGate from "@/components/AuthGate";
+import StatusText from "@/components/StatusText";
 import { apiDisplayMessage, apiGet, apiPost, authHeaders } from "@/lib/api";
 import { contactQrSvg } from "@/lib/qr";
 import { isExplicitTrue } from "@/lib/explicit-truth.mjs";
@@ -672,7 +673,7 @@ export default function ProfileView() {
           <SceneStage
             base="hindu-4"
             className="mv-stage--profile"
-            eyebrow={`${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}`}
+            eyebrow={myTsapId && profile.tsap_id === myTsapId ? `${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}` : te ? "ప్రొఫైల్" : "PROFILE"}
             title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</span>}
             facts={heroFacts.length ? <>{heroFacts.map((fact) => <li key={fact}>{fact}</li>)}</> : null}
             actions={
@@ -688,14 +689,14 @@ export default function ProfileView() {
             {myTsapId && profile.tsap_id === myTsapId ? (
               <div className="mt-3 flex items-center justify-between bg-amber-50 border border-amber-300 rounded-2xl p-3">
                 <div className="text-xs font-bold text-maroon flex items-center gap-1.5">
-                  <span>👑</span>
+                  <StatusText text="👑" />
                   <span>{te ? "ఇది మీ స్వంత ప్రొఫైల్ (మీరు ఎప్పుడైనా వివరాలు మార్చుకోవచ్చు)" : "This is your profile (You can edit anytime)"}</span>
                 </div>
                 <Link
                   href="/me"
                   className="px-3.5 py-1.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-xs hover:brightness-105 transition flex items-center gap-1"
                 >
-                  <span>✏️</span>
+                  <StatusText text="✏️" />
                   <span>{te ? "వివరాలు సవరించండి" : "Edit Profile"}</span>
                 </Link>
               </div>
