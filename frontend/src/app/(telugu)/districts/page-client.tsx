@@ -112,9 +112,9 @@ export default function DistrictsPage() {
       {/* ================= HERO HEADER ================= */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#4A0518] via-[#6B0C27] to-[#8C1438] text-white py-12 px-4 border-b-4 border-gold">
         <div className="max-w-6xl mx-auto text-center space-y-4 relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm">
+          <div className="inline-flex max-w-[94vw] items-center gap-2 px-4 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-center text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm">
             <span><Landmark aria-hidden="true" className="h-5 w-5" /></span>
-            <span>{te ? "తెలంగాణ & ఆంధ్రప్రదేశ్ సమగ్ర జిల్లా వైవాహిక నెట్‌వర్క్" : "District-based matchmaking across Telangana and Andhra Pradesh"}</span>
+            <span>{te ? "తెలంగాణ & ఆంధ్రప్రదేశ్ జిల్లా నెట్‌వర్క్" : "District matchmaking, Telangana & Andhra Pradesh"}</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight telugu text-white">

@@ -77,7 +77,7 @@ export default function MuhurthamPage() {
             </div>
 
             <h1 className="mt-4 text-3xl md:text-5xl font-black tracking-tight telugu">
-              {te ? "వివాహ ముహూర్తాల సూచిక క్యాలెండర్ (2026-2027)" : "Vivaha Muhurtham Reference Calendar (2026-2027)"}
+              {te ? <>వివాహ ముహూర్తాల సూచిక క్యాలెండర్ <span className="whitespace-nowrap">(2026-2027)</span></> : <>Vivaha Muhurtham Reference Calendar <span className="whitespace-nowrap">(2026-2027)</span></>}
             </h1>
 
             <p className="mt-3 text-sm md:text-base opacity-95 telugu max-w-3xl leading-relaxed">

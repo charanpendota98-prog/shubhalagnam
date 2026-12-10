@@ -7,6 +7,7 @@
  * the server sends facts and the reader decides.
  */
 import { useCallback, useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 
@@ -69,7 +70,7 @@ export default function ProfileInsights({ viewerId, profileId }: { viewerId: str
         >
           <span>
             <span className="block text-base font-black text-[#7A0C2E]">
-              {te ? "🔍 ఈ ప్రొఫైల్ ఎందుకు కనిపిస్తుంది" : "🔍 Why this profile appears"}
+              <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఈ ప్రొఫైల్ ఎందుకు కనిపిస్తుంది" : "Why this profile appears"}
             </span>
             <span className="mt-0.5 block text-[11px] text-slate-600">
               {te
