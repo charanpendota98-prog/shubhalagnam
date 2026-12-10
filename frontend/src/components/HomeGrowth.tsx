@@ -1,4 +1,5 @@
 "use client";
+import FaithMark from "@/components/FaithMark";
 
 /**
  * Homepage profile previews, member-submitted stories, and community links.
@@ -100,9 +101,9 @@ export function TeaserStrip() {
 export function ReligionsStrip() {
   const duo = useDuo();
   const items = [
-    { icon: "🕉️", en: "Hindu", te: "హిందూ", d: "Selected community labels A–Z; self-description is supported.", dTe: "ఎంచుకున్న సమాజాల పేర్లు A–Z; మీ సమాజాన్ని మీరే రాసుకోవచ్చు.", href: "/castes" },
-    { icon: "☪️", en: "Muslim", te: "ముస్లిం", d: "Selected community groups; self-description is supported.", dTe: "ఎంచుకున్న సమాజ సమూహాలు; మీ సమాజాన్ని మీరే రాసుకోవచ్చు.", href: "/castes" },
-    { icon: "✝️", en: "Christian", te: "క్రిస్టియన్", d: "Selected denomination options; add a name if it is not listed.", dTe: "ఎంచుకున్న విభాగాలు (denominations); జాబితాలో లేకపోతే పేరు జోడించండి.", href: "/castes" },
+    { icon: "hindu", en: "Hindu", te: "హిందూ", d: "Selected community labels A–Z; self-description is supported.", dTe: "ఎంచుకున్న సమాజాల పేర్లు A–Z; మీ సమాజాన్ని మీరే రాసుకోవచ్చు.", href: "/castes" },
+    { icon: "muslim", en: "Muslim", te: "ముస్లిం", d: "Selected community groups; self-description is supported.", dTe: "ఎంచుకున్న సమాజ సమూహాలు; మీ సమాజాన్ని మీరే రాసుకోవచ్చు.", href: "/castes" },
+    { icon: "christian", en: "Christian", te: "క్రిస్టియన్", d: "Selected denomination options; add a name if it is not listed.", dTe: "ఎంచుకున్న విభాగాలు (denominations); జాబితాలో లేకపోతే పేరు జోడించండి.", href: "/castes" },
   ];
   return (
     <section className="max-w-7xl mx-auto px-4 py-8">
@@ -118,7 +119,7 @@ export function ReligionsStrip() {
         {items.map((r, i) => (
           <Reveal key={r.en} delay={i * 80}>
             <Link href={r.href} className="block bg-white rounded-2xl p-5 border border-gold/25 card-shadow hover-lift h-full">
-              <div className="text-4xl">{r.icon}</div>
+              <FaithMark kind={r.icon as "hindu" | "muslim" | "christian"} className="h-9 w-9 text-[#7A0C2E]" />
               <div className="font-bold text-maroon text-[17px] mt-2"><Duo en={r.en} te={r.te} /></div>
               <div className="text-[12px] text-gray-600 mt-1"><Duo en={r.d} te={r.dTe} /></div>
               <div className="mt-2 text-[12px] font-bold text-maroon"><Duo en="Browse castes →" te="కులాలు చూడండి →" /></div>
