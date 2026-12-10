@@ -116,7 +116,7 @@ export default function VendorRegisterPage() {
     return (
       <div className="mv-partner-workspace min-h-dvh bg-cream pb-20">
         <section className="relative isolate">
-          <div className="max-w-3xl mx-auto px-4 pt-6">
+          <div className="max-w-6xl mx-auto px-4 pt-6">
             <SceneStage
               base="hindu-1"
               compact
@@ -215,7 +215,7 @@ export default function VendorRegisterPage() {
         <div className="max-w-3xl mx-auto px-4 pt-4">
           <Link href="/vendors" className="text-[12px] font-bold text-maroon underline">← Vendors</Link>
         </div>
-        <div className="max-w-3xl mx-auto px-4 mt-2">
+        <div className="max-w-6xl mx-auto px-4 mt-2">
           <SceneStage
             base="hindu-1"
             compact
