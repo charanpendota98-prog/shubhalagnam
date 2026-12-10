@@ -19,7 +19,7 @@ async function fixture(page:any,lang='en',status=503,body:any={success:true,tsap
 }
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`reject mocked passkey HTTP503 ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:850});const writes=await fixture(page,lang);
- await page.getByRole('button',{name:/^(Sign in with Passkey|Passkey తో లాగిన్)/}).click();
+ await page.getByRole('button',{name:/^(Sign in with Passkey|Passkey తో లాగిన్ \(వేలిముద్ర \/ ఫేస్ లాక్\))/}).click();
  await expect(page.locator('[role=status][aria-live=polite]')).not.toHaveClass(/emerald/);
  await expect(page.locator('[role=status][aria-live=polite]')).toContainText(lang==='te'?'నిర్ధారించలేదు':'did not confirm');
  await page.waitForTimeout(750);await expect(page).toHaveURL(/\/login$/);
@@ -46,7 +46,7 @@ test('superseded mocked passkey response cannot store a session or redirect',asy
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`bounded passkey network retry ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:850});await fixture(page,lang,200);let calls=0;let stall=true;
  await page.route('**/api/auth/passkey/login/begin',async r=>{calls++;if(stall)return;await r.fulfill({json:{success:true,options:{challenge:'YQ'},challenge_id:'fictional-challenge'}})});
- const button=page.getByRole('button',{name:/^(Sign in with Passkey|Passkey తో లాగిన్)/}),feedback=page.locator('[role=status][aria-live=polite]');
+ const button=page.getByRole('button',{name:/^(Sign in with Passkey|Passkey తో లాగిన్ \(వేలిముద్ర \/ ఫేస్ లాక్\))/}),feedback=page.locator('[role=status][aria-live=polite]');
  await page.clock.install();await button.click();await expect.poll(()=>calls).toBe(1);await page.clock.fastForward(20_001);
  await expect(feedback).toContainText(lang==='te'?'నిర్ధారించలేదు':'did not confirm');await expect(button).toBeEnabled();expect(await page.evaluate(()=>localStorage.getItem('tsap_id'))).toBeNull();
  await page.clock.resume();await page.locator('h1').click();await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:`artifacts/passkey-contract/timeout-${lang}-${width}.png`,fullPage:true});
