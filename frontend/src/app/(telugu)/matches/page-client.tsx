@@ -1785,6 +1785,8 @@ export default function MatchesPage() {
               </div>
             </div>
 
+            <CategorizedMatchesBar myTsapId={myTsapId} />
+
             {saveNotice && (
               <div
                 role={saveNotice.tone === "error" ? "alert" : "status"}
@@ -2117,7 +2119,6 @@ export default function MatchesPage() {
         </div>
       </details>
 
-            <CategorizedMatchesBar myTsapId={myTsapId} />
             <section aria-labelledby="saved-searches-heading" className="mv-surface mv-surface__body sm:!p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-52">

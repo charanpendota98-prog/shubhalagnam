@@ -46,6 +46,19 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
     };
   }, [myTsapId]);
 
+  // Open on a bucket that has profiles. The panel used to open on
+  // strong_preference, which is empty for a member who has not filled in
+  // preferences yet - so the first thing they read about the feature was
+  // "no profiles in this category".
+  useEffect(() => {
+    if (!cats) return;
+    setActiveKey((current) => {
+      if (extractItems(cats[current]).length > 0) return current;
+      const firstWithItems = BUCKETS.find((b) => extractItems(cats[b.key]).length > 0);
+      return firstWithItems ? firstWithItems.key : current;
+    });
+  }, [cats]);
+
   if (!myTsapId || !cats) return null;
   const totalAny = Object.values(cats).some((b) => extractItems(b).length > 0);
   if (!totalAny) return null;
@@ -93,8 +106,13 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
           {te ? "ఈ విభాగంలో ప్రస్తుతం ప్రొఫైల్‌లు లేవు." : "No profiles in this category yet — update your Partner Preferences in My Account to refine."}
         </p>
       ) : (
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {list.slice(0, 6).map((entry: any) => {
+        // A rail, not a grid: three cards at most, scrolling sideways inside
+        // their own box on a phone so the panel never pushes the results list
+        // down a screen. Nothing is cut off at the page edge - the scroller is
+        // contained and snaps card to card.
+        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:overflow-visible sm:px-0">
+        <div className="flex snap-x snap-mandatory gap-2.5 sm:grid sm:grid-cols-3">
+          {list.slice(0, 3).map((entry: any) => {
             const p = entry?.profile || entry || {};
             const reasons: string[] = Array.isArray(entry?.reasons)
               ? entry.reasons
@@ -105,7 +123,7 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
               <Link
                 key={p.tsap_id}
                 href={`/search/${encodeURIComponent(p.tsap_id)}`}
-                className="rounded-2xl border border-slate-200 bg-[#FAF7F2] p-3 hover:border-[#7A0C2E] transition block"
+                className="w-full shrink-0 snap-start rounded-2xl border border-slate-200 bg-[#FAF7F2] p-3 hover:border-[#7A0C2E] transition block sm:w-auto"
               >
                 <div className="flex items-center justify-between text-xs font-extrabold text-[#7A0C2E]">
                   <span>{firstName(p.full_name)}</span>
@@ -122,6 +140,7 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
               </Link>
             );
           })}
+        </div>
         </div>
       )}
     </section>
