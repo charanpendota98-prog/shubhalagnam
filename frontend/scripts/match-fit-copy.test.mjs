@@ -9,7 +9,15 @@ test("card line has no percentage and omits not listed when zero", () => {
   assert.equal(fitCardLine(fit, "en"), "3 of your 4 choices match · this profile left 1 blank");
   assert.equal(fitCardLine({ ...fit, unknown: 0 }, "en"), "3 of your 4 choices match");
   assert.ok(!/%/.test(fitCardLine(fit, "te")) && !/%/.test(fitCardLine(fit, "en")));
-  assert.match(fitCardLine(fit, "te"), /^మీ 4 ఎంపికల్లో 3 కలిశాయి · ఈ ప్రొఫైల్ 1 వివరాలు ఇవ్వలేదు$/);
+  assert.match(fitCardLine(fit, "te"), /^మీ 4 ఎంపికల్లో 3 కలిశాయి · ఈ ప్రొఫైల్ 1 వివరం ఇవ్వలేదు$/);
+  // One takes the singular in both languages; a Telugu speaker hears the plural
+  // as translated rather than written.
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 7 }, "en"),
+    "1 of your 8 choices matches · this profile left 7 blank");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 7 }, "te"),
+    "మీ 8 ఎంపికల్లో ఒకటి కలిసింది · ఈ ప్రొఫైల్ 7 వివరాలు ఇవ్వలేదు");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 1 }, "te"),
+    "మీ 8 ఎంపికల్లో ఒకటి కలిసింది · ఈ ప్రొఫైల్ 1 వివరం ఇవ్వలేదు");
 });
 
 test("under 3 confirmed or bad input shows no count", () => {

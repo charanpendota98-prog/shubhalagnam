@@ -9,9 +9,13 @@ export const NEEDS_TELUGU_REVIEW = true;
 
 export const FIT_COPY = {
   te: {
-    cardLine: (n, m, k) => (k > 0
-      ? `మీ ${m} ఎంపికల్లో ${n} కలిశాయి · ఈ ప్రొఫైల్ ${k} వివరాలు ఇవ్వలేదు`
-      : n === m ? `మీ ${m} ఎంపికలు అన్నీ కలిశాయి` : `మీ ${m} ఎంపికల్లో ${n} కలిశాయి`),
+    // Number agreement: a Telugu speaker hears "1 కలిశాయి" as wrong at once, so
+    // one takes the singular verb and the singular వివరం.
+    cardLine: (n, m, k) => {
+      const met = n === 1 ? `మీ ${m} ఎంపికల్లో ఒకటి కలిసింది` : `మీ ${m} ఎంపికల్లో ${n} కలిశాయి`;
+      if (k <= 0) return n === m ? `మీ ${m} ఎంపికలు అన్నీ కలిశాయి` : met;
+      return `${met} · ఈ ప్రొఫైల్ ${k === 1 ? "1 వివరం ఇవ్వలేదు" : `${k} వివరాలు ఇవ్వలేదు`}`;
+    },
     sortNewest: "కొత్తవి ముందు",
     sortBestFit: "ఎక్కువ సరిపోయేవి ముందు",
     whyTitle: "ఇది ఎందుకు చూపిస్తున్నాం",
@@ -30,9 +34,11 @@ export const FIT_COPY = {
     // The number means one thing everywhere: choices met, of choices confirmed,
     // and - only when something is blank - how many this profile left empty,
     // always attached to "this profile" so it cannot read as hidden profiles.
-    cardLine: (n, m, k) => (k > 0
-      ? `${n} of your ${m} choices match · this profile left ${k} blank`
-      : n === m ? `All ${m} of your choices match` : `${n} of your ${m} choices match`),
+    cardLine: (n, m, k) => {
+      const met = `${n} of your ${m} choices ${n === 1 ? "matches" : "match"}`;
+      if (k <= 0) return n === m ? `All ${m} of your choices match` : met;
+      return `${met} · this profile left ${k} blank`;
+    },
     sortNewest: "Newest first",
     sortBestFit: "Most matched first",
     whyTitle: "Why this match",
