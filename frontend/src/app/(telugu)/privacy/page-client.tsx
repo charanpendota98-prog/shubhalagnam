@@ -6,6 +6,7 @@ import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
+import LegalSectionIndex from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "17 Nov 2026";
 
@@ -32,6 +33,8 @@ export default function PrivacyPage() {
       </div>
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ప్రస్తుతం అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
+
+      <LegalSectionIndex te={te} />
 
       <Section title={te ? "1. ఏమి data collect చేస్తాం" : "1. What data we collect"}>
         <ul>
@@ -236,9 +239,16 @@ export default function PrivacyPage() {
   );
 }
 
+function sectionId(title: string): string {
+  const numbered = title.match(/^\s*(\d+)/);
+  if (numbered) return `sec-${numbered[1]}`;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug ? `sec-${slug}` : "";
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6">
+    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}
