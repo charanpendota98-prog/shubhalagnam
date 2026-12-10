@@ -142,6 +142,8 @@ const RULES = {
       if (/[A-Za-z0-9\u0C00-\u0C7F]/.test(literal)) continue;
       // <Duo en="…" te="…" /> renders real text.
       if (/<Duo\b/.test(inner)) continue;
+      // <StatusText text="… words …" /> renders the words beside an aria-hidden icon.
+      if (/<StatusText\b[^>]*\btext="[^"]*[A-Za-z\u0C00-\u0C7F][^"]*"/.test(inner)) continue;
       count += 1;
     }
     return count;

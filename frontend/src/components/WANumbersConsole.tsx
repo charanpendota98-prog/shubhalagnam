@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /* eslint-disable @next/next/no-img-element -- QR is an in-memory data URL rendered only in the owner view. */
 
 /**
@@ -176,13 +178,13 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
       {queue ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
           <span className={`rounded-full px-2.5 py-1 font-bold ${queue.paused ? "bg-rose-100 text-rose-700" : queue.queue?.worker_running === false ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
-            {queue.paused ? (te ? "⏸️ sender pause లో ఉంది" : "⏸️ Sender paused") : queue.queue?.worker_running === false ? (te ? "⚠️ Worker ఆగి ఉంది" : "⚠️ Worker stopped") : (te ? "🟢 Worker నడుస్తోంది" : "🟢 Worker running")}
+            {queue.paused ? (te ? <StatusText text="⏸️ sender pause లో ఉంది" /> : <StatusText text="⏸️ Sender paused" />) : queue.queue?.worker_running === false ? (te ? "⚠️ Worker ఆగి ఉంది" : "⚠️ Worker stopped") : (te ? "🟢 Worker నడుస్తోంది" : "🟢 Worker running")}
           </span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">📮 queue <b>{queue.queue?.queued ?? 0}</b> · personal {queue.queue?.queued_interest ?? 0} · channels {queue.queue?.queued_channel ?? 0}</span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">✅ recorded sends <b>{queue.queue?.sent_total ?? 0}</b> · ❌ failed <b>{queue.queue?.failed_total ?? 0}</b></span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="📮 queue" /> <b>{queue.queue?.queued ?? 0}</b> · personal {queue.queue?.queued_interest ?? 0} · channels {queue.queue?.queued_channel ?? 0}</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="✅ recorded sends" /> <b>{queue.queue?.sent_total ?? 0}</b> · <StatusText text="❌ failed" /> <b>{queue.queue?.failed_total ?? 0}</b></span>
           <span className="rounded-full bg-slate-100 px-2.5 py-1">⏱️ OTP {queue.gaps?.min_gap_otp ?? 25}–{queue.gaps?.max_gap_otp ?? 60}s · DM {queue.gaps?.min_gap_interest ?? 60}–{queue.gaps?.max_gap_interest ?? 120}s · post {queue.gaps?.min_gap ?? 120}–{queue.gaps?.max_gap ?? 170}s</span>
-          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/wa/pause?reason=admin_console")} className="min-h-9 rounded-lg border border-rose-300 px-2.5 font-bold text-rose-700 disabled:opacity-50">⏸️ {te ? "అన్నీ pause" : "Pause sender"}</button>
-          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/wa/resume")} className="min-h-9 rounded-lg border border-emerald-300 px-2.5 font-bold text-emerald-700 disabled:opacity-50">▶️ {te ? "Resume" : "Resume sender"}</button>
+          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/wa/pause?reason=admin_console")} className="min-h-9 rounded-lg border border-rose-300 px-2.5 font-bold text-rose-700 disabled:opacity-50"><StatusText text="⏸️" /> {te ? "అన్నీ pause" : "Pause sender"}</button>
+          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/wa/resume")} className="min-h-9 rounded-lg border border-emerald-300 px-2.5 font-bold text-emerald-700 disabled:opacity-50"><StatusText text="▶️" /> {te ? "Resume" : "Resume sender"}</button>
         </div>
       ) : null}
 
@@ -214,7 +216,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
                 <button type="button" disabled={isBusy} onClick={() => void loadAuth(name)} className="min-h-10 rounded-lg border border-slate-300 px-3 py-1.5 font-bold">🔎 {te ? "Auth స్థితి" : "Check auth"}</button>
                 <button type="button" disabled={isBusy || Boolean(auth?.connected)} onClick={() => void showQr(name)} className="min-h-10 rounded-lg border border-indigo-300 px-3 py-1.5 font-bold text-indigo-800 disabled:opacity-40">📷 {te ? "QR చూపించు" : "Show QR"}</button>
                 <button type="button" disabled={busy} onClick={() => void act("POST", `/api/admin/wa/numbers/${encodeURIComponent(name)}`, { paused: !n.paused })} className="min-h-10 rounded-lg border border-slate-300 px-3 py-1.5 font-bold">
-                  {n.paused ? "▶️ Resume" : "⏸️ Pause"}
+                  {n.paused ? <StatusText text="▶️ Resume" /> : <StatusText text="⏸️ Pause" />}
                 </button>
                 <button type="button" aria-label={te ? `${name} నంబర్‌ను తొలగించండి` : `Remove ${name}`} disabled={busy} onClick={() => { if (confirm(te ? `${name} తీసెయ్యాలా?` : `Remove ${name}?`)) void act("DELETE", `/api/admin/wa/numbers/${encodeURIComponent(name)}`); }} className="min-h-10 rounded-lg border border-rose-300 px-3 py-1.5 font-bold text-rose-700">🗑️</button>
               </div>

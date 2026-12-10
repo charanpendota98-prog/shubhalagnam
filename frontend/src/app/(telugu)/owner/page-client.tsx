@@ -26,7 +26,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Stat({ v, l }: { v: string | number; l: string }) {
   return (
     <div className="rounded-2xl bg-slate-50 p-2 text-center">
-      <p className="text-lg font-extrabold text-[#7A0C2E]">{v}</p>
+      <p className="text-lg font-extrabold text-[#7A0C2E]">{typeof v === "string" ? <StatusText text={v} /> : v}</p>
       <p className="text-[10px] text-slate-500">{l}</p>
     </div>
   );
@@ -325,7 +325,7 @@ export default function OwnerPage() {
                     <b className="text-slate-900">{v.total ?? 0}</b> {te ? "నమోదు" : "listed"} ·{" "}
                     <b className="text-slate-900">{v.routing_eligible ?? 0}</b> {te ? "routing" : "routed"} ·{" "}
                     <b className="text-slate-900">{v.with_wa ?? 0}</b> WhatsApp
-                    {(v.inactive ?? 0) > 0 ? <> · {v.inactive} {te ? "inactive" : "inactive"}</> : null}
+                    {(v.inactive ?? 0) > 0 ? <> · {v.inactive} inactive</> : null}
                   </span>
                 </div>
               ))}

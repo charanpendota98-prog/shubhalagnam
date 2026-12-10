@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 🎊 WEEKLY CASTE SHOWCASE CONSOLE (WAVE 41)
  * ===========================================
@@ -117,7 +119,7 @@ export default function Showcase() {
       <div className="mt-2 max-h-[380px] overflow-auto rounded-2xl border">
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-[#FFF8E7]">
-            <tr className="text-left text-gray-500"><th className="p-2">☑️</th><th>Profile</th><th>Details</th><th>📸</th></tr>
+            <tr className="text-left text-gray-500"><th className="p-2"><StatusText text="☑️" /></th><th>Profile</th><th>Details</th><th><StatusText text="📸" /></th></tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (

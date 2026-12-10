@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 📤 DATA TOOLS (WAVE 40) — Excel exports + 3-year retention manager
  * ==================================================================
@@ -61,7 +63,7 @@ export default function DataTools() {
   return (
     <div>
       {/* EXPORTS */}
-      <h3 className="font-bold text-[#7A0C2E]">📤 Excel Download</h3>
+      <h3 className="font-bold text-[#7A0C2E]"><StatusText text="📤 Excel Download" /></h3>
       <p className="telugu mt-1 text-xs text-gray-500">{te ? "అన్ని data Excel లో open అయ్యే CSV files — ఒక క్లిక్ డౌన్‌లోడ్." : "All data as Excel-ready CSV — one-click download."}</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {exports.map((e) => (

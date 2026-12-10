@@ -1338,9 +1338,7 @@ export default function Dashboard() {
           
           {/* Brand & Auth Badge */}
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl maroon-gradient text-white text-xl font-black shadow-md shrink-0">
-              👑
-            </div>
+            <StatusText className="flex h-11 w-11 items-center justify-center rounded-2xl maroon-gradient text-white text-xl font-black shadow-md shrink-0" text="👑" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-base font-extrabold text-[#7A0C2E]">
@@ -1368,7 +1366,7 @@ export default function Dashboard() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] px-3.5 py-2 text-xs font-extrabold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all"
                 title="Configured WhatsApp contact; availability is not monitored"
               >
-                <span aria-hidden="true">💬</span>
+                <StatusText aria-hidden="true" text="💬" />
                 <span>WhatsApp</span>
               </LocaleAnchor>
             )}
@@ -1377,7 +1375,7 @@ export default function Dashboard() {
                 href="/admin/photos"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#7A0C2E]/25 bg-rose-50 px-3 py-2 text-xs font-extrabold text-[#7A0C2E] hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2"
               >
-                <span aria-hidden="true">📸</span>
+                <StatusText aria-hidden="true" text="📸" />
                 <span>{L.photoQueue}</span>
                 <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-black">{t.photos_pending}</span>
               </Link>
@@ -1388,7 +1386,7 @@ export default function Dashboard() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-xl border border-maroon/25 px-3 py-2 text-xs font-bold text-maroon hover:bg-cream transition-all"
             >
-              <span aria-hidden="true">🌐</span>
+              <StatusText aria-hidden="true" text="🌐" />
               <span>Live Site</span>
             </Link>
             <button
@@ -1397,7 +1395,7 @@ export default function Dashboard() {
               aria-label={L.refresh}
               className="rounded-xl border border-gold/40 px-3 py-2 text-xs font-bold text-maroon hover:bg-cream transition-all"
             >
-              <span aria-hidden="true">🔄</span>
+              <StatusText aria-hidden="true" text="🔄" />
             </button>
             <button
               type="button"
@@ -1430,7 +1428,7 @@ export default function Dashboard() {
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-20 right-4 z-50 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-black text-maroon shadow-xl flex items-center gap-2 animate-bounce">
-          <span>🔔</span>
+          <StatusText text="🔔" />
           <span>{toast}</span>
         </div>
       )}
@@ -1459,15 +1457,15 @@ export default function Dashboard() {
           {/* Key Quick Shift Metrics */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
             <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 flex items-center gap-1.5">
-              <span>👥</span>
+              <StatusText text="👥" />
               <span className="font-bold">{t.profiles} {tr("ప్రొఫైళ్లు", "profiles")}</span>
             </div>
             <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 flex items-center gap-1.5">
-              <span>📸</span>
+              <StatusText text="📸" />
               <span className="font-bold text-amber-300">{t.with_photo} {tr("ఫోటోలు", "with photos")}</span>
             </div>
             <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 flex items-center gap-1.5">
-              <span>💌</span>
+              <StatusText text="💌" />
               <span className="font-bold text-emerald-300">{t.interests} {tr("సంబంధాలు", "interest requests")}</span>
             </div>
             {owner && (
@@ -1476,7 +1474,7 @@ export default function Dashboard() {
                 onClick={exportProfilesCsv}
                 className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1.5"
               >
-                <span aria-hidden="true">📥</span>
+                <StatusText aria-hidden="true" text="📥" />
                 <span>{tr("CSV ఎగుమతి", "Export CSV")}</span>
               </button>
             )}
@@ -1494,7 +1492,7 @@ export default function Dashboard() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-black text-[#7A0C2E] flex items-center gap-2">
-                    <span>⚡</span>
+                    <StatusText text="⚡" />
                     <span>{tr("స్మార్ట్ మ్యాచ్ మేకర్ & జాతక సరిపోలిక", "Smart Matchmaker")}</span>
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
@@ -1551,7 +1549,7 @@ export default function Dashboard() {
                       )}
                       {(() => { const check = recordedCheckBadge(candidate, te); return check ? (
                         <span className="absolute -bottom-1 left-1 max-w-[calc(100%-0.5rem)] truncate rounded-full bg-slate-900/90 px-1.5 py-0.5 text-[8px] font-bold text-white shadow" title={check.title}>
-                          {check.icon} {check.label}
+                          <StatusText text={check.icon} /> {check.label}
                         </span>
                       ) : null; })()}
                     </div>
@@ -1568,16 +1566,16 @@ export default function Dashboard() {
                       </div>
 
                       <div className="text-xs font-bold text-slate-700 flex flex-wrap gap-x-3 gap-y-1">
-                        {candidate.caste && <span>💍 <b>{tr("కమ్యూనిటీ:", "Community:")}</b> {candidate.caste} {candidate.sub_caste ? `(${candidate.sub_caste})` : ""}</span>}
-                        {candidate.gothram && <span>🪔 <b>{tr("గోత్రం:", "Gothram:")}</b> {candidate.gothram}</span>}
-                        {candidate.star && <span>⭐ <b>{tr("నక్షత్రం:", "Nakshatram:")}</b> {candidate.star}</span>}
-                        {candidate.rasi && <span>🌙 <b>{tr("రాశి:", "Rasi:")}</b> {candidate.rasi}</span>}
+                        {candidate.caste && <span><StatusText text="💍" /><b>{tr("కమ్యూనిటీ:", "Community:")}</b> {candidate.caste} {candidate.sub_caste ? `(${candidate.sub_caste})` : ""}</span>}
+                        {candidate.gothram && <span><StatusText text="🪔" /><b>{tr("గోత్రం:", "Gothram:")}</b> {candidate.gothram}</span>}
+                        {candidate.star && <span><StatusText text="⭐" /><b>{tr("నక్షత్రం:", "Nakshatram:")}</b> {candidate.star}</span>}
+                        {candidate.rasi && <span><StatusText text="🌙" /><b>{tr("రాశి:", "Rasi:")}</b> {candidate.rasi}</span>}
                       </div>
 
                       <div className="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
-                        {candidate.education && <span>🎓 <b>{tr("విద్య:", "Education:")}</b> {candidate.education}</span>}
-                        {candidate.job && <span>💼 <b>{tr("వృత్తి:", "Occupation:")}</b> {candidate.job}</span>}
-                        {candidate.salary && <span>💰 <b>{tr("ఆదాయం:", "Income:")}</b> {candidate.salary}</span>}
+                        {candidate.education && <span><StatusText text="🎓" /><b>{tr("విద్య:", "Education:")}</b> {candidate.education}</span>}
+                        {candidate.job && <span><StatusText text="💼" /><b>{tr("వృత్తి:", "Occupation:")}</b> {candidate.job}</span>}
+                        {candidate.salary && <span><StatusText text="💰" /><b>{tr("ఆదాయం:", "Income:")}</b> {candidate.salary}</span>}
                         {(candidate.district || candidate.state) && <span>📍 <b>{tr("ప్రాంతం:", "Location:")}</b> {[candidate.district, candidate.state].filter(Boolean).join(", ")}</span>}
                       </div>
                     </div>
@@ -1619,14 +1617,14 @@ export default function Dashboard() {
                             rel="noopener noreferrer"
                             className="px-3 py-1.5 rounded-xl bg-[#25D366] text-white font-extrabold text-[11px] shadow-xs flex items-center gap-1"
                           >
-                            <span>💬</span>
+                            <StatusText text="💬" />
                             <span>WhatsApp</span>
                           </LocaleAnchor>
                           <LocaleAnchor
                             href={`tel:${candidate.phone}`}
                             className="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-extrabold text-[11px] shadow-xs flex items-center gap-1"
                           >
-                            <span>📞</span>
+                            <StatusText text="📞" />
                             <span>Call</span>
                           </LocaleAnchor>
                         </>
@@ -1646,7 +1644,7 @@ export default function Dashboard() {
                         className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-extrabold text-[11px] shadow-xs flex items-center gap-1 hover:brightness-105 active:scale-95 transition"
                         title={tr("WhatsApp ప్రపోజల్ మెసేజ్ బిల్డ్ చేయండి", "Build WhatsApp proposal message")}
                       >
-                        <span>💌</span>
+                        <StatusText text="💌" />
                         <span>{tr("WhatsApp ప్రపోజల్", "WhatsApp proposal")}</span>
                       </button>
 
@@ -1661,7 +1659,7 @@ export default function Dashboard() {
                         className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-extrabold text-[11px] shadow-xs flex items-center gap-1 transition"
                         title={tr("మ్యాచ్‌ల వివరాలు ప్రింట్ చేయండి", "Print match details")}
                       >
-                        <span>🖨️</span>
+                        <StatusText text="🖨️" />
                         <span>{tr("ప్రింట్ షీట్", "Print sheet")}</span>
                       </button>
 
@@ -1679,7 +1677,7 @@ export default function Dashboard() {
                         className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 font-extrabold text-[11px] shadow-xs flex items-center gap-1 hover:bg-indigo-100 transition"
                         title={tr("కౌన్సిలర్ నోట్స్ & కాల్ లాగ్స్", "Counsellor notes and call log")}
                       >
-                        <span>📝</span>
+                        <StatusText text="📝" />
                         <span>{tr("CRM నోట్స్", "CRM notes")}</span>
                       </button>
 
@@ -1802,7 +1800,7 @@ export default function Dashboard() {
               </div>
             ) : matchedResults.length === 0 ? (
               <div className="bg-white rounded-3xl p-10 text-center border border-gold/30 shadow-sm space-y-2">
-                <div className="text-4xl">🔍</div>
+                <StatusText className="text-4xl" text="🔍" />
                 <h4 className="font-extrabold text-base text-navy">
                   {tr("ప్రొఫైల్‌లు ఏవీ కనుగొనబడలేదు", "No profiles found")}
                 </h4>
@@ -1886,7 +1884,7 @@ export default function Dashboard() {
                             )}
                               {(() => { const check = recordedCheckBadge(row, te); return check ? (
                                 <span className="absolute -bottom-1 left-1 max-w-[calc(100%-0.5rem)] truncate rounded-full bg-slate-900/90 px-1.5 py-0.5 text-[8px] font-bold text-white shadow" title={check.title}>
-                                  {check.icon} {check.label}
+                                  <StatusText text={check.icon} /> {check.label}
                                 </span>
                               ) : null; })()}
                           </div>
@@ -1945,7 +1943,7 @@ export default function Dashboard() {
                         {/* Unmasked Contact Number Box & Quick Actions */}
                         <div className="bg-slate-50 rounded-2xl p-2.5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-base">📞</span>
+                            <StatusText className="text-base" text="📞" />
                             <div>
                               <span className="text-[9px] text-slate-400 block font-bold uppercase">{tr("నేరుగా సంప్రదించాల్సిన ఫోన్ నంబర్", "Direct phone number")}</span>
                               <span className="text-xs sm:text-sm font-black text-slate-800 font-mono tracking-wide">
@@ -1962,7 +1960,7 @@ export default function Dashboard() {
                                   className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-white font-bold text-[11px] hover:bg-slate-900 shadow-xs flex items-center gap-1"
                                   title="Call Match"
                                 >
-                                  <span>📞</span>
+                                  <StatusText text="📞" />
                                   <span>Call</span>
                                 </LocaleAnchor>
                                 <LocaleAnchor
@@ -1972,7 +1970,7 @@ export default function Dashboard() {
                                   className="px-2.5 py-1.5 rounded-xl bg-[#25D366] text-white font-bold text-[11px] hover:brightness-105 shadow-xs flex items-center gap-1"
                                   title="WhatsApp Chat with Match"
                                 >
-                                  <span>💬</span>
+                                  <StatusText text="💬" />
                                   <span>Chat</span>
                                 </LocaleAnchor>
                               </>
@@ -1987,7 +1985,7 @@ export default function Dashboard() {
                                 className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-white font-black text-[11px] hover:brightness-110 shadow-xs flex items-center gap-1"
                                 title={tr("ఈ సంబంధం వివరాలను అభ్యర్థికి WhatsApp ద్వారా పంపండి", "Send these profile details to the candidate on WhatsApp")}
                               >
-                                <span>💌</span>
+                                <StatusText text="💌" />
                                 <span>{tr("అభ్యర్థికి పంపండి", "Send to candidate")}</span>
                               </LocaleAnchor>
                             )}
@@ -2042,7 +2040,7 @@ export default function Dashboard() {
                 }`}
               >
                 <div className="text-xs font-bold text-amber-950 flex items-center gap-1">
-                  <span>🌟</span> <span>{tr("ఈరోజు నమోదైనవి", "Registered today")}</span>
+                  <StatusText text="🌟" /> <span>{tr("ఈరోజు నమోదైనవి", "Registered today")}</span>
                 </div>
                 <div className="text-2xl font-black text-amber-950 mt-1">{dirSummary?.today_count ?? 0}</div>
                 <div className="text-[10px] text-amber-900 font-bold mt-0.5">Today Registered</div>
@@ -2068,7 +2066,7 @@ export default function Dashboard() {
                 }`}
               >
                 <div className="text-xs font-bold text-rose-950 flex items-center gap-1">
-                  <span>🟡</span> <span>{tr("చెల్లింపు లేని ప్రొఫైళ్లు", "Unpaid profiles")}</span>
+                  <StatusText text="🟡" /> <span>{tr("చెల్లింపు లేని ప్రొఫైళ్లు", "Unpaid profiles")}</span>
                 </div>
                 <div className="text-2xl font-black text-rose-950 mt-1">{dirSummary?.unpaid_count ?? 0}</div>
                 <div className="text-[10px] text-rose-800 font-bold mt-0.5">Free / Call Follow-up</div>
@@ -2082,7 +2080,7 @@ export default function Dashboard() {
                 }`}
               >
                 <div className="text-xs font-bold text-emerald-950 flex items-center gap-1">
-                  <span>🟢</span> <span>Paid plan members</span>
+                  <StatusText text="🟢" /> <span>Paid plan members</span>
                 </div>
                 <div className="text-2xl font-black text-emerald-950 mt-1">{dirSummary?.paid_count ?? 0}</div>
                 <div className="text-[10px] text-emerald-800 font-bold mt-0.5">Identity / photo review is separate</div>
@@ -2106,7 +2104,7 @@ export default function Dashboard() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-black text-[#7A0C2E] flex items-center gap-2">
-                    <span>📇</span>
+                    <StatusText text="📇" />
                     <span>{tr("డైరెక్టరీ & సంప్రదింపు నంబర్లు", "Directory and contact numbers")}</span>
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
@@ -2150,7 +2148,7 @@ export default function Dashboard() {
                     className="px-3.5 py-2 rounded-2xl bg-slate-700 hover:bg-slate-800 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95"
                     title="Print directory profiles sheet"
                   >
-                    <span>🖨️</span>
+                    <StatusText text="🖨️" />
                     <span>{tr("ప్రింట్ షీట్", "Print sheet")}</span>
                   </button>
                   <button type="button"
@@ -2158,7 +2156,7 @@ export default function Dashboard() {
                     className="px-3.5 py-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95"
                     title="Export all directory profiles to CSV"
                   >
-                    <span>📥</span>
+                    <StatusText text="📥" />
                     <span>{tr("CSV ఎగుమతి", "Export CSV")}</span>
                   </button>
                 </div>
@@ -2390,7 +2388,7 @@ export default function Dashboard() {
                               <div className="font-mono text-[10px] text-maroon flex items-center gap-1">
                                 <span>{p.tsap_id}</span>
                                 {p.photo_url ? (
-                                  <span className="text-[10px]" title="Photo Uploaded">📸</span>
+                                  <span className="text-[10px]" title="Photo Uploaded"><StatusText text="📸" /></span>
                                 ) : (
                                   <span className="text-[9px] text-slate-400 font-sans">{tr("ఫోటో లేదు", "No photo")}</span>
                                 )}
@@ -2558,7 +2556,7 @@ export default function Dashboard() {
               ].map((k) => (
                 <div key={k.label} className="bg-white rounded-2xl p-4 border border-gold/25 shadow-xs">
                   <div className="flex items-center justify-between text-slate-400 text-sm">
-                    <span>{k.icon}</span>
+                    <span><StatusText text={k.icon} /></span>
                     {k.alert && <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />}
                   </div>
                   <div className="text-2xl font-black text-navy mt-2">{k.val}</div>
@@ -2659,7 +2657,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-black text-maroon text-base flex items-center gap-2">
-                    <span>📊</span>
+                    <StatusText text="📊" />
                     <span>{tr("కమ్యూనిటీ డిమాండ్ & సరఫరా సమతుల్యత", "Community demand and supply overview")}</span>
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -2728,7 +2726,7 @@ export default function Dashboard() {
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-600">
-                    👰 {c.females} Brides • 🤵 {c.males} Grooms
+                    <StatusText text="👰" /> {c.females} Brides • <StatusText text="🤵" /> {c.males} Grooms
                   </div>
                   <p className="text-[10px] leading-relaxed text-slate-500">
                     {c.routing_eligible
@@ -2775,7 +2773,7 @@ export default function Dashboard() {
         {tab === "channels" && owner && (
           <div className="bg-white rounded-3xl p-6 border border-gold/30 shadow-xs space-y-4">
             <h3 className="font-black text-lg text-[#7A0C2E] flex items-center gap-2">
-              <span>📡</span>
+              <StatusText text="📡" />
               <span>{tr("టెలిగ్రామ్ & వాట్సాప్ ఛానెల్‌ల నిర్వహణ", "Telegram and WhatsApp channels")}</span>
             </h3>
             <ChannelCoverage />
@@ -2787,7 +2785,7 @@ export default function Dashboard() {
         {tab === "numbers" && owner && (
           <div className="bg-white rounded-3xl p-6 border border-gold/30 shadow-xs space-y-4">
             <h3 className="font-black text-lg text-[#7A0C2E] flex items-center gap-2">
-              <span>📱</span>
+              <StatusText text="📱" />
               <span>{tr("అధికారిక WhatsApp పంపేవారు & మద్దతు నంబర్లు", "WhatsApp senders and support numbers")}</span>
             </h3>
             <WANumbersConsole controlCsrf={me.csrf} />
@@ -2797,7 +2795,7 @@ export default function Dashboard() {
         {/* Add Profile Form Tab */}
         {tab === "addProfile" && owner && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gold/30 max-w-2xl mx-auto shadow-sm">
-            <h2 className="text-lg font-black text-[#7A0C2E] mb-2">{tr("➕ ప్రొఫైల్ చేర్చండి", "➕ Add a profile")}</h2>
+            <h2 className="text-lg font-black text-[#7A0C2E] mb-2">{<StatusText text={tr("➕ ప్రొఫైల్ చేర్చండి", "➕ Add a profile")} />}</h2>
             <p className="mb-4 text-xs leading-relaxed text-slate-600">{tr("సభ్యుని స్పష్టమైన సమ్మతి పొందిన తర్వాత మాత్రమే వివరాలు నమోదు చేయండి. సమాచారం సభ్యుడు అందించినది. సిబ్బంది నమోదు, ఫోన్ OTP లేదా ప్రొఫైల్ ఆమోదం గుర్తింపు ధృవీకరణ కాదు. సమీక్ష పూర్తయ్యే వరకు ప్రొఫైల్ ప్రచురించబడదు.", "Enter details only with the member’s explicit consent. All information is member-provided. Staff entry, phone OTP, and profile approval are not identity verification. The profile will not be published until reviewed.")}</p>
             <form onSubmit={handleCreateProfile} className="space-y-4 text-xs font-bold">
               <div className="grid grid-cols-2 gap-3">
@@ -3396,7 +3394,7 @@ export default function Dashboard() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-black text-[#7A0C2E] flex items-center gap-2">
-                    <span>🤝</span>
+                    <StatusText text="🤝" />
                     <span>{tr("రెఫరల్ భాగస్వాములు & చెల్లింపు అభ్యర్థనల సమీక్ష", "Referral partners and payout review")}</span>
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
@@ -3409,7 +3407,7 @@ export default function Dashboard() {
                   {[
                     { id: "all", label: tr("అన్నీ", "All") },
                     { id: "requested", label: tr("⏳ పెండింగ్", "⏳ Pending") },
-                    { id: "paid", label: tr("✅ చెల్లించినవి", "✅ Paid") },
+                    { id: "paid", label: tr("చెల్లించినవి", "Paid") },
                   ].map((s) => (
                     <button
                       key={s.id}
@@ -3432,7 +3430,7 @@ export default function Dashboard() {
             <div className="space-y-3">
               {payouts.length === 0 ? (
                 <div className="bg-white rounded-3xl p-12 text-center text-slate-400 font-bold border border-gold/20">
-                  <span className="text-3xl block mb-2">🤝</span>
+                  <StatusText className="text-3xl block mb-2" text="🤝" />
                   <span>{queueStates.referrals?tr("ఇంకా records చూపించడం లేదు.","No records are shown while the queue is unavailable or loading."):tr("ప్రస్తుతం చెల్లింపు అభ్యర్థనలు లేవు", "There are no payout requests right now.")}</span>
                 </div>
               ) : (
@@ -3508,7 +3506,7 @@ export default function Dashboard() {
                                   className="flex-1 py-2 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95"
                                   title="Open in PhonePe / Google Pay with prefilled amount"
                                 >
-                                  <span>📲</span>
+                                  <StatusText text="📲" />
                                   <span>{tr(`PhonePe / Google Pay ద్వారా చెల్లించండి (₹${po.amount})`, `Pay via PhonePe / Google Pay (₹${po.amount})`)}</span>
                                 </LocaleAnchor>
                               )}
@@ -3553,7 +3551,7 @@ export default function Dashboard() {
                               rel="noopener noreferrer"
                               className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
                             >
-                              <span>💬</span>
+                              <StatusText text="💬" />
                               <span>{tr("వినియోగదారుకు WhatsApp చెల్లింపు సమాచారం పంపండి", "Send payout details on WhatsApp")}</span>
                             </LocaleAnchor>
                           </div>
@@ -3629,7 +3627,7 @@ export default function Dashboard() {
             <div className="rounded-3xl border border-gold/30 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h3 className="font-black text-lg text-[#7A0C2E]">{tr(`💰 మొత్తం రాబడి: ₹${an.revenue.total}`, `💰 Total revenue: ₹${an.revenue.total}`)}</h3>
+                  <h3 className="font-black text-lg text-[#7A0C2E]">{<StatusText text={tr(`💰 మొత్తం రాబడి: ₹${an.revenue.total}`, `💰 Total revenue: ₹${an.revenue.total}`)} />}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
                     {tr("Checkout ledger మరియు finance history order ID ద్వారా కలిపి చూపిస్తున్నాం.", "Checkout orders and finance history are merged by order ID.")}
                   </p>
@@ -3697,7 +3695,7 @@ export default function Dashboard() {
               {/* Left: Selected Counter & Format Switcher */}
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-maroon text-white shadow-xs">
-                  <span>📝</span>
+                  <StatusText text="📝" />
                   <span>{selectedProfiles.length} {tr("ప్రొఫైళ్లు ఎంపికయ్యాయి", "profiles selected")}</span>
                 </span>
 
@@ -3746,7 +3744,7 @@ export default function Dashboard() {
                   className="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-extrabold text-xs shadow-xs hover:bg-slate-900 active:scale-95 transition flex items-center gap-1"
                   title="Copy formatted contact list to clipboard"
                 >
-                  <span>📋</span>
+                  <StatusText text="📋" />
                   <span>{tr("కాపీ చేయండి", "Copy")}</span>
                 </button>
 
@@ -3756,7 +3754,7 @@ export default function Dashboard() {
                   className="px-3.5 py-2 rounded-xl bg-amber-500 text-white font-extrabold text-xs shadow-xs hover:bg-amber-600 active:scale-95 transition flex items-center gap-1"
                   title="Share profile cards without exposing phone numbers"
                 >
-                  <span>📲</span>
+                  <StatusText text="📲" />
                   <span>{tr("WhatsApp (నంబర్లు లేకుండా)", "WhatsApp (no phone numbers)")}</span>
                 </button>
 
@@ -3766,7 +3764,7 @@ export default function Dashboard() {
                   className="px-3.5 py-2 rounded-xl bg-[#25D366] text-white font-black text-xs shadow-xs hover:brightness-105 active:scale-95 transition flex items-center gap-1.5"
                   title="Share profile cards WITH full phone numbers"
                 >
-                  <span>💬</span>
+                  <StatusText text="💬" />
                   <span>{tr("WhatsApp + నంబర్లు", "WhatsApp + phone numbers")}</span>
                 </button>
 
@@ -3832,7 +3830,7 @@ export default function Dashboard() {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-amber-400 space-y-4 animate-in fade-in zoom-in duration-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">👑</span>
+                <StatusText className="text-2xl" text="👑" />
                 <div>
                   <h3 className="font-black text-navy text-base">{tr("ప్లాన్ క్రెడిట్‌లను యాక్టివేట్ చేయండి", "Activate plan credits")}</h3>
                   <p className="text-xs text-slate-500 font-mono">
@@ -3849,7 +3847,7 @@ export default function Dashboard() {
             </div>
 
             <div className="bg-amber-50 rounded-2xl p-3 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
-              <span className="text-base shrink-0">💡</span>
+              <StatusText className="text-base shrink-0" text="💡" />
               <p className="leading-relaxed">
                 {tr("నిజమైన చెల్లింపు మూలం / UTRను నమోదు చేసిన తర్వాత మాత్రమే ప్లాన్‌ను యాక్టివేట్ చేయండి. ఇది interest-request క్రెడిట్‌లను మాత్రమే జోడిస్తుంది; ప్రొఫైల్ ఆమోదం, ఫోటో సమీక్ష లేదా గుర్తింపు ధృవీకరణ వేరుగా ఉంటాయి. ఉచిత ప్రోత్సాహకాలకు రిఫరల్ రివార్డు వర్తించదు.", "Enter an actual payment source and UTR before activating a paid plan. This adds interest-request credits only; profile approval, photo review, and identity verification are separate. Complimentary grants do not trigger referral rewards.")}
               </p>
@@ -3899,7 +3897,7 @@ export default function Dashboard() {
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <div className="font-black text-xs text-blue-900">🥇 Premium</div>
+                    <div className="font-black text-xs text-blue-900"><StatusText text="🥇 Premium" /></div>
                     <span className="font-mono font-black text-xs text-blue-950">₹299</span>
                   </div>
                   <div className="text-[10px] text-slate-500 mt-1">{tr("25 సంబంధ అభ్యర్థనలు • 60 రోజులు • యాక్టివ్‌గా ఉన్నప్పుడు ప్రొఫైల్‌ను చూసిన వారి పేర్లు", "25 interest requests • 60 days • Names of profile viewers while active")}</div>
@@ -4020,7 +4018,7 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-emerald-500 space-y-4 animate-in fade-in zoom-in duration-200">
             <div className="text-center space-y-1">
-              <span className="text-4xl inline-block animate-bounce">🎉</span>
+              <StatusText className="text-4xl inline-block animate-bounce" text="🎉" />
               <h3 className="font-black text-navy text-lg">{tr("ప్లాన్ విజయవంతంగా యాక్టివేట్ అయింది!", "Plan activated successfully")}</h3>
               <p className="text-xs text-slate-600">
                 {tr(<><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) కి <b>{activatedSuccessModal.plan}</b> ప్లాన్ క్రెడిట్‌లు జోడించబడ్డాయి. ప్రొఫైల్ ఆమోదం / గుర్తింపు ధృవీకరణ వేరుగా ఉంటాయి.</>, <><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) received credits for <b>{activatedSuccessModal.plan}</b>. Profile approval and identity verification are separate.</>)}
@@ -4066,7 +4064,7 @@ export default function Dashboard() {
                   onClick={() => setActivatedSuccessModal(null)}
                   className="flex-1 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md text-center transition flex items-center justify-center gap-1.5"
                 >
-                  <span>💬</span>
+                  <StatusText text="💬" />
                   <span>{tr("WhatsApp ద్వారా పంపండి", "Send on WhatsApp")}</span>
                 </LocaleAnchor>
               )}
@@ -4125,7 +4123,7 @@ export default function Dashboard() {
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-2 border-emerald-500 space-y-4 animate-in fade-in zoom-in duration-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">💌</span>
+                <StatusText className="text-2xl" text="💌" />
                 <div>
                   <h3 className="font-black text-navy text-base">{tr("WhatsApp ప్రపోజల్ బిల్డర్", "WhatsApp proposal builder")}</h3>
                   <p className="text-xs text-slate-500">
@@ -4209,7 +4207,7 @@ export default function Dashboard() {
                   }}
                   className="text-emerald-700 hover:text-emerald-800 text-[11px] font-black underline flex items-center gap-1"
                 >
-                  <span>📋</span>
+                  <StatusText text="📋" />
                   <span>{tr("కాపీ చేయండి", "Copy")}</span>
                 </button>
               </div>
@@ -4265,7 +4263,7 @@ export default function Dashboard() {
                 rel="noreferrer"
                 className="flex-1 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md text-center transition flex items-center justify-center gap-1.5"
               >
-                <span>💬</span>
+                <StatusText text="💬" />
                 <span>{tr("WhatsApp ద్వారా పంపండి", "Send on WhatsApp")}</span>
               </LocaleAnchor>
             </div>
@@ -4279,7 +4277,7 @@ export default function Dashboard() {
           <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border-2 border-gold/40 space-y-4 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 print:hidden">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">🖨️</span>
+                <StatusText className="text-2xl" text="🖨️" />
                 <div>
                   <h3 className="font-black text-navy text-base">{tr("మన వివాహ — ప్రింట్ షీట్", "Mana Vivaha — Print sheet")}</h3>
                   <p className="text-xs text-slate-500">{printSheetModal.title}</p>
@@ -4291,7 +4289,7 @@ export default function Dashboard() {
                   onClick={() => window.print()}
                   className="px-4 py-2 rounded-xl bg-maroon text-white font-extrabold text-xs shadow-md hover:brightness-110 transition flex items-center gap-1.5"
                 >
-                  <span>🖨️</span>
+                  <StatusText text="🖨️" />
                   <span>{tr("ప్రింట్ చేయండి / PDF సేవ్ చేయండి", "Print / save PDF")}</span>
                 </button>
                 <button aria-label={te ? "మూసివేయండి" : "Close"} type="button"
@@ -4400,7 +4398,7 @@ export default function Dashboard() {
                 onClick={() => window.print()}
                 className="px-5 py-2 rounded-xl bg-maroon text-white font-extrabold text-xs shadow-md hover:brightness-110 transition flex items-center gap-1.5"
               >
-                <span>🖨️</span>
+                <StatusText text="🖨️" />
                 <span>{tr("ప్రింట్ చేయండి / PDFగా సేవ్ చేయండి", "Print / save as PDF")}</span>
               </button>
             </div>
@@ -4414,7 +4412,7 @@ export default function Dashboard() {
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border-2 border-indigo-400 space-y-4 animate-in fade-in zoom-in duration-200 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">📝</span>
+                <StatusText className="text-2xl" text="📝" />
                 <div>
                   <h3 className="font-black text-navy text-base">{tr("కౌన్సిలర్ CRM & కాల్ లాగ్", "Counsellor CRM and call log")}</h3>
                   <p className="text-xs text-slate-500 font-mono">
@@ -4441,7 +4439,7 @@ export default function Dashboard() {
                     rel="noreferrer"
                     className="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold flex items-center gap-1 transition"
                   >
-                    <span>📸</span> <span>{tr("ఫోటో గురించి", "Photo reminder")}</span>
+                    <StatusText text="📸" /> <span>{tr("ఫోటో గురించి", "Photo reminder")}</span>
                   </LocaleAnchor>
 
                   <LocaleAnchor
@@ -4450,7 +4448,7 @@ export default function Dashboard() {
                     rel="noreferrer"
                     className="px-2.5 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-[11px] font-bold flex items-center gap-1 transition"
                   >
-                    <span>🪔</span> <span>{tr("జాతక వివరాలు", "Horoscope details")}</span>
+                    <span><StatusText text="🪔" /></span> <span>{tr("జాతక వివరాలు", "Horoscope details")}</span>
                   </LocaleAnchor>
 
                   <LocaleAnchor
@@ -4459,7 +4457,7 @@ export default function Dashboard() {
                     rel="noreferrer"
                     className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center gap-1 transition"
                   >
-                    <span>👑</span> <span>{tr("₹99 నుంచి ప్లాన్‌లు", "Plans from ₹99")}</span>
+                    <StatusText text="👑" /> <span>{tr("₹99 నుంచి ప్లాన్‌లు", "Plans from ₹99")}</span>
                   </LocaleAnchor>
 
                   <LocaleAnchor
@@ -4468,7 +4466,7 @@ export default function Dashboard() {
                     rel="noreferrer"
                     className="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 text-[11px] font-bold flex items-center gap-1 transition"
                   >
-                    <span>💍</span> <span>{tr("ప్రొఫైల్‌లను చూడండి", "Browse profiles")}</span>
+                    <StatusText text="💍" /> <span>{tr("ప్రొఫైల్‌లను చూడండి", "Browse profiles")}</span>
                   </LocaleAnchor>
                 </div>
               </div>

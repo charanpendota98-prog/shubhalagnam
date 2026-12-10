@@ -1,5 +1,7 @@
 "use client";
 
+import StatusText from "./StatusText";
+
 /**
  * Least-privilege worker operations view. It deliberately consumes only the
  * control worker snapshot: no member IDs, phone numbers, message bodies, QR
@@ -72,7 +74,7 @@ export default function WorkerOpsPanel() {
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3"><div className="text-xl font-black text-slate-900">{data.failed_total ?? 0}</div><div className="text-[11px] font-bold text-slate-500">{te ? "నమోదైన failures" : "Recorded failures"}</div></div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-            <span className={`rounded-full px-3 py-1 font-bold ${heartbeat.className}`}>{heartbeat.label}</span>
+            <span className={`rounded-full px-3 py-1 font-bold ${heartbeat.className}`}><StatusText text={heartbeat.label} /></span>
             <span className={`rounded-full px-3 py-1 font-bold ${data.paused ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>{data.paused ? (te ? "⏸️ WhatsApp sender paused" : "⏸️ WhatsApp sender paused") : (te ? "▶️ Sender active" : "▶️ Sender active")}</span>
             <span className="rounded-full bg-slate-100 px-3 py-1">OTP {queue.otp ?? 0} · channels {queue.channels ?? 0} · personal {queue.personal ?? 0}</span>
             <span className="rounded-full bg-slate-100 px-3 py-1">{te ? "చివరి heartbeat" : "Last heartbeat"}: {worker.heartbeat_at ? String(worker.heartbeat_at).replace("T", " ").slice(0, 19) : "—"}</span>
