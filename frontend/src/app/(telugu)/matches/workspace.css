@@ -14,7 +14,6 @@
 .mv-matches-workspace .matches-profile-card .mv-btn--wa { background: #f6f0e8; color: #473c35; }
 .mv-matches-workspace .matches-privacy { font-size: 14px; line-height: 1.7; margin: 0; }
 .mv-matches-workspace .matches-secondary { border-top: 1px solid #d9c8b5; padding-top: 24px; margin-top: 24px; }
-.mv-matches-workspace .matches-quick-tools summary::marker { color: #65132e; }
 .mv-matches-workspace .matches-quick-tools .pill { white-space: normal; }
 @media(max-width:639px) {
  .mv-matches-workspace .matches-intro { padding-top: 16px; }

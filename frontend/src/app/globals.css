@@ -4255,3 +4255,25 @@ summary:has(> .mv-summary-caret) { list-style: none; }
 summary:has(> .mv-summary-caret)::-webkit-details-marker { display: none; }
 .mv-summary-caret { transition: transform 0.2s ease; color: #a3123f; }
 details[open] > summary > .mv-summary-caret { transform: rotate(90deg); }
+
+/* One disclosure marker for the whole app: no native triangle anywhere; a gold caret that turns when open. */
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::marker { content: ""; }
+details > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.55em;
+  vertical-align: 0.12em;
+  border-right: 1.5px solid var(--gold);
+  border-bottom: 1.5px solid var(--gold);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
+  transform: rotate(225deg);
+  vertical-align: -0.02em;
+}
