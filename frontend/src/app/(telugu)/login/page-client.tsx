@@ -270,6 +270,7 @@ export default function LoginPage() {
           <SceneStage
             base="hindu-1"
             compact
+            className="mv-stage--card"
             kicker={
               <Link href="/" className="inline-flex items-center gap-2">
                 <Heart aria-hidden="true" className="mv-login-brand-icon" />

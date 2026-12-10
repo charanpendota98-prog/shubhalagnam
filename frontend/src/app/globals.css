@@ -4111,14 +4111,28 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
    hairline frame and a glass title panel. Motion comes from HeroBackdrop, so
    reduced motion and Save-Data keep the poster and drop the clip and sweep.
    ------------------------------------------------------------------ */
+/* A page-level stage band is full-bleed to the viewport edge: square edges, no outer
+   shadow, no side gutter. The negative inline margins take it out of whatever column
+   or padding its page wrapper has, so the band is the same width on every route.
+   A stage that sits inside a card keeps the card treatment (.mv-stage--card). */
 .mv-stage.mv-stage {
   position: relative; isolation: isolate; overflow: clip;
   display: grid; align-content: end;
   min-height: clamp(232px, 25vw, 330px);
   padding: clamp(18px, 3vw, 40px);
+  margin-inline: calc(50% - 50vw);
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid rgba(212, 175, 55, 0.45);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+  background: #1a040c;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.16);
+}
+/* Inside a card (auth card, confirmation panel) the stage is the card's own header. */
+.mv-stage.mv-stage--card {
+  margin-inline: 0;
   border-radius: clamp(20px, 2.4vw, 30px);
   border: 1px solid rgba(212, 175, 55, 0.45);
-  background: #1a040c;
   box-shadow: 0 34px 64px -34px rgba(26, 4, 12, 0.8), inset 0 1px 0 rgba(255, 246, 220, 0.16);
 }
 .mv-stage--compact { min-height: clamp(184px, 18vw, 232px); }
