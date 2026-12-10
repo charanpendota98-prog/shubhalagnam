@@ -4320,9 +4320,16 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   /* On a phone the photo IS the band: full-bleed behind the words, with the face
      kept in the upper window the scrim leaves clear, and the identity block sitting
      on the scrim at the bottom. */
+  /* The band's bottom edge has to clear the fixed app nav, not the viewport
+     bottom: the nav owns the last 64px of a phone screen, and a hero whose
+     primary action lands inside it is covered no matter how tall the band is.
+     The padding carries the nav height plus a real gap, so the clearance does
+     not depend on how the content above happens to lay out. */
   .mv-stage--photo.mv-stage {
-    min-height: min(74vh, 520px);
-    padding: 0 0 18px; align-content: end;
+    /* The band ends where the nav begins, so the gold frame is not swallowed
+       by the nav either, and the padding inside it carries the gap. */
+    min-height: calc(min(74vh, 520px) - 64px);
+    padding: 0 0 calc(64px + env(safe-area-inset-bottom) + 16px); align-content: end;
   }
   .mv-stage--photo > .mv-stage__photo {
     position: absolute; inset: 0; z-index: -2;
