@@ -113,7 +113,7 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
             onClick={() => setOpen((v) => !v)}
             className="mt-2 flex w-full flex-col items-start gap-1 rounded-lg border border-slate-200 px-3 py-2 text-left text-[12px] font-bold text-slate-800 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <span>{progressLine(state, l)}</span>
-            <span className="shrink-0 underline">{open ? copy.hideChoices : copy.showChoices}</span>
+            <span className="shrink-0 underline underline-offset-[3px]">{open ? copy.hideChoices : copy.showChoices}</span>
           </button>
           <div id="fit-choice-rows" hidden={!open} className="mt-1 divide-y divide-slate-100">
             {rows.map((key) => {
