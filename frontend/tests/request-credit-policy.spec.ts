@@ -9,13 +9,13 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`request cr
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==new URL(process.env.VISUAL_BASE_URL||'http://127.0.0.1:3100').origin){outside.push(u.origin);return r.abort()};if(u.pathname.startsWith('/api/')){if(r.request().method()!=='GET')writes.push(u.pathname);if(u.pathname==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'UI_ONLY'}});return r.fulfill({json:{success:true,mode:'unconfigured',credits:3,received:[],sent:[],saved:[],templates:[],plans:[]}})}return r.continue()});
  await page.goto(localeHref('/pricing',lang));await page.getByText(lang==='en'?'What happens to a credit after a decline or no response?':'తిరస్కరిస్తే లేదా స్పందించకపోతే క్రెడిట్ ఏమవుతుంది?',{exact:true}).click();
- await expect(page.locator('main')).toContainText(lang==='en'?'A declined request returns the spent request credit once.':'అభ్యర్థనను తిరస్కరిస్తే, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది.');
+ await expect(page.locator('main')).toContainText(lang==='en'?'A declined request returns the spent request credit once.':'రిక్వెస్ట్ను తిరస్కరిస్తే, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది.');
  await expect(page.locator('main')).not.toContainText(/follow.*account policy|return.*account policy/);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:`${out}/${lang}-${width}-pricing.png`,fullPage:true});await page.locator('details[open]').screenshot({path:`${out}/${lang}-${width}-pricing-faq.png`});
- await page.goto(localeHref('/requests',lang));await page.locator('.requests-rules summary').click();await expect(page.locator('.requests-rules')).toContainText(lang==='en'?'A declined request returns the spent request credit once':'తిరస్కరిస్తే ఖర్చయిన 1 అభ్యర్థన క్రెడిట్ ఒకసారి తిరిగి వస్తుంది');
+ await page.goto(localeHref('/requests',lang));await page.locator('.requests-rules summary').click();await expect(page.locator('.requests-rules')).toContainText(lang==='en'?'A declined request returns the spent request credit once':'తిరస్కరిస్తే ఖర్చయిన 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది');
  await page.screenshot({path:`${out}/${lang}-${width}-requests-rules.png`});
  await page.getByRole('button',{name:lang==='en'?/Plans & Credits/:/ప్లాన్లు, క్రెడిట్లు/}).click();
- await expect(page.locator('main')).toContainText(lang==='en'?'Decline or seven-day no-response expiry returns one request credit once':'తిరస్కరిస్తే లేదా ఏడు రోజుల పాటు స్పందన లేక గడువు ముగిస్తే 1 అభ్యర్థన క్రెడిట్ ఒకసారి తిరిగి వస్తుంది');
+ await expect(page.locator('main')).toContainText(lang==='en'?'Decline or seven-day no-response expiry returns one request credit once':'తిరస్కరిస్తే లేదా ఏడు రోజుల పాటు స్పందన లేక గడువు ముగిస్తే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();await page.screenshot({path:`${out}/${lang}-${width}-requests-plans.png`,fullPage:true});
  expect(writes).toEqual([]);expect(outside).toEqual([]);expect(errors).toEqual([]);
 });
