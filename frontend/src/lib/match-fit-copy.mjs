@@ -9,7 +9,9 @@ export const NEEDS_TELUGU_REVIEW = true;
 
 export const FIT_COPY = {
   te: {
-    cardLine: (n, m, k) => `చూసిన ${m} లో ${n} సరిపోయాయి` + (k > 0 ? `, ${k} ఇవ్వలేదు` : ""),
+    cardLine: (n, m, k) => (k > 0
+      ? `మీ ${m} ఎంపికల్లో ${n} కలిశాయి · ఈ ప్రొఫైల్ ${k} వివరాలు ఇవ్వలేదు`
+      : n === m ? `మీ ${m} ఎంపికలు అన్నీ కలిశాయి` : `మీ ${m} ఎంపికల్లో ${n} కలిశాయి`),
     sortNewest: "కొత్తవి ముందు",
     sortBestFit: "ఎక్కువ సరిపోయేవి ముందు",
     whyTitle: "ఇది ఎందుకు చూపిస్తున్నాం",
@@ -25,7 +27,12 @@ export const FIT_COPY = {
     includeHelp: "ఇవి తప్పనిసరి వివరం ఇవ్వని ప్రొఫైల్స్. లెక్కలోకి రావు.",
   },
   en: {
-    cardLine: (n, m, k) => `${n} matched of ${m} checked` + (k > 0 ? `, ${k} not listed` : ""),
+    // The number means one thing everywhere: choices met, of choices confirmed,
+    // and - only when something is blank - how many this profile left empty,
+    // always attached to "this profile" so it cannot read as hidden profiles.
+    cardLine: (n, m, k) => (k > 0
+      ? `${n} of your ${m} choices match · this profile left ${k} blank`
+      : n === m ? `All ${m} of your choices match` : `${n} of your ${m} choices match`),
     sortNewest: "Newest first",
     sortBestFit: "Most matched first",
     whyTitle: "Why this match",
@@ -37,7 +44,7 @@ export const FIT_COPY = {
     statusUnknown: "Not listed",
     unavailable: "This ordering is not available right now",
     needThree: "Confirm at least 3 choices to see the count",
-    unlistedNote: (labels) => `Not listed: ${labels}`,
+    unlistedNote: (labels) => `Left blank: ${labels}`,
     includeHelp: "These left a must-have field blank, so they are not counted.",
   },
 };

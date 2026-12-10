@@ -57,7 +57,7 @@ for (const width of [390, 1440]) {
   await hideChrome(page);
   await panel.locator("ul.mt-3.space-y-2").screenshot({ path: path.join(outDir, `list-${width}-newest.png`), animations: "disabled" });
   await page.getByRole("button", { name: "Most matched first" }).click();
-  await page.waitForSelector("text=/\\d+ matched of \\d+ checked/", { timeout: 30000 });
+  await page.waitForSelector("text=/\\d+ of your \\d+ choices match|All \\d+ of your choices match/", { timeout: 30000 });
   await page.waitForTimeout(300);
   const orderBest = await panel.locator("li > a p:first-child").allInnerTexts();
   await panel.locator("ul.mt-3.space-y-2").screenshot({ path: path.join(outDir, `list-${width}-bestfit.png`), animations: "disabled" });
@@ -71,7 +71,7 @@ for (const width of [390, 1440]) {
   let unlistedNote = "";
   if (await panel.getByRole("button", { name: "Include these" }).count()) {
     await panel.getByRole("button", { name: "Include these" }).click();
-    await page.waitForSelector("text=/Not listed:/", { timeout: 30000 });
+    await page.waitForSelector("text=/Left blank:/", { timeout: 30000 });
     await page.waitForTimeout(300);
     unlistedNote = (await panel.locator("li p.text-slate-600").last().innerText().catch(() => "")).trim();
     await panel.locator("li").last().scrollIntoViewIfNeeded();
@@ -140,7 +140,7 @@ for (const width of [390, 1440]) {
   const panel = page.locator("section[aria-label='మీ ప్రాధాన్యతల జాబితా']");
   await panel.waitFor({ state: "visible", timeout: 60000 });
   await page.getByRole("button", { name: /ఎక్కువ సరిపోయే/ }).click();
-  await page.waitForSelector("text=/చూసిన \\d+ లో \\d+ సరిపోయాయి/", { timeout: 30000 });
+  await page.waitForSelector("text=/మీ \\d+ ఎంపికల్లో \\d+ కలిశాయి|మీ \\d+ ఎంపికలు అన్నీ కలిశాయి/", { timeout: 30000 });
   await page.waitForTimeout(300);
   const orderBestTe = await panel.locator("li > a p:first-child").allInnerTexts();
   await panel.getByRole("button", { name: /ఎంపికలు చూపించు/ }).click();

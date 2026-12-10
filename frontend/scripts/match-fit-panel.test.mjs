@@ -113,7 +113,7 @@ test("panel renders rows only from fitRowView fields (card line cannot be rebuil
 test("row view: line has no percent; percent only in why; note needs a fit object; href encoded", () => {
   const fit = { show_count: true, checked: 4, matched: 3, unknown: 1, percent: 75, checks: [{ key: "diet", status: "met" }] };
   const v = fitRowView({ tsap_id: "A1", fit }, "best_fit", true, "en");
-  assert.equal(v.line, "3 matched of 4 checked, 1 not listed");
+  assert.equal(v.line, "3 of your 4 choices match · this profile left 1 blank");
   assert.ok(!/%/.test(v.line) && /75%/.test(v.why.percentLine));
   assert.equal(fitRowView({ tsap_id: "A1" }, "best_fit", true, "en").note, "");
   assert.equal(fitRowView({ tsap_id: "A1", fit: { show_count: false } }, "best_fit", true, "en").note.length > 0, true);
@@ -157,9 +157,9 @@ test("an unlisted row says what is missing and carries no count", () => {
   const v = fitRowView(row, "best_fit", true, "en");
   assert.equal(v.line, "");
   assert.equal(v.why, null);
-  assert.equal(v.note, "Not listed: Age, Community");
+  assert.equal(v.note, "Left blank: Age, Community");
   const te = fitRowView(row, "best_fit", true, "te");
   assert.ok(/[\u0c00-\u0c7f]/.test(te.note));
   const odd = fitRowView({ tsap_id: "A2", fit: { unlisted: ["zzz", 5, ""] } }, "best_fit", true, "en");
-  assert.equal(odd.note, "Not listed: Other");
+  assert.equal(odd.note, "Left blank: Other");
 });
