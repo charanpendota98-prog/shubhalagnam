@@ -8,6 +8,7 @@ import { readApiJson } from "@/lib/api";
  * Wave 31: mock stats + fake clients deleted; tiers = /api/meta/home-stats bureau truth.
  */
 import { useEffect, useState } from "react";
+import { Building2, Pin, Lock } from "lucide-react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import PayBox from "@/components/PayBox";
@@ -66,7 +67,7 @@ export default function BureauPage() {
       <div className="max-w-6xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <Link href="/" className="text-sm font-bold text-[#7A0C2E] shrink-0">← {te ? "హోమ్" : "Home"}</Link>
-          <h1 className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate min-w-0">🏢 {T.title}</h1>
+          <h1 className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate min-w-0"><Building2 aria-hidden="true" className="mr-1 inline h-4 w-4" />{T.title}</h1>
           <Link href="/referral/register" className="inline-flex min-h-10 items-center text-xs bg-[#7A0C2E] text-white px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap">
             {te ? "బ్యూరో నమోదు" : "Bureau Register"} →
           </Link>
@@ -106,13 +107,13 @@ export default function BureauPage() {
 
         <div className="mt-6 max-w-4xl mx-auto grid md:grid-cols-2 gap-4">
           <div className="bg-white rounded-[1.5rem] p-6 card-shadow">
-            <h3 className="font-bold text-[#7A0C2E]">📌 {T.howTitle}</h3>
+            <h3 className="font-bold text-[#7A0C2E]"><Pin aria-hidden="true" className="mr-1 inline h-4 w-4" />{T.howTitle}</h3>
             <ol className="mt-3 text-[13px] text-gray-700 space-y-2 list-decimal list-inside">
               {T.steps.map((s) => <li key={s}>{s}</li>)}
             </ol>
           </div>
           <div className="bg-[#0F1F3C] text-white rounded-[1.5rem] p-6">
-            <h3 className="font-bold text-[#D4AF37]">🔒 Privacy</h3>
+            <h3 className="font-bold text-[#D4AF37]"><Lock aria-hidden="true" className="mr-1 inline h-4 w-4" />Privacy</h3>
             <p className="mt-3 text-[13px] opacity-90 leading-relaxed">{T.note}</p>
             <Link href="/safety" className="inline-block mt-3 text-[12px] font-bold underline text-[#D4AF37]">
               {te ? "Safety విధానం →" : "Safety policy →"}
