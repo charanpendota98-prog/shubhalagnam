@@ -22,7 +22,10 @@ jobs:
     name: Backend regression matrix
     # A label change other than qa-final must not re-run the fast jobs (saves minutes).
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'qa-final' }}
-    runs-on: ubuntu-latest
+    # Pinned LTS, not ubuntu-latest: the voice-validation step needs ffmpeg, and
+    # the image ubuntu-latest resolved to had no ffmpeg package in its sources,
+    # which failed the job with exit 100 before a single test ran.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -32,7 +35,14 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-test.txt
       - name: Install bounded voice-validation runtime
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -version | head -1
+          else
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Install pinned test dependencies
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
