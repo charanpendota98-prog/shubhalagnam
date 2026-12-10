@@ -27,6 +27,8 @@ import MatchAssistant from "@/components/MatchAssistant";
 import StoryNudge from "@/components/StoryNudge";
 import MemberActivity from "@/components/MemberActivity";
 import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/lib/api";
+import { useSession } from "@/lib/auth";
+import { useRouter } from "next/navigation";
 //  P0 security fix: /api/profile/{id} (GET+update) and /api/user/delete-account
 // now require the owner's X-Tsap-Token server-side (was a zero-auth IDOR that
 // leaked raw phone/password_hash/auth_token and allowed anyone to edit/delete
@@ -104,14 +106,23 @@ export default function MePage() {
     message: string;
   } | null>(null);
 
+  // The account id comes from the verified session, never from storage. A stale
+  // tsap_last_id survives clearAuth, and reading it here used to paint
+  // "మీ ID: <stale id>" and the whole account shell for a signed-out visitor.
+  const { tsapId: verifiedId, authenticated, ready } = useSession();
+  const router = useRouter();
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("tsap_id") || localStorage.getItem("tsap_last_id") || "";
-      setMyId(saved);
-    } catch {
-      /* ignore */
-    }
-  }, []);
+    if (!ready) return;
+    if (!authenticated) { router.replace("/login?next=" + encodeURIComponent("/me")); return; }
+    setMyId(verifiedId);
+  }, [ready, authenticated, verifiedId, router]);
+  // Minimum display for the loading state so it cannot flash for a frame.
+  const [gateReady, setGateReady] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setGateReady(true), 300);
+    return () => clearTimeout(t);
+  }, [ready]);
 
   const handleDeleteAccount = async () => {
     if (!myId || !confirmDeleteCheck) return;
@@ -146,6 +157,24 @@ export default function MePage() {
       setDeleting(false);
     }
   };
+
+  // No account chrome until the session probe says who this is: a signed-out
+  // visitor gets the login flow, not a shell full of error states. The
+  // placeholder is held for a moment so it reads as a deliberate loading state
+  // rather than a flash; there is no delay beyond that.
+  if (!gateReady || !authenticated) {
+    return (
+      <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
+        <div className="mt-6 flex min-h-[40vh] items-center justify-center" role="status" aria-live="polite">
+          <div className="w-full max-w-sm rounded-2xl border border-gold/40 bg-white/70 p-6 text-center shadow-sm">
+            <div className="mx-auto h-9 w-9 animate-pulse rounded-full bg-maroon/15" aria-hidden="true" />
+            <p className="mt-3 text-sm font-bold text-maroon">{te ? "మీ ఖాతా తెరుస్తోంది…" : "Opening your account…"}</p>
+            <p className="mt-1 text-xs text-slate-500">{te ? "మీ వివరాలు సిద్ధమవుతున్నాయి." : "Getting your details ready."}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
