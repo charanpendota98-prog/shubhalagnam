@@ -5600,11 +5600,6 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
         })
         safe_rows.append(row)
 
-    if _list_viewer is None and not _search_is_staff(request):
-        teaser_rows = [_search_teaser(row) for row in safe_rows]
-        return {"user_id": "", "total_found": len(teaser_rows), "matches": teaser_rows,
-                "teaser": True, "signin_required": True,
-                "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం."}
     return {"user_id": clean_id, "total_found": len(safe_rows), "matches": safe_rows,
             "filter": caste_filter or "All", "ranking_basis": "creation_time_descending",
             "compatibility_score_calculated": False, "min_score_ignored": True,
@@ -9936,6 +9931,13 @@ def advanced_search(
     else:
         results_page = serialized
 
+    if _list_viewer is None and not _search_is_staff(request):
+        teaser_page = [_search_teaser(row) for row in results_page]
+        return {
+            "total": total_matched, "count": len(teaser_page), "offset": offset, "limit": limit,
+            "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
+            "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
+        }
     return {
         "total": total_matched, "count": len(results_page), "offset": offset, "limit": limit,
         "sort": sort,

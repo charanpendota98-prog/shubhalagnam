@@ -536,3 +536,30 @@ A second deep pass focused on state integrity rather than adding surface feature
 The admin jathakam verification path now commits the astrology queue and profile badge as a checked cross-store operation; a failed core save restores the queue status and profile flag. The admin photo content route also returns 404 when the database points to a missing media file rather than producing a Starlette 500.
 
 Regression evidence: the complete direct backend sweep is **67/67**; focused pytest is **16 passed**; frontend lint/static/security and the Next 16.4.2 production build pass; route fuzz remains **356 probes, zero exceptions, zero HTTP 5xx**. No real payment provider, OTP provider, host, storage volume, backup, or device was used, so those remain release gates.
+
+## 2026-12-10 — public search surface (staging)
+
+`/api/search` and `/api/search/{id}` now resolve the caller's member session
+before projecting a profile. A signed-out caller gets a teaser only:
+`profile_for`, `gender`, `age`, `marital_status`, `district`, `state`,
+`has_photo`, and the selfie/id verification flags. Name, `tsap_id`, caste and
+sub-caste, education, job, company, salary, height, gothram, star, rasi,
+`family_type`, `about_myself`, `family_details`, `phone_masked` and
+`photo_url` are member data and are returned only to a verified member
+session. Both routes carry a per-IP burst limit (20/min signed out, 120/min
+signed in) with `429` and `Retry-After`. The photo route guard and the phone
+masking were deliberately not touched in this change.
+
+Proof: `backend/test_search_surface_privacy.py` (5 tests) asserts the
+signed-out teaser on both routes, that no name, id, caste, salary or family
+field appears anywhere in a signed-out body including the 404 and 429 bodies,
+that a burst trips the limit, and that a signed-in member still receives the
+full projection on both routes.
+
+**Photo blur must be server-side.** The `/photos` route still serves approved,
+active, non-private photos to anyone holding the filename. If photos are ever
+shown to signed-out visitors for growth, the blur has to be produced on the
+server before the bytes leave: a CSS or canvas blur in the browser ships the
+real image and is cosmetic only. Dropping `photo_url` from the teaser is not a
+substitute for that decision, and a client-side blur must never be described
+as privacy.

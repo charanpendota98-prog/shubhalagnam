@@ -1,0 +1,141 @@
+"""Proof for the public search surface.
+
+A signed-out client must not be able to read member identity or family data from
+/api/search or /api/search/{id}; a signed-in member must still get the full
+profile; and a burst from one IP must trip the rate limit.
+
+Run: pytest test_search_surface_privacy.py -q
+"""
+
+import pytest
+from fastapi.testclient import TestClient
+
+import main as app_main
+from hardening import sign_token
+
+MEMBER = {
+    "tsap_id": "MV000001",
+    "full_name": "Test Member Name",
+    "gender": "Female",
+    "profile_for": "Bride",
+    "age": 27,
+    "marital_status": "Never married",
+    "district": "Krishna",
+    "state": "Andhra Pradesh",
+    "caste": "TestCaste",
+    "sub_caste": "TestSubCaste",
+    "education": "B.Tech",
+    "job": "Engineer",
+    "company": "TestCo",
+    "salary": "900000",
+    "height": "5-4",
+    "gothram": "TestGothram",
+    "star": "Rohini",
+    "rasi": "Vrishabha",
+    "family_type": "Nuclear",
+    "about_myself": "MEMBER-ABOUT-SECRET",
+    "family_details": "MEMBER-FAMILY-SECRET",
+    "phone_masked": "******1234",
+    "photo_url": "/media/private.jpg",
+    "photo_status": "approved",
+    "is_active": True,
+    "is_approved": True,
+    "status": "active",
+    "is_banned": False,
+}
+
+TEASER_ALLOWED = {
+    "profile_for", "gender", "age", "marital_status", "district", "state",
+    "has_photo", "selfie_verified", "id_verified", "teaser",
+}
+FORBIDDEN = (
+    "full_name", "tsap_id", "caste", "sub_caste", "education", "job", "company",
+    "salary", "height", "gothram", "star", "rasi", "family_type",
+    "about_myself", "family_details", "phone_masked", "photo_url",
+)
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    monkeypatch.setattr(app_main, "dev_mode", lambda: False)
+    monkeypatch.setattr(app_main, "_find_user", lambda tsap_id: dict(MEMBER))
+    monkeypatch.setattr(app_main, "_is_synthetic_profile", lambda user: False)
+    monkeypatch.setattr(app_main, "DB_USERS", [dict(MEMBER)])
+    monkeypatch.setattr(app_main, "_is_approved_profile", lambda profile: True)
+    monkeypatch.setattr(app_main, "_SEARCH_RL", {})
+    # Ranking is not what this file proves: return every candidate so the test
+    # exercises the projection the endpoint emits.
+    monkeypatch.setattr(
+        app_main.topmatch,
+        "find_top_matches_v2",
+        lambda user, profiles, limit=0: [
+            {"profile": profile, "observations": [], "observations_te": [],
+             "differences": [], "differences_te": [], "preferences": []}
+            for profile in profiles
+        ],
+    )
+    return TestClient(app_main.app)
+
+
+def test_signed_out_list_returns_teaser_rows_only(client):
+    r = client.get("/api/search")
+    assert r.status_code == 200
+    body = r.json()
+    assert body.get("teaser") is True
+    assert body.get("signin_required") is True
+    assert body.get("results"), "expected at least one teaser row"
+    for row in body["results"]:
+        assert set(row) <= TEASER_ALLOWED, f"leaked keys: {set(row) - TEASER_ALLOWED}"
+        for key in FORBIDDEN:
+            assert key not in row
+
+
+def test_signed_out_profile_returns_teaser_without_identity(client):
+    r = client.get("/api/search/MV000001")
+    assert r.status_code == 200
+    body = r.json()
+    assert body.get("signin_required") is True
+    profile = body["profile"]
+    assert set(profile) <= TEASER_ALLOWED, f"leaked keys: {set(profile) - TEASER_ALLOWED}"
+    text = r.text
+    for secret in ("Test Member Name", "MV000001", "TestCaste", "MEMBER-ABOUT-SECRET",
+                   "MEMBER-FAMILY-SECRET", "900000", "******1234"):
+        assert secret not in text, f"{secret} leaked in the signed-out body"
+
+
+def test_signed_out_cannot_recover_identity_from_error_body(client, monkeypatch):
+    monkeypatch.setattr(app_main, "_find_user", lambda tsap_id: None)
+    r = client.get("/api/search/MV009999")
+    assert r.status_code == 404
+    assert "MV009999" not in r.text
+
+
+def test_burst_trips_rate_limit_and_429_body_carries_no_identity(client):
+    statuses = [client.get("/api/search").status_code for _ in range(25)]
+    assert 429 in statuses, f"no 429 in burst: {statuses}"
+    limited = client.get("/api/search")
+    assert limited.status_code == 429
+    assert limited.headers.get("Retry-After")
+    for secret in ("Test Member Name", "MV000001", "TestCaste"):
+        assert secret not in limited.text
+
+
+def test_signed_in_member_still_gets_full_profile(client):
+    token = sign_token({"tsap_id": "MV000001"})
+    headers = {"X-Tsap-Token": token}
+    r = client.get("/api/search/MV000001", headers=headers)
+    assert r.status_code == 200
+    body = r.json()
+    assert not body.get("signin_required")
+    profile = body["profile"]
+    assert profile.get("full_name") == "Test Member Name"
+    assert profile.get("caste") == "TestCaste"
+    assert profile.get("salary") == "900000"
+    assert profile.get("about_myself") == "MEMBER-ABOUT-SECRET"
+    assert profile.get("family_details") == "MEMBER-FAMILY-SECRET"
+
+    listing = client.get("/api/search", headers=headers)
+    assert listing.status_code == 200
+    rows = listing.json().get("results") or []
+    assert rows, "member listing returned no rows"
+    assert any("full_name" in row for row in rows), "member rows lost their full projection"

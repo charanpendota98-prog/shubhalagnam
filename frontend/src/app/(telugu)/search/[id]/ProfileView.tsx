@@ -13,7 +13,7 @@ import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
-import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, GraduationCap, Heart, IdCard, Landmark, LoaderCircle, LockKeyhole, MapPin, MessageCircle, Orbit, Plane, Ruler, Salad, ScanFace, ShieldCheck, Star, UserRound, UsersRound, Wallet, Zap, type LucideIcon } from "lucide-react";
+import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, GraduationCap, Heart, IdCard, Landmark, LoaderCircle, Lock, LockKeyhole, LogIn, MapPin, MessageCircle, Orbit, Plane, Ruler, Salad, ScanFace, ShieldCheck, Star, type LucideIcon, UserRound, UsersRound, Wallet, Zap } from "lucide-react";
 import { useParams } from "next/navigation";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import AuthGate from "@/components/AuthGate";
@@ -552,6 +552,59 @@ export default function ProfileView() {
     ? { src: String(profile.photo_url), alt: "" }
     : null;
   const photoPrivate = Boolean(data && data.is_photo_blur === true);
+
+  // Signed-out visitors get a teaser from the API: the CTA is driven by the
+  // signin_required flag in the payload, never by guessing at empty fields.
+  if (data?.signin_required) {
+    const t = (data.profile || {}) as Row;
+    const teaserRows: Array<[string, string]> = [
+      [te ? "ఎవరి కోసం" : "Profile for", String(t.profile_for || t.gender || "—")],
+      [te ? "వయస్సు" : "Age", t.age ? String(t.age) : "—"],
+      [te ? "వైవాహిక స్థితి" : "Marital status", String(t.marital_status || "—")],
+      [te ? "జిల్లా" : "District", String(t.district || "—")],
+      [te ? "రాష్ట్రం" : "State", String(t.state || "—")],
+      [te ? "ఫోటో" : "Photo", t.has_photo ? (te ? "ఉంది" : "Available") : (te ? "లేదు" : "Not added")],
+    ];
+    return (
+      <div className="mv-profile-workspace mx-auto max-w-3xl px-4 py-6">
+        <div className="profile-lookup flex items-center gap-2">
+          <Link href="/matches" className="inline-flex min-h-11 items-center text-[12px] font-bold text-[#7A0C2E]">← Matches</Link>
+        </div>
+        <section className="mt-4 rounded-3xl border border-gold/30 bg-white p-6 card-shadow">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#7A0C2E]">
+            <Lock aria-hidden="true" className="h-3.5 w-3.5" />
+            {te ? "లాగిన్ అవసరం" : "Sign-in required"}
+          </p>
+          <h1 className="mt-2 text-2xl font-black text-navy">
+            {te ? "పూర్తి ప్రొఫైల్ సభ్యులకే" : "Full profiles are for signed-in members"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {te
+              ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
+              : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
+          </p>
+          <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+            {teaserRows.map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-cream px-3 py-2">
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</dt>
+                <dd className="font-bold text-navy">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white">
+              <LogIn aria-hidden="true" className="h-4 w-4" />
+              {te ? "లాగిన్" : "Sign in"}
+            </Link>
+            <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
+              <UserRound aria-hidden="true" className="h-4 w-4" />
+              {te ? "ఉచిత నమోదు" : "Register free"}
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="mv-profile-workspace mx-auto max-w-5xl px-4 py-6">
