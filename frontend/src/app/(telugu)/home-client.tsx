@@ -16,7 +16,7 @@ import { SITE_CONFIG } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { apiGet } from "@/lib/api";
 import { useLang, type Lang } from "@/lib/lang";
-import { ArrowRight, EyeOff, Gift, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, EyeOff, Gift, PenLine, Search, Send, ShieldCheck, UserCheck } from "lucide-react";
 import WeddingStorySection from "@/components/WeddingStorySection";
 import ScrollReveal from "@/components/ScrollReveal";
 import Tilt3D from "@/components/Tilt3D";
@@ -53,9 +53,9 @@ const TEXT = {
     howTitle: "పరిచయం ప్రారంభించడానికి 3 దశలు",
     howSub: "సభ్యులు అందించిన వివరాలను పరిశీలించి Interest పంపండి. Owner accept తర్వాత account views లో contact details కనిపిస్తాయి; WhatsApp delivery నిర్ధారణ కాదు.",
     howSteps: () => [
-      { n: "01", t: "ప్రొఫైల్ నమోదు", d: "మీ ప్రాథమిక వివరాలు, ఫోటో గోప్యతా ఎంపికను నమోదు చేయండి.", icon: "📝" },
-      { n: "02", t: "వివరాలు పరిశీలించండి", d: "సభ్యులు అందించిన ప్రొఫైల్ సమాచారం, చూపించిన review స్థితులను స్వతంత్రంగా పరిశీలించండి.", icon: "🔎" },
-      { n: "03", t: "ఆసక్తి తెలియజేయండి", d: "Owner accept తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; WhatsApp delivery హామీ లేదు.", icon: "💌" },
+      { n: "01", t: "ప్రొఫైల్ నమోదు", d: "మీ ప్రాథమిక వివరాలు, ఫోటో గోప్యతా ఎంపికను నమోదు చేయండి.", icon: <PenLine size={18} aria-hidden="true" /> },
+      { n: "02", t: "వివరాలు పరిశీలించండి", d: "సభ్యులు అందించిన ప్రొఫైల్ సమాచారం, చూపించిన review స్థితులను స్వతంత్రంగా పరిశీలించండి.", icon: <Search size={18} aria-hidden="true" /> },
+      { n: "03", t: "ఆసక్తి తెలియజేయండి", d: "Owner accept తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; WhatsApp delivery హామీ లేదు.", icon: <Send size={18} aria-hidden="true" /> },
     ],
     pricingEyebrow: "ప్లాన్‌లు",
     pricingTitle: (price: number) => `పారదర్శక ధరలు — ₹${price} నుంచి`,
