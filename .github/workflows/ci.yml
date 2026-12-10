@@ -83,7 +83,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npx tsc --noEmit
+      # The build guard fails a production build with no BACKEND_URL, because the
+      # fallback would be baked into the artifact. CI has no backend, so state one.
       - run: npm run build
+        env:
+          BACKEND_URL: http://127.0.0.1:8000
 
   browser-qa:
     name: Real-browser responsive and accessibility QA
@@ -109,6 +113,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
         run: npm run build && node scripts/pricing-browser.mjs
+        env:
+          BACKEND_URL: http://127.0.0.1:8000
       - name: Run responsive viewport checks
         id: visual
         env:
