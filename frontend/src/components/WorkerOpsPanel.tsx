@@ -82,7 +82,7 @@ export default function WorkerOpsPanel() {
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 p-3">
-              <h3 className="text-sm font-black text-slate-800">📱 {te ? "Sender lanes" : "Sender lanes"}</h3>
+              <h3 className="text-sm font-black text-slate-800"><StatusText text="📱" /> {te ? "Sender lanes" : "Sender lanes"}</h3>
               <div className="mt-2 space-y-2">
                 {instances.map((item) => (
                   <div key={String(item.name)} className="rounded-xl bg-slate-50 p-2 text-xs">
@@ -94,7 +94,7 @@ export default function WorkerOpsPanel() {
               </div>
             </div>
             <div className="rounded-2xl border border-slate-200 p-3">
-              <h3 className="text-sm font-black text-slate-800">🧯 {te ? "Safe error summaries" : "Safe error summaries"}</h3>
+              <h3 className="text-sm font-black text-slate-800"><StatusText text="🧯" /> {te ? "Safe error summaries" : "Safe error summaries"}</h3>
               <div className="mt-2 space-y-2">
                 {errors.map((item, index) => <div key={`${String(item.at)}-${index}`} className="rounded-xl bg-slate-50 p-2 text-xs"><span className="font-mono text-[10px] text-slate-400">{String(item.at || "").slice(0, 19)}</span> · <b>{String(item.kind || "operation")}</b> · {item.ok ? "OK" : String(item.error || "Failure category withheld")}</div>)}
                 {!errors.length ? <p className="text-xs text-slate-500">{te ? "ఇటీవలి error summaries లేవు." : "No recent error summaries."}</p> : null}

@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 🎉 WAVE 14 — ADMIN OFFERS CONSOLE
  * Festival promo codes: 1-click seed + create + ON/OFF. ADMIN ONLY.
@@ -89,19 +91,19 @@ export default function OffersConsole() {
       </p>
       <div className="flex gap-2 my-2">
         <button type="button" onClick={() => void seed()} className="rounded-xl bg-[#7A0C2E] text-white px-4 py-2 text-xs font-bold">
-          🪔 {te ? "పండుగ ఆఫర్‌లను ప్రారంభించండి" : "Enable available festival offers"}
+          <StatusText text="🪔" /> {te ? "పండుగ ఆఫర్‌లను ప్రారంభించండి" : "Enable available festival offers"}
         </button>
         <button type="button" onClick={() => void load()} className="text-xs underline ml-auto">↻ refresh</button>
       </div>
       {flash && <div className="mb-2 rounded-xl bg-[#0F1F3C] text-white text-xs p-2">{flash}</div>}
       <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
         <div className="font-bold text-[#7A0C2E] flex items-center justify-between">
-          <span>{editing ? `✏️ ${te ? "ఆఫర్ సవరించండి" : "Edit offer"}: ${editing}` : `➕ ${te ? "కొత్త ఆఫర్" : "Create an offer"}`}</span>
+          <span>{editing ? <><StatusText text="✏️" /> {te ? "ఆఫర్ సవరించండి" : "Edit offer"}: {editing}</> : <><StatusText text="➕" /> {te ? "కొత్త ఆఫర్" : "Create an offer"}</>}</span>
           {editing && <button type="button" onClick={cancelEdit} className="text-[11px] underline">{te ? "రద్దు" : "Cancel"}</button>}
         </div>
         <div className="grid md:grid-cols-4 gap-2">
           <input value={f.code} disabled={!!editing} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} placeholder="Enter offer code" className="rounded-lg border px-2 py-1.5 font-mono disabled:opacity-50" aria-label="Code" />
-          <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Title (🪔 Diwali Dhamaka)" className="rounded-lg border px-2 py-1.5" aria-label="Title" />
+          <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Title (Diwali Dhamaka)" className="rounded-lg border px-2 py-1.5" aria-label="Title" />
           <input value={f.pct_off} onChange={(e) => setF({ ...f, pct_off: e.target.value })} placeholder="% off" inputMode="numeric" className="rounded-lg border px-2 py-1.5" aria-label="Percent off" />
           <input value={f.flat_off} onChange={(e) => setF({ ...f, flat_off: e.target.value })} placeholder="₹ flat off" inputMode="numeric" className="rounded-lg border px-2 py-1.5" aria-label="Flat off" />
           <input value={f.applies_to} onChange={(e) => setF({ ...f, applies_to: e.target.value })} placeholder="applies: credits,assisted,ads,boost" className="rounded-lg border px-2 py-1.5" aria-label="Applies to" />
@@ -110,8 +112,8 @@ export default function OffersConsole() {
           <input value={f.max_uses} onChange={(e) => setF({ ...f, max_uses: e.target.value })} placeholder="max uses" inputMode="numeric" className="rounded-lg border px-2 py-1.5" aria-label="Max uses" />
         </div>
         {editing
-          ? <button type="button" onClick={() => void saveEdit()} className="rounded-lg bg-[#0F1F3C] text-white px-4 py-1.5 text-xs font-bold">💾 {te ? "మార్పులు సేవ్ చేయండి" : "Save changes"}</button>
-          : <button type="button" onClick={() => void create()} className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold">✅ Create offer</button>}
+          ? <button type="button" onClick={() => void saveEdit()} className="rounded-lg bg-[#0F1F3C] text-white px-4 py-1.5 text-xs font-bold"><StatusText text="💾" /> {te ? "మార్పులు సేవ్ చేయండి" : "Save changes"}</button>
+          : <button type="button" onClick={() => void create()} className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold"><StatusText text="✅ Create offer" /></button>}
       </div>
       <div className="mt-2 space-y-2">
         {items.map((o) => (
@@ -122,9 +124,9 @@ export default function OffersConsole() {
             <span className="text-green-700 font-bold">{o.pct_off ? `${o.pct_off}%` : `₹${o.flat_off}`} OFF</span>
             <span className="text-gray-500">{(o.applies_to || []).join(",")} {o.valid_to ? `• till ${o.valid_to}` : ""} • used {o.used || 0}/{o.max_uses || 0}</span>
             <span className="ml-auto flex gap-1">
-              <button type="button" aria-label={te ? "ఆఫర్‌ను సవరించండి" : "Edit offer"} onClick={() => startEdit(o)} className="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700">✏️</button>
+              <button type="button" aria-label={te ? "ఆఫర్‌ను సవరించండి" : "Edit offer"} onClick={() => startEdit(o)} className="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold text-slate-700"><StatusText text="✏️" /></button>
               <button type="button" onClick={() => void toggle(o.code)} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">ON/OFF</button>
-              <button type="button" aria-label={te ? "ఆఫర్‌ను తొలగించండి" : "Delete offer"} onClick={() => void del(o.code)} className="rounded-lg border border-rose-300 px-2 py-1 text-[11px] font-bold text-rose-700">🗑️</button>
+              <button type="button" aria-label={te ? "ఆఫర్‌ను తొలగించండి" : "Delete offer"} onClick={() => void del(o.code)} className="rounded-lg border border-rose-300 px-2 py-1 text-[11px] font-bold text-rose-700"><StatusText text="🗑️" /></button>
             </span>
           </div>
         ))}

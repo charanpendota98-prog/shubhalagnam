@@ -168,7 +168,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
     <div className="mt-4 rounded-2xl border border-gold/30 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-bold text-[#7A0C2E]">📱 <Duo en="WhatsApp Operations Console" te="వాట్సాప్ ఆపరేషన్స్ కన్సోల్" /></h3>
+          <h3 className="font-bold text-[#7A0C2E]"><StatusText text="📱" /> <Duo en="WhatsApp Operations Console" te="వాట్సాప్ ఆపరేషన్స్ కన్సోల్" /></h3>
           <p className="mt-0.5 text-[11px] text-slate-500">{te ? "OTP, channels, personal/referral మరియు optional backup lanes విడిగా నిర్వహించండి." : "Operate isolated OTP, channels, personal/referral, and optional backup lanes."}</p>
         </div>
         <button type="button" onClick={() => void load()} className="min-h-10 rounded-lg px-3 text-xs font-bold underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
@@ -182,7 +182,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
           </span>
           <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="📮 queue" /> <b>{queue.queue?.queued ?? 0}</b> · personal {queue.queue?.queued_interest ?? 0} · channels {queue.queue?.queued_channel ?? 0}</span>
           <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="✅ recorded sends" /> <b>{queue.queue?.sent_total ?? 0}</b> · <StatusText text="❌ failed" /> <b>{queue.queue?.failed_total ?? 0}</b></span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1">⏱️ OTP {queue.gaps?.min_gap_otp ?? 25}–{queue.gaps?.max_gap_otp ?? 60}s · DM {queue.gaps?.min_gap_interest ?? 60}–{queue.gaps?.max_gap_interest ?? 120}s · post {queue.gaps?.min_gap ?? 120}–{queue.gaps?.max_gap ?? 170}s</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1"><StatusText text="⏱️" /> OTP {queue.gaps?.min_gap_otp ?? 25}–{queue.gaps?.max_gap_otp ?? 60}s · DM {queue.gaps?.min_gap_interest ?? 60}–{queue.gaps?.max_gap_interest ?? 120}s · post {queue.gaps?.min_gap ?? 120}–{queue.gaps?.max_gap ?? 170}s</span>
           <button type="button" disabled={busy} onClick={() => void act("POST", "/api/wa/pause?reason=admin_console")} className="min-h-9 rounded-lg border border-rose-300 px-2.5 font-bold text-rose-700 disabled:opacity-50"><StatusText text="⏸️" /> {te ? "అన్నీ pause" : "Pause sender"}</button>
           <button type="button" disabled={busy} onClick={() => void act("POST", "/api/wa/resume")} className="min-h-9 rounded-lg border border-emerald-300 px-2.5 font-bold text-emerald-700 disabled:opacity-50"><StatusText text="▶️" /> {te ? "Resume" : "Resume sender"}</button>
         </div>
@@ -200,12 +200,12 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
             <div key={name} className={`rounded-xl border p-3 text-[12px] ${n.paused ? "border-slate-300 bg-slate-50 opacity-70" : "border-gold/30"}`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <b>{meta.icon} {name}</b>
+                  <b><StatusText text={meta.icon} /> {name}</b>
                   <span className="ml-1 font-mono text-[11px] text-gray-500">· {String(n.lane)} · {String(n.number_masked || "")}</span>
                   <div className="mt-1 text-[11px] text-slate-600">{te ? "లేన్ ఉద్దేశ్యం" : "Lane purpose"}: {te ? meta.te : meta.en}</div>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${auth?.connected ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                  {authLabel(auth, te)}{auth?.qr_available && auth.qr_age_seconds != null ? ` · ${auth.qr_age_seconds}s` : ""}
+                  <StatusText text={authLabel(auth, te)} />{auth?.qr_available && auth.qr_age_seconds != null ? ` · ${auth.qr_age_seconds}s` : ""}
                 </span>
               </div>
               <div className="mt-1 text-gray-600">
@@ -235,7 +235,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
           );
         })}
       </div>
-      {data ? <div className="mt-2 text-[11px] text-gray-600">🔑 OTP: {(data.otp_order || []).join(" → ") || "—"} · 📢 Channels: {(data.channels_order || []).join(" → ") || "—"} · 💬 Personal: {(data.personal_order || []).join(" → ") || "—"}</div> : null}
+      {data ? <div className="mt-2 text-[11px] text-gray-600"><StatusText text="🔑" /> OTP: {(data.otp_order || []).join(" → ") || "—"} · <StatusText text="📢" /> Channels: {(data.channels_order || []).join(" → ") || "—"} · <StatusText text="💬" /> Personal: {(data.personal_order || []).join(" → ") || "—"}</div> : null}
 
       <div className="mt-3 rounded-xl border border-gold/20 bg-cream/60 p-3">
         <div className="text-[12px] font-bold text-maroon">+ <Duo en="Add authorized bridge instance" te="అధికారిక bridge instance జోడించండి" /></div>
@@ -243,12 +243,12 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
           <input aria-label={te ? "Instance పేరు" : "Instance name"} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={te ? "Instance పేరు" : "Instance name"} className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
           <input aria-label={te ? "అధికారిక bridge endpoint URL" : "Authorized bridge endpoint URL"} value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder={te ? "internal bridge URL" : "internal bridge URL"} className="col-span-2 min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
           <select aria-label={te ? "లేన్" : "Lane"} value={f.lane} onChange={(e) => setF({ ...f, lane: e.target.value })} className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs">
-            {(["otp", "channels", "personal", "both"] as const).map((l) => <option key={l} value={l}>{LANE_META[l].icon} {te ? LANE_META[l].te : LANE_META[l].en}</option>)}
+            {(["otp", "channels", "personal", "both"] as const).map((l) => <option key={l} value={l}>{LANE_META[l].te ? (te ? LANE_META[l].te : LANE_META[l].en) : ""}</option>)}
           </select>
           <input aria-label={te ? "రోజువారీ పరిమితి" : "Daily cap"} value={f.daily_cap} onChange={(e) => setF({ ...f, daily_cap: e.target.value })} placeholder={te ? "రోజువారీ పరిమితి" : "Daily cap"} inputMode="numeric" className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
           <input aria-label={te ? "అధికారిక WhatsApp నంబర్" : "Authorized WhatsApp number with country code"} value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder={te ? "+countrycode number" : "+countrycode number"} inputMode="tel" className="min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
           <input type="password" aria-label="bridge token" value={f.token} onChange={(e) => setF({ ...f, token: e.target.value })} placeholder="bridge token (never returned)" autoComplete="new-password" spellCheck={false} className="col-span-2 min-h-10 rounded-lg border border-slate-300 px-2 py-1.5 text-base sm:text-xs" />
-          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/admin/wa/numbers", { ...f, daily_cap: Number(f.daily_cap) || 60 })} className="min-h-10 rounded-lg maroon-gradient px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-50">✅ {te ? "జోడించండి" : "Add instance"}</button>
+          <button type="button" disabled={busy} onClick={() => void act("POST", "/api/admin/wa/numbers", { ...f, daily_cap: Number(f.daily_cap) || 60 })} className="min-h-10 rounded-lg maroon-gradient px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-50"><StatusText text="✅" /> {te ? "జోడించండి" : "Add instance"}</button>
         </div>
         <p className="mt-1 text-[10px] text-slate-500">{te ? "Productionలో bridge token తప్పనిసరి; token browser responseలో తిరిగి రాదు." : "Production bridges must use a token; the token is never returned to the browser."}</p>
       </div>

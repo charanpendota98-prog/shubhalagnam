@@ -1544,7 +1544,7 @@ export default function Dashboard() {
                         />
                       ) : (
                         <div className="w-20 h-24 rounded-2xl bg-white border-2 border-gold/40 flex flex-col items-center justify-center text-3xl shadow-sm text-maroon">
-                          <span>{candidate.gender === "Bride" ? "👰" : "🤵"}</span>
+                          <span>{candidate.gender === "Bride" ? <StatusText text="👰" /> : <StatusText text="🤵" />}</span>
                         </div>
                       )}
                       {(() => { const check = recordedCheckBadge(candidate, te); return check ? (
@@ -1584,7 +1584,7 @@ export default function Dashboard() {
                   {/* Right: Unmasked Direct Phone & Quick Actions */}
                   <div className="bg-white/90 rounded-2xl p-3.5 border border-gold/40 shadow-xs flex flex-col sm:items-end gap-2 w-full md:w-auto">
                     <div className="text-right">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">📞 {tr("నేరుగా సంప్రదించాల్సిన నంబర్:", "Direct contact number:")}</span>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block"><StatusText text="📞" /> {tr("నేరుగా సంప్రదించాల్సిన నంబర్:", "Direct contact number:")}</span>
                       <span className="text-base font-black text-emerald-800 font-mono tracking-wide">
                         {candidate.phone || tr("నంబర్ లేదు", "No number available")}
                       </span>
@@ -1879,7 +1879,7 @@ export default function Dashboard() {
                               </div>
                             ) : (
                               <div className="w-20 h-24 rounded-2xl bg-amber-50 border-2 border-gold/30 flex flex-col items-center justify-center text-3xl text-maroon shadow-xs">
-                                <span>{row.gender === "Bride" ? "👰" : "🤵"}</span>
+                                <span>{row.gender === "Bride" ? <StatusText text="👰" /> : <StatusText text="🤵" />}</span>
                               </div>
                             )}
                               {(() => { const check = recordedCheckBadge(row, te); return check ? (
@@ -2298,15 +2298,15 @@ export default function Dashboard() {
 
                 {/* Gender Filter */}
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-0.5">👰/🤵 {tr("లింగం:", "Gender:")}</label>
+                  <label className="text-[10px] font-bold text-slate-500 block mb-0.5"><StatusText text="👰" />/<StatusText text="🤵" /> {tr("లింగం:", "Gender:")}</label>
                   <select aria-label={tr("లింగం", "Gender")}
                     value={dirGender}
                     onChange={(e) => setDirGender(e.target.value)}
                     className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                   >
                     <option value="">{tr("అన్నీ", "All")}</option>
-                    <option value="Bride">👰 {tr("వధువులు", "Brides")}</option>
-                    <option value="Groom">🤵 {tr("వరులు", "Grooms")}</option>
+                    <option value="Bride">{tr("వధువులు", "Brides")}</option>
+                    <option value="Groom">{tr("వరులు", "Grooms")}</option>
                   </select>
                 </div>
 
@@ -2341,7 +2341,7 @@ export default function Dashboard() {
                       <th className="p-3.5">{tr("కమ్యూనిటీ & గోత్రం", "Community & gothram")}</th>
                       <th className="p-3.5">{tr("వృత్తి / విద్య", "Occupation / education")}</th>
                       <th className="p-3.5">{tr("జిల్లా / ఊరు", "District / city")}</th>
-                      <th className="p-3.5">📞 {tr("ఫోన్ నంబర్", "Phone number")}</th>
+                      <th className="p-3.5"><StatusText text="📞" /> {tr("ఫోన్ నంబర్", "Phone number")}</th>
                       <th className="p-3.5 text-right">{tr("చర్యలు & ప్లాన్", "Actions & plan")}</th>
                     </tr>
                   </thead>
@@ -2500,7 +2500,7 @@ export default function Dashboard() {
                                 className="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-bold text-[11px] hover:bg-indigo-100 transition shadow-xs"
                                 title={tr("కౌన్సిలర్ కాల్ నోట్స్ & CRM హిస్టరీ", "Counsellor call notes and CRM history")}
                               >
-                                📝 CRM
+                                <StatusText text="📝" /> CRM
                               </button>
 
                               {/* Manual plan-credit activation; approval and verification remain separate. */}
@@ -2669,7 +2669,7 @@ export default function Dashboard() {
                   onClick={loadDemandMatrix}
                   className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
                 >
-                  🔄 {tr("రిఫ్రెష్", "Refresh")}
+                  <StatusText text="🔄" /> {tr("రిఫ్రెష్", "Refresh")}
                 </button>
               </div>
 
@@ -3651,7 +3651,7 @@ export default function Dashboard() {
               </div>
               {an.revenue.reconciliation && an.revenue.reconciliation.unmirrored_checkout_records > 0 && (
                 <div className="mt-4 rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold leading-relaxed text-rose-900" role="alert">
-                  ⚠️ {tr(
+                  <StatusText text="⚠️" /> {tr(
                     `${an.revenue.reconciliation.unmirrored_checkout_records} checkout records core finance history లో లేవు. Fulfillment/reconciliation చేయండి; మళ్లీ refund/credit చేయవద్దు.`,
                     `${an.revenue.reconciliation.unmirrored_checkout_records} checkout records are not mirrored in core finance history. Reconcile before issuing another refund or credit.`,
                   )}

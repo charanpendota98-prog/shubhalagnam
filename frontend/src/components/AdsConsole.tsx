@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 📢 WAVE 13 — ADMIN ADS CONSOLE
  * Campaign queue (UTR approve → LIVE) + pause/reject + revenue stats.
@@ -131,7 +133,7 @@ export default function AdsConsole() {
                 <td className="p-2 text-[10px]">👁️ {c.impressions} · 🖱️ {c.clicks}</td>
                 <td className="p-2">
                   <button type="button" onClick={() => (editing === c.id ? setEditing("") : startEdit(c))}
-                    className="mb-1 rounded-full bg-blue-600 px-3 py-1 text-white">✏️ Edit</button>
+                    className="mb-1 rounded-full bg-blue-600 px-3 py-1 text-white"><StatusText text="✏️ Edit" /></button>
                   {editing === c.id ? (
                     <div className="mb-2 rounded-xl border bg-blue-50/50 p-2 space-y-1 min-w-[220px]">
                       <input value={ed.title || ""} onChange={(e) => setEd({ ...ed, title: e.target.value })} placeholder="Title" aria-label="Title" className="w-full rounded border px-2 py-1" />
@@ -147,7 +149,7 @@ export default function AdsConsole() {
                         <input value={ed.end || ""} onChange={(e) => setEd({ ...ed, end: e.target.value })} placeholder="end YYYY-MM-DD" aria-label="End" className="w-full rounded border px-2 py-1" />
                       </div>
                       <input value={ed.link || ""} onChange={(e) => setEd({ ...ed, link: e.target.value })} placeholder="link" aria-label="Link" className="w-full rounded border px-2 py-1" />
-                      <button type="button" onClick={() => void saveEdit(c.id)} className="rounded-full bg-green-600 px-3 py-1 text-white">💾 Save</button>
+                      <button type="button" onClick={() => void saveEdit(c.id)} className="rounded-full bg-green-600 px-3 py-1 text-white"><StatusText text="💾 Save" /></button>
                     </div>
                   ) : null}
                   {c.status === "pending" ? (
@@ -155,16 +157,16 @@ export default function AdsConsole() {
                       <input value={utr[c.id] || ""} onChange={(e) => setUtr({ ...utr, [c.id]: e.target.value })}
                         placeholder="UTR" aria-label="UTR" className="w-28 rounded-lg border px-2 py-1" />
                       <div className="flex gap-1">
-                        <button type="button" onClick={() => void approve(c.id)} className="rounded-full bg-green-600 px-3 py-1 text-white">✅ Live</button>
-                        <button type="button" aria-label={te ? "ప్రకటనను తిరస్కరించండి" : "Reject campaign"} onClick={() => void act(c.id, "reject")} className="rounded-full bg-red-500 px-3 py-1 text-white">❌</button>
+                        <button type="button" onClick={() => void approve(c.id)} className="rounded-full bg-green-600 px-3 py-1 text-white"><StatusText text="✅ Live" /></button>
+                        <button type="button" aria-label={te ? "ప్రకటనను తిరస్కరించండి" : "Reject campaign"} onClick={() => void act(c.id, "reject")} className="rounded-full bg-red-500 px-3 py-1 text-white"><StatusText text="❌" /></button>
                       </div>
                     </div>
                   ) : (
                     <div className="flex gap-1">
                       {c.status === "active"
-                        ? <button type="button" aria-label={te ? "ప్రకటనను నిలిపివేయండి" : "Pause campaign"} onClick={() => void act(c.id, "pause")} className="rounded-full bg-gray-200 px-3 py-1">⏸️</button>
-                        : <button type="button" aria-label={te ? "ప్రకటనను పునఃప్రారంభించండి" : "Resume campaign"} onClick={() => void act(c.id, "resume")} className="rounded-full bg-green-600 px-3 py-1 text-white">▶️</button>}
-                      <button type="button" aria-label={te ? "ప్రకటనను ముగించండి" : "Expire campaign"} onClick={() => void act(c.id, "expire")} className="rounded-full bg-gray-200 px-3 py-1">⏳</button>
+                        ? <button type="button" aria-label={te ? "ప్రకటనను నిలిపివేయండి" : "Pause campaign"} onClick={() => void act(c.id, "pause")} className="rounded-full bg-gray-200 px-3 py-1"><StatusText text="⏸️" /></button>
+                        : <button type="button" aria-label={te ? "ప్రకటనను పునఃప్రారంభించండి" : "Resume campaign"} onClick={() => void act(c.id, "resume")} className="rounded-full bg-green-600 px-3 py-1 text-white"><StatusText text="▶️" /></button>}
+                      <button type="button" aria-label={te ? "ప్రకటనను ముగించండి" : "Expire campaign"} onClick={() => void act(c.id, "expire")} className="rounded-full bg-gray-200 px-3 py-1"><StatusText text="⏳" /></button>
                     </div>
                   )}
                 </td>
