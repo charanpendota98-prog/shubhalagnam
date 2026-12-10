@@ -2818,8 +2818,8 @@ export default function Dashboard() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                   >
                     <option value="" disabled>{tr("లింగాన్ని ఎంచుకోండి", "Choose gender")}</option>
-                    <option value="Bride">👰 {tr("వధువు", "Bride")}</option>
-                    <option value="Groom">🤵 {tr("వరుడు", "Groom")}</option>
+                    <option value="Bride">{tr("వధువు", "Bride")}</option>
+                    <option value="Groom">{tr("వరుడు", "Groom")}</option>
                   </select>
                 </div>
               </div>
@@ -2935,7 +2935,7 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <label className="block text-slate-700 mb-1">📞 {tr("ఫోన్ నంబర్", "Phone number")} *</label>
+                <label className="block text-slate-700 mb-1"><StatusText text="📞" /> {tr("ఫోన్ నంబర్", "Phone number")} *</label>
                 <input aria-label={te ? "సభ్యుని 10 అంకెల ఫోన్ నంబర్" : "10-digit member phone"}
                   required
                   value={newProf.phone}
@@ -2960,7 +2960,7 @@ export default function Dashboard() {
                 disabled={profSubmitting}
                 className="w-full py-3 rounded-2xl maroon-gradient text-white font-black text-sm shadow-md hover-lift disabled:opacity-50"
               >
-                {profSubmitting ? tr("సేవ్ అవుతోంది…", "Saving…") : tr("🚀 ప్రొఫైల్ సృష్టించి మ్యాచ్‌లను శోధించండి", "🚀 Create profile and find matches")}
+                {profSubmitting ? tr("సేవ్ అవుతోంది…", "Saving…") : <><StatusText text="🚀" /> {tr("ప్రొఫైల్ సృష్టించి మ్యాచ్‌లను శోధించండి", "Create profile and find matches")}</>}
               </button>
             </form>
           </div>
@@ -3406,7 +3406,7 @@ export default function Dashboard() {
                   <span className="text-xs font-bold text-slate-500">{tr("ఫిల్టర్:", "Filter:")}</span>
                   {[
                     { id: "all", label: tr("అన్నీ", "All") },
-                    { id: "requested", label: tr("⏳ పెండింగ్", "⏳ Pending") },
+                    { id: "requested", label: tr("పెండింగ్", "Pending") },
                     { id: "paid", label: tr("చెల్లించినవి", "Paid") },
                   ].map((s) => (
                     <button
@@ -3419,7 +3419,7 @@ export default function Dashboard() {
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
-                      {s.label}
+                      <StatusText text={s.label} />
                     </button>
                   ))}
                 </div>
@@ -3668,7 +3668,7 @@ export default function Dashboard() {
         {/* Audit Tab (Owner only) */}
         {tab === "audit" && owner && an.audit && (
           <div className="bg-white rounded-3xl p-6 border border-gold/30 space-y-3">
-            <h3 className="font-black text-base text-navy">📝 {tr("ఇటీవలి ఆడిట్ లాగ్", "Recent audit log")}</h3>
+            <h3 className="font-black text-base text-navy"><StatusText text="📝" /> {tr("ఇటీవలి ఆడిట్ లాగ్", "Recent audit log")}</h3>
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {an.audit.map((a, i) => (
                 <div key={i} className="text-xs p-2 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
