@@ -48,6 +48,10 @@ for (const width of [390, 1440]) {
   await page.goto(`${base}/en/matches`, { waitUntil: "domcontentloaded" });
   const panel = page.locator('section[aria-label="Your preferences list"]');
   await panel.waitFor({ state: "visible", timeout: 60000 });
+  // Newest first as the page loads it: recorded so the two orders can be
+  // compared as orders, not as labels.
+  const orderNewest = await panel.locator("li > a p:first-child").allInnerTexts();
+  await page.screenshot({ path: path.join(outDir, `page-${width}-newest.png`), animations: "disabled" });
   await page.getByRole("button", { name: "Most matched first" }).click();
   await page.waitForSelector("text=/\\d+ matched of \\d+ checked/", { timeout: 30000 });
   await page.waitForTimeout(300);
@@ -72,7 +76,7 @@ for (const width of [390, 1440]) {
     await panel.screenshot({ path: path.join(outDir, `panel-${width}-include.png`), animations: "disabled" });
   }
   const counts = await panel.locator("li p.text-maroon").allInnerTexts();
-  results.push({ width, orderBest, hiddenLine, unlistedNote, counts });
+  results.push({ width, orderNewest, orderBest, hiddenLine, unlistedNote, counts });
   await page.close();
 }
 
