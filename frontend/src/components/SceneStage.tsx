@@ -27,6 +27,7 @@ export default function SceneStage({
   compact = false,
   align = "start",
   aside,
+  footer,
   className,
 }: {
   base?: string;
@@ -43,6 +44,8 @@ export default function SceneStage({
   align?: "start" | "center";
   /** Card that sits beside the panel inside the band, e.g. a sign-up card on a hero. */
   aside?: ReactNode;
+  /** Row under the band's body, on the same grid, e.g. a lookup form. */
+  footer?: ReactNode;
   className?: string;
 }) {
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
@@ -78,6 +81,7 @@ export default function SceneStage({
       </div>
       {aside ? <div className="mv-stage__aside">{aside}</div> : null}
       </div>
+      {footer ? <div className="mv-stage__foot">{footer}</div> : null}
     </header>
   );
 }

@@ -4232,3 +4232,12 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
   /* Phone keeps a 20px gutter inside the full-bleed band. */
   .mv-stage .mv-stage__body { padding-inline: 20px; }
 }
+
+/* Disclosure inside the panel (rules, terms) and the band footer row. */
+.mv-stage__note { width: 100%; color: #f1e1d2; font-size: 0.85rem; line-height: 1.65; }
+.mv-stage__note summary { min-height: 44px; cursor: pointer; padding: 0.45rem 0; font-weight: 700; color: #f3d27a; }
+.mv-stage__note p { margin: 0.2rem 0 0; }
+.mv-stage__foot { width: 100%; max-width: 72rem; margin: 0.9rem auto 0; padding: 0.85rem 16px 0; border-top: 1px solid rgba(255, 246, 220, 0.22); }
+@media (max-width: 767px) { .mv-stage__foot { padding-inline: 20px; } }
+/* A pill in the kicker reads as a label, not a banner: keep its text left-aligned. */
+.mv-stage__kicker > * { justify-content: flex-start; text-align: left; }

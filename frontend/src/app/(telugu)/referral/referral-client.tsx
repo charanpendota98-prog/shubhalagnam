@@ -13,7 +13,7 @@ import { toJpeg } from "html-to-image";
 import QRCode from "qrcode";
 import { useLang } from "@/lib/lang";
 import Tilt3D from "@/components/Tilt3D";
-import HeroBackdrop from "@/components/HeroBackdrop";
+import SceneStage from "@/components/SceneStage";
 import { fallbackShareMessages, posterShareText } from "@/lib/referral-share-copy.mjs";
 import { Duo } from "@/lib/duo";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
@@ -382,33 +382,23 @@ export default function ReferralPage() {
       <Tilt3D />
       
       {/* ================= HERO SECTION ================= */}
-      <section className="maroon-gradient text-white relative isolate overflow-hidden">
-        <HeroBackdrop base="hindu-2" />
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gold/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-6xl mx-auto px-4 py-8 relative z-10">
-          
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-400 to-yellow-300 text-maroon shadow-md border border-white/40">
+      <section className="relative isolate">
+        <SceneStage
+          base="hindu-2"
+          kicker={<div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-400 to-yellow-300 text-maroon shadow-md border border-white/40">
                 <span>🎁</span>
                 <span>{te ? "Referral attach పై +2 request credits • అర్హమైన first plan పై ఒక్కసారి ₹50" : "+2 request credits on valid referral attachment • one-time ₹50 for a qualifying first plan"}</span>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
-                Manavivaha Creator Club
-              </h1>
-
-              <p className="text-sm leading-relaxed text-amber-100">{te ? "ఉపయోగపడే content చేయండి. బాధ్యతగా పంచుకోండి. నమోదైన ప్రతి అడుగు చూడండి." : "Create with purpose. Share with care. Track every recorded step."}</p>
-              <details className="text-xs sm:text-sm text-amber-100 leading-relaxed">
+              </div>}
+          eyebrow="Mana Vivaha · Referral"
+          title={<>Manavivaha Creator Club</>}
+          lead={<>{te ? "ఉపయోగపడే content చేయండి. బాధ్యతగా పంచుకోండి. నమోదైన ప్రతి అడుగు చూడండి." : "Create with purpose. Share with care. Track every recorded step."}</>}
+          actions={<details className="mv-stage__note">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold">{te ? "Reward ఎలా వస్తుంది? నియమాలు చూడండి" : "How rewards work: read the rules"}</summary>
                 <p>{te
                   ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 interest-request credits వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
                   : "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new user; these are not cash. The referrer may qualify for ₹50 once, only on the referee's first S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99. Exclusions apply; payout requests receive manual review."}</p>
-              </details>
-            </div>
-
-            {!tsapId ? (
-              <div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
+              </details>}
+          aside={!tsapId ? (<div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
                 <div className="flex items-start gap-3">
                   <span aria-hidden="true" className="text-2xl">🤝</span>
                   <div>
@@ -421,12 +411,8 @@ export default function ReferralPage() {
                     </Link>
                   </div>
                 </div>
-              </div>
-            ) : null}
-
-          </div>
-
-          {/* Quick Search for Existing Code */}
+              </div>) : null}
+          footer={<>{/* Quick Search for Existing Code */}
           <div className="mt-6 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
             <form onSubmit={handleLookup} className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <span className="text-xs font-bold text-amber-200">🔍 {te ? "పాత లింక్ లేదా ప్రొఫైల్ వెతకండి:" : "Lookup Existing Code:"}</span>
@@ -453,9 +439,8 @@ export default function ReferralPage() {
               </div>
             )}
           </div>
-
-          {searchErr && <div className="mt-2 text-xs text-rose-300 font-semibold">{searchErr}</div>}
-        </div>
+            {searchErr && <div className="mt-2 text-xs text-rose-300 font-semibold">{searchErr}</div>}</>}
+        />
       </section>
 
       {/* ================= MAIN CONTAINER ================= */}
