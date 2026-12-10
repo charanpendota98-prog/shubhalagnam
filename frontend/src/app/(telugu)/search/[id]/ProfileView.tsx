@@ -679,7 +679,17 @@ export default function ProfileView() {
             actions={
               <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
                 className="mv-btn mv-btn--gold min-h-12 px-5 py-2.5 text-sm font-extrabold disabled:opacity-60">
-                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపబడింది" : "Interest sent") : (te ? "Interest పంపండి (FREE 3)" : "Send interest (FREE 3)")}
+                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపబడింది" : "Interest sent") : (
+                  /* The free-request count used to sit inside the label, which pushed the
+                     Telugu verb down to a size where పం and సం read alike on a phone. The
+                     label now carries the action alone at full size and the count is a
+                     badge beside it, so the word the button is for is the biggest thing
+                     on it. The wording itself is unchanged; the copy pass owns that. */
+                  <span className="inline-flex items-center gap-2">
+                    <span style={{fontSize: "17px", lineHeight: 1}} className="font-extrabold">{te ? "Interest పంపండి" : "Send interest"}</span>
+                    <span style={{fontSize: "10.5px", lineHeight: 1.4}} className="rounded-full bg-black/12 px-2 py-0.5 font-black uppercase tracking-wider">{te ? "FREE 3" : "FREE 3"}</span>
+                  </span>
+                )}
               </button>
             }
             photo={bandPhoto}
