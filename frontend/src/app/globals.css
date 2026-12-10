@@ -4111,7 +4111,7 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
    hairline frame and a glass title panel. Motion comes from HeroBackdrop, so
    reduced motion and Save-Data keep the poster and drop the clip and sweep.
    ------------------------------------------------------------------ */
-.mv-stage {
+.mv-stage.mv-stage {
   position: relative; isolation: isolate; overflow: clip;
   display: grid; align-content: end;
   min-height: clamp(232px, 25vw, 330px);
@@ -4168,7 +4168,7 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
      bottom scrim instead of a panel that would cover the whole frame. */
   /* Long titles and leads grow the band upward instead of eating the whole
      scene: the top padding keeps a window of the picture above the words. */
-  .mv-stage { min-height: clamp(268px, 66vw, 330px); padding: clamp(84px, 30vw, 124px) 14px 18px; align-content: end; }
+  .mv-stage.mv-stage { min-height: clamp(268px, 66vw, 330px); padding: clamp(84px, 30vw, 124px) 14px 18px; align-content: end; }
   .mv-stage__step { font-size: 2.7rem; top: 20px; right: 22px; opacity: 0.55; }
   .mv-stage .hero-bd__veil {
     background: linear-gradient(180deg, rgba(26, 4, 12, 0.1) 0%, rgba(26, 4, 12, 0.3) 40%, rgba(26, 4, 12, 0.8) 100%);
@@ -4176,6 +4176,7 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
   .mv-stage__panel { max-width: 100%; padding: 14px 14px 15px; background: linear-gradient(150deg, rgba(26, 4, 12, 0.88), rgba(26, 4, 12, 0.74)); }
   .mv-stage__title { font-size: clamp(1.35rem, 6.4vw, 1.7rem); }
   .mv-stage__lead { font-size: 0.92rem; }
+  .mv-stage__chip { font-size: 0.7rem; padding: 0.3rem 0.6rem; }
 }
 .mv-stage__kicker { margin-bottom: 0.55rem; }
 .mv-stage__kicker a { display: inline-flex; align-items: center; gap: 0.5rem; color: #fff6ea; }
