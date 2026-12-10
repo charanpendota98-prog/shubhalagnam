@@ -14,12 +14,12 @@ Enduku chatting ledu (mee decision — correct):
   • Request + consent = consent-led, safe, report-friendly — Bharat Matrimony "Express Interest" la
   • Chalu: accept ayithe direct WhatsApp/phone — anthe, manam middle lo undakkarledu
 
-Credits (final ladder — ₹/profile prati tier lo thaggutundi):
+Credits (final ladder — prati tier lo request count perugutundi):
   FREE  → 3 requests   (modati 3 FREE — register cheyagane)
-  ₹99   → 5 interest requests (₹20/request)
-  ₹199  → 12 interest requests (about ₹17/request)
-  ₹299  → 25 interest requests (about ₹12/request)
-  ₹499  → 50 interest requests (₹10/request, 90-day validity)
+  ₹99   → 5 interest requests
+  ₹199  → 12 interest requests
+  ₹299  → 25 interest requests
+  ₹499  → 50 interest requests (90-day validity)
   ₹299 and ₹499 plans include Who-viewed access while the plan is active.
   Add-ons: ⚡ 1-day Boost ₹49 • 👀 Who-viewed 30 days ₹49 • 📸 Manual photo review request ₹199
   Referral ₹50 may qualify once on the referred user's first qualifying consumer plan (S_99/S_199/S_299/S_499, paid amount ≥₹99); exclusions and manual payout review apply.
@@ -89,13 +89,13 @@ PLANS: Dict[str, Dict] = {
     },
     "S_199": {
         "code": "S_199", "price": 199, "profiles": 12, "validity_days": 45,
-        "label": "Family", "telugu": "₹199కు 12 అభ్యర్థనలు", "badge": "₹17/request",
+        "label": "Family", "telugu": "₹199కు 12 అభ్యర్థనలు", "badge": "",
         "per_profile": 17, "perks": ["12 interest requests", "45-day credit validity", "Contact access in accepted-request account views after owner acceptance", "Refund policy as shown in your account"],
         "perksTe": ["12 అభ్యర్థనలు", "క్రెడిట్ల గడువు 45 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
     },
     "S_299": {
         "code": "S_299", "price": 299, "profiles": 25, "validity_days": 60,
-        "label": "Premium", "telugu": "₹299కు 25 అభ్యర్థనలు", "badge": "₹12/request",
+        "label": "Premium", "telugu": "₹299కు 25 అభ్యర్థనలు", "badge": "",
         "per_profile": 12, "perks": ["25 interest requests", "60-day credit validity", "Who-viewed names while this plan is active", "Contact details only after the profile owner accepts", "Refund policy as shown in your account"],
         "perksTe": ["25 అభ్యర్థనలు", "క్రెడిట్ల గడువు 60 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
     },
@@ -133,7 +133,7 @@ ADDONS: Dict[str, Dict] = {
 RENEWALS: Dict[str, Dict] = {
     "RENEW_99": {"code": "RENEW_99", "price": 99, "profiles": 8, "validity_days": 30,
                  "label": "Renewal Bonus", "telugu": "పాత సభ్యులకు: ₹99కు 8 అభ్యర్థనలు",
-                 "badge": "Renewal • ₹12.4/profile", "per_profile": 12,
+                 "badge": "Renewal", "per_profile": 12,
                  "perks": ["8 interest requests", "30-day credit validity"]},
 }
 

@@ -88,7 +88,6 @@ const TEXT = {
       "ఫోటో గోప్యత — మీ privacy setting ప్రకారం",
       "Phone OTP అంటే నంబర్‌కు access; గుర్తింపు హామీ కాదు",
     ],
-    perRequest: (value: number) => `ఒక్కో request ≈ ₹${value}`,
   },
   en: {
     howEyebrow: "How it works",
@@ -130,7 +129,6 @@ const TEXT = {
       "Photo visibility follows your privacy setting",
       "Phone OTP shows access to a number, not proof of identity",
     ],
-    perRequest: (value: number) => `≈ ₹${value} per request`,
   },
 };
 
@@ -180,14 +178,6 @@ export default function Home() {
   }));
   const FAQs = L.faq(stats.free_first, p99, p199, p299, p499);
   const trustItems = L.trust(stats.free_first);
-
-  // Derived from the same plan figures shown above — an arithmetic rounding of
-  // published prices, not a new claim or a price promise.
-  const perRequest = (plan: PlanStat): number | null => {
-    if (!(plan.profiles > 0) || !(plan.price > 0)) return null;
-    const value = plan.price / plan.profiles;
-    return Number.isFinite(value) ? Math.round(value) : null;
-  };
 
   // Site-wide Organization + WebSite nodes live in the root layout so every
   // page carries them; the homepage adds only its own FAQ markup.
@@ -307,7 +297,6 @@ export default function Home() {
           </Reveal>
           <div className="hp-price-grid">
             {paidPlans.map((plan, index) => {
-              const unit = perRequest(plan);
               return (
                 <Reveal key={plan.code} index={index}>
                   <Card as="article" tone="brand" interactive className="hp-stretch hp-price">
@@ -315,7 +304,6 @@ export default function Home() {
                       <h3 className={`hp-price__name ${tg}`}>{plan.name}</h3>
                       <p className="hp-price__amount">₹{plan.price}</p>
                       <p className="hp-price__credits">{plan.credits}</p>
-                      {unit !== null && <p className="hp-price__unit">{L.perRequest(unit)}</p>}
                     </CardBody>
                   </Card>
                 </Reveal>
