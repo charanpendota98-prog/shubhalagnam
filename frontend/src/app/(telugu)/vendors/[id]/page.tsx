@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
+import { IndianRupee, MessageCircle, Search, Smartphone, Star } from "lucide-react";
 import HeroBackdrop from "@/components/HeroBackdrop";
 /**
  * 🏪 VENDOR DETAIL — poster, promo post, enquiry form, dashboard, similar vendors
@@ -166,7 +167,7 @@ export default function VendorDetailPage() {
     return (
       <div className="mv-partner-workspace min-h-dvh bg-cream flex items-center justify-center px-4">
         <div className="bg-white rounded-3xl border border-gold/30 p-6 text-center max-w-md">
-          <div className="text-4xl">🔍</div>
+          <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
           <h1 className="mt-2 text-xl font-bold text-maroon">{te ? "Vendor వివరాలు" : "Vendor details"}</h1><p role="alert" className="mt-2 font-bold text-maroon">⚠️ {err}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="mt-3 block font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
           <Link href="/vendors" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
             {te ? "🏪 Vendors list చూడండి" : "🏪 See vendors list"}
@@ -192,8 +193,8 @@ export default function VendorDetailPage() {
               <div className="text-[13px] opacity-90 mt-1">{displayCategory}{displayLocation ? ` · 📍 ${displayLocation}` : ""}</div>
               <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
                 <span className="px-3 py-1 rounded-full bg-white/10">Vendor ID {v.id}</span>
-                {displayPriceRange && <span className="px-3 py-1 rounded-full bg-gold text-maroon font-bold">💰 {displayPriceRange}</span>}
-                {displayExperience && <span className="px-3 py-1 rounded-full bg-white/10">⭐ {displayExperience} yrs</span>}
+                {displayPriceRange && <span className="px-3 py-1 rounded-full bg-gold text-maroon font-bold"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" />{displayPriceRange}</span>}
+                {displayExperience && <span className="px-3 py-1 rounded-full bg-white/10"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{displayExperience} yrs</span>}
                 {displayPackage && <span className="px-3 py-1 rounded-full bg-white/10">{displayPackage}</span>}
               </div>
             </div>
@@ -232,7 +233,7 @@ export default function VendorDetailPage() {
                     <LocaleAnchor href={`/api/vendors/${id}/poster.png?style=square`} download={`${id}-poster.png`}
                       className="gold-gradient text-maroon font-bold text-[11px] px-3 py-2 rounded-xl">⬇️ Poster (square)</LocaleAnchor>
                     <LocaleAnchor href={`/api/vendors/${id}/poster.png?style=status`} target="_blank" rel="noreferrer"
-                      className="border border-maroon/25 text-maroon font-bold text-[11px] px-3 py-2 rounded-xl">📱 Status poster</LocaleAnchor>
+                      className="border border-maroon/25 text-maroon font-bold text-[11px] px-3 py-2 rounded-xl"><Smartphone aria-hidden="true" className="mr-1 inline h-3 w-3" />Status poster</LocaleAnchor>
                   </div>
                 </div>
               </div>
@@ -306,7 +307,7 @@ export default function VendorDetailPage() {
             <div className="space-y-4">
               {vendorWhatsApp && (
                 <div className="bg-green-600 text-white rounded-3xl p-5 text-center">
-                  <div className="text-3xl">💬</div>
+                  <div className="text-3xl"><MessageCircle aria-hidden="true" className="mx-auto h-8 w-8" /></div>
                   <div className="font-bold mt-1">{v.business_name}</div>
                   <LocaleAnchor href={vendorWhatsApp} target="_blank" rel="noreferrer"
                     className="mt-3 block bg-white text-green-700 font-bold text-[13px] px-4 py-3 rounded-2xl">

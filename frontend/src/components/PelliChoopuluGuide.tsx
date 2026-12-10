@@ -1,8 +1,9 @@
 "use client";
 
 import "./wedding-tools-workspace.css";
+import { Flame, MessageCircle, Sparkles, Users } from "lucide-react";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { WhatsAppIcon } from "@/components/BrandIcons";
@@ -137,7 +138,7 @@ export default function PelliChoopuluGuide() {
     document.getElementById(`pelli-tab-${next}`)?.focus();
   };
 
-  const tabButton = (tab: Tab, icon: string) => (
+  const tabButton = (tab: Tab, icon: ReactNode) => (
     <button
       key={tab}
       id={`pelli-tab-${tab}`}
@@ -185,10 +186,10 @@ export default function PelliChoopuluGuide() {
         </div>
 
         <div role="tablist" aria-label={te ? "గైడ్ విభాగాలు" : "Guide sections"} className="grid grid-cols-2 gap-2 border-b border-gold/30 pb-3 sm:grid-cols-4 sm:gap-3">
-          {tabButton("customs", "🪔")}
-          {tabButton("parents", "👨‍👩‍👦")}
-          {tabButton("candidates", "💬")}
-          {tabButton("dos_donts", "✨")}
+          {tabButton("customs", <Flame aria-hidden="true" className="h-4 w-4" />)}
+          {tabButton("parents", <Users aria-hidden="true" className="h-4 w-4" />)}
+          {tabButton("candidates", <MessageCircle aria-hidden="true" className="h-4 w-4" />)}
+          {tabButton("dos_donts", <Sparkles aria-hidden="true" className="h-4 w-4" />)}
         </div>
 
         {activeTab === "customs" && (

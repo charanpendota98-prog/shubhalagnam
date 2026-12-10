@@ -4249,3 +4249,9 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
 /* A band card that drops below the band on narrow screens. */
 .mv-stage__aside--below { width: 100%; max-width: 72rem; margin: 1rem auto 0; padding-inline: 20px; }
 @media (min-width: 1024px) { .mv-stage__aside--below { display: none; } }
+
+/* Section header disclosure: no native triangle, a gold caret that turns when open. */
+summary:has(> .mv-summary-caret) { list-style: none; }
+summary:has(> .mv-summary-caret)::-webkit-details-marker { display: none; }
+.mv-summary-caret { transition: transform 0.2s ease; color: #a3123f; }
+details[open] > summary > .mv-summary-caret { transform: rotate(90deg); }

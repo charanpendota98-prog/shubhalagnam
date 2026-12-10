@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ClipboardList, Eye, FileText, Globe, Heart, House, IdCard, Languages, LoaderCircle, Lock, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, X, Crown } from "lucide-react";
+import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Globe, Heart, House, IdCard, Languages, LoaderCircle, Lock, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import {
   CASTES,
@@ -1932,7 +1932,7 @@ export default function MatchesPage() {
             <section aria-label={te ? "శోధన సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
       {/* ---------- Sticky Top Quick-Pill Bar ---------- */}
       <details className="matches-quick-tools mv-surface">
-          <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold text-maroon">{te ? "త్వరిత ఫిల్టర్లు" : "Quick filters"}</summary>
+          <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold text-maroon"><ChevronRight aria-hidden="true" className="mv-summary-caret mr-1.5 inline h-4 w-4" />{te ? "త్వరిత ఫిల్టర్లు" : "Quick filters"}</summary>
         <div className="max-w-7xl mx-auto px-4 py-2">
           {/* Quick preset rail — one line of pills, scrolls sideways. */}
           <PillScroller label={te ? "త్వరిత ఫిల్టర్లు" : "Quick filters"} fadeFrom="var(--ds-surface)">

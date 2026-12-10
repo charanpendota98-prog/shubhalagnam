@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
+import { Crown, IndianRupee, MapPin, Search, Star } from "lucide-react";
 import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
@@ -138,7 +139,7 @@ export default function VendorsPage() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               {visibleDistricts.map((d) => (
                 <button type="button" key={d} onClick={() => setDistrict(d)}
-                  className="px-2.5 py-1 rounded-full bg-maroon-soft text-maroon text-[11px] font-semibold">📍 {d}</button>
+                  className="px-2.5 py-1 rounded-full bg-maroon-soft text-maroon text-[11px] font-semibold"><MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{d}</button>
               ))}
             </div>
           )}
@@ -157,7 +158,7 @@ export default function VendorsPage() {
 
           {!loading && !listError && vendors.length === 0 && (
             <div className="mt-4 bg-white rounded-3xl border border-gold/30 p-6 text-center">
-              <div className="text-4xl">🔍</div>
+              <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
               <div className="mt-2 font-bold text-maroon">{te ? "ఈ filter కి vendors దొరకలేదు" : "No vendors for this filter"}</div>
               <div className="text-[12px] text-gray-600 mt-1 telugu">
                 {te ? "మీ business ను directory లో జోడించండి. Payment review listing placement కోసం మాత్రమే; ఇది business లేదా identity verification కాదు." : "Add your business to the directory. Payment review is for listing placement only; it does not verify the business or its identity."}
@@ -189,13 +190,13 @@ export default function VendorsPage() {
                   </div>
                   <div className="text-right shrink-0">
                     {v.listing_details_reviewed && <div title={te ? "సమర్పించిన listing వివరాలను staff సమీక్షించారు; ఇది వ్యాపార గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల సమీక్ష" : "Listing details reviewed"}</div>}
-                    {v.package === "V_PREMIUM" && <div className="mt-1 text-[10px] font-bold text-maroon bg-gold/20 rounded-full px-2 py-0.5">👑 Premium</div>}
+                    {v.package === "V_PREMIUM" && <div className="mt-1 text-[10px] font-bold text-maroon bg-gold/20 rounded-full px-2 py-0.5"><Crown aria-hidden="true" className="mr-1 inline h-3 w-3" />Premium</div>}
                   </div>
                 </div>
                 {about && <div className="px-4 mt-2 text-[12px] text-gray-700 line-clamp-3">{about}</div>}
                 <div className="px-4 mt-2 flex flex-wrap gap-1.5 text-[11px]">
-                  {priceRange && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30 text-maroon font-semibold">💰 {priceRange}</span>}
-                  {experience && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30">⭐ {experience} yrs</span>}
+                  {priceRange && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30 text-maroon font-semibold"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" />{priceRange}</span>}
+                  {experience && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{experience} yrs</span>}
                 </div>
                 <div className="mt-auto px-4 py-3 flex flex-wrap gap-2">
                   {safeWhatsAppPhoneLink(te ? (v.whatsapp_link_te || v.whatsapp_link) : v.whatsapp_link_en) && (
@@ -217,7 +218,7 @@ export default function VendorsPage() {
 
         {/* PACKAGES */}
         <section id="packages" className="mt-10">
-          <h2 className="font-bold text-maroon text-xl">💰 <Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & లిస్టింగ్ packages" /></h2>
+          <h2 className="font-bold text-maroon text-xl"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" /><Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & లిస్టింగ్ packages" /></h2>
           <p className="text-[12px] text-gray-600 mt-1 telugu">
             {(te ? pkgs?.headline_te : englishText(pkgs?.headline_en)) || (te
               ? "Promo kit మరియు listing package terms వేర్వేరు. External posting లేదా reach హామీ లేదు."
