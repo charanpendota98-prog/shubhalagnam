@@ -19,7 +19,6 @@ import { useLang } from "@/lib/lang";
 import { fitKeyLabel } from "@/lib/match-fit-copy.mjs";
 import {
   CHOICE_COPY,
-  MIN_CONFIRMED_FOR_COUNT,
   buildSavePayload,
   choiceRows,
   choiceStateFrom,
@@ -43,6 +42,7 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
   const [religion, setReligion] = useState("");
   const [state, setState] = useState<ChoiceState>({});
   const [mustHave, setMustHave] = useState<MustHave>({});
+  const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "loadFailed" | "saving" | "saved" | "failed">("idle");
 
   useEffect(() => {
@@ -107,26 +107,29 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
         </p>
       ) : null}
 
-      {rows.map((key) => {
-        const row = state[key];
-        const label = fitKeyLabel(key, l);
-        return (
-          <fieldset key={key} className="mt-2 rounded-lg border border-slate-100 p-2">
-            <legend className="px-1 text-[12px] font-bold text-slate-800">{label}</legend>
-            <p className="text-[12px] text-slate-700">{row.values.join(" • ")}</p>
-            <label className="mt-1.5 flex items-center gap-2 text-[12px]">
-              <input type="checkbox" checked={row.counted}
-                onChange={(e) => setState((s) => setCounted(s, key, e.target.checked) as ChoiceState)} />
-              {copy.count}
-            </label>
-          </fieldset>
-        );
-      })}
-
       {rows.length > 0 ? (
-        <p className="mt-2 text-[12px] font-bold text-slate-800" role="status">
-          {progressLine(state, l)}
-        </p>
+        <>
+          <button type="button" aria-expanded={open} aria-controls="fit-choice-rows"
+            onClick={() => setOpen((v) => !v)}
+            className="mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-[12px] font-bold text-slate-800">
+            <span>{progressLine(state, l)}</span>
+            <span className="underline">{open ? copy.hideChoices : copy.showChoices}</span>
+          </button>
+          <div id="fit-choice-rows" hidden={!open} className="mt-1 divide-y divide-slate-100">
+            {rows.map((key) => {
+              const row = state[key];
+              const label = fitKeyLabel(key, l);
+              return (
+                <label key={key} className="flex items-start gap-2 py-1.5 text-[12px]">
+                  <input type="checkbox" className="mt-0.5" checked={row.counted} aria-label={copy.countOne(label)}
+                    onChange={(e) => setState((s) => setCounted(s, key, e.target.checked) as ChoiceState)} />
+                  <span className="font-bold text-slate-800">{label}</span>
+                  <span className="text-slate-700">{row.values.join(" • ")}</span>
+                </label>
+              );
+            })}
+          </div>
+        </>
       ) : null}
 
       {mustOptions.length > 0 ? (
@@ -152,11 +155,6 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
           {status === "saved" ? copy.saved : status === "failed" ? copy.failed : ""}
         </p>
       </div>
-      <p className="mt-1 text-[11px] text-slate-600">
-        {te
-          ? `లెక్క కనిపించాలంటే కనీసం ${MIN_CONFIRMED_FOR_COUNT} ఎంపికలు నిర్ధారించాలి.`
-          : `The count appears once ${MIN_CONFIRMED_FOR_COUNT} choices are confirmed.`}
-      </p>
     </section>
   );
 }

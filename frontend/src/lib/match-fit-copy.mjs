@@ -21,6 +21,8 @@ export const FIT_COPY = {
     statusUnknown: "ఇవ్వలేదు",
     unavailable: "ఈ క్రమం ఇప్పుడు అందుబాటులో లేదు",
     needThree: "కనీసం 3 ఎంపికలు నిర్ధారించండి, అప్పుడు లెక్క కనిపిస్తుంది",
+    unlistedNote: (labels) => `ఇవి ఇవ్వలేదు: ${labels}`,
+    includeHelp: "ఇవి తప్పనిసరి వివరం ఇవ్వని ప్రొఫైల్స్. లెక్కలోకి రావు.",
   },
   en: {
     cardLine: (n, m, k) => `${n} matched of ${m} checked` + (k > 0 ? `, ${k} not listed` : ""),
@@ -35,6 +37,8 @@ export const FIT_COPY = {
     statusUnknown: "Not listed",
     unavailable: "This ordering is not available right now",
     needThree: "Confirm at least 3 choices to see the count",
+    unlistedNote: (labels) => `Not listed: ${labels}`,
+    includeHelp: "These left a must-have field blank, so they are not counted.",
   },
 };
 
@@ -81,6 +85,11 @@ export function sortParam(choice) {
   return choice === "best_fit" ? "best_fit" : "";
 }
 
+/** The "include these" switch only means anything under Best fit. */
+export function includeParam(choice, include) {
+  return choice === "best_fit" && include === true ? "1" : "";
+}
+
 /** Build-time UI flag. Anything but the exact string "1" keeps the panel off. */
 export function fitPanelEnabled(value) {
   return value === "1";
@@ -113,7 +122,7 @@ export function cleanFitRows(rows) {
   return rows.filter((r) => r && typeof r === "object" && !Array.isArray(r) && typeof r.tsap_id === "string" && r.tsap_id.trim() !== "");
 }
 
-export const FIT_INITIAL = Object.freeze({ seq: 0, choice: "newest", status: "idle", rows: [], hidden: null, fitAvailable: true });
+export const FIT_INITIAL = Object.freeze({ seq: 0, choice: "newest", include: false, status: "idle", rows: [], hidden: null, fitAvailable: true });
 
 /**
  * Panel state machine. Responses are accepted only for the latest request AND the
@@ -126,9 +135,10 @@ export function fitPanelReducer(state, action) {
   switch (action && action.type) {
     case "start":
       return { ...state, seq: action.seq, choice: action.choice === "best_fit" ? "best_fit" : "newest",
-               status: "loading", rows: [], hidden: null, fitAvailable: true };
+               include: action.include === true, status: "loading", rows: [], hidden: null, fitAvailable: true };
     case "done": {
       if (action.seq !== state.seq || action.choice !== state.choice) return state;
+      if ((action.include === true) !== (state.include === true)) return state;
       const d = action.data;
       if (!d || typeof d !== "object" || !Array.isArray(d.matches)) {
         return { ...state, status: "error", rows: [], hidden: null };
@@ -138,6 +148,7 @@ export function fitPanelReducer(state, action) {
     }
     case "error":
       if (action.seq !== state.seq || action.choice !== state.choice) return state;
+      if ((action.include === true) !== (state.include === true)) return state;
       return { ...state, status: "error", rows: [], hidden: null };
     default:
       return state;
@@ -154,6 +165,21 @@ const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 export function fitRowView(row, choice, fitAvailable, lang = "te") {
   const id = String(row && row.tsap_id);
   const best = choice === "best_fit" && fitAvailable !== false && isObj(row) && isObj(row.fit);
+  // A row shown through "include these": it passed every hard gate but left a
+  // must-have field blank, so it carries no count and says what is missing.
+  const unlisted = best && Array.isArray(row.fit.unlisted)
+    ? row.fit.unlisted.filter((k) => typeof k === "string" && k)
+    : [];
+  if (unlisted.length) {
+    const c = copyFor(lang);
+    return {
+      id,
+      href: "/search/" + encodeURIComponent(id),
+      line: "",
+      why: null,
+      note: c.unlistedNote(unlisted.map((key) => fitKeyLabel(key, lang)).join(", ")),
+    };
+  }
   const why = best ? fitWhySheet(row.fit, lang) : null;
   const line = best ? fitCardLine(row.fit, lang) : "";
   return {

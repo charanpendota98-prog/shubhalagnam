@@ -16,6 +16,7 @@ const prefs = read("prefs.json");
 const profile = read("profile.json");
 const newest = read("newest.json");
 const bestFit = read("best_fit.json");
+const included = read("include.json");
 
 fs.mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
@@ -30,7 +31,9 @@ for (const width of [390, 1440]) {
     if (url.pathname === "/api/profile/preferences") return route.fulfill({ json: { success: true } });
     if (url.pathname === "/api/profile/SYN-ME") return route.fulfill({ json: profile });
     if (url.pathname === "/api/matches/partner-preferred") {
-      return route.fulfill({ json: url.searchParams.get("sort") === "best_fit" ? bestFit : newest });
+      const sort = url.searchParams.get("sort");
+      if (sort !== "best_fit") return route.fulfill({ json: newest });
+      return route.fulfill({ json: url.searchParams.get("include_hidden") === "1" ? included : bestFit });
     }
     return route.fulfill({ json: { success: true, authenticated: true, tsap_id: "SYN-ME", items: [], profiles: [], matches: [], total: 0, notifications: [], unread: 0 } });
   });
@@ -46,14 +49,24 @@ for (const width of [390, 1440]) {
   await page.waitForSelector("text=/\\d+ matched of \\d+ checked/", { timeout: 30000 });
   await page.waitForTimeout(300);
   const orderBest = await panel.locator("li > a p:first-child").allInnerTexts();
-  await panel.screenshot({ path: path.join(outDir, `panel-${width}-bestfit.png`), animations: "disabled" });
-  await page.screenshot({ path: path.join(outDir, `page-${width}-bestfit.png`), animations: "disabled" });
-  await page.getByRole("button", { name: "Newest first" }).click();
-  await page.waitForTimeout(500);
-  const orderNewest = await panel.locator("li > a p:first-child").allInnerTexts();
-  await page.screenshot({ path: path.join(outDir, `page-${width}-newest.png`), animations: "disabled" });
-  const counts = await panel.locator("li p.font-bold.text-maroon").allInnerTexts();
-  results.push({ width, orderBest, orderNewest, counts });
+  await page.screenshot({ path: path.join(outDir, `page-${width}-bestfit-collapsed.png`), animations: "disabled" });
+  await panel.getByRole("button", { name: /Show choices/ }).click();
+  await page.waitForTimeout(200);
+  await panel.screenshot({ path: path.join(outDir, `panel-${width}-expanded.png`), animations: "disabled" });
+  await page.screenshot({ path: path.join(outDir, `page-${width}-bestfit-expanded.png`), animations: "disabled" });
+  const hiddenLine = await panel.locator("p.font-bold.text-slate-800").first().innerText().catch(() => "");
+  let unlistedNote = "";
+  if (await panel.getByRole("button", { name: "Include these" }).count()) {
+    await panel.getByRole("button", { name: "Include these" }).click();
+    await page.waitForSelector("text=/Not listed:/", { timeout: 30000 });
+    await page.waitForTimeout(300);
+    unlistedNote = (await panel.locator("li p.text-slate-600").last().innerText().catch(() => "")).trim();
+    await panel.locator("li").last().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(outDir, `page-${width}-include.png`), animations: "disabled" });
+  }
+  const counts = await panel.locator("li p.text-maroon").allInnerTexts();
+  results.push({ width, orderBest, hiddenLine, unlistedNote, counts });
   await page.close();
 }
 await browser.close();

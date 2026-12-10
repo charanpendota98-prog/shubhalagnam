@@ -141,3 +141,21 @@ test("copy exists in both languages and every row label is real, not Other", () 
 test("the library stays free of React and network code", () => {
   assert.ok(!/from "react"|fetch\(|apiGet|apiPost/.test(lib));
 });
+
+test("the confirm rows collapse behind a real button and keep their state", () => {
+  assert.ok(panel.includes("aria-expanded={open}"));
+  assert.ok(panel.includes('aria-controls="fit-choice-rows"'));
+  assert.ok(panel.includes("onClick={() => setOpen((v) => !v)}"));
+  assert.ok(panel.includes("progressLine(state, l)"));
+  assert.ok(panel.includes('id="fit-choice-rows"'));
+  assert.ok(panel.includes("hidden={!open}"));
+  const must = panel.indexOf("{copy.mustTitle}");
+  const collapsible = panel.indexOf('id="fit-choice-rows"');
+  assert.ok(must > collapsible, "must-have section renders outside the collapsible rows");
+  assert.ok(!panel.includes("{copy.count}"));
+  assert.ok(panel.includes("aria-label={copy.countOne(label)}"));
+  for (const lang of ["te", "en"]) {
+    assert.equal(typeof CHOICE_COPY[lang].countOne, "function");
+    assert.ok(CHOICE_COPY[lang].showChoices && CHOICE_COPY[lang].hideChoices);
+  }
+});
