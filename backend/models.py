@@ -31,6 +31,62 @@ def is_never_married_status(value: object) -> bool:
         or ("never" in normalized and "married" in normalized)
     )
 
+# Marital-status labels the site writes in more than one vocabulary: registration
+# stores "Pelli Kaledu" (and Telugu), the partner-preference form stores
+# "Never Married"/"Divorced"/"Widowed", and older records carry "Widower",
+# "Awaiting Divorce" or "Separated". Matching on the raw text silently drops
+# profiles, so both sides are compared by the state they mean.
+_MARITAL_CLASS_MARKERS = (
+    # "awaiting divorce" also contains "divorc", so it is tested first.
+    ("awaiting_divorce", ("awaiting divorce", "await divorce", "awaiting", "ఎదురుచూ")),
+    ("divorced", ("divorc", "విడాకు")),
+    ("separated", ("separat", "విడిగా")),
+    ("widowed", ("widow", "వితంతు", "విధురు")),
+)
+
+
+def marital_status_class(value: object) -> str:
+    """The marital state a label means, or "" when the label is not one we know."""
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+    if not text:
+        return ""
+    if is_never_married_status(text):
+        return "never_married"
+    for name, markers in _MARITAL_CLASS_MARKERS:
+        if any(marker in text for marker in markers):
+            return name
+    return ""
+
+
+def marital_status_matches(candidate_value: object, wanted: object) -> bool:
+    """True when the candidate's own label means one of the member's chosen labels.
+
+    Labels the site does not recognise fall back to plain text overlap, so an
+    unusual value is compared literally instead of being rejected outright.
+    """
+    if isinstance(wanted, str):
+        choices = [wanted]
+    elif isinstance(wanted, (list, tuple, set)):
+        choices = list(wanted)
+    else:
+        choices = []
+    wanted_classes = {marital_status_class(choice) for choice in choices}
+    wanted_classes.discard("")
+    cls = marital_status_class(candidate_value)
+    if cls and wanted_classes:
+        return cls in wanted_classes
+    candidate_text = str(candidate_value or "").strip().casefold()
+    if not candidate_text:
+        return False
+    for choice in choices:
+        choice_text = str(choice or "").strip().casefold()
+        if choice_text and (choice_text == candidate_text
+                            or choice_text in candidate_text
+                            or candidate_text in choice_text):
+            return True
+    return False
+
+
 class Gender(str, Enum):
     Bride = "Bride"
     Groom = "Groom"
