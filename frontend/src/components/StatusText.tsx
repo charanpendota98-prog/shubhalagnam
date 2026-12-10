@@ -6,6 +6,8 @@ import {
   BellOff,
   CheckCircle2,
   ClipboardList,
+  Crown,
+  HardHat,
   Info,
   Loader2,
   Lock,
@@ -35,6 +37,8 @@ const MAP: Record<string, Tone> = {
   "⏳": { Icon: Loader2, tone: "text-current", spin: true },
   "📋": { Icon: ClipboardList, tone: "text-current" },
   "🔒": { Icon: Lock, tone: "text-current" },
+  "👑": { Icon: Crown, tone: "text-amber-600" },
+  "👷": { Icon: HardHat, tone: "text-current" },
   "💬": { Icon: MessageCircle, tone: "text-current" },
 };
 
