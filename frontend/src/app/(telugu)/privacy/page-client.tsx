@@ -62,7 +62,7 @@ export default function PrivacyPage() {
               <li>మీ profile ని channels/WhatsApp లో post చెయ్యడం + matching profiles చూపించడం.</li>
               <li>Requests ను account views లో నమోదు చేసి చూపించడం; external notification delivery నిర్ధారించబడదు.</li>
               <li>మోసం గుర్తించడం, moderation, block/report పరిష్కారం, safety alerts.</li>
-              <li>Payments, receipts, GST invoices, referral payouts.</li>
+              <li>చెల్లింపులు, receipts, GST invoices మరియు referral payouts నిర్వహించడం.</li>
               <li>Service updates (plan expiry reminder, కొత్త matches) — marketing messages కి <b>opt-out</b> option ఉంది.</li>
             </>
           ) : (
