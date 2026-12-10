@@ -4160,13 +4160,14 @@ footer.navy-gradient::before { content: ""; position: absolute; left: 0; right: 
 @media (max-width: 767px) {
   /* On a phone the stage keeps the scene in view: the words sit on the band's own
      bottom scrim instead of a panel that would cover the whole frame. */
-  .mv-stage { min-height: clamp(268px, 66vw, 330px); padding: 16px 14px 18px; align-content: end; }
+  /* Long titles and leads grow the band upward instead of eating the whole
+     scene: the top padding keeps a window of the picture above the words. */
+  .mv-stage { min-height: clamp(268px, 66vw, 330px); padding: clamp(84px, 30vw, 124px) 14px 18px; align-content: end; }
   .mv-stage__step { font-size: 2.7rem; top: 20px; right: 22px; opacity: 0.55; }
   .mv-stage .hero-bd__veil {
-    background: linear-gradient(180deg, rgba(26, 4, 12, 0.3) 0%, rgba(26, 4, 12, 0.5) 42%, rgba(26, 4, 12, 0.92) 78%);
+    background: linear-gradient(180deg, rgba(26, 4, 12, 0.1) 0%, rgba(26, 4, 12, 0.3) 40%, rgba(26, 4, 12, 0.8) 100%);
   }
-  .mv-stage__panel { max-width: 100%; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
-  .mv-stage__panel::before { display: none; }
+  .mv-stage__panel { max-width: 100%; padding: 14px 14px 15px; background: linear-gradient(150deg, rgba(26, 4, 12, 0.88), rgba(26, 4, 12, 0.74)); }
   .mv-stage__title { font-size: clamp(1.35rem, 6.4vw, 1.7rem); }
   .mv-stage__lead { font-size: 0.92rem; }
 }
