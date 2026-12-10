@@ -187,10 +187,12 @@ check("E7 religion dropdown", "Select religion" in reg_src and "<option" in reg_
 check("E8 physical pills", "Physically challenged" in reg_src and "దివ్యాంగులు" in reg_src)
 td = src_page("frontend/src/lib/telugu-data.ts")
 check("E9 canonical statuses", '"Awaiting Divorce"' in td and '"Widower"' in td and "CHILDREN_OPTIONS" in td)
-mp = src_page("frontend/src/app/(telugu)/matches/page.tsx")
+# The matches page is a server page plus a client component now, and the 👶 emoji in the
+# card became the Baby icon in the emoji-to-icon sweep. Same filter, same card, new home.
+mp = src_page("frontend/src/app/(telugu)/matches/page-client.tsx")
 check("E10 matches children filter+card", 'setF("children"' in mp
-      and "hasChildrenRelevantMaritalFilter(filters.marital_status)" in mp
-      and "👶 {children}" in mp)
+      and "hasChildrenRelevantMaritalFilter(" in mp
+      and "<Baby aria-hidden" in mp and "{children}" in mp)
 pv = src_page("frontend/src/app/(telugu)/search/[id]/ProfileView.tsx")
 check("E11 profile children row", '"Children", displayChildren, Baby' in pv and '"పిల్లలు"' in pv and "aria-hidden" in pv
       and "!isNeverMarriedStatus(profile.marital_status)" in pv)

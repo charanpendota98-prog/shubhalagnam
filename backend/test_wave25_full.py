@@ -250,7 +250,10 @@ check("H4 no 10% copy", "10%" not in rp)
 # 💎 R13: copy is "one-time ₹50" now (flat, never a percentage, never per repeat payment).
 check("H5 flat one-time ₹50 copy (no percentage, no repeat)",
       "One-time ₹50" in rp and "10%" not in rp)
-check("H6 PAID badge render", "payout_paid" in rp and "✅ PAID" in rp)
+# The payouts list moved into the referral client component, and the ✅ emoji became the
+# paid pill's own colour in the emoji-to-icon sweep. The badge itself still has to be there.
+rc = src_page("frontend/src/app/(telugu)/referral/referral-client.tsx")
+check("H6 PAID badge render", "payout_paid" in rc and '"PAID"' in rc and "isPaid" in rc)
 with open(os.path.join(ROOT, "frontend/src/components/PayConsole.tsx"), encoding="utf-8") as f:
     pc = f.read()
 check("H7 admin claimed filter + claim UTR", '"claimed"' in pc and "claim_utr" in pc)

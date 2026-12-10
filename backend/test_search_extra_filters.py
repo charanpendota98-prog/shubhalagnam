@@ -96,9 +96,13 @@ class ExtraFilters(unittest.TestCase):
         response = client.get("/api/search?gender=groom&skip_same_gothram=true", headers=headers(NOGO))
         self.assertEqual(ids(response), base)
         self.assertEqual(response.json()["gothram_exclusion"]["reason"], "own_gothram_missing")
+        # Signed out, the listing is a teaser (0090) and the exclusion is never evaluated,
+        # so the contract here is the teaser shape, not a reason string inside a block the
+        # signed-out answer does not compute.
         anon = client.get("/api/search?gender=groom&skip_same_gothram=true")
-        self.assertEqual(anon.json()["gothram_exclusion"]["reason"], "sign_in_required")
-        self.assertFalse(anon.json()["gothram_exclusion"]["applied"])
+        self.assertIs(anon.json().get("teaser"), True)
+        self.assertIs(anon.json().get("signin_required"), True)
+        self.assertEqual(anon.json().get("gothram_exclusion"), {})
 
     def test_saved_search_keeps_new_filters_and_matches_them(self):
         filters = quality.normalize_filters({"family_type": "Joint", "city": "Pune", "mother_tongue": "Telugu", "verification_level": "id,photo"})
