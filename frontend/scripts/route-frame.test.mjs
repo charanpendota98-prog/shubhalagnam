@@ -74,7 +74,14 @@ test("a route never gets two <h1>s: the band stands down where the page has its 
     assert.match(entry, /intro: "none"/, `${route} owns its h1; the shared band must not duplicate it`);
     assert.match(entry, /headlineTe: /, `${route} retains bilingual fallback metadata`);
     const owner = fs.readFileSync(path.join(ROOT, source), "utf8");
-    assert.match(owner, /<h1[ >]|<SceneStage/, `${route} must supply its own h1`);
+    // The contract is exactly one RENDERED h1 per owner route. This file cannot
+    // render, so it checks the two source shapes that supply one: a literal <h1,
+    // or <SceneStage title=...>, which renders <h1 className="mv-stage__title">.
+    // A bare <SceneStage reference is not enough: the stage's h1 comes from its
+    // title prop, so the prop is what must be there.
+    const ownH1 = /<h1[ >]/.test(owner);
+    const stageH1 = /<SceneStage\b[^>]*title=/.test(owner);
+    assert.ok(ownH1 || stageH1, `${route} must supply its own h1, literally or through SceneStage`);
     assert.match(owner, /te \?/, `${route} must retain localized content`);
   }
   for (const owned of ["/register", "/search", "/vendors", "/safety", "/porutham"]) {
