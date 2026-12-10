@@ -59,15 +59,15 @@ const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: st
 
 /* Desktop pills — neat & clean single labels */
 const NAV_MAIN: NavItem[] = [
-  { href: "/", en: "Home", te: "Home" },
-  { href: "/matches", en: "Matches", te: "Matches" },
+  { href: "/", en: "Home", te: "హోమ్" },
+  { href: "/matches", en: "Matches", te: "సంబంధాలు" },
   { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం" },
   { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్" },
   { href: "/channels", en: "Channels", te: "ఛానెళ్లు" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
   { href: "/castes", en: "Communities", te: "కులాలు", xl: true },
   { href: "/pricing", en: "Payments", te: "చెల్లింపులు", xl: true },
-  { href: "/referral", en: "Referral", te: "Referral", xl: true },
+  { href: "/referral", en: "Referral", te: "రెఫరల్", xl: true },
 ];
 
 const NAV_EARN: NavItem[] = [
@@ -83,7 +83,7 @@ const NAV_MORE: NavItem[] = [
   { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు" },
   { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి" },
   { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్" },
-  { href: "/me", en: "Account", te: "Account" },
+  { href: "/me", en: "Account", te: "నా ఖాతా" },
   { href: "/lagna-patrika", en: "Lagna Patrika Studio", te: "శుభ లగ్న పత్రిక స్టూడియో" },
   { href: "/biodata", en: "Biodata Maker", te: "బయోడేటా మేకర్" },
   { href: "/muhurtham", en: "Muhurthams", te: "ముహూర్తాలు 2026-27" },
@@ -412,16 +412,17 @@ export default function SiteHeader() {
           ) : (
             <Link
               href="/login"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
+              className="header-auth-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
             >
-              <Smartphone className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" /> Login
+              <Smartphone className="hidden sm:block w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
+              <span>{te ? "లాగిన్" : "Login"}</span>
             </Link>
           )}
           <Link
             href="/register"
-            className="hidden md:inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
+            className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
           >
-            <span>{te ? "ఉచిత నమోదు" : "Free Register"}</span>
+            <span>{te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}</span>
           </Link>
           <button type="button"
             aria-label="Menu"
@@ -489,13 +490,13 @@ export default function SiteHeader() {
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
             >
               {sessionOk ? <UserCircle2 className="h-4 w-4" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
-              {sessionOk ? "My account" : "Login"}
+              {sessionOk ? (te ? "నా ఖాతా" : "My account") : (te ? "లాగిన్" : "Login")}
             </Link>
             <Link
               href="/register"
               className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
             >
-              {te ? "ఉచిత నమోదు" : "Register free"}
+              {te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}
             </Link>
           </div>
           <div className="flex justify-center pt-3">

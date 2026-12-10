@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
-import LegacyLanguageHint from "@/components/LegacyLanguageHint";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import StickyCTA from "@/components/StickyCTA";
@@ -140,7 +139,6 @@ export default function SiteShell({
           <LocaleAnchor href="#main-content" className="skip-link">{initialLang === "te" ? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"}</LocaleAnchor>
           <SiteAmbience />
           <SiteHeader />
-          <LegacyLanguageHint />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
           <SupportBot />
