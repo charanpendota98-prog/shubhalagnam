@@ -609,9 +609,9 @@ export default function ProfileView() {
             </p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {teaserRows.map(([label, value]) => (
-                <li key={label} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/15">
-                  <span className="text-white/55">{label}</span>
-                  <span className="ml-1.5">{value}</span>
+                <li key={label} className="rounded-full bg-[#5E1329] px-3 py-1.5 text-[12px] font-bold text-white ring-1 ring-white/25 sm:text-[11px]">
+                  <span className="font-black text-[#F0D9A6]">{label}</span>
+                  <span className="ml-1.5 font-black">{value}</span>
                 </li>
               ))}
             </ul>
