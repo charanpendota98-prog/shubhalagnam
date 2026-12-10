@@ -375,7 +375,7 @@ export default function SpotlightPromotionPage() {
                 <div className="font-bold text-maroon">🛡️ {te ? "రివ్యూ ప్రక్రియ" : "Review process"}</div>
                 <div className="text-[11px] leading-relaxed text-gray-600">
                   {te
-                    ? "UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చి, మీడియా/వివరాలను రివ్యూ చేసిన తర్వాత మాత్రమే దరఖాస్తు ఆమోదించబడుతుంది. సమయం మారవచ్చు."
+                    ? "UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చి, మీడియా/వివరాలను రివ్యూ చేసిన తర్వాత మాత్రమే దరఖాస్తు అప్రూవ్ అవుతుంది. సమయం మారవచ్చు."
                     : "Applications are approved only after the UTR is matched to the bank statement and the submitted details/media are reviewed. Review timing may vary."}
                 </div>
               </div>

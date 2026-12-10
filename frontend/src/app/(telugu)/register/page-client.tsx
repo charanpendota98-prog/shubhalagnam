@@ -1587,8 +1587,8 @@ function Wizard() {
                   </button>
                   <p id="email-resend-feedback" role={emailResendFeedback === "password" || emailResendFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="text-xs leading-relaxed text-blue-900">
                     {emailResendFeedback === "password" ? T("మీ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.", "Enter your account password.")
-                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అక్సెప్ట్ అయింది. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
-                      : emailResendFeedback === "unconfirmed" ? T("కొత్త కోడ్ అభ్యర్థనను నిర్ధారించలేకపోయాం. పాస్‌వర్డ్ తనిఖీ చేసి, కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. పాత కోడ్ మారలేదు; ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "We could not confirm a new code request. Check your password and try again later. Your entered code is unchanged; your email is not verified yet.") : ""}
+                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అక్సెప్ట్ అయింది. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా వెరిఫై అవ్వలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
+                      : emailResendFeedback === "unconfirmed" ? T("కొత్త కోడ్ అభ్యర్థనను నిర్ధారించలేకపోయాం. పాస్‌వర్డ్ తనిఖీ చేసి, కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. పాత కోడ్ మారలేదు; ఈమెయిల్ ఇంకా వెరిఫై అవ్వలేదు.", "We could not confirm a new code request. Check your password and try again later. Your entered code is unchanged; your email is not verified yet.") : ""}
                   </p>
                 </form>}
                 <p id="email-verification-feedback" role={emailVerifyFeedback === "invalid" || emailVerifyFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="mt-2 text-xs leading-relaxed text-blue-900">
@@ -1610,7 +1610,7 @@ function Wizard() {
                   {profileApproved ? T("ప్రొఫైల్ అప్రూవ్ అయింది", "Profile approved") : T("సమీక్ష కోసం వేచి ఉంది", "Review pending")}
                 </span>
                 <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
-                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP ధృవీకరించబడలేదు", "Phone not OTP verified")}
+                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP వెరిఫై అవ్వలేదు", "Phone not OTP verified")}
                 </span>
               </div>
             </div>
@@ -1628,7 +1628,7 @@ function Wizard() {
                 <div>
                   <span className="font-bold">{T("రిఫరల్ బోనస్ యాక్టివేట్ అయ్యింది! ", "Referral bonus activated! ")}</span>
                   <span>{T(
-                    `మీకు +${joined_with.bonus_credits} పరిచయ అభ్యర్థన క్రెడిట్ జోడించబడింది. ఇది నగదు కాదు; ఫోన్ నంబర్లు చూసే అనుమతి కూడా కాదు. మిమ్మల్ని పరిచయం చేసిన వారికి వచ్చే ₹50 బహుమతికి వేరు షరతులు వర్తిస్తాయి.`,
+                    `మీకు +${joined_with.bonus_credits} పరిచయ అభ్యర్థన క్రెడిట్ యాడ్ అయింది. ఇది నగదు కాదు; ఫోన్ నంబర్లు చూసే అనుమతి కూడా కాదు. మిమ్మల్ని పరిచయం చేసిన వారికి వచ్చే ₹50 బహుమతికి వేరు షరతులు వర్తిస్తాయి.`,
                     `You received +${joined_with.bonus_credits} interest-request credit. It is not cash or a contact unlock; the referrer's separate ₹50 reward is conditional.`,
                   )}</span>
                 </div>

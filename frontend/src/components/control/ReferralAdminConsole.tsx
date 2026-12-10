@@ -196,7 +196,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
           [tr("పెండింగ్ రివార్డులు", "Pending rewards"), `${overview.pending.pending_count} · ${inr(overview.pending.pending_paise)}`],
           [tr("చురుకు bans", "Active bans"), String(overview.active_bans)],
           [tr("Review లో సభ్యులు", "Members in review"), String(overview.flagged_members)],
-          [tr("రివార్డుల kill switch", "Rewards kill switch"), overview.rewards_killed ? tr("ఆపివేయబడింది", "PAUSED") : tr("అమలులో", "Active")],
+          [tr("రివార్డుల kill switch", "Rewards kill switch"), overview.rewards_killed ? tr("ఆఫ్ అయింది", "PAUSED") : tr("అమలులో", "Active")],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-gold/30 bg-white p-3">
             <div className="text-xs text-slate-500">{label}</div>

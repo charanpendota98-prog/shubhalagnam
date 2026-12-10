@@ -195,7 +195,7 @@ export default function Phase2MemberWorkspace({
         credentials: "same-origin",
       });
       if (r.ok) {
-        setToast(te ? `సెషన్ ${sessionId} రద్దు చేయబడింది.` : `Session ${sessionId} revoked.`);
+        setToast(te ? `సెషన్ ${sessionId} రద్దు అయింది.` : `Session ${sessionId} revoked.`);
         await loadData();
       }
     } finally {

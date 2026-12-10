@@ -34,7 +34,7 @@ export default function BureauOverview() {
   return <section aria-label="Bureau operations" aria-busy={loading} className="min-w-0 space-y-5 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-xl font-extrabold text-[#7A0C2E]">{te ? "బ్యూరో కార్యకలాపాలు" : "Bureau operations"}</h2>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">{te ? "Owner-only, read-only overview. Tenant keys, contacts, సభ్యుల IDs, notes ఇక్కడ చూపించబడవు." : "Owner-only, read-only overview. No tenant keys, contacts, member IDs or notes are shown here."}</p></div>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600">{te ? "Owner-only, read-only overview. Tenant keys, contacts, సభ్యుల IDs, notes ఇక్కడ చూపించము." : "Owner-only, read-only overview. No tenant keys, contacts, member IDs or notes are shown here."}</p></div>
       <button type="button" className={button} disabled={loading} onClick={() => void load()}>{te ? "మళ్లీ లోడ్" : "Refresh bureaus"}</button>
     </div>
     <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{te ? "Roster ఒప్పుకోలు బ్యూరో ఎంటర్ చేసినది మాత్రమే; స్వతంత్రంగా వెరిఫై చేసిన consent కాదు. ఇవి registrations, paid plans లేదా verified bureaus సంఖ్యలు కావు." : "Roster consent is recorded by the bureau, not independently verified. These are not member registrations, paid plans or verified-bureau counts."}</p>

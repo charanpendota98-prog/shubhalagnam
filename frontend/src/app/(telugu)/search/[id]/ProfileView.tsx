@@ -357,7 +357,7 @@ export default function ProfileView() {
         else setReported(true);
         setSafetyPrompt("");
         setMsg({ ok: true, text: action === "block"
-          ? localizedApiMessage(d, "ప్రొఫైల్ బ్లాక్ చేయబడింది.", "Profile blocked.")
+          ? localizedApiMessage(d, "ప్రొఫైల్ బ్లాక్ చేశాం.", "Profile blocked.")
           : localizedApiMessage(d, "రిపోర్ట్ పంపాం. సమీక్షకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
       } else setMsg({ ok: false, text: eTel || (te ? "యాక్షన్‌ను కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ చూడండి." : "Could not confirm the action. Please check again.") });
     } finally { safetyBusy.current = false; setSafetyPending(false); }

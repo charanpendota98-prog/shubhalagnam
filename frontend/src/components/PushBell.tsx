@@ -62,7 +62,7 @@ export default function PushBell({ myId }: { myId: string }) {
     try {
       const p = await Notification.requestPermission();
       setPerm(p);
-      if (p !== "granted") { setMsg(te ? "🔕 పర్మిషన్ డినై చేయబడింది — బ్రౌజర్ సెట్టింగ్‌లలో పర్మిషన్ ఇవ్వండి" : "🔕 Permission denied — allow notifications in your browser settings"); setBusy(false); return; }
+      if (p !== "granted") { setMsg(te ? "🔕 పర్మిషన్ డినై అయింది — బ్రౌజర్ సెట్టింగ్‌లలో పర్మిషన్ ఇవ్వండి" : "🔕 Permission denied — allow notifications in your browser settings"); setBusy(false); return; }
       if (!vapid) { setMsg(te ? "ℹ️ ఈ పరికరంలో పుష్ అలర్ట్‌లు ఇంకా అందుబాటులో లేవు. కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి." : "ℹ️ Push alerts are not available on this device yet. Please try again later."); setBusy(false); return; }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(vapid) });
@@ -102,7 +102,7 @@ export default function PushBell({ myId }: { myId: string }) {
     });
     setBusy(false);
     setMsg(ok
-      ? apiDisplayMessage(data, te, te ? "అలర్ట్ రిక్వెస్ట్ స్వీకరించబడింది. డెలివరీ నిర్ధారితం కాదు." : "Alert request accepted. Delivery is not confirmed.")
+      ? apiDisplayMessage(data, te, te ? "అలర్ట్ రిక్వెస్ట్ అందింది. డెలివరీ నిర్ధారితం కాదు." : "Alert request accepted. Delivery is not confirmed.")
       : apiDisplayMessage(data, te, errorTelugu || (te ? "అలర్ట్ పంపలేకపోయాం." : "The alert could not be sent.")));
   };
 
@@ -116,7 +116,7 @@ export default function PushBell({ myId }: { myId: string }) {
           {on ? <><Bell aria-hidden="true" className="mr-1 inline h-3 w-3" />ON</> : <><BellOff aria-hidden="true" className="mr-1 inline h-3 w-3" />OFF</>}
         </span>
         {mode === "preview" && <span className="text-[11px] text-amber-700"><Info aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "అలర్ట్‌లు ఇంకా స్టార్ట్ కాలేదు" : "alerts are not active yet"}</span>}
-        {perm === "denied" && <span className="text-[11px] text-red-700"><TriangleAlert aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బ్రౌజర్ పర్మిషన్ ఆపివేయబడింది" : "browser permission blocked"}</span>}
+        {perm === "denied" && <span className="text-[11px] text-red-700"><TriangleAlert aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బ్రౌజర్ పర్మిషన్ ఆఫ్ అయింది" : "browser permission blocked"}</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {!on ? (

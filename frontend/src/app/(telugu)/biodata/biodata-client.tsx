@@ -1001,10 +1001,10 @@ export default function BiodataPage() {
                 <p className="text-[11px] text-slate-700 font-medium leading-relaxed telugu">
                   {documentProfileId
                     ? (te
-                      ? <>ప్రొఫైల్ వివరాల కోసం <b>QR కోడ్ స్కాన్ చేయండి</b> లేదా <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> చూడండి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా ధృవీకరించబడలేదు.</>
+                      ? <>ప్రొఫైల్ వివరాల కోసం <b>QR కోడ్ స్కాన్ చేయండి</b> లేదా <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> చూడండి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా వెరిఫై అవ్వలేదు.</>
                       : <>Scan the <b>QR code</b> or visit <b>{SITE_CONFIG.domain}/search/{documentProfileId}</b> to view the profile. Details are member-submitted and not independently verified.</>)
                     : (te
-                      ? <>QR కోడ్ కోసం Profile IDతో వివరాలు లోడ్ చేయండి. బయోడేటా వివరాలు స్వతంత్రంగా ధృవీకరించబడలేదు.</>
+                      ? <>QR కోడ్ కోసం Profile IDతో వివరాలు లోడ్ చేయండి. బయోడేటా వివరాలు స్వతంత్రంగా వెరిఫై అవ్వలేదు.</>
                       : <>Load profile details to add its QR code. Biodata details are not independently verified.</>)}
                 </p>
                 <div className="text-[10px] text-slate-500 font-bold pt-0.5">

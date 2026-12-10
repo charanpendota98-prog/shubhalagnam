@@ -555,7 +555,7 @@ export default function SecondMarriagePage() {
                         ) : (
                           <div className="w-20 h-24 rounded-2xl bg-amber-50 border border-gold/30 flex flex-col items-center justify-center text-3xl shadow-inner text-maroon">
                             <span className="text-slate-300"><UserRound aria-hidden="true" className="h-7 w-7" /></span>
-                            <span className="text-[9px] font-bold mt-1 text-slate-500"><Lock aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ఫోటో చూపబడలేదు" : "Photo not shown"}</span>
+                            <span className="text-[9px] font-bold mt-1 text-slate-500"><Lock aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ఫోటో చూపించలేదు" : "Photo not shown"}</span>
                           </div>
                         )}
                         {(row.phone_verified || row.photo_verified || row.id_verified) && (
@@ -612,7 +612,7 @@ export default function SecondMarriagePage() {
                         </p>}
 
                         <div className="break-words text-[11px] text-slate-500 pt-0.5">
-                          <Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "కాంటాక్ట్ వివరాలు బహిరంగంగా చూపించబడవు" : "Contact details are protected"}
+                          <Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "కాంటాక్ట్ వివరాలు బహిరంగంగా చూపించము" : "Contact details are protected"}
                         </div>
                       </div>
                     </div>
@@ -716,7 +716,7 @@ export default function SecondMarriagePage() {
               </LocaleAnchor>
             ) : (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
-                {te ? "ఈ సేవకు WhatsApp సహాయ కాంటాక్ట్ ఇంకా అమర్చబడలేదు." : "A WhatsApp support contact is not configured for this deployment."}
+                {te ? "ఈ సేవకు WhatsApp సహాయ కాంటాక్ట్ ఇంకా సెట్ చేయలేదు." : "A WhatsApp support contact is not configured for this deployment."}
               </p>
             )}
           </div>

@@ -146,7 +146,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             ) : null}
             <p className="mt-2 text-[13px] text-gray-700 leading-relaxed">
               {te ? (
-                <>పబ్లిక్ directory లో {CHANNEL_STATS.by_tier.L3_CASTE} community listings ఉన్నాయి. వాటికి invite links లేదా external availability నిర్ధారించబడలేదు.</>
+                <>పబ్లిక్ directory లో {CHANNEL_STATS.by_tier.L3_CASTE} community listings ఉన్నాయి. వాటికి invite links లేదా external availability కన్ఫర్మ్ అవ్వలేదు.</>
               ) : (
                 <>The channel registry contains {CHANNEL_STATS.by_tier.L3_CASTE} caste-specific destinations. A post may be queued for relevant destinations after profile approval only when publishing is configured and has access; delivery or reach is not guaranteed. External link availability is not checked automatically.</>
               )}

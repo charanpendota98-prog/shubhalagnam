@@ -337,7 +337,7 @@ export default function LagnaPatrikaStudio() {
               </div>
             </fieldset>
             <p className="text-xs leading-relaxed text-gray-500">
-              {te ? "మీరు ఎంటర్ చేసిన వివరాలు అలాగే ఉపయోగించబడతాయి; నమూనా పేర్లు లేదా తేదీలు ముందుగా నింపబడవు." : "Your details are used exactly as entered. No sample names or dates are prefilled."}
+              {te ? "మీరు ఎంటర్ చేసిన వివరాలు అలాగే యూజ్ అవుతాయి; నమూనా పేర్లు లేదా తేదీలు ముందుగా నింపము." : "Your details are used exactly as entered. No sample names or dates are prefilled."}
             </p>
           </section>
 

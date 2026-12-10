@@ -139,7 +139,7 @@ export default function VerifyPage() {
             <div className="font-bold text-[16px]"><Duo en="Verify the profile using the below option:" te="కింది విధంగా ప్రొఫైల్ ధృవీకరించండి:" /></div>
             {status === "approved" ? (
               <div className="mt-3 rounded-xl bg-emerald-100 border border-emerald-300 p-3 font-bold text-emerald-900 text-[13px]">
-                <CircleCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Selfie review status recorded on your profile." te="సెల్ఫీ సమీక్ష స్థితి మీ ప్రొఫైల్‌లో నమోదు చేయబడింది." />
+                <CircleCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Selfie review status recorded on your profile." te="సెల్ఫీ సమీక్ష స్థితి మీ ప్రొఫైల్‌లో రికార్డ్ అయింది." />
               </div>
             ) : status === "pending" ? (
               <div className="mt-3 rounded-xl bg-amber-50 border border-amber-300 p-3 text-[13px] telugu">

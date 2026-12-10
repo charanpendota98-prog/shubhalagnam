@@ -197,7 +197,7 @@ export default function QuickUnlockModal({
       const d = await readApiJson(res);
       if (res.ok && d.success) {
         setPromoDiscount(Number(d.discount || 20));
-        setPromoMsg(`🎉 ${apiDisplayMessage(d, te, te ? "ఆఫర్ వర్తింపజేయబడింది!" : "Offer applied.")} (−₹${d.discount || 20})`);
+        setPromoMsg(`🎉 ${apiDisplayMessage(d, te, te ? "ఆఫర్ అప్లై అయింది!" : "Offer applied.")} (−₹${d.discount || 20})`);
       } else {
         setPromoDiscount(0);
         setPromoMsg(apiDisplayMessage(d, te, te ? "చెల్లని ఆఫర్ కోడ్" : "Invalid promo code"));
@@ -336,7 +336,7 @@ export default function QuickUnlockModal({
       modal: {
         ondismiss: () => {
           setBusy(false);
-          setErrorMsg(te ? "పేమెంట్ విండో మూసివేయబడింది. మీరు మళ్లీ ప్రయత్నించవచ్చు." : "Payment window closed. You can retry.");
+          setErrorMsg(te ? "పేమెంట్ విండో క్లోజ్ అయింది. మీరు మళ్లీ ప్రయత్నించవచ్చు." : "Payment window closed. You can retry.");
         },
       },
       theme: { color: "#7A0C2E" },
@@ -472,7 +472,7 @@ export default function QuickUnlockModal({
               {payOrder.mode === "razorpay" ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
                   <p className="text-xs text-slate-700">
-                    {te ? "సురక్షిత పేమెంట్ చెక్అవుట్ తెరవబడుతుంది. పేమెంట్ తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
+                    {te ? "సురక్షిత పేమెంట్ చెక్అవుట్ తెరుచుకుంటుంది. పేమెంట్ తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
                   </p>
                   <button type="button" onClick={handleRazorpayPayment} disabled={busy}
                     className="w-full py-3 rounded-xl bg-[#7A0C2E] text-white font-bold text-sm disabled:opacity-50">

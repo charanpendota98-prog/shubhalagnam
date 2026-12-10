@@ -163,7 +163,7 @@ export default function EcosystemAdminQueues() {
         setFlash(typeof data.detail === "string" ? data.detail : (te ? "అప్పీల్ డిసిషన్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Appeal decision was not saved. Please retry."));
         return;
       }
-      setFlash(outcome === "reinstated" ? (te ? "ప్రొఫైల్ పునరుద్ధరించబడింది." : "Profile restored.") : (te ? "అప్పీల్ డిక్లైన్ అయింది. ప్రస్తుత లిమిట్ అలాగే ఉంది." : "Appeal denied. Existing restriction retained."));
+      setFlash(outcome === "reinstated" ? (te ? "ప్రొఫైల్ రీస్టోర్ అయింది." : "Profile restored.") : (te ? "అప్పీల్ డిక్లైన్ అయింది. ప్రస్తుత లిమిట్ అలాగే ఉంది." : "Appeal denied. Existing restriction retained."));
       await loadAll();
     } catch {
       setReplyFailed(true);
@@ -188,7 +188,7 @@ export default function EcosystemAdminQueues() {
         setFlash(te ? "సమాధానం సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Reply was not saved. Please retry.");
         return;
       }
-      setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ మూసివేయబడింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
+      setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ క్లోజ్ అయింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
       void loadAll();
     } catch {
       setReplyFailed(true);
