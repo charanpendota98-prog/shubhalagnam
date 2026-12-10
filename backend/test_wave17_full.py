@@ -206,7 +206,10 @@ su = safe_user(next(x for x in main.DB_USERS if x.get("tsap_id") == TID))
 check("E2 approved photo visible + selfie badge",
       su.get("photo_url", "").startswith("/photos/") and su.get("selfie_verified") is True,
       (su.get("photo_url"), su.get("selfie_verified")))
-pf = client.get(f"/api/search/{TID}").json().get("profile", {})
+# Signed-out direct-ID search is a teaser (0090); this reads the member shape as
+# another member in the same fixture, which is the surface the check describes.
+pf = client.get(f"/api/search/{TID}",
+                headers={"X-Tsap-Token": main.sign_token(T2)}).json().get("profile", {})
 check("E3 profile shows photo evidence but keeps review state private",
       pf.get("selfie_verified") is True and "photo_status" not in pf,
       {k: pf.get(k) for k in ("selfie_verified", "photo_status")})

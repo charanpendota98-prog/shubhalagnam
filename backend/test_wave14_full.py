@@ -256,13 +256,13 @@ nr = client.get("/api/search?nri_only=true&limit=100", headers=AUTH14).json().ge
 check("G1 nri_only contains NRI bride", NRI in [r.get("tsap_id") for r in nr],
       [r.get("tsap_id") for r in nr][:8])
 check("G2 nri_only anni NRI", all(r.get("is_nri") for r in nr), len(nr))
-pf = client.get(f"/api/search/{NRI}").json().get("profile", {})
+pf = client.get(f"/api/search/{NRI}", headers=AUTH14).json().get("profile", {})
 check("G3 profile is_nri + country", pf.get("is_nri") is True and pf.get("country") == "USA", pf)
 tmn = client.get(f"/api/top-matches/{GID}?limit=30&min_score=0&nri_only=1").json()
 check("G4 top-matches nri_only", tmn.get("nri_only") is True and NRI in [r.get("tsap_id") for r in tmn.get("results", [])]
       and all(r.get("is_nri") for r in tmn.get("results", [])), tmn.get("count"))
 check("G5 local profile is_nri False",
-      client.get(f"/api/search/{B2}").json().get("profile", {}).get("is_nri") is False)
+      client.get(f"/api/search/{B2}", headers=AUTH14).json().get("profile", {}).get("is_nri") is False)
 
 # ═══════════════════════════════════════════════════════════════════════════
 section("H. SAFE PAYMENTS FAIL CLOSED")

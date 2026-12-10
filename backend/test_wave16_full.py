@@ -166,7 +166,7 @@ check("D1 safe_user children+marital+physical",
       su.get("children") == "2" and su.get("marital_status") == "Divorced"
       and su.get("physical_status") == "Normal", {k: su.get(k) for k in ("children", "marital_status", "physical_status")})
 check("D2 no phone leak via new fields", "phone" not in su or su.get("phone") in (None, ""), "phone" in su)
-pf = client.get(f"/api/search/{DID}").json().get("profile", {})
+pf = client.get(f"/api/search/{DID}", headers=AUTH16).json().get("profile", {})
 check("D3 profile pub children", pf.get("children") == "2", pf.get("children"))
 legacy_first_marriage = safe_user({"tsap_id": "LEGACY-FIRST", "marital_status": "unmarried", "children": "2"})
 check("D4 public serializer hides stale first-marriage child count",

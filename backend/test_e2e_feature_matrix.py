@@ -632,8 +632,10 @@ check("N6 the same profile still accepts a normal occupation edit",
       r.status_code == 200, "%s %s" % (r.status_code, str(r.json())[:100]))
 
 # 6. A search that mixes the two returns an empty page, never an error.
-r = client.get("/api/search?gender=Groom&job=Housewife")
-_rows = (r.json() or {}).get("profiles") or []
+# The listing answers a signed-out caller with teaser rows that carry no identity
+# (0083/0090), so this search runs as the signed-in groom from the step above.
+r = client.get("/api/search?gender=Groom&job=Housewife", headers=_owner)
+_rows = (r.json() or {}).get("results") or []
 check("N7 a Groom + Housewife search answers 200 and never returns a bride or an error",
       r.status_code == 200
       and all(str(row.get("gender", "")).lower() == "groom" for row in _rows),

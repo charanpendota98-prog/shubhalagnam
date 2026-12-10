@@ -220,9 +220,13 @@ try:
         r = c.get("/api/blocks/%s" % b["tsap_id"]).json()
         check("GET /api/blocks/{id} lo undi", r["count"] == 1 and r["items"][0]["blocked"] == g["tsap_id"])
 
-        s = c.get("/api/search", params={"viewer_id": b["tsap_id"], "limit": 50}).json()
-        ids = [x.get("tsap_id") for x in (s.get("items") or [])]
-        check("blocked user search lo kanipinchadu", g["tsap_id"] not in ids, len(ids))
+        # Signed-out listings are teaser rows with no identity (0083/0090), so the block
+        # filter is checked the way a member sees it: signed in as the blocker.
+        import main  # noqa: PLC0415 — imported lazily elsewhere in this file
+        s = c.get("/api/search", params={"viewer_id": b["tsap_id"], "limit": 50},
+                  headers={"X-Tsap-Token": main.sign_token(b["tsap_id"])}).json()
+        ids = [x.get("tsap_id") for x in (s.get("results") or [])]
+        check("blocked user search lo kanipinchadu", bool(ids) and g["tsap_id"] not in ids, len(ids))
 
         ir = c.post("/api/interest/send", json={"from_id": b["tsap_id"], "to_id": g["tsap_id"]})
         check("blocked user ki interest 400", ir.status_code == 400, ir.status_code)
