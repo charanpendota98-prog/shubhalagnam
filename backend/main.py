@@ -4346,6 +4346,85 @@ def free_plan_clarity():
     }
 
 
+# ---------------------------------------------------------------------------
+# PUBLIC SEARCH SURFACE - signed-out visitors get a teaser only.
+# Name, caste, education, salary, family details and contact fields are member
+# data; they are served only to a verified member session. Strangers get the
+# minimum needed to see that profiles exist, plus a login call to action.
+# ---------------------------------------------------------------------------
+_SEARCH_TEASER_KEYS = ("gender", "age", "marital_status", "district", "state")
+
+_SEARCH_RL_LOCK = threading.Lock()
+_SEARCH_RL: Dict[str, list] = {}
+
+
+def _member_viewer(request: Optional[Request]) -> Optional[Dict[str, Any]]:
+    """Verified member identity for this request, or None for a stranger."""
+    if request is None:
+        return None
+    try:
+        ident = token_from_request(request)
+    except Exception:
+        return None
+    if not ident:
+        return None
+    tsap = str(ident.get("tsap_id") or "")
+    if not tsap or tsap.startswith("vendor:"):
+        return None
+    return ident
+
+
+def _search_is_staff(request: Optional[Request]) -> bool:
+    try:
+        return bool(is_admin(request) or is_automation(request))
+    except Exception:
+        return False
+
+
+def _search_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
+    """The only fields a signed-out client may see for one profile."""
+    return {
+        "profile_for": record.get("profile_for") or record.get("gender") or "",
+        "gender": record.get("gender") or "",
+        "age": record.get("age"),
+        "marital_status": record.get("marital_status") or "",
+        "district": record.get("district") or "",
+        "state": record.get("state") or "",
+        "has_photo": bool(record.get("has_photo")),
+        "selfie_verified": bool(record.get("selfie_verified", False)),
+        "id_verified": bool(record.get("id_verified", False)),
+        "teaser": True,
+    }
+
+
+def _search_rate_limit(request: Optional[Request], signed_in: bool) -> None:
+    """Per-IP burst limit on the search surface. Signed-out callers get less."""
+    if request is None:
+        return
+    try:
+        if dev_mode():
+            return
+    except Exception:
+        pass
+    import time as _time
+    window = 60.0
+    cap = 120 if signed_in else 20
+    ip = client_ip(request)
+    now = _time.time()
+    with _SEARCH_RL_LOCK:
+        bucket = [t for t in _SEARCH_RL.get(ip, []) if now - t < window]
+        if len(bucket) >= cap:
+            retry = max(1, int(window - (now - bucket[0])))
+            _SEARCH_RL[ip] = bucket
+            raise HTTPException(
+                429,
+                "Too many searches from this connection. Please slow down and try again.",
+                headers={"Retry-After": str(retry)},
+            )
+        bucket.append(now)
+        _SEARCH_RL[ip] = bucket
+
+
 @app.get("/api/search/{tsap_id}")
 def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Request = None):
     """
@@ -4355,6 +4434,8 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     - Profile open; phone stays hidden until an interest is accepted
     - Factual, member-entered profile comparison only
     """
+    _viewer_ident = _member_viewer(request)
+    _search_rate_limit(request, _viewer_ident is not None)
     user = _find_user(tsap_id)
     if not user or _is_synthetic_profile(user):
         # Never expose a deleted/fictional record through an ID-guessable public route.
@@ -4381,6 +4462,18 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         differences_te = comparison.get("differences_te", [])
         preference_checks = comparison.get("preferences", [])
 
+    if _viewer_ident is None and not _search_is_staff(request):
+        teaser = _search_teaser(user)
+        return {
+            "profile": teaser,
+            "teaser": True,
+            "can_view_profile": False,
+            "can_view_number": False,
+            "contact_locked": True,
+            "signin_required": True,
+            "signin_cta": "Sign in to see the full profile.",
+            "signin_cta_telugu": "పూర్తి ప్రొఫైల్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
+        }
     # Public profile response uses the explicit safe_user serializer; raw contact fields stay out.
     pub = dict(safe_user(user))
     pub["is_nri"] = _is_nri(user)              # 🌊 WAVE 14 — NRI badge
@@ -5507,6 +5600,11 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
         })
         safe_rows.append(row)
 
+    if _list_viewer is None and not _search_is_staff(request):
+        teaser_rows = [_search_teaser(row) for row in safe_rows]
+        return {"user_id": "", "total_found": len(teaser_rows), "matches": teaser_rows,
+                "teaser": True, "signin_required": True,
+                "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం."}
     return {"user_id": clean_id, "total_found": len(safe_rows), "matches": safe_rows,
             "filter": caste_filter or "All", "ranking_basis": "creation_time_descending",
             "compatibility_score_calculated": False, "min_score_ignored": True,
@@ -9546,7 +9644,9 @@ def advanced_search(
     🔎 Advanced filters — caste / district / age range / salary / job / verified / photo / search text.
     Frontend /matches page idi use chestundi; an approved-member-empty result stays empty (no demo fallback).
     """
-    # 🛡️ WAVE 9 — clamp + sanitize (mundu limit=-1 → 75 rows; age_min>age_max silently 0 results)
+    _list_viewer = _member_viewer(request)
+    _search_rate_limit(request, _list_viewer is not None)
+    # WAVE 9 - clamp + sanitize (mundu limit=-1 -> 75 rows; age_min>age_max silently 0 results)
     limit = clamp_int(limit, "limit", 1, 100, 30)
     offset = clamp_int(offset, "offset", 0, 100000, 0)
     for _b in (verified_only, photo_only, exclude_viewed, exclude_interested, with_facets):
