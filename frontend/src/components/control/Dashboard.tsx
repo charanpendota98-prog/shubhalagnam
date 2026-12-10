@@ -1429,7 +1429,7 @@ export default function Dashboard() {
       {toast && (
         <div className="fixed top-20 right-4 z-50 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-black text-maroon shadow-xl flex items-center gap-2 animate-bounce">
           <StatusText text="🔔" />
-          <span>{toast}</span>
+          <span><StatusText text={toast} /></span>
         </div>
       )}
 
