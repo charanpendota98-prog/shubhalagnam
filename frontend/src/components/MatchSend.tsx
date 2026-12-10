@@ -10,6 +10,8 @@
  * Payments/admin grants never bypass owner consent; copy-list contains no phone numbers.
  */
 import { useMemo, useState } from "react";
+import StatusText from "@/components/StatusText";
+import { ClipboardList, Loader2, UserRound } from "lucide-react";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 import { MARITAL_STATUS_FILTER_OPTIONS, normalizeMaritalStatus } from "@/lib/telugu-data";
@@ -90,7 +92,7 @@ export default function MatchSend() {
       setData(d);
       setFlash(te ? `✅ ${d.count} filtered profiles లోడ్ అయ్యాయి` : `✅ ${d.count} filtered profiles loaded`);
       if (d.role === "owner") void loadOrders();
-    } catch { setFlash(te ? "⚠️ API error — backend check చెయ్యండి" : "⚠️ API error — check backend"); }
+    } catch { setFlash(te ? "⚠️ వివరాలు లోడ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "⚠️ Could not load the details. Please try again."); }
     finally { setLoading(false); }
   };
 
@@ -224,17 +226,17 @@ export default function MatchSend() {
           className="min-w-[260px] flex-1 rounded-xl border border-[#7A0C2E]/30 px-3 py-2 font-mono text-sm" />
         <button type="button" onClick={() => void load()} disabled={loading}
           className="rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:opacity-60">
-          {loading ? "⏳ Loading…" : "📋 Load profiles"}
+          {loading ? <><Loader2 aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />Loading…</> : <><ClipboardList aria-hidden="true" className="mr-1 inline h-4 w-4" />Load profiles</>}
         </button>
       </div>
-      {flash ? <div className="mt-2 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white">{flash}</div> : null}
+      {flash ? <div className="mt-2 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white"><StatusText text={flash} /></div> : null}
 
       {data?.buyer ? (
         <>
           {/* buyer card */}
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             <div className="rounded-2xl border p-4 text-xs">
-              <div className="font-bold text-[#7A0C2E]">🧑 Buyer</div>
+              <div className="font-bold text-[#7A0C2E]"><UserRound aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Buyer</div>
               <div className="mt-1 font-mono font-bold">{data.buyer.tsap_id}</div>
               <div className="mt-1">{data.buyer.name}</div>
               {data.role === "owner" ? (

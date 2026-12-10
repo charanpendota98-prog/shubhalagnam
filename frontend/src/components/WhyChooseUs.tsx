@@ -8,6 +8,7 @@
 import Link from "@/components/LocaleLink";
 import Reveal from "@/components/Reveal";
 import { useLang, type Lang } from "@/lib/lang";
+import { Gem, Handshake, IdCard, IndianRupee, Lock, User } from "lucide-react";
 
 const COPY = {
   te: {
@@ -15,10 +16,10 @@ const COPY = {
     title: "నమ్మకం, గోప్యత, గౌరవం — మూడూ ఒకేచోట",
     sub: "తెలంగాణ & ఆంధ్రప్రదేశ్ కుటుంబాల కోసం. నమోదైన review స్థితులు, సభ్యులు అందించిన profile వివరాలు మరియు contact-sharing controls‌ను స్పష్టంగా చూపిస్తాం. పరిచయాల వివరాలను స్వతంత్రంగా నిర్ధారించుకోండి.",
     features: [
-      { icon: "🪪", t: "నమోదైన review స్థితులు", d: "ఫోటో లేదా ప్రభుత్వ ID review నమోదు కావచ్చు; అవి వ్యక్తి గుర్తింపు లేదా ప్రొఫైల్ వివరాలకు హామీ కావు." },
-      { icon: "🔒", t: "ఫోటో గోప్యత", d: "Photo visibility‌ను మీరు ఎంచుకోండి; బయట share చేసిన కాపీలను service నియంత్రించలేదు." },
-      { icon: "🤝", t: "సమ్మతితో contact access", d: "In-app chat లేదు. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు." },
-      { icon: "💰", t: "స్పష్టమైన ధరలు", d: "ఉచిత ప్లాన్‌లో 3 interest requests + profile card; paid plans ₹99 నుంచి. Add-ons వేరు కావచ్చు." },
+      { icon: <IdCard className="h-5 w-5" aria-hidden="true" />, t: "నమోదైన review స్థితులు", d: "ఫోటో లేదా ప్రభుత్వ ID review నమోదు కావచ్చు; అవి వ్యక్తి గుర్తింపు లేదా ప్రొఫైల్ వివరాలకు హామీ కావు." },
+      { icon: <Lock className="h-5 w-5" aria-hidden="true" />, t: "ఫోటో గోప్యత", d: "Photo visibility‌ను మీరు ఎంచుకోండి; బయట share చేసిన కాపీలను service నియంత్రించలేదు." },
+      { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "సమ్మతితో contact access", d: "In-app chat లేదు. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు." },
+      { icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />, t: "స్పష్టమైన ధరలు", d: "ఉచిత ప్లాన్‌లో 3 interest requests + profile card; paid plans ₹99 నుంచి. Add-ons వేరు కావచ్చు." },
     ],
     cta: "ఇప్పుడే మొదలుపెట్టండి",
     badge: "సభ్యుల సమ్మతితో పరిచయాలు",
@@ -28,10 +29,10 @@ const COPY = {
     title: "Trust, privacy and respect — all in one place",
     sub: "For families in Telangana and Andhra Pradesh. We show recorded review status, member-provided profile details, and contact-sharing controls. Independently verify people you meet.",
     features: [
-      { icon: "🪪", t: "Recorded review status", d: "A photo or government-ID review may be recorded; it does not guarantee identity or other profile details." },
-      { icon: "🔒", t: "Photo privacy", d: "Choose photo visibility; copies shared outside the service are beyond our control." },
-      { icon: "🤝", t: "Consent-based contact access", d: "No in-app chat. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed." },
-      { icon: "💰", t: "Clear pricing", d: "Free plan: 3 interest requests + profile card. Paid plans start at ₹99; add-ons may cost extra." },
+      { icon: <IdCard className="h-5 w-5" aria-hidden="true" />, t: "Recorded review status", d: "A photo or government-ID review may be recorded; it does not guarantee identity or other profile details." },
+      { icon: <Lock className="h-5 w-5" aria-hidden="true" />, t: "Photo privacy", d: "Choose photo visibility; copies shared outside the service are beyond our control." },
+      { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "Consent-based contact access", d: "No in-app chat. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed." },
+      { icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />, t: "Clear pricing", d: "Free plan: 3 interest requests + profile card. Paid plans start at ₹99; add-ons may cost extra." },
     ],
     cta: "Get started now",
     badge: "Introductions with member consent",
@@ -53,14 +54,14 @@ export default function WhyChooseUs() {
               <div className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full bg-amber-300/20 blur-3xl" />
               <div className="pointer-events-none absolute -bottom-16 -left-12 h-48 w-48 rounded-full bg-rose-300/15 blur-3xl" />
               <div className="relative flex items-center gap-3">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/20 bg-white/10 text-2xl">💍</span>
+                <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/20 bg-white/10 text-2xl"><Gem className="h-5 w-5 text-amber-200" aria-hidden="true" /></span>
                 <div>
                   <div className="font-bold">Mana Vivaha</div>
                   <div className="text-xs text-amber-100">మన వివాహ · Matrimony</div>
                 </div>
               </div>
               <div className="relative mx-auto my-8 flex max-w-sm items-center justify-center gap-3 sm:my-10 sm:gap-5" aria-hidden="true">
-                <div className="grid h-16 w-16 place-items-center rounded-2xl border border-white/25 bg-white/10 text-3xl shadow-lg sm:h-20 sm:w-20">👤</div>
+                <div className="grid h-16 w-16 place-items-center rounded-2xl border border-white/25 bg-white/10 text-3xl shadow-lg sm:h-20 sm:w-20"><User className="h-7 w-7 text-amber-100/90" aria-hidden="true" /></div>
                 <div className="text-2xl text-amber-200">♡</div>
                 <div className="grid h-16 w-16 place-items-center rounded-2xl border border-white/25 bg-white/10 text-3xl shadow-lg sm:h-20 sm:w-20">👤</div>
               </div>
@@ -70,7 +71,7 @@ export default function WhyChooseUs() {
               </div>
             </div>
             <div className="absolute -bottom-4 left-4 flex items-center gap-2 rounded-2xl bg-white/95 px-4 py-2.5 shadow-brand">
-              <span className="text-lg">🤝</span>
+              <Handshake className="h-4 w-4 text-maroon" aria-hidden="true" />
               <span className="text-[12px] font-bold text-maroon telugu">{L.badge}</span>
             </div>
           </div>

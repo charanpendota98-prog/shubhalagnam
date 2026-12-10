@@ -5,6 +5,8 @@ import "@/components/community-workspace.css";
 import { useState, useMemo } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { Landmark, Search, Sparkles, MapPin, Heart, PencilLine, Plane, Waves, Mountain, Building2 } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   TS_DISTRICTS_DETAILED,
   AP_DISTRICTS_DETAILED,
@@ -18,10 +20,19 @@ const AP_DISTRICT_COUNT = AP_DISTRICTS_DETAILED.length;
 const INDIA_DISTRICT_COUNT = TS_DISTRICT_COUNT + AP_DISTRICT_COUNT;
 const OTHER_LOCATION_COUNT = OTHER_LOCATIONS.length;
 
+const REGION_ICON: Record<string, ReactNode> = {
+  city: <Building2 aria-hidden="true" className="h-4 w-4" />,
+  wave: <Waves aria-hidden="true" className="h-4 w-4" />,
+  hills: <Mountain aria-hidden="true" className="h-4 w-4" />,
+  temple: <Landmark aria-hidden="true" className="h-4 w-4" />,
+  plane: <Plane aria-hidden="true" className="h-4 w-4" />,
+};
+
 const REGIONS = [
   {
     id: "hyderabad",
-    titleTe: "🏙️ హైదరాబాద్ & సైబరాబాద్ IT హబ్",
+    icon: "city",
+    titleTe: "హైదరాబాద్ & సైబరాబాద్ IT హబ్",
     titleEn: "Hyderabad & Cyberabad IT Hub",
     descTe: "Hyderabad, Rangareddy, Medchal, Sangareddy సాఫ్ట్‌వేర్ & ప్రొఫెషనల్ సంబంధాలు",
     descEn: "Software, High-income IT & Corporate matches across Greater Hyderabad",
@@ -30,7 +41,8 @@ const REGIONS = [
   },
   {
     id: "godavari",
-    titleTe: "🌊 గోదావరి & కోస్తా ఆంధ్ర సంబంధాలు",
+    icon: "wave",
+    titleTe: "గోదావరి & కోస్తా ఆంధ్ర సంబంధాలు",
     titleEn: "Godavari & Coastal Andhra Hub",
     descTe: "East Godavari, West Godavari, Konaseema, Kakinada, Eluru & Krishna",
     descEn: "Traditional, Affluent & Cultured families from Godavari delta & coastal belt",
@@ -39,7 +51,8 @@ const REGIONS = [
   },
   {
     id: "rayalaseema",
-    titleTe: "🌄 రాయలసీమ రత్నాల సీమ సంబంధాలు",
+    icon: "hills",
+    titleTe: "రాయలసీమ రత్నాల సీమ సంబంధాలు",
     titleEn: "Rayalaseema Regional Matrimony",
     descTe: "Tirupati, Chittoor, Kurnool, Nandyal, Ananthapuramu, YSR Kadapa, Annamayya",
     descEn: "Prestigious families, Doctors, Govt Officers & Business alliances",
@@ -48,7 +61,8 @@ const REGIONS = [
   },
   {
     id: "north_ts",
-    titleTe: "🏛️ ఉత్తర & మధ్య తెలంగాణ సంబంధాలు",
+    icon: "temple",
+    titleTe: "ఉత్తర & మధ్య తెలంగాణ సంబంధాలు",
     titleEn: "North & Central Telangana Hub",
     descTe: "Warangal, Hanamkonda, Karimnagar, Nizamabad, Khammam, Nalgonda, Siddipet",
     descEn: "Govt employees, Teachers, Businessmen & Agricultural families",
@@ -57,7 +71,8 @@ const REGIONS = [
   },
   {
     id: "nri",
-    titleTe: "✈️ USA / UK / Australia & Gulf NRI సంబంధాలు",
+    icon: "plane",
+    titleTe: "USA / UK / Australia & Gulf NRI సంబంధాలు",
     titleEn: "Global Telugu NRI Matrimony",
     descTe: "USA (H-1B, Green Card), Canada, UK, Australia, Europe & Gulf NRI తెలుగు వారు",
     descEn: "Global Telugu professionals working abroad looking for authentic roots",
@@ -97,9 +112,9 @@ export default function DistrictsPage() {
       {/* ================= HERO HEADER ================= */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#4A0518] via-[#6B0C27] to-[#8C1438] text-white py-12 px-4 border-b-4 border-gold">
         <div className="max-w-6xl mx-auto text-center space-y-4 relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm">
-            <span>🏛️</span>
-            <span>{te ? "తెలంగాణ & ఆంధ్రప్రదేశ్ సమగ్ర జిల్లా వైవాహిక నెట్‌వర్క్" : "District-based matchmaking across Telangana and Andhra Pradesh"}</span>
+          <div className="inline-flex max-w-[94vw] items-center gap-2 px-4 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-center text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm">
+            <span><Landmark aria-hidden="true" className="h-5 w-5" /></span>
+            <span>{te ? "తెలంగాణ & ఆంధ్రప్రదేశ్ జిల్లా నెట్‌వర్క్" : "District matchmaking, Telangana & Andhra Pradesh"}</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight telugu text-white">
@@ -117,10 +132,10 @@ export default function DistrictsPage() {
           {/* Quick State Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
             {[
-              { id: "all", l: te ? `🌟 మొత్తం (${INDIA_DISTRICT_COUNT} జిల్లాలు + NRI)` : `🌟 All (${INDIA_DISTRICT_COUNT} districts + NRI)`, count: INDIA_DISTRICT_COUNT },
-              { id: "TS", l: te ? `🔴 తెలంగాణ (${TS_DISTRICT_COUNT} జిల్లాలు)` : `🔴 Telangana (${TS_DISTRICT_COUNT})`, count: TS_DISTRICT_COUNT },
-              { id: "AP", l: te ? `🔵 ఆంధ్రప్రదేశ్ (${AP_DISTRICT_COUNT} జిల్లాలు)` : `🔵 Andhra Pradesh (${AP_DISTRICT_COUNT})`, count: AP_DISTRICT_COUNT },
-              { id: "Other", l: te ? `✈️ ఇతర ప్రాంతాలు (${OTHER_LOCATION_COUNT})` : `✈️ Other & NRI locations (${OTHER_LOCATION_COUNT})`, count: OTHER_LOCATION_COUNT },
+              { id: "all", l: te ? `మొత్తం (${INDIA_DISTRICT_COUNT} జిల్లాలు + NRI)` : `All (${INDIA_DISTRICT_COUNT} districts + NRI)`, count: INDIA_DISTRICT_COUNT },
+              { id: "TS", l: te ? `తెలంగాణ (${TS_DISTRICT_COUNT} జిల్లాలు)` : `Telangana (${TS_DISTRICT_COUNT})`, count: TS_DISTRICT_COUNT },
+              { id: "AP", l: te ? `ఆంధ్రప్రదేశ్ (${AP_DISTRICT_COUNT} జిల్లాలు)` : `Andhra Pradesh (${AP_DISTRICT_COUNT})`, count: AP_DISTRICT_COUNT },
+              { id: "Other", l: te ? `ఇతర ప్రాంతాలు (${OTHER_LOCATION_COUNT})` : `Other & NRI locations (${OTHER_LOCATION_COUNT})`, count: OTHER_LOCATION_COUNT },
             ].map((tab) => (
               <button type="button"
                 key={tab.id}
@@ -132,7 +147,13 @@ export default function DistrictsPage() {
                     : "bg-white/15 text-white hover:bg-white/25 border border-white/20"
                 }`}
               >
-                {tab.l}
+                <span className="inline-flex items-center gap-1.5">
+                  {tab.id === "TS" ? <span aria-hidden="true" className="h-2 w-2 rounded-full bg-rose-500" />
+                    : tab.id === "AP" ? <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-500" />
+                    : tab.id === "Other" ? <Plane aria-hidden="true" className="h-3 w-3" />
+                    : <Sparkles aria-hidden="true" className="h-3 w-3" />}
+                  {tab.l}
+                </span>
               </button>
             ))}
           </div>
@@ -145,7 +166,7 @@ export default function DistrictsPage() {
         {/* Search Bar */}
         <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gold/30 card-shadow flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-96">
-            <span className="absolute left-3.5 top-3 text-slate-400">🔍</span>
+            <span className="absolute left-3.5 top-3 text-slate-400"><Search aria-hidden="true" className="h-4 w-4" /></span>
             <input aria-label={te ? "జిల్లా పేరుతో వెతకండి" : "Search by district name"}
               type="text"
               placeholder={te ? "జిల్లా పేరుతో వెతకండి" : "Search by district name"}
@@ -167,7 +188,7 @@ export default function DistrictsPage() {
         {!searchQuery && activeTab === "all" && (
           <div className="space-y-4">
             <h2 className="text-lg sm:text-xl font-black text-navy flex items-center gap-2">
-              <span>✨</span>
+              <span><Sparkles aria-hidden="true" className="h-5 w-5" /></span>
               <span>{te ? "ప్రముఖ ప్రాంతీయ వివాహ విభాగాలు (Regional Matchmaking Hubs)" : "Regional Matchmaking Hubs"}</span>
             </h2>
 
@@ -183,7 +204,7 @@ export default function DistrictsPage() {
                         {reg.tag}
                       </span>
                     </div>
-                    <h3 className={`font-black text-base text-navy ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>{te ? reg.titleTe : reg.titleEn}</h3>
+                    <h3 className={`font-black text-base text-navy ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}><span className="mr-1.5 inline-flex align-middle text-maroon">{REGION_ICON[reg.icon] ?? null}</span>{te ? reg.titleTe : reg.titleEn}</h3>
                     <p className={`text-xs text-slate-600 leading-relaxed ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>{te ? reg.descTe : reg.descEn}</p>
 
                     {/* Quick District Pills */}
@@ -194,7 +215,7 @@ export default function DistrictsPage() {
                           href={`/matches?district=${encodeURIComponent(d)}`}
                           className="text-[11px] font-semibold bg-slate-50 hover:bg-amber-50 hover:text-maroon border border-slate-200 px-2.5 py-1 rounded-xl text-slate-700 transition"
                         >
-                          📍 {d}
+                          <MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{d}
                         </Link>
                       ))}
                     </div>
@@ -217,7 +238,7 @@ export default function DistrictsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg sm:text-xl font-black text-navy flex items-center gap-2">
-              <span>🏛️</span>
+              <span><Landmark aria-hidden="true" className="h-5 w-5" /></span>
               <span>
                 {activeTab === "TS"
                   ? te ? `తెలంగాణ జిల్లాలు (${TS_DISTRICT_COUNT})` : `Telangana districts (${TS_DISTRICT_COUNT})`
@@ -253,9 +274,12 @@ export default function DistrictsPage() {
                           : "bg-purple-50 text-purple-800 border border-purple-200"
                       }`}
                     >
-                      {d.state === "TS" ? (te ? "🔴 తెలంగాణ" : "🔴 Telangana") : d.state === "AP" ? (te ? "🔵 ఆంధ్రప్రదేశ్" : "🔵 Andhra Pradesh") : (te ? "🌐 NRI / ఇతర" : "🌐 NRI / Other")}
+                      <span className="inline-flex items-center gap-1">
+                        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${d.state === "TS" ? "bg-rose-500" : d.state === "AP" ? "bg-blue-500" : "bg-purple-500"}`} />
+                        {d.state === "TS" ? (te ? "తెలంగాణ" : "Telangana") : d.state === "AP" ? (te ? "ఆంధ్రప్రదేశ్" : "Andhra Pradesh") : (te ? "NRI / ఇతర" : "NRI / Other")}
+                      </span>
                     </span>
-                    <span className="text-[10.5px] font-mono text-slate-400">📍 {te ? "ప్రాంతం" : "Location"}</span>
+                    <span className="text-[10.5px] font-mono text-slate-400"><MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రాంతం" : "Location"}</span>
                   </div>
 
                   <h4 className={`font-black text-base text-navy mt-2 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>{te ? d.te : d.en}</h4>
@@ -267,7 +291,7 @@ export default function DistrictsPage() {
                     href={`/matches?district=${encodeURIComponent(d.en)}`}
                     className="flex-1 text-center py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-maroon font-bold text-xs border border-gold/40 transition shadow-xs"
                   >
-                    {te ? "💘 సంబంధాలు చూడండి" : "💘 View matches"}
+                    <><Heart aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సంబంధాలు చూడండి" : "View matches"}</>
                   </Link>
 
                   <Link
@@ -275,7 +299,7 @@ export default function DistrictsPage() {
                     className="py-2 px-3 rounded-xl maroon-gradient text-white font-bold text-xs shadow-xs hover:brightness-110 transition"
                     title={te ? "ఈ జిల్లా నుండి రిజిస్టర్ అవ్వండి" : "Register from this district"}
                   >
-                    {te ? "📝 నమోదు" : "📝 Register"}
+                    <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "నమోదు" : "Register"}</>
                   </Link>
                 </div>
               </div>
@@ -298,7 +322,7 @@ export default function DistrictsPage() {
             href="/register"
             className="px-6 py-3 rounded-2xl gold-gradient text-maroon font-black text-xs sm:text-sm shadow-lg hover-lift shrink-0"
           >
-            {te ? "📝 ఉచిత నమోదు" : "📝 Register free"}
+            <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఉచిత నమోదు" : "Register free"}</>
           </Link>
         </div>
       </div>

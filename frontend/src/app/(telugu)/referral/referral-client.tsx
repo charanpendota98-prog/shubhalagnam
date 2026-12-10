@@ -6,12 +6,14 @@ import "@/components/partner-workspace.css";
  * payout requests, and accurate share materials.
  */
 import { useEffect, useLayoutEffect, useState, useCallback, useRef } from "react";
-import { Wallet, Coins, BadgeCheck, Clock3, Send, X } from "lucide-react";
+import { BadgeCheck, Building2, Clock3, Coins, Gift, Handshake, Image as ImageIcon, Palette, Search, Send, Smartphone, Tag, Wallet, X } from "lucide-react";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { toJpeg } from "html-to-image";
 import QRCode from "qrcode";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import SceneStage from "@/components/SceneStage";
 import { fallbackShareMessages, posterShareText } from "@/lib/referral-share-copy.mjs";
 import { Duo } from "@/lib/duo";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
@@ -37,55 +39,55 @@ const SHOP_TEMPLATES: Record<string, {
   pointsEn: string[];
 }> = {
   general: {
-    id: "general", labelTe: "🏪 సాధారణ షాప్ & కౌంటర్", labelEn: "🏪 General shop or counter",
+    id: "general", labelTe: "సాధారణ షాప్ & కౌంటర్", labelEn: "General shop or counter",
     hookTe: "మన వివాహను కుటుంబాలకు పరిచయం చేయండి",
     hookEn: "Share Mana Vivaha with families",
-    subTe: "📱 కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
+    subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
     pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   xerox: {
-    id: "xerox", labelTe: "🖨️ జిరాక్స్ & మీ సేవా కేంద్రం", labelEn: "🖨️ Print or service centre",
+    id: "xerox", labelTe: "జిరాక్స్ & మీ సేవా కేంద్రం", labelEn: "Print or service centre",
     hookTe: "పెళ్లి సంబంధం చూస్తున్న కుటుంబాలకు ఈ లింక్ ఇవ్వండి",
     hookEn: "Share this link with families looking for matrimony profiles",
-    subTe: "📱 QR కోడ్ స్కాన్ చేసి నమోదు పేజీ చూడండి",
+    subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీ చూడండి",
     subEn: "Scan the QR code to open the registration page",
     pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   studio: {
-    id: "studio", labelTe: "📸 ఫోటో స్టూడియో & ల్యాబ్", labelEn: "📸 Photo studio or lab",
+    id: "studio", labelTe: "ఫోటో స్టూడియో & ల్యాబ్", labelEn: "Photo studio or lab",
     hookTe: "మీ కస్టమర్లకు వివాహ ప్రొఫైల్ వేదికను పరిచయం చేయండి",
     hookEn: "Introduce the matrimony platform to your customers",
-    subTe: "📱 నమోదు కోసం QR కోడ్ స్కాన్ చేయండి",
+    subTe: "నమోదు కోసం QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code to register",
     pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tea: {
-    id: "tea", labelTe: "☕ టీ స్టాల్, కేఫ్ & హోటల్", labelEn: "☕ Tea stall, café, or hotel",
+    id: "tea", labelTe: "టీ స్టాల్, కేఫ్ & హోటల్", labelEn: "Tea stall, café, or hotel",
     hookTe: "మీ పరిచయాల్లో పెళ్లి సంబంధం చూస్తున్న వారికి పంపండి",
     hookEn: "Share with people in your community who are looking for a match",
-    subTe: "📱 కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
+    subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
     pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tailor: {
-    id: "tailor", labelTe: "🪡 టైలరింగ్ & బ్యూటీ పార్లర్", labelEn: "🪡 Tailor or beauty salon",
+    id: "tailor", labelTe: "టైలరింగ్ & బ్యూటీ పార్లర్", labelEn: "Tailor or beauty salon",
     hookTe: "తెలుగు వివాహ ప్రొఫైల్ వేదికను షేర్ చేయండి",
     hookEn: "Share a Telugu matrimony profile platform",
-    subTe: "📱 QR కోడ్ స్కాన్ చేసి నమోదు వివరాలు చూడండి",
+    subTe: "QR కోడ్ స్కాన్ చేసి నమోదు వివరాలు చూడండి",
     subEn: "Scan the QR code to view registration details",
     pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   story: {
-    id: "story", labelTe: "📱 WhatsApp స్టేటస్ కథనం", labelEn: "📱 WhatsApp status story",
+    id: "story", labelTe: "WhatsApp స్టేటస్ కథనం", labelEn: "WhatsApp status story",
     hookTe: "మన వివాహ referral link ను షేర్ చేయండి",
     hookEn: "Share your Mana Vivaha referral link",
-    subTe: "📱 QR కోడ్ స్కాన్ చేసి నమోదు పేజీకి వెళ్లండి",
+    subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీకి వెళ్లండి",
     subEn: "Scan the QR code to open registration",
     pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
@@ -377,36 +379,28 @@ export default function ReferralPage() {
 
   return (
     <div className="mv-partner-workspace min-h-dvh bg-[#FFF8E7] pb-36">
+      <Tilt3D />
       
       {/* ================= HERO SECTION ================= */}
-      <section className="maroon-gradient text-white relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gold/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-6xl mx-auto px-4 py-8 relative">
-          
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-400 to-yellow-300 text-maroon shadow-md border border-white/40">
-                <span>🎁</span>
+      <section className="relative isolate">
+        <SceneStage
+          base="hindu-2"
+          kicker={<div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-400 to-yellow-300 text-maroon shadow-md border border-white/40">
+                <Gift aria-hidden="true" className="h-4 w-4" />
                 <span>{te ? "Referral attach పై +2 request credits • అర్హమైన first plan పై ఒక్కసారి ₹50" : "+2 request credits on valid referral attachment • one-time ₹50 for a qualifying first plan"}</span>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
-                Manavivaha Creator Club
-              </h1>
-
-              <p className="text-sm leading-relaxed text-amber-100">{te ? "ఉపయోగపడే content చేయండి. బాధ్యతగా పంచుకోండి. నమోదైన ప్రతి అడుగు చూడండి." : "Create with purpose. Share with care. Track every recorded step."}</p>
-              <details className="text-xs sm:text-sm text-amber-100 leading-relaxed">
+              </div>}
+          eyebrow="Mana Vivaha · Referral"
+          title={<>Manavivaha Creator Club</>}
+          lead={<>{te ? "ఉపయోగపడే content చేయండి. బాధ్యతగా పంచుకోండి. నమోదైన ప్రతి అడుగు చూడండి." : "Create with purpose. Share with care. Track every recorded step."}</>}
+          actions={<details className="mv-stage__note">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold">{te ? "Reward ఎలా వస్తుంది? నియమాలు చూడండి" : "How rewards work: read the rules"}</summary>
                 <p>{te
                   ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 interest-request credits వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
                   : "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new user; these are not cash. The referrer may qualify for ₹50 once, only on the referee's first S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99. Exclusions apply; payout requests receive manual review."}</p>
-              </details>
-            </div>
-
-            {!tsapId ? (
-              <div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
+              </details>}
+          aside={!tsapId ? (<div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
                 <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="text-2xl">🤝</span>
+                  <Handshake aria-hidden="true" className="h-6 w-6" />
                   <div>
                     <h2 className="text-sm font-black text-maroon">{te ? "మీ creator ప్రయాణం ఇక్కడ మొదలు" : "Your creator journey starts here"}</h2>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600">
@@ -417,15 +411,11 @@ export default function ReferralPage() {
                     </Link>
                   </div>
                 </div>
-              </div>
-            ) : null}
-
-          </div>
-
-          {/* Quick Search for Existing Code */}
+              </div>) : null}
+          footer={<>{/* Quick Search for Existing Code */}
           <div className="mt-6 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
             <form onSubmit={handleLookup} className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <span className="text-xs font-bold text-amber-200">🔍 {te ? "పాత లింక్ లేదా ప్రొఫైల్ వెతకండి:" : "Lookup Existing Code:"}</span>
+              <span className="text-xs font-bold text-amber-200"><Search aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "పాత లింక్ లేదా ప్రొఫైల్ వెతకండి:" : "Lookup Existing Code:"}</span>
               <input aria-label={te ? "10 అంకెల మొబైల్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
                 type="text"
                 placeholder={te ? "10 అంకెల మొబైల్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
@@ -449,9 +439,8 @@ export default function ReferralPage() {
               </div>
             )}
           </div>
-
-          {searchErr && <div className="mt-2 text-xs text-rose-300 font-semibold">{searchErr}</div>}
-        </div>
+            {searchErr && <div className="mt-2 text-xs text-rose-300 font-semibold">{searchErr}</div>}</>}
+        />
       </section>
 
       {/* ================= MAIN CONTAINER ================= */}
@@ -659,15 +648,15 @@ export default function ReferralPage() {
         {/* NAVIGATION TABS */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {[
-            { id: "overview", label: te ? "📊 అవలోకనం" : "📊 Overview" },
-            { id: "shop_poster", label: te ? "🏪 షాప్ స్టిక్కర్ & QR పోస్టర్" : "🏪 Shop Sticker & QR Poster" },
-            { id: "status_poster", label: te ? "🖼️ referral పోస్టర్" : "🖼️ Referral Poster" },
-            { id: "friends", label: te ? `👥 నా రెఫరల్స్ (${friendsList.length})` : `👥 Referred Friends (${friendsList.length})` },
-            { id: "share", label: te ? "📲 వాట్సాప్ షేర్ కిట్" : "📲 Share Kit" },
-            { id: "payouts", label: te ? "🧾 విత్‌డ్రా హిస్టరీ" : "🧾 Payout History" },
-            { id: "leaderboard", label: te ? "🏆 లీడర్‌బోర్డ్" : "🏆 Leaderboard" },
-            { id: "pro", label: te ? "💎 వాలెట్ & పంపడం" : "💎 Wallet & Sending" },
-            { id: "terms", label: te ? "📜 నిబంధనలు" : "📜 Terms & Rules" },
+            { id: "overview", label: te ? "అవలోకనం" : "Overview" },
+            { id: "shop_poster", label: te ? "షాప్ స్టిక్కర్ & QR పోస్టర్" : "Shop Sticker & QR Poster" },
+            { id: "status_poster", label: te ? "referral పోస్టర్" : "Referral Poster" },
+            { id: "friends", label: te ? `నా రెఫరల్స్ (${friendsList.length})` : `Referred Friends (${friendsList.length})` },
+            { id: "share", label: te ? "వాట్సాప్ షేర్ కిట్" : "Share Kit" },
+            { id: "payouts", label: te ? "విత్‌డ్రా హిస్టరీ" : "Payout History" },
+            { id: "leaderboard", label: te ? "లీడర్‌బోర్డ్" : "Leaderboard" },
+            { id: "pro", label: te ? "వాలెట్ & పంపడం" : "Wallet & Sending" },
+            { id: "terms", label: te ? "నిబంధనలు" : "Terms & Rules" },
           ].map((tab) => (
             <button type="button"
               key={tab.id}
@@ -734,7 +723,7 @@ export default function ReferralPage() {
               <div className="lg:col-span-4 space-y-4 bg-amber-50/50 p-5 rounded-3xl border border-gold/30 text-xs">
                 {/* Business / Shop Template Picker */}
                 <div>
-                  <label className="font-bold text-slate-800 block mb-1">🏢 {te ? "దుకాణం / పంచుకునే నమూనా" : "Shop or sharing template"}</label>
+                  <label className="font-bold text-slate-800 block mb-1"><Building2 aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "దుకాణం / పంచుకునే నమూనా" : "Shop or sharing template"}</label>
                   <div className="grid grid-cols-2 gap-1.5">
                     {Object.values(SHOP_TEMPLATES).map((t) => (
                       <button
@@ -754,7 +743,7 @@ export default function ReferralPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-800 block mb-1">🎨 {te ? "పోస్టర్ రంగు థీమ్" : "Poster colour theme"}</label>
+                  <label className="font-bold text-slate-800 block mb-1"><Palette aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "పోస్టర్ రంగు థీమ్" : "Poster colour theme"}</label>
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
                       { v: "maroon", te: "రాయల్ మెరూన్", en: "Royal maroon" },
@@ -778,7 +767,7 @@ export default function ReferralPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-800 block mb-1">🏷️ {te ? "దుకాణం / వ్యాపారం పేరు" : "Business or shop name"}</label>
+                  <label className="font-bold text-slate-800 block mb-1"><Tag aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "దుకాణం / వ్యాపారం పేరు" : "Business or shop name"}</label>
                   <input aria-label={te ? "మీ వ్యాపారం లేదా దుకాణం పేరు" : "Your business or shop name"}
                     type="text"
                     value={posterCustomName}
@@ -896,7 +885,7 @@ export default function ReferralPage() {
         {activeTab === "status_poster" && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gold/40 shadow-sm space-y-5">
             <div>
-              <h3 className="text-xl font-extrabold text-maroon">🖼️ {te ? "Referral QR పోస్టర్" : "Referral QR Poster"}</h3>
+              <h3 className="text-xl font-extrabold text-maroon"><ImageIcon aria-hidden="true" className="mr-1 inline h-5 w-5" />{te ? "Referral QR పోస్టర్" : "Referral QR Poster"}</h3>
               <p className="mt-2 text-sm text-gray-600 leading-relaxed">
                 {te
                   ? "ఈ పోస్టర్ referral link ను పంచుకోవడానికి మాత్రమే. ఇది సంపాదన లేదా payout రసీదు కాదు. ₹50 reward అర్హత నియమాలు మరియు మినహాయింపులు చూడండి."
@@ -997,7 +986,7 @@ export default function ReferralPage() {
 
             {friendsList.length === 0 ? (
               <div className="text-center py-12 space-y-3">
-                <div className="text-4xl">🎁</div>
+                <div className="text-4xl"><Gift aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <div className="text-sm font-bold text-gray-700">
                   {te ? "ఇంకా ఎవరూ మీ లింక్‌తో నమోదు కాలేదు" : "No referrals registered yet"}
                 </div>
@@ -1042,8 +1031,8 @@ export default function ReferralPage() {
                           ? "bg-rose-50 text-rose-800 border border-rose-200"
                           : "bg-amber-100 text-amber-800 border border-amber-300"
                       }`}>
-                        {te ? (r.status_text_te || (r.paid ? "✅ అర్హమైన reward wallet లో నమోదైంది" : "⏳ అర్హత ఉన్న payment నమోదు కాలేదు"))
-                    : apiDisplayMessage({ message_en: r.status_text_en }, false, r.paid ? "✅ Eligible reward recorded" : "⏳ No qualifying payment recorded")}
+                        {te ? (r.status_text_te || (r.paid ? "అర్హమైన reward wallet లో నమోదైంది" : "అర్హత ఉన్న payment నమోదు కాలేదు"))
+                    : apiDisplayMessage({ message_en: r.status_text_en }, false, r.paid ? "Eligible reward recorded" : "No qualifying payment recorded")}
                       </span>
                     </div>
                   </div>
@@ -1082,7 +1071,7 @@ export default function ReferralPage() {
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 rounded-xl bg-navy text-white font-bold hover:bg-navy/90"
                   >
-                    📱 {te ? "స్టేటస్ పోస్టర్" : "Status Poster"}
+                    <Smartphone aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "స్టేటస్ పోస్టర్" : "Status Poster"}
                   </LocaleAnchor>
                 </div>
               )}
@@ -1172,7 +1161,7 @@ export default function ReferralPage() {
                           isPaid ? "bg-emerald-100 text-emerald-800 border border-emerald-300" :
                           p.status === "rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"
                         }`}>
-                          {isPaid ? "✅ PAID" : te ? (p.status || "—") : apiDisplayMessage({ message_en: p.status }, false, "Pending")}
+                          {isPaid ? "PAID" : te ? (p.status || "—") : apiDisplayMessage({ message_en: p.status }, false, "Pending")}
                         </span>
                       </div>
                     </div>

@@ -189,9 +189,17 @@ def run_suite():
     for u in M.DB_USERS:
         if str(u.get("tsap_id", "")).upper() == b_id:
             u["status"] = "approved"; u["is_approved"] = True; u["is_active"] = True
+    # Deliberately signed out: the teaser is the payload a stranger gets, and the check
+    # is that it carries no contact string. The teaser shape is pinned with it so a
+    # future change that quietly starts returning member fields fails here.
     s = c.get(f"/api/search/{b_id}")
     body = s.text
     check("11a. search payload omits raw phone", s.status_code == 200 and "9862222222" not in body, s.status_code)
+    _anon = s.json()
+    check("11b. signed-out direct-ID search is a teaser with no identity",
+          _anon.get("teaser") is True and _anon.get("signin_required") is True
+          and "tsap_id" not in (_anon.get("profile") or {}),
+          {"teaser": _anon.get("teaser"), "keys": sorted((_anon.get("profile") or {}).keys())[:8]})
 
     # 12. not mutual -> 403
     r12 = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})

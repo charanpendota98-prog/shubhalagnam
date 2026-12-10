@@ -366,8 +366,13 @@ check("F11 bot command/callback handlers register", n_handlers >= 15, n_handlers
 
 section("G. PRIVACY REGRESSION (public/shortlists masked; accepted contact is explicit)")
 # ═══════════════════════════════════════════════════════════════════════════
+# Deliberately signed out: the teaser is what a stranger gets, so it is the payload
+# that must not carry a phone number. The teaser shape is pinned alongside it.
 r = client.get("/api/search?limit=5")
 check("G1 /api/search lo numbers ledu", not PHONE_RE.findall(r.text), PHONE_RE.findall(r.text)[:3])
+check("G1b signed-out /api/search is a teaser with no identity",
+      r.json().get("teaser") is True and r.json().get("signin_required") is True
+      and all("tsap_id" not in row for row in r.json().get("results", [])))
 r = client.get(f"/api/search/{B1}")
 check("G2 /api/search/ID lo numbers ledu", not PHONE_RE.findall(r.text), PHONE_RE.findall(r.text)[:3])
 r = client.get(f"/api/top-matches/{BUY}?limit=5")

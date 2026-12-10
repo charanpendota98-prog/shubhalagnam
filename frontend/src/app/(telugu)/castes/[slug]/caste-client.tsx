@@ -237,7 +237,6 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               <details key={item.id} className="group py-3">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-bold text-ink">
                   <span className={te ? "telugu" : ""}>{item.q}</span>
-                  <span className="shrink-0 text-maroon transition group-open:rotate-45" aria-hidden="true">+</span>
                 </summary>
                 <p className={`mt-2 text-[13px] leading-relaxed text-gray-600 ${te ? "telugu" : ""}`}>{item.a}</p>
               </details>

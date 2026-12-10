@@ -108,6 +108,47 @@ PACKAGES: List[Dict] = [
     },
 ]
 
+
+# ---------------------------------------------------------------------------
+# TELUGU PERKS
+# ---------------------------------------------------------------------------
+# The package cards are read in Telugu, but the perk strings live here in English
+# and the pages used to print them unchanged. Translations are keyed by the
+# English string so a perk that is added without a translation falls back to
+# English instead of rendering blank, and the fallback is one named helper
+# rather than an inline || scattered across the pages.
+PERK_TE: Dict[str, str] = {
+    "Share-ready promotional copy": "Share చేయడానికి సిద్ధమైన promo text",
+    "Square/status poster generation": "Square/status size poster తయారీ",
+    "Private kit access for one day after approval": "Approval తర్వాత ఒక రోజు private kit access",
+    "No external post or reach is guaranteed": "బయట posting లేదా reach హామీ లేదు",
+    "1 category directory listing (30 days)": "ఒక category directory listing (30 రోజులు)",
+    "Paid listing placement": "Listing లో paid placement",
+    "Call link; WhatsApp link only when separately provided": "Call link; WhatsApp link మీరు విడిగా ఇచ్చినప్పుడే",
+    "Status-sized poster generation": "Status size poster తయారీ",
+    "No group/status distribution is included or guaranteed": "Group/status లో పంపడం కలిపి లేదు, హామీ కూడా లేదు",
+    "Eligibility for configured website ad-slot rotation during the term": "కాలం లో configure చేసిన website ad slots లో rotation కి అర్హత",
+    "Site impressions and clicks are counted when recorded": "Site impressions, clicks నమోదు అయినప్పుడు లెక్కిస్తాం",
+    "No fixed ranking or impression total is promised": "స్థిరమైన ranking లేదా impression సంఖ్య హామీ లేదు",
+    "Directory listing for 90 days": "90 రోజుల directory listing",
+    "Enquiries stored in the vendor dashboard": "Enquiries మీ vendor dashboard లో నమోదు అవుతాయి",
+    "WhatsApp notification only if a valid vendor WhatsApp number and delivery are configured": "మీరు ఇచ్చిన WhatsApp number, delivery setup ఉంటేనే WhatsApp notification",
+    "Site-side impressions/clicks/enquiries when recorded": "Site impressions/clicks/enquiries నమోదు అయినప్పుడు",
+    "Directory listing for 180 days": "180 రోజుల directory listing",
+    "Eligibility for configured website placement rotation": "configure చేసిన website placement rotation కి అర్హత",
+    "Share-ready promo content and poster tools": "Share-ready promo content, poster tools",
+    "No identity verification, external distribution, or reach is implied": "Identity verify చేయడం, బయట distribution, reach ఏదీ ఇందులో లేదు",
+}
+
+
+def telugu_perks(perks: List[str]) -> List[str]:
+    """Telugu perks, keeping the English string for anything not translated yet."""
+    return [PERK_TE.get(perk, perk) for perk in perks]
+
+
+for _pkg in PACKAGES:
+    _pkg["perks_te"] = telugu_perks(_pkg["perks"])
+
 PACKAGE_MAP = {p["code"]: p for p in PACKAGES}
 # Share-kit purchases generate materials only; they are not public directory listings.
 SHARE_KIT_CODES = frozenset({"V_SINGLE_POST", "V_STATUS_BLAST"})

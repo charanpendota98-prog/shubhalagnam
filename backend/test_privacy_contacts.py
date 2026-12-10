@@ -225,7 +225,12 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("public channel aggregate matches the visible directory",
           int(channel_stats.get("total", -1)) == len(visible_channel_rows), channel_stats)
 
-    search_response = client.get(f"/api/search/{GROOM_ID}")
+    # The direct-ID route answers a signed-out caller with a teaser as well (0090), so the
+    # public member shape below is read with a session. The signed-out answer is pinned
+    # separately, a few checks down, so the teaser contract is asserted rather than
+    # passing vacuously against an empty payload.
+    search_response = client.get(f"/api/search/{GROOM_ID}",
+                                 headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)})
     groom_data = search_response.json()
     groom_profile = groom_data.get("profile", {})
     check("direct-ID search returns current public member shape", search_response.status_code == 200
@@ -239,6 +244,18 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           {"about": groom_profile.get("about_myself"), "family": groom_profile.get("family_details")})
     check("direct-ID profile never exposes moderation state", "photo_status" not in groom_profile)
     check("direct-ID public payload has no raw contact fields", not leaks(groom_data), leaks(groom_data)[:4])
+    signed_out_direct = client.get(f"/api/search/{GROOM_ID}")
+    signed_out_body = signed_out_direct.json()
+    signed_out_profile = signed_out_body.get("profile") or {}
+    check("signed-out direct-ID search is a teaser that carries no identity",
+          signed_out_direct.status_code == 200
+          and signed_out_body.get("teaser") is True
+          and signed_out_body.get("signin_required") is True
+          and signed_out_body.get("can_view_profile") is False
+          and "tsap_id" not in signed_out_profile
+          and not leaks(signed_out_body),
+          {"teaser": signed_out_body.get("teaser"),
+           "keys": sorted(signed_out_profile.keys())[:10]})
     check("leak detector flags an internal-only religion key (guard is live)",
           bool(leaks({"a": {"religion": "Muslim"}})), leaks({"a": {"religion": "Muslim"}}))
     check("stored fixture really carries religion (so the public checks are meaningful)",
@@ -249,7 +266,11 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("deactivated profile is unavailable by guessed public ID", hidden_search.status_code == 404)
     check("synthetic profile guard remains active for direct-ID search", synthetic_search.status_code == 404)
 
-    search_list = client.get("/api/search?limit=100").json()
+    # /api/search answers a signed-out caller with teaser rows that carry no identity
+    # (0083/0090), so eligibility and row shape are checked on the member listing, the
+    # way a member actually sees it. The signed-out answer is checked just below.
+    search_list = client.get("/api/search?limit=100",
+                             headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)}).json()
     listed_ids = {row.get("tsap_id") for row in search_list.get("results", [])}
     check("public search list contains only active approved real profiles",
           listed_ids == {BRIDE_ID, GROOM_ID}, listed_ids)
@@ -259,6 +280,11 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("public search omits private photo and private moderation state",
           (lambda row: row.get("photo_url") == "" and row.get("photo_urls", []) == []
            and "photo_status" not in row)(next(row for row in search_list["results"] if row.get("tsap_id") == BRIDE_ID)))
+    signed_out_list = client.get("/api/search?limit=100").json()
+    check("signed-out search list is a teaser that carries no member identity",
+          signed_out_list.get("teaser") is True
+          and all("tsap_id" not in row for row in signed_out_list.get("results", [])),
+          {"teaser": signed_out_list.get("teaser"), "rows": len(signed_out_list.get("results", []))})
 
     teasers = endpoint_payloads.get("/api/home/teasers", {}).get("teasers", [])
     remarriage = endpoint_payloads.get("/api/second-marriage/profiles?gender=Bride", {}).get("profiles", [])

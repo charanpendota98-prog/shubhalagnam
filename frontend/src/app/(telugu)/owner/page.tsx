@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
+import { requireControlPage } from "@/lib/control-page";
 import OwnerPageClient from "./page-client";
 
 export const metadata: Metadata = {
-  title: "Owner Dashboard",
-  description: "Restricted internal dashboard for authorized owner use.",
-  alternates: { canonical: "https://manavivaha.in/owner" },
   robots: { index: false, follow: false },
 };
 
-export default function OwnerPage() {
+export default async function OwnerPage() {
+  await requireControlPage();
   return <OwnerPageClient />;
 }

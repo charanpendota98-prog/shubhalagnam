@@ -23,3 +23,19 @@
  .mv-wedding-workspace .mv-muhurtham-teaser .space-y-1\.5>.flex>span:first-child{flex:0 0 auto;max-width:100%}
  .mv-wedding-workspace .mv-muhurtham-teaser .space-y-1\.5>.flex>span:last-child{flex:1 1 110px;min-width:0}
 }
+
+/* Jathakam hero backdrop (staging): decorative loop under the existing wine gradient */
+.mv-wedding-workspace > section > .hero-bd { position:absolute; inset:0; z-index:-1; overflow:hidden; background:#1a040c; }
+@media (max-width:767px) { .mv-wedding-workspace > section > .hero-bd .hero-bd__glow { display:none; } }
+
+/* Jathakam inner flow (staging): glass cards, gold focus, lit upload zone. Visual only. */
+.mv-wedding-workspace section.rounded-\[1\.75rem\], .mv-wedding-workspace aside, .mv-wedding-workspace aside > section {
+  border-color: rgba(201,162,75,.5); box-shadow: 0 26px 54px -28px rgba(101,19,46,.55), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.mv-wedding-workspace input:focus-visible, .mv-wedding-workspace select:focus-visible, .mv-wedding-workspace textarea:focus-visible {
+  outline: 3px solid #a97632; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(201,162,75,.22);
+}
+.mv-wedding-workspace input[type="file"] { background: linear-gradient(135deg, #fffaf0, #fff3dc); border-style: dashed; }
+.mv-wedding-workspace button:not(:disabled), .mv-wedding-workspace a[class*="rounded-"] { transition: transform .2s ease, box-shadow .2s ease; }
+.mv-wedding-workspace button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 26px -12px rgba(101,19,46,.6); }
+@media (prefers-reduced-motion: reduce) { .mv-wedding-workspace button:not(:disabled), .mv-wedding-workspace a[class*="rounded-"] { transition: none; } .mv-wedding-workspace button:not(:disabled):hover { transform: none; } }

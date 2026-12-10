@@ -19,7 +19,7 @@ test('missing reserved resources are real HTTP 404 rather than successful HTML',
   await new Promise<void>((resolve,reject)=>{fixture!.once('error',reject);fixture!.listen(8000,'127.0.0.1',resolve)});
  }
  try {
- for(const prefix of ['api','cards','photos','voice','icons','promo','editorial','.well-known','_next/static','docs','openapi','metrics']){
+ for(const prefix of ['api','cards','photos','voice','icons','promo','editorial','scenes','.well-known','_next/static','docs','openapi','metrics']){
   const response=await request.get(`/${prefix}/FICTIONAL-UNKNOWN-RESOURCE.woff2`);expect(response.status(),prefix).toBe(404);if(['api','cards','photos','voice'].includes(prefix)){expect(response.headers()['content-type']).toContain('application/json');expect(await response.json()).toHaveProperty('detail');}
  }
  expect((await request.get('/icons')).status()).toBe(404);

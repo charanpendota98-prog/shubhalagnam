@@ -41,9 +41,6 @@ export default function FaqBlock({
             <details key={item.id} className="group py-3">
               <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 text-[13px] font-semibold text-slate-900">
                 <span className={te ? "telugu" : ""}>{item.q}</span>
-                <span className="shrink-0 text-[#B8860B] transition group-open:rotate-45" aria-hidden="true">
-                  +
-                </span>
               </summary>
               <p className={`mt-2 text-[13px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>{item.a}</p>
             </details>

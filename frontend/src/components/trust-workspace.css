@@ -19,3 +19,27 @@
 .mv-trust-workspace .truncate{white-space:normal;overflow:visible;text-overflow:clip}
 .mv-trust-workspace .flex.items-center.justify-between.rounded-xl{flex-wrap:wrap;gap:.5rem}
 .mv-trust-workspace .flex.items-center.justify-between.rounded-xl>span:last-child{flex-shrink:0;max-width:100%}
+
+/* Pricing cinematic cards (staging): visual only */
+.mv-trust-workspace section > .rounded-2xl.border.bg-white,
+.mv-trust-workspace section > .rounded-3xl.border.bg-white {
+  border-color:rgba(201,162,75,.4); box-shadow:0 18px 40px -26px rgba(101,19,46,.5);
+  transition:transform .3s ease, box-shadow .3s ease;
+}
+.mv-trust-workspace section > .rounded-2xl.border.bg-white:hover,
+.mv-trust-workspace section > .rounded-3xl.border.bg-white:hover { transform:translateY(-4px); box-shadow:0 26px 48px -24px rgba(101,19,46,.6); }
+.mv-trust-workspace .gold-gradient.rounded-3xl { box-shadow:0 24px 50px -24px rgba(122,81,0,.6); }
+@media (prefers-reduced-motion:reduce) {
+  .mv-trust-workspace section > .rounded-2xl.border.bg-white, .mv-trust-workspace section > .rounded-3xl.border.bg-white { transition:none; }
+  .mv-trust-workspace section > .rounded-2xl.border.bg-white:hover, .mv-trust-workspace section > .rounded-3xl.border.bg-white:hover { transform:none; }
+}
+
+/* Cinematic pricing heading strip (staging) */
+.mv-trust-workspace .price-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; padding: 30px clamp(18px,4vw,36px); border: 1px solid rgba(201,162,75,.5); box-shadow: 0 24px 50px -26px rgba(101,19,46,.6); }
+.mv-trust-workspace .price-hero > .hero-bd { position: absolute; inset: 0; z-index: -1; background: #1a040c; }
+.mv-trust-workspace .price-hero h1 { color: #fff6ea; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
+.mv-trust-workspace .price-hero p { color: #f1e1d2; }
+.mv-trust-workspace .price-hero b { color: #f3d27a; }
+@media (max-width:767px) { .mv-trust-workspace .price-hero > .hero-bd .hero-bd__glow { display: none; } }
+.mv-trust-workspace section.isolate>.hero-bd{position:absolute;inset:0;z-index:-1;background:#1a040c}
+@media (max-width:767px){.mv-trust-workspace section.isolate>.hero-bd .hero-bd__glow{display:none}}

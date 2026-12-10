@@ -14,6 +14,7 @@
  *   keeps; note drafts live in component state only until they are saved.
  */
 
+import SceneStage from "@/components/SceneStage";
 import Link from "@/components/LocaleLink";
 import { Heart, Radio, UserRound } from "lucide-react";
 import "./discovery-workspace.css";
@@ -193,10 +194,13 @@ export default function ShortlistWorkspace() {
 
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}>
-      <header className="mv-discovery-heading">
-        <h1>{te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}</h1>
-        <p>{te ? "మీరు దాచుకున్న ప్రొఫైళ్లు, మీకు మాత్రమే కనిపించే నోట్స్." : "Profiles you saved, with private notes only you can see."}</p>
-      </header>
+      <SceneStage
+        base="hindu-2"
+        step="03"
+        eyebrow={te ? "మన వివాహ · షార్ట్‌లిస్ట్" : "MANA VIVAHA · SHORTLIST"}
+        title={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}
+        lead={te ? "మీరు దాచుకున్న ప్రొఫైళ్లు, మీకు మాత్రమే కనిపించే నోట్స్." : "Profiles you saved, with private notes only you can see."}
+      />
       <div className="mb-4 flex justify-end sm:mb-6">
         <Link
           href="/matches"

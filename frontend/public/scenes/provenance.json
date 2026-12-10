@@ -1,0 +1,30 @@
+{
+  "note": "Original Mana Vivaha scene clips. Generated for this site, not downloaded from other sites. Decorative only, never member photos. No audio, 5s forward then reversed for a seamless loop.",
+  "created": "2026-12-07",
+  "assets": [
+    {
+      "file": "hindu-1.webm",
+      "poster": "hindu-1.webp",
+      "subject": "Telugu home entrance, brass lamp, jasmine garlands",
+      "source": "Arena free-tier generation from a Manavivaha-written prompt"
+    },
+    {
+      "file": "hindu-2.webm",
+      "poster": "hindu-2.webp",
+      "subject": "Two carved frames with a zodiac wheel (placeholder until a jathakam variant)",
+      "source": "Arena free-tier generation from a Manavivaha-written prompt"
+    },
+    {
+      "file": "hindu-3.webm",
+      "poster": "hindu-3.webp",
+      "subject": "Brass plate with betel leaves, coconut, rings, two lamps, falling petals",
+      "source": "Arena free-tier generation from a Manavivaha-written prompt"
+    },
+    {
+      "file": "hindu-4.webm",
+      "poster": "hindu-4.webp",
+      "subject": "Mandapam with gold pillars, jasmine garlands, maroon curtains (also home hero backdrop)",
+      "source": "Arena free-tier generation from a Manavivaha-written prompt"
+    }
+  ]
+}

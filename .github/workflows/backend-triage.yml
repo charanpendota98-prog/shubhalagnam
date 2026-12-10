@@ -1,0 +1,121 @@
+name: backend-triage
+
+# REPORT-ONLY. This workflow is not the gate and must never be treated as one.
+#
+# The gate is `.github/workflows/ci.yml` ("Backend regression matrix"), which stops at
+# the first failing script. That is correct for a gate and stays exactly as strict as it
+# is. This workflow exists only to shorten the fix loop: it runs the same scripts and
+# suites, keeps going after a failure, and prints the complete failing list at the end,
+# so one run names every breakage instead of one breakage per push.
+#
+# It always exits 0 and is deliberately not a required status check. A green
+# backend-triage means nothing about the branch; only the gate decides that.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-triage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    name: Backend triage (report-only, not a gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements-test.txt
+      - name: Install bounded voice-validation runtime
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install pinned test dependencies
+        run: python -m pip install -r backend/requirements-test.txt
+      - name: Compile application and tests
+        run: python -m py_compile backend/main.py backend/*.py
+      - name: Run every backend test script, collecting failures
+        working-directory: backend
+        shell: bash
+        run: |
+          # GitHub runs `shell: bash` as `bash -e`, which would abort the loop on the
+          # first failing script. `set +e` is the whole point of this job: keep going
+          # and collect every exit code. The gate keeps `set -euo pipefail` and still
+          # stops at the first failure.
+          set +e
+          set -uo pipefail
+          passed=0
+          failed=()
+          for test_file in test_*.py; do
+            echo "=== ${test_file} ==="
+            python "${test_file}"
+            rc=$?
+            if [ "${rc}" -eq 0 ]; then
+              passed=$((passed + 1))
+            else
+              failed+=("${test_file}")
+              echo "!!! ${test_file} FAILED (exit ${rc}) — continuing"
+            fi
+          done
+          echo "--- script sweep: ${passed} passed, ${#failed[@]} failed ---"
+          {
+            echo "## Backend triage (report-only, not a gate)"
+            echo ""
+            echo "Script sweep: **${passed} passed, ${#failed[@]} failed**"
+            if [ ${#failed[@]} -gt 0 ]; then
+              echo ""
+              echo "Failing scripts:"
+              printf -- '- `%s`\n' "${failed[@]}"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "FAILED SCRIPTS: ${failed[*]}"
+          fi
+          exit 0
+      - name: Run pytest suites, collecting failures
+        working-directory: backend
+        shell: bash
+        run: |
+          # GitHub runs `shell: bash` as `bash -e`, which would abort the loop on the
+          # first failing script. `set +e` is the whole point of this job: keep going
+          # and collect every exit code. The gate keeps `set -euo pipefail` and still
+          # stops at the first failure.
+          set +e
+          set -uo pipefail
+          passed=0
+          failed=()
+          for test_file in tests/test_*.py; do
+            echo "=== ${test_file} ==="
+            python -m pytest "${test_file}" -q
+            rc=$?
+            if [ "${rc}" -eq 0 ]; then
+              passed=$((passed + 1))
+            else
+              failed+=("${test_file}")
+              echo "!!! ${test_file} FAILED (exit ${rc}) — continuing"
+            fi
+          done
+          echo "--- pytest suites: ${passed} passed, ${#failed[@]} failed ---"
+          {
+            echo ""
+            echo "Pytest suites: **${passed} passed, ${#failed[@]} failed**"
+            if [ ${#failed[@]} -gt 0 ]; then
+              echo ""
+              echo "Failing suites:"
+              printf -- '- `%s`\n' "${failed[@]}"
+            fi
+            echo ""
+            echo "This run does not gate anything. The gate is the Backend regression matrix job."
+          } >> "${GITHUB_STEP_SUMMARY}"
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "FAILED SUITES: ${failed[*]}"
+          fi
+          exit 0

@@ -483,7 +483,12 @@ def test_populated_state_written_by_the_store_round_trips(monkeypatch):
 
 def test_saltless_legacy_file_gets_its_salt_on_the_next_save_and_hashes_stay_stable(monkeypatch):
     on(monkeypatch)
-    row = {"id": "m_1", "sid": "x", "q": "hi", "at": "2026-12-01T00:00:00Z", "cards": ["c1"]}
+    # Dated relative to now: a legacy row has to sit inside CHAT_RETENTION_DAYS to survive the
+    # purge that runs on the next save. Pinned to a calendar date, this test decayed into a
+    # failure once that date aged out of the window.
+    from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+    _legacy_at = (_dt.now(_tz.utc) - _td(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    row = {"id": "m_1", "sid": "x", "q": "hi", "at": _legacy_at, "cards": ["c1"]}
     import json as _json
     with open(STORE._path(), "w", encoding="utf-8") as fh:
         fh.write(_json.dumps({"killed": False, "chats": [row], "tickets": []}))

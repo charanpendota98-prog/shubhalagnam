@@ -136,8 +136,11 @@ check("C2 admin route count sane (>=50)", len(_admin_routes) >= 50, len(_admin_r
 _pub_safe = True
 for t in ("/api/search/{tsap_id}", "/api/matches/{tsap_id}"):
     i = _msrc.find(f'"{t}"')
-    ln = _msrc[:i].count("\n")
-    body = "\n".join(_lines[ln:ln + 40])
+    # The unit is the handler body, from its decorator to the next route decorator. A fixed
+    # 40-line window broke the moment the search handler grew its signed-out teaser branch,
+    # which pushed safe_user past line 40 while the route still serializes with it.
+    j = _msrc.find("\n@app.", i + 1)
+    body = _msrc[i:j if j != -1 else len(_msrc)]
     if "safe_user" not in body:
         _pub_safe = False
 check("C3 public profile routes use safe_user", _pub_safe)

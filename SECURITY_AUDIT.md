@@ -536,3 +536,84 @@ A second deep pass focused on state integrity rather than adding surface feature
 The admin jathakam verification path now commits the astrology queue and profile badge as a checked cross-store operation; a failed core save restores the queue status and profile flag. The admin photo content route also returns 404 when the database points to a missing media file rather than producing a Starlette 500.
 
 Regression evidence: the complete direct backend sweep is **67/67**; focused pytest is **16 passed**; frontend lint/static/security and the Next 16.4.2 production build pass; route fuzz remains **356 probes, zero exceptions, zero HTTP 5xx**. No real payment provider, OTP provider, host, storage volume, backup, or device was used, so those remain release gates.
+
+## 2026-12-10 — public search surface (staging)
+
+`/api/search` and `/api/search/{id}` now resolve the caller's member session
+before projecting a profile. A signed-out caller gets a teaser only:
+`profile_for`, `gender`, `age`, `marital_status`, `district`, `state`,
+`has_photo`, and the selfie/id verification flags. Name, `tsap_id`, caste and
+sub-caste, education, job, company, salary, height, gothram, star, rasi,
+`family_type`, `about_myself`, `family_details`, `phone_masked` and
+`photo_url` are member data and are returned only to a verified member
+session. Both routes carry a per-IP burst limit (20/min signed out, 120/min
+signed in) with `429` and `Retry-After`. The photo route guard and the phone
+masking were deliberately not touched in this change.
+
+Proof: `backend/test_search_surface_privacy.py` (5 tests) asserts the
+signed-out teaser on both routes, that no name, id, caste, salary or family
+field appears anywhere in a signed-out body including the 404 and 429 bodies,
+that a burst trips the limit, and that a signed-in member still receives the
+full projection on both routes.
+
+**Photo blur must be server-side.** The `/photos` route still serves approved,
+active, non-private photos to anyone holding the filename. If photos are ever
+shown to signed-out visitors for growth, the blur has to be produced on the
+server before the bytes leave: a CSS or canvas blur in the browser ships the
+real image and is cosmetic only. Dropping `photo_url` from the teaser is not a
+substitute for that decision, and a client-side blur must never be described
+as privacy.
+
+### Rate limiting on the search surface - what was considered and declined
+
+`/api/search` already carried a per-IP burst guard at 120 requests per 60
+seconds, which is why a 50-request probe saw no `429`. The signed-out limit is
+a tightening of that existing guard (20 per 60 seconds), not a new mechanism.
+Both numbers now live in `hardening.SEARCH_READ_LIMITS`, next to `RL_RULES`.
+
+Considered and declined: normalising dynamic ids into a route template inside
+`hardening.rate_limit_hit()` so its bucket key stops hashing the raw path (as it
+does today, which gives every `/api/search/{id}` its own bucket). Declined on
+blast radius, not on disagreement: that helper is shared by every limited route
+in the application, and changing its key shape mid-security-fix would change
+behaviour everywhere to buy a marginal tightening on one route. The search
+routes therefore apply their own IP-keyed limit, which is the axis that matters
+here because the attack is one client walking many ids. If this is ever
+revisited, that is the trade to re-open deliberately rather than by accident.
+
+The bucket table behind that guard is bounded and self-cleaning. An entry is
+dropped when its filtered bucket comes back empty, a sweep every few hundred
+calls drops keys whose newest timestamp is older than the window (an address
+that stopped calling is exactly the case per-call pruning never sees again),
+and the table is capped at 2,000 keys with oldest-first eviction.
+
+Known limitation, recorded rather than solved: with oldest-first eviction, a
+caller holding many source addresses can push a legitimate address's bucket out
+of the table and reset its counter. That is a bypass of the burst guard, and it
+is accepted because the guard's job is to stop one client walking the database,
+not to survive distributed abuse. The fix is a shared counter store (Redis or
+equivalent), which is a paid dependency Cherry has not approved. The cap is a
+memory-safety ceiling and must not be read as a defence against distributed
+abuse; if the guard ever needs to hold against that, this is the line to
+re-open.
+
+### Emergency path - the backend half alone can ship first
+
+The exposure is closed by four files: `backend/main.py`, `backend/hardening.py`,
+`backend/test_search_surface_privacy.py` and this document. That subset applies
+cleanly to `origin/main` a0902d4 (`git apply --check`, no conflicts) and closes
+the data exposure on its own, which means the security fix does not have to
+wait for the redesign that happens to be in the same branch.
+
+What it does not fix: the frontend at a0902d4 has no teaser branch, so a
+signed-out profile page would treat the teaser as a normal success and render a
+mostly empty profile with no sign-in call to action, and `/matches` would land
+in its existing generic error card. A stranger would read that as a broken site
+rather than a locked one.
+
+It is still strictly better than the current behaviour, and that is the point
+of writing it down: an ugly locked page beats a page that hands over caste and
+salary. So if members start arriving before the redesign is approved, deploy
+the backend subset immediately and ship the frontend half when it is ready,
+rather than holding the fix behind a design review. The decision is made here
+so it does not have to be worked out under pressure.

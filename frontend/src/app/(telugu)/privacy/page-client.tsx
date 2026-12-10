@@ -1,11 +1,12 @@
 "use client";
 import "@/components/trust-workspace.css";
 
-/** 🔒 PRIVACY POLICY — neat Telugu / clean English via toggle. DPDP Act 2023 (India). */
+/** PRIVACY POLICY — neat Telugu / clean English via toggle. DPDP Act 2023 (India). */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
+import LegalSectionIndex from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "17 Nov 2026";
 
@@ -15,9 +16,9 @@ export default function PrivacyPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "🔒 Privacy Policy (గోప్యతా విధానం)" : "🔒 Privacy Policy"}
+        {te ? "Privacy Policy (గోప్యతా విధానం)" : "Privacy Policy"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">Last updated: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
+      <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా నవీకరించినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
@@ -33,12 +34,14 @@ export default function PrivacyPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ప్రస్తుతం అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
 
+      <LegalSectionIndex te={te} />
+
       <Section title={te ? "1. ఏమి data collect చేస్తాం" : "1. What data we collect"}>
         <ul>
           {te ? (
             <>
-              <li><b>Profile:</b> పేరు, gender, DOB/age, height, marital status, caste, religion, district/state, education, job, salary range, gothram, nakshatram/rasi (మీ ఇష్టంతో), about, photo(s).</li>
-              <li><b>Contact:</b> mobile number, optional WhatsApp number, guardian contact (optional). Login is by phone number plus the password you set; phone OTP is not used.</li>
+              <li><b>Profile:</b> పేరు, gender, పుట్టిన తేదీ/వయసు, ఎత్తు, వివాహ స్థితి, కులం, మతం, జిల్లా/రాష్ట్రం, చదువు, ఉద్యోగం, జీతం పరిధి, గోత్రం, నక్షత్రం/రాశి (మీ అనుమతితో), about, ఫోటో(లు).</li>
+              <li><b>Contact:</b> mobile number, WhatsApp number (అవసరమైతే), guardian contact (అవసరమైతే). Login మీరు పెట్టుకున్న phone number మరియు password తోనే; phone OTP వాడము.</li>
               <li><b>Activity:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (security కోసం).</li>
               <li><b>Payments:</b> payment ID, amount, plan వంటి records. Card/UPI payment credentials మన దగ్గర store చేయము. Paid checkout ప్రస్తుతం అందుబాటులో లేదు. Verified checkout destination కనిపించే వరకు డబ్బు పంపవద్దు. Payment handling వివరాలను paid checkout ప్రారంభించే ముందు update చేస్తాం.</li>
               <li><b>Support:</b> మీరు పంపిన messages/screenshots (complaints resolve చెయ్యడానికి).</li>
@@ -61,8 +64,8 @@ export default function PrivacyPage() {
             <>
               <li>మీ profile ని channels/WhatsApp లో post చెయ్యడం + matching profiles చూపించడం.</li>
               <li>Requests ను account views లో నమోదు చేసి చూపించడం; external notification delivery నిర్ధారించబడదు.</li>
-              <li>Fraud detection, moderation, block/report handling, safety alerts.</li>
-              <li>Payments, receipts, GST invoices, referral payouts.</li>
+              <li>మోసం గుర్తించడం, moderation, block/report పరిష్కారం, safety alerts.</li>
+              <li>చెల్లింపులు, receipts, GST invoices మరియు referral payouts నిర్వహించడం.</li>
               <li>Service updates (plan expiry reminder, కొత్త matches) — marketing messages కి <b>opt-out</b> option ఉంది.</li>
             </>
           ) : (
@@ -86,7 +89,7 @@ export default function PrivacyPage() {
               <li><b>Payment gateway:</b> ప్రస్తుతం live payment gateway అందుబాటులో లేదు. Paid checkout ప్రారంభించే ముందు provider మరియు data sharing వివరాలను ఇక్కడ update చేస్తాం.</li>
               <li><b>WhatsApp:</b> configured service ద్వారా notification queue కావచ్చు. Queue స్థితి delivery లేదా message చదివారనే నిర్ధారణ కాదు.</li>
               <li><b>Legal:</b> court/police order ఉంటేనే — required minimum data.</li>
-              <li>❌ మనం మీ data ని <b>third-party advertisers కి అమ్మము లేదా rent కి ఇవ్వము</b>.</li>
+              <li>మనం మీ data ని <b>third-party advertisers కి అమ్మము లేదా rent కి ఇవ్వము</b>.</li>
             </>
           ) : (
             <>
@@ -95,7 +98,7 @@ export default function PrivacyPage() {
               <li><b>Payment gateway:</b> no live payment gateway is currently available. Provider and data-sharing details will be updated here before paid checkout is enabled.</li>
               <li><b>WhatsApp:</b> a notification may be queued through a configured service. Queue status does not confirm delivery or reading.</li>
               <li><b>Legal:</b> only on court/police order — minimum required data.</li>
-              <li>❌ We <b>never sell or rent</b> your data to <b>third-party advertisers</b>.</li>
+              <li>We <b>never sell or rent</b> your data to <b>third-party advertisers</b>.</li>
             </>
           )}
         </ul>
@@ -145,7 +148,7 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li>Password-protected accounts, encrypted transport (HTTPS), access limited to authorized team members.</li>
+              <li>Password ఉన్న accounts, encrypted transport (HTTPS), access మా అధికారం ఉన్న team members కి మాత్రమే.</li>
               <li>Support team members కి కూడా <b>need-to-know</b> access మాత్రమే — logs audit చేస్తాం.</li>
               <li>Security incident జరిగితే — assessment తర్వాత applicable law ప్రకారం అవసరమైన notification/action తీసుకుంటాం; fixed deadline హామీ ఇవ్వము.</li>
             </>
@@ -227,18 +230,25 @@ export default function PrivacyPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">💰 Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">📄 Terms</Link>
-        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">💸 Refund</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">🛡️ Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
+        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">Refund</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
       </div>
     </div>
   );
 }
 
+function sectionId(title: string): string {
+  const numbered = title.match(/^\s*(\d+)/);
+  if (numbered) return `sec-${numbered[1]}`;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug ? `sec-${slug}` : "";
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6">
+    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}

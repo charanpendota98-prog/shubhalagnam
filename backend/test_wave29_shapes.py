@@ -176,8 +176,8 @@ try:
     user_of(B)["dosham"] = "No"
     user_of(G)["sub_caste"] = "Test Subcaste B"
     user_of(G).pop("dosham", None)  # Unknown must not be silently treated as "No".
-    sub_a = c.get("/api/search?sub_caste=Test%20Subcaste%20A")
-    sub_any = c.get("/api/search?sub_caste=Test%20Subcaste%20A%2CTest%20Subcaste%20B")
+    sub_a = c.get("/api/search?sub_caste=Test%20Subcaste%20A", headers=HD2)
+    sub_any = c.get("/api/search?sub_caste=Test%20Subcaste%20A%2CTest%20Subcaste%20B", headers=HD2)
     check("S2.0a sub-caste filter accepts an independent multi-value parameter",
           sub_a.status_code == 200 and sub_a.json().get("total") == 1
           and sub_a.json()["results"][0].get("tsap_id") == B,
@@ -185,12 +185,12 @@ try:
     check("S2.0b sub-caste multi-select uses OR semantics",
           sub_any.status_code == 200 and sub_any.json().get("total") == 2,
           (sub_any.status_code, sub_any.json().get("total")))
-    rasi = c.get("/api/search?rasi=Mesha")
+    rasi = c.get("/api/search?rasi=Mesha", headers=HD2)
     check("S2.0c rasi filter is applied by the API",
           rasi.status_code == 200 and rasi.json().get("total") == 1
           and rasi.json()["results"][0].get("tsap_id") == B,
           (rasi.status_code, rasi.json().get("total"), [row.get("tsap_id") for row in rasi.json().get("results", [])]))
-    dosham_no = c.get("/api/search?dosham=No")
+    dosham_no = c.get("/api/search?dosham=No", headers=HD2)
     check("S2.0d missing dosham remains unknown rather than matching No",
           dosham_no.status_code == 200 and dosham_no.json().get("total") == 1
           and dosham_no.json()["results"][0].get("tsap_id") == B,
@@ -200,9 +200,9 @@ try:
     j = f.json()
     check("S2.1 search keys", f.status_code == 200 and isinstance(j.get("results"), list)
           and "total" in j, (f.status_code, list(j)[:8]))
-    page0 = c.get("/api/search?limit=1&offset=0")
-    page1 = c.get("/api/search?limit=1&offset=1")
-    page2 = c.get("/api/search?limit=1&offset=2")
+    page0 = c.get("/api/search?limit=1&offset=0", headers=HD2)
+    page1 = c.get("/api/search?limit=1&offset=1", headers=HD2)
+    page2 = c.get("/api/search?limit=1&offset=2", headers=HD2)
     ids0 = [row.get("tsap_id") for row in page0.json().get("results", [])]
     ids1 = [row.get("tsap_id") for row in page1.json().get("results", [])]
     check("S2.1b limit/offset returns distinct pages and an empty end page",

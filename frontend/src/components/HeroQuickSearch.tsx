@@ -29,10 +29,10 @@ function districtRegionLabel(region: DistrictRegion, te: boolean) {
 }
 
 const QUICK_CHIPS = [
-  { label: "Housewife", te: "🏡 గృహిణి" },
-  { label: "Software", te: "💻 సాఫ్ట్‌వేర్" },
-  { label: "Govt", te: "🏛️ గవర్నమెంట్ జాబ్" },
-  { label: "Second Marriage", te: "💍 పునర్వివాహం" },
+  { label: "Housewife", te: "గృహిణి" },
+  { label: "Software", te: "సాఫ్ట్‌వేర్" },
+  { label: "Govt", te: "గవర్నమెంట్ జాబ్" },
+  { label: "Second Marriage", te: "పునర్వివాహం" },
   { label: "Reddy", te: "రెడ్డి" },
   { label: "Kamma", te: "కమ్మ" },
   { label: "Kapu", te: "కాపు" },
@@ -286,9 +286,9 @@ export default function HeroQuickSearch() {
             {/* Dropdown Popover */}
             {casteSearchOpen && (
               <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white rounded-2xl border-2 border-gold shadow-2xl p-2 max-h-64 flex flex-col animate-fade">
-                <input aria-label={te ? "🔍 కులం లేదా ఉపకులం వెతకండి" : "🔍 Search communities or sub-communities"}
+                <input aria-label={te ? "కులం లేదా ఉపకులం వెతకండి" : "Search communities or sub-communities"}
                   type="text"
-                  placeholder={te ? "🔍 కులం లేదా ఉపకులం వెతకండి" : "🔍 Search communities or sub-communities"}
+                  placeholder={te ? "కులం లేదా ఉపకులం వెతకండి" : "Search communities or sub-communities"}
                   value={casteQuery}
                   onChange={(e) => setCasteQuery(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-maroon mb-2"
@@ -366,9 +366,9 @@ export default function HeroQuickSearch() {
             {/* Dropdown Popover */}
             {districtSearchOpen && (
               <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white rounded-2xl border-2 border-gold shadow-2xl p-2 max-h-64 flex flex-col animate-fade">
-                <input aria-label={te ? "🔍 జిల్లా పేరు టైప్ చేయండి..." : "🔍 Search district / city..."}
+                <input aria-label={te ? "జిల్లా పేరు టైప్ చేయండి..." : "Search district / city..."}
                   type="text"
-                  placeholder={te ? "🔍 జిల్లా పేరు టైప్ చేయండి..." : "🔍 Search district / city..."}
+                  placeholder={te ? "జిల్లా పేరు టైప్ చేయండి..." : "Search district / city..."}
                   value={districtQuery}
                   onChange={(e) => setDistrictQuery(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-maroon mb-2"

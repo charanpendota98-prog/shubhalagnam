@@ -334,6 +334,20 @@ def _header_token(request: Request) -> str:
     return raw
 
 
+def member_credential_presented(request: Request) -> bool:
+    """True when the request carried a member credential at all, valid or not.
+
+    Lets a route tell "nobody signed in" apart from "someone presented a bad
+    credential": the first is an ordinary anonymous request, the second is an
+    authentication failure.
+    """
+    if request is None:
+        return False
+    if _header_token(request):
+        return True
+    return bool(MEMBER_COOKIE_SESSIONS and request.cookies.get(MEMBER_SESSION_COOKIE))
+
+
 def token_from_request(request: Request) -> Optional[Dict[str, Any]]:
     raw = _header_token(request)
     if not raw and MEMBER_COOKIE_SESSIONS and request is not None:
@@ -444,6 +458,14 @@ def _trusted_proxy_networks() -> Tuple[Any, ...]:
 
 _TRUSTED_PROXY_NETWORKS = _trusted_proxy_networks()
 
+
+# Read routes that carry member data (/api/search, /api/search/{id}).
+# The generic rate_limit_hit() keys its bucket on the raw request path, so a
+# dynamic-id route would give every id a fresh bucket and a walk would never
+# trip it. These limits are therefore applied by the search routes themselves,
+# keyed on the client IP, from this one table so there is still a single place
+# to tune them.
+SEARCH_READ_LIMITS: Dict[str, Tuple[int, int]] = {"anonymous": (20, 60), "member": (120, 60)}
 
 RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, window seconds)
     "POST /api/otp/send": (5, 300),

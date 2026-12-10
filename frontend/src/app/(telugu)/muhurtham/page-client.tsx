@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/wedding-tools-workspace.css";
+import HeroBackdrop from "@/components/HeroBackdrop";
 
 /**
  * 💍 VIVAHA MUHURTHAMS 2026-2027 — మన వివాహ వేద పంచాంగ ముహూర్తాలు
@@ -9,6 +10,7 @@ import "@/components/wedding-tools-workspace.css";
  * validated; users are asked to confirm locally before relying on it.
  */
 import { useState, useMemo } from "react";
+import { Crown, Printer, Search, Moon, CalendarDays, Star, ScrollText, Sparkles } from "lucide-react";
 import Link from "@/components/LocaleLink";
 import Reveal from "@/components/Reveal";
 import VivahaMuhurthamTeaser from "@/components/VivahaMuhurthamTeaser";
@@ -66,15 +68,16 @@ export default function MuhurthamPage() {
   return (
     <div className="mv-wedding-workspace min-h-dvh bg-[#FCFBF8] pb-36">
       {/* HERO SECTION */}
-      <section className="maroon-gradient text-white border-b-4 border-gold/40">
+      <section className="maroon-gradient text-white border-b-4 border-gold/40 hb-host">
+        <HeroBackdrop base="hindu-2" />
         <div className="max-w-6xl mx-auto px-4 py-12">
           <Reveal>
             <div className="inline-flex items-center gap-2 bg-white/15 border border-white/25 rounded-full px-4 py-1.5 text-xs font-bold shadow-sm">
-              👑 {te ? "వివాహ ముహూర్తాల సూచిక క్యాలెండర్" : "Muhurtham reference calendar"} • 2026-2027
+              <Crown aria-hidden="true" className="mr-1 inline h-5 w-5" />{te ? "ముహూర్తాల సూచిక క్యాలెండర్" : "Muhurtham calendar"}<span className="whitespace-nowrap"> • 2026-2027</span>
             </div>
 
             <h1 className="mt-4 text-3xl md:text-5xl font-black tracking-tight telugu">
-              {te ? "వివాహ ముహూర్తాల సూచిక క్యాలెండర్ (2026-2027)" : "Vivaha Muhurtham Reference Calendar (2026-2027)"}
+              {te ? <>వివాహ ముహూర్తాల సూచిక క్యాలెండర్ <span className="whitespace-nowrap">(2026-2027)</span></> : <>Vivaha Muhurtham Reference Calendar <span className="whitespace-nowrap">(2026-2027)</span></>}
             </h1>
 
             <p className="mt-3 text-sm md:text-base opacity-95 telugu max-w-3xl leading-relaxed">
@@ -90,14 +93,14 @@ export default function MuhurthamPage() {
                 onClick={printDates}
                 className="gold-gradient text-maroon font-bold px-5 py-3 rounded-2xl text-xs hover-lift shadow-md flex items-center gap-2"
               >
-                <span>🖨️</span>
+                <span><Printer aria-hidden="true" className="h-4 w-4" /></span>
                 <span>{te ? "ముహూర్తాల పత్రం ప్రింట్ / PDF" : "Print / Save PDF"}</span>
               </button>
               <Link
                 href="/matches"
                 className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-5 py-3 rounded-2xl text-xs transition flex items-center gap-2"
               >
-                <span>🔍</span>
+                <span><Search aria-hidden="true" className="h-4 w-4" /></span>
                 <span>{te ? "సంబంధాలు చూడండి" : "Explore Matching Profiles"}</span>
               </Link>
             </div>
@@ -134,9 +137,9 @@ export default function MuhurthamPage() {
 
         {/* Search input */}
         <div className="mt-4 print:hidden max-w-md">
-          <input aria-label={te ? "🔍 నక్షత్రం, లగ్నం లేదా నెలను వెతకండి" : "🔍 Search by nakshatra, lagnam, or month"}
+          <input aria-label={te ? "నక్షత్రం, లగ్నం లేదా నెలను వెతకండి" : "Search by nakshatra, lagnam, or month"}
             type="text"
-            placeholder={te ? "🔍 నక్షత్రం, లగ్నం లేదా నెలను వెతకండి" : "🔍 Search by nakshatra, lagnam, or month"}
+            placeholder={te ? "నక్షత్రం, లగ్నం లేదా నెలను వెతకండి" : "Search by nakshatra, lagnam, or month"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-white border border-gold/30 rounded-2xl px-4 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-maroon"
@@ -153,29 +156,29 @@ export default function MuhurthamPage() {
                   {/* Top Badge & Month */}
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-black text-maroon bg-amber-50 border border-gold/30 px-3 py-1 rounded-full telugu">
-                      🌙 {formatMuhurthamMonth(m, te)}
+                      <Moon aria-hidden="true" className="mr-1 inline h-4 w-4" />{formatMuhurthamMonth(m, te)}
                     </span>
                   </div>
 
                   {/* Date Title */}
                   <div className="mt-3">
                     <h3 className="text-[17px] font-black text-slate-900 telugu">
-                      🗓️ {formatMuhurthamDate(m, te)}
+                      <CalendarDays aria-hidden="true" className="mr-1 inline h-4 w-4" />{formatMuhurthamDate(m, te)}
                     </h3>
                   </div>
 
                   {/* Muhurtham Details Grid */}
                   <div className="mt-4 space-y-2 bg-[#FFFDF9] p-3.5 rounded-2xl border border-gold/20 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-bold">{te ? "⭐ నక్షత్రం:" : "⭐ Nakshatra:"}</span>
+                      <span className="text-slate-500 font-bold"><><Star aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "నక్షత్రం:" : "Nakshatra:"}</></span>
                       <span className="font-extrabold text-[#7A0C2E] text-right">{formatMuhurthamNakshatra(m, te)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-bold">{te ? "👑 లగ్నం:" : "👑 Ascendant:"}</span>
+                      <span className="text-slate-500 font-bold"><><Crown aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "లగ్నం:" : "Ascendant:"}</></span>
                       <span className="font-extrabold text-slate-800 text-right">{formatMuhurthamLagnam(m, te)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-bold">{te ? "📜 తిథి:" : "📜 Thithi:"}</span>
+                      <span className="text-slate-500 font-bold"><><ScrollText aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "తిథి:" : "Thithi:"}</></span>
                       <span className="font-bold text-slate-700 text-right">{formatMuhurthamThithi(m, te)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2 border-t border-gold/20 pt-2 mt-1">
@@ -200,7 +203,7 @@ export default function MuhurthamPage() {
                     className="bg-amber-100/70 hover:bg-amber-100 text-maroon font-bold py-2.5 px-3 rounded-xl text-xs border border-gold/40 transition"
                     title={te ? "ఈ నక్షత్ర సంబంధాలు" : "Profiles with this nakshatra"}
                   >
-                    {te ? "🔍 సంబంధాలు" : "🔍 Browse profiles"}
+                    <><Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సంబంధాలు" : "Browse profiles"}</>
                   </Link>
                 </div>
               </div>
@@ -211,7 +214,7 @@ export default function MuhurthamPage() {
         {/* Empty Search State */}
         {filtered.length === 0 && (
           <div className="mt-10 text-center p-10 bg-white rounded-3xl border border-gray-200 card-shadow">
-            <div className="text-4xl">🗓️</div>
+            <div className="text-slate-300"><CalendarDays aria-hidden="true" className="mx-auto h-10 w-10" /></div>
             <div className="font-extrabold text-gray-800 text-lg mt-3 telugu">
               {te ? "ముహూర్తాలు దొరకలేదు" : "No muhurthams matched"}
             </div>
@@ -225,7 +228,7 @@ export default function MuhurthamPage() {
         <div className="mt-12 p-6 bg-white rounded-3xl border border-gold/40 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
             <div className="text-base font-extrabold text-[#7A0C2E] telugu flex items-center gap-2">
-              <span>🕉️</span>
+              <span><Sparkles aria-hidden="true" className="h-4 w-4" /></span>
               <span>{te ? "జాతక ఆధారాల పరిమితి" : "Horoscope evidence boundary"}</span>
             </div>
             <p className="text-xs text-slate-600 mt-1 telugu leading-relaxed max-w-2xl">
@@ -238,7 +241,7 @@ export default function MuhurthamPage() {
               href="/porutham"
               className="maroon-gradient text-white font-bold px-5 py-3 rounded-2xl text-xs hover-lift shadow-md"
             >
-              📜 {te ? "జాతక review workspace" : "Jathakam review workspace"}
+              <ScrollText aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జాతక review workspace" : "Jathakam review workspace"}
             </Link>
           </div>
         </div>

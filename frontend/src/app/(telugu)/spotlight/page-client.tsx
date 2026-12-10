@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/community-workspace.css";
+import SceneStage from "@/components/SceneStage";
 /**
  * 🌟 /spotlight — paid sponsored profile placement
  * ==============================================================
@@ -137,18 +138,18 @@ export default function SpotlightPromotionPage() {
         </div>
 
         {/* Hero Header */}
-        <div className="maroon-gradient rounded-3xl p-6 sm:p-8 text-white text-center shadow-xl relative overflow-hidden">
-          <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-gold/20 rounded-full blur-2xl pointer-events-none" />
-          <div className="text-4xl mb-2">🌟</div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-            <Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" />
-          </h1>
-          <p className="mt-2 text-xs sm:text-sm text-amber-100 max-w-2xl mx-auto leading-relaxed">
-            {te
+        <SceneStage
+          base="hindu-4"
+          align="center"
+          kicker={<span className="text-3xl leading-none" aria-hidden="true">🌟</span>}
+          eyebrow={te ? "మన వివాహ · స్పాట్‌లైట్" : "MANA VIVAHA · SPOTLIGHT"}
+          title={<Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" />}
+          lead={
+            te
               ? "చెల్లింపు సరిపోల్చి, ప్రొఫైల్/మీడియా సమీక్ష ఆమోదించిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored placement చూపబడుతుంది. ఇది identity verification, reach, response లేదా match హామీ కాదు."
-              : "An on-site sponsored placement may appear for the selected duration only after payment is matched and the profile/media review is approved. This is not identity verification and does not guarantee reach, responses, or a match."}
-          </p>
-        </div>
+              : "An on-site sponsored placement may appear for the selected duration only after payment is matched and the profile/media review is approved. This is not identity verification and does not guarantee reach, responses, or a match."
+          }
+        />
 
         {/* Success Confirmation State */}
         {result ? (

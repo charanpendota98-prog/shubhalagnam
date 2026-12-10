@@ -1,6 +1,7 @@
 "use client";
 import Link from "@/components/LocaleLink";
 import { useEffect, useState } from "react";
+import { Clock, Gem, IdCard, MapPin, Sparkles, UserRound } from "lucide-react";
 import { apiDisplayMessage, apiGet } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 
@@ -43,7 +44,7 @@ export default function ProfileRail({ kind, profileId, viewerId = "" }: { kind: 
     <section className="my-6" aria-labelledby={`${kind}-profiles-title`}>
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <h2 id={`${kind}-profiles-title`} className="text-lg font-extrabold text-maroon">{kind === "recent" ? "🕘" : "✨"} {title}</h2>
+          <h2 id={`${kind}-profiles-title`} className="text-lg font-extrabold text-maroon">{kind === "recent" ? <Clock aria-hidden="true" className="mr-1 inline h-4 w-4" /> : <Sparkles aria-hidden="true" className="mr-1 inline h-4 w-4" />}{title}</h2>
           <p className="text-[11px] text-slate-500">{subtitle}</p>
         </div>
         <Link href="/matches" className="shrink-0 text-xs font-bold text-maroon">{te ? "అన్నీ చూడండి →" : "See all →"}</Link>
@@ -61,13 +62,13 @@ export default function ProfileRail({ kind, profileId, viewerId = "" }: { kind: 
                 {p.photo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.photo_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                ) : <div className="grid h-full place-items-center text-4xl" aria-hidden="true">{p.full_name ? "👤" : "💍"}</div>}
-                {p.id_verified ? <span title={te ? "ప్రభుత్వ ID సమీక్ష నమోదు; ఇతర profile వివరాలు నిర్ధారించబడవు" : "Government ID review recorded; other profile details are not verified"} className="absolute left-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-extrabold text-white shadow">🪪 {te ? "ID సమీక్ష" : "ID reviewed"}</span> : null}
+                ) : <div className="grid h-full place-items-center text-slate-300" aria-hidden="true">{p.full_name ? <UserRound className="h-8 w-8" /> : <Gem className="h-8 w-8" />}</div>}
+                {p.id_verified ? <span title={te ? "ప్రభుత్వ ID సమీక్ష నమోదు; ఇతర profile వివరాలు నిర్ధారించబడవు" : "Government ID review recorded; other profile details are not verified"} className="absolute left-2 top-2 rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-extrabold text-white shadow"><IdCard aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ID సమీక్ష" : "ID reviewed"}</span> : null}
               </div>
               <div className="p-2.5">
                 <p className="truncate text-[12px] font-extrabold text-ink">{p.full_name || p.tsap_id}</p>
                 <p className="mt-0.5 truncate text-[10px] text-slate-600">{[p.age ? `${p.age}y` : "", caste].filter(Boolean).join(" • ")}</p>
-                {district ? <p className="truncate text-[10px] text-slate-500">📍 {district}</p> : null}
+                {district ? <p className="truncate text-[10px] text-slate-500"><MapPin aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{district}</p> : null}
               </div>
             </Link>
             );

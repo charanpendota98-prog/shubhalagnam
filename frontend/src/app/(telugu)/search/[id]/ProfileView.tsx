@@ -9,9 +9,11 @@
  *   • ✅ Real /api/search/{id} data, honest 404s, consent-based contact access,
  *     and working block/report actions.
  */
+import Tilt3D from "@/components/Tilt3D";
+import SceneStage from "@/components/SceneStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
-import { CalendarDays, Ruler, Landmark, GraduationCap, BriefcaseBusiness, Wallet, MapPin, Star, Heart, Baby, Salad, UserRound, UsersRound, Orbit, LockKeyhole, Ban, Flag, ShieldCheck, LoaderCircle, IdCard, FileText, MessageCircle, type LucideIcon } from "lucide-react";
+import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, GraduationCap, Heart, IdCard, Landmark, LoaderCircle, Lock, LockKeyhole, LogIn, MapPin, MessageCircle, Orbit, Plane, Ruler, Salad, ScanFace, ShieldCheck, Star, type LucideIcon, UserRound, UsersRound, Wallet, Zap } from "lucide-react";
 import { useParams } from "next/navigation";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import AuthGate from "@/components/AuthGate";
@@ -160,14 +162,31 @@ export default function ProfileView() {
   const [interestNote, setInterestNote] = useState("");
   const [sentRequestId, setSentRequestId] = useState("");
 
+  // A profile only has something to hear when its owner opted in: the public
+  // payload carries voice_private, and /api/voice answers 404 uniformly when the
+  // recording is private, missing, unapproved or the viewer is blocked. Asking
+  // for every profile therefore bought a request that could not succeed and a
+  // console error for a refusal the API makes on purpose. Ask only when the
+  // owner has opted in, and swallow the refusal without logging it.
+  // Ask unless the payload says the recording is private. The flag is a boolean
+  // when present, but the serializer only sets it for the profile owner, so a
+  // member viewing another member sees no flag at all - and treating that as
+  // "private" would silently drop every voice note members are meant to hear.
+  // An extra refused request is noise; a missing note is a broken feature.
+  const voicePrivate = data?.profile?.voice_private ?? data?.voice_private;
+  const voiceShared = voicePrivate !== true;
   useEffect(() => {
     const id = loadedProfileId;
     if (!id) return;
     setVoiceUrl("");
-    void apiGet<Row>(`/api/voice/${encodeURIComponent(id)}`).then(({ ok, data }) => {
-      if (ok && data?.has_voice) setVoiceUrl(String(data.voice_url || ""));
-    });
-  }, [loadedProfileId]);
+    if (!voiceShared) return;
+    let alive = true;
+    fetch(`/api/voice/${encodeURIComponent(id)}`, { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (alive && j && j.has_voice) setVoiceUrl(String(j.voice_url || "")); })
+      .catch(() => { /* expected refusal: no recording to play */ });
+    return () => { alive = false; };
+  }, [loadedProfileId, voiceShared]);
 
   const profile: Row = useMemo(() => data?.profile || {}, [data?.profile]);
   const rawChildren = String(profile.children ?? "").trim();
@@ -269,7 +288,7 @@ export default function ProfileView() {
       setInterestNote("");
       setMsg({ ok: true, text: localizedApiMessage(d, "Interest పంపించారు. Owner అంగీకారం తర్వాత account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
         }
-    else if (status === 402) setMsg({ ok: false, text: te ? "⚠️ క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి అభ్యర్థనలు. కాంటాక్ట్ వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "⚠️ Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
+    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి అభ్యర్థనలు. కాంటాక్ట్ వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
     else if (status === 404) setMsg({ ok: false, text: te ? "మీ Profile ID register చెయ్యలేదు — ముందు FREE register చెయ్యండి." : "Your Profile ID is not registered — FREE register first." });
     else setMsg({ ok: false, text: status === 0
       ? (te ? "Interest నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")
@@ -543,8 +562,70 @@ export default function ProfileView() {
     return () => window.clearInterval(timer);
   }, [showContactQr]);
 
+  // The band carries the member's own photo when the profile allows it. A protected
+  // photo is never rendered here at all: the same permission state that keeps it out of
+  // the photo card below keeps it out of the band.
+  const bandPhoto = data && data.is_photo_blur !== true && profile.photo_url
+    ? { src: String(profile.photo_url), alt: "" }
+    : null;
+  const photoPrivate = Boolean(data && data.is_photo_blur === true);
+
+  // Signed-out visitors get a teaser from the API: the CTA is driven by the
+  // signin_required flag in the payload, never by guessing at empty fields.
+  if (data?.signin_required) {
+    const t = (data.profile || {}) as Row;
+    const teaserRows: Array<[string, string]> = [
+      [te ? "ఎవరి కోసం" : "Profile for", String(t.profile_for || t.gender || "—")],
+      [te ? "వయస్సు" : "Age", t.age ? String(t.age) : "—"],
+      [te ? "వైవాహిక స్థితి" : "Marital status", String(t.marital_status || "—")],
+      [te ? "జిల్లా" : "District", String(t.district || "—")],
+      [te ? "రాష్ట్రం" : "State", String(t.state || "—")],
+      [te ? "ఫోటో" : "Photo", t.has_photo ? "Available" : "Not added"],
+    ];
+    return (
+      <div className="mv-profile-workspace mx-auto max-w-3xl px-4 py-6">
+        <div className="profile-lookup flex items-center gap-2">
+          <Link href="/matches" className="inline-flex min-h-11 items-center text-[12px] font-bold text-[#7A0C2E]">← Matches</Link>
+        </div>
+        <section className="mt-4 rounded-3xl border border-gold/30 bg-white p-6 card-shadow">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#7A0C2E]">
+            <Lock aria-hidden="true" className="h-3.5 w-3.5" />
+            {te ? "లాగిన్ అవసరం" : "Sign-in required"}
+          </p>
+          <h1 className="mt-2 text-2xl font-black text-navy">
+            {te ? "పూర్తి ప్రొఫైల్ సభ్యులకే" : "Full profiles are for signed-in members"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {te
+              ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
+              : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
+          </p>
+          <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+            {teaserRows.map(([label, value]) => (
+              <div key={label} className="rounded-xl bg-cream px-3 py-2">
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</dt>
+                <dd className="font-bold text-navy">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white">
+              <LogIn aria-hidden="true" className="h-4 w-4" />
+              {te ? "లాగిన్" : "Sign in"}
+            </Link>
+            <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
+              <UserRound aria-hidden="true" className="h-4 w-4" />
+              {te ? "ఉచిత నమోదు" : "Register free"}
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="mv-profile-workspace mx-auto max-w-5xl px-4 py-6">
+      <Tilt3D />
       <div className="profile-lookup flex items-center gap-2">
         <Link href="/matches" className="inline-flex min-h-11 items-center text-[12px] font-bold text-[#7A0C2E]">← Matches</Link>
         <div className="flex flex-1 items-center gap-2 rounded-2xl border border-rose-200 bg-white px-3 py-2">
@@ -572,27 +653,28 @@ export default function ProfileView() {
 
       {!loading && !err && data ? (
         <>
-          <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-extrabold text-[#7A0C2E]">{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</h1>
-                <p className="font-mono text-[12px] text-slate-500">{profile.tsap_id}</p>
-                <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+          <SceneStage
+            base="hindu-4"
+            className="mv-stage--profile"
+            eyebrow={`${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}`}
+            title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</span>}
+            actions={<>
+              <div className="flex flex-wrap gap-2 text-[11px]">
                   {profile.phone_verified
-                    ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "✅ ఫోన్ OTP నమోదు" : "✅ Phone OTP recorded"}</span>
+                    ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
                     : <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-slate-600" title={te ? "ఈ phone number కు OTP check నమోదు కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP నమోదు కాలేదు" : "Phone OTP not recorded"}</span>}
-                  {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను ధృవీకరించదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}>🪪 {te ? "ప్రభుత్వ ID సమీక్ష" : "Government ID reviewed"}</span> : null}
-                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}>🤳 {te ? "సెల్ఫీ సమీక్ష" : "Selfie reviewed"}</span> : null}
-                  {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">⚡ {te ? "బూస్ట్ చేయబడింది" : "Boosted"}</span> : null}
-                  {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800">✈️ NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
+                  {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను ధృవీకరించదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రభుత్వ ID సమీక్ష" : "Government ID reviewed"}</span> : null}
+                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ సమీక్ష" : "Selfie reviewed"}</span> : null}
+                  {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><Zap aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బూస్ట్ చేయబడింది" : "Boosted"}</span> : null}
+                  {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800"><Plane aria-hidden="true" className="mr-1 inline h-3 w-3" />NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
                   {profile.profession_label && profileText(profile.profession_label, "") ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{profileText(profile.profession_label, "")}</span> : null}
-                </div>
               </div>
-              <div className="shrink-0 rounded-2xl bg-rose-50 px-3 py-2 text-center">
-                <p className="text-lg font-extrabold text-[#7A0C2E]">{quality?.percent ?? 0}%</p>
-                <p className="text-[10px] text-slate-500">{te ? "ప్రొఫైల్ పూర్తి" : "Profile complete"}</p>
-              </div>
-            </div>
+              <span className="mv-stage__chip">{quality?.percent ?? 0}% {te ? "ప్రొఫైల్ పూర్తి" : "Profile complete"}</span>
+              {photoPrivate ? <span className="mv-stage__chip"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />{te ? "ఫోటో గోప్యతలో ఉంది" : "Photo kept private"}</span> : null}
+            </>}
+            photo={bandPhoto}
+          />
+          <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
 
             {myTsapId && profile.tsap_id === myTsapId ? (
               <div className="mt-3 flex items-center justify-between bg-amber-50 border border-amber-300 rounded-2xl p-3">
@@ -695,8 +777,8 @@ export default function ProfileView() {
             </h2>
             <p className="mt-1 text-[13px] text-rose-900 leading-relaxed">
               {te
-                ? "🔒 Public profile/search లో phone number చూపించము. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; configured WhatsApp notification లో కూడా ఉండవచ్చు. Queue/send status delivery/read confirmation కాదు."
-                : "🔒 Phone numbers are not shown in public profile/search. After owner acceptance, contact details appear in accepted-request account views and may also be included in a configured WhatsApp notification. Queue/send status does not confirm delivery or reading."}
+                ? "Public profile/search లో phone number చూపించము. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; configured WhatsApp notification లో కూడా ఉండవచ్చు. Queue/send status delivery/read confirmation కాదు."
+                : "Phone numbers are not shown in public profile/search. After owner acceptance, contact details appear in accepted-request account views and may also be included in a configured WhatsApp notification. Queue/send status does not confirm delivery or reading."}
             </p>
             {/* Three-step request flow — the same three facts the FAQ states,
                 drawn as a connected track so the next action is obvious. */}

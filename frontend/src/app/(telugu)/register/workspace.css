@@ -16,10 +16,97 @@
 .mv-register-workspace label.flex {flex-wrap:wrap;gap:4px 12px;}
 .mv-register-workspace .mv-register-step-header {align-items:flex-start;flex-wrap:wrap;}
 .mv-register-workspace .mv-register-step-header>div {min-width:0;flex:1 1 240px;}
-.mv-register-workspace .mv-register-navigation button[aria-current=step] {outline:2px solid #7a0c2e;outline-offset:2px;}
-.mv-register-workspace .mv-register-navigation button[aria-label^="Step"],
-.mv-register-workspace .mv-register-navigation button[aria-label^="దశ"] {font-size:14px;}
+.mv-register-workspace .mv-stepper button[aria-current=step] {outline:2px solid #7a0c2e;outline-offset:2px;}
+.mv-register-workspace .mv-stepper button[aria-label^="Step"],
+.mv-register-workspace .mv-stepper button[aria-label^="దశ"] {font-size:14px;}
 .mv-register-workspace .truncate {white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;}
 @media(max-width:359px){.mv-register-workspace .mv-register-navigation .grid-cols-2 {grid-template-columns:1fr;}.mv-register-workspace h1{font-size:26px;}}
 
 .mv-register-workspace .mv-registration-result-icon {display:inline-block;width:1.15em;height:1.15em;flex-shrink:0;vertical-align:-0.15em;}
+
+/* ---- Lamp path stepper (v2 staging, presentation only) ---- */
+.mv-register-workspace { background: radial-gradient(90% 40% at 50% 0%, rgba(212,175,55,.14), transparent 70%), #fffaf0; }
+.mv-register-workspace .mv-stepper button[aria-label^="Step"] > div:first-child > span:first-child,
+.mv-register-workspace .mv-stepper button[aria-label^="దశ"] > div:first-child > span:first-child { position: relative; }
+.mv-register-workspace .mv-register-navigation :is(.bg-emerald-600) { background-color: #d4af37 !important; color: #3a0716 !important; }
+.mv-register-workspace .mv-register-navigation span.bg-emerald-600 { box-shadow: 0 0 14px rgba(243,210,122,.8); }
+.mv-register-workspace .mv-register-navigation div.h-1.bg-emerald-600 { background: linear-gradient(90deg,#d4af37,#f3d27a) !important; }
+.mv-register-workspace .mv-register-navigation div.h-1 { height: 5px; border-radius: 999px; transition: background .5s; }
+.mv-register-workspace .mv-stepper button[aria-current="step"] > div:first-child > span:first-child::before {
+  content: ""; position: absolute; left: 50%; top: -15px; width: 10px; height: 16px; margin-left: -5px;
+  background: radial-gradient(ellipse at 50% 80%, #fff3b0 0 25%, #ffb703 55%, rgba(255,183,3,0) 72%);
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; transform-origin: 50% 100%; animation: regFlame 1.6s ease-in-out infinite; pointer-events: none;
+}
+.mv-register-workspace .mv-stepper button[aria-current="step"] > div:first-child > span:first-child { animation: regGlow 2.4s ease-in-out infinite; }
+@keyframes regFlame { 0%,100% { transform: scale(1,1) rotate(-3deg); opacity: .9; } 50% { transform: scale(1.12,1.25) rotate(3deg); opacity: 1; } }
+@keyframes regGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(212,175,55,.6); } 50% { box-shadow: 0 0 0 9px rgba(212,175,55,0); } }
+.mv-register-workspace .mv-surface, .mv-register-workspace .mv-card, .mv-register-workspace section.bg-white { border-color: rgba(212,175,55,.45); box-shadow: 0 22px 44px -30px rgba(122,12,46,.5); border-radius: 1.3rem; }
+@media (prefers-reduced-motion: reduce) { .mv-register-workspace .mv-register-navigation [aria-current="step"] * , .mv-register-workspace .mv-register-navigation [aria-current="step"] *::before { animation: none !important; } }
+
+/* Cinematic form polish (staging): visual only */
+.mv-register-workspace input:not([type=checkbox]):not([type=radio]):focus,
+.mv-register-workspace select:focus,.mv-register-workspace textarea:focus {
+  border-color:#c9a24b; box-shadow:0 0 0 4px rgba(201,162,75,.25), 0 8px 20px -12px rgba(101,19,46,.5);
+  transition:box-shadow .25s ease, border-color .25s ease;
+}
+.mv-register-workspace input:not([type=checkbox]):not([type=radio]),
+.mv-register-workspace select,.mv-register-workspace textarea { border-radius:14px; background:rgba(255,255,255,.9); }
+.mv-register-workspace .mv-surface, .mv-register-workspace .mv-card {
+  border-radius:24px; box-shadow:0 24px 50px -28px rgba(101,19,46,.45);
+  animation:mvRegIn .6s cubic-bezier(.2,.8,.2,1) both;
+}
+.mv-register-workspace .maroon-gradient, .mv-register-workspace .mv-btn--primary {
+  box-shadow:0 10px 26px -10px rgba(101,19,46,.7), 0 0 0 1px rgba(201,162,75,.4);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.mv-register-workspace .maroon-gradient:hover, .mv-register-workspace .mv-btn--primary:hover { transform:translateY(-2px); }
+@keyframes mvRegIn { from{opacity:0;transform:translateY(14px);} to{opacity:1;transform:none;} }
+@media (prefers-reduced-motion:reduce) {
+  .mv-register-workspace .mv-surface, .mv-register-workspace .mv-card { animation:none; }
+  .mv-register-workspace .maroon-gradient, .mv-register-workspace .mv-btn--primary { transition:none; }
+}
+
+/* Cinematic register heading strip (staging) */
+.mv-register-workspace .reg-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; padding: 22px clamp(18px,4vw,36px); border: 1px solid rgba(201,162,75,.5); box-shadow: 0 24px 50px -26px rgba(101,19,46,.6); }
+.mv-register-workspace .reg-hero > .hero-bd { position: absolute; inset: 0; z-index: -1; background: #1a040c; }
+.mv-register-workspace .reg-hero h1 { color: #fff6ea; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
+.mv-register-workspace .reg-hero p { color: #f1e1d2; font-size: 15px; line-height: 1.7; }
+@media (max-width:767px) { .mv-register-workspace .reg-hero > .hero-bd .hero-bd__glow { display: none; } }
+/* Registration step depth (staging): gold-edged glass card, glowing active step. Visual only. */
+.mv-register-workspace div.rounded-3xl:has(>.mv-register-step-header){border-color:rgba(201,162,75,.6);background-image:linear-gradient(160deg,rgba(255,243,220,.7),rgba(255,255,255,0) 40%);box-shadow:0 30px 60px -32px rgba(101,19,46,.55),inset 0 1px 0 rgba(255,255,255,.9)}
+.mv-register-workspace .mv-register-step-header{border-bottom:2px solid rgba(201,162,75,.55)}
+.mv-register-workspace button[aria-current="step"]{box-shadow:0 10px 24px -12px rgba(101,19,46,.7);transform:translateY(-2px)}
+.mv-register-workspace button[aria-current="step"]>div>span:first-child{box-shadow:0 0 0 3px rgba(201,162,75,.45),0 8px 18px -6px rgba(101,19,46,.7)}
+@media (prefers-reduced-motion:reduce){.mv-register-workspace button[aria-current="step"]{transform:none}}
+/* 0037: cinematic step header with scene loop + 3D stepper (visual only) */
+.mv-register-workspace .mv-register-step-header{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(201,162,75,.65);border-radius:1.1rem;padding:18px clamp(14px,3vw,24px);box-shadow:0 22px 40px -22px rgba(26,4,12,.8),inset 0 1px 0 rgba(255,230,170,.35)}
+.mv-register-workspace .mv-register-step-header>.hero-bd{position:absolute;inset:0;z-index:-1;background:#1a040c}
+.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__veil{background:linear-gradient(90deg,rgba(26,4,12,.94),rgba(26,4,12,.9) 58%,rgba(26,4,12,.35) 100%)}
+.mv-register-workspace .mv-register-step-header h2{color:#fff6ea;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.mv-register-workspace .mv-register-step-header h2 svg{color:#f3d58a}
+.mv-register-workspace .mv-register-step-header p{color:#f6e8d8;font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+@media (max-width:767px){.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__glow{display:none}}
+.mv-register-workspace .mv-stepper{perspective:900px}
+.mv-register-workspace .mv-stepper button[aria-current="step"]{transform:translateY(-3px) rotateX(10deg) translateZ(8px);background:linear-gradient(180deg,#fff3d6,#f3d58a);border:1px solid #c9a24b;box-shadow:0 14px 22px -10px rgba(101,19,46,.75),0 3px 0 #8a6a1f}
+.mv-register-workspace .mv-stepper button:not([aria-current="step"]){border-radius:.75rem;background:linear-gradient(180deg,#fff,#f1ece6);box-shadow:0 4px 0 rgba(120,90,50,.25),0 8px 14px -10px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){.mv-register-workspace .mv-stepper button[aria-current="step"]{transform:none}}
+
+/* 0038: contrast-safe scrim behind step header text */
+@media (max-width:1023px){.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__veil{background:linear-gradient(180deg,rgba(26,4,12,.92),rgba(26,4,12,.9))}}
+.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__media{opacity:.9}
+.mv-register-workspace .mv-register-step-header h2,.mv-register-workspace .mv-register-step-header p{color:#fffaf2}
+/* 0039: scene band back at full brightness; scrim only under the text via gradient */
+.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__media{opacity:1}
+@media (min-width:1024px){
+.mv-register-workspace .mv-register-step-header>div:not(.hero-bd){max-width:60%}
+.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__veil{background:linear-gradient(90deg,rgba(26,4,12,.95) 0,rgba(26,4,12,.95) 62%,rgba(26,4,12,0) 78%,rgba(26,4,12,0) 100%)}
+}
+@media (max-width:1023px){
+.mv-register-workspace .mv-register-step-header{padding-bottom:132px}
+.mv-register-workspace .mv-register-step-header>.hero-bd .hero-bd__veil{background:linear-gradient(180deg,rgba(26,4,12,.95) 0,rgba(26,4,12,.95) calc(100% - 128px),rgba(26,4,12,0) calc(100% - 60px),rgba(26,4,12,0) 100%)}
+}
+/* 0045: inactive steps readable (full opacity, solid text/number colours) while still clearly "not current" */
+.mv-register-workspace .mv-stepper button:not([aria-current="step"]){opacity:1!important}
+.mv-register-workspace .mv-stepper button:not([aria-current="step"]):not(.cursor-pointer){background:linear-gradient(180deg,#fbf7f1,#ebe3d9);border:1px dashed #a89a86}
+.mv-register-workspace .mv-stepper button:not([aria-current="step"]) .text-slate-700{color:#3b2f27!important;font-weight:700}
+.mv-register-workspace .mv-stepper button:not([aria-current="step"]) span.bg-slate-200{background:#d9cfc2;color:#2f2620}

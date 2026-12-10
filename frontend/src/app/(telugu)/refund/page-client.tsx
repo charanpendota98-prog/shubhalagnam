@@ -1,11 +1,12 @@
 "use client";
 import "@/components/trust-workspace.css";
 
-/** 💸 REFUND & CANCELLATION POLICY — neat Telugu / clean English via toggle. */
+/** REFUND & CANCELLATION POLICY — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
+import LegalSectionIndex from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "17 Nov 2026";
 
@@ -15,9 +16,9 @@ export default function RefundPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "💸 Refund & Cancellation Policy (వాపసు విధానం)" : "💸 Refund & Cancellation Policy"}
+        {te ? "Refund & Cancellation Policy (వాపసు విధానం)" : "Refund & Cancellation Policy"}
       </h1>
-      <div className="text-xs text-gray-500 mt-1">Last updated: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
+      <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా నవీకరించినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
@@ -33,24 +34,26 @@ export default function RefundPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ప్రస్తుతం అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
 
-      <Section title={te ? "1. ఏమి refund అవుతుంది ✅" : "1. What gets refunded ✅"}>
+      <LegalSectionIndex te={te} />
+
+      <Section title={te ? "1. ఏమి refund అవుతుంది" : "1. What gets refunded"}>
         <ul>
           {te ? (
             <>
-              <li><b>Zero usage (7 days):</b> Register అయి ₹ pay చేసి, <b>ఒక్క request కూడా</b> పంపకపోతే —
+              <li><b>Zero usage (7 days):</b> Register అయి ₹99 లేదా అంతకంటే ఎక్కువ pay చేసి, <b>ఒక్క request కూడా</b> పంపకపోతే —
                 payment date నుంచి <b>7 రోజుల</b> లోపు అడిగితే <b>100% refund</b> (same payment method కి).</li>
               <li><b>Decline / no response:</b> మీ request ని target వాళ్లు decline చేస్తే లేదా{" "}
-                <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది
+                <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది{" "}
                 (ఇది automatic గా జరుగుతుంది).</li>
               <li><b>Duplicate / wrong payment:</b> ఒకటే order రెండు సార్లు pay అయితే, verify చేసి 3–5 working days లో refund.</li>
               <li><b>Technical failure:</b> మీ payment success అయింది కానీ credits add అవ్వకపోతే — screenshot పంపండి, 24h లో fix లేదా refund.</li>
             </>
           ) : (
             <>
-              <li><b>Zero usage (7 days):</b> registered and paid ₹ but sent <b>not even one request</b> —
+              <li><b>Zero usage (7 days):</b> registered and paid ₹99 or more but sent <b>not even one request</b> —
                 ask within <b>7 days</b> of payment date for <b>100% refund</b> (to the same payment method).</li>
               <li><b>Decline / no response:</b> if the target declines your request or doesn&apos;t
-                respond within <b>7 days</b> — that <b>1 credit is refunded to your account</b>
+                respond within <b>7 days</b> — that <b>1 credit is refunded to your account</b>{" "}
                 (this happens automatically).</li>
               <li><b>Duplicate / wrong payment:</b> if one order gets paid twice, we verify and refund in 3–5 working days.</li>
               <li><b>Technical failure:</b> payment succeeded but credits weren&apos;t added — send a screenshot, fixed or refunded in 24h.</li>
@@ -59,7 +62,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఏమి refund అవ్వదు ❌" : "2. What is NOT refunded ❌"}>
+      <Section title={te ? "2. ఏమి refund అవ్వదు" : "2. What is NOT refunded"}>
         <ul>
           {te ? (
             <>
@@ -160,7 +163,7 @@ export default function RefundPage() {
       </Section>
 
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
-        <div className="font-bold text-[#7A0C2E]">📞 {te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
+        <div className="font-bold text-[#7A0C2E]">{te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
         <div className="mt-2 space-y-1">
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp / Phone: <LocaleAnchor href={`tel:${SITE_CONFIG.owner.contactNumber}`} className="font-bold text-emerald-700 hover:underline">{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></div> : <div>{te ? "ఫోన్ వివరాలు అందుబాటులో లేవు" : "Phone contact is not configured"}</div>}
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
@@ -172,18 +175,25 @@ export default function RefundPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">💰 Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">📄 Terms</Link>
-        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">🔒 Privacy</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">🛡️ Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
+        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">Privacy</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
       </div>
     </div>
   );
 }
 
+function sectionId(title: string): string {
+  const numbered = title.match(/^\s*(\d+)/);
+  if (numbered) return `sec-${numbered[1]}`;
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug ? `sec-${slug}` : "";
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6">
+    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1.5">
         {children}

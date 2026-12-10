@@ -55,6 +55,11 @@ test("a route never gets two <h1>s: the band stands down where the page has its 
   assert.ok(none >= 12, `expected the owning pages to opt out, got ${none}`);
   // These workspaces now own their headings. Test both sides of the contract:
   // the frame must stand down AND the route's content must supply an h1.
+  // A page may render that h1 itself or open with the shared SceneStage, whose
+  // required `title` is the page's one h1. Either way the heading comes from the
+  // page's own source; the shared band is what must never add a second one.
+  const stage = fs.readFileSync(path.join(ROOT, "src/components/SceneStage.tsx"), "utf8");
+  assert.match(stage, /<h1[ >]/, "SceneStage must render the page h1 it is given");
   const workspaceOwners = {
     "/me": "src/app/(telugu)/me/page-client.tsx",
     "/matches": "src/app/(telugu)/matches/page-client.tsx",
@@ -69,7 +74,7 @@ test("a route never gets two <h1>s: the band stands down where the page has its 
     assert.match(entry, /intro: "none"/, `${route} owns its h1; the shared band must not duplicate it`);
     assert.match(entry, /headlineTe: /, `${route} retains bilingual fallback metadata`);
     const owner = fs.readFileSync(path.join(ROOT, source), "utf8");
-    assert.match(owner, /<h1[ >]/, `${route} must supply its own h1`);
+    assert.match(owner, /<h1[ >]|<SceneStage/, `${route} must supply its own h1`);
     assert.match(owner, /te \?/, `${route} must retain localized content`);
   }
   for (const owned of ["/register", "/search", "/vendors", "/safety", "/porutham"]) {
@@ -85,4 +90,37 @@ test("direct profile search uses shared form and action primitives", () => {
   assert.match(search, /<Field id="profile-search-id"/);
   assert.match(search, /<Button type="submit"/);
   assert.match(search, /Contact access requires the owner/);
+});
+
+test("a page that opens with SceneStage never renders a second h1 of its own", () => {
+  // SceneStage renders the page's one h1 from its required title, so a page that
+  // uses it must not add a second one. Four files keep a literal <h1 for a render
+  // state that cannot be on screen at the same time as the stage; each is listed
+  // with its reason, and a stale entry fails the test so the list cannot rot.
+  const EXCLUSIVE_STATE = new Map([
+    ["src/components/ShortlistWorkspace.tsx", "the signed-out AuthGate card returns before the stage"],
+    ["src/components/SavedSearchWorkspace.tsx", "the signed-out AuthGate card returns before the stage"],
+    ["src/app/(telugu)/register/page-client.tsx", "success-panel early return, plus RegisterFallback as a separate component"],
+    ["src/app/(telugu)/search/[id]/ProfileView.tsx", "error and sign-in-required states, which render only when the stage's !err && data branch does not"],
+  ]);
+  const walk = (dir, acc = []) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(p, acc);
+      else if (p.endsWith(".tsx")) acc.push(p);
+    }
+    return acc;
+  };
+  const withBoth = [];
+  const offenders = [];
+  for (const file of walk(path.join(ROOT, "src"))) {
+    const text = fs.readFileSync(file, "utf8");
+    if (!text.includes("<SceneStage") || !/<h1[ >]/.test(text)) continue;
+    const rel = path.relative(ROOT, file);
+    withBoth.push(rel);
+    if (!EXCLUSIVE_STATE.has(rel)) offenders.push(rel);
+  }
+  assert.deepEqual(offenders, [], `these pages render SceneStage's h1 and another h1: ${offenders.join(", ")}`);
+  const stale = [...EXCLUSIVE_STATE.keys()].filter((rel) => !withBoth.includes(rel));
+  assert.deepEqual(stale, [], `stale exemptions, these no longer render both: ${stale.join(", ")}`);
 });

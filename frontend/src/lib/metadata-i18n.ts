@@ -9,14 +9,6 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "తెలుగు మ్యాట్రిమోనీ", description: "తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం Mana Vivaha మ్యాట్రిమోనీ సేవలు, ప్రొఫైల్ నియంత్రణలు, కమ్యూనిటీ డైరెక్టరీ." },
     en: { title: "Telugu Matrimony & Matchmaking", description: "Explore member-submitted profiles, selected community directories, and privacy controls across Telangana and Andhra Pradesh. Verification status is shown individually; matches and delivery are not guaranteed." },
   },
-  "/admin": {
-    te: { title: "అడ్మిన్ డాష్‌బోర్డ్", description: "మన వివాహ పరిమిత అడ్మిన్ నిర్వహణ." },
-    en: { title: "Admin Dashboard", description: "Restricted administration tools for Mana Vivaha." },
-  },
-  "/admin/photos": {
-    te: { title: "ఫోటో సమీక్ష", description: "సభ్యులు సమర్పించిన ఫోటోలను సమీక్షించండి." },
-    en: { title: "Photo Review Queue", description: "Review member-submitted profile photos." },
-  },
   "/biodata": {
     te: { title: "వివాహ బయోడేటా", description: "మీరు అందించిన వివరాలతో వివాహ బయోడేటా రూపొందించండి." },
     en: { title: "Marriage Biodata Maker", description: "Create a shareable marriage biodata using the details you provide." },
@@ -49,21 +41,9 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "కంట్రోల్ లాగిన్", description: "అధికారిక సిబ్బంది కోసం సురక్షిత లాగిన్." },
     en: { title: "Staff Sign In", description: "Secure sign-in for authorized Mana Vivaha staff." },
   },
-  "/control/legacy": {
-    te: { title: "పాత కంట్రోల్ ప్యానెల్", description: "పరిమిత అంతర్గత నిర్వహణ పేజీ." },
-    en: { title: "Legacy Control Panel", description: "Restricted internal administration page." },
-  },
-  "/control/workspace": {
-    te: { title: "కంట్రోల్ వర్క్‌స్పేస్", description: "అధికారిక సిబ్బంది నిర్వహణ వర్క్‌స్పేస్." },
-    en: { title: "Control Workspace", description: "Operational workspace for authorized staff." },
-  },
   "/districts": {
     te: { title: "జిల్లాల వారీగా మ్యాట్రిమోనీ", description: "తెలంగాణ మరియు ఆంధ్రప్రదేశ్ జిల్లాల వారీగా సభ్యులు సమర్పించిన ప్రొఫైళ్లను చూడండి." },
     en: { title: "District Matrimony Directory", description: "Browse member-submitted matrimony profiles by district across Telangana and Andhra Pradesh." },
-  },
-  "/growth": {
-    te: { title: "గ్రోత్ వర్క్‌స్పేస్", description: "అధికారిక నిర్వాహకుల కోసం అంతర్గత గ్రోత్ సాధనాలు." },
-    en: { title: "Growth Workspace", description: "Restricted internal growth and follow-up tools." },
   },
   "/lagna-patrika": {
     te: { title: "లగ్న పత్రిక స్టూడియో", description: "మీరు అందించిన వివాహ వివరాలతో తెలుగు లగ్న పత్రిక రూపొందించండి." },
@@ -88,10 +68,6 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
   "/offline": {
     te: { title: "ఆఫ్‌లైన్", description: "ఈ పేజీ ప్రస్తుతం ఆఫ్‌లైన్‌లో అందుబాటులో లేదు." },
     en: { title: "You Are Offline", description: "This page is not currently available offline." },
-  },
-  "/owner": {
-    te: { title: "ఓనర్ డాష్‌బోర్డ్", description: "అధికారిక యజమాని వినియోగం కోసం పరిమిత డాష్‌బోర్డ్." },
-    en: { title: "Owner Dashboard", description: "Restricted dashboard for authorized owner use." },
   },
   "/pelli-choopulu": {
     te: { title: "పెళ్లి చూపుల మార్గదర్శిని", description: "మొదటి కుటుంబ పరిచయానికి ముందు, సమయంలో, తర్వాత అడగదగిన ప్రశ్నలు మరియు భద్రతా సూచనలు." },

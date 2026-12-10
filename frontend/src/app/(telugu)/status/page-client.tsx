@@ -168,8 +168,12 @@ export default function StatusPageClient() {
           ))}
         </div>
         <p className="text-xs text-stone-600 leading-relaxed telugu">
-          {data?.honest_disclosure ||
-            "Disabled integrations remain cleanly off rather than simulating fake external delivery."}
+          {te
+            ? (data?.honest_disclosure && /[\u0c00-\u0c7f]/.test(data.honest_disclosure)
+                ? data.honest_disclosure
+                : "Disable చేసిన integrations నిజంగా off గానే ఉంటాయి; నకిలీ external delivery నటించవు.")
+            : (data?.honest_disclosure ||
+                "Disabled integrations remain cleanly off rather than simulating fake external delivery.")}
         </p>
       </section>
 

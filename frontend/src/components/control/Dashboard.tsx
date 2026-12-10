@@ -13,6 +13,7 @@
  * • Overview, Profile Queue, Castes, Add Profile, Ads, Vendors, Spotlight, Referrals, Reports, Revenue, Audit
  */
 
+import StatusText from "@/components/StatusText";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
@@ -173,7 +174,7 @@ const T = {
     tabReferrals: "🤝 రెఫరల్స్ & పేఅవుట్స్", tabReports: "🚩 రిపోర్ట్‌లు",
     tabRevenue: "💰 రాబడి", tabAudit: "📝 ఆడిట్ లాగ్",
     tabChannels: "📡 టెలిగ్రామ్ & వాట్సాప్ ఛానెల్స్", tabNumbers: "📱 వాట్సాప్ & ఫోన్ నంబర్లు",
-    photoQueue: "📸 ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "పరిశీలనలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
+    photoQueue: "ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "పరిశీలనలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
     recordedChecksTot: "ఫోన్ OTP / ఫోటో / ID సమీక్ష", withPhotoTot: "ఫోటో ఉన్నవి", malesTot: "పురుషులు (వరులు)",
     femalesTot: "స్త్రీలు (వధువులు)", reportsTot: "ఓపెన్ రిపోర్ట్‌లు", interestsTot: "పంపిన సంబంధాలు",
     postsTot: "ఛానల్ పోస్ట్‌లు", signupsToday: "నేటి రిజిస్ట్రేషన్లు", signups7d: "గత 7 రోజుల రిజిస్ట్రేషన్లు",
@@ -197,7 +198,7 @@ const T = {
     tabReferrals: "🤝 Referrals & Payouts", tabReports: "🚩 Reports",
     tabRevenue: "💰 Revenue", tabAudit: "📝 Audit Log",
     tabChannels: "📡 Channels (TG/WA)", tabNumbers: "📱 WhatsApp & Phone Numbers",
-    photoQueue: "📸 Photo review", profilesTot: "Total Profiles", pendingTot: "Pending Approval", approvedTot: "Approved",
+    photoQueue: "Photo review", profilesTot: "Total Profiles", pendingTot: "Pending Approval", approvedTot: "Approved",
     recordedChecksTot: "Recorded phone, photo or government ID checks", withPhotoTot: "With Photo", malesTot: "Grooms",
     femalesTot: "Brides", reportsTot: "Open Reports", interestsTot: "Interest Requests",
     postsTot: "Channel Posts", signupsToday: "Signups Today", signups7d: "Signups (7d)",
@@ -1420,7 +1421,7 @@ export default function Dashboard() {
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-maroon"
               }`}
             >
-              {x.label}
+              <StatusText text={x.label} />
             </button>
           ))}
         </div>
@@ -4569,7 +4570,7 @@ export default function Dashboard() {
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-black text-navy">{te ? "🪐 నిజమైన జాతక పత్రం review" : "🪐 Real Jathakam document review"}</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{te ? "Profile star/rasi fields నుంచి score, chart లేదా Porutham ఫలితం తయారు చేయము." : "No score, chart, or Porutham result is generated from profile star/rasi fields."}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{te ? "Profile star/rasi fields నుంచి score, chart లేదా జాతక ఫలితం తయారు చేయము." : "No score, chart, or Jathakam result is generated from profile star/rasi fields."}</p>
               </div>
               <button aria-label={te ? "మూసివేయండి" : "Close"} type="button" onClick={() => setShowJathakamReview(false)} className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
             </div>

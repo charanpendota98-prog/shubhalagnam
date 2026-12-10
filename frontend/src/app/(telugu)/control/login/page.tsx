@@ -5,6 +5,8 @@ import { readApiJson } from "@/lib/api";
 import { FormEvent, useState } from "react";
 
 import Link from "@/components/LocaleLink";
+import StatusText from "@/components/StatusText";
+import { Crown, HardHat, Lock } from "lucide-react";
 import { useLang } from "@/lib/lang";
 
 const containsTelugu = (value: string) => /[\u0c00-\u0c7f]/.test(value);
@@ -84,7 +86,7 @@ export default function ControlLogin() {
               aria-pressed={roleTab === "admin"}
               className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all ${roleTab === "admin" ? "bg-white text-[#7A0C2E] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
             >
-              <span aria-hidden="true">👑</span>
+              <Crown aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               <span>{te ? "అడ్మిన్ / ఓనర్" : "Owner / admin"}</span>
             </button>
             <button
@@ -94,13 +96,13 @@ export default function ControlLogin() {
               aria-pressed={roleTab === "worker"}
               className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all ${roleTab === "worker" ? "bg-white text-slate-800 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
             >
-              <span aria-hidden="true">👷</span>
+              <HardHat aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               <span>{te ? "స్టాఫ్ / వర్కర్" : "Staff / worker"}</span>
             </button>
           </div>
 
           <div className="flex items-start gap-2 rounded-2xl border border-amber-200/60 bg-amber-50/70 p-3 text-xs text-amber-950">
-            <span className="shrink-0 text-base" aria-hidden="true">🔒</span>
+            <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
             <p className={`leading-relaxed ${te ? "telugu" : ""}`}>
               {te
                 ? "అధీకృత సిబ్బందికి మాత్రమే. మీ పాత్ర మరియు అనుమతుల ఆధారంగా యాక్సెస్ పరిమితం చేయబడుతుంది."
@@ -148,7 +150,7 @@ export default function ControlLogin() {
             />
           </div>
 
-          {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700">⚠️ {error}</div>}
+          {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700"><StatusText text={`⚠️ ${error}`} /></div>}
 
           <button
             type="submit"

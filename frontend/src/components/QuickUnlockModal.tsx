@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import StatusText from "@/components/StatusText";
+import { Contact, Gem, Lock, PartyPopper, Smartphone, UserRound } from "lucide-react";
 import Image from "next/image";
 import { useLang } from "@/lib/lang";
 import { apiDisplayMessage, authHeaders, readApiJson} from "@/lib/api";
@@ -368,7 +370,7 @@ export default function QuickUnlockModal({
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="text-xl">🔒</span>
+            <span className="text-amber-200"><Lock aria-hidden="true" className="h-5 w-5" /></span>
             <span className="text-xs font-black uppercase tracking-widest text-amber-200">
               {te ? "సమ్మతితో సంప్రదింపు" : "Consent-based contact sharing"}
             </span>
@@ -400,7 +402,7 @@ export default function QuickUnlockModal({
               />
             ) : (
               <div className="w-14 h-16 rounded-xl bg-amber-100 border border-gold/30 flex items-center justify-center text-2xl text-maroon">
-                {target.gender === "Groom" || target.gender === "Male" ? "🤵" : target.gender === "Bride" || target.gender === "Female" ? "👰" : "💍"}
+                {target.gender === "Groom" || target.gender === "Male" || target.gender === "Bride" || target.gender === "Female" ? <UserRound aria-hidden="true" className="h-7 w-7" /> : <Gem aria-hidden="true" className="h-7 w-7" />}
               </div>
             )}
 
@@ -415,7 +417,7 @@ export default function QuickUnlockModal({
               </div>
 
               {(displayCaste || target.age) && <p className="break-words text-xs font-bold text-maroon mt-0.5">
-                {displayCaste ? `💍 ${displayCaste}` : ""} {target.age ? `• ${target.age} ${te ? "సం." : "yrs"}` : ""}
+                {displayCaste ? <><Gem aria-hidden="true" className="mr-1 inline h-3 w-3" />{displayCaste}</> : ""} {target.age ? `• ${target.age} ${te ? "సం." : "yrs"}` : ""}
               </p>}
               {(displayDistrict || displayEducation || displayJob) ? (
                 <p className="break-words text-[11.5px] leading-relaxed text-slate-600 mt-0.5">
@@ -435,7 +437,7 @@ export default function QuickUnlockModal({
           {unlockedPhone ? (
             <div className="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center space-y-3 animate-fade">
               <div className="text-emerald-700 font-black text-sm">
-                🎉 {te ? "అంగీకారం తర్వాత contact details అందుబాటులో ఉన్నాయి" : "Contact details available after acceptance"}
+                <PartyPopper aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "అంగీకారం తర్వాత contact details అందుబాటులో ఉన్నాయి" : "Contact details available after acceptance"}
               </div>
               <div className="text-2xl sm:text-3xl font-black font-mono tracking-wider text-emerald-900 bg-white py-2.5 px-4 rounded-xl border border-emerald-300 shadow-inner">
                 {unlockedPhone}
@@ -449,7 +451,7 @@ export default function QuickUnlockModal({
                     href={`/search/${encodeURIComponent(target.tsap_id)}`}
                     className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-md transition"
                   >
-                    <span>📇</span>
+                    <span><Contact aria-hidden="true" className="h-4 w-4" /></span>
                     <span>{te ? "Profile లో Contact QR చూడండి" : "View Contact QR on profile"}</span>
                   </LocaleAnchor>
                 ) : null}
@@ -494,7 +496,7 @@ export default function QuickUnlockModal({
                     </div>
                     <LocaleAnchor href={`upi://pay?pa=${encodeURIComponent(payOrder.upi_id)}&pn=${encodeURIComponent("Mana Vivaha")}&am=${payOrder.final_amount}&cu=INR&tn=${encodeURIComponent(`ManaVivaha ${payOrder.id}`)}`}
                       className="inline-flex items-center justify-center gap-1.5 py-2 px-4 rounded-xl bg-[#7A0C2E] text-white font-bold text-xs">
-                      📲 {te ? `UPI యాప్‌తో ₹${payOrder.final_amount} చెల్లించండి` : `Pay ₹${payOrder.final_amount} with a UPI app`}
+                      <Smartphone aria-hidden="true" className="h-4 w-4" />{te ? `UPI యాప్‌తో ₹${payOrder.final_amount} చెల్లించండి` : `Pay ₹${payOrder.final_amount} with a UPI app`}
                     </LocaleAnchor>
                   </div>
                   {payOrder.status === "claimed" ? (
@@ -624,7 +626,7 @@ export default function QuickUnlockModal({
                       : "bg-rose-50 text-rose-800 border border-rose-200"
                   }`}
                 >
-                  {promoMsg}
+                  <StatusText text={promoMsg} />
                 </div>
               )}
 
@@ -686,14 +688,14 @@ export default function QuickUnlockModal({
           {/* Error Message */}
           {errorMsg && (
             <div className="bg-rose-50 border border-rose-300 rounded-xl p-3 text-xs text-rose-800 font-bold">
-              {errorMsg}
+              <StatusText text={errorMsg} />
             </div>
           )}
 
           {/* Success Message */}
           {successMsg && !unlockedPhone && (
             <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs text-emerald-800 font-bold">
-              {successMsg}
+              <StatusText text={successMsg} />
             </div>
           )}
         </div>

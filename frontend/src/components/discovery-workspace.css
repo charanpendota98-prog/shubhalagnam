@@ -18,3 +18,12 @@
  .mv-discovery-workspace .search-landing__intro>.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:1rem}
  .mv-discovery-workspace .search-landing__intro>.grid>div{padding:.5rem}
 }
+.mv-hero-strip{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:24px clamp(18px,4vw,36px);border:1px solid rgba(201,162,75,.5);box-shadow:0 24px 50px -26px rgba(101,19,46,.6)}
+.mv-hero-strip>.hero-bd{position:absolute;inset:0;z-index:-1;background:#1a040c}
+.mv-discovery-workspace .mv-hero-strip h1{color:#fff6ea;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.mv-discovery-workspace .mv-hero-strip p{color:#f1e1d2}
+@media (max-width:767px){.mv-hero-strip>.hero-bd .hero-bd__glow{display:none}}
+.mv-discovery-workspace .search-landing__intro>.hero-bd{position:absolute;inset:0;z-index:-1;background:#1a040c}
+.mv-discovery-workspace .search-landing__intro>:not(.hero-bd){position:relative}
+.mv-discovery-workspace .mv-hero-strip>:not(.hero-bd){position:relative}
+@media (max-width:767px){.mv-discovery-workspace .search-landing__intro>.hero-bd .hero-bd__glow{display:none}}

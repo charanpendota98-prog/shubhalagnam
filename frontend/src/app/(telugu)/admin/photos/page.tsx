@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireControlPage } from "@/lib/control-page";
 import AdminPhotosClient from "./photos-client";
 
 /**
@@ -7,10 +8,10 @@ import AdminPhotosClient from "./photos-client";
  * rather than left to inherit the site default.
  */
 export const metadata: Metadata = {
-  title: "Photo review queue | Mana Vivaha · మన వివాహ",
   robots: { index: false, follow: false },
 };
 
-export default function AdminPhotosPage() {
+export default async function AdminPhotosPage() {
+  await requireControlPage();
   return <AdminPhotosClient />;
 }

@@ -1,3 +1,30 @@
+// A production build without BACKEND_URL bakes the fallback below
+// (http://localhost:8000) into routes-manifest.json, so every /api, /docs,
+// /openapi.json, /cards, /photos, /voice and /metrics proxy in the shipped
+// artifact points at a backend that is not there. That failure is silent: the
+// site builds, deploys, and then returns 500s on every API call. Fail the build
+// loudly instead. `next dev` keeps the local default untouched.
+const backendUrl = (process.env.BACKEND_URL || "").trim();
+if (process.env.NODE_ENV === "production" && !backendUrl) {
+  throw new Error(
+    [
+      "",
+      "BUILD STOPPED: BACKEND_URL is not set.",
+      "",
+      "A production build needs the backend origin because next.config rewrites",
+      "/api, /docs, /openapi.json, /cards, /photos, /voice and /metrics to it at",
+      "build time. Without it they would all point at http://localhost:8000.",
+      "",
+      "Set it and build again, for example:",
+      "  BACKEND_URL=https://api.example.com npm run build",
+      "",
+      "Local development is unaffected: `next dev` still defaults to",
+      "http://localhost:8000.",
+      "",
+    ].join("\n"),
+  );
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Emit a minimal standalone server for the OCI Free Tier runtime image;
@@ -14,7 +41,7 @@ const nextConfig = {
   // /api/* ni backend ki proxy — browser localhost ni touch cheyyadu (CORS + docker friendly)
   // Docker: BACKEND_URL=http://backend:8000 · Local/sandbox: http://localhost:8000
   async rewrites() {
-    const backend = process.env.BACKEND_URL || 'http://localhost:8000';
+    const backend = backendUrl || 'http://localhost:8000';
     return [
       { source: '/api/:path*', destination: `${backend}/api/:path*` },
       { source: '/docs', destination: `${backend}/docs` },

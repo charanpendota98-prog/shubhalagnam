@@ -9,6 +9,37 @@ import { apiGet, apiPost, clearAuth, getToken, getTsapId, setToken } from "./api
 
 export type Session = { tsapId: string; token: string; authenticated: boolean; ready: boolean };
 
+type SessionProbeResult = { valid?: boolean; tsap_id?: string } | null;
+
+// One shared in-flight probe per page. The header, the page and React's
+// development double mount all ask the same question on mount, and the answer
+// cannot differ between them, so they share a single request instead of one
+// each. Cleared as soon as it settles: the next navigation asks the server
+// again rather than trusting an answer that could be minutes old.
+//
+// Do not replace this with a "skip the probe when no token is stored" guard.
+// A member session is an HttpOnly cookie that JavaScript cannot read, and the
+// login response hands JS no token at all, so a cookie-only member has no
+// local hint and would be shown as signed out.
+let sessionProbe: Promise<SessionProbeResult> | null = null;
+
+function probeSession(): Promise<SessionProbeResult> {
+  if (!sessionProbe) {
+    sessionProbe = apiGet<{ valid?: boolean; tsap_id?: string }>("/api/auth/verify")
+      .then((result) => {
+        // A 401 is the server rejecting a credential that was actually presented,
+        // i.e. an expired session or a stale migration token. Drop the stale local
+        // copy so the next request stops presenting it. A signed-out visitor sends
+        // no credential and gets 200 valid:false, which clears nothing.
+        if (result.status === 401) clearAuth();
+        return result.ok && result.data?.valid ? result.data : null;
+      })
+      .catch(() => null)
+      .finally(() => { sessionProbe = null; });
+  }
+  return sessionProbe;
+}
+
 export function useSession(): Session {
   const [tsapId, setTsapId] = useState("");
   const [token, setTok] = useState("");
@@ -18,13 +49,11 @@ export function useSession(): Session {
     let active = true;
     const legacyToken = getToken();
     setTok(legacyToken);
-    apiGet<{ valid?: boolean; tsap_id?: string }>("/api/auth/verify").then(({ ok, data }) => {
+    probeSession().then((data) => {
       if (!active) return;
-      const verifiedId = ok && data?.valid ? String(data.tsap_id || "") : "";
+      const verifiedId = data?.valid ? String(data.tsap_id || "") : "";
       setTsapId(verifiedId);
       setAuthenticated(Boolean(verifiedId));
-    }).catch(() => {
-      if (active) { setTsapId(""); setAuthenticated(false); }
     }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
@@ -59,25 +88,6 @@ export function verifyOtp(phone: string, code: string) {
     "/api/otp/verify",
     { phone, code },
   );
-}
-
-/** Login state verify (token valid aa?) */
-export function useAuthCheck() {
-  const [state, setState] = useState<{ checking: boolean; valid: boolean; tsapId: string }>({ checking: true, valid: false, tsapId: "" });
-  const check = useCallback(async () => {
-    setState((s) => ({ ...s, checking: true }));
-    const token = getToken();
-    const tsapId = getTsapId();
-    // A fresh session is represented by the HttpOnly cookie; the non-secret
-    // profile id is only a UI hint. Let the server decide validity.
-    if (!token && !tsapId) { setState({ checking: false, valid: false, tsapId: "" }); return; }
-    const result = await apiGet<{ valid?: boolean; tsap_id?: string }>("/api/auth/verify");
-    if (result.status === 401) clearAuth();
-    const d = (result.data || {}) as { valid?: boolean; tsap_id?: string };
-    setState({ checking: false, valid: result.ok && !!d.valid, tsapId: String(d.tsap_id || "") });
-  }, []);
-  useEffect(() => { void check(); }, [check]);
-  return { ...state, recheck: check };
 }
 
 export type AuthCapabilities = {

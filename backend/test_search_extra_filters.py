@@ -58,6 +58,12 @@ def headers(tsap_id):
     return {"Authorization": f"Bearer {token}", "X-TSAP-Token": token}
 
 
+# /api/search answers a signed-out caller with teaser rows that carry no identity
+# (0083/0090). Every listing assertion in this file reads tsap_id, so it searches as
+# the viewer member, which is the surface these filters actually serve.
+AUTH = headers(VIEWER)
+
+
 def ids(response):
     assert response.status_code == 200, response.text
     return {row["tsap_id"] for row in response.json()["results"] if row["tsap_id"].startswith("MVXFLT001")}
@@ -65,14 +71,14 @@ def ids(response):
 
 class ExtraFilters(unittest.TestCase):
     def test_family_type_only_returns_listed_value(self):
-        self.assertEqual(ids(client.get("/api/search?gender=groom&family_type=Joint")), {"MVXFLT0010"})
-        self.assertNotIn("MVXFLT0013", ids(client.get("/api/search?gender=groom&family_type=Nuclear")))
+        self.assertEqual(ids(client.get("/api/search?gender=groom&family_type=Joint", headers=AUTH)), {"MVXFLT0010"})
+        self.assertNotIn("MVXFLT0013", ids(client.get("/api/search?gender=groom&family_type=Nuclear", headers=AUTH)))
 
     def test_mother_tongue_city_country_verification_work(self):
-        self.assertEqual(ids(client.get("/api/search?gender=groom&mother_tongue=hindi")), {"MVXFLT0011"})
-        self.assertEqual(ids(client.get("/api/search?gender=groom&city=pune")), {"MVXFLT0013"})
-        self.assertEqual(ids(client.get("/api/search?gender=groom&country=india")), {"MVXFLT0013"})
-        self.assertEqual(ids(client.get("/api/search?gender=groom&verification_level=id")), {"MVXFLT0012"})
+        self.assertEqual(ids(client.get("/api/search?gender=groom&mother_tongue=hindi", headers=AUTH)), {"MVXFLT0011"})
+        self.assertEqual(ids(client.get("/api/search?gender=groom&city=pune", headers=AUTH)), {"MVXFLT0013"})
+        self.assertEqual(ids(client.get("/api/search?gender=groom&country=india", headers=AUTH)), {"MVXFLT0013"})
+        self.assertEqual(ids(client.get("/api/search?gender=groom&verification_level=id", headers=AUTH)), {"MVXFLT0012"})
 
     def test_same_gothram_skip_is_opt_in_and_keeps_unknown(self):
         base = ids(client.get("/api/search?gender=groom", headers=headers(VIEWER)))
@@ -90,9 +96,13 @@ class ExtraFilters(unittest.TestCase):
         response = client.get("/api/search?gender=groom&skip_same_gothram=true", headers=headers(NOGO))
         self.assertEqual(ids(response), base)
         self.assertEqual(response.json()["gothram_exclusion"]["reason"], "own_gothram_missing")
+        # Signed out, the listing is a teaser (0090) and the exclusion is never evaluated,
+        # so the contract here is the teaser shape, not a reason string inside a block the
+        # signed-out answer does not compute.
         anon = client.get("/api/search?gender=groom&skip_same_gothram=true")
-        self.assertEqual(anon.json()["gothram_exclusion"]["reason"], "sign_in_required")
-        self.assertFalse(anon.json()["gothram_exclusion"]["applied"])
+        self.assertIs(anon.json().get("teaser"), True)
+        self.assertIs(anon.json().get("signin_required"), True)
+        self.assertEqual(anon.json().get("gothram_exclusion"), {})
 
     def test_saved_search_keeps_new_filters_and_matches_them(self):
         filters = quality.normalize_filters({"family_type": "Joint", "city": "Pune", "mother_tongue": "Telugu", "verification_level": "id,photo"})

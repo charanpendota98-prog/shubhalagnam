@@ -9,10 +9,12 @@ import { apiDisplayMessage, readApiJson } from "@/lib/api";
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { VendorCategoryIcon, hasVendorCategoryIcon } from "@/lib/vendor-category-icon";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { safeWhatsAppPhoneLink } from "@/lib/wa";
 import { Button, PillScroller } from "@/components/ui";
 import { CardSkeletonList } from "@/components/Skeletons";
+import { IndianRupee, Lightbulb, MapPin, Megaphone, Store } from "lucide-react";
 
 type Vendor = {
   id: string;
@@ -54,13 +56,13 @@ function categoryLabel(vendor: Vendor, te: boolean): string {
 }
 
 const CATEGORY_CHIPS = [
-  { key: "all", label_te: "అన్నీ (All)", label_en: "All", icon: "✨" },
-  { key: "photography", label_te: "ఫోటోగ్రఫీ", label_en: "Photography", icon: "📸" },
-  { key: "catering", label_te: "విందు భోజనం", label_en: "Catering", icon: "🍛" },
-  { key: "decorations", label_te: "అలంకరణలు", label_en: "Decorations", icon: "🌸" },
-  { key: "makeup", label_te: "మేకప్ & బ్యూటీ", label_en: "Makeup", icon: "💄" },
-  { key: "banquet_hall", label_te: "కళ్యాణ మండపం", label_en: "Function Hall", icon: "🏛️" },
-  { key: "wedding_planner", label_te: "ప్లానర్స్", label_en: "Planners", icon: "📋" },
+  { key: "all", label_te: "అన్నీ (All)", label_en: "All" },
+  { key: "photography", label_te: "ఫోటోగ్రఫీ", label_en: "Photography" },
+  { key: "catering", label_te: "విందు భోజనం", label_en: "Catering" },
+  { key: "decorations", label_te: "అలంకరణలు", label_en: "Decorations" },
+  { key: "makeup", label_te: "మేకప్ & బ్యూటీ", label_en: "Makeup" },
+  { key: "banquet_hall", label_te: "కళ్యాణ మండపం", label_en: "Function Hall" },
+  { key: "wedding_planner", label_te: "ప్లానర్స్", label_en: "Planners" },
 ];
 
 export default function HomeVendorsShowcase() {
@@ -100,7 +102,7 @@ export default function HomeVendorsShowcase() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gold/20 pb-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black uppercase bg-amber-100 text-maroon border border-amber-300">
-              <span>🏪</span>
+              <Store className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{te ? "పెళ్లి సేవల డైరెక్టరీ" : "WEDDING SERVICES DIRECTORY"}</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-[#7A0C2E] mt-1.5">
@@ -123,7 +125,7 @@ export default function HomeVendorsShowcase() {
               href="/vendors/campaign"
               className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-[#7A0C2E] text-xs font-black shadow-xs hover:shadow-md transition whitespace-nowrap"
             >
-              📢 {te ? "ప్రచార options చూడండి" : "Explore promotion options"}
+              <Megaphone className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "ప్రచార options చూడండి" : "Explore promotion options"}
             </Link>
             <Link
               href="/vendors"
@@ -150,7 +152,7 @@ export default function HomeVendorsShowcase() {
               onClick={() => setActiveCat(c.key)}
               className={`pill whitespace-nowrap ${activeCat === c.key ? "pill--on" : "pill--quiet"}`}
             >
-              <span aria-hidden="true">{c.icon}</span>
+              <VendorCategoryIcon slug={c.key} className="h-3.5 w-3.5" />
               <span>{te ? c.label_te : c.label_en}</span>
             </button>
           ))}
@@ -198,14 +200,14 @@ export default function HomeVendorsShowcase() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="w-10 h-10 rounded-xl bg-amber-50 border border-gold/40 flex items-center justify-center text-xl shrink-0">
-                      {v.icon || "🏪"}
+                      {hasVendorCategoryIcon(v.category) ? <VendorCategoryIcon slug={v.category} className="h-5 w-5 text-maroon" /> : null}
                     </span>
                     <div>
                       <h3 className="font-extrabold text-sm text-[#0F1F3C] group-hover:text-maroon transition line-clamp-1">
                         {v.business_name}
                       </h3>
                       <p className="text-[11px] text-gray-500 font-semibold">
-                        {categoryLabel(v, te)}{location ? ` · 🏡 ${location}` : ""}
+                        {categoryLabel(v, te)}{location ? <> · <MapPin className="inline h-3 w-3 -mt-0.5" aria-hidden="true" /> {location}</> : ""}
                       </p>
                     </div>
                   </div>
@@ -221,7 +223,7 @@ export default function HomeVendorsShowcase() {
 
                 {(priceRange || experience) && (
                   <div className="mt-2.5 pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                    {priceRange && <span className="break-words font-bold text-maroon">💰 {priceRange}</span>}
+                    {priceRange && <span className="inline-flex items-center gap-1 break-words font-bold text-maroon"><IndianRupee className="h-3 w-3" aria-hidden="true" />{priceRange}</span>}
                     {experience && <span className="break-words text-gray-500 font-semibold">{te ? "వెండర్ తెలిపిన అనుభవం" : "Vendor-reported experience"}: {experience}</span>}
                   </div>
                 )}
@@ -256,7 +258,7 @@ export default function HomeVendorsShowcase() {
         {/* Footer Banner Inside Card */}
         <div className="mt-4 p-3 bg-gradient-to-r from-amber-100/60 via-orange-50 to-amber-100/60 rounded-2xl border border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p className="text-xs text-[#7A0C2E] font-bold">
-            💡 {te ? "మీరు పెళ్లి సేవలు అందించే వ్యాపారస్తులా? Vendor packages, ధరలు మరియు eligibility చూడండి." : "Are you a wedding vendor? Review the available packages, pricing and eligibility."}
+            <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "మీరు పెళ్లి సేవలు అందించే వ్యాపారస్తులా? Vendor packages, ధరలు మరియు eligibility చూడండి." : "Are you a wedding vendor? Review the available packages, pricing and eligibility."}
           </p>
           <Link
             href="/vendors/register"

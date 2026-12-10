@@ -31,3 +31,43 @@
 @media (max-width: 480px) {
   .mv-home-workspace .home-search-card__range:has(select[aria-label="Min Height"]) > div { grid-template-columns: 1fr; }
 }
+
+/* Cinematic dark bands (staging): how-it-works + pricing. Full-bleed wine night with gold glow,
+   glass cards, light text. Contrast: #fff6ea / #f3d27a / #e9d6c6 on #240510 all above 7:1. */
+.mv-home-workspace .hp-dark {
+  position: relative; isolation: isolate; color: #fff6ea;
+  border-radius: 28px; padding-inline: clamp(1rem, 3vw, 2.25rem); overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 15% 0%, rgba(201,162,75,.22), transparent 60%),
+    radial-gradient(50% 60% at 90% 100%, rgba(155,36,71,.45), transparent 65%),
+    linear-gradient(180deg, #240510, #3a0a1b 55%, #240510);
+  margin-block: 1.5rem; padding-block: 3.25rem;
+}
+.mv-home-workspace .hp-dark::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(circle at 20% 30%, rgba(243,210,122,.55) 0 1.2px, transparent 2px), radial-gradient(circle at 70% 60%, rgba(243,210,122,.4) 0 1px, transparent 2px), radial-gradient(circle at 45% 85%, rgba(243,210,122,.45) 0 1.2px, transparent 2px);
+  background-size: 190px 170px, 260px 230px, 150px 210px;
+  animation: hpDust 26s linear infinite;
+}
+@keyframes hpDust { to { background-position: 190px -170px, -260px -230px, 150px -210px; } }
+.mv-home-workspace .hp-dark :is(.hp-title) { color: #fff6ea; }
+.mv-home-workspace .hp-dark :is(.hp-sub, .hp-step__text, .hp-price__credits) { color: #e9d6c6; }
+.mv-home-workspace .hp-dark .hp-step__title, .mv-home-workspace .hp-dark .hp-price__name { color: #f3d27a; }
+.mv-home-workspace .hp-dark .hp-step__num { color: #f3d27a; }
+.mv-home-workspace .hp-dark .hp-price__amount { color: #fff6ea; text-shadow: 0 0 24px rgba(243,210,122,.45); }
+.mv-home-workspace .hp-dark .hp-price__unit { background: rgba(243,210,122,.14); color: #f3d27a; border-color: rgba(243,210,122,.45); }
+.mv-home-workspace .hp-dark .ds-badge { background: rgba(243,210,122,.14); color: #f3d27a; border-color: rgba(243,210,122,.5); }
+.mv-home-workspace .hp-dark article {
+  background-color: transparent !important; background-image: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04)) !important; backdrop-filter: blur(10px);
+  border: 1px solid rgba(243,210,122,.38) !important; box-shadow: 0 24px 50px -26px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.mv-home-workspace .hp-dark article :is(h3, p, span) { background-color: transparent; }
+.mv-home-workspace .hp-dark .hp-step__icon { background: rgba(243,210,122,.16); }
+.mv-home-workspace .hp-dark .ds-btn--outline, .mv-home-workspace .hp-dark a[href="/pricing"] { background: rgba(255,255,255,.08); color: #fff6ea; border-color: rgba(243,210,122,.6); }
+@media (prefers-reduced-motion: reduce) { .mv-home-workspace .hp-dark::before { animation: none; } .mv-home-workspace .hp-dark article { backdrop-filter: none; } }
+
+/* FAQ in the dark band (staging) */
+.mv-home-workspace .hp-dark .hp-faq__q { color: #fff6ea; background: transparent; }
+.mv-home-workspace .hp-dark .hp-faq__a { color: #e9d6c6; }
+.mv-home-workspace .hp-dark .hp-faq__icon { background: #f3d27a; color: #240510; }
+.mv-home-workspace .hp-dark .hp-faq__q:focus-visible { outline: 3px solid #f3d27a; outline-offset: 2px; }

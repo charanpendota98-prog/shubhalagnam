@@ -1,6 +1,7 @@
 "use client";
 
 import "@/components/editorial-workspace.css";
+import SceneStage from "@/components/SceneStage";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
@@ -174,19 +175,17 @@ export default function EventsPageClient() {
 
   return (
     <div className="mv-editorial-workspace max-w-6xl mx-auto px-4 py-8 space-y-8">
-      <header className="rounded-3xl bg-gradient-to-br from-[#5c1224] via-[#450e1c] to-[#26070f] text-white p-6 md:p-8 shadow-lg">
-        <p className="text-xs uppercase tracking-widest text-amber-200 font-semibold">
-          {te ? "కమ్యూనిటీ వేదికలు • వివాహ బండిల్స్ • సంఘ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
-        </p>
-        <h1 className="text-2xl md:text-3xl font-bold mt-1 telugu">
-          {te ? "పరిచయ వేదికలు & వివాహ సేవల హబ్" : "Verified Parichaya Vedikas & Wedding Services Hub"}
-        </h1>
-        <p className="text-sm text-amber-100/90 mt-2 max-w-3xl telugu">
-          {te
+      <SceneStage
+        base="hindu-2"
+        compact
+        eyebrow={te ? "కమ్యూనిటీ వేదికలు • వివాహ బండిల్స్ • సంఘ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
+        title={te ? "పరిచయ వేదికలు & వివాహ సేవల హబ్" : "Verified Parichaya Vedikas & Wedding Services Hub"}
+        lead={
+          te
             ? "ధృవీకరించిన కుటుంబ పరిచయ వేదికలు, స్పష్టమైన వివాహ బండిల్స్ మరియు k-anonymous కమ్యూనిటీ గణాంకాలు. ఎవరి ఫోన్ నంబర్ అనుమతి లేకుండా షేర్ చేయబడదు."
-            : "Verified family gatherings, transparent wedding vendor bundles, white-label association portals, and k-anonymous aggregate demand insights."}
-        </p>
-      </header>
+            : "Verified family gatherings, transparent wedding vendor bundles, white-label association portals, and k-anonymous aggregate demand insights."
+        }
+      />
 
       {toast && (
         <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 text-stone-900 px-4 py-3 text-sm font-medium">
@@ -394,8 +393,12 @@ export default function EventsPageClient() {
           </h2>
           {reads.insights !== "ready" ? readNotice("insights") : <>
           <p className="text-xs text-stone-600">
-            {insights?.privacy_guarantee ||
-              (te ? "5 కంటే తక్కువ సభ్యుల సమూహాల గణాంకాలను చూపించరు. ఇవి సమగ్ర గణాంకాలు మాత్రమే; వ్యక్తి వివరాలు కావు." : "Counts for groups smaller than 5 members are suppressed. These are aggregate counts, not individual profile details.")}
+            {te
+              ? (insights?.privacy_guarantee && /[\u0c00-\u0c7f]/.test(insights.privacy_guarantee)
+                  ? insights.privacy_guarantee
+                  : "5 కంటే తక్కువ సభ్యుల సమూహాల గణాంకాలను చూపించరు. ఇవి సమగ్ర గణాంకాలు మాత్రమే; వ్యక్తి వివరాలు కావు.")
+              : (insights?.privacy_guarantee ||
+                  "Counts for groups smaller than 5 members are suppressed. These are aggregate counts, not individual profile details.")}
           </p>
           <div className="text-xs text-stone-700 space-y-1">
             <div>

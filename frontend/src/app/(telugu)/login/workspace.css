@@ -16,3 +16,11 @@
 
 .mv-login-workspace .mv-login-icon{width:20px;height:20px;flex-shrink:0;display:inline-block;vertical-align:middle;}
 .mv-login-workspace .mv-login-brand-icon{width:30px;height:30px;flex-shrink:0;color:#7a0c2e;}
+.mv-login-workspace .mv-login-strip{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:22px clamp(18px,4vw,32px);border:1px solid rgba(201,162,75,.5);box-shadow:0 24px 50px -26px rgba(101,19,46,.6)}
+.mv-login-workspace .mv-login-strip>.hero-bd{position:absolute;inset:0;z-index:-1;background:#1a040c}
+.mv-login-workspace .mv-login-strip a span,.mv-login-workspace .mv-login-strip a span span{color:#f3d27a!important}
+.mv-login-workspace .mv-login-strip a span:not(:has(span)){color:#fff6ea!important}
+.mv-login-workspace .mv-login-strip h1{color:#fff6ea!important;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.mv-login-workspace .mv-login-strip p{color:#f1e1d2!important;font-size:14px}
+.mv-login-workspace .mv-login-strip svg{color:#f3d27a!important;stroke:#f3d27a}
+@media (max-width:767px){.mv-login-workspace .mv-login-strip>.hero-bd .hero-bd__glow{display:none}}

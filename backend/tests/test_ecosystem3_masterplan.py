@@ -288,6 +288,8 @@ def test_search_new_filters_and_categorized_matches_and_ecosystem_workflows() ->
     M._reindex_users()
 
     # Search with salary_min=1_000_000 & mother_tongue=Telugu & verification_level=id -> matches bride1 ("₹8 - 12 Lakhs")!
+    # Signed-out listings are teaser rows with no identity (0083/0090); these filters
+    # narrow member rows, so the search runs as a member.
     sr = CLIENT.get(
         "/api/search",
         params={
@@ -297,6 +299,7 @@ def test_search_new_filters_and_categorized_matches_and_ecosystem_workflows() ->
             "city": "Hyderabad",
             "verification_level": "id",
         },
+        headers=_auth("MV-G10"),
     )
     assert sr.status_code == 200
     assert [r["tsap_id"] for r in sr.json()["results"]] == ["MV-B10"]

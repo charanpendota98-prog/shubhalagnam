@@ -108,7 +108,7 @@ import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
 from hardening import (
-    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip,
+    auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip, member_credential_presented,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
     sign_token, verify_token, token_from_request, is_admin, is_automation, clean, req_text,
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
@@ -116,6 +116,7 @@ from hardening import (
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid,
+    SEARCH_READ_LIMITS,
 )
 import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
@@ -4346,6 +4347,118 @@ def free_plan_clarity():
     }
 
 
+# ---------------------------------------------------------------------------
+# PUBLIC SEARCH SURFACE - signed-out visitors get a teaser only.
+# Name, caste, education, salary, family details and contact fields are member
+# data; they are served only to a verified member session. Strangers get the
+# minimum needed to see that profiles exist, plus a login call to action.
+# ---------------------------------------------------------------------------
+_SEARCH_TEASER_KEYS = ("gender", "age", "marital_status", "district", "state")
+
+_SEARCH_RL_LOCK = threading.Lock()
+_SEARCH_RL: Dict[str, list] = {}
+# Hard ceiling on the bucket table. A bucket holds at most `cap` timestamps
+# (120 floats at the member cap), so 2,000 entries is a few megabytes worst
+# case on a box that also runs the app. Eviction is oldest-first; the
+# distributed-abuse consequence of that is written down in SECURITY_AUDIT.md.
+_SEARCH_RL_MAX_KEYS = 2000
+_SEARCH_RL_SWEEP_EVERY = 256
+_SEARCH_RL_CALLS = 0
+
+
+def _member_viewer(request: Optional[Request]) -> Optional[Dict[str, Any]]:
+    """Verified member identity for this request, or None for a stranger."""
+    if request is None:
+        return None
+    try:
+        ident = token_from_request(request)
+    except Exception:
+        return None
+    if not ident:
+        return None
+    tsap = str(ident.get("tsap_id") or "")
+    if not tsap or tsap.startswith("vendor:"):
+        return None
+    return ident
+
+
+def _search_is_staff(request: Optional[Request]) -> bool:
+    try:
+        return bool(is_admin(request) or is_automation(request))
+    except Exception:
+        return False
+
+
+def _search_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
+    """The only fields a signed-out client may see for one profile."""
+    return {
+        "profile_for": record.get("profile_for") or record.get("gender") or "",
+        "gender": record.get("gender") or "",
+        "age": record.get("age"),
+        "marital_status": record.get("marital_status") or "",
+        "district": record.get("district") or "",
+        "state": record.get("state") or "",
+        "has_photo": bool(record.get("has_photo")),
+        "selfie_verified": bool(record.get("selfie_verified", False)),
+        "id_verified": bool(record.get("id_verified", False)),
+        "teaser": True,
+    }
+
+
+def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[Dict[str, Any]]:
+    """Per-IP burst limit on the search surface. Signed-out callers get less.
+
+    Returns the limit envelope (limit, window_seconds, retry_after and a Telugu
+    line) so the caller can answer 429 through hardening.too_many, the same
+    shape and the same language every other limiter in this app uses. None when
+    the request is inside its budget.
+    """
+    if request is None:
+        return None
+    try:
+        if dev_mode():
+            return None
+    except Exception:
+        pass
+    import time as _time
+    global _SEARCH_RL_CALLS
+    cap, window = SEARCH_READ_LIMITS["member" if signed_in else "anonymous"]
+    window = float(window)
+    ip = client_ip(request)
+    now = _time.time()
+    with _SEARCH_RL_LOCK:
+        bucket = [t for t in _SEARCH_RL.get(ip, []) if now - t < window]
+        if len(bucket) >= cap:
+            retry = max(1, int(window - (now - bucket[0])))
+            if bucket:
+                _SEARCH_RL[ip] = bucket
+            else:
+                _SEARCH_RL.pop(ip, None)
+            return {
+                "limit": cap,
+                "window_seconds": int(window),
+                "retry_after": retry,
+                "message_telugu": (
+                    f"\u26a0\ufe0f చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
+                ),
+            }
+        bucket.append(now)
+        _SEARCH_RL[ip] = bucket
+        # A caller that stops calling must not leave its key behind forever.
+        # The periodic sweep is what catches an address that went quiet, which
+        # per-call pruning alone never sees again.
+        _SEARCH_RL_CALLS += 1
+        if _SEARCH_RL_CALLS % _SEARCH_RL_SWEEP_EVERY == 0:
+            for stale_ip in [k for k, v in _SEARCH_RL.items() if not v or now - v[-1] >= window]:
+                _SEARCH_RL.pop(stale_ip, None)
+        if len(_SEARCH_RL) > _SEARCH_RL_MAX_KEYS:
+            overflow = len(_SEARCH_RL) - _SEARCH_RL_MAX_KEYS
+            oldest = sorted(_SEARCH_RL, key=lambda k: _SEARCH_RL[k][-1] if _SEARCH_RL[k] else 0.0)
+            for old_ip in oldest[:overflow]:
+                _SEARCH_RL.pop(old_ip, None)
+    return None
+
+
 @app.get("/api/search/{tsap_id}")
 def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Request = None):
     """
@@ -4355,6 +4468,10 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     - Profile open; phone stays hidden until an interest is accepted
     - Factual, member-entered profile comparison only
     """
+    _viewer_ident = _member_viewer(request)
+    _search_limited = _search_rate_limit(request, _viewer_ident is not None)
+    if _search_limited:
+        return too_many(_search_limited)
     user = _find_user(tsap_id)
     if not user or _is_synthetic_profile(user):
         # Never expose a deleted/fictional record through an ID-guessable public route.
@@ -4381,6 +4498,18 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         differences_te = comparison.get("differences_te", [])
         preference_checks = comparison.get("preferences", [])
 
+    if _viewer_ident is None and not _search_is_staff(request):
+        teaser = _search_teaser(user)
+        return {
+            "profile": teaser,
+            "teaser": True,
+            "can_view_profile": False,
+            "can_view_number": False,
+            "contact_locked": True,
+            "signin_required": True,
+            "signin_cta": "Sign in to see the full profile.",
+            "signin_cta_telugu": "పూర్తి ప్రొఫైల్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
+        }
     # Public profile response uses the explicit safe_user serializer; raw contact fields stay out.
     pub = dict(safe_user(user))
     pub["is_nri"] = _is_nri(user)              # 🌊 WAVE 14 — NRI badge
@@ -4405,6 +4534,9 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     # Review state and rejection reasons are available only through the owner-gated status route.
     if is_owner:
         pub["voice_private"] = _voice_is_private(user)
+    # Privacy flag lives at both levels so any consumer reads the same value:
+    # the search response root and the profile object itself.
+    pub["is_photo_blur"] = bool(private_photo and not is_owner)
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
@@ -4973,6 +5105,9 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
                     if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
+    # Same privacy field the search route returns; this route is owner-only, so
+    # the photo is never blurred for the person looking at their own record.
+    safe_profile["is_photo_blur"] = False
     safe_profile["phone_verified"] = bool(user.get("phone_verified"))
     safe_profile["photo_verified"] = bool(user.get("selfie_verified") or user.get("photo_status") == "approved")
     safe_profile["id_verified"] = bool(user.get("id_verified"))
@@ -5497,6 +5632,7 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
             "is_verified": safety.has_verification_evidence(profile),
             "verification": safety.verification_badge(profile)["level"],
             "quality_percent": profile_completeness(profile).get("percent", 0),
+            "is_photo_blur": private_photo,
         })
         safe_rows.append(row)
 
@@ -9539,7 +9675,11 @@ def advanced_search(
     🔎 Advanced filters — caste / district / age range / salary / job / verified / photo / search text.
     Frontend /matches page idi use chestundi; an approved-member-empty result stays empty (no demo fallback).
     """
-    # 🛡️ WAVE 9 — clamp + sanitize (mundu limit=-1 → 75 rows; age_min>age_max silently 0 results)
+    _list_viewer = _member_viewer(request)
+    _search_limited = _search_rate_limit(request, _list_viewer is not None)
+    if _search_limited:
+        return too_many(_search_limited)
+    # WAVE 9 - clamp + sanitize (mundu limit=-1 -> 75 rows; age_min>age_max silently 0 results)
     limit = clamp_int(limit, "limit", 1, 100, 30)
     offset = clamp_int(offset, "offset", 0, 100000, 0)
     for _b in (verified_only, photo_only, exclude_viewed, exclude_interested, with_facets):
@@ -9829,6 +9969,17 @@ def advanced_search(
     else:
         results_page = serialized
 
+    if _list_viewer is None and not _search_is_staff(request):
+        teaser_page = [_search_teaser(row) for row in results_page]
+        # Same envelope shape as the signed-in response, with the member-bearing
+        # sections empty, so a page never has to know two shapes.
+        return {
+            "total": total_matched, "count": len(teaser_page), "offset": offset, "limit": limit,
+            "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
+            "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
+            "filters": {}, "facets": {}, "gothram_exclusion": {},
+            "legacy_porutham_sort_ignored": legacy_porutham_sort_ignored,
+        }
     return {
         "total": total_matched, "count": len(results_page), "offset": offset, "limit": limit,
         "sort": sort,
@@ -10591,9 +10742,18 @@ def security_posture_endpoint(request: Request = None):
 
 @app.get("/api/auth/verify")
 def auth_verify(request: Request = None):
-    """Token valid aa? Frontend login state కి (ఎవరికీ token undo cheptundi, PII లేదు)."""
+    """Token valid aa? Frontend login state కి (ఎవరికీ token undo cheptundi, PII లేదు).
+
+    Two different questions used to share one 401. "Nobody signed in" is not an
+    authentication failure: every public page load asks this before anyone signs
+    in, and a 401 made every anonymous visit log a failed request in the browser
+    console. No credential now answers 200 with valid false. A credential that
+    was actually presented and is wrong or expired stays a 401.
+    """
     ident = token_from_request(request)
     if not ident:
+        if not member_credential_presented(request):
+            return {"success": True, "valid": False, "tsap_id": ""}
         return JSONResponse(status_code=401, content={"success": False, "valid": False,
                                                       "message_telugu": "🔒 Token లేదు/expire — OTP login చెయ్యండి"})
     u = _find_user(ident["tsap_id"])

@@ -1,6 +1,10 @@
 "use client";
 
 import "@/components/partner-workspace.css";
+import { BarChart3, Check, Crown, IndianRupee, Link2, LoaderCircle, MapPin, Megaphone, MessageCircle, Plus, RefreshCw, Search, Star, Store, Target, TriangleAlert } from "lucide-react";
+import { VendorCategoryIcon } from "@/lib/vendor-category-icon";
+import { packagePerks } from "@/lib/vendor-perks";
+import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 /**
@@ -83,36 +87,31 @@ export default function VendorsPage() {
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-36">
       {/* HERO */}
-      <section className="maroon-gradient text-white">
-        <div className="max-w-7xl mx-auto px-4 py-9">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold">
-                🏪 <Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
-              </h1>
-              <p className="text-[13px] opacity-90 mt-2 telugu max-w-3xl">{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
+      <section className="relative isolate">
+        <SceneStage
+          base="hindu-3"
+          eyebrow="Mana Vivaha · Vendors"
+          title={<>
+                <Store aria-hidden="true" className="mr-2 inline h-6 w-6 text-gold" /><Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
+              </>}
+          lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
                 Catering • Photography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Makeup •
                 Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories.
                 <br />
                 {te ? <><b>Promo kit మరియు listing packages వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; listing కాదు); directory-listing package {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. External posting లేదా reach హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
-              </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
-                {te ? "🏪 మీ business ని add చెయ్యండి" : "🏪 Add your business"}
+              </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
+          actions={<><Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
+                {te ? <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />మీ business ని add చెయ్యండి</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />Add your business</>}
               </Link>
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
-                Ad packages 💰
-              </LocaleAnchor>
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-            <span className="px-3 py-1 rounded-full bg-white/10">{cats.length || (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")} categories</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{data?.total ?? "…"} vendors listed</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
-            <span className="px-3 py-1 rounded-full bg-white/10">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span>
-          </div>
-        </div>
+                Ad packages
+              </LocaleAnchor></>}
+          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య నిర్ధారణ కాలేదు" : "Vendor count unconfirmed")}</span>
+            <span className="mv-stage__chip">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
+            <span className="mv-stage__chip">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
+          className="mv-stage--plainfoot"
+        />
       </section>
 
       <div className="max-w-7xl mx-auto px-4">
@@ -121,12 +120,12 @@ export default function VendorsPage() {
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={!cat} onClick={() => setCat("")}
               className={`px-3 py-1.5 rounded-full text-[12px] font-bold border ${!cat ? "maroon-gradient text-white border-transparent" : "border-maroon/20 text-maroon"}`}>
-              {te ? "అన్నీ" : "All"} ({data?.total ?? "…"})
+              {te ? "అన్నీ" : "All"}{typeof data?.total === "number" ? ` (${data.total})` : ""}
             </button>
             {cats.map((c) => (
               <button type="button" key={c.key} aria-pressed={cat === c.key} onClick={() => setCat(cat === c.key ? "" : c.key)}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-bold border ${cat === c.key ? "maroon-gradient text-white border-transparent" : "border-maroon/20 text-maroon"}`}>
-                {c.icon} {categoryName(c)}{c.count ? ` · ${c.count}` : ""}
+                <VendorCategoryIcon slug={c.key} className="mr-1 inline h-3.5 w-3.5 align-[-0.15em]" />{categoryName(c)}{c.count ? ` · ${c.count}` : ""}
               </button>
             ))}
           </div>
@@ -142,7 +141,7 @@ export default function VendorsPage() {
             <div className="mt-2 flex flex-wrap gap-1.5">
               {visibleDistricts.map((d) => (
                 <button type="button" key={d} onClick={() => setDistrict(d)}
-                  className="px-2.5 py-1 rounded-full bg-maroon-soft text-maroon text-[11px] font-semibold">📍 {d}</button>
+                  className="px-2.5 py-1 rounded-full bg-maroon-soft text-maroon text-[11px] font-semibold"><MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{d}</button>
               ))}
             </div>
           )}
@@ -154,20 +153,20 @@ export default function VendorsPage() {
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
-              {cat ? `${cats.find((c) => c.key === cat)?.icon || ""} ${cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}` : te ? "అన్ని vendors" : "All vendors"} — {loading ? "…" : listError ? (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed") : vendors.length}
+              {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · నిర్ధారణ కాలేదు" : " · Unconfirmed") : ""}
             </h2>
-            {loading && <span className="text-[11px] text-gray-500 shrink-0">⏳ {duo("loading…", "లోడ్ అవుతోంది…")}</span>}
+            {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
           </div>
 
           {!loading && !listError && vendors.length === 0 && (
             <div className="mt-4 bg-white rounded-3xl border border-gold/30 p-6 text-center">
-              <div className="text-4xl">🔍</div>
+              <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
               <div className="mt-2 font-bold text-maroon">{te ? "ఈ filter కి vendors దొరకలేదు" : "No vendors for this filter"}</div>
               <div className="text-[12px] text-gray-600 mt-1 telugu">
                 {te ? "మీ business ను directory లో జోడించండి. Payment review listing placement కోసం మాత్రమే; ఇది business లేదా identity verification కాదు." : "Add your business to the directory. Payment review is for listing placement only; it does not verify the business or its identity."}
               </div>
               <Link href="/vendors/register" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                {te ? "🏪 Free గా register చెయ్యండి" : "🏪 Register free"}
+                <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Free గా register చెయ్యండి" : "Register free"}</>
               </Link>
             </div>
           )}
@@ -185,28 +184,28 @@ export default function VendorsPage() {
                 <div className="px-4 pt-4 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-lg">{v.icon}</span>
+                      <VendorCategoryIcon slug={v.category} className="h-4 w-4 shrink-0 text-maroon" />
                       <h3 className="font-bold text-maroon text-[15px] truncate">{v.business_name}</h3>
                     </div>
                     <div className="text-[11px] text-gray-600 mt-0.5">{category}</div>
-                    <div className="text-[11px] text-gray-500 mt-0.5">{[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).length ? `📍 ${[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).join(", ")}` : ""}</div>
+                    <div className="text-[11px] text-gray-500 mt-0.5">{[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).length ? `${[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).join(", ")}` : ""}</div>
                   </div>
                   <div className="text-right shrink-0">
                     {v.listing_details_reviewed && <div title={te ? "సమర్పించిన listing వివరాలను staff సమీక్షించారు; ఇది వ్యాపార గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల సమీక్ష" : "Listing details reviewed"}</div>}
-                    {v.package === "V_PREMIUM" && <div className="mt-1 text-[10px] font-bold text-maroon bg-gold/20 rounded-full px-2 py-0.5">👑 Premium</div>}
+                    {v.package === "V_PREMIUM" && <div className="mt-1 text-[10px] font-bold text-maroon bg-gold/20 rounded-full px-2 py-0.5"><Crown aria-hidden="true" className="mr-1 inline h-3 w-3" />Premium</div>}
                   </div>
                 </div>
                 {about && <div className="px-4 mt-2 text-[12px] text-gray-700 line-clamp-3">{about}</div>}
                 <div className="px-4 mt-2 flex flex-wrap gap-1.5 text-[11px]">
-                  {priceRange && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30 text-maroon font-semibold">💰 {priceRange}</span>}
-                  {experience && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30">⭐ {experience} yrs</span>}
+                  {priceRange && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30 text-maroon font-semibold"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" />{priceRange}</span>}
+                  {experience && <span className="px-2 py-0.5 rounded-full bg-cream border border-gold/30"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{experience} yrs</span>}
                 </div>
                 <div className="mt-auto px-4 py-3 flex flex-wrap gap-2">
                   {safeWhatsAppPhoneLink(te ? (v.whatsapp_link_te || v.whatsapp_link) : v.whatsapp_link_en) && (
                     <LocaleAnchor href={safeWhatsAppPhoneLink(te ? (v.whatsapp_link_te || v.whatsapp_link) : v.whatsapp_link_en)} target="_blank" rel="noopener noreferrer"
                       onClick={() => fetch(`/api/vendors/${v.id}/click?source=directory`, { method: "POST" }).catch(() => { })}
                       className="flex-1 text-center bg-green-600 text-white font-bold text-[12px] px-3 py-2.5 rounded-xl">
-                      💬 WhatsApp
+                      <MessageCircle aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />WhatsApp
                     </LocaleAnchor>
                   )}
                   <Link href={`/vendors/${v.id}`} className="flex-1 text-center border border-maroon/25 text-maroon font-bold text-[12px] px-3 py-2.5 rounded-xl">
@@ -221,7 +220,7 @@ export default function VendorsPage() {
 
         {/* PACKAGES */}
         <section id="packages" className="mt-10">
-          <h2 className="font-bold text-maroon text-xl">💰 <Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & లిస్టింగ్ packages" /></h2>
+          <h2 className="font-bold text-maroon text-xl"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" /><Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & లిస్టింగ్ packages" /></h2>
           <p className="text-[12px] text-gray-600 mt-1 telugu">
             {(te ? pkgs?.headline_te : englishText(pkgs?.headline_en)) || (te
               ? "Promo kit మరియు listing package terms వేర్వేరు. External posting లేదా reach హామీ లేదు."
@@ -236,9 +235,9 @@ export default function VendorsPage() {
                 </div>
                 <div className="text-[12px] text-gray-700 mt-1">{te ? p.telugu : englishText(p.description_en, englishText(p.perks?.[0], "Package details are provided in the selected plan."))}</div>
                 <ul className="mt-2 space-y-1 text-[11px] text-gray-700">
-                  {(p.perks || []).map((x: string) => te ? x : englishText(x, "")).filter(Boolean).map((x: string) => <li key={x}>✅ {x}</li>)}
+                  {packagePerks(p, te).map((x: string) => te ? x : englishText(x, "")).filter(Boolean).map((x: string) => <li key={x} className="flex items-start gap-1.5"><Check aria-hidden="true" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>{x}</span></li>)}
                 </ul>
-                {(te ? p.best_for : englishText(p.best_for_en)) && <div className="mt-2 text-[11px] text-maroon bg-cream rounded-xl px-2 py-1">🎯 {te ? p.best_for : englishText(p.best_for_en)}</div>}
+                {(te ? p.best_for : englishText(p.best_for_en)) && <div className="mt-2 text-[11px] text-maroon bg-cream rounded-xl px-2 py-1"><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? p.best_for : englishText(p.best_for_en)}</div>}
                 <Link href={`/vendors/register?package=${p.code}`}
                   className="mt-3 block text-center maroon-gradient text-white font-bold text-[12px] px-4 py-2.5 rounded-xl">
                   {te ? "ఈ package తీసుకోండి" : "Take this package"}
@@ -249,7 +248,7 @@ export default function VendorsPage() {
 
           <div className="mt-4 grid md:grid-cols-2 gap-4">
             <div className="bg-white rounded-3xl border border-gold/30 p-4">
-              <div className="font-bold text-maroon">{te ? "➕ Add-ons (package తో కలిపి)" : "➕ Add-ons (with package)"}</div>
+              <div className="font-bold text-maroon"><><Plus aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Add-ons (package తో కలిపి)" : "Add-ons (with package)"}</></div>
               <div className="mt-2 space-y-1 text-[12px]">
                 {(pkgs?.addons || []).map((a: any) => (
                   <div key={a.code} className="flex flex-wrap items-center justify-between gap-1 border-b border-gray-100 py-1.5">
@@ -260,12 +259,12 @@ export default function VendorsPage() {
               </div>
             </div>
             <div className="bg-white rounded-3xl border border-gold/30 p-4">
-              <div className="font-bold text-maroon">{te ? "🔄 ఎలా పని చేస్తుంది (5 steps)" : "🔄 How it works (5 steps)"}</div>
+              <div className="font-bold text-maroon"><><RefreshCw aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఎలా పని చేస్తుంది (5 steps)" : "How it works (5 steps)"}</></div>
               <ol className="mt-2 space-y-1 text-[12px] text-gray-700 list-decimal list-inside">
                 {(te ? (pkgs?.how_it_works_telugu || []) : (pkgs?.how_it_works_en || []).map((step: string) => englishText(step)).filter(Boolean)).map((s: string, index: number) => <li key={`${index}-${s}`}>{s.replace(/^\d️⃣?\.?\s*/, "")}</li>)}
               </ol>
               <div className="mt-2 text-[11px] text-gray-700 bg-cream border border-gold/30 rounded-xl px-3 py-2">
-                {te ? "📊 Website నమోదు చేసిన impressions, clicks, enquiries dashboard లో కనిపిస్తాయి. బాహ్య reach లేదా delivery దీనితో నిర్ధారితం కాదు." : "📊 Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}
+                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Website నమోదు చేసిన impressions, clicks, enquiries dashboard లో కనిపిస్తాయి. బాహ్య reach లేదా delivery దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
               </div>
             </div>
           </div>
@@ -274,13 +273,13 @@ export default function VendorsPage() {
         {/* WHY */}
         <section className="mt-8 grid md:grid-cols-2 gap-4">
           <div className="bg-white rounded-3xl border border-gold/30 p-5">
-            <h3 className="font-bold text-maroon">{te ? "🎯 ఎందుకు మన వివాహ?" : "🎯 Why Mana Vivaha?"}</h3>
+            <h3 className="font-bold text-maroon"><><Target aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఎందుకు మన వివాహ?" : "Why Mana Vivaha?"}</></h3>
             <ul className="mt-2 space-y-1 text-[12px] text-gray-700">
               {(te ? (pkgs?.why_telugu || []) : (pkgs?.why_en || []).map((item: string) => englishText(item)).filter(Boolean)).map((w: string, index: number) => <li key={`${index}-${w}`}>{w}</li>)}
             </ul>
           </div>
           <div className="bg-navy text-white rounded-3xl p-5">
-            <h3 className="font-bold">{te ? "📢 ప్రచార సామగ్రి & delivery" : "📢 Promotion assets & delivery"}</h3>
+            <h3 className="font-bold"><><Megaphone aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ప్రచార సామగ్రి & delivery" : "Promotion assets & delivery"}</></h3>
             <ul className="mt-2 space-y-1 text-[12px] opacity-90">
               <li>{te ? "• Promo text/poster tools share చేయడానికి material తయారు చేస్తాయి; channel కి post చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
               <li>{te ? "• Website ad-slot placement ఉన్న packages లో మాత్రమే; impressions లేదా ranking హామీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
@@ -289,18 +288,18 @@ export default function VendorsPage() {
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/vendors/register" className="gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                {te ? "🏪 ఇప్పుడే join అవ్వండి" : "🏪 Join now"}
+                <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఇప్పుడే join అవ్వండి" : "Join now"}</>
               </Link>
               <button type="button" onClick={() => copy("https://manavivaha.in/vendors", "link")}
                 className="bg-white/10 border border-white/25 font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                {copied === "link" ? "copied ✓" : "🔗 link copy"}
+                {copied === "link" ? "copied ✓" : <><Link2 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />link copy</>}
               </button>
             </div>
           </div>
         </section>
 
         <div className="mt-8 text-[11px] text-gray-500 text-center">
-          {te ? <>⚠️ Listing/payment review business identity, service quality లేదా safety ని ధృవీకరించదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక terms స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <>⚠️ Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
+          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review business identity, service quality లేదా safety ని ధృవీకరించదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక terms స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
         </div>
       </div>
     </div>

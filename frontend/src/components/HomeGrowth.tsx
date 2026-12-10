@@ -1,4 +1,5 @@
 "use client";
+import FaithMark from "@/components/FaithMark";
 
 /**
  * Homepage profile previews, member-submitted stories, and community links.
@@ -12,6 +13,7 @@ import { useLang } from "@/lib/lang";
 import { apiGet } from "@/lib/api";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
+import { Gem, Lock, LogIn, User, UserPlus } from "lucide-react";
 
 type Teaser = {
   tsap_id?: string; full_name?: string; age?: number | string; gender?: string;
@@ -63,10 +65,10 @@ export function TeaserStrip() {
                   <span aria-hidden className="pointer-events-none absolute inset-0 opacity-25"
                     style={{ backgroundImage: "radial-gradient(circle at 20% 25%, rgba(255,255,255,.35) 0, transparent 42%), radial-gradient(circle at 82% 75%, rgba(212,175,55,.5) 0, transparent 45%)" }} />
                   <span className="select-none text-6xl opacity-80 blur-[6px]" aria-hidden>
-                    {t.gender === "Groom" ? "🤵" : t.gender === "Bride" ? "👰" : "👤"}
+                    <User className="h-16 w-16 text-white/70" aria-hidden="true" />
                   </span>
                   <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5" title={te ? "ప్రొఫైల్ ప్రివ్యూ" : "Profile preview"}>
-                    <span className="text-2xl" aria-hidden>🔒</span>
+                    <Lock className="h-6 w-6 text-white" aria-hidden="true" />
                     <span className="max-w-[90%] break-words rounded-full bg-black/45 px-3 py-1 text-center text-[10px] font-bold text-white backdrop-blur-sm">
                       {district || (te ? "ప్రొఫైల్ వివరాలు రక్షించబడ్డాయి" : "Profile details protected")}
                     </span>
@@ -99,9 +101,9 @@ export function TeaserStrip() {
 export function ReligionsStrip() {
   const duo = useDuo();
   const items = [
-    { icon: "🕉️", en: "Hindu", te: "హిందూ", d: "Selected community labels A–Z; self-description is supported.", href: "/castes" },
-    { icon: "☪️", en: "Muslim", te: "ముస్లిం", d: "Selected community groups; self-description is supported.", href: "/castes" },
-    { icon: "✝️", en: "Christian", te: "క్రిస్టియన్", d: "Selected denomination options; add a name if it is not listed.", href: "/castes" },
+    { icon: "hindu", en: "Hindu", te: "హిందూ", d: "Selected community labels A–Z; self-description is supported.", dTe: "ఎంచుకున్న సమాజాల పేర్లు A–Z; మీ సమాజాన్ని మీరే రాసుకోవచ్చు.", href: "/castes" },
+    { icon: "muslim", en: "Muslim", te: "ముస్లిం", d: "Selected community groups; self-description is supported.", dTe: "ఎంచుకున్న సమాజ సమూహాలు; మీ సమాజాన్ని మీరే రాసుకోవచ్చు.", href: "/castes" },
+    { icon: "christian", en: "Christian", te: "క్రిస్టియన్", d: "Selected denomination options; add a name if it is not listed.", dTe: "ఎంచుకున్న విభాగాలు (denominations); జాబితాలో లేకపోతే పేరు జోడించండి.", href: "/castes" },
   ];
   return (
     <section className="max-w-7xl mx-auto px-4 py-8">
@@ -117,9 +119,9 @@ export function ReligionsStrip() {
         {items.map((r, i) => (
           <Reveal key={r.en} delay={i * 80}>
             <Link href={r.href} className="block bg-white rounded-2xl p-5 border border-gold/25 card-shadow hover-lift h-full">
-              <div className="text-4xl">{r.icon}</div>
+              <FaithMark kind={r.icon as "hindu" | "muslim" | "christian"} className="h-9 w-9 text-[#7A0C2E]" />
               <div className="font-bold text-maroon text-[17px] mt-2"><Duo en={r.en} te={r.te} /></div>
-              <div className="text-[12px] text-gray-600 mt-1">{r.d}</div>
+              <div className="text-[12px] text-gray-600 mt-1"><Duo en={r.d} te={r.dTe} /></div>
               <div className="mt-2 text-[12px] font-bold text-maroon"><Duo en="Browse castes →" te="కులాలు చూడండి →" /></div>
             </Link>
           </Reveal>
@@ -134,7 +136,7 @@ export function FinalCta() {
   return (
     <section className="max-w-7xl mx-auto px-4 py-10">
       <div className="rounded-3xl maroon-gradient text-white p-6 md:p-10 text-center shadow-brand">
-        <div className="text-4xl">💍</div>
+        <Gem className="mx-auto h-9 w-9 text-amber-200" aria-hidden="true" />
         <h2 className="mt-2 text-2xl md:text-3xl font-bold">
           <Duo en="Start your search for a meaningful connection." te="అర్థవంతమైన పరిచయం కోసం మీ అన్వేషణను ప్రారంభించండి." />
         </h2>
@@ -144,10 +146,10 @@ export function FinalCta() {
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link href="/register" className="px-7 py-3.5 rounded-full gold-gradient text-maroon text-sm font-bold shadow-soft">
-            🚀 <Duo en="Register FREE" te="ఉచిత నమోదు" />
+            <UserPlus className="mr-1 inline h-4 w-4" aria-hidden="true" /><Duo en="Register FREE" te="ఉచిత నమోదు" />
           </Link>
           <Link href="/login" className="px-7 py-3.5 rounded-full bg-white/15 border border-white/40 text-white text-sm font-bold">
-            🔑 <Duo en="Member Login" te="సభ్యుల లాగిన్" />
+            <LogIn className="mr-1 inline h-4 w-4" aria-hidden="true" /><Duo en="Member Login" te="సభ్యుల లాగిన్" />
           </Link>
         </div>
       </div>

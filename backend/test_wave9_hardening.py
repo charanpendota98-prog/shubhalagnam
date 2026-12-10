@@ -140,7 +140,9 @@ for ep, label in [(f"/api/credits/{U1}", "credits"), (f"/api/interest/sent/{U1}"
                   (f"/api/verification/{U1}", "verification")]:
     check(f"B4 {label} token lekunda 401", client.get(ep).status_code == 401, ep)
 check("B5 auth/verify token tho 200", client.get("/api/auth/verify", headers={"X-Tsap-Token": tok}).json()["valid"])
-check("B6 auth/verify token lekunda 401", client.get("/api/auth/verify").status_code == 401)
+_no_cred = client.get("/api/auth/verify")
+check("B6 auth/verify token lekunda 200 valid:false (nobody signed in is not a failure)",
+      _no_cred.status_code == 200 and _no_cred.json().get("valid") is False, _no_cred.text[:120])
 check("B7 token API (dev) issue avutundi", len(H.sign_token(U1)) > 30)
 set_env(TSAP_AUTH_MODE="off", WA_TEST_FAST="1")
 
@@ -291,12 +293,27 @@ section("G. SEARCH / MATCHES (404 fix + factual fields + clamps + blocked)")
 # ═══════════════════════════════════════════════════════════════════════════
 r = client.get("/api/search/TSAP-NOPE-9999")
 check("G1 tappu ID → 404 (fake profile ledu)", r.status_code == 404, r.status_code)
+# A signed-out caller now gets a teaser, so each member-shape check asks as a
+# verified member (U1) and keeps a signed-out counterpart beside it that pins
+# the teaser shape, instead of the old shape being merely untested.
+member_hdr = {"X-Tsap-Token": tok}
 profile_response = client.get(f"/api/search/{U2}")
 p = profile_response.json()
-check("G2 profile completeness only; no trust score", profile_response.status_code == 200 and "quality" in p and "trust" not in p and "trust_score" not in p)
-check("G3 search/{id} lo phone key ledu", "phone" not in p["profile"] and "phone_encrypted" not in p["profile"])
-check("G4 can_view_number False", p.get("can_view_number") is False)
-check("G5 unlock steps 3", len(p.get("unlock_telugu", [])) == 3)
+member_profile_response = client.get(f"/api/search/{U2}", headers=member_hdr)
+pm = member_profile_response.json()
+TEASER_KEYS = {"profile_for", "gender", "age", "marital_status", "district", "state",
+               "has_photo", "selfie_verified", "id_verified", "teaser"}
+check("G2 profile completeness only; no trust score", member_profile_response.status_code == 200 and "quality" in pm and "trust" not in pm and "trust_score" not in pm, pm.get("signin_required"))
+check("G2b signed-out profile is a teaser: signin_required, no completeness",
+      profile_response.status_code == 200 and p.get("signin_required") is True and "quality" not in p and "trust" not in p)
+check("G3 search/{id} lo phone key ledu", "phone" not in pm["profile"] and "phone_encrypted" not in pm["profile"])
+check("G3b signed-out profile carries teaser keys only", set(p.get("profile") or {}) <= TEASER_KEYS, sorted(set(p.get("profile") or {}) - TEASER_KEYS))
+check("G4 can_view_number False", pm.get("can_view_number") is False)
+check("G4b signed-out cannot view number, contact stays locked",
+      p.get("can_view_number") is False and p.get("contact_locked") is True,
+      {k: p.get(k) for k in ("can_view_number", "contact_locked")})
+check("G5 unlock steps 3", len(pm.get("unlock_telugu", [])) == 3, len(pm.get("unlock_telugu") or []))
+check("G5b signed-out body carries no unlock steps", not p.get("unlock_telugu"), p.get("unlock_telugu"))
 m = client.get(f"/api/matches/{U1}?limit=-5&min_score=9999").json()
 check("G6 negative match limit clamps to 1 and legacy min_score is explicitly ignored",
       "matches" in m and len(m.get("matches", [])) <= 1 and m.get("min_score_ignored") is True, m)
@@ -309,8 +326,11 @@ check("G11 search age_min>age_max → 400", client.get("/api/search?age_min=60&a
 check("G12 search sort junk → 400", client.get("/api/search?sort=weird").status_code == 400)
 fac = client.get("/api/facets").json()
 check("G13 facets counts unnayi", fac.get("facets", {}).get("caste") and len(fac["facets"]["caste"]) > 0)
+s2m = client.get("/api/search?with_facets=true&limit=5", headers=member_hdr).json()
+check("G14 signed-in search with_facets returns facets", bool(s2m.get("facets")), s2m.get("facets"))
 s2 = client.get("/api/search?with_facets=true&limit=5").json()
-check("G14 search with_facets", bool(s2.get("facets")))
+check("G14b signed-out with_facets stays an empty teaser shape",
+      s2.get("facets") == {} and s2.get("teaser") is True, s2.get("facets"))
 check("G15 synthetic trust sort rejected", client.get("/api/search?sort=trust&limit=5").status_code == 400)
 check("G16 search facets route /api/facets (search/{id} conflict ledu)", client.get("/api/search/facets").status_code == 404)
 

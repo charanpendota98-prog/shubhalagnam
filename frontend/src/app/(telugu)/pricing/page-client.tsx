@@ -16,6 +16,8 @@ import PayBox from "@/components/PayBox";
 import OffersBanner from "@/components/OffersBanner";
 import BannerSlot from "@/components/BannerSlot";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import SceneStage from "@/components/SceneStage";
 
 const withoutLeadingEmoji = (text: string) => text.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
 
@@ -54,27 +56,25 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
 
   return (
     <div className="mv-trust-workspace max-w-6xl mx-auto px-4 py-8 pb-36">
+      <Tilt3D />
       {/* HERO — okka line (R13 minimal) */}
-      <div className="text-center">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-[#7A0C2E] telugu">
-          {te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
-        </h1>
-        <p className="mt-2 text-sm text-gray-600 telugu">
-          {te ? <>మొదటి <b>3 అభ్యర్థనలు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
-        </p>
-      </div>
+      <SceneStage
+        base="hindu-1"
+        align="center"
+        eyebrow={te ? "మన వివాహ · ప్రణాళికలు" : "MANA VIVAHA · PLANS"}
+        title={te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
+        lead={te ? <span className="telugu">మొదటి <b>3 అభ్యర్థనలు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</span> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
+      />
 
-      <div role="status" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        <p className="font-bold">{snapshot.paymentMode === "unconfigured" ? (te ? "ప్రస్తుతం చెల్లింపులు చేయలేరు" : "Paid checkout is currently unavailable") : (te ? "చెల్లింపు ముందు ప్రస్తుత స్థితి తనిఖీ చేయండి" : "Check current payment availability before paying")}</p>
-        <p className="mt-1">{snapshot.paymentMode === "unconfigured"
-          ? (te ? "ఉచితంగా నమోదు చేసుకుని మొదటి 3 అభ్యర్థనలు పంపండి. దిగువ ప్లాన్ల ధరలు సమాచారం కోసం మాత్రమే. చెల్లింపు వివరాలు నిర్ధారించకుండా డబ్బు పంపవద్దు." : "Start with free registration and the first 3 requests. Paid plans below are a price catalogue, not an available checkout. Do not send money without a verified checkout destination.")
-          : (te ? "చెల్లింపు సదుపాయం కనిపించినంత మాత్రాన అది అమల్లో ఉందని లేదా సేవా సంస్థ అనుమతి ఉందని అర్థం కాదు. చెల్లింపు వివరాలు నిర్ధారించలేకపోతే డబ్బు పంపవద్దు." : "Configuration alone does not confirm provider approval or live payments. Do not send money when checkout details cannot be verified.")}</p>
-      </div>
+      <p role="status" className="mt-5 rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
+        {te
+          ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 అభ్యర్థనలు పంపవచ్చు.</>
+          : <>Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.</>}
+      </p>
 
       <div className="mt-4"><OffersBanner initialOffers={snapshot.offers} /></div>
       <div className="mt-3"><BannerSlot page="pricing" initialBanners={snapshot.banners} /></div>
 
-      {snapshot.noticesUnavailable && <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">{te ? "ఆఫర్లు లేదా ప్రకటనలు ప్రస్తుతం చూపించలేకపోతున్నాం. తాజా వివరాల కోసం పేజీని మళ్లీ తెరవండి." : "Offers or announcements are temporarily unavailable. Reload for current details."}</p>}
       {!snapshot.plans && <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4"><p>{te ? "ప్రస్తుత ప్లాన్ కార్డులు అందుబాటులో లేవు. మళ్లీ ప్రయత్నించండి." : "Current plan cards are unavailable. Please try again."}</p><button type="button" className="mt-3 rounded-xl border px-4 py-2" onClick={() => window.location.reload()}>{te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}</button></div>}
       {/* PLAN CARDS — core */}
       <section className="mt-8">

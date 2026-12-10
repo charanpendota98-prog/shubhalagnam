@@ -1,5 +1,5 @@
 // Shared exact first-segment inventory, never a member-facing page namespace.
-export const RESERVED_RESOURCE_PREFIXES=['api','_next','cards','photos','voice','docs','openapi','metrics','promo','icons','editorial','.well-known'];
+export const RESERVED_RESOURCE_PREFIXES=['api','_next','cards','photos','voice','docs','openapi','metrics','promo','icons','editorial','scenes','.well-known'];
 const EXACT_ONLY_PREFIXES=['docs','openapi','metrics'];
 export const EXACT_SERVICE_PATHS=['/docs','/openapi.json','/metrics'];
 const escaped=RESERVED_RESOURCE_PREFIXES.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));

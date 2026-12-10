@@ -33,6 +33,8 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/l
 // any profile by guessing a tsap_id). authHeaders() attaches that token.
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
+import Tilt3D from "@/components/Tilt3D";
+import SceneStage from "@/components/SceneStage";
 import {
   CASTES,
   CASTES_DETAILED,
@@ -147,11 +149,14 @@ export default function MePage() {
 
   return (
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
-      <header className="account-intro">
-        <p>{te ? "మన వివాహ · నా ఖాతా" : "MANA VIVAHA · MY ACCOUNT"}</p>
-        <h1>{te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}</h1>
-        <p>{te ? "ప్రొఫైల్, అభిరుచులు, గోప్యత ఒకేచోట." : "Profile, preferences and privacy, in one place."}</p>
-      </header>
+      <Tilt3D />
+      <SceneStage
+        base="hindu-1"
+        step="05"
+        eyebrow={te ? "మన వివాహ · నా ఖాతా" : "MANA VIVAHA · MY ACCOUNT"}
+        title={te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}
+        lead={te ? "ప్రొఫైల్, అభిరుచులు, గోప్యత ఒకేచోట." : "Profile, preferences and privacy, in one place."}
+      />
       {/* Account identity and existing account actions. */}
       <div className="mv-toolbar flex flex-col gap-2 border-b border-gold/30 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">

@@ -103,6 +103,9 @@ r = reg("W Sixteen Kid Junk", "Bride", "9951099994", "Divorced", "ten")
 check("B4 junk children 400", r.status_code == 400, r.status_code)
 r = reg("W Sixteen No Children", "Groom", "9951099995", "Widower", "None")
 WID = r.json().get("tsap_id", "")
+# Signed-out listings are teasers without identity (0083/0090); these checks read
+# tsap_id, so they search as a member.
+AUTH16 = {"X-Tsap-Token": main.sign_token(DID)}
 w = next((u for u in main.DB_USERS if u.get("tsap_id") == WID), {})
 check("B5 explicit no-children selection stored", w.get("children") == "None", w.get("children"))
 
@@ -114,19 +117,19 @@ for _u in main.DB_USERS:
         _u["is_approved"] = True
 # Simulate a pre-normalization record whose first-marriage row still has stale data.
 nu["children"] = "2"
-sr = client.get("/api/search?children=2&limit=100").json().get("results", [])
+sr = client.get("/api/search?children=2&limit=100", headers=AUTH16).json().get("results", [])
 sr_ids = [x.get("tsap_id") for x in sr]
 check("C1 children=2 filter hits divorced profile", DID in sr_ids, sr_ids[:6])
 check("C2 active children filter excludes stale first-marriage count", NID not in sr_ids)
-first_married_stale_filter = client.get("/api/search?marital_status=single&children=2&limit=100").json().get("results", [])
+first_married_stale_filter = client.get("/api/search?marital_status=single&children=2&limit=100", headers=AUTH16).json().get("results", [])
 check("C3 stale child filter ignored for never-married alias",
       NID in [x.get("tsap_id") for x in first_married_stale_filter])
-_alias_results = [client.get("/api/search", params={"marital_status": alias, "children": "2", "limit": 100})
+_alias_results = [client.get("/api/search", params={"marital_status": alias, "children": "2", "limit": 100}, headers=AUTH16)
                   for alias in ("Pelli Kaaledu", "Never Married", "Unmarried", "first_marriage", "పెళ్లి కాలేదు")]
 check("C4 all never-married aliases ignore stale child filters",
       all(response.status_code == 200 and NID in [x.get("tsap_id") for x in response.json().get("results", [])]
           for response in _alias_results))
-mixed_filter = client.get("/api/search", params={"marital_status": "single,Divorced", "children": "2", "limit": 100})
+mixed_filter = client.get("/api/search", params={"marital_status": "single,Divorced", "children": "2", "limit": 100}, headers=AUTH16)
 mixed_ids = [x.get("tsap_id") for x in mixed_filter.json().get("results", [])]
 check("C5 mixed status + child filter matches only relevant child-count profiles",
       DID in mixed_ids and NID not in mixed_ids, mixed_ids)
@@ -163,7 +166,7 @@ check("D1 safe_user children+marital+physical",
       su.get("children") == "2" and su.get("marital_status") == "Divorced"
       and su.get("physical_status") == "Normal", {k: su.get(k) for k in ("children", "marital_status", "physical_status")})
 check("D2 no phone leak via new fields", "phone" not in su or su.get("phone") in (None, ""), "phone" in su)
-pf = client.get(f"/api/search/{DID}").json().get("profile", {})
+pf = client.get(f"/api/search/{DID}", headers=AUTH16).json().get("profile", {})
 check("D3 profile pub children", pf.get("children") == "2", pf.get("children"))
 legacy_first_marriage = safe_user({"tsap_id": "LEGACY-FIRST", "marital_status": "unmarried", "children": "2"})
 check("D4 public serializer hides stale first-marriage child count",
@@ -184,10 +187,12 @@ check("E7 religion dropdown", "Select religion" in reg_src and "<option" in reg_
 check("E8 physical pills", "Physically challenged" in reg_src and "దివ్యాంగులు" in reg_src)
 td = src_page("frontend/src/lib/telugu-data.ts")
 check("E9 canonical statuses", '"Awaiting Divorce"' in td and '"Widower"' in td and "CHILDREN_OPTIONS" in td)
-mp = src_page("frontend/src/app/(telugu)/matches/page.tsx")
+# The matches page is a server page plus a client component now, and the 👶 emoji in the
+# card became the Baby icon in the emoji-to-icon sweep. Same filter, same card, new home.
+mp = src_page("frontend/src/app/(telugu)/matches/page-client.tsx")
 check("E10 matches children filter+card", 'setF("children"' in mp
-      and "hasChildrenRelevantMaritalFilter(filters.marital_status)" in mp
-      and "👶 {children}" in mp)
+      and "hasChildrenRelevantMaritalFilter(" in mp
+      and "<Baby aria-hidden" in mp and "{children}" in mp)
 pv = src_page("frontend/src/app/(telugu)/search/[id]/ProfileView.tsx")
 check("E11 profile children row", '"Children", displayChildren, Baby' in pv and '"పిల్లలు"' in pv and "aria-hidden" in pv
       and "!isNeverMarriedStatus(profile.marital_status)" in pv)

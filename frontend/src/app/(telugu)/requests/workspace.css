@@ -15,3 +15,9 @@
 .mv-requests-workspace #requests-task-panel :is(input,select,textarea) { max-width:100%; }
 .mv-requests-workspace #requests-task-panel { overflow-wrap:anywhere; }
 @media(min-width:768px) { .mv-requests-workspace .requests-nav {grid-template-columns:repeat(3,minmax(0,1fr));} }
+.mv-requests-workspace .requests-intro.mv-hero-strip{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:24px clamp(18px,4vw,36px);border:1px solid rgba(201,162,75,.5);box-shadow:0 24px 50px -26px rgba(101,19,46,.6)}
+.mv-requests-workspace .requests-intro.mv-hero-strip>.hero-bd{position:absolute;inset:0;z-index:-1;background:#1a040c}
+.mv-requests-workspace .requests-intro.mv-hero-strip p:first-of-type{color:#f3d27a}
+.mv-requests-workspace .requests-intro.mv-hero-strip h1{color:#fff6ea;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.mv-requests-workspace .requests-intro.mv-hero-strip p:last-of-type{color:#f1e1d2}
+@media (max-width:767px){.mv-requests-workspace .requests-intro.mv-hero-strip>.hero-bd .hero-bd__glow{display:none}}

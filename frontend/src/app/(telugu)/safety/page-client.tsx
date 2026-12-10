@@ -1,5 +1,6 @@
 "use client";
 import "@/components/trust-workspace.css";
+import SceneStage from "@/components/SceneStage";
 
 /**
  * /safety — TRUST & SAFETY CENTER (Telugu)
@@ -211,22 +212,23 @@ export default function SafetyPage() {
 
   return (
     <div className="mv-trust-workspace min-h-dvh bg-cream pb-36">
-      <section className="maroon-gradient text-white">
-        <div className="max-w-5xl mx-auto px-4 py-9">
-          <div className="text-[11px] font-bold bg-white/10 border border-white/20 rounded-full px-3 py-1 inline-block">
-            <ShieldCheck className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Trust & Safety • మన వివాహ
-          </div>
-          <h1 className="mt-3 text-2xl md:text-4xl font-bold"><Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" /></h1>
-          <p className="mt-2 text-[13px] md:text-sm opacity-90 telugu max-w-3xl">
-{te ? <>సందేహాస్పద ప్రొఫైల్‌ను report చేయండి లేదా block చేయండి. Badges నమోదైన review వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. In-app chat లేదు; spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
-            <span className="bg-white/10 border border-white/20 rounded-full px-3 py-1.5"><LockKeyhole className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Confidential reports</span>
-            <span className="bg-white/10 border border-white/20 rounded-full px-3 py-1.5"><UserRoundCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాన్యువల్ సమీక్ష" : "Human moderation review"}</span>
-            <span className="bg-white/10 border border-white/20 rounded-full px-3 py-1.5"><ShieldCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Multi-reporter భద్రత" : "Multi-reporter anti-abuse"}</span>
-            <Link href="/verify" className="gold-gradient text-maroon font-bold rounded-full px-3 py-1.5">{te ? "ప్రొఫైల్ ధృవీకరణ →" : "Verify Profile →"}</Link>
-          </div>
-        </div>
+      <section className="relative isolate">
+        <SceneStage
+          base="hindu-3"
+          eyebrow="Trust & Safety • మన వివాహ"
+          title={<Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" />}
+          lead={
+            te ? <>సందేహాస్పద ప్రొఫైల్‌ను report చేయండి లేదా block చేయండి. Badges నమోదైన review వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. In-app chat లేదు; spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>
+          }
+          actions={
+            <>
+              <span className="mv-stage__chip"><LockKeyhole className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Confidential reports</span>
+              <span className="mv-stage__chip"><UserRoundCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మాన్యువల్ సమీక్ష" : "Human moderation review"}</span>
+              <span className="mv-stage__chip"><ShieldCheck className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Multi-reporter భద్రత" : "Multi-reporter anti-abuse"}</span>
+              <Link href="/verify" className="gold-gradient text-maroon font-bold rounded-full px-3 py-1.5">{te ? "ప్రొఫైల్ ధృవీకరణ →" : "Verify Profile →"}</Link>
+            </>
+          }
+        />
       </section>
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
