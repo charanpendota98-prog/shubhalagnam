@@ -138,7 +138,7 @@ export default function Showcase() {
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => void apply(true)} className="rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white">
-          <StatusText text="🎊" /> {te ? "ఈ వారం showcase గా set + caste channels లో post" : "Set weekly showcase + post"}
+          <StatusText text="🎊" tone="text-current" /> {te ? "ఈ వారం showcase గా set + caste channels లో post" : "Set weekly showcase + post"}
         </button>
         <button type="button" onClick={() => void apply(false)} className="rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-[#7A0C2E]">
           {te ? "set మాత్రమే (post వద్దు)" : "Set only"}

@@ -167,7 +167,7 @@ const MAP: Record<string, Tone> = {
   "⏱": { Icon: Timer, tone: "text-current" },
   "⏲": { Icon: Timer, tone: "text-current" },
   "⏰": { Icon: AlarmClock, tone: "text-amber-600" },
-  "🎊": { Icon: PartyPopper, tone: "text-current" },
+  "🎊": { Icon: PartyPopper, tone: "text-amber-600" },
   "🪔": { Icon: Flame, tone: "text-amber-600" },
   "🪁": { Icon: Wind, tone: "text-sky-700" },
   "🌾": { Icon: Wheat, tone: "text-amber-700" },
@@ -239,16 +239,18 @@ const EMOJI_LEAD = /^(\p{Extended_Pictographic})\uFE0F?/u;
 // ©, ® and ™ are Extended_Pictographic but are ordinary text in copy.
 const TEXT_PRESENTATION = new Set([0x00A9, 0x00AE, 0x2122]);
 
-export default function StatusText({ text, className = "" }: { text: string; className?: string }) {
+export default function StatusText({ text, className = "", tone }: { text: string; className?: string; tone?: string }) {
   const match = text.match(EMOJI_LEAD);
   const isPictograph = match && !TEXT_PRESENTATION.has(match[1].codePointAt(0) ?? 0);
   const entry = isPictograph ? MAP[match[1]] : undefined;
   if (!isPictograph || !entry) return <>{text}</>;
   const rest = text.slice(match[0].length).trimStart();
-  const { Icon, tone, spin } = entry;
+  const { Icon, spin } = entry;
+  // A caller on a coloured surface can scope the icon colour without changing the shared table.
+  const iconTone = tone ?? entry.tone;
   return (
     <span className={`inline-flex items-start gap-1.5 ${className}`}>
-      <Icon aria-hidden="true" className={`mt-[2px] h-3.5 w-3.5 shrink-0 ${tone} ${spin ? "animate-spin" : ""}`} />
+      <Icon aria-hidden="true" className={`mt-[2px] h-3.5 w-3.5 shrink-0 ${iconTone} ${spin ? "animate-spin" : ""}`} />
       <span>{rest}</span>
     </span>
   );
