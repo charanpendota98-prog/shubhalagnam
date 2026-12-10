@@ -105,8 +105,8 @@ export default function VendorsPage() {
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
                 Ad packages
               </LocaleAnchor></>}
-          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length || (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")} categories</span>
-            <span className="mv-stage__chip">{data?.total ?? "…"} vendors listed</span>
+          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : "… vendors listed"}</span>
             <span className="mv-stage__chip">{te ? "చెల్లింపుతో చేసే లిస్టింగ్ సమీక్ష, గుర్తింపు ధృవీకరణ కాదు" : "Payment/listing review is not identity verification"}</span>
             <span className="mv-stage__chip">{te ? "Enquiries dashboard లో నమోదు అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
