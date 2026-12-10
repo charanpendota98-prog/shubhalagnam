@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 🎊 WEEKLY CASTE SHOWCASE CONSOLE (WAVE 41)
  * ===========================================
@@ -87,7 +89,7 @@ export default function Showcase() {
 
       {cur?.caste ? (
         <div className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200 p-2 text-xs">
-          🎊 {te ? "ఈ వారం" : "This week"}: <b>{displayApiText(cur.caste, "Community name in the original language")}</b>
+          <StatusText text="🎊" /> {te ? "ఈ వారం" : "This week"}: <b>{displayApiText(cur.caste, "Community name in the original language")}</b>
         </div>
       ) : null}
 
@@ -105,19 +107,19 @@ export default function Showcase() {
         )}
         <button type="button" onClick={() => void load()} disabled={loading}
           className="rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:opacity-60">
-          {loading ? "⏳" : te ? "🎊 ప్రొఫైల్స్ చూపించు" : "Load profiles"}
+          {loading ? <StatusText text="⏳" tone="text-current" /> : te ? <StatusText text="🎊 ప్రొఫైల్స్ చూపించు" tone="text-current" /> : "Load profiles"}
         </button>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={te ? "వెతకండి…" : "Search…"}
           aria-label="Search" className="min-w-[160px] flex-1 rounded-xl border px-3 py-2 text-sm" />
       </div>
 
-      {flash ? <div className="mt-2 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white">{flash}</div> : null}
+      {flash ? <div className="mt-2 rounded-xl bg-[#0F1F3C] p-3 text-xs text-white"><StatusText text={flash} /></div> : null}
       <div className="mt-2 text-xs"><b className="text-[#7A0C2E]">{filtered.length}</b> {te ? "ప్రొఫైల్స్ · " : "profiles · "}<b>{selIds.length}</b> selected (max 12)</div>
 
       <div className="mt-2 max-h-[380px] overflow-auto rounded-2xl border">
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-[#FFF8E7]">
-            <tr className="text-left text-gray-500"><th className="p-2">☑️</th><th>Profile</th><th>Details</th><th>📸</th></tr>
+            <tr className="text-left text-gray-500"><th className="p-2"><StatusText text="☑️" /></th><th>Profile</th><th>Details</th><th><StatusText text="📸" /></th></tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
@@ -127,7 +129,7 @@ export default function Showcase() {
                 <td className="p-2 text-center"><input type="checkbox" checked={!!sel[x.tsap_id]} onChange={() => toggle(x.tsap_id)} aria-label={`Select ${x.tsap_id}`} className="h-4 w-4 accent-[#7A0C2E]" /></td>
                 <td className="p-2"><div className="font-bold">{x.full_name}</div><div className="font-mono text-[10px] text-gray-500">{x.tsap_id}</div></td>
                 <td className="p-2">{x.gender === "Bride" ? "👰" : "🤵"} {x.age}y · {displayApiText(x.district, "Location not available in English")}<div className="text-[10px] text-gray-500">{displayApiText(x.job, "Occupation not available in English")} · {displayApiText(x.education, "Education not available in English")}</div></td>
-                <td className="p-2">{x.has_photo ? "✅" : "—"}</td>
+                <td className="p-2">{x.has_photo ? <StatusText text="✅" /> : "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -136,7 +138,7 @@ export default function Showcase() {
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={() => void apply(true)} className="rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white">
-          🎊 {te ? "ఈ వారం showcase గా set + caste channels లో post" : "Set weekly showcase + post"}
+          <StatusText text="🎊" tone="text-current" /> {te ? "ఈ వారం showcase గా set + caste channels లో post" : "Set weekly showcase + post"}
         </button>
         <button type="button" onClick={() => void apply(false)} className="rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-[#7A0C2E]">
           {te ? "set మాత్రమే (post వద్దు)" : "Set only"}

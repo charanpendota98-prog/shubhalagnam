@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 💳 WAVE 14 — ADMIN PAYMENTS CONSOLE
  * Safe-pay orders (Razorpay verify auto / manual-UPI UTR confirm) + collection stats.
@@ -141,11 +143,11 @@ export default function PayConsole() {
                 <input value={utr[o.id] ?? o.claim_utr ?? ""} onChange={(e) => setUtr({ ...utr, [o.id]: e.target.value })}
                   placeholder="UTR (12-digit)" className="flex-1 rounded-lg border px-3 py-1.5 text-xs font-mono" aria-label="UTR" />
                 <button type="button" onClick={() => void confirm(o.id)}
-                  className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold">✅ Confirm + fulfill</button>
+                  className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold"><StatusText text="✅ Confirm + fulfill" /></button>
               </div>
             )}
             {o.status === "paid" && o.receipt && (
-              <div className="mt-1 text-[11px] text-green-700">🧾 {o.receipt.payment_id || o.receipt.utr} • {o.paid_at}</div>
+              <div className="mt-1 text-[11px] text-green-700"><StatusText text="🧾" /> {o.receipt.payment_id || o.receipt.utr} • {o.paid_at}</div>
             )}
             {o.status === "paid" && (
               <div className="mt-2 flex flex-wrap gap-2">

@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from "react";
 import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
+import StatusText from "@/components/StatusText";
 import { useLang } from "@/lib/lang";
 
 type QueueItem = { id: string; tsap_id: string; file?: string; kind?: string; status?: string; at?: string; note?: string };
@@ -76,7 +77,7 @@ export default function AstroConsole() {
 
       <div className="mt-3 rounded-2xl border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-[#7A0C2E]">📜 {te ? "జాతక పత్రాల review క్యూ" : "Horoscope document review queue"}</div>
+          <div className="font-bold text-[#7A0C2E]"><StatusText text="📜" /> {te ? "జాతక పత్రాల review క్యూ" : "Horoscope document review queue"}</div>
           <select value={qStatus} onChange={(event) => { setQStatus(event.target.value); void loadQueue(event.target.value); }} aria-label="Status" className="rounded-full border px-3 py-1.5 text-xs">
             <option value="">{te ? "అన్నీ" : "All"}</option>
             <option value="pending">{te ? "పెండింగ్" : "Pending"}</option>
@@ -88,7 +89,7 @@ export default function AstroConsole() {
           <table className="w-full text-xs">
             <thead><tr className="border-b text-left text-gray-500"><th className="p-2">ID</th><th>Profile</th><th>File</th><th>Status</th><th>Note / action</th></tr></thead>
             <tbody>
-              {queue.length === 0 ? <tr><td colSpan={5} className="p-4 text-center text-gray-500">{te ? "క్యూ ఖాళీగా ఉంది 🙂" : "The queue is empty 🙂"}</td></tr> : null}
+              {queue.length === 0 ? <tr><td colSpan={5} className="p-4 text-center text-gray-500">{te ? "క్యూ ఖాళీగా ఉంది" : "The queue is empty"}</td></tr> : null}
               {queue.map((item) => (
                 <tr key={item.id} className="border-b align-top">
                   <td className="p-2 font-mono font-bold">{item.id}<div className="text-[10px] text-gray-400">{String(item.at || "").slice(0, 16)}</div></td>

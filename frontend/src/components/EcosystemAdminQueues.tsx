@@ -1,5 +1,7 @@
 "use client";
 
+import StatusText from "./StatusText";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
@@ -215,10 +217,10 @@ export default function EcosystemAdminQueues() {
       {parity && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="font-extrabold text-[#7A0C2E]">🗄️ Phase 2 SQL Identity Parity:</span>{" "}
+            <span className="font-extrabold text-[#7A0C2E]"><StatusText text="🗄️" /> Phase 2 SQL Identity Parity:</span>{" "}
             <span>JSON={parity.json_count} • SQL={parity.sql_count} • Active Sessions={parity.active_sessions}</span>{" "}
             <span className={`font-bold ${parity.parity_ok ? "text-emerald-700" : "text-amber-700"}`}>
-              ({parity.parity_ok ? "PARITY OK ✓" : `${parity.missing_in_sql_count} unsynced`})
+              ({parity.parity_ok ? "PARITY OK" : `${parity.missing_in_sql_count} unsynced`})
             </span>
           </div>
           <button
@@ -243,10 +245,10 @@ export default function EcosystemAdminQueues() {
       {/* 1. Multi-Badge Verification Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          🪪 {te ? "బ్యాడ్జ్ ధృవీకరణ క్యూ" : "Multi-Badge Verification Queue"} ({verifs.length})
+          <StatusText text="🪪" /> {te ? "బ్యాడ్జ్ ధృవీకరణ క్యూ" : "Multi-Badge Verification Queue"} ({verifs.length})
         </h3>
         {verifs.length === 0 ? (
-          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ ధృవీకరణలు లేవు ✅" : "No pending badge verifications ✅"}</p>
+          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ ధృవీకరణలు లేవు" : "No pending badge verifications"}</p>
         ) : (
           <div className="mt-2 space-y-2">
             {verifs.map((v) => (
@@ -265,7 +267,7 @@ export default function EcosystemAdminQueues() {
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
                   <button type="button" onClick={() => void reviewBadge(v.id, "approved")} disabled={reviewBusy} className="rounded-lg bg-emerald-700 px-3 py-1 font-bold text-white">
-                    ✓ Approve Badge
+                    <StatusText text="✓" /> Approve Badge
                   </button>
                   <button type="button" onClick={() => void reviewBadge(v.id, "rejected")} disabled={reviewBusy} className="rounded-lg bg-rose-100 px-3 py-1 font-bold text-rose-800">
                     ✕ Reject
@@ -280,10 +282,10 @@ export default function EcosystemAdminQueues() {
       {/* 2. Moderation Appeals Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          ⚖️ {te ? "మోడరేషన్ అప్పీల్స్ క్యూ" : "Moderation Appeals Queue"} ({appeals.length})
+          <StatusText text="⚖️" /> {te ? "మోడరేషన్ అప్పీల్స్ క్యూ" : "Moderation Appeals Queue"} ({appeals.length})
         </h3>
         {appeals.length === 0 ? (
-          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ అప్పీల్స్ లేవు ✅" : "No pending moderation appeals ✅"}</p>
+          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ అప్పీల్స్ లేవు" : "No pending moderation appeals"}</p>
         ) : (
           <div className="mt-2 space-y-2">
             {appeals.map((a) => (
@@ -314,7 +316,7 @@ export default function EcosystemAdminQueues() {
       {/* 3. Support Tickets Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          🎫 {te ? "సభ్యుల సపోర్ట్ టికెట్లు" : "Open Member Support Tickets"} ({ticketRead === "ready" ? tickets.length : "—"})
+          <StatusText text="🎫" /> {te ? "సభ్యుల సపోర్ట్ టికెట్లు" : "Open Member Support Tickets"} ({ticketRead === "ready" ? tickets.length : "—"})
         </h3>
         {ticketRead === "loading" ? (
           <p role="status" className="mt-1 text-xs text-gray-500">{te ? "సపోర్ట్ టికెట్లు లోడ్ అవుతున్నాయి…" : "Loading support tickets…"}</p>
@@ -324,7 +326,7 @@ export default function EcosystemAdminQueues() {
             <button type="button" onClick={() => void loadTickets()} className="mt-2 min-h-11 rounded-lg border border-amber-500 px-3 font-bold">{te ? "టికెట్లు మళ్లీ లోడ్ చేయండి" : "Retry tickets"}</button>
           </div>
         ) : tickets.length === 0 ? (
-          <p className="mt-1 text-xs text-gray-400">{te ? "ఓపెన్ సపోర్ట్ టికెట్లు లేవు ✅" : "No open support tickets ✅"}</p>
+          <p className="mt-1 text-xs text-gray-400">{te ? "ఓపెన్ సపోర్ట్ టికెట్లు లేవు" : "No open support tickets"}</p>
         ) : (
           <div className="mt-2 space-y-2">
             {tickets.map((t) => (
@@ -352,10 +354,10 @@ export default function EcosystemAdminQueues() {
       {/* 4. Phase 2 Assisted Matchmaker Appointments Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          📅 {te ? "మ్యాచ్ మేకర్ కన్సల్టేషన్ అభ్యర్థనలు" : "Assisted Matchmaker Appointments"} ({appointments.length})
+          <StatusText text="📅" /> {te ? "మ్యాచ్ మేకర్ కన్సల్టేషన్ అభ్యర్థనలు" : "Assisted Matchmaker Appointments"} ({appointments.length})
         </h3>
         {appointments.length === 0 ? (
-          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ కన్సల్టేషన్లు లేవు ✅" : "No pending appointment requests ✅"}</p>
+          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ కన్సల్టేషన్లు లేవు" : "No pending appointment requests"}</p>
         ) : (
           <div className="mt-2 space-y-2">
             {appointments.map((ap) => (

@@ -6,6 +6,8 @@ const src=path.resolve('src');
 function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);}
 test('the shared layout owns the single main landmark and skip target',()=>{
  const layout=fs.readFileSync(path.join(src,'components/StaticLocaleShell.tsx'),'utf8');assert.match(layout,/<main id="main-content"/);
+ assert.match(layout, /initialLang === "te" \? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"/);
+ assert.match(fs.readFileSync(path.resolve(src,"app/(telugu)/layout.tsx"),"utf8"), /initialLang="te"/);assert.match(fs.readFileSync(path.resolve(src,"app/(english)/layout.tsx"),"utf8"), /initialLang="en"/);
  for(const file of files(src).filter(x=>x.endsWith('.tsx')&&!x.endsWith('/layout.tsx')&&!x.endsWith('/StaticLocaleShell.tsx'))){assert.doesNotMatch(fs.readFileSync(file,'utf8'),/<main(?:\s|>)/,file);}
 });
 test('brand link accessible name uses its bilingual visible text',()=>{

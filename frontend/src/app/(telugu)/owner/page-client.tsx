@@ -26,7 +26,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Stat({ v, l }: { v: string | number; l: string }) {
   return (
     <div className="rounded-2xl bg-slate-50 p-2 text-center">
-      <p className="text-lg font-extrabold text-[#7A0C2E]">{v}</p>
+      <p className="text-lg font-extrabold text-[#7A0C2E]">{typeof v === "string" ? <StatusText text={v} /> : v}</p>
       <p className="text-[10px] text-slate-500">{l}</p>
     </div>
   );
@@ -253,9 +253,11 @@ export default function OwnerPage() {
               </p>
             )}
             {series.length > 0 && (
-              <div className="mt-3 flex h-24 items-end gap-1">
+              // One data point stretched across the card reads as a rendering fault,
+              // so a short series keeps compact bars and the total leads the card.
+              <div className={`mt-3 flex h-32 items-end gap-1 ${series.length < 4 ? "justify-start" : ""}`}>
                 {series.map((s) => (
-                  <div key={s.date} className="flex-1 text-center">
+                  <div key={s.date} className={series.length < 4 ? "w-16 text-center" : "flex-1 text-center"}>
                     <div className="mx-auto w-full rounded-t bg-[#7A0C2E]" style={{ height: `${Math.max(4, Math.round(88 * Number(s.collected || 0) / maxC))}px` }} />
                     <p className="mt-0.5 text-[9px] text-slate-500">{String(s.date).slice(5)}</p>
                     <p className="text-[9px] font-bold">₹{s.collected}</p>
@@ -325,7 +327,7 @@ export default function OwnerPage() {
                     <b className="text-slate-900">{v.total ?? 0}</b> {te ? "నమోదు" : "listed"} ·{" "}
                     <b className="text-slate-900">{v.routing_eligible ?? 0}</b> {te ? "routing" : "routed"} ·{" "}
                     <b className="text-slate-900">{v.with_wa ?? 0}</b> WhatsApp
-                    {(v.inactive ?? 0) > 0 ? <> · {v.inactive} {te ? "inactive" : "inactive"}</> : null}
+                    {(v.inactive ?? 0) > 0 ? <> · {v.inactive} inactive</> : null}
                   </span>
                 </div>
               ))}

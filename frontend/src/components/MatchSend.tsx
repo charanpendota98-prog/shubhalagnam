@@ -261,9 +261,9 @@ export default function MatchSend() {
             </div>
             {data.role === "owner" ? (
               <div className="rounded-2xl border p-4 text-xs">
-                <div className="font-bold text-[#7A0C2E]">💳 ₹500 Assisted order</div>
+                <div className="font-bold text-[#7A0C2E]"><StatusText text="💳 ₹500 Assisted order" /></div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => void createOrder()} className="rounded-lg bg-[#7A0C2E] px-3 py-1.5 font-bold text-white">➕ New ₹500 order</button>
+                  <button type="button" onClick={() => void createOrder()} className="rounded-lg bg-[#7A0C2E] px-3 py-1.5 font-bold text-white"><StatusText text="➕ New ₹500 order" /></button>
                   <select value={orderId} onChange={(e) => setOrderId(e.target.value)}
                     aria-label="Order select" className="rounded-lg border px-2 py-1.5">
                     <option value="">— order (optional) —</option>
@@ -275,7 +275,7 @@ export default function MatchSend() {
                 <div className="mt-2 flex gap-2">
                   <input value={utr} onChange={(e) => setUtr(e.target.value)} placeholder="UTR / ref no"
                     aria-label="UTR" className="w-44 rounded-lg border px-2 py-1.5" />
-                  <button type="button" onClick={() => void markPaid()} className="rounded-lg bg-green-600 px-3 py-1.5 font-bold text-white">✅ Paid</button>
+                  <button type="button" onClick={() => void markPaid()} className="rounded-lg bg-green-600 px-3 py-1.5 font-bold text-white"><StatusText text="✅ Paid" /></button>
                 </div>
                 <p className="mt-1 text-[11px] text-gray-500">{te ? "Order లేకుండా పంపితే complimentary shortlist మాత్రమే; phone numbers/contact access ఇవ్వదు." : "Without an order this is a complimentary shortlist only; it never grants phone or contact access."}</p>
               </div>
@@ -317,7 +317,7 @@ export default function MatchSend() {
               <input value={fSalary} onChange={(e) => setFSalary(e.target.value.replace(/\D/g, ""))} placeholder="Min salary ₹"
                 aria-label="Min salary" inputMode="numeric" className="w-24 rounded-lg border px-2 py-1" />
               <select value={fNri} onChange={(e) => setFNri(e.target.value)} aria-label="NRI" className="rounded-lg border px-2 py-1">
-                <option value="">{te ? "✈️ NRI: అన్నీ" : "✈️ NRI: all"}</option><option value="only">✈️ NRI ONLY</option><option value="exclude">{te ? "NRI వద్దు" : "No NRI"}</option>
+                <option value="">{te ? "✈️ NRI: అన్నీ" : "✈️ NRI: all"}</option><option value="only"><StatusText text="✈️ NRI ONLY" /></option><option value="exclude">{te ? "NRI వద్దు" : "No NRI"}</option>
               </select>
               <button type="button" onClick={() => void load()} disabled={loading}
                 className="rounded-lg bg-[#7A0C2E] px-3 py-1 font-bold text-white disabled:opacity-60">
@@ -339,7 +339,7 @@ export default function MatchSend() {
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-[#FFF8E7]">
                 <tr className="text-left text-gray-500">
-                  <th className="p-2">☑️</th><th>Profile</th><th>Details</th><th>Contact access</th>
+                  <th className="p-2"><StatusText text="☑️" /></th><th>Profile</th><th>Details</th><th>Contact access</th>
                 </tr>
               </thead>
               <tbody>
@@ -380,7 +380,7 @@ export default function MatchSend() {
               <select value={via} onChange={(e) => setVia(e.target.value)} aria-label="Via" className="rounded-lg border px-2 py-1.5 text-xs">
                 <option value="both">📩 Telegram + 💬 WhatsApp</option>
                 <option value="telegram">📩 Telegram DM</option>
-                <option value="whatsapp">💬 WhatsApp</option>
+                <option value="whatsapp"><StatusText text="💬 WhatsApp" /></option>
               </select>
               <button type="button" onClick={() => void deliver()} disabled={!selIds.length || selIds.length > 5}
                 className="rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
@@ -403,7 +403,7 @@ export default function MatchSend() {
             {copyList ? (
               <div className="mt-2">
                 <div className="flex items-center justify-between">
-                  <b className="text-xs text-[#7A0C2E]">📋 Shortlist copy (no phone numbers)</b>
+                  <b className="text-xs text-[#7A0C2E]"><StatusText text="📋 Shortlist copy (no phone numbers)" /></b>
                   <button type="button" onClick={copyNow} className="rounded-lg bg-[#0F1F3C] px-3 py-1 text-xs font-bold text-white">
                     {copied ? "✅ Copied!" : "📋 Copy"}
                   </button>

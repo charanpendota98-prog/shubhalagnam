@@ -38,6 +38,7 @@ import {
   ClipboardList,
   Crown,
   HardHat,
+  Home,
   Info,
   Loader2,
   Lock,
@@ -46,6 +47,59 @@ import {
   ShieldCheck,
   Smartphone,
   XCircle,
+  Banknote,
+  Briefcase,
+  CalendarDays,
+  CalendarRange,
+  CircleDot,
+  Download,
+  Eye,
+  FileText,
+  Gem,
+  Globe,
+  GraduationCap,
+  Hourglass,
+  Key,
+  Laptop,
+  LifeBuoy,
+  Lightbulb,
+  MapPin,
+  Medal,
+  Moon,
+  MousePointerClick,
+  AlarmClock,
+  Skull,
+  Ticket,
+  Scale,
+  Archive,
+  Pause,
+  Pencil,
+  Phone,
+  Plane,
+  Play,
+  Printer,
+  Receipt,
+  Recycle,
+  Repeat,
+  Rocket,
+  Search,
+  Siren,
+  Smile,
+  Sparkles,
+  Stethoscope,
+  Sun,
+  Sunrise,
+  Target,
+  Timer,
+  Upload,
+  Wheat,
+  Wind,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  User,
+  UserRound,
 } from "lucide-react";
 
 type Tone = { Icon: typeof Info; tone: string; spin?: boolean };
@@ -58,6 +112,7 @@ type Tone = { Icon: typeof Info; tone: string; spin?: boolean };
 const MAP: Record<string, Tone> = {
   "✅": { Icon: CheckCircle2, tone: "text-emerald-600" },
   "✔": { Icon: CheckCircle2, tone: "text-emerald-600" },
+  "✓": { Icon: CheckCircle2, tone: "text-emerald-600" },
   "❌": { Icon: XCircle, tone: "text-red-600" },
   "⚠": { Icon: AlertTriangle, tone: "text-amber-600" },
   "ℹ": { Icon: Info, tone: "text-sky-700" },
@@ -104,19 +159,98 @@ const MAP: Record<string, Tone> = {
   "⬇": { Icon: ArrowDown, tone: "text-current" },
   "⬆": { Icon: ArrowUp, tone: "text-current" },
   "💬": { Icon: MessageCircle, tone: "text-current" },
+  "✈": { Icon: Plane, tone: "text-current" },
+  "🛟": { Icon: LifeBuoy, tone: "text-current" },
+  "📷": { Icon: Camera, tone: "text-current" },
+  "⏸": { Icon: Pause, tone: "text-amber-600" },
+  "⏯": { Icon: Play, tone: "text-current" },
+  "⏱": { Icon: Timer, tone: "text-current" },
+  "⏲": { Icon: Timer, tone: "text-current" },
+  "⏰": { Icon: AlarmClock, tone: "text-amber-600" },
+  "🎊": { Icon: PartyPopper, tone: "text-amber-600" },
+  "🪔": { Icon: Flame, tone: "text-amber-600" },
+  "🪁": { Icon: Wind, tone: "text-sky-700" },
+  "🌾": { Icon: Wheat, tone: "text-amber-700" },
+  "📤": { Icon: Upload, tone: "text-current" },
+  "☑": { Icon: CheckCircle2, tone: "text-emerald-600" },
+  "🪪": { Icon: Contact, tone: "text-current" },
+  "🗄": { Icon: Archive, tone: "text-current" },
+  "⚖": { Icon: Scale, tone: "text-current" },
+  "🎫": { Icon: Ticket, tone: "text-current" },
+  "💀": { Icon: Skull, tone: "text-current" },
+  "▶": { Icon: Play, tone: "text-emerald-700" },
+  "📉": { Icon: TrendingDown, tone: "text-current" },
+  "📈": { Icon: TrendingUp, tone: "text-current" },
+  "🌐": { Icon: Globe, tone: "text-current" },
+  "🌍": { Icon: Globe, tone: "text-current" },
+  "📥": { Icon: Download, tone: "text-current" },
+  "🔍": { Icon: Search, tone: "text-current" },
+  "🖨": { Icon: Printer, tone: "text-current" },
+  "📅": { Icon: CalendarDays, tone: "text-current" },
+  "🗓": { Icon: CalendarRange, tone: "text-current" },
+  "📆": { Icon: CalendarDays, tone: "text-current" },
+  "🟡": { Icon: CircleDot, tone: "text-amber-600" },
+  "🟢": { Icon: CircleDot, tone: "text-emerald-600" },
+  "💼": { Icon: Briefcase, tone: "text-current" },
+  "🏡": { Icon: Home, tone: "text-current" },
+  "🏠": { Icon: Home, tone: "text-current" },
+  "💻": { Icon: Laptop, tone: "text-current" },
+  "💍": { Icon: Gem, tone: "text-current" },
+  "📞": { Icon: Phone, tone: "text-current" },
+  "📌": { Icon: MapPin, tone: "text-current" },
+  "📄": { Icon: FileText, tone: "text-current" },
+  "🧾": { Icon: Receipt, tone: "text-current" },
+  "👁": { Icon: Eye, tone: "text-current" },
+  "📜": { Icon: ScrollText, tone: "text-current" },
+  "🥇": { Icon: Medal, tone: "text-amber-600" },
+  "🏆": { Icon: Trophy, tone: "text-amber-600" },
+  "🚨": { Icon: Siren, tone: "text-red-600" },
+  "✏": { Icon: Pencil, tone: "text-current" },
+  "🗑": { Icon: Trash2, tone: "text-current" },
+  "🚀": { Icon: Rocket, tone: "text-current" },
+  "🔑": { Icon: Key, tone: "text-current" },
+  "🎓": { Icon: GraduationCap, tone: "text-current" },
+  "👰": { Icon: UserRound, tone: "text-current" },
+  "🤵": { Icon: User, tone: "text-current" },
+  "👨": { Icon: User, tone: "text-current" },
+  "🙂": { Icon: Smile, tone: "text-current" },
+  "⌛": { Icon: Hourglass, tone: "text-current" },
+  "🔁": { Icon: Repeat, tone: "text-current" },
+  "🌅": { Icon: Sunrise, tone: "text-amber-600" },
+  "♻": { Icon: Recycle, tone: "text-emerald-700" },
+  "📬": { Icon: Mail, tone: "text-current" },
+  "📮": { Icon: Mail, tone: "text-current" },
+  "🧯": { Icon: Flame, tone: "text-red-600" },
+  "🖱": { Icon: MousePointerClick, tone: "text-current" },
+  "💸": { Icon: Banknote, tone: "text-emerald-700" },
+  "🩺": { Icon: Stethoscope, tone: "text-current" },
+  "📣": { Icon: Megaphone, tone: "text-current" },
+  "⭐": { Icon: Star, tone: "text-amber-600" },
+  "✨": { Icon: Sparkles, tone: "text-amber-600" },
+  "💡": { Icon: Lightbulb, tone: "text-amber-600" },
+  "🎯": { Icon: Target, tone: "text-current" },
+  "🌙": { Icon: Moon, tone: "text-current" },
+  "🌞": { Icon: Sun, tone: "text-amber-600" },
 };
 
-const EMOJI_LEAD = /^([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u2139\u2049\u203C\u24C2\u3030\u303D\u3297\u3299])\uFE0F?/u;
+// Every pictograph, not a hand-kept list of blocks: two sweeps missed whole ranges
+// (Geometric Shapes, Misc Technical) because the list was the bug.
+const EMOJI_LEAD = /^(\p{Extended_Pictographic})\uFE0F?/u;
+// ©, ® and ™ are Extended_Pictographic but are ordinary text in copy.
+const TEXT_PRESENTATION = new Set([0x00A9, 0x00AE, 0x2122]);
 
-export default function StatusText({ text, className = "" }: { text: string; className?: string }) {
+export default function StatusText({ text, className = "", tone }: { text: string; className?: string; tone?: string }) {
   const match = text.match(EMOJI_LEAD);
-  const entry = match ? MAP[match[1]] : undefined;
-  if (!match || !entry) return <>{text}</>;
+  const isPictograph = match && !TEXT_PRESENTATION.has(match[1].codePointAt(0) ?? 0);
+  const entry = isPictograph ? MAP[match[1]] : undefined;
+  if (!isPictograph || !entry) return <>{text}</>;
   const rest = text.slice(match[0].length).trimStart();
-  const { Icon, tone, spin } = entry;
+  const { Icon, spin } = entry;
+  // A caller on a coloured surface can scope the icon colour without changing the shared table.
+  const iconTone = tone ?? entry.tone;
   return (
     <span className={`inline-flex items-start gap-1.5 ${className}`}>
-      <Icon aria-hidden="true" className={`mt-[2px] h-3.5 w-3.5 shrink-0 ${tone} ${spin ? "animate-spin" : ""}`} />
+      <Icon aria-hidden="true" className={`mt-[2px] h-3.5 w-3.5 shrink-0 ${iconTone} ${spin ? "animate-spin" : ""}`} />
       <span>{rest}</span>
     </span>
   );

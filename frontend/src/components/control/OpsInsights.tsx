@@ -1,5 +1,7 @@
 "use client";
 
+import StatusText from "../StatusText";
+
 /**
  * 📊 Ops insights — the four numbers an operator acts on each morning.
  *
@@ -49,7 +51,7 @@ export default function OpsInsights({ analytics, series }: Props) {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <section aria-labelledby="ops-aging" className={PANEL}>
-        <h3 id="ops-aging" className={TITLE}>{te ? "⏳ క్యూ ఎంతసేపు నిరీక్షిస్తోంది" : "⏳ How long the queue has waited"}</h3>
+        <h3 id="ops-aging" className={TITLE}>{<StatusText text={te ? "⏳ క్యూ ఎంతసేపు నిరీక్షిస్తోంది" : "⏳ How long the queue has waited"} />}</h3>
         {buckets.length === 0 ? (
           <p className={EMPTY}>{te ? "ఈ సమయంలో pending profiles లేవు." : "Nothing is waiting in the queue right now."}</p>
         ) : (
@@ -64,7 +66,7 @@ export default function OpsInsights({ analytics, series }: Props) {
       </section>
 
       <section aria-labelledby="ops-funnel" className={PANEL}>
-        <h3 id="ops-funnel" className={TITLE}>{te ? "📉 సభ్యులు ఎక్కడ ఆగిపోతున్నారు" : "📉 Where members stall"}</h3>
+        <h3 id="ops-funnel" className={TITLE}>{<StatusText text={te ? "📉 సభ్యులు ఎక్కడ ఆగిపోతున్నారు" : "📉 Where members stall"} />}</h3>
         {funnel.length === 0 ? (
           <p className={EMPTY}>{te ? "ఫన్నెల్ డేటా అందుబాటులో లేదు." : "Funnel data is not available yet."}</p>
         ) : (
@@ -91,7 +93,7 @@ export default function OpsInsights({ analytics, series }: Props) {
       </section>
 
       <section aria-labelledby="ops-engagement" className={PANEL}>
-        <h3 id="ops-engagement" className={TITLE}>{te ? "💬 అభ్యర్థనలు & సేవ్‌లు" : "💬 Requests & saves"}</h3>
+        <h3 id="ops-engagement" className={TITLE}>{<StatusText text={te ? "💬 అభ్యర్థనలు & సేవ్‌లు" : "💬 Requests & saves"} />}</h3>
         {statuses.length === 0 ? (
           <p className={EMPTY}>{te ? "ఇంకా అభ్యర్థనలు లేవు." : "No interest requests yet."}</p>
         ) : (
@@ -130,7 +132,7 @@ export default function OpsInsights({ analytics, series }: Props) {
       </section>
 
       <section aria-labelledby="ops-trend" className={PANEL}>
-        <h3 id="ops-trend" className={TITLE}>{te ? "📈 రిజిస్ట్రేషన్ల ధోరణి" : "📈 Registration trend"}</h3>
+        <h3 id="ops-trend" className={TITLE}>{<StatusText text={te ? "📈 రిజిస్ట్రేషన్ల ధోరణి" : "📈 Registration trend"} />}</h3>
         <p className="text-xs font-bold text-slate-700">{trendLabel(trend, te)}</p>
         {signupSeries.length > 0 ? (
           <div className="h-14">

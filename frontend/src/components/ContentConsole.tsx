@@ -1,4 +1,6 @@
 "use client";
+
+import StatusText from "./StatusText";
 /**
  * 📝 WAVE 15 — ADMIN CONTENT CONSOLE (CMS: pages + stories + banners).
  * Code marchakunda website customize: kotha pages, success stories + photos, banners.
@@ -82,14 +84,14 @@ export default function ContentConsole() {
       <div className="flex gap-2 my-2">
         {[["pages", "📄 Pages"], ["stories", "💑 Stories"], ["banners", "📣 Banners"]].map(([v, l]) => (
           <button type="button" key={v} onClick={() => setSub(v)}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold ${sub === v ? "maroon-gradient text-white" : "bg-gray-100"}`}>{l}</button>
+            className={`px-4 py-1.5 rounded-full text-xs font-bold ${sub === v ? "maroon-gradient text-white" : "bg-gray-100"}`}><StatusText text={String(l)} /></button>
         ))}
       </div>
 
       {sub === "pages" && (
         <div className="space-y-2">
           <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
-            <div className="font-bold text-[#7A0C2E]">➕ {te ? "పేజీ సృష్టించండి లేదా నవీకరించండి (ఇప్పటికే ఉన్న slug‌ను నవీకరిస్తుంది)" : "Create or update a page (an existing slug updates that page)"}</div>
+            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕" /> {te ? "పేజీ సృష్టించండి లేదా నవీకరించండి (ఇప్పటికే ఉన్న slug‌ను నవీకరిస్తుంది)" : "Create or update a page (an existing slug updates that page)"}</div>
             <div className="grid md:grid-cols-2 gap-2">
               <input value={pg.slug} onChange={(e) => setPg({ ...pg, slug: e.target.value.toLowerCase() })} placeholder="slug (about-us)" className="rounded-lg border px-2 py-1.5 font-mono" aria-label="Slug" />
               <input value={pg.tags} onChange={(e) => setPg({ ...pg, tags: e.target.value })} placeholder="tags (csv: info, trust)" className="rounded-lg border px-2 py-1.5" aria-label="Tags" />
@@ -104,7 +106,7 @@ export default function ContentConsole() {
               Publish immediately (unchecked saves a draft)
             </label>
             <button type="button" onClick={() => void post("/api/admin/cms/pages", { ...pg, photos: pg.photos.split(",").map((x: string) => x.trim()).filter(Boolean) })}
-              className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold">💾 Save page</button>
+              className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold"><StatusText text="💾 Save page" /></button>
           </div>
           {pages.map((p) => (
             <div key={p.slug} className="rounded-xl border p-2.5 text-xs flex flex-wrap items-center gap-2">
@@ -113,9 +115,9 @@ export default function ContentConsole() {
               <span>{p.title_en} • {p.title_te}</span>
               <span className="text-gray-400">{(p.tags || []).map((t: string) => `#${t}`).join(" ")}</span>
               <span className="ml-auto flex gap-1">
-                <button type="button" aria-label={te ? "పేజీని సవరించండి" : "Edit page"} onClick={() => setPg({ slug: p.slug, title_en: p.title_en, title_te: p.title_te, body_en: p.body_en, body_te: p.body_te, photos: (p.photos || []).join(","), tags: (p.tags || []).join(","), published: !!p.published })} className="rounded-lg bg-blue-600 text-white px-3 py-1 text-[11px] font-bold">✏️</button>
+                <button type="button" aria-label={te ? "పేజీని సవరించండి" : "Edit page"} onClick={() => setPg({ slug: p.slug, title_en: p.title_en, title_te: p.title_te, body_en: p.body_en, body_te: p.body_te, photos: (p.photos || []).join(","), tags: (p.tags || []).join(","), published: !!p.published })} className="rounded-lg bg-blue-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="✏️" /></button>
                 <button type="button" onClick={() => void post("/api/admin/cms/pages", { ...p, published: !p.published })} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">ON/OFF</button>
-                <button type="button" aria-label={te ? "పేజీని తొలగించండి" : "Delete page"} onClick={() => void post("/api/admin/cms/delete", { kind: "page", id: p.slug })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold">🗑️</button>
+                <button type="button" aria-label={te ? "పేజీని తొలగించండి" : "Delete page"} onClick={() => void post("/api/admin/cms/delete", { kind: "page", id: p.slug })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
               </span>
             </div>
           ))}
@@ -125,7 +127,7 @@ export default function ContentConsole() {
       {sub === "stories" && (
         <div className="space-y-2">
           <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
-            <div className="font-bold text-[#7A0C2E]">➕ Success story (couple photo best!)</div>
+            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕ Success story (couple photo best!)" /></div>
             <div className="grid md:grid-cols-3 gap-2">
               <input value={st.groom} onChange={(e) => setSt({ ...st, groom: e.target.value })} placeholder="Groom name" className="rounded-lg border px-2 py-1.5" aria-label="Groom" />
               <input value={st.bride} onChange={(e) => setSt({ ...st, bride: e.target.value })} placeholder="Bride name" className="rounded-lg border px-2 py-1.5" aria-label="Bride" />
@@ -133,7 +135,7 @@ export default function ContentConsole() {
               <input value={st.wedding_date} onChange={(e) => setSt({ ...st, wedding_date: e.target.value })} placeholder="Date YYYY-MM-DD" className="rounded-lg border px-2 py-1.5" aria-label="Date" />
               <input value={st.tags} onChange={(e) => setSt({ ...st, tags: e.target.value })} placeholder="tags (csv)" className="rounded-lg border px-2 py-1.5" aria-label="Tags" />
               <label className="rounded-lg bg-blue-600 text-white px-3 py-1.5 text-center font-bold cursor-pointer">
-                {uploading ? "⏳…" : "📸 Photo upload"}
+                {uploading ? <StatusText text="⏳" /> : <StatusText text="📸 Photo upload" />}
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => void uploadPhoto(e.target.files?.[0], (u) => setSt({ ...st, photo: u }))} />
               </label>
             </div>
@@ -145,17 +147,17 @@ export default function ContentConsole() {
               <input type="checkbox" checked={!!st.published} onChange={(e) => setSt({ ...st, published: e.target.checked })} />
               Publish immediately (unchecked saves a draft)
             </label>
-            <button type="button" onClick={() => void post("/api/admin/cms/stories", st)} className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold">💾 Save story</button>
+            <button type="button" onClick={() => void post("/api/admin/cms/stories", st)} className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold"><StatusText text="💾 Save story" /></button>
           </div>
           {stories.map((s) => (
             <div key={s.id} className="rounded-xl border p-2.5 text-xs flex flex-wrap items-center gap-2">
               {s.photo ? <ProtectedImage src={s.photo} alt="Story photo unavailable" admin className="h-10 w-10 rounded-lg object-cover" /> : <span>🖼️</span>}
               <span className="font-mono text-gray-500">{s.id}</span>
-              <span className="font-bold">💑 {s.groom} ♥ {s.bride}</span>
+              <span className="font-bold"><StatusText text="💑" /> {s.groom} ♥ {s.bride}</span>
               <span className="text-gray-500">{s.district} {(s.tags || []).map((t: string) => `#${t}`).join(" ")}</span>
               <span className="ml-auto flex gap-1">
                 <button type="button" onClick={() => void post("/api/admin/cms/stories", { ...s, tags: (s.tags || []).join(","), published: !s.published })} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">{s.published ? "ON" : "OFF"}</button>
-                <button type="button" aria-label={te ? "స్టోరీని తొలగించండి" : "Delete story"} onClick={() => void post("/api/admin/cms/delete", { kind: "story", id: s.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold">🗑️</button>
+                <button type="button" aria-label={te ? "స్టోరీని తొలగించండి" : "Delete story"} onClick={() => void post("/api/admin/cms/delete", { kind: "story", id: s.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
               </span>
             </div>
           ))}
@@ -165,7 +167,7 @@ export default function ContentConsole() {
       {sub === "banners" && (
         <div className="space-y-2">
           <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
-            <div className="font-bold text-[#7A0C2E]">➕ Banner (announcement strip)</div>
+            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕ Banner (announcement strip)" /></div>
             <div className="grid md:grid-cols-2 gap-2">
               <input value={bn.text_en} onChange={(e) => setBn({ ...bn, text_en: e.target.value })} placeholder="Text (English)" className="rounded-lg border px-2 py-1.5" aria-label="Text EN" />
               <input value={bn.text_te} onChange={(e) => setBn({ ...bn, text_te: e.target.value })} placeholder="Text (తెలుగు)" className="rounded-lg border px-2 py-1.5" aria-label="Text TE" />
@@ -176,7 +178,7 @@ export default function ContentConsole() {
               <input type="checkbox" checked={!!bn.active} onChange={(e) => setBn({ ...bn, active: e.target.checked })} />
               Show this banner immediately (unchecked saves it hidden)
             </label>
-            <button type="button" onClick={() => void post("/api/admin/cms/banners", { ...bn, pages: bn.pages.split(",").map((x: string) => x.trim()).filter(Boolean) })} className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold">💾 Save banner</button>
+            <button type="button" onClick={() => void post("/api/admin/cms/banners", { ...bn, pages: bn.pages.split(",").map((x: string) => x.trim()).filter(Boolean) })} className="rounded-lg bg-green-700 text-white px-4 py-1.5 text-xs font-bold"><StatusText text="💾 Save banner" /></button>
           </div>
           {banners.map((b) => (
             <div key={b.id} className="rounded-xl border p-2.5 text-xs flex flex-wrap items-center gap-2">
@@ -185,7 +187,7 @@ export default function ContentConsole() {
               <span className="text-gray-500">{(b.pages || []).join(",")} {b.link ? `→ ${b.link}` : ""}</span>
               <span className="ml-auto flex gap-1">
                 <button type="button" onClick={() => void post("/api/admin/cms/banners", { ...b, active: !b.active })} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">{b.active ? "ON" : "OFF"}</button>
-                <button type="button" aria-label={te ? "బ్యానర్‌ను తొలగించండి" : "Delete banner"} onClick={() => void post("/api/admin/cms/delete", { kind: "banner", id: b.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold">🗑️</button>
+                <button type="button" aria-label={te ? "బ్యానర్‌ను తొలగించండి" : "Delete banner"} onClick={() => void post("/api/admin/cms/delete", { kind: "banner", id: b.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
               </span>
             </div>
           ))}

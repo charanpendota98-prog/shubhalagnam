@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiDisplayMessage, authHeaders, downloadAuthenticatedFile, readApiJson } from "@/lib/api";
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
+import StatusText from "@/components/StatusText";
 
 type Row = Record<string, any>;
 const H = () => ({ ...authHeaders(true), "Content-Type": "application/json" });
@@ -75,11 +76,11 @@ export default function ReferralReport() {
   return (
     <div className="mt-4 rounded-2xl border border-gold/30 bg-white p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-bold text-[#7A0C2E]">🤝 <Duo en="Referral Report — who earned what" te="రిఫరల్ రిపోర్ట్" /></h3>
+        <h3 className="font-bold text-[#7A0C2E]"><StatusText text="🤝" /> <Duo en="Referral Report — who earned what" te="రిఫరల్ రిపోర్ట్" /></h3>
         <button type="button" onClick={() => void load()} className="text-xs underline">↻ refresh</button>
         <button type="button" onClick={() => void downloadPartners()}
           className="ml-auto rounded-xl border border-emerald-500 px-3 py-1.5 text-xs font-bold text-emerald-700">
-          📥 Partners sheet (CSV)
+          <StatusText text="📥" /> Partners sheet (CSV)
         </button>
       </div>
       {data ? (
@@ -94,7 +95,7 @@ export default function ReferralReport() {
         {rows.map((r: Row) => (
           <div key={`${r.kind}:${r.id}`} className="rounded-xl border border-slate-200 p-2.5 text-[12px]">
             <div className="flex flex-wrap items-center gap-2">
-              <b>{r.kind === "partner" ? "🤝" : "👤"} {String(r.name)} <span className="font-mono text-gray-500">· {String(r.id)}</span></b>
+              <b><StatusText text={r.kind === "partner" ? "🤝" : "👤"} /> {String(r.name)} <span className="font-mono text-gray-500">· {String(r.id)}</span></b>
               <button type="button" onClick={() => void openLedger(String(r.id))}
                 className="rounded-lg border border-[#7A0C2E]/40 px-2 py-0.5 text-[11px] font-bold text-maroon">
                 {openId === String(r.id) ? "▲ close" : "📒 ledger"}
@@ -109,7 +110,7 @@ export default function ReferralReport() {
             </div>
             {openId === String(r.id) ? (
               <div className="mt-2 rounded-lg bg-cream/70 border border-gold/25 p-2">
-                {ledgerBusy ? <div className="text-[11px] text-gray-500">⏳ ledger loading…</div>
+                {ledgerBusy ? <div className="text-[11px] text-gray-500"><StatusText text="⏳ ledger loading…" /></div>
                   : ledger && ledger.id === String(r.id) ? (
                     <div className="space-y-1">
                       {(ledger.joins || []).map((j: Row) => (
@@ -123,7 +124,7 @@ export default function ReferralReport() {
                       {!(ledger.joins || []).length ? <div className="text-[11px] text-gray-500">{te ? "Joins లేవు." : "No joins."}</div> : null}
                       <div className="text-[11px] text-gray-600 pt-1">
                         Wallet ₹{ledger.wallet} · Earned ₹{ledger.lifetime_earned} · Paid-out ₹{ledger.paid_out}
-                        {Number(ledger.pending_payout) ? ` · ⏳ ₹${ledger.pending_payout} pending` : ""}
+                        {Number(ledger.pending_payout) ? <StatusText text={` · ⏳ ₹${ledger.pending_payout} pending`} /> : ""}
                         {" "}— {te ? "చూసి కింద payout queue లో UTR తో approve చెయ్యండి." : "check and approve below in payout queue with UTR."}
                       </div>
                     </div>
@@ -132,8 +133,8 @@ export default function ReferralReport() {
             ) : null}
             <div className="text-gray-600">
               {r.district ? displayDynamicText(r.district, "Location in original language") : ""}{r.state ? `, ${displayDynamicText(r.state, "Location in original language")}` : ""} · {r.registrations} joins · {r.paid_count} paid
-              {Number(r.pending_payout) ? ` · ⏳ ₹${r.pending_payout} pending` : ""} · paid out ₹{r.paid_out}
-              {r.phonepe ? ` · 📱 ${r.phonepe}` : ""}
+              {Number(r.pending_payout) ? <StatusText text={` · ⏳ ₹${r.pending_payout} pending`} /> : ""} · paid out ₹{r.paid_out}
+              {r.phonepe ? <StatusText text={` · 📱 ${r.phonepe}`} /> : ""}
             </div>
             {Array.isArray(r.joined_ids) && r.joined_ids.length ? (
               <div className="mt-1 text-[11px] text-gray-500 font-mono break-all">

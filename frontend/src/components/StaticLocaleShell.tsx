@@ -137,7 +137,7 @@ export default function SiteShell({
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(SITE_JSON_LD) }}
         />
         <LangProvider initialLang={initialLang}>
-          <LocaleAnchor href="#main-content" className="skip-link">Skip to main content</LocaleAnchor>
+          <LocaleAnchor href="#main-content" className="skip-link">{initialLang === "te" ? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"}</LocaleAnchor>
           <SiteAmbience />
           <SiteHeader />
           <LegacyLanguageHint />
