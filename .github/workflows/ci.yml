@@ -107,7 +107,11 @@ jobs:
     runs-on: ubuntu-latest
     # The full serial suite can exceed 50 minutes before accessibility starts.
     # Keep every test and its per-test limit; give the complete gate room to finish.
-    timeout-minutes: 90
+    # Raised from 90 to 180 after run 1144: with the dashboard specs actually
+    # reaching their pages instead of collapsing into a login shell, the serial
+    # suite no longer fits in 90 minutes and the job was killed at the cap with no
+    # result. Nothing else changes: no sharding, no retries, no per-test weakening.
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: frontend
