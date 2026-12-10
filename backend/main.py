@@ -4357,6 +4357,13 @@ _SEARCH_TEASER_KEYS = ("gender", "age", "marital_status", "district", "state")
 
 _SEARCH_RL_LOCK = threading.Lock()
 _SEARCH_RL: Dict[str, list] = {}
+# Hard ceiling on the bucket table. A bucket holds at most `cap` timestamps
+# (120 floats at the member cap), so 2,000 entries is a few megabytes worst
+# case on a box that also runs the app. Eviction is oldest-first; the
+# distributed-abuse consequence of that is written down in SECURITY_AUDIT.md.
+_SEARCH_RL_MAX_KEYS = 2000
+_SEARCH_RL_SWEEP_EVERY = 256
+_SEARCH_RL_CALLS = 0
 
 
 def _member_viewer(request: Optional[Request]) -> Optional[Dict[str, Any]]:
@@ -4414,6 +4421,7 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
     except Exception:
         pass
     import time as _time
+    global _SEARCH_RL_CALLS
     cap, window = SEARCH_READ_LIMITS["member" if signed_in else "anonymous"]
     window = float(window)
     ip = client_ip(request)
@@ -4422,7 +4430,10 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
         bucket = [t for t in _SEARCH_RL.get(ip, []) if now - t < window]
         if len(bucket) >= cap:
             retry = max(1, int(window - (now - bucket[0])))
-            _SEARCH_RL[ip] = bucket
+            if bucket:
+                _SEARCH_RL[ip] = bucket
+            else:
+                _SEARCH_RL.pop(ip, None)
             return {
                 "limit": cap,
                 "window_seconds": int(window),
@@ -4433,6 +4444,18 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
             }
         bucket.append(now)
         _SEARCH_RL[ip] = bucket
+        # A caller that stops calling must not leave its key behind forever.
+        # The periodic sweep is what catches an address that went quiet, which
+        # per-call pruning alone never sees again.
+        _SEARCH_RL_CALLS += 1
+        if _SEARCH_RL_CALLS % _SEARCH_RL_SWEEP_EVERY == 0:
+            for stale_ip in [k for k, v in _SEARCH_RL.items() if not v or now - v[-1] >= window]:
+                _SEARCH_RL.pop(stale_ip, None)
+        if len(_SEARCH_RL) > _SEARCH_RL_MAX_KEYS:
+            overflow = len(_SEARCH_RL) - _SEARCH_RL_MAX_KEYS
+            oldest = sorted(_SEARCH_RL, key=lambda k: _SEARCH_RL[k][-1] if _SEARCH_RL[k] else 0.0)
+            for old_ip in oldest[:overflow]:
+                _SEARCH_RL.pop(old_ip, None)
     return None
 
 

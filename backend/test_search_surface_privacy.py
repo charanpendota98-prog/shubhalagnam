@@ -141,6 +141,25 @@ def test_429_body_matches_the_app_limit_envelope_and_speaks_telugu(client):
     assert any("\u0c00" <= ch <= "\u0c7f" for ch in body["message_telugu"]), "no Telugu in the message"
 
 
+def test_rate_limit_table_is_bounded_and_drops_idle_keys(client, monkeypatch):
+    """The bucket table must not grow without bound, and an address that went
+    quiet must not keep its key. Both are checked through the real endpoint."""
+    import time as _t
+
+    now = _t.time()
+    fresh = {"10.%d.%d.1" % (i // 250, i % 250): [now] for i in range(app_main._SEARCH_RL_MAX_KEYS + 100)}
+    idle = "192.0.2.7"
+    fresh[idle] = [now - 3600]
+    monkeypatch.setattr(app_main, "_SEARCH_RL", dict(fresh))
+    monkeypatch.setattr(app_main, "_SEARCH_RL_CALLS", app_main._SEARCH_RL_SWEEP_EVERY - 1)
+
+    assert client.get("/api/search").status_code == 200
+
+    table = app_main._SEARCH_RL
+    assert len(table) <= app_main._SEARCH_RL_MAX_KEYS, f"table grew to {len(table)} keys"
+    assert idle not in table, "an idle address kept its key after the sweep"
+
+
 def test_signed_in_member_still_gets_full_profile(client):
     token = sign_token({"tsap_id": "MV000001"})
     headers = {"X-Tsap-Token": token}

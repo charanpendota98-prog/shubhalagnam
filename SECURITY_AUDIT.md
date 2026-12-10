@@ -580,3 +580,19 @@ behaviour everywhere to buy a marginal tightening on one route. The search
 routes therefore apply their own IP-keyed limit, which is the axis that matters
 here because the attack is one client walking many ids. If this is ever
 revisited, that is the trade to re-open deliberately rather than by accident.
+
+The bucket table behind that guard is bounded and self-cleaning. An entry is
+dropped when its filtered bucket comes back empty, a sweep every few hundred
+calls drops keys whose newest timestamp is older than the window (an address
+that stopped calling is exactly the case per-call pruning never sees again),
+and the table is capped at 2,000 keys with oldest-first eviction.
+
+Known limitation, recorded rather than solved: with oldest-first eviction, a
+caller holding many source addresses can push a legitimate address's bucket out
+of the table and reset its counter. That is a bypass of the burst guard, and it
+is accepted because the guard's job is to stop one client walking the database,
+not to survive distributed abuse. The fix is a shared counter store (Redis or
+equivalent), which is a paid dependency Cherry has not approved. The cap is a
+memory-safety ceiling and must not be read as a defence against distributed
+abuse; if the guard ever needs to hold against that, this is the line to
+re-open.
