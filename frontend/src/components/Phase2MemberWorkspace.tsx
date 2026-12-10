@@ -629,7 +629,7 @@ export default function Phase2MemberWorkspace({
           <input
             value={aptNotes}
             onChange={(e) => setAptNotes(e.target.value)}
-            placeholder={te ? "ఎక్స్‌ట్రా వివరాలు (ఆప్షనల్)…" : "Optional family context…"}
+            placeholder={te ? "ఎక్స్‌ట్రా వివరాలు (ఐచ్ఛికం)…" : "Optional family context…"}
             aria-label="Consultation notes"
             className="rounded-xl border border-slate-200 px-3 py-2 text-xs flex-1"
           />
@@ -673,7 +673,7 @@ export default function Phase2MemberWorkspace({
           <input
             value={refundOrderId}
             onChange={(e) => setRefundOrderId(e.target.value)}
-            placeholder={te ? "ఆర్డర్ ID (ఆప్షనల్)" : "Order / UPI Ref (optional)"}
+            placeholder={te ? "ఆర్డర్ ID (ఐచ్ఛికం)" : "Order / UPI Ref (optional)"}
             aria-label="Payment order reference"
             className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono"
           />

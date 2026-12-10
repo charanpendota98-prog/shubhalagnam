@@ -298,7 +298,7 @@ export default function VendorRegisterPage() {
             value={f.price_range} onChange={(e) => set("price_range", e.target.value)} aria-label="Rate range" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>Text area</span><textarea className="input-mobile min-h-[90px]" placeholder={te ? "మీ సేవలు, అనుభవం గురించి సంక్షిప్తంగా రాయండి" : "Describe your services and experience"}
             value={f.about} onChange={(e) => set("about", e.target.value)} aria-label="Text area" /></label>
-          <label className="block text-sm font-semibold text-gray-700"><span>Photo/logo URL</span><input className="input-mobile" placeholder={te ? "ఫోటో / లోగో URL (ఆప్షనల్)" : "Photo/logo URL (optional)"}
+          <label className="block text-sm font-semibold text-gray-700"><span>Photo/logo URL</span><input className="input-mobile" placeholder={te ? "ఫోటో / లోగో URL (ఐచ్ఛికం)" : "Photo/logo URL (optional)"}
             value={f.photo_url} onChange={(e) => set("photo_url", e.target.value)} aria-label="Photo/logo URL" /></label>
         </div>
 

@@ -468,8 +468,8 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
               <input
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder={te ? "ఫోన్ (ఆప్షనల్)" : "Phone (optional)"}
-                aria-label={te ? "ఫోన్ (ఆప్షనల్)" : "Phone (optional)"}
+                placeholder={te ? "ఫోన్ (ఐచ్ఛికం)" : "Phone (optional)"}
+                aria-label={te ? "ఫోన్ (ఐచ్ఛికం)" : "Phone (optional)"}
                 inputMode="numeric"
                 className="min-h-[44px] rounded-2xl border border-gold/30 px-3 text-[13px] outline-none focus:border-[#7A0C2E]"
               />

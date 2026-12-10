@@ -269,7 +269,7 @@ export default function VendorDetailPage() {
                         onChange={(e) => setLead({ ...lead, phone: e.target.value })} inputMode="tel" aria-label={te ? "మీ mobile" : "Your mobile"} />
                       <input className="input-mobile" placeholder={te ? "జిల్లా" : "District"} value={lead.district} onChange={(e) => setLead({ ...lead, district: e.target.value })} aria-label={te ? "జిల్లా" : "District"} />
                       <input className="input-mobile" type="date" value={lead.event_date} onChange={(e) => setLead({ ...lead, event_date: e.target.value })} aria-label={te ? "కార్యక్రమ తేదీ" : "Event date"} />
-                      <input className="input-mobile" placeholder={te ? "బడ్జెట్ పరిధి (ఆప్షనల్)" : "Budget range (optional)"} value={lead.budget} onChange={(e) => setLead({ ...lead, budget: e.target.value })} aria-label={te ? "బడ్జెట్ పరిధి" : "Budget range"} />
+                      <input className="input-mobile" placeholder={te ? "బడ్జెట్ పరిధి (ఐచ్ఛికం)" : "Budget range (optional)"} value={lead.budget} onChange={(e) => setLead({ ...lead, budget: e.target.value })} aria-label={te ? "బడ్జెట్ పరిధి" : "Budget range"} />
                       <input className="input-mobile" placeholder={te ? "మీ అవసరాన్ని వివరించండి" : "Describe what you need"} value={lead.message} onChange={(e) => setLead({ ...lead, message: e.target.value })} aria-label={te ? "మీ అవసరం" : "Your requirements"} />
                     </div>
                     {leadRes?.success === false && <div role="alert" className="mt-2 text-[12px] text-rose-700">⚠️ {leadRes.message_display}</div>}

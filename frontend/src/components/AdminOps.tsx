@@ -156,7 +156,7 @@ export function StoriesQueue() {
             {st === "pending" && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <input value={note[s.story_id] || ""} onChange={(e) => setNote({ ...note, [s.story_id]: e.target.value })}
-                  placeholder={te ? "గమనిక (ఆప్షనల్)" : "Note (optional)"} className="min-w-[140px] flex-1 rounded-lg border px-2 py-2 text-base sm:text-sm" aria-label={te ? "గమనిక" : "Note"} />
+                  placeholder={te ? "గమనిక (ఐచ్ఛికం)" : "Note (optional)"} className="min-w-[140px] flex-1 rounded-lg border px-2 py-2 text-base sm:text-sm" aria-label={te ? "గమనిక" : "Note"} />
                 <button type="button" onClick={() => void act(s.story_id, "approve")} className="min-h-10 rounded-full bg-green-600 px-4 py-1.5 font-bold text-white">✅ {te ? "అప్రూవ్ చేయండి" : "Approve"}</button>
                 <button type="button" onClick={() => void act(s.story_id, "reject")} className="min-h-10 rounded-full bg-red-500 px-4 py-1.5 font-bold text-white">❌ {te ? "డిక్లైన్ చేయండి" : "Reject"}</button>
               </div>

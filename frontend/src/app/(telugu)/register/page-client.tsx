@@ -2203,7 +2203,7 @@ function Wizard() {
                   onChange={(v) => set("email", v.trim().toLowerCase())}
                   type="email"
                   placeholder="your.email@example.com"
-                  hint={te ? "ఆప్షనల్. వెరిఫై చేసిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
+                  hint={te ? "ఐచ్ఛికం. వెరిఫై చేసిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
                 />
                 <TextField
                   label="10 అంకెల మొబైల్ (WhatsApp Number)"

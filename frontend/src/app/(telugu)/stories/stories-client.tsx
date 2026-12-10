@@ -156,9 +156,9 @@ export default function StoriesClient() {
         <h2 className="text-xl font-bold text-emerald-900"><PenLine aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" />{te ? "మీ story పంపండి" : "Send your story"}</h2>
         <p className="text-sm leading-relaxed text-gray-600">{te ? "మీరు పంచుకోవాలనుకునే వివరాలనే ఇవ్వండి. పబ్లిషింగ్‌కు ముందు moderation ఉంటుంది; సమయం గ్యారంటీ కాదు. Moderation ఐడీ, సంబంధం లేదా పెళ్లి వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయదు." : "Share only details you are comfortable publishing. Stories are moderated before possible publication; no review time is guaranteed. Moderation does not independently verify identity, relationship, or wedding details."}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ప్రచురించడానికి పేర్లు (ఆప్షనల్; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"}</span>
+          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ప్రచురించడానికి పేర్లు (ఐచ్ఛికం; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"}</span>
           <input value={form.couple_names} onChange={(e) => setForm({ ...form, couple_names: e.target.value })}
-            placeholder={te ? "ప్రచురించడానికి జంట పేర్లు (ఆప్షనల్; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"} aria-label={te ? "ప్రచురించడానికి జంట పేర్లు" : "Names to publish"}
+            placeholder={te ? "ప్రచురించడానికి జంట పేర్లు (ఐచ్ఛికం; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"} aria-label={te ? "ప్రచురించడానికి జంట పేర్లు" : "Names to publish"}
             className="w-full font-normal rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>{te ? "జిల్లా" : "District"}</span>
           <input value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })}
@@ -169,9 +169,9 @@ export default function StoriesClient() {
           <textarea value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })}
           placeholder={te ? "మీరు పంచుకోవడానికి అంగీకరించే వివరాలను రాయండి" : "Write the details you consent to share"} aria-label={te ? "మీ కథనం" : "Your story"}
           rows={3} className="w-full font-normal mt-2 w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
-        <label className="block text-sm font-semibold text-gray-700"><span>{te ? "Partner Profile ID (ఆప్షనల్)" : "Partner Profile ID (optional)"}</span>
+        <label className="block text-sm font-semibold text-gray-700"><span>{te ? "Partner Profile ID (ఐచ్ఛికం)" : "Partner Profile ID (optional)"}</span>
           <input value={form.partner_id} onChange={(e) => setForm({ ...form, partner_id: e.target.value })}
-          placeholder={te ? "పార్టనర్ ప్రొఫైల్ ID (ఆప్షనల్)" : "Partner Profile ID (optional)"} aria-label="Partner Profile ID"
+          placeholder={te ? "పార్టనర్ ప్రొఫైల్ ID (ఐచ్ఛికం)" : "Partner Profile ID (optional)"} aria-label="Partner Profile ID"
           className="w-full font-normal mt-2 w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
         <button type="button" onClick={submit} disabled={sending}
           className="mt-3 rounded-xl bg-emerald-700 px-5 py-2 font-bold text-white hover:bg-emerald-800 disabled:opacity-60">

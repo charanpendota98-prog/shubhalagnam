@@ -398,7 +398,7 @@ export default function MePage() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "పార్ట్‌నర్ పేరు (ఆప్షనల్)" : "Partner name (optional)"}:</label>
+                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "పార్ట్‌నర్ పేరు (ఐచ్ఛికం)" : "Partner name (optional)"}:</label>
                         <input aria-label={te ? "పార్ట్‌నర్ పేరు" : "Partner name"}
                           type="text"
                           value={partnerName}
@@ -408,7 +408,7 @@ export default function MePage() {
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "పార్ట్‌నర్ ప్రొఫైల్ ID (ఆప్షనల్)" : "Partner profile ID (optional)"}:</label>
+                        <label className="text-[10px] font-bold text-slate-600 block mb-0.5">{te ? "పార్ట్‌నర్ ప్రొఫైల్ ID (ఐచ్ఛికం)" : "Partner profile ID (optional)"}:</label>
                         <input aria-label="Profile ID"
                           type="text"
                           value={partnerId}
@@ -424,7 +424,7 @@ export default function MePage() {
                 {/* Feedback notes */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                    {te ? "మీ అనుభవం లేదా అభిప్రాయం (ఆప్షనల్):" : "Your feedback or review (optional):"}
+                    {te ? "మీ అనుభవం లేదా అభిప్రాయం (ఐచ్ఛికం):" : "Your feedback or review (optional):"}
                   </label>
                   <textarea aria-label={te ? "మన వివాహ సేవలు మీకు ఎలా అనిపించాయి? ఇతర వధూవరులకు మెసేజ్ ఇవ్వండి…" : "How was your experience with Mana Vivaha? Share a note with other members…"}
                     rows={2}
@@ -1013,7 +1013,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               {availableSubCastes.length > 0 && (
                 <div className="pt-2 space-y-1.5">
                   <span className="text-xs font-bold text-slate-700 block">
-                    {te ? "ఉపకులాలు (ఆప్షనల్):" : "Sub-communities (optional):"}
+                    {te ? "ఉపకులాలు (ఐచ్ఛికం):" : "Sub-communities (optional):"}
                   </span>
                   <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 border border-slate-100 rounded-2xl bg-amber-50/40">
                     {availableSubCastes.map((sub) => {

@@ -96,7 +96,7 @@ export default function PrivatePhotoAccessCard({
               <input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={te ? "చిన్న పరిచయం (ఆప్షనల్)…" : "Polite note to family (optional)…"}
+                placeholder={te ? "చిన్న పరిచయం (ఐచ్ఛికం)…" : "Polite note to family (optional)…"}
                 aria-label={te ? "ప్రైవేట్ ఫోటో రిక్వెస్ట్ మెసేజ్" : "Private photo request note"}
                 className="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs"
               />

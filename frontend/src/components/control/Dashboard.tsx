@@ -2826,8 +2826,8 @@ export default function Dashboard() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-slate-700 mb-1">{tr("వయస్సు (ఆప్షనల్)", "Age (optional)")}</label>
-                  <input aria-label={tr("వయస్సు (ఆప్షనల్)", "Age (optional)")}
+                  <label className="block text-slate-700 mb-1">{tr("వయస్సు (ఐచ్ఛికం)", "Age (optional)")}</label>
+                  <input aria-label={tr("వయస్సు (ఐచ్ఛికం)", "Age (optional)")}
                     type="number"
                     min={newProf.gender === "Groom" ? 21 : 18}
                     max={100}
@@ -2871,14 +2871,14 @@ export default function Dashboard() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-slate-700 mb-1">{tr("ఉప-కమ్యూనిటీ (ఆప్షనల్)", "Sub-community (optional)")}</label>
+                  <label className="block text-slate-700 mb-1">{tr("ఉప-కమ్యూనిటీ (ఐచ్ఛికం)", "Sub-community (optional)")}</label>
                   {adminSubcasteOpts.length ? (
-                    <select aria-label={tr("ఉప-కమ్యూనిటీ (ఆప్షనల్)", "Sub-community (optional)")} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value, sub_caste_custom: "" })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-                      <option value="">{tr("ఎంచుకోండి (ఆప్షనల్)", "Select (optional)")}</option>
+                    <select aria-label={tr("ఉప-కమ్యూనిటీ (ఐచ్ఛికం)", "Sub-community (optional)")} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value, sub_caste_custom: "" })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                      <option value="">{tr("ఎంచుకోండి (ఐచ్ఛికం)", "Select (optional)")}</option>
                       {adminSubcasteOpts.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
                     </select>
                   ) : (
-                    <input aria-label={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం (ఆప్షనల్)" : "Optional member-provided subgroup"} maxLength={100} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం (ఆప్షనల్)" : "Optional member-provided subgroup"} />
+                    <input aria-label={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం (ఐచ్ఛికం)" : "Optional member-provided subgroup"} maxLength={100} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం (ఐచ్ఛికం)" : "Optional member-provided subgroup"} />
                   )}
                   {newProf.sub_caste === "Other / self-described" && <input aria-label={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం పేరు" : "Member-provided subgroup name"} required maxLength={100} value={newProf.sub_caste_custom} onChange={(e) => setNewProf({ ...newProf, sub_caste_custom: e.target.value })} className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన ఉపవర్గం పేరు" : "Member-provided subgroup name"} />}
                 </div>
@@ -3968,7 +3968,7 @@ export default function Dashboard() {
 
               <div className="pt-1">
                 <label className="text-[11px] font-bold text-slate-600 block mb-0.5">
-                  {tr("అడ్మిన్ కారణం / ఎక్స్‌ట్రా గమనిక", "Admin reason / audit note")} {grantPayMode === "ADMIN_COMPLIMENTARY" ? tr("(అవసరం)", "(required)") : tr("(ఆప్షనల్)", "(optional)")}
+                  {tr("అడ్మిన్ కారణం / ఎక్స్‌ట్రా గమనిక", "Admin reason / audit note")} {grantPayMode === "ADMIN_COMPLIMENTARY" ? tr("(అవసరం)", "(required)") : tr("(ఐచ్ఛికం)", "(optional)")}
                 </label>
                 <textarea
                   aria-label={tr("అడ్మిన్ కారణం", "Admin reason")}
@@ -4178,7 +4178,7 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-1">📝 {tr("ప్రత్యేక సజెషన్‌లు / గమనిక (ఆప్షనల్):", "Custom note (optional):")}</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-1">📝 {tr("ప్రత్యేక సజెషన్‌లు / గమనిక (ఐచ్ఛికం):", "Custom note (optional):")}</label>
                 <input aria-label={tr("ఉదా: కాంటాక్ట్ సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
                   type="text"
                   value={proposalBatchModal.customNote}

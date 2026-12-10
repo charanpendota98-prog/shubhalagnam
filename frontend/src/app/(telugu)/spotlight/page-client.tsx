@@ -271,7 +271,7 @@ export default function SpotlightPromotionPage() {
                   </p>
                   <div>
                     <label htmlFor="spotlight-video" className="block text-xs font-bold text-gray-700 mb-1">
-                      🎥 {te ? "YouTube / Shorts వీడియో లింక్ (ఆప్షనల్)" : "YouTube / Shorts video link (optional)"}
+                      🎥 {te ? "YouTube / Shorts వీడియో లింక్ (ఐచ్ఛికం)" : "YouTube / Shorts video link (optional)"}
                     </label>
                     <input id="spotlight-video" type="url" inputMode="url" autoComplete="url"
                       placeholder="https://youtube.com/shorts/..." value={videoUrl}

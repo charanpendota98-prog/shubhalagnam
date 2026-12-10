@@ -1602,7 +1602,7 @@ export default function MatchesPage() {
             </div>
 
             <div className="border-t border-slate-100 pt-3 space-y-3">
-              <h3 className="text-xs font-black text-slate-800"><Moon aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జ్యోతిష్య వివరాలు (ఆప్షనల్)" : "Astrology details (optional)"}</h3>
+              <h3 className="text-xs font-black text-slate-800"><Moon aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జ్యోతిష్య వివరాలు (ఐచ్ఛికం)" : "Astrology details (optional)"}</h3>
               <label className="block space-y-1 text-xs font-bold text-slate-700">
                 <span>{te ? "రాశి" : "Rasi"}</span>
                 <select value={filters.rasi || ""} onChange={(e) => setF("rasi", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">
@@ -1732,7 +1732,7 @@ export default function MatchesPage() {
               </label>
               <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 font-bold text-slate-800">
                 <input type="checkbox" checked={Boolean(filters.skip_same_gothram)} onChange={(e) => setF("skip_same_gothram", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                <span className="min-w-0">{te ? "నా గోత్రంతో సమానమైన ప్రొఫైల్‌లను తప్పించండి" : "Skip profiles with the same gothram as mine"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఆప్షనల్. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది రిజిస్టర్ కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span></span>
+                <span className="min-w-0">{te ? "నా గోత్రంతో సమానమైన ప్రొఫైల్‌లను తప్పించండి" : "Skip profiles with the same gothram as mine"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఐచ్ఛికం. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది రిజిస్టర్ కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span></span>
               </label>
             </div>
           </div>
@@ -2677,7 +2677,7 @@ export default function MatchesPage() {
                     <label className="flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
                       <input type="checkbox" checked={Boolean(filters.skip_same_gothram)} onChange={(e) => setF("skip_same_gothram", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A0C2E]" />
                       <span className="min-w-0">{te ? "నా గోత్రంతో సమానమైన ప్రొఫైల్‌లను తప్పించండి" : "Skip profiles with the same gothram as mine"}
-                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఆప్షనల్. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది రిజిస్టర్ కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span>
+                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఐచ్ఛికం. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది రిజిస్టర్ కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span>
                       </span>
                     </label>
                   </div>

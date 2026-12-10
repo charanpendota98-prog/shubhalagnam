@@ -261,7 +261,7 @@ export default function SecondMarriagePage() {
               <span className="text-amber-200"><Lock aria-hidden="true" className="h-6 w-6" /></span>
               <div>
                 <div className="text-xs font-black text-amber-200">{te ? "ప్రైవసీ నియంత్రణలు" : "Privacy controls"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "ఫోటో సెట్టింగ్ ఆప్షనల్; పబ్లిక్‌గా ఫోన్ దాచుతాం" : "Photo setting is optional; phone is masked publicly"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "ఫోటో సెట్టింగ్ ఐచ్ఛికం; పబ్లిక్‌గా ఫోన్ దాచుతాం" : "Photo setting is optional; phone is masked publicly"}</div>
               </div>
             </div>
 

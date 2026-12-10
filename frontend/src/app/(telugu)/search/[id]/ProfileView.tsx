@@ -900,7 +900,7 @@ export default function ProfileView() {
                     <option value="">{te ? "ఎంచుకోండి" : "Select"}</option>
                     {REPORT_REASONS.map((r) => <option key={r.v} value={r.v}>{te ? r.te : r.en}</option>)}
                   </select>
-                  <label htmlFor="report-detail" className="mt-3 block font-semibold">{te ? "వివరాలు (ఆప్షనల్)" : "Details (optional)"}</label>
+                  <label htmlFor="report-detail" className="mt-3 block font-semibold">{te ? "వివరాలు (ఐచ్ఛికం)" : "Details (optional)"}</label>
                   <textarea id="report-detail" value={reportDetail} onChange={(e) => setReportDetail(e.target.value.slice(0, 300))} rows={3} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" />
                   <p className="mt-1 text-xs text-slate-600">{te ? "రిపోర్ట్ రివ్యూ కోసం మాత్రమే. ఇది కన్ఫర్మేషన్ కాదు." : "Reports go to review. A report is not a finding."}</p>
                 </>
