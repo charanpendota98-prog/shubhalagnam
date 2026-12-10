@@ -36,9 +36,18 @@ def production_marker() -> str:
 
 
 def face_bypass_allowed() -> tuple[bool, str]:
-    """Sandbox-only photo face check bypass. Returns (allowed, reason)."""
+    """Sandbox-only photo face check bypass. Returns (allowed, reason).
+
+    Fail closed on a positive marker: the request flag alone is never enough.
+    The bypass needs the request AND an explicit sandbox marker, and every
+    production marker still refuses it. A production box that happens to have
+    no production marker set does not bypass, because it also has no sandbox
+    marker set.
+    """
     if os.environ.get("MANA_VIVAHA_SANDBOX_FACE_BYPASS", "").strip() != "1":
         return False, "not_requested"
+    if os.environ.get("MANA_VIVAHA_SANDBOX", "").strip() != "1":
+        return False, "refused:no_sandbox_marker"
     marker = production_marker()
     if marker:
         return False, "refused:" + marker
