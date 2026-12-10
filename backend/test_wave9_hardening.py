@@ -327,7 +327,6 @@ check("G12 search sort junk → 400", client.get("/api/search?sort=weird").statu
 fac = client.get("/api/facets").json()
 check("G13 facets counts unnayi", fac.get("facets", {}).get("caste") and len(fac["facets"]["caste"]) > 0)
 s2m = client.get("/api/search?with_facets=true&limit=5", headers=member_hdr).json()
-print("  DEBUG member facets:", json.dumps(s2m.get("facets"))[:220])
 check("G14 signed-in search with_facets returns facets", bool(s2m.get("facets")), s2m.get("facets"))
 s2 = client.get("/api/search?with_facets=true&limit=5").json()
 check("G14b signed-out with_facets stays an empty teaser shape",

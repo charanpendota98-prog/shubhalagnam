@@ -1,7 +1,7 @@
 "use client";
 import "@/components/trust-workspace.css";
 
-/** 💸 REFUND & CANCELLATION POLICY — neat Telugu / clean English via toggle. */
+/** REFUND & CANCELLATION POLICY — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
@@ -15,7 +15,7 @@ export default function RefundPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "💸 Refund & Cancellation Policy (వాపసు విధానం)" : "💸 Refund & Cancellation Policy"}
+        {te ? "Refund & Cancellation Policy (వాపసు విధానం)" : "Refund & Cancellation Policy"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">Last updated: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
@@ -33,7 +33,7 @@ export default function RefundPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ప్రస్తుతం అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
 
-      <Section title={te ? "1. ఏమి refund అవుతుంది ✅" : "1. What gets refunded ✅"}>
+      <Section title={te ? "1. ఏమి refund అవుతుంది" : "1. What gets refunded"}>
         <ul>
           {te ? (
             <>
@@ -59,7 +59,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఏమి refund అవ్వదు ❌" : "2. What is NOT refunded ❌"}>
+      <Section title={te ? "2. ఏమి refund అవ్వదు" : "2. What is NOT refunded"}>
         <ul>
           {te ? (
             <>
@@ -160,7 +160,7 @@ export default function RefundPage() {
       </Section>
 
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
-        <div className="font-bold text-[#7A0C2E]">📞 {te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
+        <div className="font-bold text-[#7A0C2E]">{te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
         <div className="mt-2 space-y-1">
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp / Phone: <LocaleAnchor href={`tel:${SITE_CONFIG.owner.contactNumber}`} className="font-bold text-emerald-700 hover:underline">{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></div> : <div>{te ? "ఫోన్ వివరాలు అందుబాటులో లేవు" : "Phone contact is not configured"}</div>}
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
@@ -172,10 +172,10 @@ export default function RefundPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">💰 Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">📄 Terms</Link>
-        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">🔒 Privacy</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">🛡️ Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
+        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">Privacy</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
       </div>
     </div>
   );

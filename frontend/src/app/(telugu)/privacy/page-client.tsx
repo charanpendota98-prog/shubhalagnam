@@ -1,7 +1,7 @@
 "use client";
 import "@/components/trust-workspace.css";
 
-/** 🔒 PRIVACY POLICY — neat Telugu / clean English via toggle. DPDP Act 2023 (India). */
+/** PRIVACY POLICY — neat Telugu / clean English via toggle. DPDP Act 2023 (India). */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
@@ -15,7 +15,7 @@ export default function PrivacyPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "🔒 Privacy Policy (గోప్యతా విధానం)" : "🔒 Privacy Policy"}
+        {te ? "Privacy Policy (గోప్యతా విధానం)" : "Privacy Policy"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">Last updated: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
               <li><b>Payment gateway:</b> ప్రస్తుతం live payment gateway అందుబాటులో లేదు. Paid checkout ప్రారంభించే ముందు provider మరియు data sharing వివరాలను ఇక్కడ update చేస్తాం.</li>
               <li><b>WhatsApp:</b> configured service ద్వారా notification queue కావచ్చు. Queue స్థితి delivery లేదా message చదివారనే నిర్ధారణ కాదు.</li>
               <li><b>Legal:</b> court/police order ఉంటేనే — required minimum data.</li>
-              <li>❌ మనం మీ data ని <b>third-party advertisers కి అమ్మము లేదా rent కి ఇవ్వము</b>.</li>
+              <li>మనం మీ data ని <b>third-party advertisers కి అమ్మము లేదా rent కి ఇవ్వము</b>.</li>
             </>
           ) : (
             <>
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
               <li><b>Payment gateway:</b> no live payment gateway is currently available. Provider and data-sharing details will be updated here before paid checkout is enabled.</li>
               <li><b>WhatsApp:</b> a notification may be queued through a configured service. Queue status does not confirm delivery or reading.</li>
               <li><b>Legal:</b> only on court/police order — minimum required data.</li>
-              <li>❌ We <b>never sell or rent</b> your data to <b>third-party advertisers</b>.</li>
+              <li>We <b>never sell or rent</b> your data to <b>third-party advertisers</b>.</li>
             </>
           )}
         </ul>
@@ -227,10 +227,10 @@ export default function PrivacyPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">💰 Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">📄 Terms</Link>
-        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">💸 Refund</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">🛡️ Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
+        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">Refund</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
       </div>
     </div>
   );

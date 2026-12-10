@@ -1,7 +1,7 @@
 "use client";
 import "@/components/trust-workspace.css";
 
-/** 📄 TERMS OF USE — neat Telugu / clean English via toggle. */
+/** TERMS OF USE — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
@@ -18,7 +18,7 @@ export default function TermsPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "📄 Terms of Use (సేవా నియమాలు)" : "📄 Terms of Use"}
+        {te ? "Terms of Use (సేవా నియమాలు)" : "Terms of Use"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">
         {te ? "చివరిగా మార్చినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
@@ -110,7 +110,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. Prohibited conduct (వీటి వల్ల ban అవుతారు) 🚫" : "5. Prohibited conduct (these get you banned) 🚫"}>
+      <Section title={te ? "5. Prohibited conduct (వీటి వల్ల ban అవుతారు)" : "5. Prohibited conduct (these get you banned)"}>
         <ul>
           {te ? (
             <>
@@ -265,10 +265,10 @@ export default function TermsPage() {
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">💰 {te ? "ధరలు" : "Pricing"}</Link>
-        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">💸 {te ? "రీఫండ్ విధానం" : "Refund Policy"}</Link>
-        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">🔒 {te ? "ప్రైవసీ" : "Privacy"}</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">🛡️ {te ? "భద్రత" : "Safety"}</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
+        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">{te ? "రీఫండ్ విధానం" : "Refund Policy"}</Link>
+        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "ప్రైవసీ" : "Privacy"}</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
       </div>
     </div>
   );
