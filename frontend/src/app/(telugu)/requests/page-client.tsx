@@ -719,7 +719,7 @@ export default function RequestsPage() {
         {/* PLANS */}
         {tab === "plans" && (
           <div>
-            <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} subtitle={te ? "ప్లాన్లు ఇచ్చే అభ్యర్థనల సంఖ్యలో భిన్నంగా ఉంటాయి. తిరస్కరిస్తే లేదా ఏడు రోజుల పాటు స్పందన లేక గడువు ముగిస్తే 1 అభ్యర్థన క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. నగదు వాపసు కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
+            <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} subtitle={te ? "ప్లాన్‌ను బట్టి ఆసక్తి రిక్వెస్ట్‌ల సంఖ్య మారుతుంది. డిక్లైన్ చేసినా, లేదా ఏడు రోజుల్లో రిప్లై రాకపోయినా, ఒక రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
             {renewal && (
               <div className="mt-3 rounded-2xl bg-cream border border-gold/30 p-3 text-[12px] text-gray-700">
                 {te ? <> <b>Renewal offer (పాత customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b> — first-time ₹99 → 5 requests.</> : <> <b>Renewal offer (old customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b> — first-time ₹99 → 5 requests.</>}
