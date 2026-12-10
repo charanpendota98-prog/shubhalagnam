@@ -38,7 +38,7 @@ const MAP: Record<string, Tone> = {
   "💬": { Icon: MessageCircle, tone: "text-current" },
 };
 
-const EMOJI_LEAD = /^([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}])\uFE0F?/u;
+const EMOJI_LEAD = /^([\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u2139\u2049\u203C\u24C2\u3030\u303D\u3297\u3299])\uFE0F?/u;
 
 export default function StatusText({ text, className = "" }: { text: string; className?: string }) {
   const match = text.match(EMOJI_LEAD);
