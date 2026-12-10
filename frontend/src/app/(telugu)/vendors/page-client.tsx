@@ -1,7 +1,7 @@
 "use client";
 
 import "@/components/partner-workspace.css";
-import { Crown, IndianRupee, MapPin, Search, Star } from "lucide-react";
+import { Crown, IndianRupee, MapPin, Search, Star, Store } from "lucide-react";
 import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
@@ -90,7 +90,7 @@ export default function VendorsPage() {
           base="hindu-3"
           eyebrow="Mana Vivaha · Vendors"
           title={<>
-                🏪 <Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
+                <Store aria-hidden="true" className="mr-2 inline h-6 w-6 text-gold" /><Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
               </>}
           lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
                 Catering • Photography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Makeup •
@@ -99,10 +99,10 @@ export default function VendorsPage() {
                 {te ? <><b>Promo kit మరియు listing packages వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; listing కాదు); directory-listing package {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. External posting లేదా reach హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
               </> : <>{te ? "Package ధరలు నిర్ధారించలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
           actions={<><Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
-                {te ? "🏪 మీ business ని add చెయ్యండి" : "🏪 Add your business"}
+                {te ? <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />మీ business ని add చెయ్యండి</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />Add your business</>}
               </Link>
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
-                Ad packages 💰
+                Ad packages
               </LocaleAnchor></>}
           footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length || (te ? "నిర్ధారణ కాలేదు" : "Unconfirmed")} categories</span>
             <span className="mv-stage__chip">{data?.total ?? "…"} vendors listed</span>
