@@ -167,7 +167,7 @@ const MAP: Record<string, Tone> = {
   "⏱": { Icon: Timer, tone: "text-current" },
   "⏲": { Icon: Timer, tone: "text-current" },
   "⏰": { Icon: AlarmClock, tone: "text-amber-600" },
-  "🎊": { Icon: PartyPopper, tone: "text-amber-600" },
+  "🎊": { Icon: PartyPopper, tone: "text-current" },
   "🪔": { Icon: Flame, tone: "text-amber-600" },
   "🪁": { Icon: Wind, tone: "text-sky-700" },
   "🌾": { Icon: Wheat, tone: "text-amber-700" },

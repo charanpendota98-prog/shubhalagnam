@@ -253,9 +253,11 @@ export default function OwnerPage() {
               </p>
             )}
             {series.length > 0 && (
-              <div className="mt-3 flex h-24 items-end gap-1">
+              // One data point stretched across the card reads as a rendering fault,
+              // so a short series keeps compact bars and the total leads the card.
+              <div className={`mt-3 flex h-32 items-end gap-1 ${series.length < 4 ? "justify-start" : ""}`}>
                 {series.map((s) => (
-                  <div key={s.date} className="flex-1 text-center">
+                  <div key={s.date} className={series.length < 4 ? "w-16 text-center" : "flex-1 text-center"}>
                     <div className="mx-auto w-full rounded-t bg-[#7A0C2E]" style={{ height: `${Math.max(4, Math.round(88 * Number(s.collected || 0) / maxC))}px` }} />
                     <p className="mt-0.5 text-[9px] text-slate-500">{String(s.date).slice(5)}</p>
                     <p className="text-[9px] font-bold">₹{s.collected}</p>
