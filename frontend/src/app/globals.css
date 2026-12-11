@@ -3925,11 +3925,23 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
      flex row squeezes the brand link to zero and the logo stops being tappable. */
   .brand-header .header-home { flex: 0 0 auto; min-width: 40px; }
 }
-/* MEASURED TRADEOFF, not a fix: at 320-519 the row cannot hold the brand, the
-   compact language toggle, the login and register pills and the menu button.
-   Hiding the toggle here made the language switch reachable only through the
-   menu and broke locale-routing.spec.ts, which is an option lost, so the rule
-   is removed. The overflow this leaves is tracked in the deploy report. */
+/* At 320-519 one row cannot hold the brand, the compact language toggle, the
+   login and register pills and the menu button: measured in Telugu the actions
+   group needs 350-368px against 296px of row. Hiding anything loses an option
+   (an earlier rule hid the toggle, which broke locale-routing.spec.ts), so the
+   actions group moves to its own compact second row, and wraps within that row
+   only where even it is too narrow (Telugu at 320). Nothing is hidden, every
+   label stays readable, and the menu button stays inside the viewport. */
+@media (max-width: 519px) {
+  .brand-header .header-row { height: auto; padding-block: .375rem; }
+  /* The brand keeps its own width; the actions group takes the rest and wraps
+     inside itself: the language choice stays on the brand line, right-aligned,
+     and the auth pills plus the menu button drop to a second line under it.
+     Nothing is hidden, no label is truncated, and the menu stays on screen. */
+  .brand-header .header-home { flex: 0 0 auto; }
+  .brand-header .header-actions { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: .375rem; }
+  .brand-header .header-pills { flex: 0 0 100%; justify-content: flex-end; }
+}
 /* A signed-in member chip competes for the same row, so between 768px and the
    desktop nav the wordmark steps aside as well. Guests keep it. */
 @media (min-width: 768px) and (max-width: 1023px) {
