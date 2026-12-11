@@ -396,7 +396,7 @@ export default function SiteHeader() {
             <LangToggle compact />
           </div>
           {ready && tsapId && sessionOk ? (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 rounded-full">
+            <span data-session-chip className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 rounded-full">
               <Link href="/me" className="tap-pad relative inline-flex items-center gap-1.5 hover:underline">
                 <UserCircle2 className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
                 {tsapId.length > 14 ? `${tsapId.slice(0, 9)}…${tsapId.slice(-4)}` : tsapId}

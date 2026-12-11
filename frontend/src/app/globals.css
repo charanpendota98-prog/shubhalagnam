@@ -3914,9 +3914,18 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 .brand-header .brand-lockup { min-width: 0; overflow: hidden; }
 .brand-header .brand-name,
 .brand-header .brand-name-telugu { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 419px) {
+/* Below 768px the wordmark text steps aside and the logo carries the brand:
+   the login and register pills plus the member chip need that width, and the
+   non-wrapping wordmark would otherwise paint into the actions group. */
+@media (max-width: 767px) {
   .brand-header .brand-name,
   .brand-header .brand-name-telugu { display: none; }
+}
+/* A signed-in member chip competes for the same row, so between 768px and the
+   desktop nav the wordmark steps aside as well. Guests keep it. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .brand-header:has([data-session-chip]) .brand-name,
+  .brand-header:has([data-session-chip]) .brand-name-telugu { display: none; }
 }
 @media (max-width: 399px) {
   .brand-header .header-home { gap: 6px; }
