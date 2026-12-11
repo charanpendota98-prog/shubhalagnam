@@ -83,7 +83,7 @@ const NAV_MORE: NavItem[] = [
   { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు" },
   { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి" },
   { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్" },
-  { href: "/me", en: "Account", te: "నా ఖాతా" },
+  { href: "/me", en: "Account", te: "ఖాతా" },
   { href: "/lagna-patrika", en: "Lagna Patrika Studio", te: "శుభ లగ్న పత్రిక స్టూడియో" },
   { href: "/biodata", en: "Biodata Maker", te: "బయోడేటా మేకర్" },
   { href: "/muhurtham", en: "Muhurthams", te: "ముహూర్తాలు 2026-27" },

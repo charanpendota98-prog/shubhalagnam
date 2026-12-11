@@ -3920,6 +3920,18 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 @media (max-width: 767px) {
   .brand-header .brand-name,
   .brand-header .brand-name-telugu { display: none; }
+  /* With the wordmark gone the logo is the whole brand, so the link must keep
+     the logo's width: the actions group does not shrink, and without this the
+     flex row squeezes the brand link to zero and the logo stops being tappable. */
+  .brand-header .header-home { flex: 0 0 auto; min-width: 40px; }
+}
+/* On phone widths the row cannot hold the brand, the language toggle, both auth
+   pills and the menu button: measured at 320-414 in both languages the actions
+   group alone is 320-330px wide. The compact toggle is the one control that is
+   also present inside the menu (full size), so it steps aside here rather than
+   the login or register pills the brief asks to keep visible. */
+@media (max-width: 519px) {
+  .brand-header .lang-toggle--compact { display: none; }
 }
 /* A signed-in member chip competes for the same row, so between 768px and the
    desktop nav the wordmark steps aside as well. Guests keep it. */
