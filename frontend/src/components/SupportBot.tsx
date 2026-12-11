@@ -95,21 +95,6 @@ export default function SupportBot() {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
 
-  // Never float over the hero search: while the profile search card is on
-  // screen the launcher steps aside instead of covering its controls.
-  const [heroSearchVisible, setHeroSearchVisible] = useState(false);
-  useEffect(() => {
-    if (typeof document === "undefined" || typeof IntersectionObserver === "undefined") return;
-    const card = document.querySelector(".home-search-card");
-    if (!card) return;
-    const observer = new IntersectionObserver(
-      (entries) => setHeroSearchVisible(entries.some((entry) => entry.isIntersecting)),
-      { threshold: 0.12 },
-    );
-    observer.observe(card);
-    return () => observer.disconnect();
-  }, []);
-
   useEffect(() => {
     if (open) inputRef.current?.focus();
     else if (wasOpen.current) launcherRef.current?.focus();
@@ -195,22 +180,31 @@ export default function SupportBot() {
     setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
   };
 
-  if (!enabled || heroSearchVisible) return null;
+  if (!enabled) return null;
 
-  const title = te ? "హెల్ప్" : "Help";
+  const title = te ? "సహాయం" : "Help";
+  // The launcher lives in the page flow above the footer, not in a floating
+  // layer: a fixed pill sat over the వధువు/వరుడు toggle on the home page, over a
+  // textarea on /lagna-patrika and over the advance-money warning on /porutham.
+  // Nothing that opens help may cover the page it is helping with.
+  if (!open) return (
+    <div className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6" data-support-bot>
+      <button
+        type="button"
+        ref={launcherRef}
+        onClick={() => setOpen(true)}
+        aria-label={te ? "సహాయం chat తెరవండి" : "Open help chat"}
+        style={{backgroundColor:"#7a1f3d",color:"#fff"}} className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+      >
+        <span aria-hidden="true">?</span>
+        {title}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="no-print fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-40 lg:bottom-20 lg:right-4" data-support-bot>
-      {!open ? (
-        <button
-          type="button"
-          ref={launcherRef}
-          onClick={() => setOpen(true)}
-          aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-          className="focus-brand min-h-12 rounded-full bg-[#7a1f3d] px-4 py-2 text-sm font-bold text-white shadow-lg"
-        >
-          {title}
-        </button>
-      ) : (
+    <div className="no-print fixed inset-0 z-[80] flex items-end justify-center bg-black/25 p-3" data-support-bot>
+      {(
         <section
           role="dialog"
           aria-label={te ? "హెల్ప్ chat" : "Help chat"}

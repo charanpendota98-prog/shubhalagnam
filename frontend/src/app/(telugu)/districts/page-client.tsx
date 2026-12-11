@@ -119,7 +119,7 @@ export default function DistrictsPage() {
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight telugu text-white">
             {te ? <>మీ సొంత జిల్లా & మండలంలోనే... <br className="hidden sm:inline" />
-              <span className="text-amber-300">వివాహ సంబంధాలను కనుగొనండి</span></> : <>Find meaningful matches<br className="hidden sm:inline" />
+              <span className="text-amber-300">వివాహ సంబంధాలను కనుగొనండి</span></> : <>Find meaningful matches{" "}<br className="hidden sm:inline" />
               <span className="text-amber-300">in your district and region</span></>}
           </h1>
 
