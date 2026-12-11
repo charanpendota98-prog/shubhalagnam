@@ -4047,7 +4047,11 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs { position: relative; padding-block: clamp(2.5rem, 7vw, 5rem); background: linear-gradient(180deg, #fff8ec 0%, #2a0612 14%, #1a040c 86%, #fff8ec 100%); overflow: clip; }
 .cs-head { text-align: center; color: #fff6dc; padding-top: clamp(1.5rem, 5vw, 3rem); }
 .cs-eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: #d4af37; }
-.cs-title { margin-top: .5rem; font-size: clamp(1.7rem, 5.4vw, 3.2rem); line-height: 1.2; font-weight: 800; background: linear-gradient(100deg, #fff6dc, #f3d27a 45%, #fff6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* No gradient on the heading element itself: the gold lives on .cs-ch, one box per grapheme
+   cluster. A gradient painted across the whole h2 would be a single box for both lines, so at
+   phone widths the wrapped second line could fall into a fade and read as ghosted. Every
+   .cs-ch stop is opaque (#fff6dc → #f3d27a → #fff6dc), so a second line can never vanish. */
+.cs-title { margin-top: .5rem; font-size: clamp(1.7rem, 5.4vw, 3.2rem); line-height: 1.2; font-weight: 800; color: transparent; }
 .cs-lead { margin: .7rem auto 0; max-width: 40rem; font-size: .95rem; line-height: 1.7; color: #e9d6c0; }
 .cs-faiths { display: inline-flex; gap: .35rem; margin-top: 1.2rem; padding: .3rem; border-radius: 999px; background: rgba(255,246,220,.08); border: 1px solid rgba(212,175,55,.4); backdrop-filter: blur(6px); }
 .cs-faith { min-height: 44px; padding: 0 1.15rem; border-radius: 999px; font-size: .85rem; font-weight: 800; color: #f3d9a4; transition: background .3s, color .3s, transform .3s; }
@@ -4115,7 +4119,11 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 /* ---- Living motion: transform/opacity only, off for reduced motion ---- */
 .cs-title { background: none; color: transparent; }
 .cs-word { display: inline-block; white-space: nowrap; }
-.cs-ch { display: inline-block; background: linear-gradient(100deg, #fff6dc, #f3d27a 50%, #fff6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* padding-block gives the clipped gradient room to paint: an inline-block's box is the font's
+   ascent+descent, and a Telugu cluster's ink (matras above, hooks below the baseline) can sit
+   outside it. The negative block margins keep the outer box, and so the line boxes and the
+   wrapping, exactly as before. */
+.cs-ch { display: inline-block; padding-block: .14em; margin-block: -.14em; background: linear-gradient(100deg, #fff6dc, #f3d27a 50%, #fff6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cs:not(.is-lit) .cs-ch { opacity: 0; }
 .cs.is-lit .cs-ch { animation: csChar .8s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes csChar { from { opacity: 0; transform: translateY(.5em) scale(.9); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -4166,7 +4174,20 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .hero-bd__glow { position: absolute; right: 8%; top: 18%; width: 38vw; height: 38vw; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,90,.25), transparent 65%); animation: heroGlow 6s ease-in-out infinite; }
 @keyframes heroGlow { 0%,100% { opacity: .6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
 .wedding-editorial h1 { text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-.wedding-editorial h1 > span { background: linear-gradient(100deg, #f3d27a, #fff3c4 50%, #d4af37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* The gradient only paints inside this span's own box, so the box needs room for the whole
+   Telugu cluster. An inline span's box is the font's ascent+descent, and the hook under "ై"
+   in అందమైన sits below it, so that ink was never painted. inline-block gives the span a real
+   box, padding-block extends the paint area, and the negative block margins keep the outer
+   box the same height so the hero's line box does not reflow. */
+.wedding-editorial h1 > span {
+  display: inline-block;
+  padding-block: .14em;
+  margin-block: -.14em;
+  background: linear-gradient(100deg, #f3d27a, #fff3c4 50%, #d4af37);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .wedding-editorial__intro > * { animation: heroRise .9s cubic-bezier(.2,.7,.2,1) both; }
 .wedding-editorial__intro > *:nth-child(2) { animation-delay: .08s; } .wedding-editorial__intro > *:nth-child(3) { animation-delay: .2s; } .wedding-editorial__intro > *:nth-child(4) { animation-delay: .32s; } .wedding-editorial__intro > *:nth-child(5) { animation-delay: .44s; } .wedding-editorial__intro > *:nth-child(6) { animation-delay: .56s; } .wedding-editorial__intro > *:nth-child(7) { animation-delay: .68s; }
 @keyframes heroRise { from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
