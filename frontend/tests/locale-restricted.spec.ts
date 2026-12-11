@@ -57,3 +57,60 @@ for(const lang of ['te','en'])test(`verified control session still reaches the d
  expect(raw).toContain(`lang="${lang}-IN"`);
  expect(raw).not.toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
 });
+
+/**
+ * No restricted route, in either locale, may answer with Next's framework error
+ * document.
+ *
+ * This app has two root layouts (one per locale route group) and no shared root
+ * layout, so a notFound() or redirect() thrown inside a page cannot be placed in
+ * either of them: Next answers with `html id="__next_error__"`, no lang attribute,
+ * no header, no nav and no branding. That is what every control-gated route used to
+ * serve, and it reads as a broken site rather than a restricted page. Every decision
+ * now lives in proxy.ts, and this table is what keeps the class from coming back.
+ *
+ * Three cases per route per locale, because they are three different answers:
+ *   signed out            -> 307 to this locale's own login, never the other locale's
+ *   a failing credential  -> dashboards hide behind a real 404 with the localized
+ *                            not-found; the portal entrance and the retired console
+ *                            forward to the login page instead
+ *   a verified session    -> the page itself (200), or the forward for the retired console
+ */
+const GATED_ROUTES=['/admin','/admin/photos','/owner','/growth','/control/workspace','/control','/control/legacy'];
+const NEVER_HIDES=['/control','/control/legacy'];
+for(const lang of ['te','en'] as const)for(const path of GATED_ROUTES)test(`restricted route answers its own document, never the framework error shell: ${lang} ${path}`,async({request})=>{
+ const target=localeHref(path,lang),login=localeHref('/control/login',lang);
+ const where=(r:{headers():Record<string,string>})=>new URL(r.headers()['location'],'https://manavivaha.in').pathname;
+
+ const signedOut=await request.get(target,{maxRedirects:0});
+ expect(signedOut.status(),target).toBe(307);
+ // The destination locale is asserted, not merely "a redirect happened": /en/control
+ // used to send an English visitor to the Telugu login.
+ expect(where(signedOut),target).toBe(login);
+ expect(await signedOut.text(),target).not.toContain('__next_error__');
+
+ const stale=await request.get(target,{headers:{Cookie:'mv_control_session=FICTIONAL-SESSION-SECRET'},maxRedirects:0});
+ if(NEVER_HIDES.includes(path)){
+  expect(stale.status(),target).toBe(307);
+  expect(where(stale),target).toBe(login);
+  expect(await stale.text(),target).not.toContain('__next_error__');
+ }else{
+  expect(stale.status(),target).toBe(404);
+  const raw=await stale.text();
+  expect(raw,target).toContain(`lang="${lang}-IN"`);
+  expect(raw,target).toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
+  expect(raw,target).not.toContain('__next_error__');
+  // A failed cookie learns nothing: not the route, not the member state behind it.
+  for(const marker of ['FICTIONAL-SESSION-SECRET','mv_control_session=','fictional-locale@example.invalid'])expect(raw,target).not.toContain(marker);
+ }
+
+ const verified=await request.get(target,{headers:{Cookie:`mv_control_session=${SYNTHETIC_CONTROL_SESSION}`},maxRedirects:0});
+ if(path==='/control/legacy'){
+  // Retired console: it only ever forwards, and now it forwards without a body.
+  expect(verified.status(),target).toBe(307);
+  expect(where(verified),target).toBe(login);
+ }else{
+  expect(verified.status(),target).toBe(200);
+  expect(await verified.text(),target).toContain(`lang="${lang}-IN"`);
+ }
+});
