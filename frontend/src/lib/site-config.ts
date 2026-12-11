@@ -32,6 +32,9 @@ function normalizeWhatsAppNumber(raw: string): string {
 
 const SUPPORT_WHATSAPP = normalizeWhatsAppNumber(process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "");
 const SUPPORT_PHONE = normalizeContactPhone(process.env.NEXT_PUBLIC_SUPPORT_PHONE || "");
+// Owner-supplied support hours (for example "10:00-19:00 IST, Mon-Sat").
+// Blank by default: the home trust band shows the row only when this is set.
+const SUPPORT_HOURS = (process.env.NEXT_PUBLIC_SUPPORT_HOURS || "").trim();
 const SUPPORT_CONTACT_NUMBER = SUPPORT_PHONE || (SUPPORT_WHATSAPP ? `+${SUPPORT_WHATSAPP}` : "");
 
 export const SITE_CONFIG = {
@@ -51,6 +54,7 @@ export const SITE_CONFIG = {
   // ---------- Contact / channels ----------
   supportWhatsapp: SUPPORT_WHATSAPP,
   supportPhone: SUPPORT_PHONE,
+  supportHours: SUPPORT_HOURS,
   supportEmail: SUPPORT_EMAIL,
   supportConfigured: Boolean(SUPPORT_WHATSAPP || SUPPORT_PHONE || SUPPORT_EMAIL),
   get supportPhoneDisplay() { return this.supportPhone; },

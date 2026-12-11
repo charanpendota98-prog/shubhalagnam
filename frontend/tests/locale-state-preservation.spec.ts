@@ -101,5 +101,11 @@ test('legacy English hint preserves typed state instead of reloading a workflow'
  await page.goto('/login');await page.locator('#login-phone').fill('9000000001');await page.locator('#login-pw').fill('synthetic-test-only');const url=page.url();await page.evaluate(()=>{(window as any).__hintSame=true});await page.getByRole('link',{name:'View in English',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang','en-IN');await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');await expect(page.locator('#login-phone')).toHaveValue('9000000001');expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__hintSame)).toBe(true);
 });
 for(const lang of ['te','en'])test(`home search filters survive language ${lang}`,async({page})=>{
- await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:'Min Age',exact:true});await age.selectOption('26');await switchLanguage(page,lang);await expect(age).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
+ // The control is relabelled when the language switches, so the locator has to be
+ // re-acquired under its post-switch name. Asserting on the pre-switch locator
+ // looked for a combobox that no longer exists and reported a lost filter that
+ // was never lost; the value assertions below are unchanged.
+ const beforeName=lang==='te'?'కనీస వయస్సు':'Min Age';
+ const afterName=lang==='te'?'Min Age':'కనీస వయస్సు';
+ await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:beforeName,exact:true});await age.selectOption('26');await switchLanguage(page,lang);const ageAfter=page.getByRole('combobox',{name:afterName,exact:true});await expect(ageAfter).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
 });
