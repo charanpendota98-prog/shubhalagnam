@@ -208,7 +208,7 @@ CHANNELS = {
     "bureau_network": {"tier": "L4_SPECIAL", "name": "🤝 Bureau & Broker Network (B2B)",
                        "username": "",
                        "desc": ("Marriage bureaus • Brokers • Influencers — share a Mana Vivaha referral link.\n"
-                                "A ₹50 reward may qualify once on the referee’s first eligible S_99/S_199/S_299/S_499 consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See manavivaha.in/referral."),
+                                "A ₹50 reward may qualify once on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See manavivaha.in/referral."),
                        "hashtags": ["#Bureau", "#ReferralTerms"], "wave": 3, "live": True,
                        "route": "manual"},
 }
