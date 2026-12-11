@@ -745,7 +745,7 @@ function DobFields({ value, onChange, minAge }: { value: string; onChange: (v: s
         </select>
       </div>
       <div className="text-[11px] font-semibold text-slate-600" data-testid="dob-echo">
-        {echo || (te ? "రోజు, నెల, సంవత్సరం ఎంచుకోండి; వయస్సు ఆటోమేటిక్‌గా లెక్కించబడుతుంది." : "Choose day, month and year; the age is calculated for you.")}
+        {echo || (te ? "రోజు, నెల, సంవత్సరం ఎంచుకోండి; వయస్సు ఆటోమేటిక్‌గా లెక్కిస్తాం." : "Choose day, month and year; the age is calculated for you.")}
       </div>
     </div>
   );
