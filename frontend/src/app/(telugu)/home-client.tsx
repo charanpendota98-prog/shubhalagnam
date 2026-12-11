@@ -11,12 +11,11 @@ import HomeStories from "@/components/HomeStories";
 import HomeVendorsShowcase from "@/components/HomeVendorsShowcase";
 import CinematicHero from "@/components/WeddingPhotoHero";
 import WeddingEditorialNote from "@/components/WeddingEditorialNote";
-import HeroQuickSearch from "@/components/HeroQuickSearch";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { apiGet } from "@/lib/api";
 import { useLang, type Lang } from "@/lib/lang";
-import { ArrowRight, EyeOff, Gift, PenLine, Search, Send, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, Clock, EyeOff, MapPin, MessageCircle, PenLine, Phone, Search, Send, ShieldCheck, UserRound } from "lucide-react";
 import WeddingStorySection from "@/components/WeddingStorySection";
 import ScrollReveal from "@/components/ScrollReveal";
 import Tilt3D from "@/components/Tilt3D";
@@ -24,9 +23,6 @@ import DailyStrip from "@/components/DailyStrip";
 import ShowcaseStrip from "@/components/ShowcaseStrip";
 import AdSlot from "@/components/AdSlot";
 import { TeaserStrip, ReligionsStrip } from "@/components/HomeGrowth";
-
-/** Trust-rail icons — decorative only; the copy below states the actual rules. */
-const TRUST_ICONS = [Gift, UserCheck, EyeOff, ShieldCheck] as const;
 
 type PlanStat = { code: string; price: number; profiles: number };
 type HomeStats = { free_first: number; plans: PlanStat[] };
@@ -61,17 +57,17 @@ const TEXT = {
     pricingTitle: (price: number) => `పారదర్శక ధరలు — ₹${price} నుంచి`,
     planNames: ["సంబంధం", "ఫ్యామిలీ", "ప్రీమియం", "విఐపి"],
     planCredits: (p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
-      `${p99.profiles} interest requests`,
-      `${p199.profiles} interest requests`,
-      `${p299.profiles} interest requests`,
-      `${p499.profiles} interest requests`,
+      `${p99.profiles} ఆసక్తి అభ్యర్థనలు`,
+      `${p199.profiles} ఆసక్తి అభ్యర్థనలు`,
+      `${p299.profiles} ఆసక్తి అభ్యర్థనలు`,
+      `${p499.profiles} ఆసక్తి అభ్యర్థనలు`,
     ],
-    pricingFree: (free: number) => `నమోదు ఉచితం. మొదటి ${free} interest requests కూడా ఉచితం.`,
+    pricingFree: (free: number) => `నమోదు ఉచితం. మొదటి ${free} ఆసక్తి అభ్యర్థనలు కూడా ఉచితం.`,
     pricingLink: "పూర్తి ధరలు, add-ons మరియు నిబంధనలు చూడండి",
     faqEyebrow: "సహాయం",
     faqTitle: "తరచుగా అడిగే ప్రశ్నలు",
     faq: (free: number, p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
-      { q: "నమోదుకు ఎంత ఖర్చు?", a: `నమోదు ఉచితం; మొదటి ${free} interest requests కూడా ఉచితం. తర్వాత ₹${p99.price}కి ${p99.profiles}, ₹${p199.price}కి ${p199.profiles}, ₹${p299.price}కి ${p299.profiles}, లేదా ₹${p499.price}కి ${p499.profiles} requests ఉన్న ప్లాన్‌లు అందుబాటులో ఉన్నాయి.` },
+      { q: "నమోదుకు ఎంత ఖర్చు?", a: `నమోదు ఉచితం; మొదటి ${free} ఆసక్తి అభ్యర్థనలు కూడా ఉచితం. తర్వాత ₹${p99.price}కి ${p99.profiles}, ₹${p199.price}కి ${p199.profiles}, ₹${p299.price}కి ${p299.profiles}, లేదా ₹${p499.price}కి ${p499.profiles} ఆసక్తి అభ్యర్థనలు ఉన్న ప్లాన్‌లు అందుబాటులో ఉన్నాయి.` },
       { q: "Contact వివరాలు ఎప్పుడు లభిస్తాయి?", a: "Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; configured WhatsApp notification లో ఉండవచ్చు, కానీ delivery/read నిర్ధారణ కాదు." },
       { q: "Phone OTP లేదా review badge ఏమి నిర్ధారిస్తుంది?", a: "Phone OTP ఆ నంబర్‌కు access‌ను మాత్రమే సూచిస్తుంది. Photo review, ID review వేర్వేరు checks; ఏదీ వ్యక్తి గుర్తింపుకు హామీ కాదు. వివరాలను స్వతంత్రంగా నిర్ధారించండి." },
       { q: "నా ఫోటోను ఎవరు చూడగలరు?", a: "ఫోటో కనిపించడం మీ profile privacy setting‌పై ఆధారపడి ఉంటుంది. ఫోటోను జోడించే ముందు ఆ setting‌ను పరిశీలించండి; online‌లో పంచిన చిత్రాల కాపీలను పూర్తిగా నియంత్రించడం సాధ్యం కాదు." },
@@ -82,13 +78,18 @@ const TEXT = {
     ctaSub: "ఉచితంగా నమోదు చేసి, సభ్యులు అందించిన ప్రొఫైల్ వివరాలను మీరే పరిశీలించండి.",
     register: "ఉచితంగా నమోదు",
     browse: "సంబంధాలు చూడండి",
-    trust: (free: number) => [
-      `నమోదు ఉచితం — మొదటి ${free} interest requests ఉచితం`,
-      "Profile owner accept చేసిన తర్వాతే contact వివరాలు",
-      "ఫోటో గోప్యత — మీ privacy setting ప్రకారం",
-      "Phone OTP అంటే నంబర్‌కు access; గుర్తింపు హామీ కాదు",
+    trustLead: "ఫోటో గోప్యత — మీ గోప్యతా సెట్టింగ్ ప్రకారం",
+    trustRules: [
+      "ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు",
+      "ఫోన్ OTP అంటే ఆ నంబర్‌కు ప్రాప్యత మాత్రమే; గుర్తింపుకు హామీ కాదు",
     ],
-    perRequest: (value: number) => `ఒక్కో request ≈ ₹${value}`,
+    trustSteps: ["ప్రొఫైల్ నమోదు", "వివరాలు పరిశీలించండి", "ఆసక్తి తెలియజేయండి"],
+    trustSample: "నమూనా ప్రొఫైల్",
+    trustSampleNote: "ఇది ఉదాహరణ మాత్రమే — ఏ సభ్యుని వివరాలు కాదు.",
+    trustOperator: "మన వివాహ — హైదరాబాద్ నుండి నిర్వహించబడుతోంది",
+    trustCall: "కాల్ చేయండి",
+    trustWhatsapp: "వాట్సప్",
+    trustHours: "సమయం",
   },
   en: {
     howEyebrow: "How it works",
@@ -124,13 +125,18 @@ const TEXT = {
     ctaSub: "Register for free and review member-submitted profile details at your own pace.",
     register: "Register free",
     browse: "Browse profiles",
-    trust: (free: number) => [
-      `Registration is free — first ${free} interest requests included`,
+    trustLead: "Photo privacy — follows your privacy setting",
+    trustRules: [
       "Contact details only after the profile owner accepts",
-      "Photo visibility follows your privacy setting",
       "Phone OTP shows access to a number, not proof of identity",
     ],
-    perRequest: (value: number) => `≈ ₹${value} per request`,
+    trustSteps: ["Create a profile", "Review the details", "Send an interest"],
+    trustSample: "Sample profile",
+    trustSampleNote: "Illustration only — not any member's details.",
+    trustOperator: "Mana Vivaha, run from Hyderabad",
+    trustCall: "Call",
+    trustWhatsapp: "WhatsApp",
+    trustHours: "Hours",
   },
 };
 
@@ -179,15 +185,6 @@ export default function Home() {
     credits: planCredits[index],
   }));
   const FAQs = L.faq(stats.free_first, p99, p199, p299, p499);
-  const trustItems = L.trust(stats.free_first);
-
-  // Derived from the same plan figures shown above — an arithmetic rounding of
-  // published prices, not a new claim or a price promise.
-  const perRequest = (plan: PlanStat): number | null => {
-    if (!(plan.profiles > 0) || !(plan.price > 0)) return null;
-    const value = plan.price / plan.profiles;
-    return Number.isFinite(value) ? Math.round(value) : null;
-  };
 
   // Site-wide Organization + WebSite nodes live in the root layout so every
   // page carries them; the homepage adds only its own FAQ markup.
@@ -215,39 +212,65 @@ export default function Home() {
           element on the page; the staged artwork behind it is pure CSS/SVG. */}
       <CinematicHero />
 
-      {/* The same rules the FAQ states, repeated where a first-time visitor
-          actually looks — no new numbers, no new promises. */}
+      {/* One compact trust band: photo privacy first, the three steps, the free
+          allowance, a reachable human (rendered only when configured), a clearly
+          labelled sample, and who runs the site. No new numbers, no new promises. */}
       <section className="hp-shell" aria-label={te ? "ముఖ్య నిబంధనలు" : "Key terms at a glance"}>
-        <ul className="hp-trust">
-          {trustItems.map((item, index) => {
-            const Icon = TRUST_ICONS[index] ?? ShieldCheck;
-            return (
-              <li key={item} className="hp-trust__item">
-                <span className="hp-trust__icon" aria-hidden="true">
-                  <Icon strokeWidth={2} />
-                </span>
-                <span className={`hp-trust__text ${tg}`}>{item}</span>
+        <div className="hp-trust hp-trust-band">
+          <div className="hp-trust-band__lead">
+            <span className="hp-trust__icon" aria-hidden="true"><EyeOff strokeWidth={2} /></span>
+            <div>
+              <p className={`hp-trust-band__lead-text ${tg}`}>{L.trustLead}</p>
+              <p className={`hp-trust-band__rules ${tg}`}>{L.trustRules.join(" · ")}</p>
+            </div>
+          </div>
+          <ol className="hp-trust-band__steps">
+            {L.trustSteps.map((step, index) => (
+              <li key={step} className={tg}>
+                <span aria-hidden="true">{index + 1}</span>
+                {step}
               </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* 🔎 Deeper search: community + district + age, the same member-entered
-          facts the /matches filters read. Sits below the fold so the hero search
-          stays the single primary action. */}
-      <section className="hp-shell hp-section" aria-label={te ? "వివరమైన శోధన" : "Advanced profile search"} id="advanced-search">
-        <div className="hp-center">
-          <Badge>{te ? "వివరమైన శోధన" : "Advanced search"}</Badge>
-          <h2 className={`hp-title ${tg}`}>{te ? "కులం, జిల్లా, వయస్సుతో వెతకండి" : "Search by community, district and age"}</h2>
-          <p className={`hp-sub ${tg}`}>
-            {te
-              ? "సభ్యులు నమోదు చేసిన వివరాల ఆధారంగా మాత్రమే ఫలితాలు. ఏ ఫిల్టర్ లేకున్నా అన్ని సంబంధాలు చూపిస్తుంది."
-              : "Results follow the details members entered. Leave every filter empty to see all profiles."}
+            ))}
+          </ol>
+          <p className={`hp-trust-band__free ${tg}`}>
+            {L.pricingFree(stats.free_first)} · ₹{p99.price} – ₹{p499.price}
           </p>
-        </div>
-        <div className="mt-5">
-          <HeroQuickSearch />
+          {(SITE_CONFIG.supportPhone || SITE_CONFIG.supportWhatsapp) && (
+            <p className="hp-trust-band__contact">
+              {SITE_CONFIG.supportPhone && (
+                <a href={`tel:${SITE_CONFIG.supportPhone}`}>
+                  <Phone size={15} aria-hidden="true" />
+                  <span>{L.trustCall} {SITE_CONFIG.supportPhone}</span>
+                </a>
+              )}
+              {SITE_CONFIG.supportWhatsapp && (
+                <a href={`https://wa.me/${SITE_CONFIG.supportWhatsapp}`}>
+                  <MessageCircle size={15} aria-hidden="true" />
+                  <span>{L.trustWhatsapp}</span>
+                </a>
+              )}
+              {SITE_CONFIG.supportHours && (
+                <span className="hp-trust-band__hours">
+                  <Clock size={15} aria-hidden="true" />
+                  <span className={tg}>{L.trustHours}: {SITE_CONFIG.supportHours}</span>
+                </span>
+              )}
+            </p>
+          )}
+          <figure className="hp-trust-band__sample">
+            <div className="hp-trust-band__sample-card">
+              <span className="hp-trust-band__sample-avatar" aria-hidden="true"><UserRound strokeWidth={1.6} /></span>
+              <span className="hp-trust-band__sample-line" aria-hidden="true" />
+              <span className="hp-trust-band__sample-line hp-trust-band__sample-line--short" aria-hidden="true" />
+              <span className={`hp-trust-band__sample-field ${tg}`}>{te ? "కులం / సంఘం" : "Community"}</span>
+            </div>
+            <figcaption className={tg}>{L.trustSample}</figcaption>
+            <p className={`hp-trust-band__sample-note ${tg}`}>{L.trustSampleNote}</p>
+          </figure>
+          <p className={`hp-trust-band__operator ${tg}`}>
+            <MapPin size={14} aria-hidden="true" />
+            {L.trustOperator}
+          </p>
         </div>
       </section>
 
@@ -307,7 +330,6 @@ export default function Home() {
           </Reveal>
           <div className="hp-price-grid">
             {paidPlans.map((plan, index) => {
-              const unit = perRequest(plan);
               return (
                 <Reveal key={plan.code} index={index}>
                   <Card as="article" tone="brand" interactive className="hp-stretch hp-price">
@@ -315,7 +337,6 @@ export default function Home() {
                       <h3 className={`hp-price__name ${tg}`}>{plan.name}</h3>
                       <p className="hp-price__amount">₹{plan.price}</p>
                       <p className="hp-price__credits">{plan.credits}</p>
-                      {unit !== null && <p className="hp-price__unit">{L.perRequest(unit)}</p>}
                     </CardBody>
                   </Card>
                 </Reveal>

@@ -33,12 +33,12 @@ const FAITHS: { id: Faith; en: string; te: string }[] = [
 ];
 
 /**
- * Optional real footage per faith and stage. Add files under public/scenes/ and list the
- * base name here, e.g. hindu: ["hindu-1", "hindu-2", "hindu-3", "hindu-4"] ->
- * /scenes/hindu-1.webm + /scenes/hindu-1.webp (poster). Empty = the SVG scene plays.
+ * Optional footage per faith and stage. Empty = the SVG scene plays. The Arena-generated
+ * hindu-1..4 clips were retired (terms do not cover public commercial hosting), so nothing
+ * is listed until a first-party set with a provenance record exists.
  * The test in scripts/media-layout.test.mjs keeps this component free of remote media.
  */
-const SCENE_MEDIA: Record<Faith, string[]> = { hindu: ["hindu-1", "hindu-2", "hindu-3", "hindu-4"], muslim: [], christian: [] };
+const SCENE_MEDIA: Record<Faith, string[]> = { hindu: [], muslim: [], christian: [] };
 
 /** Muted looping clip that plays only while on screen; poster-only on Save-Data or reduced motion. */
 function SceneVideo({ base }: { base: string }) {

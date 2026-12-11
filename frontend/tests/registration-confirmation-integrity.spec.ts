@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import {registrationConfirmation} from '../src/lib/registration-response';
 fs.mkdirSync('artifacts/registration-confirmation',{recursive:true});
 async function fill(page:Page){
- await page.goto(localeHref('/register','en'));await page.getByRole('button',{name:/Bride/}).click();await page.getByLabel('Full Name',{exact:false}).fill('Synthetic Capability Test');await page.locator('input[type=date]').fill('1998-01-01');await page.locator('#quick-religion').selectOption('Hindu');
- await page.getByRole('button',{name:/Select a community/}).click();await page.getByRole('button',{name:'Kapu',exact:true}).click();await page.getByLabel('State',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district/}).click();await page.getByRole('button',{name:'Hyderabad',exact:true}).click();
+ await page.goto(localeHref('/register','en'));await page.getByRole('button',{name:/Bride/}).click();await page.getByLabel('Full Name',{exact:false}).fill('Synthetic Capability Test');await page.getByLabel('Day',{exact:true}).selectOption('1');await page.getByLabel('Month',{exact:true}).selectOption('1');await page.getByLabel('Year',{exact:true}).selectOption('1998');await page.locator('#quick-religion').selectOption('Hindu');
+ await page.getByRole('button',{name:/Select a caste|Select a community/}).click();await page.getByRole('button',{name:'Kapu',exact:true}).click();await page.getByLabel('State',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district/}).click();await page.getByRole('button',{name:'Hyderabad',exact:true}).click();
  await page.getByLabel('Mobile number (10 digits)',{exact:false}).fill('9000000001');await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');
  await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();await page.locator('#registration-consent').check();
  
@@ -34,7 +34,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`unconfirme
  });
  await fill(page);await expect.poll(()=>page.evaluate(()=>!!localStorage.getItem('shubhalagnam_reg_draft_v6'))).toBe(true);
  if(lang==='te')await page.getByRole('button',{name:'తెలుగులో చూపించండి',exact:true}).click();
- const submit=page.getByRole('button',{name:lang==='en'?'Create my profile in 1 minute':'1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి',exact:false});
+ const submit=page.getByRole('button',{name:lang==='en'?'Create my profile':'నా ప్రొఫైల్ సృష్టించండి',exact:false});
  // One full rejection matrix on laptop, plus both language/phone layouts and safe retry in every case.
  const responses=lang==='en'&&width===1280?invalid:invalid.slice(0,2);
  for(response of responses){await submit.click();await expect(page.getByText(lang==='en'?'We could not confirm registration.': 'నమోదు పూర్తయిందని నిర్ధారించలేకపోయాం.',{exact:false})).toBeVisible();await expect(page.getByRole('heading',{name:lang==='en'?'Registration Successful!':'నమోదు విజయవంతంగా పూర్తయింది!',exact:true})).toHaveCount(0);expect(await page.evaluate(()=>!!localStorage.getItem('shubhalagnam_reg_draft_v6'))).toBe(true);}

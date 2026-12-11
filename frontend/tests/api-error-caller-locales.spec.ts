@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
-import http from 'node:http';
-let catalogue:http.Server;
-test.beforeAll(async()=>{catalogue=http.createServer((_req,res)=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify({success:true,plans:[{code:'FREE',price:0,profiles:3,label:'Free',telugu:'ఉచితం'},{code:'STARTER',price:99,profiles:5,label:'Starter',telugu:'ఐదు అభ్యర్థనలు'}],addons:[],offers:[],banners:[],mode:'unconfigured'}))});await new Promise<void>((resolve,reject)=>{catalogue.once('error',reject);catalogue.listen(8000,'127.0.0.1',resolve)})});
-test.afterAll(async()=>{if(catalogue?.listening)await new Promise<void>((resolve,reject)=>catalogue.close(e=>e?reject(e):resolve()))});
+// The pricing catalogue this file used to start on port 8000 was never consulted: the
+// pricing page reads /api/plans server-side from BACKEND_URL, which playwright.config.ts
+// points at the control verifier. That fixture now answers /api/plans, so this file no
+// longer binds 8000 and no longer races locale-not-found.spec.ts for it.
 import fixtures from './fixtures/profile-update-errors.json';
 fs.mkdirSync('artifacts/api-error-callers',{recursive:true});
 const owner='FICTIONAL-LOCALE';

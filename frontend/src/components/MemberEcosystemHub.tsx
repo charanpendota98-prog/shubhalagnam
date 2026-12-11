@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 import { supportTicketsFrom } from "@/lib/support-tickets";
+import { bucketKindLabel, planDisplayName } from "@/lib/plan-names";
 
 export type EcosystemSection = "family" | "ledger" | "privacy" | "support";
 
@@ -322,7 +323,7 @@ export default function MemberEcosystemHub({
               {(ledger?.buckets || []).map((b: any) => (
                 <div key={b.bucket_id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                   <div className="flex items-center justify-between font-bold text-slate-900">
-                    <span>{b.plan_code} ({b.kind === "legacy_or_free" ? (te ? "ఉచిత/పాతవి" : "Free / Legacy") : b.kind})</span>
+                    <span>{planDisplayName(b.plan_code, te)} ({bucketKindLabel(b.kind, te)})</span>
                     <span className="text-[#7A0C2E]">{b.remaining}/{b.granted}</span>
                   </div>
                   <div className="mt-1 text-[11px] text-slate-500">

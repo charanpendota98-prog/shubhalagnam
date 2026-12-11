@@ -395,8 +395,8 @@ export default function ReferralPage() {
           actions={<details className="mv-stage__note">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold">{te ? "Reward ఎలా వస్తుంది? నియమాలు చూడండి" : "How rewards work: read the rules"}</summary>
                 <p>{te
-                  ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 interest-request credits వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
-                  : "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new user; these are not cash. The referrer may qualify for ₹50 once, only on the referee's first S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99. Exclusions apply; payout requests receive manual review."}</p>
+                  ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 interest-request credits వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
+                  : "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new user; these are not cash. The referrer may qualify for ₹50 once, only on the referee's first paid consumer-plan payment of at least ₹99. Exclusions apply; payout requests receive manual review."}</p>
               </details>}
           aside={!tsapId ? (<div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
                 <div className="flex items-start gap-3">
@@ -785,7 +785,7 @@ export default function ReferralPage() {
                   <ul className="space-y-1 text-[11px] list-disc list-inside">
                     <li>Share this QR only with people who may want to register.</li>
                     <li>Valid referral attachment: +2 request credits to the referrer and +1 to the new user; not cash.</li>
-                    <li>₹50 is a one-time possible reward only on the first qualifying S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99.</li>
+                    <li>₹50 is a one-time possible reward only on the first qualifying paid consumer-plan payment of at least ₹99.</li>
                     <li>Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded. Payout requests receive manual review.</li>
                   </ul>
                 </div>
@@ -940,7 +940,7 @@ export default function ReferralPage() {
                   <span className="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
                   <div>
                     <b className="text-maroon block mb-0.5">{te ? "అర్హమైన first-plan payment పై ఒక్కసారి ₹50" : "One-time ₹50 on a qualifying first-plan payment"}</b>
-                    {te ? "Referee మొదటి S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే referrer కు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout manual review లో ఉంటుంది." : "The referrer may qualify once when the referee’s first S_99/S_199/S_299/S_499 consumer-plan payment is at least ₹99. Exclusions apply and payout requests receive manual review."}
+                    {te ? "Referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే referrer కు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout manual review లో ఉంటుంది." : "The referrer may qualify once when the referee’s first paid consumer-plan payment is at least ₹99. Exclusions apply and payout requests receive manual review."}
                   </div>
                 </div>
               </div>
@@ -958,7 +958,7 @@ export default function ReferralPage() {
                 </div>
                 <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
                   <b className="text-maroon">{te ? "ఒక్కసారి ₹50 reward" : "One-time ₹50 reward"}</b>
-                  <p className="mt-1">{te ? "మొదటి చెల్లింపు S_99/S_199/S_299/S_499 వ్యక్తిగత ప్లాన్‌లలో ఒకటై, కనీసం ₹99 అయితేనే రెఫరల్ లెక్కలోకి వస్తుంది. యాడ్-ఆన్‌లు, అసిస్టెడ్ సేవలు, బూస్ట్‌లు, గిఫ్ట్‌లు, రెన్యువల్స్, ఉచిత గ్రాంట్లు మరియు B2B / వ్యక్తిగతం కాని చెల్లింపులు లెక్కలోకి రావు." : "Only if the first qualifying S_99/S_199/S_299/S_499 consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
+                  <p className="mt-1">{te ? "మొదటి చెల్లింపు వ్యక్తిగత ప్లాన్‌లలో ఒకటై, కనీసం ₹99 అయితేనే రెఫరల్ లెక్కలోకి వస్తుంది. యాడ్-ఆన్‌లు, అసిస్టెడ్ సేవలు, బూస్ట్‌లు, గిఫ్ట్‌లు, రెన్యువల్స్, ఉచిత గ్రాంట్లు మరియు B2B / వ్యక్తిగతం కాని చెల్లింపులు లెక్కలోకి రావు." : "Only if the first qualifying paid consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
                 </div>
                 <p className="text-gray-500">{te ? "పేఅవుట్ అభ్యర్థనకు వాలెట్‌లో చెప్పిన కనీస మొత్తం ఉండాలి, అడ్మిన్ చేతితో సమీక్షిస్తారు; ఎంత సమయంలో పూర్తవుతుందో హామీ లేదు." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
               </div>
@@ -1276,13 +1276,13 @@ export default function ReferralPage() {
             <div className="space-y-2.5 text-xs text-gray-700 leading-relaxed">
               {(te ? (terms?.rules_telugu || [
                 "నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు ఉంటాయి. ఇవి సంప్రదింపు వివరాలు తెరవవు.",
-                "రిఫరర్‌కు ₹50 ఒకసారి మాత్రమే లభించవచ్చు: కొత్త సభ్యుడి మొదటి అర్హత కలిగిన S_99/S_199/S_299/S_499 వినియోగదారు ప్లాన్ చెల్లింపు కనీసం ₹99 ఉండాలి.",
+                "రిఫరర్‌కు ₹50 ఒకసారి మాత్రమే లభించవచ్చు: కొత్త సభ్యుడి మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపు కనీసం ₹99 ఉండాలి.",
                 "యాడ్-ఆన్‌లు, సహాయక సేవలు, బూస్ట్‌లు, బహుమతులు, పునరుద్ధరణలు, ఉచిత క్రెడిట్‌లు మరియు B2B / వినియోగదారు కాని చెల్లింపులు మినహాయింపు.",
                 "చెల్లుబాటు అయ్యే రిఫరల్‌తో రిఫరర్‌కు +2, కొత్త సభ్యుడికి +1 ఆసక్తి అభ్యర్థన క్రెడిట్ లభిస్తుంది; ఇవి నగదు కాదు.",
                 "పేఅవుట్ అభ్యర్థనలకు కనీస వాలెట్ నిల్వ మరియు మాన్యువల్ నిర్వాహక సమీక్ష అవసరం; సమయం హామీ కాదు."
               ]) : (terms?.rules_en || [
                 "Registration is free and includes 3 interest-request credits; these do not unlock contact details.",
-                "A referrer may receive ₹50 once if the new member’s first qualifying S_99/S_199/S_299/S_499 consumer-plan payment is at least ₹99.",
+                "A referrer may receive ₹50 once if the new member’s first qualifying paid consumer-plan payment is at least ₹99.",
                 "Add-ons, assisted services, boosts, gifts, renewals, complimentary grants, and B2B or other non-consumer payments are excluded.",
                 "A valid referral grants +2 interest-request credits to the referrer and +1 to the new member; credits are not cash.",
                 "Payout requests require the minimum wallet balance and manual review; processing time is not guaranteed."

@@ -28,7 +28,7 @@ for(const lang of ['en','te'])test(`legacy profile markup stays inert in view an
  });
  await page.goto((lang==='en'?'/en':'')+`/search/${id}`);
  await expect(page.getByRole('heading',{name:'Fictional',exact:true})).toBeVisible();
- const badge=page.locator('span').filter({hasText:/^✈️ NRI/});await expect(badge).toHaveCount(1);await expect(badge).toContainText('<img');await expect(badge.locator('img,script,[onerror]')).toHaveCount(0);
+ const badge=page.locator('span').filter({hasText:/NRI •/});await expect(badge).toHaveCount(1);await expect(badge).toContainText('<img');await expect(badge.locator('img,script,[onerror]')).toHaveCount(0);
  expect(await page.evaluate(()=>(window as any).__profileXss)).toBe(0);
  await expect(page.locator('main img[src="x"],main script:not([type="application/ld+json"])')).toHaveCount(0);
  // Capture the real print document before browser printing can close its window.
@@ -61,7 +61,7 @@ for(const lang of ['en','te'])test(`hostile legacy is_nri is never interpolated 
  await page.route('**/api/**',r=>r.fulfill({json:new URL(r.request().url()).pathname===`/api/search/${id}`?{profile:{...profile,is_nri:attack,country:'USA'}}:{success:true,items:[],valid:false}}));
  await page.goto((lang==='en'?'/en':'')+`/search/${id}`);
  await expect(page.getByRole('heading',{name:'Fictional',exact:true})).toBeVisible();
- const badge=page.locator('span').filter({hasText:/^✈️ NRI/});await expect(badge).toHaveCount(0);
+ const badge=page.locator('span').filter({hasText:/NRI •/});await expect(badge).toHaveCount(0);
  expect(await page.evaluate(()=>(window as any).__profileXss)).toBe(0);
 });
 
@@ -70,6 +70,6 @@ for(const lang of ['en','te'])test(`legacy NRI boolean spellings classify correc
  await page.route('**/api/**',r=>r.fulfill({json:new URL(r.request().url()).pathname===`/api/search/${id}`?{profile:{...profile,is_nri:flag,country:'USA'}}:{success:true,items:[],valid:false}}));
  for(const [value,show] of [[false,false],['false',false],['no',false],['off',false],['0',false],[{},false],[true,true],['YES',true],[' on ',true],['1',true]] as const){
   flag=value;await page.goto((lang==='en'?'/en':'')+`/search/${id}`);await expect(page.getByRole('heading',{name:'Fictional',exact:true})).toBeVisible();
-  await expect(page.locator('span').filter({hasText:/^✈️ NRI/})).toHaveCount(show?1:0);
+  await expect(page.locator('span').filter({hasText:/NRI •/})).toHaveCount(show?1:0);
  }
 });

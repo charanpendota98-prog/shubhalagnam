@@ -1,0 +1,152 @@
+/**
+ * ISOLATED TEST FIXTURE — browser QA only. Not application code.
+ *
+ * The internal dashboards (/control, /owner, /growth, /admin/photos) check a
+ * control session on the server: src/lib/control-page.ts reads the HttpOnly
+ * cookie and verifies it against `${BACKEND_URL}/api/control/me`. Browser-level
+ * request interception cannot answer that check, and the CI job has no backend,
+ * so every dashboard spec used to measure the login or 404 shell instead of its
+ * page.
+ *
+ * This file is the stand-in verifier for that one server-side call. It is
+ * started only by playwright.config.ts, binds loopback only, and is never
+ * imported by, bundled into, or reachable from the application:
+ *
+ *   - it lives under tests/ (outside src/app), so the Next build never sees it;
+ *   - it refuses to start unless CONTROL_TEST_VERIFIER=1 is set explicitly;
+ *   - scripts/control-session-fixture.test.mjs asserts no src/ file references
+ *     this file or the token, and that the production build output is free of
+ *     the token.
+ *
+ * The page gate, the cookie name, the session format and every secret stay
+ * exactly as they are. This only decides whether one synthetic, non-secret,
+ * test-only token is accepted by a verifier that exists inside the test runner.
+ */
+
+import http from "node:http";
+
+const HOST = "127.0.0.1";
+const PORT = Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8077);
+const READY_PATH = "/__control-test-verifier";
+
+// Deliberately non-secret and greppable: its absence from the production build
+// is one of the checks that keeps this fixture out of anything shipped.
+export const SYNTHETIC_CONTROL_SESSION = "synthetic-control-session-not-a-credential";
+
+if (process.env.CONTROL_TEST_VERIFIER !== "1") {
+  console.error(
+    "[control-test-verifier] refusing to start: set CONTROL_TEST_VERIFIER=1. " +
+      "This verifier exists only for the browser QA suite and must never run as part of the app."
+  );
+  process.exit(1);
+}
+
+function presentsSyntheticSession(cookieHeader) {
+  for (const part of cookieHeader.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    if (part.slice(eq + 1).trim() === SYNTHETIC_CONTROL_SESSION) return true;
+  }
+  return false;
+}
+
+
+// Public pricing catalogue. src/lib/pricing-snapshot.mjs reads /api/plans
+// server-side from BACKEND_URL, so a browser-level stub can never satisfy the
+// pricing page; without this the page renders its "plan cards not available"
+// alert and every pricing assertion measures that alert instead of plan cards.
+// Shape mirrors backend/interest.py /api/plans (GET /api/plans in main.py).
+//
+// The numbers below are TEST DATA copied from the current backend catalogue so
+// the page's own validation (a free plan plus paid plans) passes for the right
+// reason. They are NOT a pricing decision, they do not settle what the real
+// ladder should be, and a green pricing test must never be quoted as evidence
+// that a price is correct.
+const PLANS_RESPONSE = {
+  currency: "INR",
+  chatting: false,
+  model: "Interest requests; contact sharing only after the profile owner accepts",
+  free_first: 3,
+  plans: [
+    { code: "FREE", price: 0, profiles: 3, validity_days: 365, label: "Free Start",
+      telugu: "\u0c2e\u0c4a\u0c26\u0c1f\u0c3f 3 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41 \u0c09\u0c1a\u0c3f\u0c24\u0c02",
+      badge: "No payment required", per_profile: 0,
+      perks: ["3 interest requests", "Profile card generation", "No payment required"],
+      perksTe: ["3 \u0c09\u0c1a\u0c3f\u0c24 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41"] },
+    { code: "S_99", price: 99, profiles: 5, validity_days: 30, label: "Sambandham",
+      telugu: "\u20b999\u0c15\u0c41 5 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41",
+      badge: "Entry", per_profile: 20,
+      perks: ["5 interest requests", "30-day credit validity"],
+      perksTe: ["5 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41"] },
+    { code: "S_199", price: 199, profiles: 12, validity_days: 45, label: "Family",
+      telugu: "\u20b9199\u0c15\u0c41 12 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41",
+      badge: "", per_profile: 17,
+      perks: ["12 interest requests", "45-day credit validity"],
+      perksTe: ["12 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41"] },
+    { code: "S_299", price: 299, profiles: 25, validity_days: 60, label: "Premium",
+      telugu: "\u20b9299\u0c15\u0c41 25 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41",
+      badge: "", per_profile: 12,
+      perks: ["25 interest requests", "60-day credit validity"],
+      perksTe: ["25 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41"] },
+    { code: "S_499", price: 499, profiles: 50, validity_days: 90, label: "VIP",
+      telugu: "\u20b9499\u0c15\u0c41 50 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41",
+      badge: "VIP", per_profile: 10,
+      perks: ["50 interest requests", "90-day credit validity"],
+      perksTe: ["50 \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28\u0c32\u0c41"] },
+  ],
+  addons: [],
+  renewal: null,
+  bureau: [],
+  value_ladder: [],
+};
+
+const server = http.createServer((req, res) => {
+  const path = new URL(req.url || "/", `http://${HOST}:${PORT}`).pathname;
+
+  if (path === READY_PATH) {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ready: true }));
+    return;
+  }
+
+  if (path === "/api/control/me") {
+    const ok = presentsSyntheticSession(req.headers.cookie || "");
+    console.log(`[control-test-verifier] ${req.method} /api/control/me -> ${ok ? 200 : 401}`);
+    res.writeHead(ok ? 200 : 401, { "content-type": "application/json" });
+    res.end(
+      JSON.stringify(
+        ok
+          ? { success: true, role: "owner", username: "synthetic-test-owner" }
+          : { success: false, detail: "Unauthorized" }
+      )
+    );
+    return;
+  }
+
+  if (path === "/api/plans") {
+    console.log(`[control-test-verifier] ${req.method} /api/plans -> 200`);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(PLANS_RESPONSE));
+    return;
+  }
+
+  // Every other path answers the way a live backend answers a path it does not
+  // serve: a plain 404. It used to destroy the socket, which made Next's rewrite
+  // turn a missing reserved resource into a 500 ("Failed to proxy ... socket hang
+  // up") and hid the real status from locale-not-found.spec.ts. A 404 here is both
+  // closer to production and a stable thing to assert on.
+  console.log(`[control-test-verifier] ${req.method} ${path} -> 404`);
+  res.writeHead(404, { "content-type": "application/json" });
+  res.end(JSON.stringify({ success: false, detail: "Not Found" }));
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`[control-test-verifier] listening on http://${HOST}:${PORT}`);
+});
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 1_000).unref();
+  });
+}
