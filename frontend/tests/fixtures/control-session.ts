@@ -18,7 +18,7 @@ export const SYNTHETIC_CONTROL_SESSION = "synthetic-control-session-not-a-creden
 /** Same resolution the page gate uses, so the fixture cannot drift from it. */
 export const CONTROL_SESSION_COOKIE = process.env.CONTROL_COOKIE_NAME || "mv_control_session";
 
-const VERIFIER_ORIGIN = `http://127.0.0.1:${Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8000)}`;
+const VERIFIER_ORIGIN = `http://127.0.0.1:${Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8077)}`;
 
 let probed: Promise<void> | null = null;
 

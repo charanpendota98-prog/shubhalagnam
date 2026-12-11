@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {localeHref} from './locale-href';
-import {grantControlSession} from './fixtures/control-session';
+import {grantControlSession,SYNTHETIC_CONTROL_SESSION} from './fixtures/control-session';
 const paths=['/admin','/admin/photos','/control','/control/workspace','/control/login','/owner','/growth','/review/FICTIONAL-LOCALE-NONEXISTENT'];
 for(const path of paths)test(`restricted auth parity ${path}`,async({browser,request})=>{
  const calls:string[][]=[];
@@ -12,7 +12,7 @@ for(const path of paths)test(`restricted auth parity ${path}`,async({browser,req
   const c=await browser.newContext();await c.addInitScript(()=>{localStorage.setItem('tsap_id','PRIVATE-LOCALE-MEMBER');localStorage.setItem('tsap_name','PRIVATE-LOCALE-MEMBER');localStorage.setItem('tsap_lang','en');});
   const p=await c.newPage();const seen:string[]=[];
   await p.route('**/api/**',r=>{const url=new URL(r.request().url());seen.push(r.request().method()+' '+url.pathname);return r.fulfill({status:401,json:{detail:'Unauthorized'}})});
-  await p.goto(target);await p.waitForLoadState('networkidle');await p.waitForTimeout(1800);await p.waitForLoadState('networkidle');// SupportBot fetches /api/support-bot/config 1500ms after mount; wait past it so both locale visits record the same calls
+  await p.goto(target);await p.waitForLoadState('networkidle');await p.waitForResponse(r=>new URL(r.url()).pathname==='/api/support-bot/config',{timeout:4000}).catch(()=>{});await p.waitForLoadState('networkidle');// SupportBot fetches /api/support-bot/config 1500ms after mount; wait for that call itself instead of a fixed sleep, so the two locales' call sets are compared when both are completeit past it so both locale visits record the same calls
   expect(await p.locator('main').innerText()).not.toContain('fictional-locale@example.invalid');
   expect(seen.every(s=>s.startsWith('GET '))).toBeTruthy();
   if(['/admin','/control','/control/workspace'].includes(path))await expect(p).toHaveURL(new RegExp(localeHref('/control/login',lang)+'$'));
@@ -43,4 +43,17 @@ for(const lang of ['te','en'])test(`review language keeps document and counted r
 });
 for(const lang of ['te','en'])test(`referral language does not repeat attributed click ${lang}`,async({page})=>{
  let posts=0;await page.route('**/api/**',r=>{if(new URL(r.request().url()).pathname.startsWith('/api/referral/click/')){posts++;return r.fulfill({json:{success:true,valid_code:false}})}return r.fulfill({json:{valid:false,items:[]}})});await page.goto(localeHref('/r/FICTIONAL-LOCALE',lang));await expect.poll(()=>posts).toBe(1);const url=page.url();await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'en-IN':'te-IN');expect(page.url()).toBe(url);expect(posts).toBe(1);
+});
+
+// The negative case above proves the gate blocks. This proves it does not
+// over-block: a session the verifier accepts must still reach the dashboard, or
+// a change to the extracted cookie verification could lock the owner out of his
+// own admin panel and every other assertion here would stay green.
+for(const lang of ['te','en'])test(`verified control session still reaches the dashboard ${lang}`,async({request})=>{
+ const target=localeHref('/admin',lang);
+ const response=await request.get(target,{headers:{Cookie:`mv_control_session=${SYNTHETIC_CONTROL_SESSION}`}});
+ expect(response.status(),target).toBe(200);
+ const raw=await response.text();
+ expect(raw).toContain(`lang="${lang}-IN"`);
+ expect(raw).not.toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
 });

@@ -30,12 +30,19 @@ const productionServer = process.env.VISUAL_PRODUCTION === "1";
  * loopback verifier answers that single call for one synthetic, non-secret test token.
  * The app is pointed at it for this run only; nothing in src/ or the build knows it exists.
  */
-const CONTROL_VERIFIER_PORT = Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8000);
+// Deliberately not 8000: locale-not-found.spec.ts starts its own fake backend on
+// 127.0.0.1:8000, which is the origin the
+// production build bakes into its /api rewrites. The verifier answers a
+// server-side fetch instead (BACKEND_URL at runtime), so it needs its own port.
+const CONTROL_VERIFIER_PORT = Number(process.env.CONTROL_TEST_VERIFIER_PORT || 8077);
 const controlVerifierOrigin = `http://127.0.0.1:${CONTROL_VERIFIER_PORT}`;
 const controlVerifier = {
   command: `CONTROL_TEST_VERIFIER=1 CONTROL_TEST_VERIFIER_PORT=${CONTROL_VERIFIER_PORT} node tests/fixtures/control-verifier.mjs`,
   url: `${controlVerifierOrigin}/__control-test-verifier`,
-  reuseExistingServer: !process.env.CI,
+  // Never reuse whatever happens to be listening: a stale server from an earlier
+  // run would make a green result describe code that is not in this worktree.
+  // Set VISUAL_REUSE_SERVER=1 deliberately when you know what is on the port.
+  reuseExistingServer: process.env.VISUAL_REUSE_SERVER === "1",
   timeout: 30_000,
   stdout: "pipe" as const,
   stderr: "pipe" as const,
@@ -78,7 +85,7 @@ export default defineConfig({
               ? `npm run start -- --hostname 127.0.0.1 --port ${PORT}`
               : `npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
             url: baseURL,
-            reuseExistingServer: true,
+            reuseExistingServer: process.env.VISUAL_REUSE_SERVER === "1",
             timeout: 180_000,
             // The page gate reads BACKEND_URL at request time. Point it at the
             // loopback verifier for this run; every other backend read still fails

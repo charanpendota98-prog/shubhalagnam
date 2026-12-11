@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { controlCookieName, verifyControlCookie } from "./control-session";
 
 /**
  * Server-side gate for the internal dashboards (/growth, /admin, /owner).
@@ -14,31 +14,25 @@ import { notFound } from "next/navigation";
  * The session cookie is HttpOnly and is verified against the control portal, not
  * merely read: a forged cookie value must not buy the chrome either.
  */
-const CONTROL_COOKIE = process.env.CONTROL_COOKIE_NAME || "mv_control_session";
-
 export async function hasControlSession(): Promise<boolean> {
-  const session = (await cookies()).get(CONTROL_COOKIE)?.value;
-  if (!session) return false;
-  const backend = process.env.BACKEND_URL || "http://localhost:8000";
-  try {
-    const res = await fetch(`${backend}/api/control/me`, {
-      headers: { cookie: `${CONTROL_COOKIE}=${session}` },
-      cache: "no-store",
-      // A stuck backend must fail closed and fast, not hold the page open.
-      signal: AbortSignal.timeout(3000),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+  const session = (await cookies()).get(controlCookieName())?.value;
+  return verifyControlCookie(session);
 }
 
 /**
  * Internal dashboard: nobody without a session should even see its chrome.
  *
- * The 404 is thrown here, deliberately outside the try in hasControlSession(),
- * so a later tidy-up of that catch cannot quietly turn it into a rendered page.
+ * Returns true when the visitor holds a verified session. When it returns false
+ * the caller renders the localized not-found document itself, and `proxy.ts`
+ * sets the real 404 status.
+ *
+ * Why not notFound(): this app has two root layouts, one per locale route group,
+ * and Next cannot place a thrown notFound() inside either of them. It emits the
+ * bare framework error shell instead - html id="__next_error__", no lang
+ * attribute, no localized copy - which is what a restricted route used to answer
+ * with. Rendering the same component the catch-all route uses keeps the document
+ * and its lang attribute, and the status still comes out 404.
  */
-export async function requireControlPage(): Promise<void> {
-  if (!(await hasControlSession())) notFound();
+export async function requireControlPage(): Promise<boolean> {
+  return hasControlSession();
 }
