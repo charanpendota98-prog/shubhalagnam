@@ -885,8 +885,8 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{te ? "గరిష్ట వయస్సు" : "Maximum age"}:</label>
-              <select aria-label={te ? "Max Age" : "Maximum age"}
+              <label className="font-bold text-slate-800 block mb-1">{te ? "గరిష్ఠ వయస్సు" : "Maximum age"}:</label>
+              <select aria-label={te ? "గరిష్ఠ వయస్సు" : "Maximum age"}
                 value={ageMax}
                 onChange={(e) => setAgeMax(Number(e.target.value))}
                 className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-slate-800 focus:outline-none focus:border-maroon"
@@ -914,8 +914,8 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{te ? "గరిష్ట ఎత్తు" : "Maximum height"}:</label>
-              <select aria-label={te ? "Max Height" : "Maximum height"}
+              <label className="font-bold text-slate-800 block mb-1">{te ? "గరిష్ఠ ఎత్తు" : "Maximum height"}:</label>
+              <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Maximum height"}
                 value={heightMax}
                 onChange={(e) => setHeightMax(e.target.value)}
                 className="w-full p-2.5 border border-slate-200 rounded-xl bg-white font-bold text-slate-800 focus:outline-none focus:border-maroon"

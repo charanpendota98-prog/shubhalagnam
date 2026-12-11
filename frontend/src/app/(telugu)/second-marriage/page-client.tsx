@@ -414,7 +414,7 @@ export default function SecondMarriagePage() {
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label htmlFor="remarriage-age" className="text-[11px] font-extrabold text-slate-700">
-                  <Cake aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "గరిష్ట వయస్సు" : "Maximum age"}
+                  <Cake aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "గరిష్ఠ వయస్సు" : "Maximum age"}
                 </label>
                 <span className="text-xs font-black text-maroon">{ageMax} {te ? "సం." : "years"}</span>
               </div>
