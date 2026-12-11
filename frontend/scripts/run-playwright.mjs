@@ -76,7 +76,10 @@ if (only) {
 
 const binary = path.join(frontendRoot, "node_modules", ".bin", "playwright");
 const runner = fs.existsSync(binary) ? binary : "npx";
-const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=json"] : [];
+// Keep named test progress in the CI log while the JSON reporter writes the
+// artifact. With json only, a step that stalls or fails leaves a log with no
+// test names, so the spec that took the time cannot be found from the run page.
+const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=list,json"] : [];
 const argv = fs.existsSync(binary)
   ? ["test", ...effectiveArgs, ...reporterArgs]
   : ["playwright", "test", ...effectiveArgs, ...reporterArgs];

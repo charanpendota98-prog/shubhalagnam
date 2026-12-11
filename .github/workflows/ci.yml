@@ -136,6 +136,13 @@ jobs:
           BACKEND_URL: http://127.0.0.1:8000
       - name: Run responsive viewport checks
         id: visual
+        # Fail here before the job's 90-minute cap cancels the job. A cancelled job
+        # skips the failure-diagnostics steps below, so a stalling suite used to
+        # leave no record of which spec stalled (run 48594884842 was cancelled at
+        # 88 minutes and named no test). A green full suite is about 58 minutes
+        # (run 48705223740: 57m53s), so 80 keeps ~20 minutes of headroom and still
+        # leaves the diagnostics and axe steps room inside the 90-minute cap.
+        timeout-minutes: 80
         env:
           REQUIRE_VISUAL_TESTS: "1"
           VISUAL_PRODUCTION: "1"
