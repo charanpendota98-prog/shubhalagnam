@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {localeHref} from './locale-href';
 import {grantControlSession,SYNTHETIC_CONTROL_SESSION} from './fixtures/control-session';
+import {RESTRICTED_ROUTES,restrictedRouteLoginPath,restrictedRoutePolicy} from '../src/lib/restricted-routes';
 const paths=['/admin','/admin/photos','/control','/control/workspace','/control/login','/owner','/growth','/review/FICTIONAL-LOCALE-NONEXISTENT'];
 for(const path of paths)test(`restricted auth parity ${path}`,async({browser,request})=>{
  const calls:string[][]=[];
@@ -56,4 +57,88 @@ for(const lang of ['te','en'])test(`verified control session still reaches the d
  const raw=await response.text();
  expect(raw).toContain(`lang="${lang}-IN"`);
  expect(raw).not.toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
+});
+
+/**
+ * No restricted route, in either locale, may answer with Next's framework error
+ * document.
+ *
+ * This app has two root layouts (one per locale route group) and no shared root
+ * layout, so a notFound() or redirect() thrown inside a page cannot be placed in
+ * either of them: Next answers with `html id="__next_error__"`, no lang attribute,
+ * no header, no nav and no branding. That is what every control-gated route used to
+ * serve, and it reads as a broken site rather than a restricted page. Every decision
+ * now lives in proxy.ts, driven by src/lib/restricted-routes.ts.
+ *
+ * The table below iterates that same module, so a gated route is declared once and
+ * this spec covers it: nothing here is a second list to keep in sync.
+ *
+ * Three cases per route per locale, because they are three different answers:
+ *   signed out            -> 307 to this locale's own login, never the other locale's
+ *   a failing credential  -> dashboards hide behind a real 404 with the localized
+ *                            not-found; the portal entrance and the retired console
+ *                            forward to the login page instead
+ *   a verified session    -> the page itself (200), or the forward for the retired console
+ */
+for(const lang of ['te','en'] as const)for(const route of RESTRICTED_ROUTES)test(`restricted route answers its own document, never the framework error shell: ${lang} ${route}`,async({request})=>{
+ const policy=restrictedRoutePolicy(route);
+ expect(policy,`${route} must be declared in lib/restricted-routes.ts`).not.toBeNull();
+ const target=localeHref(route,lang),login=localeHref('/control/login',lang);
+ const where=(r:{headers():Record<string,string>})=>new URL(r.headers()['location'],'https://manavivaha.in').pathname;
+ const hides=policy==='hidden';
+
+ const signedOut=await request.get(target,{maxRedirects:0});
+ expect(signedOut.status(),target).toBe(307);
+ // The destination locale is asserted, not merely "a redirect happened": /en/control
+ // used to send an English visitor to the Telugu login.
+ expect(where(signedOut),target).toBe(login);
+ expect(await signedOut.text(),target).not.toContain('__next_error__');
+
+ const stale=await request.get(target,{headers:{Cookie:'mv_control_session=FICTIONAL-SESSION-SECRET'},maxRedirects:0});
+ if(!hides){
+  expect(stale.status(),target).toBe(307);
+  expect(where(stale),target).toBe(login);
+  expect(await stale.text(),target).not.toContain('__next_error__');
+ }else{
+  expect(stale.status(),target).toBe(404);
+  const raw=await stale.text();
+  expect(raw,target).toContain(`lang="${lang}-IN"`);
+  expect(raw,target).toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
+  expect(raw,target).not.toContain('__next_error__');
+  // A failed cookie learns nothing: not the route, not the member state behind it.
+  for(const marker of ['FICTIONAL-SESSION-SECRET','mv_control_session=','fictional-locale@example.invalid'])expect(raw,target).not.toContain(marker);
+ }
+
+ const verified=await request.get(target,{headers:{Cookie:`mv_control_session=${SYNTHETIC_CONTROL_SESSION}`},maxRedirects:0});
+ if(policy==='retired'){
+  // Retired console: it only ever forwards, and now it forwards without a body.
+  expect(verified.status(),target).toBe(307);
+  expect(where(verified),target).toBe(login);
+ }else{
+  expect(verified.status(),target).toBe(200);
+  expect(await verified.text(),target).toContain(`lang="${lang}-IN"`);
+ }
+});
+
+/**
+ * The proxy and this table must answer the same question the same way, so the
+ * matching itself is exercised through the exported helper rather than through a
+ * literal: one case per rule, plus the forms the proxy normalises (the /en prefix
+ * and a trailing slash) and the login destination each locale gets.
+ */
+test('restricted-route policy answers for each rule, both locale forms and trailing slashes',async()=>{
+ expect(restrictedRoutePolicy('/admin')).toBe('hidden');
+ expect(restrictedRoutePolicy('/control')).toBe('portal');
+ expect(restrictedRoutePolicy('/control/legacy')).toBe('retired');
+ expect(restrictedRoutePolicy('/en/admin')).toBe('hidden');
+ expect(restrictedRoutePolicy('/en/control/legacy')).toBe('retired');
+ // Trailing slashes and query strings are the same route to the proxy, so they must
+ // be the same route here; a literal set would have missed /admin/ entirely.
+ expect(restrictedRoutePolicy('/admin/')).toBe('hidden');
+ expect(restrictedRoutePolicy('/en/control/workspace/?tab=1')).toBe('hidden');
+ expect(restrictedRoutePolicy('/control/legacy/')).toBe('retired');
+ expect(restrictedRoutePolicy('/safety')).toBeNull();
+ expect(restrictedRouteLoginPath('/en/control')).toBe('/en/control/login');
+ expect(restrictedRouteLoginPath('/en/admin/')).toBe('/en/control/login');
+ expect(restrictedRouteLoginPath('/admin')).toBe('/control/login');
 });
