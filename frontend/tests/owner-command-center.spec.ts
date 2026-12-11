@@ -1,8 +1,9 @@
 import {localeHref} from "./locale-href";
+import {grantControlSession} from "./fixtures/control-session";
 import {test,expect,type Page} from '@playwright/test';import AxeBuilder from '@axe-core/playwright';import fs from 'node:fs';
 const out='artifacts/owner-command-center';fs.mkdirSync(out,{recursive:true});
 async function fixture(page:Page,lang='en',role='owner') {let opStatus=200,queueStatus=200;const seen:string[]=[];let writes=0;
- await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);await page.route('**/api/**',async r=>{const u=new URL(r.request().url());if(r.request().method()!=='GET')writes++;let json:any={success:true};
+ await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);await grantControlSession(page);await page.route('**/api/**',async r=>{const u=new URL(r.request().url());if(r.request().method()!=='GET')writes++;let json:any={success:true};
  if(u.pathname==='/api/control/me')json={role,username:'synthetic-owner',csrf:'synthetic-test'};
  if(u.pathname==='/api/control/analytics')json={role,totals:{profiles:25,pending:23,approved:2,rejected:0,with_photo:0,recorded_checks:0,males:0,females:0,open_reports:0,photos_pending:0,interests:0,posts:0},signups:{today:0,last_7d:0,series:[]},top_castes:[],top_states:[],top_districts:[]};
  if(u.pathname==='/api/control/operations')return r.fulfill({status:opStatus,json:opStatus===200?{success:true,generated_at:'2026-11-15T13:30:00+00:00',growth:{visits:0,visits_today:0,leads:4,new_leads:2,consented_leads:1},referrals:{partners:3,referred_members:5,payout_requests:2,requested_payouts:1},content:{pending_stories:0,pending_spotlights:2},channels:{total:100,routing_eligible:null,with_whatsapp:0}}:{detail:'unavailable'}});

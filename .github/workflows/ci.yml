@@ -7,6 +7,15 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      # Diagnosis only. A narrowed run is NOT a gate: merge decisions are only
+      # ever made on a full-suite run. The value cannot arrive on push or
+      # pull_request, because the inputs context is empty for those events and
+      # the VISUAL_ONLY env below is gated on workflow_dispatch explicitly.
+      only:
+        description: "DIAGNOSIS ONLY, never a merge gate. Playwright spec paths for browser QA (space or comma separated). Empty runs the full suite."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -132,6 +141,7 @@ jobs:
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/visual-results.json
           BACKEND_URL: http://127.0.0.1:8000
+          VISUAL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
           mkdir -p artifacts
           npm run test:visual
