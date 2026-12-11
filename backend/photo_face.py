@@ -9,6 +9,7 @@ import sys
 import threading
 
 import photo_gate
+import sandbox_gates
 
 _MODEL = Path(__file__).parent / 'models/face_detection_yunet/face_detection_yunet_2023mar.onnx'
 _MODEL_SHA = '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'
@@ -25,6 +26,10 @@ def _failure(reason):
 
 def check_photo_face(data: bytes) -> dict:
  """One child at a time, no queue, five-second wall limit, no silent bypass."""
+ _bypass, _why = sandbox_gates.face_bypass_allowed()
+ if _bypass:
+  print("[photo_face] SANDBOX FACE BYPASS ACTIVE (%s): face check skipped, not a production path" % _why, flush=True)
+  return {'ok':True,'reason':'FACE_ELIGIBLE','en':'Sandbox bypass: the face check was skipped in a non-production environment.','te':'సాండ్‌బాక్స్ బైపాస్: ప్రొడక్షన్ కాని వాతావరణంలో ముఖ తనిఖీ దాటవేయబడింది.','checks':{'face_eligibility':'sandbox_bypass','sandbox_bypass':_why}}
  if not data or len(data)>5*1024*1024 or not _GATE.acquire(blocking=False):
   return _failure('FACE_CHECK_UNAVAILABLE')
  _fd=photo_gate.acquire_photo_gate()
