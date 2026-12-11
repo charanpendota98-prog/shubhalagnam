@@ -143,8 +143,8 @@ export default function SiteShell({
           <LegacyLanguageHint />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
-          <SupportBot />
           <SiteFooter />
+          <SupportBot />
           <StickyCTA />
           <PWA />
           <BackToTop />
