@@ -125,7 +125,7 @@ function salaryAmountLabel(amount: number, te: boolean): string {
 
 const SORTS = [
   { v: "new", l: "Recently added", lTe: "ఇటీవల జోడించినవి" },
-  { v: "age", l: "Age (low to high)", lTe: "వయసు (తక్కువ నుండి)" },
+  { v: "age", l: "Age (low to high)", lTe: "వయస్సు (తక్కువ నుండి)" },
   { v: "boosted", l: "Promoted", lTe: "ప్రమోట్ చేసినవి" },
 ];
 

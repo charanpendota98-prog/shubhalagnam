@@ -207,8 +207,8 @@ export default function PartnerRegisterPage() {
              "ఎవరైనా referral partner ID కోసం నమోదు చేసుకోవచ్చు. Credits మరియు cash reward కు వేర్వేరు అర్హత నియమాలు వర్తిస్తాయి.")}
       </p>
       <p className="mt-1 text-sm text-slate-600 telugu">
-        {duo("Create your ID and link. A valid referral attachment grants +2 interest-request credits to you and +1 to the new user (not cash). You may qualify for ₹50 once only if the referred user's first S_99/S_199/S_299/S_499 consumer-plan payment is at least ₹99. Exclusions apply; payout requests receive manual review.",
-             "మీ ID మరియు link సృష్టించండి. Valid referral attach పై మీకు +2, కొత్త user కు +1 interest-request credits వస్తాయి (cash కాదు). Referred user మొదటి S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయితే మాత్రమే మీకు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు, manual payout review వర్తిస్తాయి.")}
+        {duo("Create your ID and link. A valid referral attachment grants +2 interest-request credits to you and +1 to the new user (not cash). You may qualify for ₹50 once only if the referred user's first paid consumer-plan payment is at least ₹99. Exclusions apply; payout requests receive manual review.",
+             "మీ ID మరియు link సృష్టించండి. Valid referral attach పై మీకు +2, కొత్త user కు +1 interest-request credits వస్తాయి (cash కాదు). Referred user మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే మీకు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు, manual payout review వర్తిస్తాయి.")}
       </p>
 
       <section className="mt-4 rounded-2xl border border-gold/40 bg-gradient-to-br from-cream to-white p-4 card-shadow">

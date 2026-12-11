@@ -220,7 +220,7 @@ export default function TermsPage() {
           {te ? (
             <>
               <li><b>ప్రస్తుత స్థితి:</b> Paid checkout అందుబాటులోకి వచ్చే వరకు referrals ని <b>track మాత్రమే</b> చేస్తాం. ఏదీ wallet లో credit కాదు, ఏ payout జరగదు. Payouts ప్రారంభించే ముందు ఈ page లో తెలియజేస్తాం.</li>
-              <li><b>ఎవరు పాల్గొనవచ్చు:</b> phone verify అయిన, 18+ వయసు ఉన్న సభ్యులు. ప్రతి వ్యక్తికి ఒక్క referral account మాత్రమే. మీరు invite చేసిన friend మొదటి qualifying paid plan కి ఒక్కసారి మాత్రమే commission వస్తుంది; అదే member మళ్ళీ కొన్నా రెండోసారి రాదు.</li>
+              <li><b>ఎవరు పాల్గొనవచ్చు:</b> phone verify అయిన, 18+ వయస్సు ఉన్న సభ్యులు. ప్రతి వ్యక్తికి ఒక్క referral account మాత్రమే. మీరు invite చేసిన friend మొదటి qualifying paid plan కి ఒక్కసారి మాత్రమే commission వస్తుంది; అదే member మళ్ళీ కొన్నా రెండోసారి రాదు.</li>
               <li><b>ఎప్పుడు లెక్కలోకి వస్తుంది:</b> payment gateway లో capture అయ్యి, refund/dispute కాని, verification మరియు fraud checks దాటిన sale మాత్రమే. Refund లేదా chargeback అయితే ఆ commission (మరియు దాని వల్ల వచ్చిన bonus) రద్దు అవుతుంది.</li>
               <li><b>Wallet:</b> commission మొదట <b>Pending</b> లో ఉంటుంది, waiting period తర్వాత Available అవుతుంది. కొంత భాగం holdback గా ఉంచవచ్చు. ప్రస్తుత amounts, bonus thresholds, తేదీలు మీ referral page లో చూపిస్తాం; కొత్త పరిమితులు తగ్గించవచ్చు, పెంచం, గతంలో నమోదైన entries మారవు.</li>
               <li><b>Withdrawal (ప్రారంభమైనప్పుడు):</b> minimum మొత్తం, user భరించే fee, KYC/PAN, మరియు మొదటి withdrawal కి ముందు కనీసం కొన్ని cleared sales వంటి షరతులు వర్తిస్తాయి. Payment gateway, tax (TDS/GST) నియమాలు మరియు చట్టపరమైన ఆమోదాలు పూర్తయ్యే వరకు payouts ఉండవు.</li>

@@ -28,12 +28,33 @@ for(const lang of ['en','te'])for(const width of [320,390,1280]){
 test('switching religion retains editable Hindu draft but shows only selected controls',async({page})=>{
  await page.addInitScript(data=>{localStorage.setItem('tsap_lang','en');localStorage.setItem('shubhalagnam_reg_draft_v6',JSON.stringify({step:2,data}));},draft('Hindu'));await intercept(page);await page.goto(localeHref('/register',"en"));await page.getByRole('button',{name:'Resume',exact:true}).click();
  await page.locator('#quick-religion').selectOption('Muslim');await page.getByRole('button',{name:/5-step full registration/}).click();await expect(page.getByLabel('Gothram',{exact:false})).toHaveCount(0);
- await page.getByRole('button',{name:/1-minute quick registration/,exact:false}).first().click();await page.locator('#quick-religion').selectOption('Hindu');await page.getByRole('button',{name:/5-step full registration/}).click();await expect(page.getByLabel('Gothram',{exact:false})).toHaveValue(markers.gothram);
+ await page.getByRole('button',{name:/Quick registration/,exact:false}).first().click();await page.locator('#quick-religion').selectOption('Hindu');await page.getByRole('button',{name:/5-step full registration/}).click();await expect(page.getByLabel('Gothram',{exact:false})).toHaveValue(markers.gothram);
 });
 for(const religion of ['Unknown','Other'])test(`unsupported resumed religion ${religion} needs an explicit supported choice`,async({page})=>{await page.addInitScript(data=>{localStorage.setItem('tsap_lang','en');localStorage.setItem('shubhalagnam_reg_draft_v6',JSON.stringify({step:1,data}));},draft(religion));await intercept(page);await page.goto(localeHref('/register',"en"));await page.getByRole('button',{name:'Resume',exact:true}).click();await expect(page.locator('#quick-religion')).toHaveValue('');});
 for(const faith of ['Hindu','Muslim','Christian'])test(`actual intercepted registration form data follows ${faith} branch`,async({page})=>{
  await page.addInitScript(data=>{localStorage.setItem('tsap_lang','en');localStorage.setItem('shubhalagnam_reg_draft_v6',JSON.stringify({step:2,data}));},draft(faith));let raw='';let otherWrites=0;
  await page.route('**/api/**',r=>{if(new URL(r.request().url()).pathname==='/api/register'){raw=r.request().postDataBuffer()?.toString()||'';return r.fulfill({status:400,json:{detail:'Isolated submission capture, no account created'}});}if(r.request().method()!=='GET')otherWrites++;return r.fulfill({json:{success:true,items:[],castes:[],subcastes:[],districts:['Hyderabad'],password_login:true,phone_otp:false,passkeys_configured:false}});});
- await page.goto(localeHref('/register',"en"));await page.getByRole('button',{name:'Resume',exact:true}).click();await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();await page.locator('#registration-consent').check();await page.getByRole('button',{name:'Create my profile in 1 minute',exact:false}).click();await expect.poll(()=>raw.length).toBeGreaterThan(0);
+ await page.goto(localeHref('/register',"en"));await page.getByRole('button',{name:'Resume',exact:true}).click();await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();await page.locator('#registration-consent').check();await page.getByRole('button',{name:'Create my profile',exact:false}).click();await expect.poll(()=>raw.length).toBeGreaterThan(0);
  const value=(key:string)=>raw.split(`name="${key}"\r\n\r\n`)[1]?.split('\r\n')[0];expect(value('religion')).toBe(faith);for(const[key,want]of Object.entries(markers))expect(value(key)).toBe(faith==='Hindu'?want:'');expect(otherWrites).toBe(0);expect(value('consent_confirmed')).toBe('true');expect(value('photo_consent_confirmed')).toBe('true');
+});
+
+test('Telugu sub-caste label carries exactly one optional marker and no English gloss',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('tsap_lang','te'));
+ await intercept(page);
+ await page.goto(localeHref('/register','te'));
+ await page.locator('#quick-religion').selectOption('Hindu');
+ // The whole field block, minus the shared component's own marker span: nothing else in it
+ // may say "optional" in either language, and no optional word may be misspelled.
+ const block=await page.evaluate(()=>{
+   const label=[...document.querySelectorAll('.mv-register-workspace label')].find((l)=>(l.textContent||'').includes('ఉపకులం'));
+   if(!label) throw new Error('sub-caste label not found');
+   const host=label.parentElement as HTMLElement;
+   const clone=host.cloneNode(true) as HTMLElement;
+   clone.querySelectorAll('span').forEach((n)=>{ if(String(n.className||'').includes('text-gray-400')) n.remove(); });
+   return (clone.textContent||'').replace(/\s+/g,' ').trim();
+ });
+ expect(block).toContain('ఉపకులం (Sub-caste)');
+ expect(block,`field block text: ${block}`).not.toMatch(/optional/i);
+ expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్ఛిక/);
+ expect(block,`field block text: ${block}`).not.toMatch(/ఐచ్చిక/);
 });

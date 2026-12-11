@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/lib/lang";
 import { apiGet, apiPost } from "@/lib/api";
 import { validStatement, validEarnings, validInsights, validInvites } from "@/lib/referral-payload";
+import { planDisplayName } from "@/lib/plan-names";
 
 type Entry = {
   id: string; at: string; type: string;
@@ -330,7 +331,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
                       <p className="text-[11px] text-[#8A6A1F]">
                         {shortDate(row.at)}
                         {row.from_name ? ` · ${row.from_name}` : ""}
-                        {row.plan_code ? ` · ${row.plan_code}` : ""}
+                        {row.plan_code ? ` · ${planDisplayName(row.plan_code, te)}` : ""}
                         {row.utr ? ` · UTR ${row.utr}` : ""}
                       </p>
                       {row.note ? <p className="text-[11px] text-[#6B5A46]">{row.note}</p> : null}

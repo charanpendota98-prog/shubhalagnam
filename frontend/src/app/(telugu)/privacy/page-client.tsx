@@ -40,7 +40,7 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Profile:</b> పేరు, gender, పుట్టిన తేదీ/వయసు, ఎత్తు, వివాహ స్థితి, కులం, మతం, జిల్లా/రాష్ట్రం, చదువు, ఉద్యోగం, జీతం పరిధి, గోత్రం, నక్షత్రం/రాశి (మీ అనుమతితో), about, ఫోటో(లు).</li>
+              <li><b>Profile:</b> పేరు, gender, పుట్టిన తేదీ/వయస్సు, ఎత్తు, వివాహ స్థితి, కులం, మతం, జిల్లా/రాష్ట్రం, చదువు, ఉద్యోగం, జీతం పరిధి, గోత్రం, నక్షత్రం/రాశి (మీ అనుమతితో), about, ఫోటో(లు).</li>
               <li><b>Contact:</b> mobile number, WhatsApp number (అవసరమైతే), guardian contact (అవసరమైతే). Login మీరు పెట్టుకున్న phone number మరియు password తోనే; phone OTP వాడము.</li>
               <li><b>Activity:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (security కోసం).</li>
               <li><b>Payments:</b> payment ID, amount, plan వంటి records. Card/UPI payment credentials మన దగ్గర store చేయము. Paid checkout ప్రస్తుతం అందుబాటులో లేదు. Verified checkout destination కనిపించే వరకు డబ్బు పంపవద్దు. Payment handling వివరాలను paid checkout ప్రారంభించే ముందు update చేస్తాం.</li>

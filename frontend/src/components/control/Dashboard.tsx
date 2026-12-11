@@ -2834,7 +2834,7 @@ export default function Dashboard() {
                     value={newProf.age}
                     onChange={(e) => setNewProf({ ...newProf, age: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                    placeholder={te ? "సభ్యుడు ఇచ్చిన వయసు" : "Member-provided age"}
+                    placeholder={te ? "సభ్యుడు ఇచ్చిన వయస్సు" : "Member-provided age"}
                     inputMode="numeric"
                   />
                 </div>

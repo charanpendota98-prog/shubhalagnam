@@ -679,7 +679,7 @@ export default function QuickUnlockModal({
                   <span>🎁</span> <span>{te ? "Referral ద్వారా credit తీసుకునే అవకాశం:" : "Earn a referral credit:"}</span>
                 </div>
                 <div className="text-slate-600 pl-4 space-y-0.5">
-                  <div>🤝 {te ? <>Valid referral attach పై కొత్త user కి <b>+1 interest-request credit</b>; referrer కు <b>+2 request credits</b> (ఇవి cash కావు). Referrer కు <b>ఒక్కసారి ₹50</b> అర్హత ఉండవచ్చు—referee మొదటి S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే; exclusions మరియు manual payout review వర్తిస్తాయి.</> : <>A valid referral attachment gives the new user <b>+1 interest-request credit</b> and the referrer <b>+2 request credits</b> (not cash). The referrer may qualify for <b>₹50 once</b> only on the referee’s first S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99; exclusions and manual payout review apply.</>}</div>
+                  <div>🤝 {te ? <>Valid referral attach పై కొత్త user కి <b>+1 interest-request credit</b>; referrer కు <b>+2 request credits</b> (ఇవి cash కావు). Referrer కు <b>ఒక్కసారి ₹50</b> అర్హత ఉండవచ్చు—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే; exclusions మరియు manual payout review వర్తిస్తాయి.</> : <>A valid referral attachment gives the new user <b>+1 interest-request credit</b> and the referrer <b>+2 request credits</b> (not cash). The referrer may qualify for <b>₹50 once</b> only on the referee’s first paid consumer-plan payment of at least ₹99; exclusions and manual payout review apply.</>}</div>
                 </div>
               </div>
             </div>

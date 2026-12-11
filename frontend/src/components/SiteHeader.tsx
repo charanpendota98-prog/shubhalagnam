@@ -59,15 +59,15 @@ const NavIcon = ({ href, className = "w-4 h-4" }: { href: string; className?: st
 
 /* Desktop pills — neat & clean single labels */
 const NAV_MAIN: NavItem[] = [
-  { href: "/", en: "Home", te: "Home" },
-  { href: "/matches", en: "Matches", te: "Matches" },
-  { href: "/second-marriage", en: "Second Marriage", te: "రీమ్యారేజ్" },
+  { href: "/", en: "Home", te: "హోమ్" },
+  { href: "/matches", en: "Matches", te: "సంబంధాలు" },
+  { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం" },
   { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్" },
   { href: "/channels", en: "Channels", te: "ఛానెళ్లు" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
   { href: "/castes", en: "Communities", te: "కులాలు", xl: true },
-  { href: "/pricing", en: "Payments", te: "Payments", xl: true },
-  { href: "/referral", en: "Referral", te: "Referral", xl: true },
+  { href: "/pricing", en: "Payments", te: "చెల్లింపులు", xl: true },
+  { href: "/referral", en: "Referral", te: "రెఫరల్", xl: true },
 ];
 
 const NAV_EARN: NavItem[] = [
@@ -79,17 +79,17 @@ const NAV_EARN: NavItem[] = [
 ];
 
 const NAV_MORE: NavItem[] = [
-  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "రీమ్యారేజ్ (Second Marriage)" },
+  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం (Second Marriage)" },
   { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు" },
   { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి" },
   { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్" },
-  { href: "/me", en: "Account", te: "Account" },
+  { href: "/me", en: "Account", te: "ఖాతా" },
   { href: "/lagna-patrika", en: "Lagna Patrika Studio", te: "శుభ లగ్న పత్రిక స్టూడియో" },
   { href: "/biodata", en: "Biodata Maker", te: "బయోడేటా మేకర్" },
   { href: "/muhurtham", en: "Muhurthams", te: "ముహూర్తాలు 2026-27" },
   { href: "/stories", en: "Stories", te: "కథలు" },
   { href: "/vendors", en: "Vendors", te: "వెండర్లు" },
-  { href: "/safety", en: "Safety", te: "సెక్యూరిటీ" },
+  { href: "/safety", en: "Safety", te: "భద్రత" },
   { href: "/verify", en: "Verify profile", te: "Profile verify" },
 ];
 
@@ -219,7 +219,7 @@ export default function SiteHeader() {
         scrolled ? "is-scrolled border-gold/35 shadow-[0_8px_26px_rgba(74,12,34,.1)]" : "border-gold/20"
       }`}
     >
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 h-16 lg:h-14 flex items-center justify-between gap-2">
+      <div className="header-row max-w-[1440px] mx-auto px-3 sm:px-4 h-16 lg:h-14 flex items-center justify-between gap-2">
         {/* One clean wordmark: the selected language controls every visible label. */}
         <Link href="/" className="flex items-center gap-2.5 min-w-0 flex-1 focus-brand rounded-xl header-home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -322,7 +322,7 @@ export default function SiteHeader() {
                 <IdCard className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <div>
                   <div>{te ? "తెలుగు బయోడేటా మేకర్" : "Free Biodata Maker"}</div>
-                  <div className="text-[10px] font-normal text-gray-500">{te ? "1 నిమిషంలో ఫ్రీ HD కార్డ్" : "Instant Wedding Biodata"}</div>
+                  <div className="text-[10px] font-normal text-gray-500">{te ? "1 నిమిషంలో ఉచిత HD కార్డ్" : "Instant Wedding Biodata"}</div>
                 </div>
               </Link>
               <Link
@@ -390,13 +390,17 @@ export default function SiteHeader() {
         </nav>
 
         {/* Right actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="hidden md:block"><LangToggle compact /></div>
           <div className="md:hidden">
             <LangToggle compact />
           </div>
+          {/* The auth pills and the menu travel together: below 520px this group
+              moves to its own row under the brand, so the language toggle can
+              stay visible beside the brand instead of being hidden. */}
+          <div className="header-pills flex items-center gap-1.5 sm:gap-2 min-w-0">
           {ready && tsapId && sessionOk ? (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 rounded-full">
+            <span data-session-chip className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 rounded-full">
               <Link href="/me" className="tap-pad relative inline-flex items-center gap-1.5 hover:underline">
                 <UserCircle2 className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
                 {tsapId.length > 14 ? `${tsapId.slice(0, 9)}…${tsapId.slice(-4)}` : tsapId}
@@ -412,16 +416,17 @@ export default function SiteHeader() {
           ) : (
             <Link
               href="/login"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
+              className="header-auth-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
             >
-              <Smartphone className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" /> Login
+              <Smartphone className="hidden sm:block w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
+              <span>{te ? "లాగిన్" : "Login"}</span>
             </Link>
           )}
           <Link
             href="/register"
-            className="hidden md:inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
+            className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
           >
-            <span>{te ? "ఫ్రీ రిజిస్టర్" : "Free Register"}</span>
+            <span>{te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}</span>
           </Link>
           <button type="button"
             aria-label="Menu"
@@ -449,6 +454,7 @@ export default function SiteHeader() {
               />
             </span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -489,13 +495,13 @@ export default function SiteHeader() {
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
             >
               {sessionOk ? <UserCircle2 className="h-4 w-4" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
-              {sessionOk ? "My account" : "Login"}
+              {sessionOk ? (te ? "నా ఖాతా" : "My account") : (te ? "లాగిన్" : "Login")}
             </Link>
             <Link
               href="/register"
               className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
             >
-              {te ? "ఫ్రీ రిజిస్టర్" : "Register free"}
+              {te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}
             </Link>
           </div>
           <div className="flex justify-center pt-3">

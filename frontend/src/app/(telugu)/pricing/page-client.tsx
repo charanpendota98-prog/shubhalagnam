@@ -145,8 +145,8 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
           <div className="font-bold text-[#7A0C2E] telugu"><Handshake aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "స్నేహితులను పరిచయం చేయండి" : "Referral"} · ₹{SITE_CONFIG.pricing.referralPerPay}</div>
           <div className="mt-3 text-xs telugu leading-relaxed text-gray-700">
             {te
-              ? <>మీరు పరిచయం చేసిన వ్యక్తి మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్ (S_99/S_199/S_299/S_499) కోసం కనీసం ₹99 చెల్లించినప్పుడే, మీకు ఒక్కసారి ₹{SITE_CONFIG.pricing.referralPerPay} బహుమతికి అర్హత ఉండవచ్చు. అదనపు సేవలు, మళ్లీ కొనుగోళ్లు, వ్యాపార ప్లాన్లు, ఇతర మినహాయింపులు వర్తిస్తాయి. పరిశీలన తర్వాతే బహుమతి చెల్లింపును నిర్ణయిస్తారు.</>
-              : <>A referrer may qualify once for ₹{SITE_CONFIG.pricing.referralPerPay} only after the referred user&apos;s first qualifying S_99/S_199/S_299/S_499 consumer-plan payment of at least ₹99. Add-ons, renewals, B2B plans and other exclusions apply; payout is manually reviewed.</>}
+              ? <>మీరు పరిచయం చేసిన వ్యక్తి మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్ కోసం కనీసం ₹99 చెల్లించినప్పుడే, మీకు ఒక్కసారి ₹{SITE_CONFIG.pricing.referralPerPay} బహుమతికి అర్హత ఉండవచ్చు. అదనపు సేవలు, మళ్లీ కొనుగోళ్లు, వ్యాపార ప్లాన్లు, ఇతర మినహాయింపులు వర్తిస్తాయి. పరిశీలన తర్వాతే బహుమతి చెల్లింపును నిర్ణయిస్తారు.</>
+              : <>A referrer may qualify once for ₹{SITE_CONFIG.pricing.referralPerPay} only after the referred user&apos;s first qualifying paid consumer-plan payment of at least ₹99. Add-ons, renewals, B2B plans and other exclusions apply; payout is manually reviewed.</>}
           </div>
           <Link href="/referral" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "ఎలిజిబిలిటీ రూల్స్ చూడండి →" : "See eligibility rules →"}</Link>
         </div>

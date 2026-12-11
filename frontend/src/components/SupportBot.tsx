@@ -95,6 +95,21 @@ export default function SupportBot() {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
 
+  // Never float over the hero search: while the profile search card is on
+  // screen the launcher steps aside instead of covering its controls.
+  const [heroSearchVisible, setHeroSearchVisible] = useState(false);
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof IntersectionObserver === "undefined") return;
+    const card = document.querySelector(".home-search-card");
+    if (!card) return;
+    const observer = new IntersectionObserver(
+      (entries) => setHeroSearchVisible(entries.some((entry) => entry.isIntersecting)),
+      { threshold: 0.12 },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (open) inputRef.current?.focus();
     else if (wasOpen.current) launcherRef.current?.focus();
@@ -180,11 +195,11 @@ export default function SupportBot() {
     setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
   };
 
-  if (!enabled) return null;
+  if (!enabled || heroSearchVisible) return null;
 
   const title = te ? "హెల్ప్" : "Help";
   return (
-    <div className="no-print fixed bottom-24 right-4 z-40 lg:bottom-20" data-support-bot>
+    <div className="no-print fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-40 lg:bottom-20 lg:right-4" data-support-bot>
       {!open ? (
         <button
           type="button"

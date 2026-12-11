@@ -88,7 +88,7 @@ export function fitPanelEnabled(value) {
 
 const KEY_LABELS = Object.assign(Object.create(null), {
   te: Object.assign(Object.create(null), {
-    age: "వయసు", castes: "కులం", marital_statuses: "వైవాహిక స్థితి", sub_castes: "ఉపకులం", educations: "చదువు",
+    age: "వయస్సు", castes: "కులం", marital_statuses: "వైవాహిక స్థితి", sub_castes: "ఉపకులం", educations: "చదువు",
     jobs: "ఉద్యోగం", districts: "జిల్లా", states: "రాష్ట్రం", diet: "ఆహారం", height: "ఎత్తు",
     min_salary: "జీతం", stars: "నక్షత్రం", rasis: "రాశి", gothram_exclude: "గోత్రం", dosham: "దోషం",
     mother_tongues: "మాతృభాష", family_types: "కుటుంబ రకం",
