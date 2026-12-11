@@ -37,8 +37,9 @@ export const CHOICE_COPY = {
   te: {
     title: "మీ ఎంపికలు నిర్ధారించండి",
     help: "మీరు ఇప్పటికే పెట్టిన ఎంపికలు ఇక్కడ కనిపిస్తాయి. నిర్ధారించిన ఎంపికలు మాత్రమే లెక్కలోకి వస్తాయి.",
-    count: "ఈ ఎంపికను లెక్కించు",
-    clear: "తీసివేయండి",
+    countOne: (label) => `${label} ఎంపికను లెక్కించు`,
+    showChoices: "ఎంపికలు చూపించు",
+    hideChoices: "ఎంపికలు దాచు",
     mustTitle: "తప్పనిసరి అని గుర్తించండి",
     mustHelp: "గుర్తించిన వివరం ఇవ్వని ప్రొఫైల్స్ జాబితాలో కనిపించవు.",
     mustAge: "వయస్సు తప్పనిసరి",
@@ -57,8 +58,9 @@ export const CHOICE_COPY = {
   en: {
     title: "Confirm your choices",
     help: "These are the choices you already set. Only the ones you confirm are counted.",
-    count: "Count this choice",
-    clear: "Remove",
+    countOne: (label) => `Count ${label}`,
+    showChoices: "Show choices",
+    hideChoices: "Hide choices",
     mustTitle: "Mark as must have",
     mustHelp: "Profiles that leave these blank will not be listed.",
     mustAge: "Age is a must",

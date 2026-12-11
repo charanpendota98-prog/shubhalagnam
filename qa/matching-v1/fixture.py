@@ -37,7 +37,8 @@ PREFS = {
     # engine needs before it shows a count.
     "confirmed": ["educations", "jobs", "districts", "mother_tongues",
                   "family_types", "diet", "height", "min_salary"],
-    "must_have": [],
+    # One must-have, so the proof also shows what "include these" adds.
+    "must_have": ["castes"],
 }
 
 # created_at runs newest -> oldest, so newest-first is the reverse of best fit.
@@ -90,11 +91,19 @@ CANDIDATES = [
      "district": "Hyderabad", "state": "TS", "mother_tongue": "Telugu", "family_type": "Nuclear",
      "diet": "Vegetarian", "height": "5'4\"", "salary": "₹5 - 7 Lakhs / year",
      "created_at": "2026-12-02T10:00:00", "completeness": 95},
+    # Left the must-have (community) blank: hidden by the must-have gate, and only
+    # listed when the member turns on "include these".
+    {"tsap_id": "SYN-09", "full_name": "Synthetic Nine", "gender": "Bride", "religion": "Hindu",
+     "age": 27, "caste": "", "marital_status": "Pelli Kaledu",
+     "education": "B.Tech / B.E.", "job": "Software / IT Professional",
+     "district": "Hyderabad", "state": "TS", "mother_tongue": "Telugu", "family_type": "Nuclear",
+     "diet": "Vegetarian", "height": "5'4\"", "salary": "₹5 - 7 Lakhs / year",
+     "created_at": "2026-12-01T10:00:00", "completeness": 58},
 ]
 
 
 def _row(candidate, fit):
-    return {
+    row = {
         "tsap_id": candidate["tsap_id"],
         "full_name": candidate["full_name"],
         "age": candidate["age"],
@@ -103,12 +112,16 @@ def _row(candidate, fit):
         "fit": {"matched": fit["matched"], "checked": fit["checked"], "unknown": fit["unknown"],
                 "show_count": fit["show_count"], "percent": fit["pct"], "checks": fit["checks"]},
     }
+    if fit["hidden_not_listed"]:
+        row["fit"]["unlisted"] = list(fit["hidden_not_listed"])
+    return row
 
 
-def response(best_fit):
+def response(best_fit, include_hidden=False, confirmed=None):
     ordered = MF.order_candidates(PREFS, CANDIDATES, viewer_religion="Hindu",
-                                 confirmed=PREFS["confirmed"], must_have=[],
-                                 best_fit=best_fit, include_hidden=False)
+                                 confirmed=PREFS["confirmed"] if confirmed is None else confirmed,
+                                 must_have=PREFS["must_have"],
+                                 best_fit=best_fit, include_hidden=include_hidden)
     counted = bool(ordered["items"] and ordered["items"][0]["fit"]["show_count"])
     return {
         "success": True,
@@ -129,6 +142,14 @@ def main(out_dir):
         "profile.json": {"success": True, "profile": VIEWER, "completeness_score": 90, "missing_fields": []},
         "newest.json": response(False),
         "best_fit.json": response(True),
+        "include.json": response(True, include_hidden=True),
+        # A member who confirmed only two choices: below the engine's three, so
+        # there is no count at all and the card says what would show one. The
+        # preference body is cut the same way, so the panel's "N choices
+        # confirmed" and the engine's answer describe the same member.
+        "prefs_low.json": {"success": True, "tsap_id": VIEWER["tsap_id"],
+                           "preferences": dict(PREFS, confirmed=PREFS["confirmed"][:2])},
+        "low_confirmed.json": response(True, confirmed=PREFS["confirmed"][:2]),
     }
     for name, body in files.items():
         with open(os.path.join(out_dir, name), "w") as handle:
@@ -137,6 +158,10 @@ def main(out_dir):
     print("best fit order:", [row["tsap_id"] for row in files["best_fit.json"]["matches"]])
     print("counts:        ", [(row["tsap_id"], row["fit"]["matched"], row["fit"]["checked"])
                               for row in files["best_fit.json"]["matches"]])
+    print("hidden:        ", files["best_fit.json"]["hidden_not_listed"])
+    print("with include:  ", [row["tsap_id"] for row in files["include.json"]["matches"]])
+    print("two confirmed: ", [(row["tsap_id"], row["fit"]["show_count"])
+                              for row in files["low_confirmed.json"]["matches"]])
 
 
 if __name__ == "__main__":

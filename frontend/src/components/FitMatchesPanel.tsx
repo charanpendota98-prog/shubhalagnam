@@ -10,7 +10,7 @@ import FitChoicesPanel from "@/components/FitChoicesPanel";
 import { apiGet } from "@/lib/api";
 import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
-import { FIT_COPY, FIT_INITIAL, fitPanelReducer, fitRowView, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
+import { FIT_COPY, FIT_INITIAL, fitPanelReducer, fitRowView, hiddenCounterLine, includeParam, sortParam } from "@/lib/match-fit-copy.mjs";
 
 type Row = Record<string, any>;
 
@@ -31,16 +31,18 @@ export default function FitMatchesPanel() {
     try { setMyId(localStorage.getItem("tsap_id") || ""); } catch { /* ignore */ }
   }, []);
 
-  const load = useCallback(async (id: string, pick: "newest" | "best_fit") => {
+  const load = useCallback(async (id: string, pick: "newest" | "best_fit", wantInclude = false) => {
     const seq = ++seqRef.current;
-    dispatch({ type: "start", seq, choice: pick });
+    dispatch({ type: "start", seq, choice: pick, include: wantInclude });
     const sort = sortParam(pick);
-    const q = `/api/matches/partner-preferred?tsap_id=${encodeURIComponent(id)}&limit=20${sort ? `&sort=${sort}` : ""}`;
+    const inc = includeParam(pick, wantInclude);
+    const q = `/api/matches/partner-preferred?tsap_id=${encodeURIComponent(id)}&limit=20${sort ? `&sort=${sort}` : ""}${inc ? `&include_hidden=${inc}` : ""}`;
     try {
       const { ok, data } = await apiGet<Row>(q);
-      dispatch(ok ? { type: "done", seq, choice: pick, data } : { type: "error", seq, choice: pick });
+      dispatch(ok ? { type: "done", seq, choice: pick, include: wantInclude, data }
+                  : { type: "error", seq, choice: pick, include: wantInclude });
     } catch {
-      dispatch({ type: "error", seq, choice: pick });
+      dispatch({ type: "error", seq, choice: pick, include: wantInclude });
     }
   }, []);
 
@@ -66,7 +68,17 @@ export default function FitMatchesPanel() {
         {te ? "ఇది మీరు నిర్ధారించిన ఎంపికలతో పోల్చిన లెక్క మాత్రమే, అంచనా కాదు." : "This only compares the choices you confirmed. It is not a prediction."}
       </p>
       {choice === "best_fit" && !st.fitAvailable ? <p className="mt-2 text-[12px] text-slate-700" role="status">{copy.unavailable}</p> : null}
-      {hiddenLine ? <p className="mt-2 text-[12px] font-bold text-slate-800">{hiddenLine}</p> : null}
+      {hiddenLine ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="text-[12px] font-bold text-slate-800">{hiddenLine}</p>
+          <button type="button" aria-pressed={st.include === true}
+            onClick={() => void load(myId, "best_fit", st.include !== true)}
+            className={`rounded-full border px-3 py-1 text-[12px] font-bold ${st.include === true ? "bg-maroon text-white" : "bg-white text-slate-800"}`}>
+            {copy.includeSwitch}
+          </button>
+        </div>
+      ) : null}
+      {st.include === true && choice === "best_fit" ? <p className="mt-1 text-[11px] text-slate-600">{copy.includeHelp}</p> : null}
       {state === "loading" ? <p className="mt-3 text-[12px] text-slate-600" role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p> : null}
       {state === "error" ? (
         <p className="mt-3 text-[12px] text-slate-700" role="alert">

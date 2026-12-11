@@ -6,10 +6,29 @@ const fit = { matched: 3, checked: 4, unknown: 1, show_count: true, percent: 75,
   checks: [{ key: "diet", status: "met" }, { key: "districts", status: "differs" }, { key: "x", status: "weird" }] };
 
 test("card line has no percentage and omits not listed when zero", () => {
-  assert.equal(fitCardLine(fit, "en"), "3 matched of 4 checked, 1 not listed");
-  assert.equal(fitCardLine({ ...fit, unknown: 0 }, "en"), "3 matched of 4 checked");
+  assert.equal(fitCardLine(fit, "en"), "3 of your 4 choices match · this profile left 1 blank");
+  assert.equal(fitCardLine({ ...fit, unknown: 0 }, "en"), "3 of your 4 choices match");
   assert.ok(!/%/.test(fitCardLine(fit, "te")) && !/%/.test(fitCardLine(fit, "en")));
-  assert.match(fitCardLine(fit, "te"), /^చూసిన 4 లో 3 సరిపోయాయి, 1 ఇవ్వలేదు$/);
+  assert.match(fitCardLine(fit, "te"), /^మీ 4 ఎంపికల్లో 3 కలిశాయి · ఈ ప్రొఫైల్ 1 వివరం ఇవ్వలేదు$/);
+  // One takes the singular in both languages; a Telugu speaker hears the plural
+  // as translated rather than written.
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 7 }, "en"),
+    "1 of your 8 choices matches · this profile left 7 blank");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 7 }, "te"),
+    "మీ 8 ఎంపికల్లో ఒకటి కలిసింది · ఈ ప్రొఫైల్ 7 వివరాలు ఇవ్వలేదు");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 1 }, "te"),
+    "మీ 8 ఎంపికల్లో ఒకటి కలిసింది · ఈ ప్రొఫైల్ 1 వివరం ఇవ్వలేదు");
+});
+
+test("nothing blank and not everything matched is the bare count, no second clause", () => {
+  // A profile that answered every choice and still does not match needs no
+  // explanation on the card, and "answered the rest" was a second claim nobody asked for.
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "en"), "5 of your 8 choices match");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "te"), "మీ 8 ఎంపికల్లో 5 కలిశాయి");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 0 }, "en"), "1 of your 8 choices matches");
+  assert.equal(fitCardLine({ show_count: true, checked: 8, matched: 1, unknown: 0 }, "te"), "మీ 8 ఎంపికల్లో ఒకటి కలిసింది");
+  assert.ok(!/answered|మిగిలినవి/.test(fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "en")
+    + fitCardLine({ show_count: true, checked: 8, matched: 5, unknown: 0 }, "te")));
 });
 
 test("under 3 confirmed or bad input shows no count", () => {
@@ -17,7 +36,7 @@ test("under 3 confirmed or bad input shows no count", () => {
   assert.equal(fitCardLine(null), "");
   assert.equal(fitCardLine({ show_count: true, checked: 0 }), "");
   assert.equal(fitCardLine({ show_count: "true", checked: 3 }), "");
-  assert.equal(fitCardLine({ show_count: true, checked: 2, matched: 9, unknown: -4 }, "en"), "2 matched of 2 checked");
+  assert.equal(fitCardLine({ show_count: true, checked: 2, matched: 9, unknown: -4 }, "en"), "All 2 of your choices match");
 });
 
 test("percentage only in the why sheet; unknown statuses fall back to not listed", () => {
@@ -69,7 +88,7 @@ test("percent only renders for a finite number in 0..100", () => {
 });
 
 test("not listed never exceeds checked", () => {
-  assert.equal(fitCardLine({ matched: 3, checked: 4, unknown: 99, show_count: true }, "en"), "3 matched of 4 checked, 4 not listed");
+  assert.equal(fitCardLine({ matched: 3, checked: 4, unknown: 99, show_count: true }, "en"), "3 of your 4 choices match · this profile left 4 blank");
 });
 
 test("new choice keys have labels in both languages, never Other", () => {

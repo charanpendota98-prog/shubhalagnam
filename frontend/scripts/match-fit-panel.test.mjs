@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { fitPanelEnabled, fitPanelReducer, FIT_INITIAL, cleanFitRows, fitKeyLabel, fitCardLine, fitWhySheet, fitRowView } from "../src/lib/match-fit-copy.mjs";
+import { fitPanelEnabled, fitPanelReducer, FIT_INITIAL, cleanFitRows, fitKeyLabel, fitCardLine, fitWhySheet, fitRowView, includeParam } from "../src/lib/match-fit-copy.mjs";
 
 const panel = fs.readFileSync("src/components/FitMatchesPanel.tsx", "utf8");
 const page = fs.readFileSync("src/app/(telugu)/matches/page-client.tsx", "utf8");
@@ -113,7 +113,7 @@ test("panel renders rows only from fitRowView fields (card line cannot be rebuil
 test("row view: line has no percent; percent only in why; note needs a fit object; href encoded", () => {
   const fit = { show_count: true, checked: 4, matched: 3, unknown: 1, percent: 75, checks: [{ key: "diet", status: "met" }] };
   const v = fitRowView({ tsap_id: "A1", fit }, "best_fit", true, "en");
-  assert.equal(v.line, "3 matched of 4 checked, 1 not listed");
+  assert.equal(v.line, "3 of your 4 choices match · this profile left 1 blank");
   assert.ok(!/%/.test(v.line) && /75%/.test(v.why.percentLine));
   assert.equal(fitRowView({ tsap_id: "A1" }, "best_fit", true, "en").note, "");
   assert.equal(fitRowView({ tsap_id: "A1", fit: { show_count: false } }, "best_fit", true, "en").note.length > 0, true);
@@ -130,4 +130,36 @@ test("no ES2022 Object.hasOwn in shipped frontend code", () => {
 
 test("panel never mentions percent outside percentLine (destructure bypass guard)", () => {
   assert.ok(!/percent(?!Line)/i.test(panel), "panel must not handle a bare percent value");
+});
+
+test("include-these is opt-in, Best fit only, and never leaks into Newest", () => {
+  assert.equal(includeParam("newest", true), "");
+  assert.equal(includeParam("best_fit", false), "");
+  assert.equal(includeParam("best_fit", true), "1");
+  assert.ok(panel.includes("includeParam(pick, wantInclude)"));
+  assert.ok(panel.includes("include_hidden="));
+});
+
+test("a response for the other include state cannot overwrite the list", () => {
+  const on = run({ type: "start", seq: 1, choice: "best_fit", include: true });
+  const stale = fitPanelReducer(on, { type: "done", seq: 1, choice: "best_fit", include: false, data: resp(["OLD"], { hidden_not_listed: {} }) });
+  assert.deepEqual(stale.rows, []);
+  assert.equal(stale.status, "loading");
+  const fresh = fitPanelReducer(on, { type: "done", seq: 1, choice: "best_fit", include: true, data: resp(["NEW"], { hidden_not_listed: { age: 2 } }) });
+  assert.deepEqual(fresh.rows.map((r) => r.tsap_id), ["NEW"]);
+  assert.deepEqual(fresh.hidden, { age: 2 });
+  assert.equal(fresh.include, true);
+  assert.equal(FIT_INITIAL.include, false);
+});
+
+test("an unlisted row says what is missing and carries no count", () => {
+  const row = { tsap_id: "A1", fit: { unlisted: ["age", "castes"], show_count: false, checks: [] } };
+  const v = fitRowView(row, "best_fit", true, "en");
+  assert.equal(v.line, "");
+  assert.equal(v.why, null);
+  assert.equal(v.note, "Left blank: Age, Community");
+  const te = fitRowView(row, "best_fit", true, "te");
+  assert.ok(/[\u0c00-\u0c7f]/.test(te.note));
+  const odd = fitRowView({ tsap_id: "A2", fit: { unlisted: ["zzz", 5, ""] } }, "best_fit", true, "en");
+  assert.equal(odd.note, "Left blank: Other");
 });
