@@ -937,7 +937,7 @@ def referral_dashboard(user: Dict, all_users: List[Dict], limit_recent: int = 10
             "conversion_pct": conv, "reward_per_qualifying_payment": FIRST_PAY_COMMISSION,
         },
         "commission_rules": {
-            "first_payment": "₹%d once on the first eligible paid S_99/S_199/S_299/S_499 consumer plan (payment amount at least ₹%d)." % (FIRST_PAY_COMMISSION, MIN_QUALIFYING_AMOUNT),
+            "first_payment": "₹%d once on the first eligible paid consumer plan (payment amount at least ₹%d)." % (FIRST_PAY_COMMISSION, MIN_QUALIFYING_AMOUNT),
             "qualifying_plan_codes": sorted(QUALIFYING_PLAN_CODES),
             "excluded_payment_types": ["add-ons", "assisted services", "boosts", "gifts", "renewals", "complimentary grants", "B2B/bureau plans", "other non-consumer payments"],
             "repeat_payment": "₹0 — only one reward per referred user, on their first qualifying consumer-plan payment.",
@@ -1180,7 +1180,7 @@ def referral_terms_telugu() -> Dict:
         "headline_en": "A possible one-time ₹50 reward on the first qualifying consumer-plan payment",
         "rules_en": [
             "Registration is free and includes 3 interest-request credits; these do not unlock contact details.",
-            "A referrer may receive ₹50 once if the referred member's first qualifying paid S_99, S_199, S_299, or S_499 consumer plan has a payment amount of at least ₹99.",
+            "A referrer may receive ₹50 once if the referred member's first qualifying paid consumer plan has a payment amount of at least ₹99.",
             "Add-ons, assisted services, boosts, gifts, renewals, complimentary grants, bureau/B2B plans, and other non-consumer payments are excluded.",
             "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new member. These credits are separate from any cash reward.",
             "Only the first qualifying consumer-plan payment for each referred member may qualify; repeat payments and renewals do not earn another commission.",
@@ -1192,7 +1192,7 @@ def referral_terms_telugu() -> Dict:
         ],
         "rules_telugu": [
             "🆓 నమోదు ఉచితం. ఉచితంగా 3 interest-request credits ఉంటాయి; అవి 3 profile/contact unlocks కావు.",
-            "💰 Referrer కు ₹50 ఒక్కసారి మాత్రమే: కొత్త referred user చేసిన మొదటి qualifying paid consumer plan S_99, S_199, S_299 లేదా S_499 అయి ఉండాలి; eligible payment మొత్తం కనీసం ₹99 కావాలి.",
+            "💰 Referrer కు ₹50 ఒక్కసారి మాత్రమే: కొత్త referred user చేసిన మొదటి qualifying paid consumer plan అయి ఉండాలి; eligible payment మొత్తం కనీసం ₹99 కావాలి.",
             "🚫 Add-ons, assisted services, boosts, gifts, renewals, complimentary grants, bureau/B2B plans మరియు ఇతర non-consumer payments కు ₹50 reward లేదు.",
             "🎁 Valid referral attachment అయినప్పుడు referrer కు +2 interest-request credits, కొత్త user కు +1 interest-request credit వస్తాయి. ఇవి cash reward కాదు; వేర్వేరు credits.",
             "🔁 ఒక్క referred user పై first qualifying consumer-plan payment కు మాత్రమే reward. తర్వాతి plan payments/renewals పై మళ్లీ commission లేదు.",
@@ -1249,7 +1249,7 @@ def referrer_join_text(referrer, referee):
         f"🎉 నమస్కారం {ref_name} గారు! *{friend_name}* గారు మీ referral code తో మన వివాహలో నమోదు చేసుకున్నారు.\n\n"
         "ఈ valid referral attachment కు మీకు +2 interest-request credits వచ్చాయి; అవి cash కావు.\n"
         f"మీ కోడ్: {code}\nమీ లింక్: {link}\n\n"
-        f"₹50 referral reward వేరుగా ఉంటుంది: వారు మొదటిసారి కనీసం ₹99 చెల్లించి S_99/S_199/S_299/S_499 consumer plan తీసుకుంటే మాత్రమే ఒకసారి అర్హత ఉండవచ్చు. "
+        f"₹50 referral reward వేరుగా ఉంటుంది: వారు మొదటిసారి కనీసం ₹99 చెల్లించి consumer plan తీసుకుంటే మాత్రమే ఒకసారి అర్హత ఉండవచ్చు. "
         f"Add-ons, assisted service, boosts, gifts, renewals, complimentary grants మరియు B2B plans అర్హం కావు. నియమాలు: {SITE_URL}/referral"
     )
 
@@ -1285,7 +1285,7 @@ def referee_welcome_text(referee, referrer):
         "మీకు +1 interest-request credit వచ్చింది. "
         "మీరు కూడా మీ code share చేస్తే valid referral attachment పై referrer కి +2 request credits రావచ్చు. "
         f"ఇవి ₹50 cash reward కి వేరు. మీ code: {_code_of(referee)}. "
-        "Referrer కు ₹50 ఒక్కసారి మాత్రమే, మీ first eligible S_99/S_199/S_299/S_499 consumer-plan payment పై అర్హత ఉండవచ్చు; add-ons, renewals, assisted services, boosts, gifts, complimentary మరియు B2B payments అర్హం కావు. "
+        "Referrer కు ₹50 ఒక్కసారి మాత్రమే, మీ first eligible consumer-plan payment పై అర్హత ఉండవచ్చు; add-ons, renewals, assisted services, boosts, gifts, complimentary మరియు B2B payments అర్హం కావు. "
         f"Rules: {SITE_URL}/referral"
     )
 
@@ -1414,8 +1414,8 @@ def _invite_next(inv: Dict) -> Dict[str, str]:
         return {"next_en": "They opened the link but have not registered. A short reminder helps.",
                 "next_te": "లింక్ తెరిచారు కానీ నమోదు కాలేదు. చిన్న రిమైండర్ సాయం చేస్తుంది."}
     if stage == "joined":
-        return {"next_en": "Registered. A reward needs their first eligible S_99/S_199/S_299/S_499 plan payment — nothing is earned before that.",
-                "next_te": "నమోదు అయ్యారు. రివార్డ్ కు వారి మొదటి అర్హమైన S_99/S_199/S_299/S_499 ప్లాన్ చెల్లింపు అవసరం — అంతకు ముందు ఏదీ లభించదు."}
+        return {"next_en": "Registered. A reward needs their first eligible paid consumer-plan payment — nothing is earned before that.",
+                "next_te": "నమోదు అయ్యారు. రివార్డ్ కు వారి మొదటి అర్హమైన వ్యక్తిగత ప్లాన్ చెల్లింపు అవసరం — అంతకు ముందు ఏదీ లభించదు."}
     return {"next_en": "Done. Refer someone new — one reward per person, once.",
             "next_te": "పూర్తి. కొత్తవారిని పరిచయం చేయండి — ఒక్కొక్కరికి ఒక్కసారి మాత్రమే."}
 
@@ -1769,9 +1769,9 @@ def earnings_explainer(user: Dict, all_users: List[Dict]) -> Dict:
         reversed_entry = next((e for e in reversed_rows if str(e.get("from")) == uid), None)
         if entry:
             stage = "rewarded"
-            why_en = (f"First eligible {entry.get('plan_code', 'consumer')} plan payment of "
+            why_en = (f"First eligible paid consumer-plan payment of "
                       f"₹{entry.get('plan_amount', '')} — the one-time ₹{FIRST_PAY_COMMISSION} reward was credited.")
-            why_te = (f"మొదటి అర్హమైన {entry.get('plan_code', 'consumer')} ప్లాన్ చెల్లింపు "
+            why_te = (f"మొదటి అర్హమైన వ్యక్తిగత ప్లాన్ చెల్లింపు "
                       f"₹{entry.get('plan_amount', '')} — ఒకసారి ₹{FIRST_PAY_COMMISSION} రివార్డ్ జమైంది.")
             next_en = "Nothing more from this friend — repeat payments earn no additional commission."
             next_te = "ఈ స్నేహితుడి నుంచి ఇంకేమీ లేదు — మళ్లీ చెల్లింపులకు అదనపు కమిషన్ ఉండదు."
@@ -1789,9 +1789,9 @@ def earnings_explainer(user: Dict, all_users: List[Dict]) -> Dict:
             stage = "waiting"
             why_en = "Registered, but no eligible first consumer-plan payment yet."
             why_te = "నమోదు అయ్యారు, కానీ ఇంకా అర్హమైన మొదటి వినియోగదారు ప్లాన్ చెల్లింపు లేదు."
-            next_en = ("A reward needs their first paid S_99/S_199/S_299/S_499 plan "
+            next_en = ("A reward needs their first paid consumer plan "
                        f"(₹{MIN_QUALIFYING_AMOUNT}+). Add-ons, boosts, renewals and B2B plans do not qualify.")
-            next_te = (f"రివార్డ్ కు వారి మొదటి S_99/S_199/S_299/S_499 ప్లాన్ చెల్లింపు (₹{MIN_QUALIFYING_AMOUNT}+) అవసరం. "
+            next_te = (f"రివార్డ్ కు వారి మొదటి వ్యక్తిగత ప్లాన్ చెల్లింపు (₹{MIN_QUALIFYING_AMOUNT}+) అవసరం. "
                        "యాడ్-ఆన్‌లు, బూస్ట్‌లు, పునరుద్ధరణలు, B2B ప్లాన్‌లు అర్హం కావు.")
             reward = 0
             credited_at = ""

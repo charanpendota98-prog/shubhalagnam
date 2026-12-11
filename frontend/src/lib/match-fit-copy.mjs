@@ -14,7 +14,7 @@ export const FIT_COPY = {
     sortBestFit: "ఎక్కువ సరిపోయేవి ముందు",
     whyTitle: "ఇది ఎందుకు చూపిస్తున్నాం",
     percentLine: (p) => `చూసిన ఎంపికల్లో ${p}% సరిపోయాయి`,
-    hidden: (n) => `${n} ప్రొఫైల్స్ దాచబడ్డాయి`,
+    hidden: (n) => (n === 0 ? "దాచిన ప్రొఫైల్స్ లేవు" : n === 1 ? "1 ప్రొఫైల్ దాచబడింది" : `${n} ప్రొఫైల్స్ దాచబడ్డాయి`),
     includeSwitch: "ఇవి కూడా చూపించు",
     statusMet: "సరిపోయింది",
     statusDiffers: "తేడా ఉంది",
@@ -28,7 +28,7 @@ export const FIT_COPY = {
     sortBestFit: "Most matched first",
     whyTitle: "Why this match",
     percentLine: (p) => `${p}% of checked choices`,
-    hidden: (n) => `${n} hidden`,
+    hidden: (n) => (n === 0 ? "No hidden profiles" : `${n} hidden`),
     includeSwitch: "Include these",
     statusMet: "Matches",
     statusDiffers: "Differs",
@@ -88,7 +88,7 @@ export function fitPanelEnabled(value) {
 
 const KEY_LABELS = Object.assign(Object.create(null), {
   te: Object.assign(Object.create(null), {
-    age: "వయసు", castes: "కులం", marital_statuses: "వైవాహిక స్థితి", sub_castes: "ఉపకులం", educations: "చదువు",
+    age: "వయస్సు", castes: "కులం", marital_statuses: "వైవాహిక స్థితి", sub_castes: "ఉపకులం", educations: "చదువు",
     jobs: "ఉద్యోగం", districts: "జిల్లా", states: "రాష్ట్రం", diet: "ఆహారం", height: "ఎత్తు",
     min_salary: "జీతం", stars: "నక్షత్రం", rasis: "రాశి", gothram_exclude: "గోత్రం", dosham: "దోషం",
     mother_tongues: "మాతృభాష", family_types: "కుటుంబ రకం",

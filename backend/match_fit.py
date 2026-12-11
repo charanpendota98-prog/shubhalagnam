@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+import models as MODELS
 import quality as QUALITY
 
 MIN_CONFIRMED_FOR_COUNT = 3
@@ -98,12 +99,12 @@ def _gate(prefs: Dict[str, Any], cand: Dict[str, Any], must: Iterable[str]
                 return False, []
         elif "castes" in must:
             missing.append("castes")
-    # marital status
+    # marital status (compared by meaning: "Pelli Kaledu" is "Never Married")
     pm = _values(prefs, "marital_statuses")
     cm = _s(cand.get("marital_status"))
     if pm:
         if cm:
-            if not _in(cm, pm):
+            if not MODELS.marital_status_matches(cm, pm):
                 return False, []
         elif "marital_statuses" in must:
             missing.append("marital_statuses")

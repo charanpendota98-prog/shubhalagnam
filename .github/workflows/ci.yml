@@ -7,6 +7,15 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      # Diagnosis only. A narrowed run is NOT a gate: merge decisions are only
+      # ever made on a full-suite run. The value cannot arrive on push or
+      # pull_request, because the inputs context is empty for those events and
+      # the VISUAL_ONLY env below is gated on workflow_dispatch explicitly.
+      only:
+        description: "DIAGNOSIS ONLY, never a merge gate. Playwright spec paths for browser QA (space or comma separated). Empty runs the full suite."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -22,7 +31,10 @@ jobs:
     name: Backend regression matrix
     # A label change other than qa-final must not re-run the fast jobs (saves minutes).
     if: ${{ github.event.action != 'labeled' || github.event.label.name == 'qa-final' }}
-    runs-on: ubuntu-latest
+    # Pinned LTS, not ubuntu-latest: the voice-validation step needs ffmpeg, and
+    # the image ubuntu-latest resolved to had no ffmpeg package in its sources,
+    # which failed the job with exit 100 before a single test ran.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -32,7 +44,14 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-test.txt
       - name: Install bounded voice-validation runtime
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        run: |
+          set -euo pipefail
+          if command -v ffmpeg >/dev/null 2>&1; then
+            ffmpeg -version | head -1
+          else
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Install pinned test dependencies
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
@@ -89,15 +108,20 @@ jobs:
         env:
           BACKEND_URL: http://127.0.0.1:8000
 
-  browser-qa:
-    name: Real-browser responsive and accessibility QA
-    # Heavy gate (~50-60 min). Runs on main pushes, manual dispatch, and PRs labelled qa-final
-    # (the worker adds the label on the Arena-approved final sha only).
+  browser-visual:
+    name: Responsive viewport checks (shard ${{ matrix.shard }} of 4)
+    # Heavy gate, split into four shards. Runs on main pushes, manual dispatch, and PRs
+    # labelled qa-final (the worker adds the label on the Arena-approved final sha only).
     if: ${{ github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'qa-final') && (github.event.action != 'labeled' || github.event.label.name == 'qa-final')) }}
     runs-on: ubuntu-latest
-    # The full serial suite can exceed 50 minutes before accessibility starts.
-    # Keep every test and its per-test limit; give the complete gate room to finish.
-    timeout-minutes: 90
+    # One shard of a suite that took 57m43s serially: about a quarter of the tests plus
+    # setup, with room for a slow shard. The unsharded job allowed 90 minutes.
+    timeout-minutes: 40
+    strategy:
+      # Every shard must finish so the aggregator can judge them together.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend
@@ -115,15 +139,55 @@ jobs:
         run: npm run build && node scripts/pricing-browser.mjs
         env:
           BACKEND_URL: http://127.0.0.1:8000
+      - name: Count the tests this shard is responsible for
+        # A shard that silently runs nothing must fail here, not pass quietly. Both
+        # numbers are derived in this run from the same file list the run uses; no
+        # expected count is hardcoded, so adding a spec cannot make this stale.
+        env:
+          # Listing only collects tests; it must not start a server.
+          VISUAL_NO_SERVER: "1"
+        run: |
+          set -euo pipefail
+          total=$(npm run --silent test:visual -- --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
+          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/4 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
+          echo "the suite lists ${total} tests; this shard lists ${shard}"
+          test -n "${total}" && test "${total}" -gt 0
+          test -n "${shard}" && test "${shard}" -gt 0
+          echo "SHARD_EXPECTED=${shard}" >> "$GITHUB_ENV"
       - name: Run responsive viewport checks
         id: visual
         env:
           REQUIRE_VISUAL_TESTS: "1"
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/visual-results.json
+          BACKEND_URL: http://127.0.0.1:8000
+          VISUAL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
           mkdir -p artifacts
-          npm run test:visual
+          npm run test:visual -- --shard=${{ matrix.shard }}/4
+      - name: Assert the shard ran every test it listed
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = Path("artifacts/visual-results.json")
+          expected = int(os.environ.get("SHARD_EXPECTED", "0") or 0)
+          if not report.exists():
+              print("::error title=Responsive QA shard::Playwright did not produce a JSON report, so this shard's coverage is unknown")
+              raise SystemExit(1)
+          stats = json.loads(report.read_text()).get("stats", {})
+          ran = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky", "skipped"))
+          print(f"this shard listed {expected} tests and reported {ran}")
+          if expected < 1:
+              print("::error title=Responsive QA shard::This shard listed no tests, which means the split is wrong")
+              raise SystemExit(1)
+          if ran != expected:
+              print(f"::error title=Responsive QA shard::This shard listed {expected} tests but reported {ran}; tests were dropped or duplicated")
+              raise SystemExit(1)
+          PY
       - name: Surface responsive failure diagnostics
         if: ${{ always() && steps.visual.outcome == 'failure' }}
         run: |
@@ -152,12 +216,100 @@ jobs:
           if emitted == 0:
               print("::error title=Responsive QA::The visual suite failed without a serialised test failure")
           PY
+      - name: Print this shard's per-file durations
+        # Calibration for the follow-up commit that pins explicit file lists per shard.
+        # Count-based shards are balanced by test count, not by time; this table is where
+        # the real per-file durations come from.
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = Path("artifacts/visual-results.json")
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          shard = os.environ.get("SHARD", "?")
+          if not report.exists() or not summary:
+              raise SystemExit(0)
+          per_file = {}
+
+          def walk(suite):
+              for spec in suite.get("specs", []) or []:
+                  name = spec.get("file") or "unknown"
+                  seconds = 0.0
+                  for test in spec.get("tests", []) or []:
+                      for result in test.get("results", []) or []:
+                          seconds += float(result.get("duration", 0) or 0) / 1000.0
+                  per_file[name] = per_file.get(name, 0.0) + seconds
+              for child in suite.get("suites", []) or []:
+                  walk(child)
+
+          for suite in json.loads(report.read_text()).get("suites", []) or []:
+              walk(suite)
+          rows = sorted(per_file.items(), key=lambda item: item[1], reverse=True)
+          with open(summary, "a", encoding="utf-8") as handle:
+              handle.write(f"\n### Per-file durations, shard {shard} of 4\n\n")
+              handle.write("| seconds | file |\n| --- | --- |\n")
+              for name, seconds in rows:
+                  handle.write(f"| {seconds:.1f} | {name} |\n")
+              handle.write(f"\nTotal {sum(per_file.values()):.1f}s over {len(per_file)} files\n")
+          print(f"wrote {len(rows)} rows to the job summary")
+          PY
+      - name: Upload the shard's JSON report
+        # A small artifact for the aggregator to count, kept separate from the screenshots
+        # below so the aggregate job does not download four hundred megabytes to read four
+        # numbers. Missing here is an error: it means the run produced no report at all.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}-report
+          path: frontend/artifacts/visual-results.json
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload shard diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}
+          path: frontend/artifacts
+          if-no-files-found: ignore
+          retention-days: 3
+
+  browser-axe:
+    name: Rendered WCAG and keyboard-focus checks
+    # Its own job so the accessibility half of the gate runs on every head even when a
+    # responsive shard is red. Before this split it shared a job with the responsive step
+    # and was skipped whenever that step failed, which is what happened on run 48753146257.
+    if: ${{ github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'qa-final') && (github.event.action != 'labeled' || github.event.label.name == 'qa-final')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for strict browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Build and verify delayed server pricing snapshots
+        run: npm run build && node scripts/pricing-browser.mjs
+        env:
+          BACKEND_URL: http://127.0.0.1:8000
       - name: Run rendered WCAG and keyboard-focus checks
         id: axe
         env:
           REQUIRE_VISUAL_TESTS: "1"
           VISUAL_PRODUCTION: "1"
           PLAYWRIGHT_JSON_OUTPUT_FILE: artifacts/axe-results.json
+          BACKEND_URL: http://127.0.0.1:8000
         run: |
           mkdir -p artifacts
           npm run test:axe
@@ -189,14 +341,119 @@ jobs:
           if emitted == 0:
               print("::error title=Accessibility QA::The axe suite failed without a serialised test failure")
           PY
-      - name: Upload browser QA diagnostics
+      - name: Upload accessibility diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-qa-${{ github.sha }}
+          name: browser-qa-${{ github.sha }}-axe
           path: frontend/artifacts
           if-no-files-found: ignore
           retention-days: 3
+
+  browser-qa:
+    name: Real-browser responsive and accessibility QA
+    # Aggregator. It keeps the check name branch protection and the merge logic read, and
+    # it is the one place that says whether the whole gate passed. always() so a red shard
+    # is still judged and reported under that name instead of leaving it missing.
+    if: ${{ always() && (github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'qa-final') && (github.event.action != 'labeled' || github.event.label.name == 'qa-final'))) }}
+    needs: [browser-visual, browser-axe]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Every shard and the axe job must be green
+        run: |
+          set -euo pipefail
+          echo "shards: ${{ needs.browser-visual.result }} / axe: ${{ needs.browser-axe.result }}"
+          test "${{ needs.browser-visual.result }}" = "success"
+          test "${{ needs.browser-axe.result }}" = "success"
+      - name: Download the shard reports
+        # This job sets defaults.run.working-directory: frontend, which applies to run steps
+        # only. A non-run action resolves its path against the workspace root, so the target
+        # is named in full here: the check below runs in frontend/ and reads shard-reports
+        # from there. Naming it in full keeps the two in step if the default ever changes.
+        uses: actions/download-artifact@v8
+        with:
+          pattern: browser-qa-${{ github.sha }}-shard-*-report
+          path: ${{ github.workspace }}/frontend/shard-reports
+      - name: The shards must cover exactly the tests the suite lists
+        # The expected total is derived here with --list over the same file list the run
+        # used, so adding or removing a spec cannot make this check stale. The file list is
+        # read from package.json rather than repeated here.
+        env:
+          VISUAL_NO_SERVER: "1"
+          # A manual dispatch may narrow the run; a narrowed run is diagnosis only and is
+          # never a gate, so it is exempt from the full-suite coverage comparison. Passed
+          # through the environment rather than spliced into the shell.
+          NARROWED: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NARROWED}" ]; then
+            echo "narrowed dispatch, not a gate: coverage comparison skipped"
+            exit 0
+          fi
+          files=$(node -e 'const s=require("./package.json").scripts["test:visual"];const f=s.split(/\s+/).filter(x=>x.startsWith("tests/"));process.stdout.write(f.join(" "))')
+          expected=$(npx playwright test $files --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
+          echo "the suite lists ${expected} tests"
+          test -n "${expected}" && test "${expected}" -gt 0
+          EXPECTED="${expected}" PREFIX="browser-qa-${{ github.sha }}-shard-" python3 - <<'PY'
+          import glob
+          import json
+          import os
+
+          expected = int(os.environ["EXPECTED"])
+          prefix = os.environ["PREFIX"]
+          root = "shard-reports"
+
+          # download-artifact extracts each artifact's contents under root/<artifact-name>/.
+          # Search instead of assuming that layout: a wrong path here must say what it saw.
+          found = sorted(glob.glob(os.path.join(root, "**", "visual-results.json"), recursive=True))
+          by_artifact = {}
+          for path in found:
+              parts = path.split(os.sep)
+              artifact = parts[1] if len(parts) > 2 else "(root)"
+              by_artifact.setdefault(artifact, []).append(path)
+
+          wanted = [f"{prefix}{index}-report" for index in (1, 2, 3, 4)]
+          if sorted(by_artifact) != wanted or any(len(paths) != 1 for paths in by_artifact.values()):
+              print("::group::What the download actually produced")
+              print(f"{root} exists: {os.path.isdir(root)}")
+              if os.path.isdir(root):
+                  for name in sorted(os.listdir(root))[:10]:
+                      full = os.path.join(root, name)
+                      if os.path.isdir(full):
+                          children = sorted(os.listdir(full))[:10]
+                          print(f"  {name}/ -> {children}")
+                      else:
+                          print(f"  {name}")
+              print(f"reports matched: {found[:8] if found else 'none'}")
+              print(f"expected artifacts: {wanted}")
+              print("::endgroup::")
+              raise SystemExit(
+                  f"expected the four shard report artifacts, found {len(by_artifact)} artifacts "
+                  f"holding {len(found)} reports: {sorted(by_artifact)}"
+              )
+
+          total = 0
+          for artifact in sorted(by_artifact):
+              path = by_artifact[artifact][0]
+              stats = json.load(open(path)).get("stats", {})
+              count = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky", "skipped"))
+              print(f"{count:>5}  {artifact}")
+              total += count
+          print(f"shards reported {total} tests across {len(by_artifact)} reports; the suite lists {expected}")
+          if total != expected:
+              raise SystemExit(f"the shards covered {total} tests but the suite lists {expected}")
+          PY
 
   containers:
     name: Hardened OCI container build and Compose contract

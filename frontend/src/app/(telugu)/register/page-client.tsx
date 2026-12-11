@@ -15,7 +15,7 @@ import { registrationNameError, registrationFailureMessage } from "@/lib/registr
 import "./workspace.css";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
-import { Zap, Sparkles, Save, TriangleAlert, Camera, UserRound, Heart, BriefcaseBusiness, MapPin, Smartphone, GraduationCap, Wallet, Lightbulb, Rocket, Check, CircleCheck, KeyRound, Mail, Gift, Target, Users, Radio, ChartNoAxesCombined, Image as ImageIcon, Pencil, Search, Store, IdCard } from "lucide-react";
+import { Zap, Sparkles, Save, TriangleAlert, Camera, UserRound, Heart, BriefcaseBusiness, MapPin, GraduationCap, Wallet, Lightbulb, Rocket, Check, CircleCheck, KeyRound, Mail, Gift, Target, Users, Radio, ChartNoAxesCombined, Image as ImageIcon, Pencil, Search, Store, IdCard } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import Reveal from "@/components/Reveal";
@@ -96,7 +96,7 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఎలాంటి ఫలితాలు లేవు": "No options found",
   "ఎంచుకోండి (Select)…": "Select…",
   "మీ పూర్తి పేరు నమోదు చేయండి": "Enter your full name",
-  "వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కించబడుతుంది": "Age is calculated from the date of birth.",
+  "వయస్సు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కించబడుతుంది": "Age is calculated from the date of birth.",
   "DOB ఎంచుకున్న తర్వాత లెక్కించబడుతుంది": "Calculated after you enter your date of birth",
   "మతం ఎంచుకోండి (Select religion)": "Select a religion",
   "కులం / సంఘం ఎంచుకోండి…": "Select a community…",
@@ -107,9 +107,9 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఉపకులం ఎంచుకోండి…": "Select a subgroup…",
   "ఉపకులాల జాబితా లోడ్ అవుతోంది…": "Loading subgroups…",
   "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if the right option is not listed.",
-  "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Optional. Choose ‘Other / self-described’ if the right option is not listed.",
+  "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Choose ‘Other / self-described’ if the right option is not listed.",
   "వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి": "Enter your own description, if applicable",
-  "ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this optional detail. You can enter your own description.",
+  "ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this detail. You can enter your own description.",
   "జిల్లా ఎంచుకోండి…": "Select a district…",
   "ధృవీకరణ & సంబంధాల అప్‌డేట్స్ కోసం": "For verification and match updates",
   "10 అంకెల మొబైల్ నంబర్": "10-digit mobile number",
@@ -156,17 +156,102 @@ const RELIGION_LABELS: Record<string, string> = {
 };
 
 const STEPS = [
-  { n: 1, label: "Basic Details", labelTe: "ప్రాథమిక వివరాలు", icon: UserRound, hint: "వధువు/వరుడు, పేరు, వయసు & ఎత్తు", hintEn: "Bride/Groom, name, age & height" },
+  { n: 1, label: "Basic Details", labelTe: "ప్రాథమిక వివరాలు", icon: UserRound, hint: "వధువు/వరుడు, పేరు, వయస్సు & ఎత్తు", hintEn: "Bride/Groom, name, age & height" },
   { n: 2, label: "Caste & Astrology", labelTe: "కులం & జ్యోతిషం", icon: Heart, hint: "కులం, నక్షత్రం, రాశి & గోత్రం", hintEn: "Caste, Nakshatram, Rasi & Gothram" },
   { n: 3, label: "Career & Education", labelTe: "ఉద్యోగం & విద్య", icon: BriefcaseBusiness, hint: "వృత్తి రంగం, చదువు & వార్షిక వేతనం", hintEn: "Work sector, Education & Salary" },
   { n: 4, label: "Location & Family", labelTe: "ప్రాంతం & కుటుంబం", icon: MapPin, hint: "జిల్లా/దేశం, కుటుంబ వివరాలు & ఫోన్", hintEn: "District/Country, Family & Phone" },
   { n: 5, label: "Photo & Finish", labelTe: "ఫోటో & పూర్తి", icon: Camera, hint: "ఫోటో అప్‌లోడ్, బయోడేటా & నమోదు", hintEn: "Photo upload, Bio & Registration" },
 ];
 
+// Who is filling the form in. The answer drives the name label and, where the
+// relationship implies it, the profile's gender. It is never sent as a new
+// profile fact, so the stored payload keeps its existing shape.
+const REGISTRANT_OPTIONS = [
+  { v: "self", te: "నా కోసం", en: "Myself", gender: "" },
+  { v: "son", te: "నా కుమారుడి కోసం", en: "My son", gender: "Groom" },
+  { v: "daughter", te: "నా కుమార్తె కోసం", en: "My daughter", gender: "Bride" },
+  { v: "brother", te: "సోదరుడు", en: "Brother", gender: "Groom" },
+  { v: "sister", te: "సోదరి", en: "Sister", gender: "Bride" },
+  { v: "relative", te: "బంధువు", en: "Relative", gender: "" },
+] as const;
+
+// Brother, sister and బంధువు imply no gender, so the answer that the public
+// profile shows ("listed by") cannot be derived for them and stays a choice.
+const LISTED_BY_ASKED = ["brother", "sister", "relative"];
+
+function ListedByField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { lang } = useLang();
+  const te = lang === "te";
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor="profile-listed-by" className="text-xs font-bold text-slate-800">{te ? "ఈ ప్రొఫైల్ ఎవరు చేర్చారు (ఐచ్ఛికం)" : "This profile is listed by (optional)"}</label>
+      <select
+        id="profile-listed-by"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+      >
+        <option value="">{te ? "ఎంచుకోండి / తెలియజేయలేదు" : "Select / not specified"}</option>
+        <option value="Self">{te ? "నా కోసం నేనే" : "Myself"}</option>
+        <option value="Parents">{te ? "తల్లిదండ్రులు" : "Parents"}</option>
+      </select>
+      <p className="text-[11px] text-slate-500">{te ? "ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది." : "If selected, this is shown on your public profile."}</p>
+    </div>
+  );
+}
+
+function derivedGenderFor(registrant: string) {
+  const option = REGISTRANT_OPTIONS.find((item) => item.v === registrant);
+  return option && option.gender ? option.gender : "";
+}
+
+// The name is asked for from the registrant's point of view, so a father is
+// never told to type "your full name" for his daughter.
+function profileNameCopy(registrant: string, te: boolean) {
+  switch (registrant) {
+    case "son":
+      return { label: te ? "కుమారుడి పూర్తి పేరు (Son's full name)" : "Son's full name", placeholder: te ? "కుమారుడి పేరు నమోదు చేయండి" : "Enter your son's name" };
+    case "daughter":
+      return { label: te ? "కుమార్తె పూర్తి పేరు (Daughter's full name)" : "Daughter's full name", placeholder: te ? "కుమార్తె పేరు నమోదు చేయండి" : "Enter your daughter's name" };
+    case "brother":
+      return { label: te ? "సోదరుడి పూర్తి పేరు (Brother's full name)" : "Brother's full name", placeholder: te ? "సోదరుడి పేరు నమోదు చేయండి" : "Enter your brother's name" };
+    case "sister":
+      return { label: te ? "సోదరి పూర్తి పేరు (Sister's full name)" : "Sister's full name", placeholder: te ? "సోదరి పేరు నమోదు చేయండి" : "Enter your sister's name" };
+    case "relative":
+      return { label: te ? "బంధువు పూర్తి పేరు (Relative's full name)" : "Relative's full name", placeholder: te ? "బంధువు పేరు నమోదు చేయండి" : "Enter your relative's name" };
+    case "self":
+      return { label: te ? "మీ పూర్తి పేరు (Your full name)" : "Your full name", placeholder: te ? "మీ పూర్తి పేరు నమోదు చేయండి" : "Enter your full name" };
+    default:
+      return { label: te ? "ప్రొఫైల్ వ్యక్తి పూర్తి పేరు (Full name)" : "Full name", placeholder: te ? "పూర్తి పేరు నమోదు చేయండి" : "Enter the full name" };
+  }
+}
+
+// కులం is the Hindu term and సంఘం the Muslim/Christian one; while religion is
+// still unchosen the combined label stands. The home search card shows the same
+// combined label because it has no religion selected, so the two pages agree.
+function communityCopy(religion: string, te: boolean) {
+  const hindu = religion === "Hindu";
+  const other = religion === "Muslim" || religion === "Christian";
+  const noun = hindu ? (te ? "కులం" : "caste") : other ? (te ? "సంఘం" : "community") : (te ? "కులం / సంఘం" : "caste or community");
+  const sub = hindu ? (te ? "ఉపకులం" : "sub-caste") : other ? (te ? "ఉపసంఘం" : "sub-community") : (te ? "ఉపకులం / ఉపసంఘం" : "sub-caste or sub-community");
+  return {
+    noun,
+    field: te ? `${noun} (${hindu ? "Caste" : other ? "Community" : "Caste / Community"})` : hindu ? "Caste" : "Community",
+    placeholder: te ? `${noun} ఎంచుకోండి…` : hindu ? "Select a caste…" : "Select a community…",
+    custom: te ? `మీ ${noun} పేరు (Enter ${hindu ? "caste" : "community"} name)` : hindu ? "Enter caste name" : "Enter community name",
+    fallback: te ? noun : hindu ? "Caste" : "Community",
+    // The field renders its own optional marker, so the gloss never repeats one.
+    subField: te ? `${sub} (${hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community"})` : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community",
+    subPlaceholder: te ? `${sub} ఎంచుకోండి…` : "Select a sub-community…",
+    subCustom: te ? `${sub} పేరు (Enter subgroup name)` : "Enter subgroup name",
+  };
+}
+
 const DEFAULT_FORM: Record<string, any> = {
   gender: "",
   full_name: "",
   profile_for: "",
+  registrant: "",
   dob: "",
   birth_time: "",
   age: "",
@@ -589,6 +674,83 @@ function TextField({
   );
 }
 
+const TELUGU_MONTHS = ["జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"];
+const ENGLISH_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/**
+ * Date of birth as three selects, so nobody scrolls a native picker back to
+ * 1975, and the chosen date is echoed back as text with the age it produces.
+ * The value stays one ISO string (YYYY-MM-DD) in the form state.
+ */
+function DobFields({ value, onChange, minAge }: { value: string; onChange: (v: string) => void; minAge: number }) {
+  const { lang } = useLang();
+  const te = lang === "te";
+  const fieldId = useId();
+  const parsed = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+  const [day, setDay] = useState(parsed ? String(Number(parsed[3])) : "");
+  const [month, setMonth] = useState(parsed ? String(Number(parsed[2])) : "");
+  const [year, setYear] = useState(parsed ? parsed[1] : "");
+  const lastPushed = useRef(String(value || ""));
+
+  useEffect(() => {
+    const incoming = String(value || "");
+    if (incoming === lastPushed.current) return;
+    lastPushed.current = incoming;
+    const next = /^(\d{4})-(\d{2})-(\d{2})$/.exec(incoming);
+    setDay(next ? String(Number(next[3])) : "");
+    setMonth(next ? String(Number(next[2])) : "");
+    setYear(next ? next[1] : "");
+  }, [value]);
+
+  const newestYear = Number(maxDobForAge(minAge).slice(0, 4));
+  const oldestYear = newestYear - 60;
+  const years: number[] = [];
+  for (let y = newestYear; y >= oldestYear; y -= 1) years.push(y);
+  const daysIn = (monthValue: string, yearValue: string) => (monthValue ? new Date(Number(yearValue || newestYear), Number(monthValue), 0).getDate() : 31);
+  const dayLimit = daysIn(month, year);
+
+  const push = (nextDay: string, nextMonth: string, nextYear: string) => {
+    const safeDay = nextDay && Number(nextDay) > daysIn(nextMonth, nextYear) ? "" : nextDay;
+    setDay(safeDay);
+    setMonth(nextMonth);
+    setYear(nextYear);
+    const composed = safeDay && nextMonth && nextYear ? `${nextYear}-${nextMonth.padStart(2, "0")}-${safeDay.padStart(2, "0")}` : "";
+    lastPushed.current = composed;
+    onChange(composed);
+  };
+
+  const age = ageFromDob(String(value || ""));
+  const echo = parsed && age !== null
+    ? `${Number(parsed[3])} ${(te ? TELUGU_MONTHS : ENGLISH_MONTHS)[Number(parsed[2]) - 1]} ${parsed[1]} — ${te ? "వయస్సు" : "age"} ${age}`
+    : "";
+  const selectClass = "w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-maroon/20 focus:border-maroon";
+
+  return (
+    <div className="space-y-1.5">
+      <div className="text-[13px] font-bold text-slate-800" id={`${fieldId}-label`}>
+        {te ? "పుట్టిన తేదీ (Date of Birth)" : "Date of birth"} <span className="text-rose-600 font-black" aria-hidden="true">*</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby={`${fieldId}-label`}>
+        <select aria-label={te ? "రోజు" : "Day"} value={day} onChange={(e) => push(e.target.value, month, year)} className={selectClass}>
+          <option value="">{te ? "రోజు" : "Day"}</option>
+          {Array.from({ length: dayLimit }, (_, i) => String(i + 1)).map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+        <select aria-label={te ? "నెల" : "Month"} value={month} onChange={(e) => push(day, e.target.value, year)} className={selectClass}>
+          <option value="">{te ? "నెల" : "Month"}</option>
+          {(te ? TELUGU_MONTHS : ENGLISH_MONTHS).map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+        </select>
+        <select aria-label={te ? "సంవత్సరం" : "Year"} value={year} onChange={(e) => push(day, month, e.target.value)} className={selectClass}>
+          <option value="">{te ? "సంవత్సరం" : "Year"}</option>
+          {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
+        </select>
+      </div>
+      <div className="text-[11px] font-semibold text-slate-600" data-testid="dob-echo">
+        {echo || (te ? "రోజు, నెల, సంవత్సరం ఎంచుకోండి; వయస్సు ఆటోమేటిక్‌గా లెక్కించబడుతుంది." : "Choose day, month and year; the age is calculated for you.")}
+      </div>
+    </div>
+  );
+}
+
 function RequiredProfilePhoto({
   file,
   preview,
@@ -941,6 +1103,9 @@ function Wizard() {
   const [subcasteLoading, setSubcasteLoading] = useState(false);
   const [subcasteListOffline, setSubcasteListOffline] = useState(false);
 
+  const community = communityCopy(String(f.religion || ""), te);
+  const derivedGender = derivedGenderFor(String(f.registrant || ""));
+
   const set = (k: string, v: any) => {
     setF((prev) => ({ ...prev, [k]: v }));
     setErrs([]);
@@ -956,6 +1121,30 @@ function Wizard() {
       if (isGroomGender(value)) {
         if (isHomemakerOccupation(prev.job)) next.job = "";
         if (isHomemakerOccupation(prev.work_type)) next.work_type = "";
+      }
+      return next;
+    });
+    setErrs([]);
+  };
+
+  /**
+   * The registrant answer only drives labels and, where the relationship
+   * implies it, the profile gender. It never reaches the submitted payload.
+   */
+  const setRegistrant = (value: string) => {
+    const option = REGISTRANT_OPTIONS.find((item) => item.v === value);
+    setF((prev) => {
+      const next: Record<string, any> = { ...prev, registrant: value };
+      // Only the answers the backend can express are stored: Self, and Parents
+      // for a son or daughter. Brother, sister and relative stay unset rather
+      // than being forced into a value that means something else.
+      next.profile_for = value === "self" ? "Self" : value === "son" || value === "daughter" ? "Parents" : "";
+      if (option?.gender) {
+        next.gender = option.gender;
+        if (isGroomGender(option.gender)) {
+          if (isHomemakerOccupation(prev.job)) next.job = "";
+          if (isHomemakerOccupation(prev.work_type)) next.work_type = "";
+        }
       }
       return next;
     });
@@ -1215,10 +1404,10 @@ function Wizard() {
     const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push(nameError);
     if (!f.dob) e.push(T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth"));
-    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(T("చట్టబద్ధమైన కనీస వయసు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)"));
+    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)"));
     if (!f.religion) e.push(T("మతం ఎంచుకోండి (Select religion)", "Select religion"));
-    if (!f.caste) e.push(T("కులం / సంఘం ఎంచుకోండి (Select caste / community)", "Select caste / community"));
-    if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(T("మీ కులం / సంఘం పేరు నమోదు చేయండి", "Enter your community name"));
+    if (!f.caste) e.push(T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community"));
+    if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name"));
     if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసంఘం పేరు నమోదు చేయండి", "Enter your subgroup name"));
     if (!f.state) e.push(T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region"));
     if (!f.district) e.push(T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city"));
@@ -1237,7 +1426,7 @@ function Wizard() {
       const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push(nameError);
       if (!f.dob) e.push(T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth"));
-      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(T("చట్టబద్ధమైన కనీస వయసు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)"));
+      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)"));
       if (!f.height) e.push(T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height"));
       if (!f.marital_status) e.push(T("వైవాహిక స్థితి ఎంచుకోండి (Select marital status)", "Select marital status"));
       if (!f.religion) e.push(T("మతం ఎంచుకోండి (Select religion)", "Select religion"));
@@ -1247,8 +1436,8 @@ function Wizard() {
     }
     if (s === 2) {
       if (!f.religion) e.push(T("మతం ఎంచుకోండి (Select religion)", "Select religion"));
-      if (!f.caste) e.push(T("కులం / సంఘం ఎంచుకోండి (Select caste / community)", "Select caste / community"));
-      if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(T("మీ కులం / సంఘం పేరు నమోదు చేయండి", "Enter your community name"));
+      if (!f.caste) e.push(T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community"));
+      if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name"));
       if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసంఘం పేరు నమోదు చేయండి", "Enter your subgroup name"));
     }
     if (s === 3) {
@@ -1640,7 +1829,7 @@ function Wizard() {
               <div className="bg-amber-50 border border-gold/40 rounded-2xl p-3.5 text-xs space-y-1">
                 <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ రిఫరల్ కోడ్:", "Your referral code:")} {result.referral?.my_code || result.my_referral_code}</div>
                 <div className="text-slate-600">{T(
-                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ అభ్యర్థన క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న S_99/S_199/S_299/S_499 వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
+                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ అభ్యర్థన క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
                   "A valid referral adds +2 interest-request credits for the referrer and +1 for the new member; credits are not cash. The referrer may qualify for a one-time ₹50 reward only if the new member's first eligible consumer-plan payment is at least ₹99. Exclusions and manual payout review apply.",
                 )}</div>
                 <Link href={`/referral?id=${tsap}`} className="text-maroon font-bold underline inline-block pt-1">
@@ -1808,7 +1997,7 @@ function Wizard() {
               }`}
             >
               <Zap aria-hidden="true" className="mv-registration-result-icon" />
-              <span>{T("1-నిమిషం త్వరిత నమోదు", "1-minute quick registration")}</span>
+              <span>{T("త్వరిత నమోదు", "Quick registration")}</span>
             </button>
             <button
               type="button"
@@ -1984,7 +2173,7 @@ function Wizard() {
                     <span>{T("ఉచిత త్వరిత నమోదు", "Free quick registration")}</span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {T("6 ముఖ్య వివరాలు మరియు ఒక స్పష్టమైన ప్రొఫైల్ ఫోటోతో నమోదు చేసుకోండి. మిగతా వివరాలను తర్వాత పూర్తి చేయవచ్చు.", "Create your profile with six key details and one clear required photo. You can add other details later.")}
+                    {T("ఇప్పుడు తప్పనిసరి వివరాలు మాత్రమే: ఎవరి కోసం, పేరు, పుట్టిన తేదీ, మతం & సంఘం, ప్రాంతం, ఫోన్, పాస్‌వర్డ్, ఫోటో. మిగతా వివరాలను తర్వాత పూర్తి చేయవచ్చు.", "Only the required details now: who it is for, name, date of birth, religion and community, location, phone, password and photo. You can add the rest later.")}
                   </p>
                 </div>
 
@@ -2004,10 +2193,34 @@ function Wizard() {
                   </select>
                 </div>
 
-              {/* 1. Gender */}
+              {/* Who is registering — asked before the name so the labels can speak to them. */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ నమోదు చేస్తున్నారు?", "Who are you registering?")}</label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {REGISTRANT_OPTIONS.map((option) => (
+                    <button
+                      key={option.v}
+                      type="button"
+                      onClick={() => setRegistrant(option.v)}
+                      aria-pressed={f.registrant === option.v}
+                      className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all ${f.registrant === option.v ? "border-maroon bg-maroon-soft text-maroon ring-2 ring-maroon/20" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40"}`}
+                    >
+                      {T(option.te, option.en)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 1. Profile type. When the registrant answer already says it, show it
+                  once as a read-only line instead of asking the same question twice. */}
+              {derivedGender ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
+                  {te ? `ప్రొఫైల్: ${derivedGender === "Groom" ? "వరుడు" : "వధువు"} — పైన ఎంచుకున్నదాని నుంచి తీసుకోబడింది.` : `Profile: ${derivedGender === "Groom" ? "Groom" : "Bride"} — set from your answer above.`}
+                </div>
+              ) : (
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800">
-                  {T("ఎవరి కోసం ప్రొఫైల్ నమోదు చేస్తున్నారు?", "Who is this profile for?")} <span className="text-rose-600 font-black">*</span>
+                  {T("ప్రొఫైల్ ఎవరిది?", "Whose profile is this?")} <span className="text-rose-600 font-black">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   {[
@@ -2031,56 +2244,47 @@ function Wizard() {
                   ))}
                 </div>
               </div>
+              )}
+
+              {LISTED_BY_ASKED.includes(String(f.registrant || "")) && (
+                <ListedByField value={String(f.profile_for || "")} onChange={(v) => set("profile_for", v)} />
+              )}
 
               {/* 2. Full Name */}
               <TextField
-                label="పూర్తి పేరు (Full Name)"
+                label={profileNameCopy(String(f.registrant || ""), te).label}
                 value={f.full_name}
                 onChange={(v) => set("full_name", v)}
                 hint={T("2 నుంచి 60 అక్షరాలు. ఆంగ్లం లేదా తెలుగు అక్షరాలు, ఖాళీలు, చుక్క, అపోస్ట్రఫీ లేదా హైఫన్ మాత్రమే.", "2–60 characters. English or Telugu letters, spaces, periods, apostrophes or hyphens only.")}
                 required
-                placeholder="మీ పూర్తి పేరు నమోదు చేయండి"
+                placeholder={profileNameCopy(String(f.registrant || ""), te).placeholder}
               />
 
-              {/* 3. DOB & Age — age is calculated from the chosen date, never guessed. */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField
-                  label="పుట్టిన తేదీ (Date of Birth)"
-                  value={f.dob}
-                  onChange={(v) => set("dob", v)}
-                  required
-                  type="date"
-                  max={maxDobForAge(f.gender === "Groom" ? 21 : 18)}
-                  hint="వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కించబడుతుంది"
-                />
-                <TextField
-                  label="వయసు (Age in Years)"
-                  value={f.age}
-                  onChange={(v) => set("age", v)}
-                  type="number"
-                  disabled
-                  placeholder="DOB ఎంచుకున్న తర్వాత లెక్కించబడుతుంది"
-                />
-              </div>
+              {/* 3. DOB — day/month/year selects, with the age echoed back as text. */}
+              <DobFields
+                value={f.dob}
+                onChange={(v) => set("dob", v)}
+                minAge={f.gender === "Groom" ? 21 : 18}
+              />
 
               {/* Community & sub-community follow the selected religion. */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
                 <SearchSelect
-                  label={f.religion === "Hindu" ? "కులం / సంఘం (Caste / Community)" : "సంఘం (Community)"}
+                  label={community.field}
                   options={casteOpts}
                   value={f.caste}
                   onChange={setCaste}
                   required
                   disabled={!f.religion}
                   teMap={CASTE_TELUGU}
-                  placeholder="కులం / సంఘం ఎంచుకోండి…"
+                  placeholder={community.placeholder}
                   hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘Other / self-described’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘Other / self-described’ ఎంచుకోండి."}
                 />
               </div>
               {f.caste === "Other / self-described" && (
                 <TextField
-                  label={f.religion === "Hindu" ? "మీ కులం / సంఘం పేరు (Enter community name)" : "మీ సంఘం పేరు (Enter community name)"}
+                  label={community.custom}
                   value={f.caste_custom}
                   onChange={(v) => set("caste_custom", v)}
                   required
@@ -2091,26 +2295,26 @@ function Wizard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {subcasteOpts.length ? (
                   <SearchSelect
-                    label={f.religion === "Hindu" ? "ఉపకులం (Sub-caste - Optional)" : "ఉపసంఘం (Sub-community)"}
+                    label={community.subField}
                     options={subcasteOpts}
                     value={f.sub_caste}
                     onChange={setSubcaste}
-                    placeholder="ఉపకులం ఎంచుకోండి…"
-                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                    placeholder={community.subPlaceholder}
+                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
                   />
                 ) : (
                   <TextField
-                    label={f.religion === "Hindu" ? "ఉపకులం / ఉపసంఘం (Optional)" : "ఉపసంఘం (Sub-community)"}
+                    label={community.subField}
                     value={f.sub_caste}
                     onChange={(v) => set("sub_caste", v)}
                     maxLength={100}
                     placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
-                    hint="ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
+                    hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                   />
                 )}
                 {f.sub_caste === "Other / self-described" && (
                   <TextField
-                    label={f.religion === "Hindu" ? "ఉపకులం / ఉపసంఘం పేరు (Enter subgroup name)" : "ఉపసంఘం పేరు (Enter subgroup name)"}
+                    label={community.subCustom}
                     value={f.sub_caste_custom}
                     onChange={(v) => set("sub_caste_custom", v)}
                     required
@@ -2123,13 +2327,13 @@ function Wizard() {
               {/* 4.5. Education & Profession */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-3 rounded-2xl border border-slate-200">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} (Optional)</label>
+                  <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత (ఐచ్ఛికం)", "Education (optional)")}</label>
                   <select aria-label={te ? "విద్యార్హత" : "Education"}
                     value={f.education}
                     onChange={(e) => set("education", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
-                    <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")} (Optional)</option>
+                    <option value="">{T("విద్యార్హత ఎంచుకోండి (ఐచ్ఛికం)", "Select education (optional)")}</option>
                     {EDUCATIONS.map((e) => (
                       <option key={e} value={e}>
                         {e}
@@ -2139,13 +2343,13 @@ function Wizard() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-800">{T("ఉద్యోగం / హోదా", "Job title")} (Optional)</label>
+                  <label className="text-xs font-bold text-slate-800">{T("ఉద్యోగం / హోదా (ఐచ్ఛికం)", "Job title (optional)")}</label>
                   <select aria-label={te ? "ఉద్యోగం" : "Occupation"}
                     value={f.job}
                     onChange={(e) => set("job", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
-                    <option value="">{T("ఉద్యోగం ఎంచుకోండి", "Select occupation")} (Optional)</option>
+                    <option value="">{T("ఉద్యోగం ఎంచుకోండి (ఐచ్ఛికం)", "Select occupation (optional)")}</option>
                     {/* Homemaker describes a woman's work — never offered for a Groom. */}
                     {!isGroomGender(f.gender) && (
                       <option value="Housewife / Homemaker (గృహిణి)">{te ? "గృహిణి" : "Housewife / homemaker"}</option>
@@ -2206,13 +2410,13 @@ function Wizard() {
                   hint={te ? "ఐచ్ఛికం. ధృవీకరించిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
                 />
                 <TextField
-                  label="10 అంకెల మొబైల్ (WhatsApp Number)"
+                  label={te ? "మొబైల్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                   value={f.phone}
                   onChange={(v) => set("phone", v.replace(/\D/g, "").slice(0, 10))}
                   required
                   maxLength={10}
-                  placeholder="10 అంకెల మొబైల్ నంబర్"
-                  hint="ధృవీకరణ & సంబంధాల అప్‌డేట్స్ కోసం"
+                  placeholder={te ? "10 అంకెల మొబైల్ నంబర్" : "10-digit mobile number"}
+                  hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా శోధనలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                 />
                 <div className="space-y-1.5 relative">
                   <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
@@ -2319,7 +2523,7 @@ function Wizard() {
                 ) : (
                   <>
                     <Rocket aria-hidden="true" className="mv-registration-result-icon" />
-                    <span>{T("1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి", "Create my profile in 1 minute")}</span>
+                    <span>{T("నా ప్రొఫైల్ సృష్టించండి", "Create my profile")}</span>
                   </>
                 )}
               </button>
@@ -2350,10 +2554,10 @@ function Wizard() {
                     <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-sm text-navy truncate">{f.full_name || T("మీ పేరు", "Your name")}</div>
                       <div className="text-xs font-bold text-maroon mt-0.5">
-                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("DOB తర్వాత వయసు", "Age after date of birth")}
+                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("DOB తర్వాత వయస్సు", "Age after date of birth")}
                       </div>
                       <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                        {f.caste || T("కులం", "Community")} {f.sub_caste ? `(${f.sub_caste})` : ""}
+                        {f.caste || community.fallback} {f.sub_caste ? `(${f.sub_caste})` : ""}
                       </div>
                     </div>
                   </div>
@@ -2362,12 +2566,6 @@ function Wizard() {
                     <div className="flex items-center gap-1.5">
                       <MapPin aria-hidden="true" className="mv-registration-result-icon" />
                       <span className="font-medium truncate">{f.district || T("ప్రాంతం", "Location")}{f.state ? `, ${stateFullName(f.state, te)}` : ""}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Smartphone aria-hidden="true" className="mv-registration-result-icon" />
-                      <span className="font-medium text-slate-500 font-mono">
-                        {f.phone ? `••••••${f.phone.slice(-4)}` : T("ఫోన్ నంబర్", "Phone number")}
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -2436,8 +2634,30 @@ function Wizard() {
                     </div>
 
                     <div className="space-y-1.5">
+                      <label className="text-[13px] font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ నమోదు చేస్తున్నారు?", "Who are you registering?")}</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {REGISTRANT_OPTIONS.map((option) => (
+                          <button
+                            key={option.v}
+                            type="button"
+                            onClick={() => setRegistrant(option.v)}
+                            aria-pressed={f.registrant === option.v}
+                            className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all ${f.registrant === option.v ? "border-maroon bg-maroon-soft text-maroon ring-2 ring-maroon/20" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40"}`}
+                          >
+                            {T(option.te, option.en)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {derivedGender ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
+                        {te ? `ప్రొఫైల్: ${derivedGender === "Groom" ? "వరుడు" : "వధువు"} — పైన ఎంచుకున్నదాని నుంచి తీసుకోబడింది.` : `Profile: ${derivedGender === "Groom" ? "Groom" : "Bride"} — set from your answer above.`}
+                      </div>
+                    ) : (
+                    <div className="space-y-1.5">
                       <label className="text-[13px] font-bold text-slate-800">
-                        {T("ఎవరి కోసం ప్రొఫైల్ నమోదు చేస్తున్నారు?", "Who is this profile for?")} <span className="text-rose-600 font-black">*</span>
+                        {T("ప్రొఫైల్ ఎవరిది?", "Whose profile is this?")} <span className="text-rose-600 font-black">*</span>
                       </label>
                       <div className="grid grid-cols-2 gap-3">
                         {[
@@ -2448,6 +2668,7 @@ function Wizard() {
                             key={g.v}
                             type="button"
                             onClick={() => setGender(g.v)}
+                            aria-pressed={f.gender === g.v}
                             className={`rounded-2xl border-2 p-3.5 text-center transition-all ${
                               f.gender === g.v
                                 ? "border-maroon bg-maroon-soft shadow-sm ring-2 ring-maroon/20"
@@ -2460,34 +2681,22 @@ function Wizard() {
                         ))}
                       </div>
                     </div>
+                    )}
 
                     <TextField
-                      label="పూర్తి పేరు (Full Name)"
+                      label={profileNameCopy(String(f.registrant || ""), te).label}
                       value={f.full_name}
                       onChange={(v) => set("full_name", v)}
                 hint={T("2 నుంచి 60 అక్షరాలు. ఆంగ్లం లేదా తెలుగు అక్షరాలు, ఖాళీలు, చుక్క, అపోస్ట్రఫీ లేదా హైఫన్ మాత్రమే.", "2–60 characters. English or Telugu letters, spaces, periods, apostrophes or hyphens only.")}
                       required
-                      placeholder="మీ పూర్తి పేరు నమోదు చేయండి"
+                      placeholder={profileNameCopy(String(f.registrant || ""), te).placeholder}
                     />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <TextField
-                        label="పుట్టిన తేదీ (Date of Birth)"
-                        value={f.dob}
-                        onChange={(v) => set("dob", v)}
-                        required
-                        type="date"
-                        max={maxDobForAge(f.gender === "Groom" ? 21 : 18)}
-                      />
-                      <TextField
-                        label="వయసు (Age)"
-                        value={f.age}
-                        onChange={(v) => set("age", v)}
-                        required
-                        type="number"
-                        disabled
-                      />
-                    </div>
+                    <DobFields
+                      value={f.dob}
+                      onChange={(v) => set("dob", v)}
+                      minAge={f.gender === "Groom" ? 21 : 18}
+                    />
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
@@ -2570,20 +2779,9 @@ function Wizard() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <label htmlFor="full-profile_for" className="text-xs font-bold text-slate-800">{T("ఈ ప్రొఫైల్ ఎవరు చేర్చారు (ఐచ్ఛికం)", "This profile is listed by (optional)")}</label>
-                        <select
-                          id="full-profile_for"
-                          value={f.profile_for}
-                          onChange={(e) => set("profile_for", e.target.value)}
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
-                        >
-                          <option value="">{T("ఎంచుకోండి / తెలియజేయలేదు", "Select / not specified")}</option>
-                          <option value="Self">{T("నా కోసం నేనే", "Myself")}</option>
-                          <option value="Parents">{T("తల్లిదండ్రులు", "Parents")}</option>
-                        </select>
-                        <p className="text-[11px] text-slate-500">{T("ఎంచుకుంటే ఇది మీ పబ్లిక్ ప్రొఫైల్‌లో కనిపిస్తుంది.", "If selected, this is shown on your public profile.")}</p>
-                      </div>
+                      {LISTED_BY_ASKED.includes(String(f.registrant || "")) && (
+                        <ListedByField value={String(f.profile_for || "")} onChange={(v) => set("profile_for", v)} />
+                      )}
                       <div className="space-y-1.5">
                         <label htmlFor="full-diet" className="text-xs font-bold text-slate-800">{T("ఆహారపు అలవాటు (ఐచ్ఛికం)", "Diet (optional)")}</label>
                         <select
@@ -2609,19 +2807,19 @@ function Wizard() {
                       {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే optional profile references మాత్రమే; ఇవి verify అయిన జాతకం లేదా compatibility result కాదు. అసలైన జాతక పత్రం కోసం My Profile లో document review ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
-                      label={f.religion === "Hindu" ? "కులం / సంఘం (Caste / Community)" : "సంఘం (Community)"}
+                      label={community.field}
                       options={casteOpts}
                       value={f.caste}
                       onChange={setCaste}
                       required
                       disabled={!f.religion}
                       teMap={CASTE_TELUGU}
-                      placeholder="కులం / సంఘం ఎంచుకోండి…"
+                      placeholder={community.placeholder}
                       hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘Other / self-described’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘Other / self-described’ ఎంచుకోండి."}
                     />
                     {f.caste === "Other / self-described" && (
                       <TextField
-                        label={f.religion === "Hindu" ? "మీ కులం / సంఘం పేరు (Enter community name)" : "మీ సంఘం పేరు (Enter community name)"}
+                        label={community.custom}
                         value={f.caste_custom}
                         onChange={(v) => set("caste_custom", v)}
                         required
@@ -2632,26 +2830,26 @@ function Wizard() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {subcasteOpts.length ? (
                         <SearchSelect
-                          label={f.religion === "Hindu" ? "ఉపకులం (Sub-caste - Optional)" : "ఉపసంఘం (Sub-community)"}
+                          label={community.subField}
                           options={subcasteOpts}
                           value={f.sub_caste}
                           onChange={setSubcaste}
-                          placeholder="ఉపకులం ఎంచుకోండి…"
-                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "ఇది ఐచ్చికం. జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                          placeholder={community.subPlaceholder}
+                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
                         />
                       ) : (
                         <TextField
-                          label={f.religion === "Hindu" ? "ఉపకులం / ఉపసంఘం (Optional)" : "ఉపసంఘం (Sub-community)"}
+                          label={community.subField}
                           value={f.sub_caste}
                           onChange={(v) => set("sub_caste", v)}
                           maxLength={100}
                           placeholder="వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి"
-                          hint="ఈ ఐచ్చిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
+                          hint="ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు."
                         />
                       )}
                       {f.sub_caste === "Other / self-described" && (
                         <TextField
-                          label={f.religion === "Hindu" ? "ఉపకులం / ఉపసంఘం పేరు (Enter subgroup name)" : "ఉపసంఘం పేరు (Enter subgroup name)"}
+                          label={community.subCustom}
                           value={f.sub_caste_custom}
                           onChange={(v) => set("sub_caste_custom", v)}
                           required
@@ -2855,12 +3053,13 @@ function Wizard() {
                         hint={te ? "ధృవీకరించిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
                       />
                       <TextField
-                        label="10 అంకెల మొబైల్ (WhatsApp No)"
+                        label={te ? "మొబైల్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                         value={f.phone}
                         onChange={(v) => set("phone", v.replace(/\D/g, "").slice(0, 10))}
                         required
                         maxLength={10}
-                        placeholder="10 అంకెల మొబైల్ నంబర్"
+                        placeholder={te ? "10 అంకెల మొబైల్ నంబర్" : "10-digit mobile number"}
+                        hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా శోధనలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                       />
                       <TextField
                         label="పాస్‌వర్డ్ (Password)"
@@ -3008,7 +3207,7 @@ function Wizard() {
                     <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-sm text-navy truncate">{f.full_name || T("మీ పేరు", "Your name")}</div>
                       <div className="text-xs font-bold text-maroon mt-0.5">
-                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("DOB తర్వాత వయసు", "Age after date of birth")} • {f.height || T("ఎత్తు", "Height")}
+                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("DOB తర్వాత వయస్సు", "Age after date of birth")} • {f.height || T("ఎత్తు", "Height")}
                       </div>
                       <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
                         {f.caste === "Other / self-described" ? (f.caste_custom || T("కులం", "Community")) : (f.caste || T("కులం", "Community"))} {f.sub_caste ? `(${f.sub_caste === "Other / self-described" ? f.sub_caste_custom : f.sub_caste})` : ""}

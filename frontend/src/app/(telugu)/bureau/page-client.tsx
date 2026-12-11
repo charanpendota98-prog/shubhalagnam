@@ -42,7 +42,6 @@ export default function BureauPage() {
       : "B2B request-credit packages for bureaus and agents. Register separately for a partner link; these packages do not provide bulk registration, monthly reports, or channel posting.",
     perMonth: te ? "ఒకసారి" : "one-time",
     profiles: te ? "interest requests" : "interest requests",
-    perProfile: te ? "/request" : "/request",
     days: te ? "రోజులు validity" : "days validity",
     choose: te ? "B2B package చెల్లించండి" : "Pay for B2B package",
     howTitle: te ? "ఎలా పని చేస్తుంది?" : "How it works?",
@@ -84,9 +83,6 @@ export default function BureauPage() {
                 <div>
                   <div className="font-bold text-[16px]">{p.label}</div>
                   <div className="text-xs text-gray-500">{p.badge}</div>
-                </div>
-                <div className="text-[10px] bg-green-100 text-green-700 px-2 py-1 rounded-full font-bold">
-                  ₹{p.per_profile}{T.perProfile}
                 </div>
               </div>
               <div className="mt-3">

@@ -151,7 +151,7 @@
     "validity_days": 30,
     "label": "Renewal Bonus",
     "telugu": "పాత సభ్యులకు: ₹99కు 8 అభ్యర్థనలు",
-    "badge": "Renewal • ₹12.4/profile",
+    "badge": "Renewal",
     "per_profile": 12,
     "perks": [
       "8 interest requests",
@@ -197,10 +197,10 @@
     }
   ],
   "value_ladder": [
-    "₹99 → 5 interest requests (₹20/request)",
-    "₹199 → 12 interest requests (₹17/request)",
-    "₹299 → 25 interest requests (₹12/request)",
-    "₹499 → 50 interest requests (₹10/request)"
+    "₹99 → 5 interest requests",
+    "₹199 → 12 interest requests",
+    "₹299 → 25 interest requests",
+    "₹499 → 50 interest requests"
   ],
   "note_telugu": "ఒక్క అభ్యర్థనకు 1 క్రెడిట్. ఎదుటి వ్యక్తి అంగీకారం తప్పనిసరి."
 }

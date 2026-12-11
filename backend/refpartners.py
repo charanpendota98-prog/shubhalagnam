@@ -151,7 +151,7 @@ def register_partner(name: str, phone: str, phonepe: str = "", address: str = ""
                 "message_telugu": "⚠️ Partner registration could not be saved safely. Please try again."}
     _csv_append(p)
     return {"success": True, "partner_id": pid, "link": p["link"],
-            "message_telugu": f"🎉 Partner ID ready: {pid}. Referral reward ₹50 ఒక్కసారి మాత్రమే: referred user first qualifying S_99/S_199/S_299/S_499 consumer-plan payment (minimum ₹99) పై. Add-ons, renewals, assisted services, boosts, gifts, complimentary grants, B2B/non-consumer payments అర్హం కావు. Payout admin review లో ఉంటుంది."}
+            "message_telugu": f"🎉 Partner ID ready: {pid}. Referral reward ₹50 ఒక్కసారి మాత్రమే: referred user first qualifying paid consumer-plan payment (minimum ₹99) పై. Add-ons, renewals, assisted services, boosts, gifts, complimentary grants, B2B/non-consumer payments అర్హం కావు. Payout admin review లో ఉంటుంది."}
 
 
 def record_click(pid: str) -> bool:
