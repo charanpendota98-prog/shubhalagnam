@@ -197,9 +197,9 @@ for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALE
  *  them in the new language. Payment state must survive: the order, the typed UTR and the
  *  "payment confirmed" box are never dropped or reverted by a toggle. */
 const PAY = {
-  claimOk: {en: 'UTR submitted.', te: 'UTR నమోదు అయింది.'},
-  claimFail: {en: 'The UTR could not be submitted. Please try again.', te: 'UTR నమోదు కాలేదు. మళ్లీ ప్రయత్నించండి.'},
-  confirmed: {en: 'Payment confirmed.', te: 'చెల్లింపు నిర్ధారించబడింది.'},
+  claimOk: {en: 'UTR submitted.', te: 'UTR రిజిస్టర్ అయింది.'},
+  claimFail: {en: 'The UTR could not be submitted. Please try again.', te: 'UTR రిజిస్టర్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.'},
+  confirmed: {en: 'Payment confirmed.', te: 'పేమెంట్ కన్ఫర్మ్ అయింది.'},
 };
 async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razorpay', claimOk: boolean) {
   await page.setViewportSize({width: 390, height: 900});
@@ -220,7 +220,7 @@ async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razo
   await page.locator('.account-secondary-nav summary').click();
   await page.getByRole('button', {name: lang === 'en' ? 'Boost' : 'బూస్ట్', exact: true}).click();
   await page.getByRole('button', {name: collapsedPay(lang)}).click();
-  await page.getByRole('button', {name: lang === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true}).click();
+  await page.getByRole('button', {name: lang === 'en' ? 'Order →' : 'ఆర్డర్ క్రియేట్ చేయండి →', exact: true}).click();
   await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
 }
 const collapsedPay = (lang: Locale) => lang === 'en' ? / · Pay ₹99$/ : / · ₹99 చెల్లించండి$/;
@@ -250,6 +250,6 @@ for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is
   await expect(payNote(page, PAY.confirmed[other])).toBeVisible();
   // Neither the collapsed pack control nor the expanded order form may come back.
   await expect(page.getByRole('button', {name: collapsedPay(other)})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: other === 'en' ? 'Order →' : 'ఆర్డర్ సృష్టించండి →', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: other === 'en' ? 'Order →' : 'ఆర్డర్ క్రియేట్ చేయండి →', exact: true})).toHaveCount(0);
   await expect(page.getByRole('button', {name: /Razorpay/})).toHaveCount(0);
 });
