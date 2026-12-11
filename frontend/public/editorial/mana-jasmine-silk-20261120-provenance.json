@@ -1,1 +1,12 @@
-{"commissioned_for":"Mana Vivaha","created":"2026-11-20","source":"New original wedding still-life made exclusively for this project without downloaded or reference imagery","source_filename":"manavivaha-original-jasmine-silk-20261120.png","derivative":"mana-jasmine-silk-20261120.webp","derivation":"Resized to960x720, WebP quality82","subject":"Jasmine garland, red silk and brass lamp, no people or specific real event"}
+{
+  "commissioned_for": "Mana Vivaha",
+  "created": "2026-11-20",
+  "source": "New original wedding still-life made exclusively for this project without downloaded or reference imagery",
+  "source_filename": "manavivaha-original-jasmine-silk-20261120.png",
+  "derivative": "mana-jasmine-silk-20261120.webp",
+  "derivation": "Resized to960x720, WebP quality82",
+  "subject": "Jasmine garland, red silk and brass lamp, no people or specific real event",
+  "derivatives": {
+    "mana-neutral-still.webp": "Crop x 170-746, y 0-720: jasmine garland and gold-zari silk only. The brass oil lamp (x>=760) and the brass bowl (x<=160) are cropped out, so the still carries no ritual object and can serve every community. WebP quality 82, 576x720."
+  }
+}

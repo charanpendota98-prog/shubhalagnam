@@ -10,9 +10,9 @@ async function switchLanguage(page:Page,from:string){
 }
 // Fill helper inserted from the existing bilingual synthetic registration fixture.
 async function fill(page:Page,lang:string){
- await page.goto(localeHref('/register',lang));await page.getByRole('button',{name:/Bride|వధువు/}).click();await page.getByLabel(lang==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false}).fill('Synthetic Capability Test');await page.locator('input[type=date]').fill('1998-01-01');await page.locator('#quick-religion').selectOption('Hindu');
- await page.getByRole('button',{name:/Select a community|కులం \/ సంఘం ఎంచుకోండి/}).click();await page.getByRole('button',{name:lang==='en'?'Kapu':'కాపు (Kapu)',exact:true}).click();await page.getByLabel(lang==='en'?'State':'రాష్ట్రం',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district|జిల్లా ఎంచుకోండి/}).click();await page.getByRole('button',{name:/Hyderabad|హైదరాబాద్/}).click();
- await page.getByLabel(lang==='en'?'Mobile number (10 digits)':'10 అంకెల మొబైల్ (WhatsApp Number)',{exact:false}).fill('9000000001');await page.getByLabel(lang==='en'?'Password (minimum 8 characters)':'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)',{exact:true}).fill('synthetic-test-only');
+ await page.goto(localeHref('/register',lang));await page.getByRole('button',{name:/Bride|వధువు/}).click();await page.getByLabel(lang==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false}).fill('Synthetic Capability Test');await page.getByLabel(lang==='en'?'Day':'రోజు',{exact:true}).selectOption('1');await page.getByLabel(lang==='en'?'Month':'నెల',{exact:true}).selectOption('1');await page.getByLabel(lang==='en'?'Year':'సంవత్సరం',{exact:true}).selectOption('1998');await page.locator('#quick-religion').selectOption('Hindu');
+ await page.getByRole('button',{name:/Select a caste|Select a community|కులం|సంఘం/}).click();await page.getByRole('button',{name:lang==='en'?'Kapu':'కాపు (Kapu)',exact:true}).click();await page.getByLabel(lang==='en'?'State':'రాష్ట్రం',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district|జిల్లా ఎంచుకోండి/}).click();await page.getByRole('button',{name:/Hyderabad|హైదరాబాద్/}).click();
+ await page.getByLabel(lang==='en'?'Mobile number (10 digits)':'మొబైల్ నంబర్ (10 అంకెలు)',{exact:false}).fill('9000000001');await page.getByLabel(lang==='en'?'Password (minimum 8 characters)':'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)',{exact:true}).fill('synthetic-test-only');
  await page.getByLabel(lang==='en'?'Choose a photo from your gallery':'గ్యాలరీ నుంచి ఫోటో ఎంచుకోండి',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo|ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు అనుమతి ఉంది/}).check();await page.locator('#registration-consent').check();
  
 }
@@ -31,7 +31,7 @@ for(const lang of ['te','en'])test(`registration preserves typed fields File and
  await expect(page.getByLabel(other==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false})).toHaveValue('Synthetic Capability Test');
  await expect(page.locator('input[type=password]').first()).toHaveValue('synthetic-test-only');await expect(preview).toHaveAttribute('src',photo!);await expect(page.getByText(other==='en'?'Selected, not approved.':'ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు.',{exact:false})).toBeVisible();await expect(page.locator('#registration-consent')).toBeChecked();
  await preview.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/locale-state/selected-photo-${lang}.png`,animations:'disabled'});
- await page.getByRole('button',{name:other==='en'?'Create my profile in 1 minute':'1 నిమిషంలో నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();
+ await page.getByRole('button',{name:other==='en'?'Create my profile':'నా ప్రొఫైల్ సృష్టించండి',exact:false}).click();
  await expect(page.getByRole('heading',{name:other==='en'?'Registration Successful!':'నమోదు విజయవంతంగా పూర్తయింది!',exact:true})).toBeVisible();
  expect(submissions).toBe(1);expect(bodies[0].includes(Buffer.from('name="photo_file"'))).toBe(true);expect(bodies[0].includes(Buffer.from([0xff,0xd8,0xff]))).toBe(true);
  const code=page.locator('#email-verify-code');await code.fill('12345678');await switchLanguage(page,other);await expect(code).toHaveValue('12345678');await expect(page.locator('.mv-register-workspace')).toContainText('SYN-STATE');expect(submissions).toBe(1);
@@ -101,5 +101,11 @@ test('legacy English hint preserves typed state instead of reloading a workflow'
  await page.goto('/login');await page.locator('#login-phone').fill('9000000001');await page.locator('#login-pw').fill('synthetic-test-only');const url=page.url();await page.evaluate(()=>{(window as any).__hintSame=true});await page.getByRole('link',{name:'View in English',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang','en-IN');await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');await expect(page.locator('#login-phone')).toHaveValue('9000000001');expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__hintSame)).toBe(true);
 });
 for(const lang of ['te','en'])test(`home search filters survive language ${lang}`,async({page})=>{
- await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:'Min Age',exact:true});await age.selectOption('26');await switchLanguage(page,lang);await expect(age).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
+ // The control is relabelled when the language switches, so the locator has to be
+ // re-acquired under its post-switch name. Asserting on the pre-switch locator
+ // looked for a combobox that no longer exists and reported a lost filter that
+ // was never lost; the value assertions below are unchanged.
+ const beforeName=lang==='te'?'కనీస వయస్సు':'Min Age';
+ const afterName=lang==='te'?'Min Age':'కనీస వయస్సు';
+ await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:beforeName,exact:true});await age.selectOption('26');await switchLanguage(page,lang);const ageAfter=page.getByRole('combobox',{name:afterName,exact:true});await expect(ageAfter).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
 });

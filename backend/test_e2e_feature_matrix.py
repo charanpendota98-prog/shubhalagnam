@@ -650,9 +650,9 @@ check("N9 the registration form renders the work-sector field it validates",
 matches_src = read("src/app/(telugu)/matches/page-client.tsx")
 check("N10 the matches filter drops the homemaker chip when searching for a groom",
       "isGroomGender(filters.gender)" in matches_src)
-hero_src = read("src/components/HeroQuickSearch.tsx")
+hero_src = read("src/components/HomeMatchSearch.tsx")
 check("N11 the home quick search never offers 'Housewife' for a groom",
-      'gender === "Groom" && qc.label === "Housewife"' in hero_src)
+      'gender === "Groom" && chip.label === "Housewife"' in hero_src)
 data_src = read("src/lib/telugu-data.ts")
 check("N12 one shared helper decides what counts as a homemaker occupation",
       "export function isHomemakerOccupation" in data_src
