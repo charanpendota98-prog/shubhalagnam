@@ -241,6 +241,15 @@ function main() {
   const artifacts = path.resolve(here, "..", "artifacts");
   const out = path.resolve(get("--out", path.join(artifacts, "i18n-audit", "report.csv")));
   const inside = (dir) => out === dir || out.startsWith(dir + path.sep);
+  // Inside the checkout, frontend/artifacts/ is the only writable place. This is
+  // checked before the temp-dir allowance on purpose: when the checkout itself
+  // lives under os.tmpdir(), that allowance would otherwise rescue a target
+  // inside the repo and the guard would silently switch itself off.
+  const checkout = path.resolve(here, "..", "..");
+  if (inside(checkout) && !inside(artifacts)) {
+    console.error(`i18n audit: refusing to write ${out}; inside the checkout only frontend/artifacts/ may be written`);
+    process.exit(2);
+  }
   if (!inside(artifacts) && !inside(path.resolve(os.tmpdir()))) {
     console.error(`i18n audit: refusing to write ${out}; the report goes under frontend/artifacts/ or the system temp dir only`);
     process.exit(2);

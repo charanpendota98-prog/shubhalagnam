@@ -137,6 +137,22 @@ test("--out outside artifacts and the temp dir is refused and nothing is written
   assert.equal(fs.existsSync(target), false);
 });
 
+test("--out inside a checkout that lives under the system temp dir is still refused", () => {
+  // Regression: the guard used to allow any target under os.tmpdir(), so a
+  // checkout cloned into the temp dir could be written to anywhere, including
+  // src/. The target below is inside this checkout AND inside os.tmpdir().
+  const frontend = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-checkout-"));
+  const scripts = path.join(frontend, "scripts");
+  fs.mkdirSync(scripts, { recursive: true });
+  fs.copyFileSync(SCRIPT, path.join(scripts, "i18n-audit.mjs"));
+  fs.mkdirSync(path.join(frontend, "src"), { recursive: true });
+  const target = path.join(frontend, "src", "i18n-audit-should-not-exist.csv");
+  assert.ok(target.startsWith(os.tmpdir()), "the fixture must live under the temp dir");
+  const r = spawnSync(process.execPath, [path.join(scripts, "i18n-audit.mjs"), "--out", target], { encoding: "utf8" });
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.equal(fs.existsSync(target), false);
+});
+
 test("runAudit includes the metadata check and the source scan together", () => {
   const frontend = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-run-"));
   const root = path.join(frontend, "src");
