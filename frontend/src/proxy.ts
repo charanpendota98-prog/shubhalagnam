@@ -2,6 +2,7 @@ import {NextResponse,type NextRequest} from "next/server";
 import {controlCookieName,verifyControlCookie} from "@/lib/control-session";
 import {isServiceResourcePath} from "@/lib/reserved-resources.mjs";
 import {hasEnglishRoute} from "@/lib/locale-path";
+import {restrictedRoutePolicy,restrictedRouteLoginPath} from "@/lib/restricted-routes";
 
 // App Router's thrown notFound() can return an empty error shell before hydration
 // with separate root layouts. Render our localized catch-all normally and set
@@ -24,23 +25,21 @@ import {hasEnglishRoute} from "@/lib/locale-path";
 //                                     renders itself (lib/control-page.ts), served
 //                                     with a real 404 and the page's own lang, so a
 //                                     failed cookie learns nothing about the route.
+// The lists themselves live in lib/restricted-routes.ts, which the HTTP table in
+// tests/locale-restricted.spec.ts iterates, so a gated route is declared once.
 //   the portal entrance and its retired predecessor (/control, /control/legacy):
 //     anything but a verified session -> redirect to this locale's login. These
 //                                     routes never hide; they are the way in, and
 //                                     the retired console only ever forwarded there.
-const HIDDEN_ROUTES=new Set(["/admin","/admin/photos","/owner","/growth","/control/workspace"]);
-const PORTAL_ROUTES=new Set(["/control"]);
-const RETIRED_ROUTES=new Set(["/control/legacy"]);
-
 export async function proxy(request:NextRequest){
  const p=request.nextUrl.pathname;
- const base=p==="/en"?"/":p.startsWith("/en/")?p.slice(3):p;
- if(HIDDEN_ROUTES.has(base)||PORTAL_ROUTES.has(base)||RETIRED_ROUTES.has(base)){
-  const login=new URL(p.startsWith("/en/")?"/en/control/login":"/control/login",request.url);
-  if(RETIRED_ROUTES.has(base))return NextResponse.redirect(login);
+ const policy=restrictedRoutePolicy(p);
+ if(policy){
+  const login=new URL(restrictedRouteLoginPath(p),request.url);
+  if(policy==="retired")return NextResponse.redirect(login);
   const session=request.cookies.get(controlCookieName())?.value;
   const verified=await verifyControlCookie(session);
-  if(PORTAL_ROUTES.has(base))return verified?NextResponse.next():NextResponse.redirect(login);
+  if(policy==="portal")return verified?NextResponse.next():NextResponse.redirect(login);
   if(!session)return NextResponse.redirect(login);
   if(!verified)return NextResponse.next({status:404});
  }
