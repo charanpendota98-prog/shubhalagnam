@@ -3942,6 +3942,37 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .header-actions { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: .375rem; }
   .brand-header .header-pills { flex: 0 0 100%; justify-content: flex-end; }
 }
+/* Above 519px the row can still overflow: at 640px in the Telugu member state
+   the menu button measured 643-687 against a 640px viewport once the Telugu
+   webfont widened the pills after first paint, which the browser gate reported
+   as "element is outside of the viewport". The document clips horizontal
+   overflow, so documentElement.scrollWidth still equalled innerWidth and no
+   assertion saw it. The row and the actions group therefore wrap whenever their
+   content does not fit, at any width, instead of laying out past the viewport.
+   flex-wrap only engages when content overflows, so wider layouts are unchanged,
+   and nothing is hidden or shrunk below its touch target. */
+.brand-header .header-row {
+  height: auto;
+  min-height: 4rem;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+@media (min-width: 1024px) {
+  .brand-header .header-row { min-height: 3.5rem; }
+}
+.brand-header .header-actions {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+.brand-header .header-auth-pill--register {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+  max-width: 100%;
+}
 /* A signed-in member chip competes for the same row, so between 768px and the
    desktop nav the wordmark steps aside as well. Guests keep it. */
 @media (min-width: 768px) and (max-width: 1023px) {
