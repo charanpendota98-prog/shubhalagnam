@@ -24,8 +24,8 @@ for(const lang of ['en','te'] as const)for(const width of [390,1280])test(`sub-c
  await next.first().click();
  const label=lang==='en'?'Sub-community':'ఉపసంఘం (Sub-community)';
  const hint=lang==='en'
-   ?'No list is available for this optional detail. You can enter your own description.'
-   :'ఈ ఐచ్ఛిక వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.';
+   ?'No list is available for this detail. You can enter your own description.'
+   :'ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.';
  await expect(page.getByText(label,{exact:false}).first()).toBeVisible({timeout:15000});
  await expect(page.getByText(hint,{exact:false}).first()).toBeVisible({timeout:15000});
  if(lang==='te')expect(await page.locator('body').innerText()).not.toContain('ఐచ్చిక');
@@ -44,6 +44,6 @@ for(const lang of ['en','te'] as const)test(`email recovery hint ${lang}`,async(
  await page.goto(localeHref('/register',lang));
  const hint=lang==='en'
    ?'Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable.'
-   :'ఐచ్ఛికం. వెరిఫై చేసిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు.';
+   :'ఐచ్ఛికం. ధృవీకరించిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు.';
  await expect(page.getByText(hint,{exact:false}).first()).toBeVisible({timeout:20000});
 });

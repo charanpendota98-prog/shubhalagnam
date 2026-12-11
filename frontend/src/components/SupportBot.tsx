@@ -207,14 +207,14 @@ export default function SupportBot() {
       {(
         <section
           role="dialog"
-          aria-label={te ? "హెల్ప్ chat" : "Help chat"}
+          aria-label={te ? "సహాయం chat" : "Help chat"}
           className="flex h-[min(32rem,calc(100dvh-8rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#7a1f3d]/20 bg-white shadow-2xl"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
         >
           <header className="flex items-center justify-between bg-[#7a1f3d] px-3 py-2 text-white">
-            <h2 className="text-sm font-bold">{te ? "హెల్ప్ (అఫీషియల్ సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
+            <h2 className="text-sm font-bold">{te ? "సహాయం (అఫీషియల్ సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label={te ? "క్లోజ్ చేయండి" : "Close"} className="focus-brand min-h-11 min-w-11 rounded-full text-lg">
               ×
             </button>

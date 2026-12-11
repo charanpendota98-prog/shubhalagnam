@@ -28,7 +28,7 @@ const NOTE: Record<Panel, Record<Kind, Record<Locale, string>>> = {
     failure: {en: 'We could not confirm the save. Your edits are kept here; please retry.', te: 'సేవ్ అయిందని నిర్ధారించలేకపోయాం. మీ వివరాలు ఇక్కడే ఉన్నాయి; మళ్లీ ప్రయత్నించండి.'},
   },
   streak: {
-    success: {en: 'Daily bonus claimed.', te: 'రోజువారీ బోనస్ పొందారు.'},
+    success: {en: 'Daily bonus claimed.', te: 'రోజువారీ బోనస్ తీసుకున్నారు.'},
     failure: {en: 'Please try again.', te: 'మళ్లీ ప్రయత్నించండి.'},
   },
 };
