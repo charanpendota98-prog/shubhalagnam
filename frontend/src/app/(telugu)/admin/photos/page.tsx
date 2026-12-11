@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireControlPage } from "@/lib/control-page";
+import MissingPage from "@/app/(telugu)/not-found";
 import AdminPhotosClient from "./photos-client";
 
 /**
@@ -12,6 +13,6 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPhotosPage() {
-  await requireControlPage();
+  if (!(await requireControlPage())) return <MissingPage />;
   return <AdminPhotosClient />;
 }

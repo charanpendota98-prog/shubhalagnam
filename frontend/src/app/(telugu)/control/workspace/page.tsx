@@ -5,8 +5,9 @@
  */
 import Dashboard from "@/components/control/Dashboard";
 import { requireControlPage } from "@/lib/control-page";
+import MissingPage from "@/app/(telugu)/not-found";
 
 export default async function Workspace() {
-  await requireControlPage();
+  if (!(await requireControlPage())) return <MissingPage />;
   return <Dashboard />;
 }

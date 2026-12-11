@@ -1829,7 +1829,7 @@ function Wizard() {
               <div className="bg-amber-50 border border-gold/40 rounded-2xl p-3.5 text-xs space-y-1">
                 <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ రిఫరల్ కోడ్:", "Your referral code:")} {result.referral?.my_code || result.my_referral_code}</div>
                 <div className="text-slate-600">{T(
-                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ అభ్యర్థన క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న S_99/S_199/S_299/S_499 వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
+                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ అభ్యర్థన క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
                   "A valid referral adds +2 interest-request credits for the referrer and +1 for the new member; credits are not cash. The referrer may qualify for a one-time ₹50 reward only if the new member's first eligible consumer-plan payment is at least ₹99. Exclusions and manual payout review apply.",
                 )}</div>
                 <Link href={`/referral?id=${tsap}`} className="text-maroon font-bold underline inline-block pt-1">
