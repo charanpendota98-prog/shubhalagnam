@@ -68,10 +68,10 @@ function validRequests(value: unknown, owner: string, kind: "inbox" | "sent"): v
 }
 
 const PLANS_FALLBACK: Plan[] = [
-  { code: "S_99", price: 99, profiles: 5, label: "Sambandham", telugu: "₹99 → 5 interest requests", badge: "Entry • ₹20/request", per_profile: 20 },
-  { code: "S_199", price: 199, profiles: 12, label: "Family", telugu: "₹199 → 12 interest requests", badge: "₹17/request", per_profile: 17 },
-  { code: "S_299", price: 299, profiles: 25, label: "Premium", telugu: "₹299 → 25 interest requests", badge: "₹12/request", per_profile: 12 },
-  { code: "S_499", price: 499, profiles: 50, label: "VIP", telugu: "₹499 → 50 interest requests", badge: "VIP • ₹10/request", per_profile: 10 },
+  { code: "S_99", price: 99, profiles: 5, label: "Sambandham", telugu: "₹99 → 5 interest requests", badge: "Entry", per_profile: 20 },
+  { code: "S_199", price: 199, profiles: 12, label: "Family", telugu: "₹199 → 12 interest requests", badge: "", per_profile: 17 },
+  { code: "S_299", price: 299, profiles: 25, label: "Premium", telugu: "₹299 → 25 interest requests", badge: "", per_profile: 12 },
+  { code: "S_499", price: 499, profiles: 50, label: "VIP", telugu: "₹499 → 50 interest requests", badge: "VIP", per_profile: 10 },
 ];
 
 const STATUS_STYLE: Record<string, string> = {
@@ -719,7 +719,7 @@ export default function RequestsPage() {
         {/* PLANS */}
         {tab === "plans" && (
           <div>
-            <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} subtitle={te ? "ఒక్కో అభ్యర్థన ఖర్చు ప్లాన్‌ను బట్టి తగ్గుతుంది (సుమారు ₹20 నుంచి ₹10 వరకు). తిరస్కరిస్తే లేదా ఏడు రోజుల పాటు స్పందన లేక గడువు ముగిస్తే 1 అభ్యర్థన క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. నగదు వాపసు కాదు." : "₹/request drops by tier (about ₹20 → ₹10). Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
+            <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} subtitle={te ? "ప్లాన్లు ఇచ్చే అభ్యర్థనల సంఖ్యలో భిన్నంగా ఉంటాయి. తిరస్కరిస్తే లేదా ఏడు రోజుల పాటు స్పందన లేక గడువు ముగిస్తే 1 అభ్యర్థన క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. నగదు వాపసు కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
             {renewal && (
               <div className="mt-3 rounded-2xl bg-cream border border-gold/30 p-3 text-[12px] text-gray-700">
                 {te ? <> <b>Renewal offer (పాత customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b> — first-time ₹99 → 5 requests.</> : <> <b>Renewal offer (old customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b> — first-time ₹99 → 5 requests.</>}
@@ -730,10 +730,10 @@ export default function RequestsPage() {
               {plans.map((p, i) => (
                 <Reveal key={p.code} delay={i * 80}>
                   <div className={`mv-surface mv-surface__body h-full ${p.code === "S_299" ? "border-gold" : ""}`}>
-                    {p.badge && <div className="text-[10px] font-bold text-gold-deep tracking-widest uppercase">{p.badge}</div>}
+                    <div className="min-h-[1.5em] text-[10px] font-bold text-gold-deep tracking-widest uppercase">{p.badge}</div>
                     <div className="text-2xl font-bold text-maroon mt-1">₹{p.price}</div>
                     <div className="font-bold text-[14px] text-ink">{p.profiles} {te ? "ఆసక్తి అభ్యర్థనలు" : "interest requests"}</div>
-                    <div className="text-[11px] text-gray-500">₹{p.per_profile}/{te ? "అభ్యర్థన" : "request"} • {te ? p.label : apiDisplayMessage({ message_en: (p as any).label_en, message: p.label }, false, p.code)}</div>
+                    <div className="text-[11px] text-gray-500">{te ? p.label : apiDisplayMessage({ message_en: (p as any).label_en, message: p.label }, false, p.code)}</div>
                     <ul className="mt-3 text-[12px] text-gray-700 space-y-1">
                       {(p.perks || [`${p.profiles} interest requests`, "Notification availability varies", "Contact sharing after owner acceptance", "Refund policy as shown in account"])
                         .filter((perk: string) => te || Boolean(apiDisplayMessage(perk, false, "")))

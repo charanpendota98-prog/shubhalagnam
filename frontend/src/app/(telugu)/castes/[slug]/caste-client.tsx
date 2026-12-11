@@ -216,7 +216,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             </div>
             <ul className="mt-2 text-[12px] text-gray-700 space-y-1">
               <li>{te ? <>🎁 మొదటి <b>3 interest requests FREE</b></> : <>🎁 First <b>3 interest requests FREE</b></>}</li>
-              <li>₹99 → <b>5 interest requests</b> (₹20/request)</li>
+              <li>₹99 → <b>5 interest requests</b></li>
               <li>₹199 → <b>12 interest requests</b></li>
               <li>₹299 → <b>25 interest requests</b></li>
               <li>₹499 → <b>50 interest requests</b></li>

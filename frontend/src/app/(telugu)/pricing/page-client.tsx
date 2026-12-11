@@ -66,7 +66,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         lead={te ? <span className="telugu">మొదటి <b>3 అభ్యర్థనలు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</span> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
       />
 
-      <p role="status" className="mt-5 rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
+      <p id="pricing-payment-notice" data-testid="pricing-payment-notice" role="status" className="mt-5 rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
         {te
           ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 అభ్యర్థనలు పంపవచ్చు.</>
           : <>Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.</>}
