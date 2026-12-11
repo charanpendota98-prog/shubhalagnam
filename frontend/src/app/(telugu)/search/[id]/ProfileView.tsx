@@ -679,7 +679,7 @@ export default function ProfileView() {
             actions={
               <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
                 className="mv-btn mv-btn--gold min-h-12 px-5 py-2.5 text-sm font-extrabold disabled:opacity-60">
-                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపబడింది" : "Interest sent") : (
+                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపాం" : "Interest sent") : (
                   /* The free-request count used to sit inside the label, which pushed the
                      Telugu verb down to a size where పం and సం read alike on a phone. The
                      label now carries the action alone at full size and the count is a
