@@ -17,6 +17,7 @@ import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, Grad
 import { useParams } from "next/navigation";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import AuthGate from "@/components/AuthGate";
+import StatusText from "@/components/StatusText";
 import { apiDisplayMessage, apiGet, apiPost, authHeaders } from "@/lib/api";
 import { contactQrSvg } from "@/lib/qr";
 import { isExplicitTrue } from "@/lib/explicit-truth.mjs";
@@ -569,6 +570,14 @@ export default function ProfileView() {
     ? { src: String(profile.photo_url), alt: "" }
     : null;
   const photoPrivate = Boolean(data && data.is_photo_blur === true);
+  // The hero carries identity only: the two or three facts a stranger actually
+  // decides on. Verification, status and completeness nudges live in the details
+  // card below, where a nudge belongs and where it cannot outshout the name.
+  const heroFacts = [
+    profile.age != null && String(profile.age).trim() ? `${profile.age} ${te ? "సం." : "yrs"}` : "",
+    profileText(profile.height, ""),
+    profileText(profile.caste, ""),
+  ].filter(Boolean);
 
   // Signed-out visitors get a teaser from the API: the CTA is driven by the
   // signin_required flag in the payload, never by guessing at empty fields.
@@ -587,36 +596,44 @@ export default function ProfileView() {
         <div className="profile-lookup flex items-center gap-2">
           <Link href="/matches" className="inline-flex min-h-11 items-center text-[12px] font-bold text-[#7A0C2E]">← Matches</Link>
         </div>
-        <section className="mt-4 rounded-3xl border border-gold/30 bg-white p-6 card-shadow">
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-[#7A0C2E]">
-            <Lock aria-hidden="true" className="h-3.5 w-3.5" />
-            {te ? "లాగిన్ అవసరం" : "Sign-in required"}
-          </p>
-          <h1 className="mt-2 text-2xl font-black text-navy">
-            {te ? "పూర్తి ప్రొఫైల్ సభ్యులకే" : "Full profiles are for signed-in members"}
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {te
-              ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
-              : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
-          </p>
-          <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-            {teaserRows.map(([label, value]) => (
-              <div key={label} className="rounded-xl bg-cream px-3 py-2">
-                <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</dt>
-                <dd className="font-bold text-navy">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/login" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white">
-              <LogIn aria-hidden="true" className="h-4 w-4" />
-              {te ? "లాగిన్" : "Sign in"}
-            </Link>
-            <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
-              <UserRound aria-hidden="true" className="h-4 w-4" />
-              {te ? "ఉచిత నమోదు" : "Register free"}
-            </Link>
+        <section className="relative mt-4 overflow-hidden rounded-3xl border border-[#D4AF37]/40 shadow-xl">
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(160deg,#2B0410_0%,#7A0C2E_52%,#3A0616_100%)]" />
+          <div aria-hidden="true" className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#D4AF37]/20 blur-3xl" />
+          <div className="relative p-5 sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/25">
+                <Lock aria-hidden="true" className="h-5 w-5 text-[#F4D58D]" />
+              </span>
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#F4D58D]">
+                {te ? "లాగిన్ అవసరం" : "Sign-in required"}
+              </p>
+            </div>
+            <h1 className="mt-4 text-[26px] font-black leading-tight text-white sm:text-3xl">
+              {te ? "పూర్తి ప్రొఫైల్ సభ్యులకే" : "Full profiles are for signed-in members"}
+            </h1>
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/75 sm:text-sm">
+              {te
+                ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
+                : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {teaserRows.map(([label, value]) => (
+                <li key={label} className="rounded-full bg-[#5E1329] px-3 py-1.5 text-[12px] font-bold text-white ring-1 ring-white/25 sm:text-[11px]">
+                  <span className="font-black text-[#F0D9A6]">{label}</span>
+                  <span className="ml-1.5 font-black">{value}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <Link href="/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#F4D58D] px-5 py-3 text-sm font-black text-[#3A0616] shadow-lg transition hover:brightness-105">
+                <LogIn aria-hidden="true" className="h-4 w-4" />
+                {te ? "లాగిన్" : "Sign in"}
+              </Link>
+              <Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10">
+                <UserRound aria-hidden="true" className="h-4 w-4" />
+                {te ? "ఉచిత నమోదు" : "Register free"}
+              </Link>
+            </div>
           </div>
         </section>
       </div>
@@ -656,22 +673,25 @@ export default function ProfileView() {
           <SceneStage
             base="hindu-4"
             className="mv-stage--profile"
-            eyebrow={`${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}`}
+            eyebrow={myTsapId && profile.tsap_id === myTsapId ? `${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}` : te ? "ప్రొఫైల్" : "PROFILE"}
             title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</span>}
-            actions={<>
-              <div className="flex flex-wrap gap-2 text-[11px]">
-                  {profile.phone_verified
-                    ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
-                    : <span className="rounded-full border border-slate-300 bg-slate-50 px-2 py-0.5 text-slate-600" title={te ? "ఈ phone number కు OTP check నమోదు కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP నమోదు కాలేదు" : "Phone OTP not recorded"}</span>}
-                  {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను ధృవీకరించదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రభుత్వ ID సమీక్ష" : "Government ID reviewed"}</span> : null}
-                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ సమీక్ష" : "Selfie reviewed"}</span> : null}
-                  {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><Zap aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బూస్ట్ చేయబడింది" : "Boosted"}</span> : null}
-                  {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800"><Plane aria-hidden="true" className="mr-1 inline h-3 w-3" />NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
-                  {profile.profession_label && profileText(profile.profession_label, "") ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{profileText(profile.profession_label, "")}</span> : null}
-              </div>
-              <span className="mv-stage__chip">{quality?.percent ?? 0}% {te ? "ప్రొఫైల్ పూర్తి" : "Profile complete"}</span>
-              {photoPrivate ? <span className="mv-stage__chip"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />{te ? "ఫోటో గోప్యతలో ఉంది" : "Photo kept private"}</span> : null}
-            </>}
+            facts={heroFacts.length ? <>{heroFacts.map((fact) => <li key={fact}>{fact}</li>)}</> : null}
+            actions={
+              <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
+                className="mv-btn mv-btn--gold min-h-12 px-5 py-2.5 text-sm font-extrabold disabled:opacity-60">
+                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపాం" : "Interest sent") : (
+                  /* The free-request count used to sit inside the label, which pushed the
+                     Telugu verb down to a size where పం and సం read alike on a phone. The
+                     label now carries the action alone at full size and the count is a
+                     badge beside it, so the word the button is for is the biggest thing
+                     on it. The wording itself is unchanged; the copy pass owns that. */
+                  <span className="inline-flex items-center gap-2">
+                    <span style={{fontSize: "17px", lineHeight: 1}} className="font-extrabold">{te ? "Interest పంపండి" : "Send interest"}</span>
+                    <span style={{fontSize: "10.5px", lineHeight: 1.4}} className="rounded-full bg-black/12 px-2 py-0.5 font-black uppercase tracking-wider">{te ? "FREE 3" : "FREE 3"}</span>
+                  </span>
+                )}
+              </button>
+            }
             photo={bandPhoto}
           />
           <section className="profile-details mv-surface mv-surface__body mv-card mt-4">
@@ -679,14 +699,14 @@ export default function ProfileView() {
             {myTsapId && profile.tsap_id === myTsapId ? (
               <div className="mt-3 flex items-center justify-between bg-amber-50 border border-amber-300 rounded-2xl p-3">
                 <div className="text-xs font-bold text-maroon flex items-center gap-1.5">
-                  <span>👑</span>
+                  <StatusText text="👑" />
                   <span>{te ? "ఇది మీ స్వంత ప్రొఫైల్ (మీరు ఎప్పుడైనా వివరాలు మార్చుకోవచ్చు)" : "This is your profile (You can edit anytime)"}</span>
                 </div>
                 <Link
                   href="/me"
                   className="px-3.5 py-1.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-xs hover:brightness-105 transition flex items-center gap-1"
                 >
-                  <span>✏️</span>
+                  <StatusText text="✏️" />
                   <span>{te ? "వివరాలు సవరించండి" : "Edit Profile"}</span>
                 </Link>
               </div>
@@ -701,6 +721,23 @@ export default function ProfileView() {
             <p className="profile-boundary">{te ? "సభ్యులు అందించిన వివరాలు. Badge లేదా profile completion మొత్తం వివరాలకు ధృవీకరణ కాదు. స్వతంత్రంగా నిర్ధారించండి." : "Member-submitted details. Badges and profile completion do not verify every claim. Check details independently."}</p>
 
 
+            {/* Status, verification and completeness: kept off the hero so the first
+                screen is identity, and kept here so nothing is lost. The unverified
+                phone state is amber rather than cool blue, to stay on palette. */}
+            <div className="mt-3">
+              <div className="flex flex-wrap gap-2 text-[11px]">
+                  {profile.phone_verified
+                    ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
+                    : <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900" title={te ? "ఈ phone number కు OTP check నమోదు కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP నమోదు కాలేదు" : "Phone OTP not recorded"}</span>}
+                  {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను ధృవీకరించదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రభుత్వ ID సమీక్ష" : "Government ID reviewed"}</span> : null}
+                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ సమీక్ష" : "Selfie reviewed"}</span> : null}
+                  {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><Zap aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బూస్ట్ చేయబడింది" : "Boosted"}</span> : null}
+                  {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800"><Plane aria-hidden="true" className="mr-1 inline h-3 w-3" />NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
+                  {profile.profession_label && profileText(profile.profession_label, "") ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{profileText(profile.profession_label, "")}</span> : null}
+              </div>
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900">{quality?.percent ?? 0}% {te ? "ప్రొఫైల్ పూర్తి" : "Profile complete"}</span>
+                {photoPrivate ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900"><LockKeyhole aria-hidden="true" className="h-3.5 w-3.5" />{te ? "ఫోటో గోప్యతలో ఉంది" : "Photo kept private"}</span> : null}
+            </div>
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-slate-700 sm:grid-cols-3">
               {([
                 [te ? "వయస్సు" : "Age", profile.age != null && String(profile.age).trim() ? `${profile.age} ${te ? "సం." : "years"}` : "—", CalendarDays],
@@ -821,10 +858,6 @@ export default function ProfileView() {
           ) : null}
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
-                className="mv-sheen min-h-12 rounded-xl bg-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">
-                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "✅ Interest పంపబడింది" : "✅ Interest sent") : te ? "💌 Interest పంపండి (FREE 3)" : "💌 Send interest (FREE 3)"}
-              </button>
               <button type="button" onClick={() => void sendInterest("traditional")} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
                 className="min-h-12 rounded-xl border border-[#7A0C2E] px-5 py-2.5 text-sm font-bold text-[#7A0C2E] transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60">
                 {te ? "🙏 Template తో పంపు" : "🙏 Send with template"}
