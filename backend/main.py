@@ -843,7 +843,7 @@ def control_profile_upgrade(tsap_id: str, payload: dict, request: Request):
     plan_code = str(d.get("plan", "S_99")).strip().upper()
     paid_codes = {"S_99", "S_199", "S_299", "S_499"}
     if plan_code not in paid_codes:
-        raise HTTPException(400, "Only the current S_99/S_199/S_299/S_499 plans can be activated here")
+        raise HTTPException(400, "Only the current paid consumer plans can be activated here")
     plan = INTEREST_PLANS[plan_code]
     expected_credits = int(plan["profiles"])
     if d.get("credits") is not None:
@@ -4262,7 +4262,7 @@ async def register(
                         % (tsap_id, len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
         next_steps=["Profile review (timing may vary)", "Recent profiles with factual comparisons",
                     "₹99 pay → 5 interest requests (మొదటి 3 FREE)",
-                    "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible S_99/S_199/S_299/S_499 consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
+                    "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
         auto_post_queue=auto_queue,
         top_3_matches=top_matches,
         publish_queued=pub.get("queued", False),
@@ -4280,9 +4280,9 @@ async def register(
             "my_link": user.get("referral_link", ""),
             "joined_with": referral_result,
             "commission_offer": 50,
-            "earn_telugu": "అర్హత ఉన్న first qualifying S_99/S_199/S_299/S_499 consumer-plan payment (కనీసం ₹99) పై మాత్రమే ఒక్కసారి ₹50 reward ఉండవచ్చు; మినహాయింపులు వర్తిస్తాయి.",
+            "earn_telugu": "అర్హత ఉన్న first qualifying consumer-plan payment (కనీసం ₹99) పై మాత్రమే ఒక్కసారి ₹50 reward ఉండవచ్చు; మినహాయింపులు వర్తిస్తాయి.",
             "rule_telugu": ["Valid referral attachment అవసరం; signup credits cash కాదు.",
-                            "Referee మొదటి qualifying S_99/S_199/S_299/S_499 consumer-plan payment కనీసం ₹99 కావాలి.",
+                            "Referee మొదటి qualifying consumer-plan payment కనీసం ₹99 కావాలి.",
                             "Add-ons, assisted services, boosts, gifts, renewals, complimentary grants మరియు B2B/non-consumer payments అర్హం కావు; payout request కు manual review ఉంటుంది."],
             "poster_url": "/api/referral/%s/poster.png" % tsap_id,
             "poster_status_url": "/api/referral/%s/poster.png?style=status" % tsap_id,
@@ -6996,7 +6996,7 @@ def api_admin_grant_plan(payload: dict, request: Request = None):
     plan_code = str(d.get("plan", "S_99")).strip().upper()
     paid_codes = {"S_99", "S_199", "S_299", "S_499"}
     if plan_code not in paid_codes:
-        raise HTTPException(400, "Only the current S_99/S_199/S_299/S_499 plans can be activated here")
+        raise HTTPException(400, "Only the current paid consumer plans can be activated here")
     plan = INTEREST_PLANS[plan_code]
     user_refs_before = list(DB_USERS)
     users_before = copy.deepcopy(DB_USERS)
@@ -13161,7 +13161,7 @@ def api_admin_activate_plan(tsap_id: str, payload: dict, request: Request):
     requested_plan = str(data.get("plan_id") or data.get("plan") or "").strip().upper()
     plan_code = legacy_map.get(requested_plan, requested_plan)
     if plan_code not in {"S_99", "S_199", "S_299", "S_499"}:
-        raise HTTPException(400, "This legacy URL supports only the current S_99/S_199/S_299/S_499 plans")
+        raise HTTPException(400, "This legacy URL supports only the current paid consumer plans")
     forwarded = dict(data)
     forwarded.update({
         "tsap_id": tsap_id,
