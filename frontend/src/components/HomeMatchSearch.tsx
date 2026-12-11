@@ -187,9 +187,9 @@ export default function HomeMatchSearch() {
       </div>
 
       <div className="home-search-card__caste" ref={casteRef}>
-        <span className="home-search-card__label">{casteLabel}</span>
-        <button type="button" className="home-search-card__picker" aria-expanded={casteOpen} aria-haspopup="listbox" onClick={() => setCasteOpen(!casteOpen)}>
-          <span>{selectedCaste}</span>
+        <span className="home-search-card__label" id="home-caste-label">{casteLabel}</span>
+        <button type="button" className="home-search-card__picker" aria-expanded={casteOpen} aria-haspopup="listbox" aria-labelledby="home-caste-label home-caste-value" onClick={() => setCasteOpen(!casteOpen)}>
+          <span id="home-caste-value">{selectedCaste}</span>
         </button>
         {casteOpen && (
           <div className="home-search-card__popover">
@@ -238,9 +238,9 @@ export default function HomeMatchSearch() {
       </div>
 
       <div className="home-search-card__district" ref={districtRef}>
-        <span className="home-search-card__label">{te ? "జిల్లా లేదా నగరం" : "District or city"}</span>
-        <button type="button" className="home-search-card__picker" aria-expanded={districtOpen} aria-haspopup="listbox" onClick={() => setDistrictOpen(!districtOpen)}>
-          <span>{selectedDistrict}</span>
+        <span className="home-search-card__label" id="home-district-label">{te ? "జిల్లా లేదా నగరం" : "District or city"}</span>
+        <button type="button" className="home-search-card__picker" aria-expanded={districtOpen} aria-haspopup="listbox" aria-labelledby="home-district-label home-district-value" onClick={() => setDistrictOpen(!districtOpen)}>
+          <span id="home-district-value">{selectedDistrict}</span>
         </button>
         {districtOpen && (
           <div className="home-search-card__popover">
