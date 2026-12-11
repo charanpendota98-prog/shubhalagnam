@@ -258,6 +258,17 @@ jobs:
               handle.write(f"\nTotal {sum(per_file.values()):.1f}s over {len(per_file)} files\n")
           print(f"wrote {len(rows)} rows to the job summary")
           PY
+      - name: Upload the shard's JSON report
+        # A small artifact for the aggregator to count, kept separate from the screenshots
+        # below so the aggregate job does not download four hundred megabytes to read four
+        # numbers. Missing here is an error: it means the run produced no report at all.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-qa-${{ github.sha }}-shard-${{ matrix.shard }}-report
+          path: frontend/artifacts/visual-results.json
+          if-no-files-found: error
+          retention-days: 3
       - name: Upload shard diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -368,8 +379,8 @@ jobs:
       - name: Download the shard reports
         uses: actions/download-artifact@v8
         with:
-          pattern: browser-qa-${{ github.sha }}-shard-*
-          path: shards
+          pattern: browser-qa-${{ github.sha }}-shard-*-report
+          path: shard-reports
       - name: The shards must cover exactly the tests the suite lists
         # The expected total is derived here with --list over the same file list the run
         # used, so adding or removing a spec cannot make this check stale. The file list is
@@ -390,22 +401,52 @@ jobs:
           expected=$(npx playwright test $files --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
           echo "the suite lists ${expected} tests"
           test -n "${expected}" && test "${expected}" -gt 0
-          EXPECTED="${expected}" python3 - <<'PY'
+          EXPECTED="${expected}" PREFIX="browser-qa-${{ github.sha }}-shard-" python3 - <<'PY'
           import glob
           import json
           import os
 
           expected = int(os.environ["EXPECTED"])
-          reports = sorted(glob.glob("shards/*/artifacts/visual-results.json"))
+          prefix = os.environ["PREFIX"]
+          root = "shard-reports"
+
+          # download-artifact extracts each artifact's contents under root/<artifact-name>/.
+          # Search instead of assuming that layout: a wrong path here must say what it saw.
+          found = sorted(glob.glob(os.path.join(root, "**", "visual-results.json"), recursive=True))
+          by_artifact = {}
+          for path in found:
+              parts = path.split(os.sep)
+              artifact = parts[1] if len(parts) > 2 else "(root)"
+              by_artifact.setdefault(artifact, []).append(path)
+
+          wanted = [f"{prefix}{index}-report" for index in (1, 2, 3, 4)]
+          if sorted(by_artifact) != wanted or any(len(paths) != 1 for paths in by_artifact.values()):
+              print("::group::What the download actually produced")
+              print(f"{root} exists: {os.path.isdir(root)}")
+              if os.path.isdir(root):
+                  for name in sorted(os.listdir(root))[:10]:
+                      full = os.path.join(root, name)
+                      if os.path.isdir(full):
+                          children = sorted(os.listdir(full))[:10]
+                          print(f"  {name}/ -> {children}")
+                      else:
+                          print(f"  {name}")
+              print(f"reports matched: {found[:8] if found else 'none'}")
+              print(f"expected artifacts: {wanted}")
+              print("::endgroup::")
+              raise SystemExit(
+                  f"expected the four shard report artifacts, found {len(by_artifact)} artifacts "
+                  f"holding {len(found)} reports: {sorted(by_artifact)}"
+              )
+
           total = 0
-          for path in reports:
+          for artifact in sorted(by_artifact):
+              path = by_artifact[artifact][0]
               stats = json.load(open(path)).get("stats", {})
               count = sum(int(stats.get(key, 0) or 0) for key in ("expected", "unexpected", "flaky", "skipped"))
-              print(f"{count:>5}  {path}")
+              print(f"{count:>5}  {artifact}")
               total += count
-          print(f"shards reported {total} tests across {len(reports)} reports; the suite lists {expected}")
-          if len(reports) != 4:
-              raise SystemExit(f"expected 4 shard reports, found {len(reports)}")
+          print(f"shards reported {total} tests across {len(by_artifact)} reports; the suite lists {expected}")
           if total != expected:
               raise SystemExit(f"the shards covered {total} tests but the suite lists {expected}")
           PY
