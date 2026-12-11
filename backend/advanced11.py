@@ -251,7 +251,7 @@ SUPPORT_FAQS: List[Dict[str, Any]] = [
      "a": "Profile లోని Report button ద్వారా వివరాలు పంపండి. కొన్ని report thresholds చేరితే profile తాత్కాలికంగా auto-flag/hide కావచ్చు; ప్రతి report‌ను review చేస్తాం కానీ fixed action time లేదా 100% safety guarantee లేదు.",
      "keys": ["fake", "fraud", "report", "scam", "mosam", "block"]},
     {"id": "bureau", "q": "నేను broker/bureau — ఎలా join అవ్వాలి?",
-     "a": "/bureau లో అందుబాటులో ఉన్న referral/B2B సేవలు మరియు వాటి నియమాలు చూడండి. ₹50 reward అర్హత ఉంటే అది referred user తొలి qualifying S_99/S_199/S_299/S_499 consumer-plan payment (కనీసం ₹99) పై ఒక్కసారి మాత్రమే; exclusions మరియు manual payout review వర్తిస్తాయి.",
+     "a": "/bureau లో అందుబాటులో ఉన్న referral/B2B సేవలు మరియు వాటి నియమాలు చూడండి. ₹50 reward అర్హత ఉంటే అది referred user తొలి qualifying consumer-plan payment (కనీసం ₹99) పై ఒక్కసారి మాత్రమే; exclusions మరియు manual payout review వర్తిస్తాయి.",
      "keys": ["bureau", "broker", "agent", "commission"]},
     {"id": "vendor", "q": "పెళ్లి vendors (catering/photo) ads ఎలా ఇవ్వాలి?",
      "a": "/vendors లో packages/ధరలు చూడండి. Registration, payment verification మరియు admin approval తర్వాత listing ప్రచురించవచ్చు; customer enquiry లేదా WhatsApp delivery హామీ కాదు.",

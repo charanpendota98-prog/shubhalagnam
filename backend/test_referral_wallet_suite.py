@@ -173,7 +173,7 @@ waiting = [r for r in ex_before["rows"] if r["stage"] == "waiting"]
 check("a friend who only registered is 'waiting', not 'earning'",
       len(waiting) == 1 and waiting[0]["reward"] == 0, ex_before["rows"])
 check("the waiting row says what is actually required",
-      "S_99" in waiting[0]["next_en"] and "₹99" in waiting[0]["next_en"], waiting[0]["next_en"])
+      "₹99" in waiting[0]["next_en"] and not any(code in waiting[0]["next_en"] for code in ("S_99", "S_199", "S_299", "S_499")), waiting[0]["next_en"])
 check("no money is implied for a registration alone",
       ex_before["totals"]["gross_earned"] == 0 and ex_before["totals"]["wallet"] == 0,
       ex_before["totals"])

@@ -440,7 +440,7 @@ def _expected_amount(purpose: str, ref: str) -> Dict:
     if purpose == "credits":
         plan = get_plan(ref)
         if (plan.get("code") or "FREE") == "FREE":
-            return {"ok": False, "message_telugu": "⚠️ Plan code S_99/S_199/S_299/S_499 మాత్రమే"}
+            return {"ok": False, "message_telugu": "⚠️ Paid consumer plan మాత్రమే"}
         return {"ok": True, "amount": int(plan["price"]), "label": plan.get("telugu", plan.get("label", ref)),
                 "credits": int(plan.get("profiles", 0))}
     if purpose == "assisted":
