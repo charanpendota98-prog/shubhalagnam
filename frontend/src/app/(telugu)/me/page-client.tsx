@@ -871,7 +871,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{te ? "Min Age" : "Minimum age"}:</label>
+              <label className="font-bold text-slate-800 block mb-1">{te ? "కనిష్ఠ వయస్సు" : "Minimum age"}:</label>
               <select aria-label={te ? "కనిష్ఠ వయస్సు" : "Minimum age"}
                 value={ageMin}
                 onChange={(e) => setAgeMin(Number(e.target.value))}
@@ -899,7 +899,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               </select>
             </div>
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{te ? "Min Height" : "Minimum height"}:</label>
+              <label className="font-bold text-slate-800 block mb-1">{te ? "కనిష్ఠ ఎత్తు" : "Minimum height"}:</label>
               <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Minimum height"}
                 value={heightMin}
                 onChange={(e) => setHeightMin(e.target.value)}
