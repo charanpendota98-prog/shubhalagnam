@@ -377,10 +377,14 @@ jobs:
           test "${{ needs.browser-visual.result }}" = "success"
           test "${{ needs.browser-axe.result }}" = "success"
       - name: Download the shard reports
+        # This job sets defaults.run.working-directory: frontend, which applies to run steps
+        # only. A non-run action resolves its path against the workspace root, so the target
+        # is named in full here: the check below runs in frontend/ and reads shard-reports
+        # from there. Naming it in full keeps the two in step if the default ever changes.
         uses: actions/download-artifact@v8
         with:
           pattern: browser-qa-${{ github.sha }}-shard-*-report
-          path: shard-reports
+          path: ${{ github.workspace }}/frontend/shard-reports
       - name: The shards must cover exactly the tests the suite lists
         # The expected total is derived here with --list over the same file list the run
         # used, so adding or removing a spec cannot make this check stale. The file list is
