@@ -1750,8 +1750,8 @@ function Wizard() {
             {result.email_verify?.required && !result.email_verify?.verified && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 my-4">
                 <h3 className="text-sm font-bold text-blue-900 mb-2"><Mail aria-hidden="true" className="mv-registration-result-icon" /> {te ? "ఈమెయిల్ వెరిఫికేషన్" : "Email Verification"}</h3>
-                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించబడింది. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
-                  ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపబడింది." : "An 8-digit code has been sent to your email.")
+                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించాం. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
+                  ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపాం." : "An 8-digit code has been sent to your email.")
                   : (te ? "కోడ్ పంపడం సాధ్యపడలేదు. మీ ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
                 {!emailVerified && <form onSubmit={verifyRegistrationEmail} className="space-y-2">
                   <label htmlFor="email-verify-code" className="block text-xs font-semibold text-blue-900">{T("ఈమెయిల్‌లో వచ్చిన 8 అంకెల కోడ్", "Eight-digit email code")}</label>
@@ -1776,7 +1776,7 @@ function Wizard() {
                   </button>
                   <p id="email-resend-feedback" role={emailResendFeedback === "password" || emailResendFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="text-xs leading-relaxed text-blue-900">
                     {emailResendFeedback === "password" ? T("మీ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.", "Enter your account password.")
-                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించబడింది. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
+                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించాం. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
                       : emailResendFeedback === "unconfirmed" ? T("కొత్త కోడ్ అభ్యర్థనను నిర్ధారించలేకపోయాం. పాస్‌వర్డ్ తనిఖీ చేసి, కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. పాత కోడ్ మారలేదు; ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "We could not confirm a new code request. Check your password and try again later. Your entered code is unchanged; your email is not verified yet.") : ""}
                   </p>
                 </form>}
@@ -1817,7 +1817,7 @@ function Wizard() {
                 <div>
                   <span className="font-bold">{T("రిఫరల్ బోనస్ యాక్టివేట్ అయ్యింది! ", "Referral bonus activated! ")}</span>
                   <span>{T(
-                    `మీకు +${joined_with.bonus_credits} పరిచయ అభ్యర్థన క్రెడిట్ జోడించబడింది. ఇది నగదు కాదు; ఫోన్ నంబర్లు చూసే అనుమతి కూడా కాదు. మిమ్మల్ని పరిచయం చేసిన వారికి వచ్చే ₹50 బహుమతికి వేరు షరతులు వర్తిస్తాయి.`,
+                    `మీకు +${joined_with.bonus_credits} పరిచయ అభ్యర్థన క్రెడిట్ జోడించాం. ఇది నగదు కాదు; ఫోన్ నంబర్లు చూసే అనుమతి కూడా కాదు. మిమ్మల్ని పరిచయం చేసిన వారికి వచ్చే ₹50 బహుమతికి వేరు షరతులు వర్తిస్తాయి.`,
                     `You received +${joined_with.bonus_credits} interest-request credit. It is not cash or a contact unlock; the referrer's separate ₹50 reward is conditional.`,
                   )}</span>
                 </div>
@@ -2488,7 +2488,7 @@ function Wizard() {
                 <span>{T("ప్రొఫైల్ వివరాలు ఎప్పుడు పూర్తి చేయాలి?", "When can I complete my profile details?")}</span>
               </div>
               <p className="text-slate-600 leading-relaxed">
-                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ అకౌంట్‌లో <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పించబడుతుంది; చూపించే ముందు సమీక్షిస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
+                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ అకౌంట్‌లో <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు సమీక్షిస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
               </p>
             </div>
 
