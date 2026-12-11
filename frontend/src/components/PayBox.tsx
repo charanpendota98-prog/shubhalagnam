@@ -203,7 +203,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       modal: {
         ondismiss: () => {
           setBusy(false);
-          setMsg({ f: (te: boolean) => te ? "పేమెంట్ కిటికీ మూసివేశారు. ఆర్డర్ ఎక్స్‌పైరీ 24 గంటలు. మళ్లీ ట్రై చేసేందుకు పేమెంట్ బటన్ నొక్కండి." : "Payment window closed. The order is valid for 24 hours. Press Pay to retry." });
+          setMsg({ f: (te: boolean) => te ? "పేమెంట్ కిటికీ మూసుకుంది. ఆర్డర్ ఎక్స్‌పైరీ 24 గంటలు. మళ్లీ ట్రై చేసేందుకు పేమెంట్ బటన్ నొక్కండి." : "Payment window closed. The order is valid for 24 hours. Press Pay to retry." });
         },
       },
     });

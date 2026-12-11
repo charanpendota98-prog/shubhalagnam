@@ -152,7 +152,7 @@ export default function Phase2MemberWorkspace({
         setToast(
           nextEnabled
             ? (te ? "సేవ్ చేసిన సెర్చ్ అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
-            : (te ? "అలర్ట్‌లు ఆఫ్ చేయబడ్డాయి." : "Saved-search alerts turned off."),
+            : (te ? "అలర్ట్‌లు ఆఫ్ చేశాం." : "Saved-search alerts turned off."),
         );
         await loadData();
       } else {
@@ -226,7 +226,7 @@ export default function Phase2MemberWorkspace({
           /* ignore */
         }
         setSessionsRevoked(true);
-        setToast(te ? "అన్ని పరికరాల సెషన్లు రద్దు చేయబడ్డాయి. మళ్లీ లాగిన్ అవ్వండి." : "All device tokens revoked. Please sign in again.");
+        setToast(te ? "అన్ని పరికరాల సెషన్లు రద్దు చేశాం. మళ్లీ లాగిన్ అవ్వండి." : "All device tokens revoked. Please sign in again.");
       } else {
         setToast(te ? "సెషన్లు రద్దు కాలేదు. మళ్లీ ప్రయత్నించండి." : "Sessions were not revoked. Please retry.");
       }

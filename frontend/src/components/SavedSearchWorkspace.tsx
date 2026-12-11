@@ -205,7 +205,7 @@ export default function SavedSearchWorkspace() {
       setNotice({ tone: "error", text: te ? "సజెషన్‌ల ఎంపికను కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ తెరిచి చూడండి." : "We could not confirm the alert setting. Reload and check before trying again." });
       return;
     }
-    setNotice({ tone: enable ? "ok" : "info", text: te ? (enable ? "ఈ శోధనకు సూచనలు ప్రారంభించారు." : "ఈ శోధనకు సూచనలు ఆపివేశారు.") : (enable ? "Alerts are on for this search." : "Notifications are off for this search.") });
+    setNotice({ tone: enable ? "ok" : "info", text: te ? (enable ? "ఈ శోధనకు సూచనలు ప్రారంభించాం." : "ఈ శోధనకు సూచనలు ఆపివేశాం.") : (enable ? "Alerts are on for this search." : "Notifications are off for this search.") });
   };
 
   const sendNow = async (search: SavedSearch) => {

@@ -245,7 +245,7 @@ export default function RequestsPage() {
       });
       const d = await readApiJson(r);
       setToast({ kind: r.ok ? "ok" : "err", text: apiDisplayMessage(d, te, r.ok
-        ? (te ? "రిక్వెస్ట్ వివరాలు నవీకరించబడ్డాయి." : "Request status updated.")
+        ? (te ? "రిక్వెస్ట్ వివరాలు అప్‌డేట్ చేశాం." : "Request status updated.")
         : (te ? "రిక్వెస్ట్‌ను నవీకరించలేకపోయాం." : "The request could not be updated.")) });
       refresh(myId);
     } catch {

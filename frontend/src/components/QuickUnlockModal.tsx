@@ -501,7 +501,7 @@ export default function QuickUnlockModal({
                   </div>
                   {payOrder.status === "claimed" ? (
                     <div className="text-xs font-bold text-green-700 bg-green-50 p-3 rounded-xl border border-green-200" role="status">
-                      {te ? "UTR పంపారు. పేమెంట్ నిర్వాహకుడి వెరిఫికేషన్ కోసం వేచి ఉంది." : "UTR submitted. Payment is waiting for administrator verification."}
+                      {te ? "మీ UTR పంపారు. పేమెంట్ నిర్వాహకుడి వెరిఫికేషన్ కోసం వేచి ఉంది." : "UTR submitted. Payment is waiting for administrator verification."}
                     </div>
                   ) : (
                     <div className="space-y-1.5 pt-1">

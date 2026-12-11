@@ -685,7 +685,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
     try {
       const { ok, data, status } = await apiPost<Row>("/api/profile/preferences", payload);
       if (ok && data?.success) {
-        setMsg({ ok: true, text: apiDisplayMessage(data, te, te ? "మీ ప్రాధాన్యతలు భద్రపరచబడ్డాయి." : "Your preferences have been saved.") });
+        setMsg({ ok: true, text: apiDisplayMessage(data, te, te ? "మీ ప్రాధాన్యతలు సేవ్ చేశాం." : "Your preferences have been saved.") });
         setMatchingCount(data.matching_count || 0);
         setPreviewMatches(data.preview_matches || []);
       } else if (status === 0) {

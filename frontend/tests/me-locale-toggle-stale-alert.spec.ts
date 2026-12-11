@@ -20,7 +20,7 @@ const LOCALES: Locale[] = ['te', 'en'];
 /** The exact strings the panels compose, so a stale note is matched rather than inferred. */
 const NOTE: Record<Panel, Record<Kind, Record<Locale, string>>> = {
   preferences: {
-    success: {en: 'Your preferences have been saved.', te: 'మీ ప్రాధాన్యతలు భద్రపరచబడ్డాయి.'},
+    success: {en: 'Your preferences have been saved.', te: 'మీ ప్రాధాన్యతలు సేవ్ చేశాం.'},
     failure: {en: 'Preferences were not saved. Please retry.', te: 'ప్రిఫరెన్సెస్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'},
   },
   edit: {
