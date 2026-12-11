@@ -55,12 +55,31 @@ if (!available) {
   process.exit(process.env.REQUIRE_VISUAL_TESTS === "1" ? 1 : 0);
 }
 
+// Optional narrowing for a manual dispatch: VISUAL_ONLY replaces the spec list
+// the npm script passes in, so a gate can run one or two files instead of the
+// whole suite. Empty means unchanged behaviour.
+const only = (process.env.VISUAL_ONLY || "").trim();
+const effectiveArgs = only ? only.split(/[\s,]+/).filter(Boolean) : args;
+
+if (only) {
+  // A narrowed run must never read as a full gate. Say it in the log, as an
+  // annotation on the run page, and in the job summary.
+  const note = `NARROWED RUN (diagnosis only, not a merge gate): ${effectiveArgs.join(" ")}`;
+  console.log(`\n${note}\n`);
+  console.log(`::warning title=Narrowed browser QA run::${note}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Narrowed browser QA run\n\n${note}\n`);
+    } catch {}
+  }
+}
+
 const binary = path.join(frontendRoot, "node_modules", ".bin", "playwright");
 const runner = fs.existsSync(binary) ? binary : "npx";
 const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=json"] : [];
 const argv = fs.existsSync(binary)
-  ? ["test", ...args, ...reporterArgs]
-  : ["playwright", "test", ...args, ...reporterArgs];
+  ? ["test", ...effectiveArgs, ...reporterArgs]
+  : ["playwright", "test", ...effectiveArgs, ...reporterArgs];
 
 const result = spawnSync(runner, argv, { stdio: "inherit", cwd: frontendRoot, shell: false });
 process.exit(typeof result.status === "number" ? result.status : 1);
