@@ -1,6 +1,7 @@
 "use client";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
 import {
@@ -11,6 +12,10 @@ import {
 export default function SiteFooter() {
   const { lang } = useLang();
   const te = lang === "te";
+  // A signed-in member is not a prospective registrant; their footer entry
+  // points at the account page instead of "Register (FREE)".
+  const { tsapId, ready } = useSession();
+  const signedIn = ready && !!tsapId;
   const year = new Date().getFullYear();
   /* ADVANCED-PASS 1 — same href-keyed icon language as SiteHeader/StickyCTA
      (design-system consistency); emoji were baked straight into the link
@@ -29,7 +34,9 @@ export default function SiteFooter() {
     {
       titleTe: "చూడండి", titleEn: "Explore",
       links: [
-        { href: "/register", teL: "ఉచితంగా నమోదు చేసుకోండి", enL: "Register (FREE)" },
+        signedIn
+          ? { href: "/me", teL: "నా ఖాతా, ప్రొఫైల్", enL: "My account & profile" }
+          : { href: "/register", teL: "ఉచితంగా నమోదు చేసుకోండి", enL: "Register (FREE)" },
         { href: "/matches", teL: "సంబంధాలు, వడపోతలు", enL: "Matches & Filters" },
         { href: "/second-marriage", teL: "పునర్వివాహం", enL: "Second Marriage (Remarriage)" },
         { href: "/districts", teL: "జిల్లాల వారీగా సంబంధాలు (తెలంగాణ/ఆంధ్రప్రదేశ్)", enL: "TS & AP Districts Hub" },

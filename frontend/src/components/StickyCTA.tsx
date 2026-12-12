@@ -2,7 +2,7 @@
 import Link from "@/components/LocaleLink";
 
 import { useLang } from "@/lib/lang";
-import { Home, HeartHandshake, Wallet, Gift, UserCircle2, type LucideIcon } from "lucide-react";
+import { Home, HeartHandshake, Wallet, UserCircle2, Mail, type LucideIcon } from "lucide-react";
 
 /** Mobile app navigation — Modern, Thumb-friendly, Top Matrimony App Standard. */
 /* R14 FIX: Pricing add చేశాం — desktop nav లో direct గా కనిపించేది, కానీ మొబైల్
@@ -17,8 +17,11 @@ import { Home, HeartHandshake, Wallet, Gift, UserCircle2, type LucideIcon } from
 const ITEMS: { href: string; icon: LucideIcon; te: string; en: string }[] = [
   { href: "/", icon: Home, te: "హోమ్", en: "Home" },
   { href: "/matches", icon: HeartHandshake, te: "సంబంధాలు", en: "Matches" },
+  // The interests inbox earns the third slot: it is the daily member action.
+  // Referral moved inside Account (it is a growth errand, not a daily one);
+  // every route is still reachable from the Account page and the menu.
+  { href: "/requests", icon: Mail, te: "ఇన్‌బాక్స్", en: "Requests" },
   { href: "/pricing", icon: Wallet, te: "చెల్లింపులు", en: "Payments" },
-  { href: "/referral", icon: Gift, te: "రెఫరల్", en: "Referral" },
   { href: "/me", icon: UserCircle2, te: "నా ఖాతా", en: "Account" },
 ];
 

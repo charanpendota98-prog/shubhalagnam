@@ -5408,6 +5408,12 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     is_married_here = reason in ("married_via_manavivaha", "found_match_here", "pelli_kudhirindi")
     is_married_offline = reason in ("married_elsewhere", "offline_match", "other_portal")
     
+    # Record the state this profile had before the member hid it, so "show my
+    # profile again" can restore exactly that instead of guessing.
+    user["hidden_from_status"] = user.get("status")
+    user["hidden_from_is_approved"] = user.get("is_approved")
+    user["hidden_from_approved"] = user.get("approved")
+
     # Update status to deleted / married_fixed
     user["status"] = "deleted"
     user["is_approved"] = False
@@ -5487,6 +5493,78 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         "profile_visibility": "hidden",
         "is_married": is_married_here or is_married_offline,
         "congratulations": is_married_here
+    }
+
+
+@app.post("/api/profile/{tsap_id}/restore")
+@app.post("/api/user/restore-visibility")
+def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optional[str] = None):
+    """Member-initiated undo of "Hide profile".
+
+    Owner token required, so one member can never re-publish another member's
+    profile. The profile returns to the status and approval it had when it was
+    hidden. A hide made before the prior state was recorded has no trustworthy
+    restore target, so that profile goes to the staff review queue instead of
+    silently returning to public search.
+    """
+    d = payload or {}
+    clean_id = str(tsap_id or d.get("tsap_id") or d.get("id") or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile ID '{clean_id}' not found")
+    require_owner(request, clean_id)
+    if EOPS.has_active_legal_hold(clean_id):
+        raise HTTPException(423, "This profile has an active legal/dispute hold; changes are paused until the investigation concludes.")
+
+    status = str(user.get("status") or "").strip().lower()
+    if user.get("is_banned") or status == "banned":
+        raise HTTPException(403, "A profile removed by the site team cannot be re-listed from here. Please contact support.")
+    if status not in {"deleted", "married_fixed", "hidden"}:
+        raise HTTPException(409, "This profile is not hidden, so there is nothing to restore.")
+
+    user_before = copy.deepcopy(user)
+    prior_status = str(user.get("hidden_from_status") or "").strip().lower()
+    prior_approved = user.get("hidden_from_is_approved")
+    prior_approved_flag = user.get("hidden_from_approved")
+    restores_to_listing = (
+        prior_status in {"active", "approved"}
+        and prior_approved is not False
+        and prior_approved_flag is not False
+    )
+
+    user["is_active"] = True
+    user["restored_at"] = datetime.utcnow().isoformat()
+    if restores_to_listing:
+        user["status"] = prior_status if prior_status in {"active", "approved"} else "active"
+        user["is_approved"] = True
+        user["approved"] = True
+        user.pop("deleted_at", None)
+    else:
+        # No recorded prior state: the safe landing place is staff review.
+        user["status"] = "pending"
+        user["is_approved"] = False
+        user["approved"] = False
+    for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved"):
+        user.pop(key, None)
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(user_before)
+        raise HTTPException(503, "The profile could not be restored safely. Please try again.")
+
+    if restores_to_listing:
+        message_en = "Your profile is visible to members again."
+        message_te = "మీ ప్రొఫైల్ మళ్లీ సభ్యులకు కనిపిస్తుంది."
+    else:
+        message_en = "Your profile is back in the review queue. It becomes visible after the team reviews it."
+        message_te = "మీ ప్రొఫైల్ మళ్లీ సమీక్ష క్యూలో ఉంది. టీమ్ సమీక్షించిన తర్వాత కనిపిస్తుంది."
+    return {
+        "success": True,
+        "tsap_id": clean_id,
+        "profile_visibility": "visible" if restores_to_listing else "pending_review",
+        "needs_review": not restores_to_listing,
+        "message_en": message_en,
+        "message_telugu": message_te,
     }
 
 
