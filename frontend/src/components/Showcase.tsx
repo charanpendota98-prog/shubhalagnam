@@ -102,7 +102,7 @@ export default function Showcase() {
         {suggestion && (
           <button type="button" onClick={() => { setCaste(suggestion); void load(suggestion); }}
             className="rounded-xl border border-[#B8860B] bg-[#FFF8E7] px-3 py-2 text-xs font-bold text-[#8B6914]">
-            🔄 {te ? `వచ్చే వారం: ${suggestion} (rotation)` : `Next: ${displayApiText(suggestion, "Community name in the original language")}`}
+            🔄 {te ? `వచ్చే వారం: ${suggestion} (ప్రకటన చోటు)` : `Next: ${displayApiText(suggestion, "Community name in the original language")}`}
           </button>
         )}
         <button type="button" onClick={() => void load()} disabled={loading}

@@ -287,13 +287,13 @@ export default function ProfileView() {
       const rid = String((d as Row | null)?.request_id || "");
       if (rid) setSentRequestId(rid);
       setInterestNote("");
-      setMsg({ ok: true, text: localizedApiMessage(d, "Interest పంపించారు. Owner అంగీకారం తర్వాత account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
+      setMsg({ ok: true, text: localizedApiMessage(d, "ఆసక్తి రిక్వెస్ట్ పంపించారు. Owner అంగీకారం తర్వాత ఖాతా పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
         }
     else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి రిక్వెస్ట్‌లు. కాంటాక్ట్ వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
     else if (status === 404) setMsg({ ok: false, text: te ? "మీ Profile ID register చెయ్యలేదు — ముందు FREE register చెయ్యండి." : "Your Profile ID is not registered — FREE register first." });
     else setMsg({ ok: false, text: status === 0
-      ? (te ? "Interest నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")
-      : eTel || (te ? "Interest పంపలేకపోయాం." : "Could not send the interest.") });
+      ? (te ? "ఆసక్తి రిక్వెస్ట్ నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")
+      : eTel || (te ? "ఆసక్తి రిక్వెస్ట్ పంపలేకపోయాం." : "Could not send the interest.") });
     } finally { interestBusy.current = false; setSending(false); }
   };
 
@@ -315,7 +315,7 @@ export default function ProfileView() {
     }
     if (ok && d?.success) {
       setUnlocked("yes");   // access flag only — the number never reaches this page
-      setMsg({ ok: true, text: localizedApiMessage(d, "✅ అంగీకారం తర్వాత contact details అందుబాటులో ఉన్నాయి.", "✅ Contact details are available after acceptance.") });
+      setMsg({ ok: true, text: localizedApiMessage(d, "✅ అంగీకారం తర్వాత సంప్రదింపు వివరాలు అందుబాటులో ఉన్నాయి.", "✅ Contact details are available after acceptance.") });
     } else {
       setShowUnlockModal(true);
       setMsg({ ok: false, text: eTel || localizedApiMessage(d, "Contact access అందుబాటులో లేదు.", "Contact access is not available.") });
@@ -666,7 +666,7 @@ export default function ProfileView() {
         </div>
       ) : null}
 
-      {needsLogin ? <div className="mt-4"><AuthGate note={te ? "Interest పంపడం, shortlist, block — ఈ actions కి login కావాలి (మీ privacy కోసం)." : "Interest, shortlist, block — these actions need login (for your privacy)."} /></div> : null}
+      {needsLogin ? <div className="mt-4"><AuthGate note={te ? "ఆసక్తి రిక్వెస్ట్ పంపడం, షార్ట్‌లిస్ట్, బ్లాక్ చేయడం — వీటికి లాగిన్ కావాలి (మీ గోప్యత కోసం)." : "Interest, shortlist, block — these actions need login (for your privacy)."} /></div> : null}
 
       {!loading && !err && data ? (
         <>
@@ -679,14 +679,14 @@ export default function ProfileView() {
             actions={
               <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
                 className="mv-btn mv-btn--gold min-h-12 px-5 py-2.5 text-sm font-extrabold disabled:opacity-60">
-                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపాం" : "Interest sent") : (
+                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "ఆసక్తి రిక్వెస్ట్ పంపాం" : "Interest sent") : (
                   /* The free-request count used to sit inside the label, which pushed the
                      Telugu verb down to a size where పం and సం read alike on a phone. The
                      label now carries the action alone at full size and the count is a
                      badge beside it, so the word the button is for is the biggest thing
                      on it. The wording itself is unchanged; the copy pass owns that. */
                   <span className="inline-flex items-center gap-2">
-                    <span style={{fontSize: "17px", lineHeight: 1}} className="font-extrabold">{te ? "Interest పంపండి" : "Send interest"}</span>
+                    <span style={{fontSize: "17px", lineHeight: 1}} className="font-extrabold">{te ? "ఆసక్తి రిక్వెస్ట్ పంపండి" : "Send interest"}</span>
                     <span style={{fontSize: "10.5px", lineHeight: 1.4}} className="rounded-full bg-black/12 px-2 py-0.5 font-black uppercase tracking-wider">{te ? "FREE 3" : "FREE 3"}</span>
                   </span>
                 )}
@@ -727,7 +727,7 @@ export default function ProfileView() {
             <div className="mt-3">
               <div className="flex flex-wrap gap-2 text-[11px]">
                   {profile.phone_verified
-                    ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; identity లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
+                    ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; గుర్తింపు లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
                     : <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900" title={te ? "ఈ phone number కు OTP check నమోదు కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP నమోదు కాలేదు" : "Phone OTP not recorded"}</span>}
                   {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను ధృవీకరించదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రభుత్వ ID సమీక్ష" : "Government ID reviewed"}</span> : null}
                   {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ సమీక్ష" : "Selfie reviewed"}</span> : null}
@@ -778,7 +778,7 @@ export default function ProfileView() {
                   {te ? "ప్రొఫైల్ వివరాలు పరిశీలించండి" : "Profile details to review"}
                 </h2>
                 <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                  {te ? "ఇవి సభ్యులు ఇచ్చిన వివరాల మధ్య ఉన్న పోలికలు మాత్రమే; compatibility లేదా identity verdict కాదు." : "These are comparisons of member-entered details only—not a compatibility or identity verdict."}
+                  {te ? "ఇవి సభ్యులు ఇచ్చిన వివరాల మధ్య ఉన్న పోలికలు మాత్రమే; compatibility లేదా గుర్తింపు verdict కాదు." : "These are comparisons of member-entered details only—not a compatibility or identity verdict."}
                 </p>
                 {Array.isArray(data.observations) && data.observations.length > 0 && (
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-slate-700">
@@ -814,16 +814,16 @@ export default function ProfileView() {
             </h2>
             <p className="mt-1 text-[13px] text-rose-900 leading-relaxed">
               {te
-                ? "Public profile/search లో phone number చూపించము. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; configured WhatsApp notification లో కూడా ఉండవచ్చు. Queue/send status delivery/read confirmation కాదు."
+                ? "Public profile/search లో phone number చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సెట్ చేసిన WhatsApp సందేశం లో కూడా ఉండవచ్చు. క్యూలో ఉందా, పంపిందా అనేది సందేశం చేరిందా చదివారా అనే నిర్ధారణ కాదు."
                 : "Phone numbers are not shown in public profile/search. After owner acceptance, contact details appear in accepted-request account views and may also be included in a configured WhatsApp notification. Queue/send status does not confirm delivery or reading."}
             </p>
             {/* Three-step request flow — the same three facts the FAQ states,
                 drawn as a connected track so the next action is obvious. */}
             <ol className="mv-flow mt-4">
               {[
-                te ? "Interest పంపండి — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ" : "Send an interest — the first 3 requests are free",
+                te ? "ఆసక్తి రిక్వెస్ట్ పంపండి — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ" : "Send an interest — the first 3 requests are free",
                 te ? "Profile owner సమీక్షించి accept లేదా decline చేస్తారు" : "The profile owner reviews and accepts or declines",
-                te ? "Accept తర్వాతే contact వివరాలు మీ account views లో" : "Contact details appear in your account only after acceptance",
+                te ? "Accept తర్వాతే contact వివరాలు మీ ఖాతా పేజీలో" : "Contact details appear in your account only after acceptance",
               ].map((line, index) => (
                 <li key={line} className="mv-flow__step" data-on={index === 0 ? "true" : undefined}>
                   <span className="mv-flow__dot" aria-hidden="true">{index + 1}</span>
@@ -833,7 +833,7 @@ export default function ProfileView() {
             </ol>
             {unlocked ? (
               <div className="mt-4 rounded-2xl bg-emerald-600 p-4 text-center text-white">
-                <p className="text-[12px] opacity-90">{te ? "✅ Owner acceptance తర్వాత contact access అందుబాటులో ఉంది. నంబర్ ఈ పేజీలో కనిపించదు — QR ద్వారా WhatsApp లో కొనసాగండి." : "✅ Contact access is available after owner acceptance. The number never appears on this page — continue on WhatsApp via the QR."}</p>
+                <p className="text-[12px] opacity-90">{te ? "✅ ప్రొఫైల్ యజమాని అంగీకరించాక సంప్రదింపు వివరాలు అందుబాటులో ఉంది. నంబర్ ఈ పేజీలో కనిపించదు — QR ద్వారా WhatsApp లో కొనసాగండి." : "✅ Contact access is available after owner acceptance. The number never appears on this page — continue on WhatsApp via the QR."}</p>
                 <button type="button" onClick={() => void openContactQr()} disabled={contactBusy}
                   className="mt-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-emerald-700 disabled:opacity-60">
                   {contactBusy ? (te ? "QR తయారవుతోంది…" : "Creating the QR…") : (te ? "📇 Contact QR చూడండి" : "📇 View contact QR")}
@@ -954,7 +954,7 @@ export default function ProfileView() {
             </h2>
             <p className="mt-2 text-[12px] leading-6 text-slate-700">
               {te
-                ? "సభ్యులు నమోదు చేసిన star/rasi వివరాలను పూర్తి లేదా verify అయిన జాతకంగా చూపించము. నిజమైన పత్రం owner account లో review కోసం మాత్రమే అప్‌లోడ్ చేయాలి."
+                ? "సభ్యులు నమోదు చేసిన star/rasi వివరాలను పూర్తి లేదా verify అయిన జాతకంగా చూపించము. నిజమైన పత్రం owner ఖాతాలో review కోసం మాత్రమే అప్‌లోడ్ చేయాలి."
                 : "Member-entered star/rasi fields are not shown as a complete or verified horoscope. A real document can be submitted for review only from its owner account."}
             </p>
             <Link href="/porutham" className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-[#7A0C2E]/25 px-3 py-2 text-xs font-bold text-[#7A0C2E]">
@@ -988,7 +988,7 @@ export default function ProfileView() {
 
           <p className="mt-4 text-center text-[11px] text-slate-500">
             🔐 {te
-              ? (data.consent_note_telugu || "Contact వివరాలు consent flow తర్వాత మాత్రమే పంచుకోబడతాయి; స్వతంత్రంగా ధృవీకరించండి.")
+              ? (data.consent_note_telugu || "సంప్రదింపు వివరాలు consent flow తర్వాత మాత్రమే పంచుకోబడతాయి; స్వతంత్రంగా ధృవీకరించండి.")
               : apiDisplayMessage({ message_en: data.consent_note_en, message: data.consent_note, message_telugu: data.consent_note_telugu }, false, "Contact details follow the consent flow. Verify independently; this site cannot control external sharing.")}
           </p>
 

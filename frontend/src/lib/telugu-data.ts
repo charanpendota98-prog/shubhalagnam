@@ -830,7 +830,7 @@ export const CASTES_DETAILED: CasteInfo[] = [
   },
   {
     en: OTHER_COMMUNITY_OPTION, te: "ఇతర / స్వయంగా పేర్కొన్న సంఘం",
-    display: "ఇతర / స్వయంగా పేర్కొన్న సంఘం (Other / self-described)",
+    display: "ఇతర / స్వయంగా పేర్కొన్న సంఘం (ఇతర / మీరే రాసుకున్నది)",
     subcastes: []
   },
 ].map((community) => ({

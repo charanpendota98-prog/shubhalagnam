@@ -99,15 +99,15 @@ export default function ChannelsPage() {
           <h1 className="font-bold text-xl"><Megaphone aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Mana Vivaha — Channel Directory" te="మన వివాహ — ఛానల్ డైరెక్టరీ" /></h1>
           <p className="text-xs sm:text-sm mt-2 opacity-90 leading-relaxed">
             {te
-              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, publishing configuration మరియు channel access అనుమతిస్తే సంబంధిత destination కు post queue కావచ్చు. Delivery హామీ కాదు. ఇక్కడి Telegram/WhatsApp links availability ను మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
+              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, ప్రచురణ సెటప్, ఛానెల్ అనుమతి ఉంటే సంబంధిత చోటుకు పోస్ట్ క్యూలో వెళ్లవచ్చు. సందేశం చేరుతుందని హామీ కాదు. ఇక్కడి Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
               : <>After profile approval, a post may be queued for relevant destinations if publishing is configured and the service has access. Delivery is not guaranteed. Telegram and WhatsApp link availability is not checked automatically.</>}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
             {[
-              { l: te ? "Directory listings" : "Channel listings", v: CHANNEL_STATS.total },
-              { l: te ? "Telegram URLs" : "Telegram links listed", v: directoryCounts.telegram },
-              { l: te ? "WhatsApp ఛానల్ links" : "WhatsApp channel links", v: directoryCounts.whatsapp },
-              { l: te ? "కమ్యూనిటీ-వారీ listings" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
+              { l: te ? "జాబితాలు" : "Channel listings", v: CHANNEL_STATS.total },
+              { l: te ? "Telegram లింకులు" : "Telegram links listed", v: directoryCounts.telegram },
+              { l: te ? "WhatsApp ఛానెల్ లింకులు" : "WhatsApp channel links", v: directoryCounts.whatsapp },
+              { l: te ? "కమ్యూనిటీ-వారీ జాబితాలు" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
             ].map((s) => (
               <div key={s.l} className="rounded-xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur-sm">
                 <div className="text-2xl font-extrabold text-[#D4AF37]">{s.v}</div>
@@ -117,7 +117,7 @@ export default function ChannelsPage() {
           </div>
           <p className="mt-3 text-[10px] leading-relaxed text-white/75">
             {te
-              ? "ఇవి directory లో format-validated links మాత్రమే; Telegram/WhatsApp availability ఈ పేజీ చెక్ చేయదు."
+              ? "ఇవి జాబితాలో ఉన్న లింకులు మాత్రమే; అవి సరైన రూపంలో ఉన్నాయా అని చూస్తాం. Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని ఈ పేజీ చెక్ చేయదు."
               : "Counts show format-validated directory links only; this page does not check Telegram or WhatsApp availability."}
           </p>
         </div>
@@ -135,7 +135,7 @@ export default function ChannelsPage() {
             {CHANNEL_TIERS.map(t => (
               <button key={t.key} type="button" aria-pressed={tier === t.key} onClick={() => setTier(t.key)}
                 className={`min-h-9 px-3 py-1.5 rounded-full text-xs font-bold border ${tier === t.key ? "maroon-gradient text-white" : "bg-white"}`}>
-                {t.icon} {t.label} ({t.count})
+                {t.icon} {te ? ((t as { label_te?: string }).label_te || t.label) : t.label} ({t.count})
               </button>
             ))}
           </div>
@@ -144,7 +144,7 @@ export default function ChannelsPage() {
             {(["all", "Bride", "Groom"] as const).map((g) => (
               <button key={g} type="button" aria-pressed={gender === g} onClick={() => setGender(g)}
                 className={`min-h-9 px-3 py-1 rounded-full text-[11px] font-bold border ${gender === g ? "bg-[#7A0C2E] text-white" : "bg-white"}`}>
-                {g === "all" ? (te ? "అన్నీ" : "All") : g === "Bride" ? "Bride" : "Groom"}
+                {g === "all" ? (te ? "అన్నీ" : "All") : g === "Bride" ? (te ? "వధువు" : "Bride") : (te ? "వరుడు" : "Groom")}
               </button>
             ))}
             {(tier !== "ALL" || q || gender !== "all") && (
@@ -155,16 +155,16 @@ export default function ChannelsPage() {
             )}
           </div>
           <p className="mt-3 text-[11px] font-medium text-slate-500" role="status" aria-live="polite">
-            {te ? `${list.length} / ${ALL_CHANNELS.length} listings చూపిస్తున్నాం` : `Showing ${list.length} of ${ALL_CHANNELS.length} channel listings`}
+            {te ? `${list.length} / ${ALL_CHANNELS.length} జాబితాలు చూపిస్తున్నాం` : `Showing ${list.length} of ${ALL_CHANNELS.length} channel listings`}
           </p>
         </div>
 
         {/* Channel directory — links are listed but not reachability-checked */}
         {listedChannels.length > 0 && (
           <div className="mt-4 bg-white rounded-[1.5rem] p-5 card-shadow">
-            <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ listings (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
+            <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ జాబితాలు (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-              {te ? "ఈ పేజీ external link availability ను చెక్ చేయదు. ఇక్కడ channel కోసం owner-configured invite link మాత్రమే చూపిస్తాం; support contact ను channel link గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
+              {te ? "ఈ పేజీ బయటి లింకులు పనిచేస్తున్నాయా అని చెక్ చేయదు. ఇక్కడ ఛానెల్ కోసం యజమాని ఇచ్చిన ఇన్వైట్ లింక్ మాత్రమే చూపిస్తాం; సహాయ ఫోన్ నంబర్ ను ఛానెల్ లింక్ గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
             </p>
             <div className="grid md:grid-cols-2 gap-3 mt-3">
               {listedChannels.map((c: Channel) => {
@@ -181,7 +181,7 @@ export default function ChannelsPage() {
                     <div className="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-green-200/40">
                       {lnk.telegram && (
                         <LocaleAnchor href={lnk.telegram} target="_blank" rel="noopener noreferrer"
-                          aria-label={te ? `${channelDisplayName(c, te)} Telegram listing తెరవండి` : `Open Telegram listing for ${channelDisplayName(c, te)}`}
+                          aria-label={te ? `${channelDisplayName(c, te)} Telegram జాబితా తెరవండి` : `Open Telegram listing for ${channelDisplayName(c, te)}`}
                           className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#229ED9] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-soft transition hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
                           <TelegramIcon className="w-3.5 h-3.5" mono />
                           <span>{te ? "Telegram link" : "Open Telegram"}</span>
@@ -220,7 +220,7 @@ export default function ChannelsPage() {
         {/* Footer CTA */}
         <div className="mt-4 bg-white rounded-[1.5rem] p-6 card-shadow text-center">
           <div className="font-bold text-[#7A0C2E]">{te ? <>మన వివాహ — {CHANNEL_STATS.total} ఛానల్ listings</> : <>మన వివాహ — {CHANNEL_STATS.total} channel listings</>}</div>
-          <div className="text-xs text-gray-500 mt-1">{te ? <>₹99 సంబంధం • మొదటి 3 FREE • external link availability ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>₹99 Sambandham • First 3 FREE • external link availability is not checked automatically</>}</div>
+          <div className="text-xs text-gray-500 mt-1">{te ? <>₹99 సంబంధం • మొదటి 3 ఉచితం • బయటి లింకులు పనిచేస్తున్నాయా అని ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>₹99 Sambandham • First 3 FREE • external link availability is not checked automatically</>}</div>
           <div className="flex justify-center gap-3 mt-3">
             <Link href="/register" className="px-4 py-2 maroon-gradient text-white rounded-full text-xs font-bold">{te ? "FREE గా రిజిస్టర్ చెయ్యండి" : "Register FREE"}</Link>
             <Link href="/matches" className="px-4 py-2 border border-[#D4AF37] text-[#7A0C2E] rounded-full text-xs font-bold">{te ? "సంబంధాలు చూడండి" : "Browse matches"}</Link>

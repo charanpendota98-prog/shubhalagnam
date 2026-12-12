@@ -48,7 +48,7 @@ export default function DailyStrip() {
             </h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-gray-600">
               {te
-                ? "ఇవి admin ఎంపిక చేసిన profiles మాత్రమే; compatibility లేదా identity verdict కాదు. Active paid boost ఉన్న profile కి sponsored placement అని స్పష్టంగా చూపిస్తాం."
+                ? "ఇవి admin ఎంపిక చేసిన profiles మాత్రమే; compatibility లేదా గుర్తింపు verdict కాదు. Active paid boost ఉన్న profile కి sponsored ప్రకటన చోటు అని స్పష్టంగా చూపిస్తాం."
                 : "Admin-selected profiles—not compatibility matches or identity checks. An active paid boost is disclosed as sponsored placement."}
             </p>
           </div>

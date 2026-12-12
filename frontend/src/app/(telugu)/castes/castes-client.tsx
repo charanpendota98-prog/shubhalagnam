@@ -443,7 +443,7 @@ export default function CastesClient() {
                     <Link href={matchesHref} className="block min-h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs font-extrabold text-[#7A0C2E] transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
                       🔎 {te ? (c.matchQuery ? "ఈ కమ్యూనిటీ సంబంధాలు చూడండి" : "ప్రొఫైల్ మ్యాచ్‌లు చూడండి") : (c.matchQuery ? `Browse ${c.englishName} matches` : "Browse all matches")}
                     </Link>
-                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "లింకులు ఎంటర్ చేసిన destinations మాత్రమే; బయటి సేవ స్టేటస్ ధృవీకరించబడదు." : "Only configured destinations are shown; external service status is not verified."}</p>
+                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "మేము ఇచ్చిన లింకులు మాత్రమే; బయటి సేవ పనిచేస్తుందా అనేది మేము తనిఖీ చేయము." : "Only configured destinations are shown; external service status is not verified."}</p>
                   </div>
                 </div>
               </Reveal>
@@ -540,7 +540,7 @@ export default function CastesClient() {
               {te ? "ఈ వడపోతలకు సరిపడే కమ్యూనిటీలు లేవు" : "No communities match these filters"}
             </div>
             <p className={`text-xs text-gray-500 mt-1 max-w-md mx-auto ${te ? "telugu" : ""}`}>
-              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘Other / self-described’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
+              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
             </p>
             <Link href="/register" className="inline-block mt-5 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift">
               {te ? "📝 ఫ్రీ రిజిస్టర్" : "Register Free"}
@@ -555,7 +555,7 @@ export default function CastesClient() {
               {te ? "మీ కులానికి సరిపోయే సంబంధాలు కావాలా?" : "Explore profiles by community"}
             </div>
             <div className={`text-xs text-white/80 mt-1 ${te ? "telugu" : ""}`}>
-              {te ? "ఫ్రీగా రిజిస్టర్ చేసుకోండి • మొదటి 3 interest requests ఫ్రీ" : "Register for free • First 3 interest requests are free"}
+              {te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి • మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం" : "Register for free • First 3 interest requests are free"}
             </div>
           </div>
 
@@ -564,7 +564,7 @@ export default function CastesClient() {
               {te ? "📝 ఫ్రీ రిజిస్టర్" : "📝 Register FREE"}
             </Link>
             <Link href="/channels" className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-5 py-3 rounded-2xl text-xs transition">
-              📢 {CHANNEL_STATS.total} {te ? "పబ్లిక్ ఛానల్ listings" : "public channel listings"}
+              📢 {CHANNEL_STATS.total} {te ? "పబ్లిక్ ఛానల్ జాబితాలు" : "public channel listings"}
             </Link>
           </div>
         </div>

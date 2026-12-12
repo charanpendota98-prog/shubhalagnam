@@ -435,7 +435,7 @@ export default function RequestsPage() {
                             <b className="font-mono text-[13px] tracking-tight text-[#0b4f4a]">{it.requester_phone || "—"}</b>
                             <Link href={`/search/${encodeURIComponent(it.from_id || "")}?contact=qr`} className="font-bold text-maroon underline"><QrCode focusable="false" aria-hidden="true" className="inline h-3.5 w-3.5 align-text-bottom" />{te ? " Contact QR చూడండి" : " View contact QR"}</Link>
                             <span className="text-[11px] font-medium text-slate-600">
-                              {te ? "(WhatsApp ద్వారా సమాచారం అందుతుందని గ్యారంటీ లేదు)" : "(external WhatsApp delivery is not guaranteed)"}
+                              {te ? "(WhatsApp ద్వారా సమాచారం అందుతుందని హామీ లేదు)" : "(external WhatsApp delivery is not guaranteed)"}
                             </span>
                           </div>
                         ) : (
@@ -568,7 +568,7 @@ export default function RequestsPage() {
                     {te ? "ప్రొఫైల్ వివరాలు, మీరు దాచుకున్న ఎంపికలు మాత్రమే చూపిస్తున్నాం. సంబంధం ఎంతవరకు సరిపోతుందనే కొలమానం లెక్కించలేదు." : "Profile details and saved preferences only; no compatibility score is calculated."}
                   </div>
                   <div className="text-[12px] text-emerald-900 mt-2">
-                     {te ? "WhatsApp సమాచారం:" : "WhatsApp notification:"} {lastSend.whatsapp?.owner_queued ? (te ? "పంపే లిస్ట్‌లో చేరింది. అందుతుందని గ్యారంటీ లేదు" : "queued; delivery is not guaranteed") : (te ? "పంపే లిస్ట్‌లో చేరలేదు" : "not queued")}
+                     {te ? "WhatsApp సమాచారం:" : "WhatsApp notification:"} {lastSend.whatsapp?.owner_queued ? (te ? "పంపే లిస్ట్‌లో చేరింది. అందుతుందని హామీ లేదు" : "queued; delivery is not guaranteed") : (te ? "పంపే లిస్ట్‌లో చేరలేదు" : "not queued")}
                   </div>
                   <button type="button" onClick={() => setShowOwnerMsg(!showOwnerMsg)} className="mt-3 text-[12px] font-bold text-emerald-800 underline">
                     {showOwnerMsg ? (te ? "మెసేజ్ దాచండి" : "Hide message") : (te ? "వారికి పంపే మెసేజ్ చూడండి" : "Preview their message")}
@@ -583,7 +583,7 @@ export default function RequestsPage() {
                   <ol className="mt-2 text-[12px] text-gray-700 space-y-1 list-decimal list-inside">
                     <li>{te ? "మీ ప్రొఫైల్ ID, వారి ప్రొఫైల్ ID ఇవ్వండి. రిక్వెస్ట్‌కు 1 క్రెడిట్ ఖర్చవుతుంది." : "Enter your ID + their ID → we send request (1 credit)"}</li>
                     <li>{te ? "సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది." : "Notification availability depends on configured services"}</li>
-                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత అకౌంట్స్‌లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని గ్యారంటీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
+                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత అకౌంట్స్‌లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
                     <li>{te ? "డిక్లైన్ చేస్తే లేదా ఏడు రోజుల పాటు రిప్లై రాకపోతే ఎక్స్‌పైరీ అయితే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Decline or seven-day no-response expiry returns one request credit once (not a cash refund)"}</li>
                   </ol>
                   <div className="mt-3 text-[11px] text-gray-600">{te ? "ఇక్కడ చాట్ లేదు. అవాంఛిత ప్రవర్తనను ఫిర్యాదు చేయవచ్చు లేదా బ్లాక్ చేయవచ్చు. బయట జరిగే కాల్స్, సందేశాలను ఈ సేవ నియంత్రించదు." : "No in-site chat. Use report/block controls for unwanted behavior; the service cannot control external calls/messages."}</div>
@@ -610,7 +610,7 @@ export default function RequestsPage() {
                   )}
 
                   {(quality.photo_tip_telugu || quality.photo_tip_en) && (
-                    <div className="mt-1 text-[11px] text-gray-600"> {te ? "ఫోటో కనిపించడం మీ ప్రైవసీ ఎంపికలపై ఆధారపడి ఉంటుంది. ఫలితాలకు గ్యారంటీ లేదు." : "Photo visibility depends on your privacy choices. Results are not guaranteed."}</div>
+                    <div className="mt-1 text-[11px] text-gray-600"> {te ? "ఫోటో కనిపించడం మీ ప్రైవసీ ఎంపికలపై ఆధారపడి ఉంటుంది. ఫలితాలకు హామీ లేదు." : "Photo visibility depends on your privacy choices. Results are not guaranteed."}</div>
                   )}
                 </div>
               )}

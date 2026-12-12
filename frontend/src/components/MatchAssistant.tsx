@@ -214,7 +214,7 @@ export default function MatchAssistant() {
               </div>
             ) : (
               <p className="mv-empty-inline">
-                {te ? "ఇటీవల జోడించిన ప్రొఫైళ్లు లేవు. తర్వాత మళ్లీ చూడండి. ప్రొఫైల్ వివరాలు పూర్తి చేసినంత మాత్రాన సంబంధం కుదురుతుందని గ్యారంటీ లేదు." : "No recently added profiles are available. Please check again later; profile completeness does not guarantee results."}
+                {te ? "ఇటీవల జోడించిన ప్రొఫైళ్లు లేవు. తర్వాత మళ్లీ చూడండి. ప్రొఫైల్ వివరాలు పూర్తి చేసినంత మాత్రాన సంబంధం కుదురుతుందని హామీ లేదు." : "No recently added profiles are available. Please check again later; profile completeness does not guarantee results."}
               </p>
             )}
 

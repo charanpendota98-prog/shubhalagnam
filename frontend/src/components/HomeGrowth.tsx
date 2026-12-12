@@ -47,7 +47,7 @@ export function TeaserStrip() {
         <SectionHeading
           eyebrow={duo("Member-submitted previews", "సభ్యులు సమర్పించిన ప్రివ్యూలు")}
           title={duo("Explore profile previews at your pace.", "మీ వేగంతో ప్రొఫైల్ ప్రివ్యూలను చూడండి.")}
-          subtitle={duo("Profile details are member-provided and are not independently verified. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed.", "ప్రొఫైల్ వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించినవి కావు. Owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; notification delivery హామీ లేదు.")}
+          subtitle={duo("Profile details are member-provided and are not independently verified. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed.", "ప్రొఫైల్ వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించినవి కావు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.")}
           telugu
         />
       </Reveal>
@@ -142,7 +142,7 @@ export function FinalCta() {
         </h2>
         <p className="mt-2 text-[13px] md:text-sm opacity-90 telugu">
           {duo("Create a profile to get started. After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed.",
-               "ప్రొఫైల్ సృష్టించి ప్రారంభించండి. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు.")}
+               "ప్రొఫైల్ సృష్టించి ప్రారంభించండి. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.")}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link href="/register" className="px-7 py-3.5 rounded-full gold-gradient text-maroon text-sm font-bold shadow-soft">
