@@ -17,6 +17,7 @@ import Image from "next/image";
 import { Bell, BriefcaseBusiness, Cake, ChartNoAxesColumn, ClipboardList, CreditCard, Eye, EyeOff, Flame, Globe, GraduationCap, Handshake, Heart, House, KeyRound, Landmark, Laptop, LockKeyhole, MapPin, Mic, Orbit, Pencil, Share2, Target, Ticket, UserRound, Users, Zap } from "lucide-react";
 
 import ReferralHighlightStrip from "@/components/ReferralHighlightStrip";
+import VisitDigest from "@/components/VisitDigest";
 const MemberEcosystemHub = dynamic(() => import("@/components/MemberEcosystemHub"), { ssr: false });
 const Phase2MemberWorkspace = dynamic(() => import("@/components/Phase2MemberWorkspace"), { ssr: false });
 import AuthGate from "@/components/AuthGate";
@@ -262,6 +263,10 @@ export default function MePage() {
 
       {myId ? (
         <>
+          {/* What changed for this member since they last opened the page. */}
+          <div className="mt-4">
+            <VisitDigest myId={myId} />
+          </div>
           <ReferralHighlightStrip myId={myId} />
           <section className="account-sections" aria-label={te ? "అకౌంట్ విభాగాలు" : "Account sections"}>
             <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన అకౌంట్ ఎంపికలు" : "Main account controls"}>
