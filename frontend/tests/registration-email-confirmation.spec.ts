@@ -30,7 +30,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`post-regis
  });
  await fill(page);await page.getByRole('button',{name:'Create my profile',exact:false}).click();await expect(page.getByRole('heading',{name:'Registration Successful!',exact:true})).toBeVisible();
  if(lang==='te')await page.getByRole('button',{name:'తెలుగులో చూపించండి',exact:true}).click();
- const input=page.locator('#email-verify-code'),submit=page.getByRole('button',{name:lang==='en'?'Verify':'ధృవీకరించండి',exact:true}),feedback=page.locator('#email-verification-feedback');
+ const input=page.locator('#email-verify-code'),submit=page.getByRole('button',{name:lang==='en'?'Verify':'వెరిఫై చేయండి',exact:true}),feedback=page.locator('#email-verification-feedback');
  await input.fill('123');await submit.click();await expect(feedback).toContainText(lang==='en'?'eight-digit':'8 అంకెల');expect(writes).toEqual(['/api/register']);
  await input.fill('12345678');await submit.click();await expect(feedback).toContainText(lang==='en'?'could not confirm':'నిర్ధారించలేకపోయాం');await expect(input).toHaveValue('12345678');expect(alerts).toEqual([]);
  if(lang==='en'&&width===1280){for(const code of [202,204,200]){status=code;reply={success:'true',email_verified:true};await submit.click();await expect(feedback).toContainText('could not confirm');await expect(input).toHaveValue('12345678');}network=true;await submit.click();await expect(feedback).toContainText('could not confirm');await expect(input).toHaveValue('12345678');network=false;}

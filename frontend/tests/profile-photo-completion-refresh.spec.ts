@@ -46,7 +46,7 @@ for(const lang of ['en','te'])for(const width of [320,1280])test(`invalid photo 
  const heading=page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్టేటస్/});await expect(heading).toContainText('42%');
  await warning.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/profile-completion-refresh/${lang}-${width}-warning.png`});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- state.recover();await page.getByRole('button',{name:lang==='en'?'Retry profile completion':'పూర్తి స్థితిని మళ్లీ తనిఖీ చేయండి',exact:true}).click();
+ state.recover();await page.getByRole('button',{name:lang==='en'?'Retry profile completion':'పూర్తి స్టేటస్‌ని మళ్లీ తనిఖీ చేయండి',exact:true}).click();
  await expect(heading).toContainText('100%');await expect(warning).toHaveCount(0);await expect(page.locator('#me-full_name')).toHaveValue('Unsaved Fictional Name');
  expect(state.counts()).toEqual({uploads:1,writes:0,refreshes:2});expect(state.errors).toEqual([]);
 });
