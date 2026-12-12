@@ -63,14 +63,8 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         align="center"
         eyebrow={te ? "మన వివాహ · ప్రణాళికలు" : "MANA VIVAHA · PLANS"}
         title={te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
-        lead={te ? <span className="telugu">మొదటి <b>3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</span> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
+        lead={te ? <span className="telugu">ఈరోజే ఉచితంగా మొదలుపెట్టండి — <b>3 ఆసక్తి రిక్వెస్ట్‌లు</b>, ప్రొఫైల్ కార్డు. డబ్బు అవసరం లేదు.</span> : <>Start free today — <b>3 interest requests</b> and a profile card. No payment needed.</>}
       />
-
-      <p id="pricing-payment-notice" data-testid="pricing-payment-notice" role="status" className="mt-5 rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
-        {te
-          ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు.</>
-          : <>Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.</>}
-      </p>
 
       <div className="mt-4"><OffersBanner initialOffers={snapshot.offers} /></div>
       <div className="mt-3"><BannerSlot page="pricing" initialBanners={snapshot.banners} /></div>
@@ -78,7 +72,18 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
       {!snapshot.plans && <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4"><p>{te ? "ప్రస్తుత ప్లాన్ కార్డులు అందుబాటులో లేవు. మళ్లీ ప్రయత్నించండి." : "Current plan cards are unavailable. Please try again."}</p><button type="button" className="mt-3 rounded-xl border px-4 py-2" onClick={() => window.location.reload()}>{te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}</button></div>}
       {/* PLAN CARDS — core */}
       <section className="mt-8">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Read before choosing: the checkout state first, then what a credit is, when
+            contact appears and what a decline returns. Both sat far from the cards before. */}
+        <p id="pricing-payment-notice" data-testid="pricing-payment-notice" role="status" className="rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
+          {te
+            ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు.</>
+            : <>Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.</>}
+        </p>
+        <div className="mt-3 flex items-start justify-center gap-1.5 text-center text-xs text-gray-500 telugu">
+          <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
+          {te ? "1 ఆసక్తి రిక్వెస్ట్ = 1 క్రెడిట్. అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు." : "One interest request = one credit. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed; a decline returns one request credit once."}</span>
+        </div>
+        <div className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...(free ? [free] : []), ...paid].map((p) => (
               <div key={p.code} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
                 <div className="flex items-baseline justify-between">
@@ -100,7 +105,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                   {te && !p.perksTe?.length ? <li className="text-gray-500">ప్లాన్ వివరాలు అందుబాటులో లేవు</li> : null}
                 </ul>
                 {p.price === 0 ? (
-                  <Link href="/register" className="mt-4 block text-center rounded-xl py-2.5 font-bold text-sm bg-gray-100 text-[#7A0C2E]">
+                  <Link href="/register" className="mt-4 block text-center rounded-xl py-2.5 font-bold text-sm bg-[#7A0C2E] text-white hover:bg-[#5f0923]">
                     {te ? "ఉచితంగా మొదలుపెట్టండి" : "Start free"}
                   </Link>
                 ) : (
@@ -108,11 +113,6 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                 )}
               </div>
           ))}
-        </div>
-        {/* okka clarity line — numbers policy */}
-        <div className="mt-5 flex items-start justify-center gap-1.5 text-center text-xs text-gray-500 telugu">
-          <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
-          {te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
         </div>
       </section>
 
@@ -135,9 +135,9 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
           <Link href="/requests#renew" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "మళ్లీ కొనుగోలు చేయండి →" : "Get renewal →"}</Link>
         </div>
         <div className="rounded-2xl border border-gold/40 bg-white p-5">
-          <div className="font-bold text-[#7A0C2E] telugu"><Sparkles aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ప్రొఫైల్‌కు ప్రచారం" : "Spotlight Boost"}</div>
+          <div className="font-bold text-[#7A0C2E] telugu"><Sparkles aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "స్పాన్సర్డ్ స్పాట్‌లైట్" : "Sponsored Spotlight"}</div>
           <div className="mt-3 text-xs telugu text-gray-700">
-            {te ? <>మొదటి పేజీ పైభాగంలో ఫోటో, వీడియోతో మీ ప్రొఫైల్‌కు ప్రచారం చేయండి. <b>₹99 నుంచి</b>.</> : <>Promote your profile with photo & video at top of home — <b>from ₹99</b>.</>}
+            {te ? <>హోమ్ పేజీలో ఫోటో, వీడియోతో స్పాన్సర్డ్ కార్డ్‌గా కనిపిస్తుంది. <b>₹99 నుంచి</b>. ఎక్స్‌ట్రా సేవల్లో ఉన్న ఒకరోజు ప్రొఫైల్ Boost వేరు — అది మ్యాచ్ లిస్ట్‌లలో మీ ప్రొఫైల్‌ను ముందు చూపిస్తుంది.</> : <>A sponsored card on the home page with your photo and video. <b>From ₹99</b>. The one-day profile Boost in Add-ons is a different thing: it moves your profile up the match lists.</>}
           </div>
           <Link href="/spotlight" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "ప్రచారం చేయండి →" : "Promote profile →"}</Link>
         </div>

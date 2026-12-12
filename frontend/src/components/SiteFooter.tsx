@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
@@ -10,6 +11,26 @@ import {
   CheckCircle2, AlertTriangle, Heart, type LucideIcon,
 } from "lucide-react";
 
+/* The vendor link used to print a typed-in price. That figure is the one-day
+   share kit, not a directory listing, and it goes stale the moment a package
+   price changes, so it is read from the same public packages payload the vendor
+   page uses. Cached per session; a failed read shows the link without a price
+   rather than a guess. */
+let shareKitPricePromise: Promise<number | null> | null = null;
+function loadShareKitPrice(): Promise<number | null> {
+  if (!shareKitPricePromise) {
+    shareKitPricePromise = fetch("/api/vendors/packages", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const kit = (d?.packages || []).find((p: { code?: string }) => p?.code === "V_SINGLE_POST");
+        const price = Number(kit?.price);
+        return Number.isFinite(price) && price > 0 ? price : null;
+      })
+      .catch(() => { shareKitPricePromise = null; return null; });
+  }
+  return shareKitPricePromise;
+}
+
 export default function SiteFooter() {
   const { lang } = useLang();
   const te = lang === "te";
@@ -17,6 +38,12 @@ export default function SiteFooter() {
   // points at the account page instead of "Register (FREE)".
   const { tsapId, ready } = useSession();
   const signedIn = ready && !!tsapId;
+  const [shareKitPrice, setShareKitPrice] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    loadShareKitPrice().then((price) => { if (live) setShareKitPrice(price); });
+    return () => { live = false; };
+  }, []);
   const year = new Date().getFullYear();
   /* The support address is the same one the legal pages publish, so the footer
      always carries a human route: a deployment with no support env still shows
@@ -75,7 +102,9 @@ export default function SiteFooter() {
         { href: "/referral/register", teL: "పరిచయ పథకంలో చేరండి", enL: "Become a Referrer" },
         { href: "/bureau", teL: "పెళ్లి సంబంధాల బ్యూరోలు, మధ్యవర్తులు", enL: "Bureau / Broker B2B" },
         { href: "/vendors", teL: "పెళ్లి సేవల వ్యాపారులు (18 రకాలు)", enL: "Wedding Vendors (18 categories)" },
-        { href: "/vendors/register", teL: "మీ వ్యాపార ప్రకటన ఇవ్వండి. ₹149 నుంచి", enL: "Advertise your business — ₹149+" },
+        { href: "/vendors/register",
+          teL: shareKitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార kit — ₹${shareKitPrice}` : "వ్యాపారులకు ప్రచార kit",
+          enL: shareKitPrice ? `Vendor one-day promo kit — ₹${shareKitPrice}` : "Vendor promo kits" },
       ],
     },
   ];
@@ -134,7 +163,7 @@ export default function SiteFooter() {
               te ? "పాస్‌వర్డ్‌తో ఖాతా యాక్సెస్" : "Password-protected account access",
               te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ రివ్యూ" : "Profile review before public approval",
               te ? "మీ ఫోటో ఎవరికి కనిపించాలో ఎంచుకోవచ్చు. తయారైన కార్డులపై వాటర్‌మార్క్ ఉండవచ్చు" : "Optional photo privacy settings • generated cards may carry a watermark",
-              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
+              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details show in your account only after the other person accepts. Message delivery is not guaranteed",
               te ? "అనుమానాస్పద ప్రొఫైల్‌పై ఫిర్యాదు చేయండి" : "Report suspicious profiles",
             ].map((txt) => (
               <div key={txt} className="flex items-start gap-1.5">
@@ -144,11 +173,11 @@ export default function SiteFooter() {
             ))}
           </div>
           <div className="mt-4 text-xs opacity-75">
-            <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Configured channel listings"}</Link></div>
+            <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Channels we list"}</Link></div>
             <div>Telegram: {SITE_CONFIG.officialChannel} <span className="opacity-80">({te ? "సమాజ ఛానెల్, సహాయం కోసం కాదు" : "community channel, not support"})</span></div>
             <div>{te ? "వెబ్‌సైట్" : "Site"}: {SITE_CONFIG.domain}</div>
             <div>{te ? "సహాయ ఇమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor></div>
-            {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో హెల్ప్" : "Configured WhatsApp support"}</LocaleAnchor></div> : null}
+            {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో హెల్ప్" : "WhatsApp support"}</LocaleAnchor></div> : null}
             {SITE_CONFIG.supportPhoneDisplay ? <div>{te ? "ఫోన్" : "Phone"}: <LocaleAnchor href={`tel:${SITE_CONFIG.supportPhoneDisplay.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2">{SITE_CONFIG.supportPhoneDisplay}</LocaleAnchor></div> : null}
           </div>
         </div>

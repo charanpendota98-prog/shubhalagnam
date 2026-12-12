@@ -518,7 +518,9 @@ check("Owner control panel lo live vendor queue + approve/reject/revenue",
       "/api/control/vendors?status=" in control_dashboard and "handleVendorAction" in control_dashboard
       and "vendorRevenue" in control_dashboard and "X-Control-CSRF" in control_dashboard)
 check("Header lo Vendors link", "/vendors" in header)
-check("Footer lo vendors + advertise links", "/vendors/register" in footer and "Advertise your business" in footer)
+check("Footer lo vendors + advertise links read the real share-kit price, not a typed-in figure",
+      "/vendors/register" in footer and "Vendor one-day promo kit" in footer
+      and "V_SINGLE_POST" in footer and "₹149" not in footer)
 check("Sitemap lo /vendors + /vendors/register", '"/vendors"' in sitemap and '"/vendors/register"' in sitemap)
 
 print("\n=== RESULT: %d pass / %d fail ===" % (len(PASS), len(FAIL)))
