@@ -91,7 +91,7 @@ export default function ContentConsole() {
       {sub === "pages" && (
         <div className="space-y-2">
           <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
-            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕" /> {te ? "పేజీ క్రియేట్ చేయండి లేదా అప్‌డేట్ చేయండి (ఇప్పటికే ఉన్న slug‌ను నవీకరిస్తుంది)" : "Create or update a page (an existing slug updates that page)"}</div>
+            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕" /> {te ? "పేజీ క్రియేట్ చేయండి లేదా అప్‌డేట్ చేయండి (ఇప్పటికే ఉన్న slugను నవీకరిస్తుంది)" : "Create or update a page (an existing slug updates that page)"}</div>
             <div className="grid md:grid-cols-2 gap-2">
               <input value={pg.slug} onChange={(e) => setPg({ ...pg, slug: e.target.value.toLowerCase() })} placeholder="slug (about-us)" className="rounded-lg border px-2 py-1.5 font-mono" aria-label="Slug" />
               <input value={pg.tags} onChange={(e) => setPg({ ...pg, tags: e.target.value })} placeholder="tags (csv: info, trust)" className="rounded-lg border px-2 py-1.5" aria-label="Tags" />

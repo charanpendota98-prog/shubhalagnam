@@ -173,7 +173,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
         </div>
         <button type="button" onClick={() => void load()} className="min-h-10 rounded-lg px-3 text-xs font-bold underline">↻ {te ? "రిఫ్రెష్" : "Refresh"}</button>
       </div>
-      <p className="text-[11px] leading-relaxed text-gray-600">{te ? "ఈ owner-only panel authenticated application boundary ద్వారా మాత్రమే QR/pairing state తెస్తుంది. Bridge ports‌ను publicగా expose చేయాల్సిన అవసరం లేదు. ఇది local sender state మాత్రమే; WhatsApp reachability, recipient delivery లేదా చదివినట్లు కన్ఫర్మేషన్ కాదు." : "This owner-only panel retrieves QR and pairing state only through the authenticated application boundary; bridge ports do not need to be public. It shows local sender state only, not WhatsApp reachability, recipient delivery, or reading."}</p>
+      <p className="text-[11px] leading-relaxed text-gray-600">{te ? "ఈ owner-only panel authenticated application boundary ద్వారా మాత్రమే QR/pairing state తెస్తుంది. Bridge portsను publicగా expose చేయాల్సిన అవసరం లేదు. ఇది local sender state మాత్రమే; WhatsApp reachability, recipient delivery లేదా చదివినట్లు కన్ఫర్మేషన్ కాదు." : "This owner-only panel retrieves QR and pairing state only through the authenticated application boundary; bridge ports do not need to be public. It shows local sender state only, not WhatsApp reachability, recipient delivery, or reading."}</p>
       {flash ? <p className="mt-1 text-[12px] font-medium text-maroon" role="status"><StatusText text={flash} /></p> : null}
       {queue ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">

@@ -296,7 +296,7 @@ export default function ShortlistWorkspace() {
                           label={te ? "నా ప్రైవేట్ నోట్" : "My private note"}
                           hint={
                             te
-                              ? "ఇది మీకు మాత్రమే — ఆ ప్రొఫైల్ యజమాని‌కి పంపబడదు."
+                              ? "ఇది మీకు మాత్రమే — ఆ ప్రొఫైల్ యజమానికి పంపబడదు."
                               : "Only you see this — it is never sent to the profile owner."
                           }
                         >

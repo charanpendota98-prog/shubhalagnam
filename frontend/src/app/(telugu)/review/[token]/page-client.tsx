@@ -108,7 +108,7 @@ export default function ElderReviewClient() {
               {te ? "రివ్యూ లింక్ అందుబాటులో లేదు" : "Review Link Unavailable"}
             </h1>
             <p role="alert" className="text-xs text-slate-600">{err === "unavailable"
-              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమాని‌ని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
+              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
               : (te ? "ఇప్పుడు లింక్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. ఇది లింక్ ఎక్స్‌పైరీ ముగిసిందని కాదు." : "The link could not be checked right now. This does not confirm it has expired.")}</p>
             {err === "network" && <>
               <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కిస్తాం." : "Clearing cookies or using another browser counts as another view."}</p>

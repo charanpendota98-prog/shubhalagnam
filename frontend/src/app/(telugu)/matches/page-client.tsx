@@ -845,7 +845,7 @@ export default function MatchesPage() {
       return;
     }
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
-      setSavedSearchNotice({ tone: "error", text: te ? "ఈ search‌ను save చేయడానికి login చేయండి." : "Sign in to save this search." });
+      setSavedSearchNotice({ tone: "error", text: te ? "ఈ searchను save చేయడానికి login చేయండి." : "Sign in to save this search." });
       return;
     }
 
@@ -876,7 +876,7 @@ export default function MatchesPage() {
           tone: "error",
           text: errorTelugu || (needsLogin
             ? (te ? "మళ్లీ login చేసి ప్రయత్నించండి." : "Sign in again and retry.")
-            : apiDisplayMessage(data, te, te ? "Search‌ను save చేయలేకపోయాం." : "Could not save this search.")),
+            : apiDisplayMessage(data, te, te ? "Searchను save చేయలేకపోయాం." : "Could not save this search.")),
         });
         return;
       }
@@ -888,7 +888,7 @@ export default function MatchesPage() {
         text: te ? "Search మీ అకౌంట్‌లో మాత్రమే save అయ్యింది. Notifications ఆఫ్‌లో ఉన్నాయి." : "Search saved privately to your account. Notifications are off.",
       });
     } catch {
-      setSavedSearchNotice({ tone: "error", text: te ? "Search‌ను save చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save this search. Please try again." });
+      setSavedSearchNotice({ tone: "error", text: te ? "Searchను save చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save this search. Please try again." });
     } finally {
       setSavingSearch(false);
     }
@@ -957,7 +957,7 @@ export default function MatchesPage() {
         return;
       }
       setSavedSearches((current) => current.map((item) => item.search_id === savedSearch.search_id ? { ...item, alert: false } : item));
-      setSavedSearchNotice({ tone: "success", text: te ? "ఈ search‌కు notifications ఆఫ్ చేశారు." : "Notifications are off for this search." });
+      setSavedSearchNotice({ tone: "success", text: te ? "ఈ searchకు notifications ఆఫ్ చేశారు." : "Notifications are off for this search." });
     } catch {
       setSavedSearchNotice({ tone: "error", text: te ? "Notifications ఆఫ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not turn off notifications. Please retry." });
     } finally {
@@ -979,14 +979,14 @@ export default function MatchesPage() {
         { method: "DELETE", retries: 0 },
       );
       if (!ok || !data?.success) {
-        setSavedSearchNotice({ tone: "error", text: errorTelugu || (te ? "Search‌ను delete చేయలేకపోయాం." : "Could not delete this search.") });
+        setSavedSearchNotice({ tone: "error", text: errorTelugu || (te ? "Searchను delete చేయలేకపోయాం." : "Could not delete this search.") });
         return;
       }
       setSavedSearches((current) => current.filter((item) => item.search_id !== savedSearch.search_id));
       setConfirmDeleteSearchId("");
       setSavedSearchNotice({ tone: "success", text: te ? "Saved search డిలీట్ అయింది." : "Saved search deleted." });
     } catch {
-      setSavedSearchNotice({ tone: "error", text: te ? "Search‌ను delete చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not delete this search. Please retry." });
+      setSavedSearchNotice({ tone: "error", text: te ? "Searchను delete చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not delete this search. Please retry." });
     } finally {
       setDeletingSearchId("");
     }
@@ -2124,7 +2124,7 @@ export default function MatchesPage() {
                 <div className="min-w-0 flex-1 basis-52">
                   <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన సెర్చెస్" : "Saved searches"}</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {te ? "మీ అకౌంట్‌కు మాత్రమే. కొత్త saved searches‌కు notifications స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
+                    {te ? "మీ అకౌంట్‌కు మాత్రమే. కొత్త saved searchesకు notifications స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2231,9 +2231,9 @@ export default function MatchesPage() {
                         {confirmDeleteSearchId === savedSearch.search_id && (
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-100 bg-white p-2 text-xs text-slate-700">
                             <span>{alertsEnabled
-                              ? (te ? "తొలగిస్తే ఈ saved search‌కు వచ్చే alerts కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
+                              ? (te ? "తొలగిస్తే ఈ saved searchకు వచ్చే alerts కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
                               : legacyAlertNeedsConsent
-                                ? (te ? "ఈ పాత search‌కు స్పష్టమైన alert ఒప్పుకోలు రిజిస్టర్ అవ్వలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
+                                ? (te ? "ఈ పాత searchకు స్పష్టమైన alert ఒప్పుకోలు రిజిస్టర్ అవ్వలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
                                 : (te ? "ఈ saved search మాత్రమే డిలీట్ అవుతుంది." : "Only this saved search will be deleted.")}</span>
                             <button type="button" onClick={() => setConfirmDeleteSearchId("")} className="min-h-11 rounded-lg px-3 font-bold text-slate-700 underline">{te ? "రద్దు" : "Cancel"}</button>
                           </div>

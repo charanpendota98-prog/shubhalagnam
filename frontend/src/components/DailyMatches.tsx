@@ -70,7 +70,7 @@ export default function DailyMatches() {
       return;
     }
     if (post && !window.confirm(te
-      ? "ఎంచుకున్న profile summaries ప్రస్తుత configured channels‌కు పంపడానికి ప్రయత్నించాలా? Live publishing enabled అయితే ఇది బయటి post అవుతుంది. Delivery గ్యారంటీ లేదు."
+      ? "ఎంచుకున్న profile summaries ప్రస్తుత configured channelsకు పంపడానికి ప్రయత్నించాలా? Live publishing enabled అయితే ఇది బయటి post అవుతుంది. Delivery గ్యారంటీ లేదు."
       : "Attempt to publish these profile summaries to currently configured channels? If live publishing is enabled, this sends external posts. Delivery is not guaranteed.")) return;
 
     setSaving(true);
@@ -109,7 +109,7 @@ export default function DailyMatches() {
         </h2>
         <p className="telugu mt-1 text-xs leading-relaxed text-gray-600">
           {te
-            ? <>ఇది admin-curated జాబితా మాత్రమే — compatibility, identity లేదా విజయంపై verdict కాదు. Active paid boost ఉన్న profiles‌కు <b>sponsored placement</b> ఇస్తాం; మిగతావి recent registration క్రమంలో ఉంటాయి. Posting వేరే, స్పష్టమైన action.</>
+            ? <>ఇది admin-curated జాబితా మాత్రమే — compatibility, identity లేదా విజయంపై verdict కాదు. Active paid boost ఉన్న profilesకు <b>sponsored placement</b> ఇస్తాం; మిగతావి recent registration క్రమంలో ఉంటాయి. Posting వేరే, స్పష్టమైన action.</>
             : <>This is an admin-curated list—not a compatibility, identity, or outcome verdict. Profiles with an active paid boost receive <b>sponsored placement</b>; others follow recency. Publishing is a separate, explicit action.</>}
         </p>
       </div>
@@ -197,7 +197,7 @@ export default function DailyMatches() {
         </button>
         <button type="button" onClick={() => void apply(true)} disabled={saving || loading}
           className="rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-xs font-bold text-[#7A0C2E] disabled:opacity-50">
-          {te ? "స్పష్టమైన confirmation తర్వాత channels‌కు post" : "Attempt channel publishing (confirm first)"}
+          {te ? "స్పష్టమైన confirmation తర్వాత channelsకు post" : "Attempt channel publishing (confirm first)"}
         </button>
       </div>
 
@@ -211,7 +211,7 @@ export default function DailyMatches() {
             {" · "}{te ? "విఫలమైనవి" : "Failed"}: <b>{result.failed?.length || 0}</b>
           </p>}
           {result.posting_attempted && <p className="text-gray-600">
-            {te ? "API acceptance బయటి delivery లేదా views‌కు గ్యారంటీ కాదు." : "API acceptance does not confirm external delivery or views."}
+            {te ? "API acceptance బయటి delivery లేదా viewsకు గ్యారంటీ కాదు." : "API acceptance does not confirm external delivery or views."}
           </p>}
         </div>
       )}

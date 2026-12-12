@@ -110,7 +110,7 @@ export default function HomeVendorsShowcase() {
             </h2>
             <p className="text-xs text-gray-600 mt-0.5">
               {te
-                ? "ఫోటోగ్రఫీ, క్యాటరింగ్, అలంకరణలు, మేకప్, కళ్యాణ మండపాలు & పండితులు — అందుబాటులో ఉన్న contact options‌ను చూడండి."
+                ? "ఫోటోగ్రఫీ, క్యాటరింగ్, అలంకరణలు, మేకప్, కళ్యాణ మండపాలు & పండితులు — అందుబాటులో ఉన్న contact optionsను చూడండి."
                 : "Photography, catering, decorations, makeup and function halls — see the contact options each vendor has provided."}
             </p>
             <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">

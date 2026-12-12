@@ -909,7 +909,7 @@ function RequiredProfilePhoto({
 
       <p className={`px-4 pb-4 text-[11px] leading-relaxed text-slate-500 sm:px-5 ${te ? "telugu" : ""}`}>
         {te
-          ? "JPEG, PNG లేదా WebP · HEIC‌ను browser చదవగలిగితే ఉపయోగించవచ్చు · గరిష్ఠం 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpness‌ను తనిఖీ చేస్తుంది; suitability‌ను సిబ్బంది సమీక్షిస్తారు."
+          ? "JPEG, PNG లేదా WebP · HEICను browser చదవగలిగితే ఉపయోగించవచ్చు · గరిష్ఠం 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpnessను తనిఖీ చేస్తుంది; suitabilityను సిబ్బంది సమీక్షిస్తారు."
           : "JPEG, PNG, or WebP; HEIC works only if your browser can read it · up to 25 MB original · compressed before upload. The server checks file integrity, dimensions, brightness, sharpness and one detectable face. This is not identity or liveness verification. Detection can be wrong; staff still review suitability."}
       </p>
     </section>
@@ -2477,7 +2477,7 @@ function Wizard() {
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల శోధన, 3 ఉచిత interest requests.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("Public profile/search లో phone నంబర్లు చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో contact details అందుబాటులోకి వస్తాయి; WhatsApp notification delivery హామీ లేదు. Paid plan consent‌ను దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("Public profile/search లో phone నంబర్లు చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో contact details అందుబాటులోకి వస్తాయి; WhatsApp notification delivery హామీ లేదు. Paid plan consentను దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
