@@ -135,7 +135,7 @@ export default function ChannelsPage() {
             {CHANNEL_TIERS.map(t => (
               <button key={t.key} type="button" aria-pressed={tier === t.key} onClick={() => setTier(t.key)}
                 className={`min-h-9 px-3 py-1.5 rounded-full text-xs font-bold border ${tier === t.key ? "maroon-gradient text-white" : "bg-white"}`}>
-                {t.icon} {t.label} ({t.count})
+                {t.icon} {te ? ((t as { label_te?: string }).label_te || t.label) : t.label} ({t.count})
               </button>
             ))}
           </div>
@@ -164,7 +164,7 @@ export default function ChannelsPage() {
           <div className="mt-4 bg-white rounded-[1.5rem] p-5 card-shadow">
             <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ జాబితాలు (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-              {te ? "ఈ పేజీ external link availability ను చెక్ చేయదు. ఇక్కడ channel కోసం owner-సెట్ చేసిన invite link మాత్రమే చూపిస్తాం; support contact ను channel link గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
+              {te ? "ఈ పేజీ బయటి లింకులు పనిచేస్తున్నాయా అని చెక్ చేయదు. ఇక్కడ ఛానెల్ కోసం యజమాని ఇచ్చిన ఇన్వైట్ లింక్ మాత్రమే చూపిస్తాం; సహాయ ఫోన్ నంబర్ ను ఛానెల్ లింక్ గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
             </p>
             <div className="grid md:grid-cols-2 gap-3 mt-3">
               {listedChannels.map((c: Channel) => {
@@ -220,7 +220,7 @@ export default function ChannelsPage() {
         {/* Footer CTA */}
         <div className="mt-4 bg-white rounded-[1.5rem] p-6 card-shadow text-center">
           <div className="font-bold text-[#7A0C2E]">{te ? <>మన వివాహ — {CHANNEL_STATS.total} ఛానల్ listings</> : <>మన వివాహ — {CHANNEL_STATS.total} channel listings</>}</div>
-          <div className="text-xs text-gray-500 mt-1">{te ? <>₹99 సంబంధం • మొదటి 3 FREE • external link availability ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>₹99 Sambandham • First 3 FREE • external link availability is not checked automatically</>}</div>
+          <div className="text-xs text-gray-500 mt-1">{te ? <>₹99 సంబంధం • మొదటి 3 ఉచితం • బయటి లింకులు పనిచేస్తున్నాయా అని ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>₹99 Sambandham • First 3 FREE • external link availability is not checked automatically</>}</div>
           <div className="flex justify-center gap-3 mt-3">
             <Link href="/register" className="px-4 py-2 maroon-gradient text-white rounded-full text-xs font-bold">{te ? "FREE గా రిజిస్టర్ చెయ్యండి" : "Register FREE"}</Link>
             <Link href="/matches" className="px-4 py-2 border border-[#D4AF37] text-[#7A0C2E] rounded-full text-xs font-bold">{te ? "సంబంధాలు చూడండి" : "Browse matches"}</Link>
