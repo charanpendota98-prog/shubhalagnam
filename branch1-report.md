@@ -1,6 +1,6 @@
 # Branch 1: Telugu localisation, chrome and page-copy jargon
 
-Base `3e73c95a` (main). Branch `localisation/te-chrome-and-jargon`, head `5cc0c91`. Not pushed.
+Base `3e73c95a` (main). Branch `localisation/te-chrome-and-jargon`, head `e985c08`. Not pushed.
 58 files: 54 frontend source files, `backend/vendors.py`, and three audit scripts (`frontend/audit/render.mjs`, `scan.mjs`, `stub-backend.mjs`) that make the proof repeatable.
 
 ## How it was proved
@@ -12,7 +12,7 @@ Base `3e73c95a` (main). Branch `localisation/te-chrome-and-jargon`, head `5cc0c9
 | pass | routes | Latin hits | distinct | header hits | header distinct |
 |---|---|---|---|---|---|
 | before (`3e73c95a`) | 43 | 8309 | 1048 | 594 | 23 |
-| after (`5cc0c91`) | 43 | 7385 | 1029 | 102 | 16 |
+| after (`e985c08`) | 43 | 7355 | 1026 | 102 | 16 |
 
 The 102 remaining header hits are 86 x "English" in the language toggle (2 per route, stays by ruling) plus 16 page-level words on `/vendors`, `/referral`, `/safety` that are either in the vendors branch or still on the list below.
 
