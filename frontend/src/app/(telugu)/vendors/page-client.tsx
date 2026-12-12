@@ -177,7 +177,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           {!loading && !listError && vendors.length === 0 && (
             <div className="mt-4 bg-white rounded-3xl border border-gold/30 p-6 text-center">
               <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
-              <div className="mt-2 font-bold text-maroon">{(cat || district || q.trim()) ? (te ? "ఈ ఎంపికకు వ్యాపారాలు దొరకలేదు" : "No vendors for this filter") : (te ? "ఇంకా వ్యాపారాలు నమోదు కాలేదు" : "No vendors listed yet")}</div>
+              <div data-testid="vendors-empty-state" className="mt-2 font-bold text-maroon">{(cat || district || q.trim()) ? (te ? "ఈ ఎంపికకు వ్యాపారాలు దొరకలేదు" : "No vendors for this filter") : (te ? "ఇంకా వ్యాపారాలు నమోదు కాలేదు" : "No vendors listed yet")}</div>
               <div className="text-[12px] text-gray-600 mt-1 telugu">
                 {te ? "మీ వ్యాపారాన్ని ఈ జాబితాలో చేర్చుకోండి. డబ్బు చెల్లిస్తే మీ వ్యాపారం ఈ జాబితాలో కనిపిస్తుంది, అంతే. చెల్లించినా మేము మీ వ్యాపారాన్ని వెరిఫై చేయము, మీ గుర్తింపును కూడా వెరిఫై చేయము." : "Paying places your business in this list. It does not verify your business or your identity."}
               </div>

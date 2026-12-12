@@ -169,6 +169,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
         {status === "pending" || status === "loading" ? (
           <button
             type="button"
+            data-testid="refresh-review-status"
             onClick={() => void load()}
             className="min-h-10 w-full rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 sm:w-auto"
           >

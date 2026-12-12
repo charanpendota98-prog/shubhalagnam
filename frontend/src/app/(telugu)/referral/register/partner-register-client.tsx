@@ -274,7 +274,7 @@ export default function PartnerRegisterPage() {
             </div>
           </div>
           {msg ? <p className="text-[13px] font-medium text-maroon">{msg}</p> : null}
-          <button type="button" onClick={submit} disabled={busy||dashBusy}
+          <button type="button" data-testid="create-partner-id" onClick={submit} disabled={busy||dashBusy}
             className="w-full rounded-2xl maroon-gradient text-white font-bold py-3 disabled:opacity-50">
             {busy ? "…" : <>🚀 <Duo en="Create my Partner ID" te="నా పార్టనర్ ID సృష్టించండి" /></>}
           </button>
