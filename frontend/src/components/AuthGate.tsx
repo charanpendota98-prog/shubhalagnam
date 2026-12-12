@@ -36,7 +36,7 @@ export default function AuthGate({ title = "", note = "", admin = false }: { tit
       </div>
       <p className={`mt-2 text-xs text-amber-700 ${te ? "telugu" : ""}`}>
         <LockKeyhole className="mr-1 inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" />{te
-          ? "Public profile/search లో phone numbers కనిపించవు. Owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; notification delivery గ్యారంటీ లేదు."
+          ? "Public profile/search లో phone numbers కనిపించవు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు."
           : "Phone numbers are not shown in public profile/search. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed."}
       </p>
       <p className={`mt-1.5 text-xs leading-relaxed text-amber-700 ${te ? "telugu" : ""}`}>

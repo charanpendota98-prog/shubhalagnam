@@ -175,7 +175,7 @@ export default function MatchSend() {
       setCopyList(te
         ? d.copy_list || ""
         : apiDisplayMessage({ message_en: d.copy_list }, false, "An English shortlist copy is not available for some submitted profile details."));
-      setFlash(te ? `✅ ${d.shortlisted_count} shortlist profiles → ${d.buyer_id}; contact details owner acceptance తర్వాతే` : `✅ ${d.shortlisted_count} shortlist profiles prepared for ${d.buyer_id}; contact details stay consent-gated`);
+      setFlash(te ? `✅ ${d.shortlisted_count} shortlist profiles → ${d.buyer_id}; సంప్రదింపు వివరాలు యజమాని అంగీకరించాకే` : `✅ ${d.shortlisted_count} shortlist profiles prepared for ${d.buyer_id}; contact details stay consent-gated`);
       void loadOrders();
     } else setFlash(d.detail || "Deliver fail");
   };
@@ -277,7 +277,7 @@ export default function MatchSend() {
                     aria-label="UTR" className="w-44 rounded-lg border px-2 py-1.5" />
                   <button type="button" onClick={() => void markPaid()} className="rounded-lg bg-green-600 px-3 py-1.5 font-bold text-white"><StatusText text="✅ Paid" /></button>
                 </div>
-                <p className="mt-1 text-[11px] text-gray-500">{te ? "Order లేకుండా పంపితే complimentary shortlist మాత్రమే; phone numbers/contact access ఇవ్వదు." : "Without an order this is a complimentary shortlist only; it never grants phone or contact access."}</p>
+                <p className="mt-1 text-[11px] text-gray-500">{te ? "Order లేకుండా పంపితే complimentary shortlist మాత్రమే; phone numbers/సంప్రదింపు వివరాలు ఇవ్వదు." : "Without an order this is a complimentary shortlist only; it never grants phone or contact access."}</p>
               </div>
             ) : (
               <div className="rounded-2xl border bg-slate-50 p-4 text-xs text-slate-600">
@@ -290,7 +290,7 @@ export default function MatchSend() {
           <div className="mt-3 rounded-2xl bg-gray-50 p-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-bold text-[#7A0C2E]">🔎 Filters</span>
-              <span className="text-[11px] text-slate-500">{te ? "రిజిస్టర్ అయిన check మాత్రమే; ఐడీ గ్యారంటీ కాదు." : "Recorded check only; identity is not guaranteed."}</span>
+              <span className="text-[11px] text-slate-500">{te ? "రిజిస్టర్ అయిన check మాత్రమే; ఐడీ హామీ కాదు." : "Recorded check only; identity is not guaranteed."}</span>
               <label>Age <input type="number" value={fAgeMin} onChange={(e) => setFAgeMin(Number(e.target.value))} aria-label="Min age" className="w-14 rounded-lg border px-1 py-1" /></label>
               <span>–</span>
               <label><input type="number" value={fAgeMax} onChange={(e) => setFAgeMax(Number(e.target.value))} aria-label="Max age" className="w-14 rounded-lg border px-1 py-1" /></label>
@@ -365,7 +365,7 @@ export default function MatchSend() {
                       {x.gender === "Bride" ? "👰" : "🤵"} {x.age}y{[caste, district].filter(Boolean).length ? ` · ${[caste, district].filter(Boolean).join(" · ")}` : ""}
                       <div className="text-[10px] text-gray-500">{[education, job, salary, star ? `🌟${star}` : "", maritalStatus].filter(Boolean).join(" · ")}</div>
                     </td>
-                    <td className="p-2 text-[10px] font-semibold text-slate-600">🔒 {te ? "Owner acceptance తర్వాత" : "Owner acceptance required"}</td>
+                    <td className="p-2 text-[10px] font-semibold text-slate-600">🔒 {te ? "ప్రొఫైల్ యజమాని అంగీకరించాక" : "Owner acceptance required"}</td>
                   </tr>
                   );
                 })}

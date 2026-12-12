@@ -121,7 +121,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
           <label htmlFor="quicklead-contact-consent" className="flex items-start gap-2 rounded-xl border border-white/30 bg-white/10 p-3 text-[11px] leading-relaxed">
             <input id="quicklead-contact-consent" type="checkbox" checked={contactConsent}
               onChange={(event) => setContactConsent(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-amber-400" />
-            <span>{te ? "ఈ registration హెల్ప్ రిక్వెస్ట్ గురించి phone లేదా WhatsApp ద్వారా సంప్రదించడానికి ఒప్పుకుంటున్నాను. ప్రచార సందేశాలకు కాదు; సమయం గ్యారంటీ కాదు." : "I agree to be contacted by phone or WhatsApp about this registration-assistance request only. No promotional messages; timing is not guaranteed."}</span>
+            <span>{te ? "ఈ registration హెల్ప్ రిక్వెస్ట్ గురించి phone లేదా WhatsApp ద్వారా సంప్రదించడానికి ఒప్పుకుంటున్నాను. ప్రచార సందేశాలకు కాదు; సమయం హామీ కాదు." : "I agree to be contacted by phone or WhatsApp about this registration-assistance request only. No promotional messages; timing is not guaranteed."}</span>
           </label>
           <button type="button" onClick={submit} disabled={busy || !contactConsent}
             className="w-full py-3.5 rounded-2xl gold-gradient text-maroon font-bold text-[15px] disabled:cursor-not-allowed disabled:opacity-60">

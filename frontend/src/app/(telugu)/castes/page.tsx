@@ -10,7 +10,7 @@ import { FinalCta } from "@/components/HomeGrowth";
 export const metadata: Metadata = translateMetadata({
   title: "Telugu Community Matrimony Directory | Mana Vivaha",
   description:
-    "Browse selected Telugu community matrimony hubs, available profiles and listed channels. Community labels are not exhaustive; self-described names are supported during registration. Mana Vivaha (మన వివాహ).",
+    "Browse selected Telugu community matrimony hubs, available profiles and listed channels. Community labels are not exhaustive; మీరే రాసుకున్న names are supported during registration. Mana Vivaha (మన వివాహ).",
   keywords: ["caste wise matrimony", "telugu caste matrimony", "reddy matrimony", "kamma matrimony",
              "mala matrimony", "madiga matrimony", "lambada matrimony", "tsap matrimony"],
   alternates: { canonical: "https://manavivaha.in/castes" },

@@ -122,7 +122,7 @@ export default function SiteFooter() {
               te ? "పాస్‌వర్డ్‌తో అకౌంట్ యాక్సెస్" : "Password-protected account access",
               te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ రివ్యూ" : "Profile review before public approval",
               te ? "మీ ఫోటో ఎవరికి కనిపించాలో ఎంచుకోవచ్చు. తయారైన కార్డులపై వాటర్‌మార్క్ ఉండవచ్చు" : "Optional photo privacy settings • generated cards may carry a watermark",
-              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని గ్యారంటీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
+              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
               te ? "అనుమానాస్పద ప్రొఫైల్‌పై ఫిర్యాదు చేయండి" : "Report suspicious profiles",
             ].map((txt) => (
               <div key={txt} className="flex items-start gap-1.5">

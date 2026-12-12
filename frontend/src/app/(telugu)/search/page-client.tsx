@@ -94,7 +94,7 @@ export default function SearchIndexPage() {
             </div>
             <p className="mt-5 rounded-2xl bg-cream px-4 py-3 text-xs leading-5 text-slate-600">
               <span aria-hidden="true">🔒 </span>
-              <Duo en="Only approved, shareable profile information is shown. Contact access requires the owner’s acceptance." te="Approved, share చేయగల profile information మాత్రమే కనిపిస్తుంది. Contact access కోసం owner acceptance అవసరం." />
+              <Duo en="Only approved, shareable profile information is shown. Contact access requires the owner’s acceptance." te="అనుమతి ఇచ్చిన ప్రొఫైల్ వివరాలు మాత్రమే కనిపిస్తాయి. సంప్రదింపు వివరాల కోసం ప్రొఫైల్ యజమాని అంగీకారం అవసరం." />
             </p>
           </CardBody>
         </Card>

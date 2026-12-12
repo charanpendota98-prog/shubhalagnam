@@ -69,7 +69,7 @@ export default function OffersConsole() {
     if (r.ok) { cancelEdit(); void load(); }
   };
   const del = async (code: string) => {
-    if (!confirm(te ? `${code} — promo code ని permanent గా తీసెయ్యాలా?` : `${code} — permanently delete this promo code?`)) return;
+    if (!confirm(te ? `${code} — ప్రచార code ని permanent గా తీసెయ్యాలా?` : `${code} — permanently delete this promo code?`)) return;
     const r = await fetch(`/api/admin/offers/${encodeURIComponent(code)}`, { method: "DELETE", headers: H() });
     const d = await readApiJson(r);
     setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));

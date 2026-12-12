@@ -22,6 +22,7 @@ export const CHANNEL_TIERS = [
   {
     "key": "L1_REGION",
     "label": "Regions",
+    "label_te": "ప్రాంతాలు",
     "icon": "📍",
     "hint": "Telangana, Andhra Pradesh and NRI directory entries",
     "count": 5
@@ -29,6 +30,7 @@ export const CHANNEL_TIERS = [
   {
     "key": "L2_RELIGION",
     "label": "Community",
+    "label_te": "మతం / సమాజం",
     "icon": "🕊️",
     "hint": "Religion and community directory entries",
     "count": 4
@@ -36,6 +38,7 @@ export const CHANNEL_TIERS = [
   {
     "key": "L3_CASTE",
     "label": "Community-wise",
+    "label_te": "సమాజాల వారీగా",
     "icon": "💍",
     "hint": "Selected community directory entries",
     "count": 76

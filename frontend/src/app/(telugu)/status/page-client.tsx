@@ -73,7 +73,7 @@ export default function StatusPageClient() {
         </div>
       )}
 
-      <p role="status" className="text-sm text-stone-600">{te ? "ఇది ఇప్పుడు సేకరించిన request నమూనా మాత్రమే; lifetime uptime లేదా message delivery గ్యారంటీ కాదు." : "This is a rolling sample of observed requests, not lifetime uptime or a message-delivery guarantee."}{data?.checked_at ? <> {te ? "చెక్ సమయం:" : "Checked:"} <time>{data.checked_at}</time></> : null}</p>
+      <p role="status" className="text-sm text-stone-600">{te ? "ఇది ఇప్పుడు సేకరించిన రిక్వెస్ట్ నమూనా మాత్రమే; మొత్తం కాలం సైట్ పనిచేసిందా లేదా సందేశం చేరిందా అనే హామీ కాదు." : "This is a rolling sample of observed requests, not lifetime uptime or a message-delivery guarantee."}{data?.checked_at ? <> {te ? "చెక్ సమయం:" : "Checked:"} <time>{data.checked_at}</time></> : null}</p>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label={te ? "ప్రధాన కొలమానాలు" : "Core SLO Metrics"}>
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
@@ -171,7 +171,7 @@ export default function StatusPageClient() {
           {te
             ? (data?.honest_disclosure && /[\u0c00-\u0c7f]/.test(data.honest_disclosure)
                 ? data.honest_disclosure
-                : "Disable చేసిన integrations నిజంగా off గానే ఉంటాయి; నకిలీ external delivery నటించవు.")
+                : "ఆఫ్ చేసిన ఇంటిగ్రేషన్లు నిజంగా ఆఫ్‌లోనే ఉంటాయి; బయటికి పంపినట్టు నటించవు.")
             : (data?.honest_disclosure ||
                 "Disabled integrations remain cleanly off rather than simulating fake external delivery.")}
         </p>

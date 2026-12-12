@@ -250,7 +250,7 @@ export function PublishPanel() {
   const requeue = async () => {
     const r = await fetch("/api/wa/dead/requeue?limit=20", { method: "POST", headers: authHeaders(true) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "మళ్లీ queue చేయడం పూర్తయింది; delivery కన్ఫర్మ్ అవ్వలేదు." : "Requeue completed; message delivery is not confirmed."));
+    setFlash(apiDisplayMessage(d, te, te ? "మళ్లీ క్యూలో పెట్టాం; చేరిందని నిర్ధారణ కాలేదు." : "Requeue completed; message delivery is not confirmed."));
     void load();
   };
   const republish = async () => {

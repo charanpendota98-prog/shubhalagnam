@@ -97,7 +97,7 @@ function recordedCheckBadge(profile: Row, te: boolean) {
     ? raw
     : profile?.id_verified ? "id" : profile?.photo_verified ? "photo" : profile?.phone_verified ? "phone" : "";
   if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "OTP confirms access to this phone number only." };
-  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "పంపిన ఫోటో review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
+  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "పంపిన ఫోటో review మాత్రమే; గుర్తింపు లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
   if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID review status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified." };
   return null;
 }
@@ -1694,7 +1694,7 @@ export default function MatchesPage() {
                   <option value="photo,id">{te ? "ఫోటో రివ్యూ లేదా ID రివ్యూ" : "Photo review or ID review"}</option>
                   <option value="id">{te ? "ID రివ్యూ రికార్డ్ అయినవి" : "ID review recorded"}</option>
                 </select>
-                <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు గ్యారంటీ కాదు." : "This shows only the review we recorded. It is not a guarantee of identity or safety."}</p>
+                <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు హామీ కాదు." : "This shows only the review we recorded. It is not a guarantee of identity or safety."}</p>
               </div>
               <div>
                 <label className="block font-black text-slate-800 mb-1"><House aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "కుటుంబ రకం" : "Family type"}:</label>
@@ -1858,7 +1858,7 @@ export default function MatchesPage() {
               </div>
             )}
 
-            <p className="matches-privacy text-slate-700"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Contact వివరాలు ఒప్పుకోలు, ప్లాన్ నియమాల ప్రకారమే కనిపిస్తాయి." : "Contact details are shared only under consent and plan rules."}</p>
+            <p className="matches-privacy text-slate-700"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "సంప్రదింపు వివరాలు ఒప్పుకోలు, ప్లాన్ నియమాల ప్రకారమే కనిపిస్తాయి." : "Contact details are shared only under consent and plan rules."}</p>
 
             {/* Matches Cards Grid */}
             {!loading && !searchPending && !requestError && rows.length > 0 && (
@@ -2437,7 +2437,7 @@ export default function MatchesPage() {
                         <option value="photo,id">{te ? "ఫోటో రివ్యూ లేదా ID రివ్యూ" : "Photo review or ID review"}</option>
                         <option value="id">{te ? "ID రివ్యూ రికార్డ్" : "ID review recorded"}</option>
                       </select>
-                      <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు గ్యారంటీ కాదు; వివరాలను మీరే కన్ఫర్మ్ చేసుకోండి." : "This shows only the review we recorded. It is not a guarantee of identity or safety; confirm details yourself."}</span>
+                      <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు హామీ కాదు; వివరాలను మీరే కన్ఫర్మ్ చేసుకోండి." : "This shows only the review we recorded. It is not a guarantee of identity or safety; confirm details yourself."}</span>
                     </label>
                     <label className="flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
                       <input type="checkbox" checked={Boolean(filters.exclude_viewed)} onChange={(e) => setF("exclude_viewed", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A0C2E]" />

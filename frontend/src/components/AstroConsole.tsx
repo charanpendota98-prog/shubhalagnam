@@ -59,7 +59,7 @@ export default function AstroConsole() {
     <div>
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-950">
         {te
-          ? "ఈ క్యూ డాక్యుమెంట్ పంపారా మరియు review స్టేటస్ ఏమిటో మాత్రమే చూసుకుంటుంది. ఇది authenticity, identity, జన్మ వివరాల ఖచ్చితత్వం లేదా వివాహ నిర్ణయానికి సర్టిఫికేట్ కాదు. Star/rasi ఆధారంగా ఆటోమేటిక్ chart, score లేదా dosha రిజల్ట్ ఇక్కడ చూపించం."
+          ? "ఈ క్యూ డాక్యుమెంట్ పంపారా మరియు review స్టేటస్ ఏమిటో మాత్రమే చూసుకుంటుంది. ఇది authenticity, గుర్తింపు, జన్మ వివరాల ఖచ్చితత్వం లేదా వివాహ నిర్ణయానికి సర్టిఫికేట్ కాదు. Star/rasi ఆధారంగా ఆటోమేటిక్ chart, score లేదా dosha రిజల్ట్ ఇక్కడ చూపించం."
           : "This queue records only whether a document was submitted and what review status was recorded. It is not an authenticity, identity, birth-detail, or marriage certificate. No automatic chart, score, or dosha result is shown from star/rasi fields."}
       </div>
 

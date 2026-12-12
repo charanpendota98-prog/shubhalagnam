@@ -387,7 +387,7 @@ export default function ReferralPage() {
           base="hindu-2"
           kicker={<div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-400 to-yellow-300 text-maroon shadow-md border border-white/40">
                 <Gift aria-hidden="true" className="h-4 w-4" />
-                <span>{te ? "Referral attach పై +2 request credits • అర్హమైన first plan పై ఒక్కసారి ₹50" : "+2 request credits on valid referral attachment • one-time ₹50 for a qualifying first plan"}</span>
+                <span>{te ? "రెఫరల్ అటాచ్ చేసినప్పుడు +2 రిక్వెస్ట్ క్రెడిట్లు • అర్హత ఉన్న మొదటి ప్లాన్ పై ఒక్కసారి ₹50" : "+2 request credits on valid referral attachment • one-time ₹50 for a qualifying first plan"}</span>
               </div>}
           eyebrow="Mana Vivaha · Referral"
           title={<>Manavivaha Creator Club</>}
@@ -395,7 +395,7 @@ export default function ReferralPage() {
           actions={<details className="mv-stage__note">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold">{te ? "Reward ఎలా వస్తుంది? నియమాలు చూడండి" : "How rewards work: read the rules"}</summary>
                 <p>{te
-                  ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 interest-request credits వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
+                  ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
                   : "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new user; these are not cash. The referrer may qualify for ₹50 once, only on the referee's first paid consumer-plan payment of at least ₹99. Exclusions apply; payout requests receive manual review."}</p>
               </details>}
           aside={!tsapId ? (<div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
@@ -954,7 +954,7 @@ export default function ReferralPage() {
               <div className="space-y-3 text-xs leading-relaxed text-gray-700">
                 <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
                   <b className="text-maroon">{te ? "చెల్లుబాటు అయ్యే రెఫరల్ జతచేయబడింది" : "Valid referral attachment"}</b>
-                  <p className="mt-1">{te ? "Referrer కు +2, కొత్త user కు +1 interest-request credits. ఇవి cash లేదా contact unlocks కావు." : "The referrer gets +2 and the new user +1 interest-request credits. These are not cash or contact unlocks."}</p>
+                  <p className="mt-1">{te ? "Referrer కు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు. ఇవి cash లేదా contact unlocks కావు." : "The referrer gets +2 and the new user +1 interest-request credits. These are not cash or contact unlocks."}</p>
                 </div>
                 <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
                   <b className="text-maroon">{te ? "ఒక్కసారి ₹50 reward" : "One-time ₹50 reward"}</b>
@@ -1299,8 +1299,8 @@ export default function ReferralPage() {
         ) : (
           <div className="rounded-2xl border border-amber-200 bg-white p-5 text-sm leading-relaxed text-slate-700 shadow-sm" role="status">
             {tsapId
-              ? (err ? (te ? "మీ వివరాలు లోడ్ కాలేదు. క్రింద మళ్లీ ప్రయత్నించండి." : "Your details did not load. Retry below.") : (te ? "మీ referral dashboard లోడ్ అవుతోంది. కొద్దిసేపు వేచి ఉండండి." : "Loading your referral dashboard. Please wait a moment."))
-              : (te ? "వ్యక్తిగత referral dashboard చూడటానికి పై భాగంలో మీ TSAP ID లేదా మొబైల్‌తో వెతకండి. Partner ID ఉంటే partner నమోదు పేజీలో dashboard తెరవండి." : "Search above with your TSAP ID or mobile to view your personal referral dashboard. For a partner ID, open the partner registration page and use its dashboard lookup.")}
+              ? (err ? (te ? "మీ వివరాలు లోడ్ కాలేదు. క్రింద మళ్లీ ప్రయత్నించండి." : "Your details did not load. Retry below.") : (te ? "మీ referral పేజీ లోడ్ అవుతోంది. కొద్దిసేపు వేచి ఉండండి." : "Loading your referral dashboard. Please wait a moment."))
+              : (te ? "వ్యక్తిగత referral పేజీ చూడటానికి పై భాగంలో మీ TSAP ID లేదా మొబైల్‌తో వెతకండి. Partner ID ఉంటే partner నమోదు పేజీలో పేజీ తెరవండి." : "Search above with your TSAP ID or mobile to view your personal referral dashboard. For a partner ID, open the partner registration page and use its dashboard lookup.")}
             {tsapId && <button type="button" disabled={refreshing || payLoading} onClick={() => void load(tsapId,true)} className="mt-3 block min-h-11 rounded-xl border border-[#7A0C2E] px-4 text-xs font-bold text-[#7A0C2E] disabled:opacity-60">{refreshing ? (te ? "నవీకరిస్తున్నాం…" : "Refreshing…") : (te ? "మళ్లీ ప్రయత్నించండి" : "Retry")}</button>}
           </div>
         )}

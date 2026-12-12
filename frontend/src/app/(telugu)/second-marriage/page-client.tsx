@@ -285,7 +285,7 @@ export default function SecondMarriagePage() {
               <span className="text-amber-200"><Handshake aria-hidden="true" className="h-6 w-6" /></span>
               <div>
                 <div className="text-xs font-black text-amber-200">{te ? "ఒప్పుకోలు తర్వాత కాంటాక్ట్" : "Consent-led contact"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "యజమాని అక్సెప్ట్ తర్వాత accepted-request account views లో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "యజమాని అక్సెప్ట్ తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
               </div>
             </div>
           </div>

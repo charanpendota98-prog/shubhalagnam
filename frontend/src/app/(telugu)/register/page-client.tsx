@@ -101,13 +101,13 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "మతం ఎంచుకోండి (Select religion)": "Select a religion",
   "కులం / సంఘం ఎంచుకోండి…": "Select a community…",
   "సంఘాల జాబితా లోడ్ అవుతోంది…": "Loading communities…",
-  "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘Other / self-described’ ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if your community is not listed.",
-  "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘Other / self-described’ ఎంచుకోండి.": "Options depend on religion. Choose ‘Other / self-described’ if your community is not listed.",
+  "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if your community is not listed.",
+  "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి.": "Options depend on religion. Choose ‘Other / self-described’ if your community is not listed.",
   "మీరు ఉపయోగించే పేరు నమోదు చేయండి": "Enter the name you use",
   "ఉపకులం ఎంచుకోండి…": "Select a subgroup…",
   "ఉపకులాల జాబితా లోడ్ అవుతోంది…": "Loading subgroups…",
-  "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if the right option is not listed.",
-  "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి.": "Choose ‘Other / self-described’ if the right option is not listed.",
+  "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if the right option is not listed.",
+  "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి.": "Choose ‘Other / self-described’ if the right option is not listed.",
   "వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి": "Enter your own description, if applicable",
   "ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this detail. You can enter your own description.",
   "జిల్లా ఎంచుకోండి…": "Select a district…",
@@ -880,7 +880,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile review ఆమోదం తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో సమీక్ష identity verification కాదు."
+                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile review ఆమోదం తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో సమీక్ష గుర్తింపు వెరిఫై కాదు."
                 : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
             </span>
           </span>
@@ -2279,7 +2279,7 @@ function Wizard() {
                   disabled={!f.religion}
                   teMap={CASTE_TELUGU}
                   placeholder={community.placeholder}
-                  hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘Other / self-described’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘Other / self-described’ ఎంచుకోండి."}
+                  hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                 />
               </div>
               {f.caste === "Other / self-described" && (
@@ -2300,7 +2300,7 @@ function Wizard() {
                     value={f.sub_caste}
                     onChange={setSubcaste}
                     placeholder={community.subPlaceholder}
-                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                    hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                   />
                 ) : (
                   <TextField
@@ -2477,7 +2477,7 @@ function Wizard() {
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల శోధన, 3 ఉచిత interest requests.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("Public profile/search లో phone నంబర్లు చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో contact details అందుబాటులోకి వస్తాయి; WhatsApp notification delivery హామీ లేదు. Paid plan consentను దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("Public profile/search లో phone నంబర్లు చూపించము. Profile ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. Paid plan consentను దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
@@ -2815,7 +2815,7 @@ function Wizard() {
                       disabled={!f.religion}
                       teMap={CASTE_TELUGU}
                       placeholder={community.placeholder}
-                      hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘Other / self-described’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘Other / self-described’ ఎంచుకోండి."}
+                      hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                     />
                     {f.caste === "Other / self-described" && (
                       <TextField
@@ -2835,7 +2835,7 @@ function Wizard() {
                           value={f.sub_caste}
                           onChange={setSubcaste}
                           placeholder={community.subPlaceholder}
-                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే Other / self-described ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే Other / self-described ఎంచుకోండి."}
+                          hint={subcasteLoading ? "ఉపకులాల జాబితా లోడ్ అవుతోంది…" : subcasteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; సరైనది లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి." : "జాబితాలో సరైన పేరు లేకపోతే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి."}
                         />
                       ) : (
                         <TextField

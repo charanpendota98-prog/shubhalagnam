@@ -30,7 +30,7 @@ export default function TrustBadge({ trust, completeness, compact = false }: { t
   return (
     <span
       className={`inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone}`}
-      title={te ? "ఇవి ఎంటర్ చేసిన చెక్‌ల స్టేటస్ మాత్రమే; ఐడీ లేదా నమ్మకానికి గ్యారంటీ కాదు." : "Recorded check status only; not a guarantee of identity or trustworthiness."}
+      title={te ? "ఇవి ఎంటర్ చేసిన చెక్‌ల స్టేటస్ మాత్రమే; ఐడీ లేదా నమ్మకానికి హామీ కాదు." : "Recorded check status only; not a guarantee of identity or trustworthiness."}
     >
       <span aria-hidden="true">{level === "id" ? "🪪" : level === "photo" ? "📷" : level === "phone" ? "📱" : "ℹ️"}</span>
       <span>{status}</span>

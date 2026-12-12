@@ -138,9 +138,9 @@ export default function DistrictAdBanner({
           : "";
 
         const locationBadge = ad.level === "district" && ad.districts?.length
-          ? `${te ? "📍 ప్రకటన ప్రదర్శన" : "📍 Ad placement"} · ${ad.districts.slice(0, 2).join(", ")}`
+          ? `${te ? "📍 ప్రకటన ప్రదర్శన" : "📍 Ad ప్రకటన చోటు"} · ${ad.districts.slice(0, 2).join(", ")}`
           : ad.level === "state"
-          ? `${te ? "🏛️ రాష్ట్ర ప్రకటన ప్రదర్శన" : "🏛️ State ad placement"} · ${ad.state === "TS" ? "TS" : "AP"}`
+          ? `${te ? "🏛️ రాష్ట్ర ప్రకటన ప్రదర్శన" : "🏛️ State ad ప్రకటన చోటు"} · ${ad.state === "TS" ? "TS" : "AP"}`
           : (te ? "🗺️ TS + AP ప్రకటన ప్రదర్శన" : "🗺️ TS + AP ad placement");
 
         if (compact) {

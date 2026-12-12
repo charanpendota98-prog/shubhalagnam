@@ -67,7 +67,7 @@ export default function ArticleContent({ article }: { article: BlogArticle }) {
           </p>
           <p className={`mx-auto mt-2 max-w-xl text-sm leading-6 text-white/80 ${te ? "telugu" : ""}`}>
             {te
-              ? "ప్రొఫైల్స్ సభ్యులు ఇచ్చిన వివరాలపై ఆధారపడతాయి. పర్సనల్‌గా వెరిఫై చేయండి; రిజల్ట్స్ లేదా రిప్లైలకు గ్యారంటీ లేదు."
+              ? "ప్రొఫైల్స్ సభ్యులు ఇచ్చిన వివరాలపై ఆధారపడతాయి. పర్సనల్‌గా వెరిఫై చేయండి; రిజల్ట్స్ లేదా రిప్లైలకు హామీ లేదు."
               : "Profiles contain member-submitted information. Verify details independently; matches and responses are not guaranteed."}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">

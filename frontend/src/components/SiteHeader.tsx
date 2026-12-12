@@ -75,11 +75,11 @@ const NAV_EARN: NavItem[] = [
   { href: "/referral", en: "Referral dashboard", te: "రెఫరల్ డాష్‌బోర్డ్" },
   { href: "/referral/register", en: "Become a referrer", te: "రెఫరర్‌గా చేరండి" },
   { href: "/bureau", en: "Bureau (B2B)", te: "బ్యూరో (B2B)" },
-  { href: "/vendors/register", en: "List your business", te: "మీ business చేర్చండి" },
+  { href: "/vendors/register", en: "List your business", te: "మీ వ్యాపారం చేర్చండి" },
 ];
 
 const NAV_MORE: NavItem[] = [
-  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం (Second Marriage)" },
+  { href: "/second-marriage", en: "Second Marriage (Remarriage)", te: "పునర్వివాహం" },
   { href: "/districts", en: "TS & AP Districts", te: "తెలంగాణ & ఆంధ్ర జిల్లాలు" },
   { href: "/compare", en: "Compare Profiles", te: "ప్రొఫైల్స్ పోల్చండి" },
   { href: "/pelli-choopulu", en: "Pelli Choopulu Guide", te: "పెళ్లి చూపుల గైడ్" },
@@ -90,7 +90,7 @@ const NAV_MORE: NavItem[] = [
   { href: "/stories", en: "Stories", te: "కథలు" },
   { href: "/vendors", en: "Vendors", te: "వెండర్లు" },
   { href: "/safety", en: "Safety", te: "భద్రత" },
-  { href: "/verify", en: "Verify profile", te: "Profile verify" },
+  { href: "/verify", en: "Verify profile", te: "ప్రొఫైల్ వెరిఫై" },
 ];
 
 // Core destinations must remain available even when the bottom bar is absent
@@ -225,7 +225,7 @@ export default function SiteHeader() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={SITE_CONFIG.logoImage} alt="" width={44} height={44}
             className="w-10 h-10 lg:w-8 lg:h-8 rounded-xl lg:rounded-lg object-cover shadow-[0_5px_14px_rgba(122,12,46,.18)] ring-1 ring-maroon/10 shrink-0" />
-          <span className="sr-only">Home: </span>
+          <span className="sr-only">{te ? "హోమ్: " : "Home: "}</span>
           <div className="brand-lockup min-w-0">
             <div className="brand-name">
               <span className="brand-name-primary">Mana</span>{" "}
@@ -275,7 +275,7 @@ export default function SiteHeader() {
               aria-controls="desktop-studios-menu"
             >
               <Sparkles className="w-[15px] h-[15px] text-gold-deep" strokeWidth={2.25} aria-hidden="true" />
-              <span>Studios</span>
+              <span>{te ? "సేవలు" : "Studios"}</span>
               <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${studiosOpen ? "rotate-180" : ""}`} strokeWidth={2.5} aria-hidden="true" />
             </button>
 
@@ -301,7 +301,7 @@ export default function SiteHeader() {
               >
                 <Scale className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <div>
-                  <div>Compare Profiles</div>
+                  <div>{te ? "ప్రొఫైల్స్ పోల్చండి" : "Compare Profiles"}</div>
                   <div className="text-[10px] font-normal text-gray-500">{te ? "ప్రొఫైల్ వివరాలు పక్కపక్కన పోల్చండి" : "Compare profile details side by side"}</div>
                 </div>
               </Link>
@@ -331,7 +331,7 @@ export default function SiteHeader() {
               >
                 <MapPin className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <div>
-                  <div>TS & AP Districts</div>
+                  <div>{te ? "తెలంగాణ & ఆంధ్ర జిల్లాలు" : "TS & AP Districts"}</div>
                   <div className="text-[10px] font-normal text-gray-500">{te ? "స్థానిక ప్రాంతాల సంబంధాలు" : "District-wise Matching"}</div>
                 </div>
               </Link>
@@ -363,7 +363,7 @@ export default function SiteHeader() {
               aria-expanded={moreOpen}
               aria-controls="desktop-more-menu"
             >
-              <span>More</span>
+              <span>{te ? "మరిన్ని" : "More"}</span>
               <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`} strokeWidth={2.5} aria-hidden="true" />
             </button>
             <div
@@ -468,21 +468,21 @@ export default function SiteHeader() {
         className="mobile-menu min-[1366px]:hidden"
       >
         <div className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
-          {groupTitle("Menu", "Menu")}
+          {groupTitle("Menu", "మెనూ")}
           <div className="space-y-1">
             {NAV_MOBILE_MAIN.map(menuLink)}
           </div>
-          {groupTitle("Explore", "Explore")}
+          {groupTitle("Explore", "అన్వేషించండి")}
           <div className="space-y-1">
             {NAV_MOBILE_EXPLORE.map(menuLink)}
           </div>
-          {groupTitle("Partners", "Partners")}
+          {groupTitle("Partners", "భాగస్వాములు")}
           <div className="space-y-1">
             {NAV_MOBILE_PARTNERS.map(menuLink)}
           </div>
           <details className="group mt-2 rounded-2xl border border-gold/25 bg-white/60">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-ink/80 focus-brand [&::-webkit-details-marker]:hidden">
-              <Duo en="Tools & resources" te="Tools & resources" />
+              <Duo en="Tools & resources" te="సాధనాలు & సమాచారం" />
               <ChevronDown className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="space-y-1 px-1 pb-1">
