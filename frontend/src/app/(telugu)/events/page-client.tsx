@@ -338,7 +338,7 @@ export default function EventsPageClient() {
                 checked={bundleConsent}
                 onChange={(e) => setBundleConsent(e.target.checked)}
               />
-              <span>{te ? "వెండర్ కాంటాక్ట్‌కు నా అనుమతి ఉంది" : "Share my enquiry with bundle coordinators"}</span>
+              <span>{te ? "వెండర్ సంప్రదింపు‌కు నా అనుమతి ఉంది" : "Share my enquiry with bundle coordinators"}</span>
             </label>
             <button
               type="submit"

@@ -328,7 +328,7 @@ export default function QuickUnlockModal({
           setPaymentComplete(true);
           setSuccessMsg("");
         } catch {
-          setErrorMsg(te ? "వెరిఫికేషన్‌లో సమస్య. Payment ID తో support ను కాంటాక్ట్ చేయండి." : "Verification could not be completed. Contact support with your payment ID.");
+          setErrorMsg(te ? "వెరిఫికేషన్‌లో సమస్య. Payment ID తో support ను సంప్రదింపు చేయండి." : "Verification could not be completed. Contact support with your payment ID.");
         } finally {
           setBusy(false);
         }
@@ -372,7 +372,7 @@ export default function QuickUnlockModal({
           <div className="flex items-center gap-2">
             <span className="text-amber-200"><Lock aria-hidden="true" className="h-5 w-5" /></span>
             <span className="text-xs font-black uppercase tracking-widest text-amber-200">
-              {te ? "ఒప్పుకోలుతో కాంటాక్ట్" : "Consent-based contact sharing"}
+              {te ? "ఒప్పుకోలుతో సంప్రదింపు" : "Consent-based contact sharing"}
             </span>
           </div>
 
@@ -656,7 +656,7 @@ export default function QuickUnlockModal({
               {/* Direct WhatsApp Helpline & QR Assistance */}
               <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <div className="text-[11px] text-slate-600 font-medium text-center sm:text-left">
-                  {te ? "చెల్లింపు‌లో సందేహమా? WhatsApp ద్వారా support ను కాంటాక్ట్ చేయండి:" : "Questions about payment? Contact support on WhatsApp:"}
+                  {te ? "చెల్లింపు‌లో సందేహమా? WhatsApp ద్వారా support ను సంప్రదింపు చేయండి:" : "Questions about payment? Contact support on WhatsApp:"}
                 </div>
                 {paymentHelpUrl ? (
                   <LocaleAnchor

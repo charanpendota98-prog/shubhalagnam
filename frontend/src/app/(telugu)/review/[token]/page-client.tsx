@@ -108,7 +108,7 @@ export default function ElderReviewClient() {
               {te ? "రివ్యూ లింక్ అందుబాటులో లేదు" : "Review Link Unavailable"}
             </h1>
             <p role="alert" className="text-xs text-slate-600">{err === "unavailable"
-              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
+              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని సంప్రదింపు చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
               : (te ? "ఇప్పుడు లింక్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. ఇది లింక్ ఎక్స్‌పైరీ ముగిసిందని కాదు." : "The link could not be checked right now. This does not confirm it has expired.")}</p>
             {err === "network" && <>
               <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కిస్తాం." : "Clearing cookies or using another browser counts as another view."}</p>
@@ -178,7 +178,7 @@ export default function ElderReviewClient() {
               </h2>
               <p id="elder-feedback-privacy" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950">
                 {te
-                  ? "గోప్యత కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు సేవ్ చేసే ముందు దాచబడవచ్చు. కాంటాక్ట్ వివరాలు రాయవద్దు."
+                  ? "గోప్యత కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు సేవ్ చేసే ముందు దాచబడవచ్చు. సంప్రదింపు వివరాలు రాయవద్దు."
                   : "For privacy, phone numbers and email addresses in your name, relation or note may be hidden before saving. Do not include contact details."}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">

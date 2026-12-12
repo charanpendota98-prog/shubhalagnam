@@ -209,7 +209,7 @@ export default function BureauWorkspaceConsole() {
         </h2>
         <p className="text-xs text-gray-600 mt-1">
           {te
-            ? "ప్రతి బ్యూరోకు వేర్వేరు టెనెంట్ ID, రద్దు చేయగల కోఆర్డినేటర్ సీట్లు మరియు కుటుంబ అనుమతి‌తో క్లయింట్ నోట్స్ ఉంటాయి. ఇది సభ్యుల కాంటాక్ట్ గోప్యతను దాటవేయదు."
+            ? "ప్రతి బ్యూరోకు వేర్వేరు టెనెంట్ ID, రద్దు చేయగల కోఆర్డినేటర్ సీట్లు మరియు కుటుంబ అనుమతి‌తో క్లయింట్ నోట్స్ ఉంటాయి. ఇది సభ్యుల సంప్రదింపు గోప్యతను దాటవేయదు."
             : "Each bureau receives an isolated tenant workspace, revocable operator seats, and consent-checked client notes without exposing private member contacts."}
         </p>
       </div>

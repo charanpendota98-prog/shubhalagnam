@@ -427,7 +427,7 @@ export default function BiodataPage() {
             field(data.properties) ? `• ${te ? "ఆస్తులు" : "Assets"}: ${field(data.properties)}` : "",
           ].filter(Boolean).join("\n")}`
         : "",
-      data.contactPerson || data.phone ? `📞 *${te ? "కాంటాక్ట్" : "Contact"}:* ${[data.contactPerson, data.phone].filter(Boolean).join(" · ")}` : "",
+      data.contactPerson || data.phone ? `📞 *${te ? "సంప్రదింపు" : "Contact"}:* ${[data.contactPerson, data.phone].filter(Boolean).join(" · ")}` : "",
       field(data.address) ? `📍 *${te ? "చిరునామా" : "Address"}:* ${field(data.address)}` : "",
       "━━━━━━━━━━━━━━━━━━━━━━━━━━",
       `ℹ️ *${te ? "ఈ బయోడేటాలోని వివరాలను సభ్యుడు ఇచ్చారు; అవి వెరిఫై చేయలేదు." : "Biodata details were supplied by the member and have not been independently verified."}*`,
@@ -797,8 +797,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "కాంటాక్ట్ ఫోన్ నంబర్" : "Contact phone number"}</label>
-                <input aria-label={te ? "కాంటాక్ట్ ఫోన్ నంబర్" : "Contact phone number"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "సంప్రదింపు ఫోన్ నంబర్" : "Contact phone number"}</label>
+                <input aria-label={te ? "సంప్రదింపు ఫోన్ నంబర్" : "Contact phone number"}
                   type="text"
                   value={data.phone}
                   onChange={(e) => setData({ ...data, phone: e.target.value })}
@@ -1001,7 +1001,7 @@ export default function BiodataPage() {
             {/* 5. Section 3: సంప్రదించవలసిన వివరాలు (Contact Details) */}
             <div className="space-y-2 pb-4 border-b border-slate-200">
               <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
-                <Phone aria-hidden="true" className="h-4 w-4" /> <span>{te ? "కాంటాక్ట్ వివరాలు" : "Contact information"}</span>
+                <Phone aria-hidden="true" className="h-4 w-4" /> <span>{te ? "సంప్రదింపు వివరాలు" : "Contact information"}</span>
               </h3>
               <div className="grid grid-cols-2 gap-y-2 gap-x-6 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
                 <div>

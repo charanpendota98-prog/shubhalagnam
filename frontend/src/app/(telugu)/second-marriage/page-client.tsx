@@ -284,7 +284,7 @@ export default function SecondMarriagePage() {
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center gap-2.5">
               <span className="text-amber-200"><Handshake aria-hidden="true" className="h-6 w-6" /></span>
               <div>
-                <div className="text-xs font-black text-amber-200">{te ? "ఒప్పుకోలు తర్వాత కాంటాక్ట్" : "Consent-led contact"}</div>
+                <div className="text-xs font-black text-amber-200">{te ? "ఒప్పుకోలు తర్వాత సంప్రదింపు" : "Consent-led contact"}</div>
                 <div className="text-[10px] text-rose-100">{te ? "యజమాని అక్సెప్ట్ తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
               </div>
             </div>
@@ -612,7 +612,7 @@ export default function SecondMarriagePage() {
                         </p>}
 
                         <div className="break-words text-[11px] text-slate-500 pt-0.5">
-                          <Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "కాంటాక్ట్ వివరాలు బహిరంగంగా చూపించము" : "Contact details are protected"}
+                          <Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సంప్రదింపు వివరాలు బహిరంగంగా చూపించము" : "Contact details are protected"}
                         </div>
                       </div>
                     </div>
@@ -702,7 +702,7 @@ export default function SecondMarriagePage() {
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
               {te
-                ? "కన్వర్సేషన్‌ను కంటిన్యూ చేయాలా వద్దా మీరే నిర్ణయించండి. యజమాని అక్సెప్ట్ తర్వాత అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ఖాతా వీక్షణల్లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp సందేశం‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్టేటస్ కన్ఫర్మ్ అవ్వదు."
+                ? "కన్వర్సేషన్‌ను కంటిన్యూ చేయాలా వద్దా మీరే నిర్ణయించండి. యజమాని అక్సెప్ట్ తర్వాత అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ఖాతా వీక్షణల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp సందేశం‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్టేటస్ కన్ఫర్మ్ అవ్వదు."
                 : "Choose whether to continue the conversation. Owner acceptance grants contact access in account views; a configured WhatsApp notification may include the details, but delivery/read status is not confirmed."}
             </p>
             {SITE_CONFIG.supportWhatsapp ? (
@@ -716,7 +716,7 @@ export default function SecondMarriagePage() {
               </LocaleAnchor>
             ) : (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
-                {te ? "ఈ సేవకు WhatsApp సహాయ కాంటాక్ట్ ఇంకా సెట్ చేయలేదు." : "A WhatsApp support contact is not configured for this deployment."}
+                {te ? "ఈ సేవకు WhatsApp సహాయ సంప్రదింపు ఇంకా సెట్ చేయలేదు." : "A WhatsApp support contact is not configured for this deployment."}
               </p>
             )}
           </div>

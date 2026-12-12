@@ -79,7 +79,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
           <div className="text-2xl">📱</div>
           <div className="flex-1 min-w-0">
             <div className="font-bold text-[14px]">{te ? "రిజిస్ట్రేషన్ హెల్ప్ కావాలా?" : "Need help with registration?"}</div>
-            <div className="text-[11px] opacity-90 telugu">{te ? "Follow-up రిక్వెస్ట్ పంపండి. కాంటాక్ట్/సమయం అందుబాటుపై ఆధారపడుతుంది." : "Request a follow-up. Contact and timing depend on availability."}</div>
+            <div className="text-[11px] opacity-90 telugu">{te ? "Follow-up రిక్వెస్ట్ పంపండి. సంప్రదింపు/సమయం అందుబాటుపై ఆధారపడుతుంది." : "Request a follow-up. Contact and timing depend on availability."}</div>
           </div>
           <button type="button" onClick={() => setOpen(true)} className="shrink-0 gold-gradient text-maroon font-bold text-[13px] px-4 py-2.5 rounded-xl">
             Start
@@ -88,7 +88,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
       ) : (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="font-bold text-[14px]">{te ? "📱 కాంటాక్ట్ రిక్వెస్ట్" : "📱 Contact request"}</div>
+            <div className="font-bold text-[14px]">{te ? "📱 సంప్రదింపు రిక్వెస్ట్" : "📱 Contact request"}</div>
             <button type="button" aria-label={te ? "క్లోజ్ చేయండి" : "Close"} onClick={() => setOpen(false)} className="text-[12px] opacity-80">✕</button>
           </div>
           <input value={form.phone} inputMode="tel" autoComplete="tel" placeholder={te ? "Mobile number (10 అంకెలు) *" : "Mobile number (10 digits) *"}

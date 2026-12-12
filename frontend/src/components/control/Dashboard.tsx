@@ -166,7 +166,7 @@ const T = {
     ops: "అడ్మిన్ & ఆపరేషన్స్ హబ్", dash: "డాష్‌బోర్డ్", signedAs: "సైన్ ఇన్",
     signout: "సైన్ అవుట్", refresh: "రిఫ్రెష్", loading: "లోడ్ అవుతోంది…",
     tabMatchmaker: "⚡ స్మార్ట్ మ్యాచ్ మేకర్",
-    tabDirectory: "📇 డైరెక్టరీ & కాంటాక్ట్స్",
+    tabDirectory: "📇 డైరెక్టరీ & సంప్రదింపుస్",
     tabOverview: "📊 అవలోకనం", tabQueue: "👥 ప్రొఫైల్ క్యూ", tabCastes: "🏛️ కులాలు & సమాజాలు",
     tabAddProfile: "➕ ప్రొఫైల్ చేర్చండి", tabAds: "📢 జిల్లా & రాష్ట్ర ప్రకటనలు",
     tabVendors: "🏪 పెళ్లి సేవలు & వెండర్లు",
@@ -686,7 +686,7 @@ export default function Dashboard() {
 
     const notePart = note ? `\n\n📝 *${te ? "గమనిక" : "Note"}:* ${note}` : "";
     const footer = te
-      ? `\n\n🌐 manavivaha.in — సభ్యులు ఇచ్చిన వివరాలను, ఐడీని మరియు కాంటాక్ట్ సమాచారాన్ని స్వతంత్రంగా కన్ఫర్మ్ చేయండి.\n\n_మన వివాహ • తెలుగు వివాహ పరిచయ ప్లాట్‌ఫారమ్_`
+      ? `\n\n🌐 manavivaha.in — సభ్యులు ఇచ్చిన వివరాలను, ఐడీని మరియు సంప్రదింపు సమాచారాన్ని స్వతంత్రంగా కన్ఫర్మ్ చేయండి.\n\n_మన వివాహ • తెలుగు వివాహ పరిచయ ప్లాట్‌ఫారమ్_`
       : `\n\n🌐 manavivaha.in — Profiles and contact details are member-submitted. Please verify all information independently.\n\n_Mana Vivaha • Telugu Matrimony_`;
 
     return `${header}\n${matchLines}${notePart}${footer}`;
@@ -1303,7 +1303,7 @@ export default function Dashboard() {
   ];
   const ownerTabs = [
     { k: "matchmaker" as const, label: tr("⚡ స్మార్ట్ మ్యాచ్ మేకర్", "⚡ Smart Matchmaker") },
-    { k: "directory" as const, label: `${tr("📇 డైరెక్టరీ & కాంటాక్ట్స్", "📇 Directory & contacts")} (${t.profiles})` },
+    { k: "directory" as const, label: `${tr("📇 డైరెక్టరీ & సంప్రదింపుస్", "📇 Directory & contacts")} (${t.profiles})` },
     { k: "overview" as const, label: L.tabOverview },
     { k: "workerOps" as const, label: tr("🛠️ వర్కర్ ఆపరేషన్స్", "🛠️ Worker operations") },
     { k: "queue" as const, label: `${L.tabQueue} (${t.pending})` },
@@ -2105,7 +2105,7 @@ export default function Dashboard() {
                 <div>
                   <h2 className="text-xl font-black text-[#7A0C2E] flex items-center gap-2">
                     <StatusText text="📇" />
-                    <span>{tr("డైరెక్టరీ & కాంటాక్ట్ నంబర్లు", "Directory and contact numbers")}</span>
+                    <span>{tr("డైరెక్టరీ & సంప్రదింపు నంబర్లు", "Directory and contact numbers")}</span>
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
                     {tr(`మొత్తం ${dirTotal} నమోదైన ప్రొఫైళ్లు • తేదీ, చెల్లింపు మరియు నమోదైన చెక్‌ల ద్వారా శోధించండి.`, `${dirTotal} registered profiles • search by date, payment, and recorded checks.`)}
@@ -4179,11 +4179,11 @@ export default function Dashboard() {
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">📝 {tr("ప్రత్యేక సజెషన్‌లు / గమనిక (ఐచ్ఛికం):", "Custom note (optional):")}</label>
-                <input aria-label={tr("ఉదా: కాంటాక్ట్ సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
+                <input aria-label={tr("ఉదా: సంప్రదింపు సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
                   type="text"
                   value={proposalBatchModal.customNote}
                   onChange={(e) => setProposalBatchModal({ ...proposalBatchModal, customNote: e.target.value })}
-                  placeholder={tr("ఉదా: కాంటాక్ట్ సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
+                  placeholder={tr("ఉదా: సంప్రదింపు సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-[#7A0C2E]/40"
                 />
               </div>
@@ -4474,7 +4474,7 @@ export default function Dashboard() {
 
             {/* Stage Selector */}
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700 block">1. {tr("కాంటాక్ట్ దశ:", "Contact stage:")}</label>
+              <label className="text-xs font-bold text-slate-700 block">1. {tr("సంప్రదింపు దశ:", "Contact stage:")}</label>
               <select aria-label={tr("దశ", "Stage")}
                 value={counselorModal.newStage}
                 onChange={(e) => setCounselorModal({ ...counselorModal, newStage: e.target.value })}
@@ -4505,7 +4505,7 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-0.5">📅 {tr("నెక్స్ట్ కాంటాక్ట్ సమయం:", "Next follow-up date / time:")}</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-0.5">📅 {tr("నెక్స్ట్ సంప్రదింపు సమయం:", "Next follow-up date / time:")}</label>
                 <input aria-label={tr("తేదీ, సమయాన్ని ఎంటర్ చేయండి (YYYY-MM-DD HH:MM)", "Enter date and time (YYYY-MM-DD HH:MM)")}
                   type="text"
                   value={counselorModal.callbackAt}
@@ -4518,7 +4518,7 @@ export default function Dashboard() {
 
             {/* Previous History Timeline */}
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
-              <span className="text-xs font-bold text-slate-700 block">📜 {tr("కాంటాక్ట్స్ చరిత్ర:", "Contact history:")}</span>
+              <span className="text-xs font-bold text-slate-700 block">📜 {tr("సంప్రదింపుస్ చరిత్ర:", "Contact history:")}</span>
               <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
                 {counselorModal.notes && counselorModal.notes.length > 0 ? (
                   counselorModal.notes.map((n, i) => (
@@ -4529,7 +4529,7 @@ export default function Dashboard() {
                       </div>
                       <div className="font-medium text-slate-800">{n.note || "—"}</div>
                       {n.callback_at && (
-                        <div className="text-[10px] text-amber-800 font-bold">⏰ {tr("నెక్స్ట్ కాంటాక్ట్:", "Follow-up:")} {n.callback_at}</div>
+                        <div className="text-[10px] text-amber-800 font-bold">⏰ {tr("నెక్స్ట్ సంప్రదింపు:", "Follow-up:")} {n.callback_at}</div>
                       )}
                     </div>
                   ))

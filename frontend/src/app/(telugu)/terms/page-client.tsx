@@ -91,7 +91,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. అఫీషియల్ కాంటాక్ట్స్ పాలసీ (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
+      <Section title={te ? "4. అఫీషియల్ సంప్రదింపుస్ పాలసీ (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
         <ul>
           {te ? (
             <>
@@ -262,7 +262,7 @@ export default function TermsPage() {
       <section aria-labelledby="business-contact-heading" className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">
         <h2 id="business-contact-heading" className="font-bold text-[#7A0C2E]">{te ? "Business contact వివరాలు" : "Business contact details"}</h2>
         {POLICY_SUPPORT_EMAIL ? <p className="mt-3">Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></p> : null}
-        {SITE_CONFIG.owner.name ? <p className="mt-2">{te ? "వ్యాపార కాంటాక్ట్" : "Business contact"}: {SITE_CONFIG.owner.name}</p> : null}
+        {SITE_CONFIG.owner.name ? <p className="mt-2">{te ? "వ్యాపార సంప్రదింపు" : "Business contact"}: {SITE_CONFIG.owner.name}</p> : null}
         {SITE_CONFIG.owner.contactNumber ? <p className="mt-2"><LocaleAnchor className="underline" href={`tel:${SITE_CONFIG.owner.contactNumber}`}>{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></p> : null}
         <p className="mt-3">{te ? "ఇవి సంప్రదింపు వివరాలు మాత్రమే. ఈ పేజీ డిజిటల్ సంతకం లేదా సేవా ఒప్పందం అంగీకారానికి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
       </section>

@@ -512,8 +512,8 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
-                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల కాంటాక్ట్ వివరాలు" : "Privacy & grievance contact"}</Link>.
+                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
+                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల సంప్రదింపు వివరాలు" : "Privacy & grievance contact"}</Link>.
                 </p>
 
                 {/* Confirmation Checkbox */}
@@ -526,7 +526,7 @@ export default function MePage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
                   />
                   <label htmlFor="confirmDelete" className="cursor-pointer font-medium leading-relaxed">
-                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
+                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
                   </label>
                 </div>
 

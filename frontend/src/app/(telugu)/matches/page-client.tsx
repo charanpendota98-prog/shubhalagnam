@@ -1276,7 +1276,7 @@ export default function MatchesPage() {
             onClick={() => setUnlockTarget(row)}
             className="mv-btn mv-btn--contact min-h-11"
           >
-            <Phone aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "కాంటాక్ట్ చేయండి" : "Contact"}</span>
+            <Phone aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "సంప్రదింపు చేయండి" : "Contact"}</span>
           </button>
 
           <button type="button"

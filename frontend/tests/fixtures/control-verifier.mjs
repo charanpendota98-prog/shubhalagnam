@@ -135,6 +135,17 @@ const server = http.createServer((req, res) => {
   // turn a missing reserved resource into a 500 ("Failed to proxy ... socket hang
   // up") and hid the real status from locale-not-found.spec.ts. A 404 here is both
   // closer to production and a stable thing to assert on.
+  // A profile id the backend would answer "not found" for: the one shape that
+  // makes /search/[id] return a 404 status. Everything else keeps the generic
+  // answer, because those ids belong to specs that render a profile in the
+  // browser and must not be turned into 404s by a missing local backend.
+  if (path.startsWith("/api/search/MISSING-")) {
+    console.log(`[control-test-verifier] ${req.method} ${path} -> 404 (profile not found)`);
+    res.writeHead(404, { "content-type": "application/json" });
+    res.end(JSON.stringify({ detail: "Approved active profile not found" }));
+    return;
+  }
+
   console.log(`[control-test-verifier] ${req.method} ${path} -> 404`);
   res.writeHead(404, { "content-type": "application/json" });
   res.end(JSON.stringify({ success: false, detail: "Not Found" }));

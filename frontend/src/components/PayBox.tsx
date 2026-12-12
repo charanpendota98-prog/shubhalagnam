@@ -192,10 +192,10 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
             setOrder(null);
           } else {
             setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, te
-              ? "చెల్లింపు‌ను కన్ఫర్మ్ చేయలేకపోయాం. ఖాతా నుంచి డబ్బు తగ్గితే, చెల్లింపు ఐడీతో సహాయ బృందాన్ని కాంటాక్ట్ చేయండి."
+              ? "చెల్లింపు‌ను కన్ఫర్మ్ చేయలేకపోయాం. ఖాతా నుంచి డబ్బు తగ్గితే, చెల్లింపు ఐడీతో సహాయ బృందాన్ని సంప్రదింపు చేయండి."
               : "Payment could not be verified. If money was debited, contact support with the payment ID.") });
           }
-        } catch { setMsg({ f: (te: boolean) => te ? "చెల్లింపు నిర్ధారణ‌లో సమస్య వచ్చింది. చెల్లింపు ఐడీతో సహాయ బృందాన్ని కాంటాక్ట్ చేయండి." : "Verify error — contact support with payment ID" }); }
+        } catch { setMsg({ f: (te: boolean) => te ? "చెల్లింపు నిర్ధారణ‌లో సమస్య వచ్చింది. చెల్లింపు ఐడీతో సహాయ బృందాన్ని సంప్రదింపు చేయండి." : "Verify error — contact support with payment ID" }); }
         setBusy(false);
       },
       prefill: {},

@@ -219,7 +219,7 @@ export default function PrivacyPage() {
       </Section>
 
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
-        <div className="font-bold text-[#7A0C2E]">{te ? "గోప్యత / ఫిర్యాదుల కాంటాక్ట్" : "Privacy / grievance contact"}</div>
+        <div className="font-bold text-[#7A0C2E]">{te ? "గోప్యత / ఫిర్యాదుల సంప్రదింపు" : "Privacy / grievance contact"}</div>
         <div className="mt-2 space-y-1">
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}

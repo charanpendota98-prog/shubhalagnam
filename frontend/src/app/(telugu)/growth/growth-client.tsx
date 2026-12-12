@@ -227,7 +227,7 @@ export default function GrowthPage() {
                   <thead>
                     <tr className="text-left text-gray-500">
                       <th className="py-1">{te ? "లీడ్" : "Lead"}</th><th>{te ? "నంబర్" : "Number"}</th><th>{te ? "లింగం" : "Gender"}</th><th>{te ? "జిల్లా" : "District"}</th>
-                      <th>{te ? "మూలం" : "Source"}</th><th>{te ? "స్టేటస్" : "Status"}</th><th>{te ? "కాంటాక్ట్ అక్సెప్ట్" : "Contact consent"}</th><th>{te ? "Follow-up" : "Follow-up"}</th>
+                      <th>{te ? "మూలం" : "Source"}</th><th>{te ? "స్టేటస్" : "Status"}</th><th>{te ? "సంప్రదింపు అక్సెప్ట్" : "Contact consent"}</th><th>{te ? "Follow-up" : "Follow-up"}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -254,7 +254,7 @@ export default function GrowthPage() {
                           ) : l.followup_queued_at ? (
                             <span className="text-[10px] text-amber-800">{te ? "క్యూలో ఉంది; చేరిందని నిర్ధారణ లేదు" : "Queued; delivery not confirmed"}</span>
                           ) : (
-                            <span className="text-[10px] text-slate-500">{te ? "కాంటాక్ట్ consent లేదు" : "No contact opt-in"}</span>
+                            <span className="text-[10px] text-slate-500">{te ? "సంప్రదింపు consent లేదు" : "No contact opt-in"}</span>
                           )}
                         </td>
                       </tr>
