@@ -111,10 +111,10 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "వర్తిస్తే మీ స్వంత వివరణ నమోదు చేయండి": "Enter your own description, if applicable",
   "ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.": "No list is available for this detail. You can enter your own description.",
   "జిల్లా ఎంచుకోండి…": "Select a district…",
-  "ధృవీకరణ & సంబంధాల అప్‌డేట్స్ కోసం": "For verification and match updates",
-  "10 అంకెల మొబైల్ నంబర్": "10-digit mobile number",
-  "10 అంకెల మొబైల్ (WhatsApp Number)": "Mobile number (10 digits)",
-  "10 అంకెల మొబైల్ (WhatsApp No)": "Mobile number (10 digits)",
+  "వెరిఫికేషన్ & సంబంధాల అప్‌డేట్స్ కోసం": "For verification and match updates",
+  "10 అంకెల ఫోన్ నంబర్": "10-digit mobile number",
+  "10 అంకెల ఫోన్ (WhatsApp Number)": "Mobile number (10 digits)",
+  "10 అంకెల ఫోన్ (WhatsApp No)": "Mobile number (10 digits)",
   "పాస్‌వర్డ్ (Password - Minimum 8 characters)": "Password (minimum 8 characters)",
   "పాస్‌వర్డ్ (Password)": "Password",
   "జిల్లా / నగరం (District / City)": "District / city",
@@ -131,7 +131,6 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఉపకులం": "Sub-community",
   "గోత్రం": "Gothram",
   "జిల్లా": "District",
-  "మొబైల్ నంబర్": "Mobile number",
   "ఫోన్ నంబర్": "Phone number",
 };
 
@@ -1411,7 +1410,7 @@ function Wizard() {
     if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసంఘం పేరు నమోదు చేయండి", "Enter your subgroup name"));
     if (!f.state) e.push(T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region"));
     if (!f.district) e.push(T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city"));
-    if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
+    if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
     if (String(f.password || "").length < 8) e.push(T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters"));
     if (!photoFile) e.push(T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing"));
     if (!f.photo_consent_confirmed) e.push(T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo"));
@@ -1428,7 +1427,7 @@ function Wizard() {
       if (!f.dob) e.push(T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth"));
       else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push(T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)"));
       if (!f.height) e.push(T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height"));
-      if (!f.marital_status) e.push(T("వైవాహిక స్థితి ఎంచుకోండి (Select marital status)", "Select marital status"));
+      if (!f.marital_status) e.push(T("వైవాహిక స్టేటస్ ఎంచుకోండి (Select marital status)", "Select marital status"));
       if (!f.religion) e.push(T("మతం ఎంచుకోండి (Select religion)", "Select religion"));
       if (f.marital_status && !isNeverMarriedStatus(f.marital_status) && !f.children) {
         e.push(T("పిల్లల సంఖ్య ఎంచుకోండి", "Select the number of children"));
@@ -1453,7 +1452,7 @@ function Wizard() {
     if (s === 4) {
       if (!f.state) e.push(T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state)", "Select state"));
       if (!f.district) e.push(T("జిల్లా / దేశం ఎంచుకోండి (Select district / location)", "Select district / location"));
-      if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
+      if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
       if (String(f.password || "").length < 8) e.push(T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters"));
     }
     if (s === 5) {
@@ -1750,7 +1749,7 @@ function Wizard() {
             {result.email_verify?.required && !result.email_verify?.verified && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 my-4">
                 <h3 className="text-sm font-bold text-blue-900 mb-2"><Mail aria-hidden="true" className="mv-registration-result-icon" /> {te ? "ఈమెయిల్ వెరిఫికేషన్" : "Email Verification"}</h3>
-                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే రిక్వెస్ట్ అంగీకరించాం. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
+                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే రిక్వెస్ట్ అంగీకరించాం. మీ ఈమెయిల్ చూడండి; ఇంకా వెరిఫికేషన్ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
                   ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపాం." : "An 8-digit code has been sent to your email.")
                   : (te ? "కోడ్ పంపడం సాధ్యపడలేదు. మీ ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
                 {!emailVerified && <form onSubmit={verifyRegistrationEmail} className="space-y-2">
@@ -1761,7 +1760,7 @@ function Wizard() {
                       aria-describedby="email-verification-feedback" aria-invalid={emailVerifyFeedback === "invalid" || undefined}
                       className="min-w-0 flex-1 basis-40 bg-white border border-blue-200 rounded-xl px-3 py-2 text-sm focus:border-blue-500 outline-none" />
                     <button type="submit" disabled={emailVerifyBusy || emailResendBusy} className="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap disabled:opacity-50">
-                      {emailVerifyBusy ? T("తనిఖీ చేస్తున్నాం…", "Checking…") : T("ధృవీకరించండి", "Verify")}
+                      {emailVerifyBusy ? T("తనిఖీ చేస్తున్నాం…", "Checking…") : T("వెరిఫై చేయండి", "Verify")}
                     </button>
                   </div>
                 </form>}
@@ -1783,7 +1782,7 @@ function Wizard() {
                 <p id="email-verification-feedback" role={emailVerifyFeedback === "invalid" || emailVerifyFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="mt-2 text-xs leading-relaxed text-blue-900">
                   {emailVerifyFeedback === "verified" ? T("మీ ఈమెయిల్ ధృవీకరించబడింది. పాస్‌వర్డ్ రికవరీకి దీన్ని ఉపయోగించవచ్చు.", "Your email is verified. You can use it for password recovery.")
                     : emailVerifyFeedback === "invalid" ? T("ఈమెయిల్‌లో వచ్చిన 8 అంకెల కోడ్ నమోదు చేయండి.", "Enter the eight-digit code from your email.")
-                      : emailVerifyFeedback === "unconfirmed" ? T("ఈమెయిల్ ధృవీకరణ పూర్తయిందని నిర్ధారించలేకపోయాం. కోడ్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.", "We could not confirm email verification. Check the code and try again.") : ""}
+                      : emailVerifyFeedback === "unconfirmed" ? T("ఈమెయిల్ వెరిఫికేషన్ పూర్తయిందని నిర్ధారించలేకపోయాం. కోడ్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.", "We could not confirm email verification. Check the code and try again.") : ""}
                 </p>
               </div>
             )}
@@ -1806,7 +1805,7 @@ function Wizard() {
 
             {/* What you got card */}
             <div className="bg-amber-50/60 border border-gold/30 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1">
-              <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ ఖాతా, సంప్రదింపు వివరాల స్థితి:", "Your account and contact status:")}</div>
+              <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ ఖాతా, సంప్రదింపు వివరాల స్టేటస్:", "Your account and contact status:")}</div>
               <div>{T(<><b>{result.credits} పరిచయ రిక్వెస్ట్‌లు</b> అందుబాటులో ఉన్నాయి • గోప్యత కోసం ఫోన్ నంబర్లు <b>లాక్‌లో ఉంటాయి</b>.</>, <><b>{result.credits} interest requests</b> are available • phone numbers are <b>locked</b> for privacy.</>)}</div>
             </div>
 
@@ -2085,7 +2084,7 @@ function Wizard() {
                     : referralState === "checking"
                       ? T("సిఫార్సు కోడ్‌ను తనిఖీ చేస్తున్నాం.", "Checking the referral code.")
                       : referralState === "invalid"
-                        ? T("ఈ సిఫార్సు కోడ్‌ను నిర్ధారించలేదు. సిఫార్సు లేకుండానే నమోదు చేసుకోవచ్చు.", "This referral code was not validated. You can register without a referral.")
+                        ? T("ఈ సిఫార్సు కోడ్‌ను నిర్ధారించలేదు. సిఫార్సు లేకుండానే రిజిస్టర్ చేసుకోవచ్చు.", "This referral code was not validated. You can register without a referral.")
                         : T("సిఫార్సు కోడ్‌ను తనిఖీ చేయలేకపోయాం. అదనపు పరిచయాల అర్హత ఇంకా నిర్ధారణ కాలేదు.", "We could not check the referral code. Bonus request-credit eligibility is not confirmed.")}
                 </div>
               </div>
@@ -2407,15 +2406,15 @@ function Wizard() {
                   onChange={(v) => set("email", v.trim().toLowerCase())}
                   type="email"
                   placeholder="your.email@example.com"
-                  hint={te ? "ఐచ్ఛికం. ధృవీకరించిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
+                  hint={te ? "ఐచ్ఛికం. వెరిఫై చేసిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
                 />
                 <TextField
-                  label={te ? "మొబైల్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
+                  label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                   value={f.phone}
                   onChange={(v) => set("phone", v.replace(/\D/g, "").slice(0, 10))}
                   required
                   maxLength={10}
-                  placeholder={te ? "10 అంకెల మొబైల్ నంబర్" : "10-digit mobile number"}
+                  placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"}
                   hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా శోధనలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                 />
                 <div className="space-y-1.5 relative">
@@ -2473,7 +2472,7 @@ function Wizard() {
             {/* Free vs Paid Clarity Box */}
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs text-slate-700 space-y-1.5 clarity">
               <div className="font-black text-navy">
-                <span>{T("ఉచిత నమోదు & గోప్యత", "Free registration and privacy")}</span>
+                <span>{T("ఉచిత రిజిస్ట్రేషన్ & గోప్యత", "Free registration and privacy")}</span>
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల శోధన, 3 ఉచిత interest requests.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
@@ -2573,7 +2572,7 @@ function Wizard() {
                 <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
-                    <span>{T("ఉచిత నమోదు & ప్రొఫైల్ ఐడీ", "Free registration and profile ID")}</span>
+                    <span>{T("ఉచిత రిజిస్ట్రేషన్ & ప్రొఫైల్ ఐడీ", "Free registration and profile ID")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
@@ -2716,8 +2715,8 @@ function Wizard() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-800">{T("వైవాహిక స్థితి", "Marital status")} *</label>
-                        <select aria-label={te ? "వైవాహిక స్థితి" : "Marital status"}
+                        <label className="text-xs font-bold text-slate-800">{T("వైవాహిక స్టేటస్", "Marital status")} *</label>
+                        <select aria-label={te ? "వైవాహిక స్టేటస్" : "Marital status"}
                           value={f.marital_status}
                           onChange={(e) => {
                             setF((prev) => ({ ...prev, marital_status: e.target.value, children: "" }));
@@ -2725,7 +2724,7 @@ function Wizard() {
                           }}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                         >
-                          <option value="">{T("వైవాహిక స్థితి ఎంచుకోండి", "Select marital status")}</option>
+                          <option value="">{T("వైవాహిక స్టేటస్ ఎంచుకోండి", "Select marital status")}</option>
                           <option value="Pelli Kaledu">{T("పెళ్లి కాలేదు", "Never married")}</option>
                           <option value="Divorced">{T("విడాకులు", "Divorced")}</option>
                           <option value={f.gender === "Groom" ? "Widower" : "Widow"}>
@@ -2758,7 +2757,7 @@ function Wizard() {
 
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-800">{T("శారీరక స్థితి", "Physical status")}</label>
+                      <label className="text-xs font-bold text-slate-800">{T("శారీరక స్టేటస్", "Physical status")}</label>
                       <div className="flex flex-wrap gap-2">
                         {[
                           { v: "Normal", l: te ? "సాధారణం" : "Normal" },
@@ -3050,15 +3049,15 @@ function Wizard() {
                         onChange={(v) => set("email", v.trim().toLowerCase())}
                         type="email"
                         placeholder="your.email@example.com"
-                        hint={te ? "ధృవీకరించిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
+                        hint={te ? "వెరిఫై చేసిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
                       />
                       <TextField
-                        label={te ? "మొబైల్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
+                        label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
                         value={f.phone}
                         onChange={(v) => set("phone", v.replace(/\D/g, "").slice(0, 10))}
                         required
                         maxLength={10}
-                        placeholder={te ? "10 అంకెల మొబైల్ నంబర్" : "10-digit mobile number"}
+                        placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"}
                         hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా శోధనలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                       />
                       <TextField
@@ -3091,7 +3090,7 @@ function Wizard() {
                     />
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-800">{T("కుటుంబ ఆర్థిక స్థితి", "Family financial status")}</label>
+                      <label className="text-xs font-bold text-slate-800">{T("కుటుంబ ఆర్థిక స్టేటస్", "Family financial status")}</label>
                       <div className="flex flex-wrap gap-2">
                         {[
                           { v: "Middle Class", te: "మిడిల్ క్లాస్ (Middle Class)" },
@@ -3240,7 +3239,7 @@ function Wizard() {
                 <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
-                    <span>{T("ఉచిత నమోదు & ప్రొఫైల్‌ల వీక్షణ", "Free registration and profile browsing")}</span>
+                    <span>{T("ఉచిత రిజిస్ట్రేషన్ & ప్రొఫైల్‌ల వీక్షణ", "Free registration and profile browsing")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
@@ -3265,7 +3264,7 @@ function RegisterFallback() {
     <div className="min-h-dvh bg-[#FAF7F2] px-4 py-10">
       <div className="mx-auto max-w-lg text-center">
         <h1 className="text-xl font-extrabold text-maroon">
-          {lang === "te" ? "మన వివాహలో ఉచిత నమోదు" : "Free registration with Mana Vivaha"}
+          {lang === "te" ? "మన వివాహలో ఉచిత రిజిస్ట్రేషన్" : "Free registration with Mana Vivaha"}
         </h1>
         <p className="mt-2 text-sm text-slate-700">
           {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఉచితంగా ప్రొఫైల్ సృష్టించండి. ఫోటో గోప్యతా ఎంపికలను సమీక్షించండి; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}

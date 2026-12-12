@@ -552,7 +552,7 @@ export default function RequestsPage() {
                   {busy ? (te ? "పంపిస్తున్నాం…" : "Sending…") : te ? "ఆసక్తి తెలపండి" : "Send interest"}
                 </button>
                 <div className="text-[11px] text-gray-500">
-                  {te ? "క్రెడిట్లు:" : "Credits:"} <b>{secondaryReady("credits") && credits !== null ? credits : "—"}</b> • {te ? "మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ. డిక్లైన్ చేస్తే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది." : "First 3 requests FREE • Declines return one request credit once"}
+                  {te ? "క్రెడిట్లు:" : "Credits:"} <b>{secondaryReady("credits") && credits !== null ? credits : "—"}</b> • {te ? "మొదటి 3 రిక్వెస్ట్‌లు ఉచితం. డిక్లైన్ చేస్తే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది." : "First 3 requests FREE • Declines return one request credit once"}
                 </div>
               </div>
             </div>

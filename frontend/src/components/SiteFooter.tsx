@@ -36,7 +36,7 @@ export default function SiteFooter() {
       links: [
         signedIn
           ? { href: "/me", teL: "నా ఖాతా, ప్రొఫైల్", enL: "My account & profile" }
-          : { href: "/register", teL: "ఉచితంగా నమోదు చేసుకోండి", enL: "Register (FREE)" },
+          : { href: "/register", teL: "ఉచితంగా రిజిస్టర్ చేసుకోండి", enL: "Register (FREE)" },
         { href: "/matches", teL: "సంబంధాలు, వడపోతలు", enL: "Matches & Filters" },
         { href: "/second-marriage", teL: "పునర్వివాహం", enL: "Second Marriage (Remarriage)" },
         { href: "/districts", teL: "జిల్లాల వారీగా సంబంధాలు (తెలంగాణ/ఆంధ్రప్రదేశ్)", enL: "TS & AP Districts Hub" },
@@ -60,7 +60,7 @@ export default function SiteFooter() {
         { href: "/refund", teL: "వాపసు, రద్దు నిబంధనలు", enL: "Refund & Cancellation" },
         { href: "/terms", teL: "సేవా నియమాలు", enL: "Terms of Use" },
         { href: "/privacy", teL: "గోప్యతా విధానం", enL: "Privacy Policy" },
-        { href: "/status", teL: "సేవల ప్రస్తుత స్థితి", enL: "System Status" },
+        { href: "/status", teL: "సేవల ప్రస్తుత స్టేటస్", enL: "System Status" },
       ],
     },
     {

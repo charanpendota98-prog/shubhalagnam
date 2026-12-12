@@ -110,7 +110,7 @@ export default function LoginPage() {
   async function onPasswordLogin() {
     const p = digits();
     if (p.length !== 10) {
-      showFeedback(te ? "ప్లీజ్ 10 అంకెల మొబైల్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
+      showFeedback(te ? "ప్లీజ్ 10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
       return;
     }
     if (!password) {
@@ -139,7 +139,7 @@ export default function LoginPage() {
     if (!capabilities?.phone_otp) return;
     const p = digits();
     if (p.length !== 10) {
-      showFeedback(te ? "10 అంకెల మొబైల్ నంబర్ ఇవ్వండి (6/7/8/9 తో స్టార్ట్)" : "Enter 10-digit mobile number (starts 6/7/8/9)", "err");
+      showFeedback(te ? "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (6/7/8/9 తో స్టార్ట్)" : "Enter 10-digit mobile number (starts 6/7/8/9)", "err");
       return;
     }
     const requestId = begin();
@@ -184,7 +184,7 @@ export default function LoginPage() {
       showFeedback(apiDisplayMessage(d, te, te ? "లాగిన్ విజయవంతమైంది!" : "Login successful."), "ok");
       go(String(d.tsap_id), String(d.auth_token), true);
     } else {
-      showFeedback(te ? "మొబైల్ నంబర్ వెరిఫికేషన్ పూర్తయింది. ఇప్పుడు ఎంటర్ చేయండి." : "Phone verified. Continue registration.", "ok");
+      showFeedback(te ? "ఫోన్ నంబర్ వెరిఫికేషన్ పూర్తయింది. ఇప్పుడు ఎంటర్ చేయండి." : "Phone verified. Continue registration.", "ok");
       router.push("/register?phone=" + digits());
     }
   }
@@ -197,7 +197,7 @@ export default function LoginPage() {
     }
     const p = isEmail ? phone.trim().toLowerCase() : digits();
     if (!isEmail && p.length !== 10) {
-      showFeedback(te ? "సరైన మొబైల్ నంబర్ లేదా ఈమెయిల్ ఇవ్వండి" : "Enter a valid mobile number or email", "err");
+      showFeedback(te ? "సరైన ఫోన్ నంబర్ లేదా ఈమెయిల్ ఇవ్వండి" : "Enter a valid mobile number or email", "err");
       return;
     }
     const requestId = begin();
@@ -346,7 +346,7 @@ export default function LoginPage() {
                 <label htmlFor="f-phone" className="block text-xs font-bold text-slate-700 mb-1">
                   {(!capabilities?.phone_otp || phone.includes("@"))
                     ? (te ? "ముందే వెరిఫై చేసిన ఈమెయిల్" : "Previously verified email")
-                    : (te ? "రిజిస్టర్డ్ మొబైల్ నంబర్" : "Registered Mobile Number")}
+                    : (te ? "రిజిస్టర్డ్ ఫోన్ నంబర్" : "Registered Mobile Number")}
                 </label>
                 <div className="relative flex items-center">
                   {capabilities?.phone_otp && !phone.includes("@") && (
@@ -485,7 +485,7 @@ export default function LoginPage() {
             <div className="space-y-4">
               <div>
                 <label htmlFor="login-phone" className="block text-xs font-bold text-slate-700 mb-1">
-                  {te ? "మొబైల్ నంబర్ (10 అంకెలు)" : "Mobile Number (10 digits)"}
+                  {te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile Number (10 digits)"}
                 </label>
                 <div className="relative flex items-center">
                   <span className="absolute left-3.5 text-xs font-bold text-slate-400 select-none">+91</span>
@@ -504,7 +504,7 @@ export default function LoginPage() {
                         else void onVerify();
                       }
                     }}
-                    placeholder={te ? "ఎంటర్ చేసిన మొబైల్ నంబర్" : "Registered mobile number"}
+                    placeholder={te ? "ఎంటర్ చేసిన ఫోన్ నంబర్" : "Registered mobile number"}
                     className="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 text-base font-semibold focus:border-maroon focus:ring-1 focus:ring-maroon outline-none disabled:bg-slate-50"
                   />
                 </div>
@@ -658,7 +658,7 @@ export default function LoginPage() {
           )}
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status">
-            <p className="font-bold text-maroon">{te ? "మొబైల్ నంబర్ + పాస్‌వర్డ్" : "Phone number + password"}</p>
+            <p className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ + పాస్‌వర్డ్" : "Phone number + password"}</p>
             <p className="mt-1">{capabilitiesError
               ? (te ? "ఎక్స్‌ట్రా లాగిన్ పద్ధతుల స్టేటస్ తెలియడం లేదు. పాస్‌వర్డ్‌తో లాగిన్ ప్రయత్నించండి." : "We could not check other sign-in methods. You can still try your password.")
               : !capabilities ? (te ? "లాగిన్ మెథడ్స్ చెక్ చేస్తున్నాం..." : "Checking sign-in methods...")
@@ -705,7 +705,7 @@ export default function LoginPage() {
           <p className="text-xs text-slate-600">
             {te ? "ఇంకా ఖాతా లేదా?" : "Don't have an account yet?"}{" "}
             <Link href="/register" className="font-extrabold text-[#7A0C2E] hover:underline inline-flex items-center gap-1">
-              <span>{te ? "ఫ్రీ రిజిస్టర్" : "Register Free"}</span>
+              <span>{te ? "ఉచిత రిజిస్టర్" : "Register Free"}</span>
               <span>→</span>
             </Link>
           </p>

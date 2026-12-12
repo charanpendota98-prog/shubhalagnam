@@ -243,7 +243,7 @@ export default function MePage() {
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
-            title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
+            title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
           >
             <Heart aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{te ? "ప్రొఫైల్ దాచు" : "Hide profile"}</span>
@@ -328,7 +328,7 @@ export default function MePage() {
           {/* Account Deletion Footer Trigger */}
           <div className="mt-12 pt-6 border-t border-slate-200 text-center space-y-2">
             <p className="text-xs text-slate-500 font-medium">
-              {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
+              {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
             </p>
             <button type="button"
               onClick={() => setShowDeleteModal(true)}
@@ -336,7 +336,7 @@ export default function MePage() {
             >
               <span className="inline-flex items-center gap-1"><Heart aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "వివాహం నిశ్చయమైంది" : "I am getting married"}</span>
               <span>•</span>
-              <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచండి" : "Hide profile from public search"}</span>
+              <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}</span>
             </button>
           </div>
         </>
@@ -361,7 +361,7 @@ export default function MePage() {
                   <Heart aria-hidden="true" className="mx-auto h-12 w-12" />
                 </div>
                 <h3 id="profile-visibility-title" className="text-xl font-black text-[#7A0C2E]">
-                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ సెర్చ్ నుంచి దాచాం" : "Profile hidden from public search")}
+                  {deleteSuccessResult.congratulations ? (te ? "హృదయపూర్వక శుభాకాంక్షలు!" : "Congratulations on your wedding!") : (te ? "ప్రొఫైల్ పబ్లిక్ వెతుకుడు నుంచి దాచాం" : "Profile hidden from public search")}
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed max-w-md mx-auto">
                   {deleteSuccessResult.message}
@@ -396,7 +396,7 @@ export default function MePage() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-700 block">
-                    {te ? "ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచడానికి కారణాన్ని ఎంచుకోండి:" : "Choose why you want to hide your profile from public search:"}
+                    {te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి కారణాన్ని ఎంచుకోండి:" : "Choose why you want to hide your profile from public search:"}
                   </label>
 
                   <div className="space-y-2 text-xs">
@@ -512,7 +512,7 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు సెర్చ్‌లో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
+                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
                   <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల కాంటాక్ట్ వివరాలు" : "Privacy & grievance contact"}</Link>.
                 </p>
 
@@ -526,7 +526,7 @@ export default function MePage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
                   />
                   <label htmlFor="confirmDelete" className="cursor-pointer font-medium leading-relaxed">
-                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
+                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
                   </label>
                 </div>
 
@@ -545,7 +545,7 @@ export default function MePage() {
                     onClick={handleDeleteAccount}
                     className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
                   >
-                    {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ సెర్చ్ నుంచి దాచండి" : "Hide profile from public search"}
+                    {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}
                   </button>
                 </div>
               </>
@@ -823,7 +823,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               {te ? "మీకు ఎలాంటి సంబంధం కావాలి?" : "What are you looking for in a match?"}
             </h2>
             <p className="mt-1 max-w-xl text-xs text-white/85 sm:text-sm">
-              {te ? "మీ వయస్సు, సమాజం, విద్య, ఉద్యోగం మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను సెర్చ్‌లో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
+              {te ? "మీ వయస్సు, సమాజం, విద్య, ఉద్యోగం మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను వెతుకుడులో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
             </p>
           </div>
 
@@ -1560,7 +1560,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
     : "";
   const fieldLabels: Record<string, string> = {
     full_name: T("పూర్తి పేరు", "Full name"), gender: T("లింగం", "Gender"), dob: T("పుట్టిన తేదీ", "Date of birth"),
-    height: T("ఎత్తు", "Height"), marital_status: T("వైవాహిక స్థితి", "Marital status"), caste: T("సమాజం", "Community"),
+    height: T("ఎత్తు", "Height"), marital_status: T("వైవాహిక స్టేటస్", "Marital status"), caste: T("సమాజం", "Community"),
     sub_caste: T("ఉప-సమాజం", "Sub-community"), gothram: T("గోత్రం", "Gothram"), star: T("నక్షత్రం", "Nakshatram"),
     rasi: T("రాశి", "Rasi"), education: T("విద్య", "Education"), education_detail: T("విద్య వివరాలు", "Education details"),
     job: T("వృత్తి", "Occupation"), company: T("కంపెనీ", "Company"), salary: T("వార్షిక ఆదాయం", "Annual income"),
@@ -1724,7 +1724,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
             <div className="flex items-center gap-2">
               <span className="text-xl"><ChartNoAxesColumn aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span>
               <h2 className="text-base font-black text-slate-900">
-                {T("ప్రొఫైల్ పూర్తి స్థితి", "Profile completion")} <span className="text-maroon">{score}%</span>
+                {T("ప్రొఫైల్ పూర్తి స్టేటస్", "Profile completion")} <span className="text-maroon">{score}%</span>
               </h2>
             </div>
             <p className="text-xs text-slate-600 telugu mt-1">
@@ -2199,7 +2199,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </div>
             )}
             <div>
-              <label htmlFor="me-physical_status" className="font-bold text-slate-800 block mb-1">{T("శారీరక స్థితి (ఐచ్ఛికం)", "Physical status (optional)")}:</label>
+              <label htmlFor="me-physical_status" className="font-bold text-slate-800 block mb-1">{T("శారీరక స్టేటస్ (ఐచ్ఛికం)", "Physical status (optional)")}:</label>
               <select id="me-physical_status"
                 value={profile.physical_status || ""}
                 onChange={(e) => setField("physical_status", e.target.value)}
@@ -2250,8 +2250,8 @@ function EditProfilePanel({ myId }: { myId: string }) {
               <div id="me-photo_url" tabIndex={-1} className="rounded-2xl focus:outline-none focus:ring-2 focus:ring-maroon">
                 <PhotoFlow tsapId={myId} onUploaded={() => refreshCompletion()} />
                 {completionUnavailable && <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
-                  <p role={saving || (msg && !msg.ok) ? "status" : "alert"} className="text-sm text-amber-950">{T("పూర్తి స్థితిని మళ్లీ తనిఖీ చేయలేకపోయాం. పైన చివరిగా నిర్ధారించిన స్థితి కనిపిస్తోంది; మీరు సేవ్ చేయని వివరాలు అలాగే ఉన్నాయి.", "We could not refresh profile completion. The last confirmed completion is shown above; your unsaved edits are kept.")}</p>
-                  <button type="button" disabled={refreshingCompletion || saving} onClick={() => void refreshCompletion()} className="min-h-11 rounded-xl border border-maroon px-4 py-2 text-sm font-bold text-maroon disabled:opacity-50">{refreshingCompletion ? T("తనిఖీ చేస్తున్నాం…", "Checking…") : T("పూర్తి స్థితిని మళ్లీ తనిఖీ చేయండి", "Retry profile completion")}</button>
+                  <p role={saving || (msg && !msg.ok) ? "status" : "alert"} className="text-sm text-amber-950">{T("పూర్తి స్టేటస్‌ని మళ్లీ తనిఖీ చేయలేకపోయాం. పైన చివరిగా నిర్ధారించిన స్టేటస్ కనిపిస్తోంది; మీరు సేవ్ చేయని వివరాలు అలాగే ఉన్నాయి.", "We could not refresh profile completion. The last confirmed completion is shown above; your unsaved edits are kept.")}</p>
+                  <button type="button" disabled={refreshingCompletion || saving} onClick={() => void refreshCompletion()} className="min-h-11 rounded-xl border border-maroon px-4 py-2 text-sm font-bold text-maroon disabled:opacity-50">{refreshingCompletion ? T("తనిఖీ చేస్తున్నాం…", "Checking…") : T("పూర్తి స్టేటస్‌ని మళ్లీ తనిఖీ చేయండి", "Retry profile completion")}</button>
                 </div>}
               </div>
             </div>

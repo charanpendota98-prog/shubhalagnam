@@ -76,7 +76,7 @@ export default function AdminPhotosPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-maroon"><Camera aria-hidden="true" className="h-6 w-6 shrink-0" /><Duo en="Photo Review Queue" te="ఫోటో పరిశీలన" /></h1>
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-maroon"><Camera aria-hidden="true" className="h-6 w-6 shrink-0" /><Duo en="Photo Review Queue" te="ఫోటో రివ్యూ" /></h1>
         <Link href="/control" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-maroon/20 px-3 py-2 text-xs font-bold text-maroon hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
           {te ? "← అడ్మిన్ డాష్‌బోర్డ్" : "← Admin dashboard"}
         </Link>

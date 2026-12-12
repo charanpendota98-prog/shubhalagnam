@@ -139,7 +139,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       const next = d.order || {};
       setOrder({ ...order, ...next, qr_token: order.qr_token || next.qr_token });
       if (next.status === "paid") setDone({ f: (te: boolean) => te ? "చెల్లింపు నిర్ధారించాం. క్రెడిట్లు జమ చేశాం." : "✅ Payment verified — credits added." });
-      else setMsg({ f: (te: boolean) => te ? `ప్రస్తుత ఆర్డర్ స్థితి: ${({ pending: "వేచి ఉంది", created: "సృష్టించాం", claimed: "పరిశీలనలో ఉంది", paid: "చెల్లింపు పూర్తయింది", failed: "విఫలమైంది", expired: "గడువు ముగిసింది" } as Record<string, string>)[next.status] || next.status || "వేచి ఉంది"}` : `ℹ️ Current order status: ${next.status || "pending"}` });
+      else setMsg({ f: (te: boolean) => te ? `ప్రస్తుత ఆర్డర్ స్టేటస్: ${({ pending: "వేచి ఉంది", created: "సృష్టించాం", claimed: "రివ్యూలో ఉంది", paid: "చెల్లింపు పూర్తయింది", failed: "విఫలమైంది", expired: "గడువు ముగిసింది" } as Record<string, string>)[next.status] || next.status || "వేచి ఉంది"}` : `ℹ️ Current order status: ${next.status || "pending"}` });
     } catch {
       setMsg({ f: (te: boolean) => te ? "ప్రస్తుత స్టేటస్‌ను తెలుసుకోలేకపోయాం." : "Status refresh failed." });
     } finally {
@@ -211,7 +211,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       rzp.on("payment.failed", (resp: any) => {
         setBusy(false);
         const rawWhy = resp?.error?.description || "";
-        setMsg({ f: (te: boolean) => { const why = te ? rawWhy : apiDisplayMessage(rawWhy, false, ""); return te ? `చెల్లింపు పూర్తి కాలేదు${why ? ` (${why})` : ""}. మళ్లీ ప్రయత్నించే ముందు మీ బ్యాంక్ స్థితి చూడండి. ఖాతా నుంచి డబ్బు తగ్గితే, చెల్లింపు ఐడీతో సహాయ బృందాన్ని సంప్రదించండి.` : `Payment did not complete${why ? ` (${why})` : ""}. Check your bank status before retrying. If money was debited, contact support with the payment ID.`; } });
+        setMsg({ f: (te: boolean) => { const why = te ? rawWhy : apiDisplayMessage(rawWhy, false, ""); return te ? `చెల్లింపు పూర్తి కాలేదు${why ? ` (${why})` : ""}. మళ్లీ ప్రయత్నించే ముందు మీ బ్యాంక్ స్టేటస్ చూడండి. ఖాతా నుంచి డబ్బు తగ్గితే, చెల్లింపు ఐడీతో సహాయ బృందాన్ని సంప్రదించండి.` : `Payment did not complete${why ? ` (${why})` : ""}. Check your bank status before retrying. If money was debited, contact support with the payment ID.`; } });
       });
     } catch { /* older checkout.js - ignore */ }
     rzp.open();
@@ -302,7 +302,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
                 className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#7A0C2E] hover:bg-[#911239] text-white font-bold text-xs transition shadow-xs"
               >
                 <span><Smartphone aria-hidden="true" className="h-4 w-4" /></span>
-                <span>{te ? `మొబైల్ UPI యాప్‌తో చెల్లించండి (₹${order.final_amount})` : `Pay ₹${order.final_amount} via UPI App`}</span>
+                <span>{te ? `ఫోన్ UPI యాప్‌తో చెల్లించండి (₹${order.final_amount})` : `Pay ₹${order.final_amount} via UPI App`}</span>
               </LocaleAnchor>
               {order.status === "claimed" ? (
                 <div className="font-bold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200">

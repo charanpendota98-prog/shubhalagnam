@@ -44,7 +44,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share Mana Vivaha with families",
     subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   xerox: {
@@ -53,7 +53,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share this link with families looking for matrimony profiles",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీ చూడండి",
     subEn: "Scan the QR code to open the registration page",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   studio: {
@@ -62,7 +62,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Introduce the matrimony platform to your customers",
     subTe: "నమోదు కోసం QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code to register",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tea: {
@@ -71,7 +71,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share with people in your community who are looking for a match",
     subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tailor: {
@@ -80,7 +80,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share a Telugu matrimony profile platform",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు వివరాలు చూడండి",
     subEn: "Scan the QR code to view registration details",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   story: {
@@ -89,7 +89,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share your Mana Vivaha referral link",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీకి వెళ్లండి",
     subEn: "Scan the QR code to open registration",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
 };
@@ -416,9 +416,9 @@ export default function ReferralPage() {
           <div className="mt-6 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
             <form onSubmit={handleLookup} className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <span className="text-xs font-bold text-amber-200"><Search aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "పాత లింక్ లేదా ప్రొఫైల్ వెతకండి:" : "Lookup Existing Code:"}</span>
-              <input aria-label={te ? "10 అంకెల మొబైల్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
+              <input aria-label={te ? "10 అంకెల ఫోన్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
                 type="text"
-                placeholder={te ? "10 అంకెల మొబైల్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
+                placeholder={te ? "10 అంకెల ఫోన్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
                 value={phoneSearch}
                 onChange={(e) => setPhoneSearch(e.target.value)}
                 className="px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/30 text-white placeholder-white/60 text-xs outline-none focus:bg-white/25 w-52"
@@ -854,7 +854,7 @@ export default function ReferralPage() {
                   {/* Marketing Highlights */}
                   <div className="space-y-1.5 text-xs text-slate-800 text-left bg-amber-50/70 p-3.5 rounded-2xl border border-gold/30">
                     {(te
-                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
+                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
                       : (SHOP_TEMPLATES[shopTemplate]?.pointsEn || ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"])
                     ).map((pt, i) => (
                       <div key={i} className="flex items-center gap-2">
@@ -932,7 +932,7 @@ export default function ReferralPage() {
                   <span className="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
                   <div>
                     <b className="text-maroon block mb-0.5">{te ? "స్నేహితుడు రిజిస్టర్ అవుతాడు" : "Friend Registers (FREE)"}</b>
-                    {te ? "ఉచిత నమోదు తో 3 interest requests ఉంటాయి. Valid referral attach అయితే కొత్త user కు అదనంగా +1 request credit వస్తుంది; ఇది cash కాదు." : "Free registration includes 3 interest requests. A valid referral attachment adds +1 request credit to the new user; it is not cash."}
+                    {te ? "ఉచిత రిజిస్ట్రేషన్ తో 3 interest requests ఉంటాయి. Valid referral attach అయితే కొత్త user కు అదనంగా +1 request credit వస్తుంది; ఇది cash కాదు." : "Free registration includes 3 interest requests. A valid referral attachment adds +1 request credit to the new user; it is not cash."}
                   </div>
                 </div>
 
@@ -976,7 +976,7 @@ export default function ReferralPage() {
                   👥 {te ? "మీ రిఫరల్ ద్వారా చేరిన సభ్యుల జాబితా" : "Your Referred Friends List"}
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  {te ? "Referral నమోదులు మరియు qualifying first-plan reward స్థితి ఇక్కడ చూడండి." : "Review referral registrations and the status of qualifying first-plan rewards."}
+                  {te ? "Referral నమోదులు మరియు qualifying first-plan reward స్టేటస్ ఇక్కడ చూడండి." : "Review referral registrations and the status of qualifying first-plan rewards."}
                 </p>
               </div>
               <span className="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
@@ -1300,7 +1300,7 @@ export default function ReferralPage() {
           <div className="rounded-2xl border border-amber-200 bg-white p-5 text-sm leading-relaxed text-slate-700 shadow-sm" role="status">
             {tsapId
               ? (err ? (te ? "మీ వివరాలు లోడ్ కాలేదు. క్రింద మళ్లీ ప్రయత్నించండి." : "Your details did not load. Retry below.") : (te ? "మీ referral పేజీ లోడ్ అవుతోంది. కొద్దిసేపు వేచి ఉండండి." : "Loading your referral dashboard. Please wait a moment."))
-              : (te ? "వ్యక్తిగత referral పేజీ చూడటానికి పై భాగంలో మీ TSAP ID లేదా మొబైల్‌తో వెతకండి. Partner ID ఉంటే partner నమోదు పేజీలో పేజీ తెరవండి." : "Search above with your TSAP ID or mobile to view your personal referral dashboard. For a partner ID, open the partner registration page and use its dashboard lookup.")}
+              : (te ? "వ్యక్తిగత referral పేజీ చూడటానికి పై భాగంలో మీ TSAP ID లేదా ఫోన్‌తో వెతకండి. Partner ID ఉంటే partner నమోదు పేజీలో పేజీ తెరవండి." : "Search above with your TSAP ID or mobile to view your personal referral dashboard. For a partner ID, open the partner registration page and use its dashboard lookup.")}
             {tsapId && <button type="button" disabled={refreshing || payLoading} onClick={() => void load(tsapId,true)} className="mt-3 block min-h-11 rounded-xl border border-[#7A0C2E] px-4 text-xs font-bold text-[#7A0C2E] disabled:opacity-60">{refreshing ? (te ? "నవీకరిస్తున్నాం…" : "Refreshing…") : (te ? "మళ్లీ ప్రయత్నించండి" : "Retry")}</button>}
           </div>
         )}

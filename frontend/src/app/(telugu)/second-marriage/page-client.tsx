@@ -297,7 +297,7 @@ export default function SecondMarriagePage() {
               className="px-6 py-3 rounded-2xl gold-gradient text-maroon font-black text-xs sm:text-sm shadow-lg hover-lift flex items-center gap-2"
             >
               <span><PencilLine aria-hidden="true" className="h-4 w-4" /></span>
-              <span>{te ? "రీమ్యారేజ్‌కు ఫ్రీగా రిజిస్టర్" : "Register free for remarriage"}</span>
+              <span>{te ? "రీమ్యారేజ్‌కు ఉచితంగా రిజిస్టర్" : "Register free for remarriage"}</span>
             </Link>
 
             {SITE_CONFIG.supportWhatsapp ? (

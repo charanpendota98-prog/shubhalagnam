@@ -28,7 +28,7 @@ export default function NotFound() {
           <Heart aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "సంబంధాలు" : "Matches"}
         </Link>
         <Link href="/register" className="rounded-xl border border-[#7A0C2E] px-4 py-2 font-semibold text-[#7A0C2E]">
-          <UserPlus aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "ఫ్రీగా ఎంటర్ చేయండి" : "Register FREE"}
+          <UserPlus aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "ఉచితంగా ఎంటర్ చేయండి" : "Register FREE"}
         </Link>
         <Link href="/channels" className="rounded-xl border border-slate-300 px-4 py-2 font-semibold text-slate-700">
           <Megaphone aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "ఛానళ్లు" : "Channels"}

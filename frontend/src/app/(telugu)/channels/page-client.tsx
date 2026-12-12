@@ -90,7 +90,7 @@ export default function ChannelsPage() {
           <Link href="/" className="text-sm font-bold text-[#7A0C2E] shrink-0">← {te ? "హోమ్" : "Home"}</Link>
           <div className="font-bold text-[#7A0C2E] text-sm sm:text-base truncate"><Megaphone aria-hidden="true" className="mr-1.5 inline h-4 w-4 align-[-0.15em]" />{te ? "మా ఛానళ్లు" : "Our Channels"}</div>
           <Link href="/register" className="hidden min-[380px]:inline-flex min-h-10 items-center text-xs bg-[#7A0C2E] text-white px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap">
-            {te ? "ఫ్రీ రిజిస్టర్" : "Register FREE"}
+            {te ? "ఉచిత రిజిస్టర్" : "Register FREE"}
           </Link>
         </div>
 

@@ -85,7 +85,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link href="/register" className="gold-gradient text-maroon font-bold text-sm px-5 py-3 rounded-xl hover-lift">
-              {te ? "📝 ఫ్రీగా ఎంటర్ చేయండి" : "📝 Register FREE"}
+              {te ? "📝 ఉచితంగా ఎంటర్ చేయండి" : "📝 Register FREE"}
             </Link>
             {telegramListed ? (
               <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
@@ -174,7 +174,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/register" className="maroon-gradient text-white font-bold text-[13px] px-4 py-2.5 rounded-xl">
-                {te ? "ఫ్రీగా ఎంటర్ చేయండి" : "Register FREE"}
+                {te ? "ఉచితంగా ఎంటర్ చేయండి" : "Register FREE"}
               </Link>
               <Link href={`/castes/${sameCasteOtherRole}`} className="border border-maroon/30 text-maroon font-bold text-[13px] px-4 py-2.5 rounded-xl">
                 {te ? <>{caste.name} {role === "bride" ? "వరులను" : "వధువులను"} చూడండి →</>

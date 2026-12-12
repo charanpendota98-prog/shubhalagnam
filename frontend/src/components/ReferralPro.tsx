@@ -317,7 +317,7 @@ export default function ReferralPro({ tsapId }: { tsapId: string }) {
             ) : entries.length === 0 ? (
               <p className="mt-3 text-[12px] text-[#6B5A46]">
                 {te
-                  ? "ఇంకా లావాదేవీలు లేవు. ఒక స్నేహితుడు ఎలిజిబుల్ ప్లాన్ చెల్లించినప్పుడు ఇక్కడ కనిపిస్తుంది."
+                  ? "ఇంకా లావాదేవీలు లేవు. ఒక స్నేహితుడు అర్హత ఉన్న ప్లాన్ చెల్లించినప్పుడు ఇక్కడ కనిపిస్తుంది."
                   : "No transactions yet. The first eligible plan payment from a friend shows up here."}
               </p>
             ) : (

@@ -77,7 +77,7 @@ const REPORT_REASONS = [
   { v: "advance_money", en: "Asked for advance money", te: "ముందు డబ్బు అడిగారు" },
   { v: "harassment", en: "Harassment or abusive language", te: "వేధింపు / అసభ్య మాటలు" },
   { v: "wrong_photo", en: "Incorrect photo", te: "ఫోటో సరికాదు" },
-  { v: "already_married", en: "Marital status not disclosed", te: "వైవాహిక స్థితి చెప్పలేదు" },
+  { v: "already_married", en: "Marital status not disclosed", te: "వైవాహిక స్టేటస్ చెప్పలేదు" },
   { v: "spam", en: "Spam or advertising", te: "స్పామ్ / ప్రకటనలు" },
   { v: "other", en: "Other", te: "ఇతర" },
 ];
@@ -412,7 +412,7 @@ export default function ProfileView() {
       occupation: "ఉద్యోగం / వృత్తి",
       salary: "వార్షిక ఆదాయం",
       location: "ప్రాంతం",
-      maritalStatus: "వైవాహిక స్థితి",
+      maritalStatus: "వైవాహిక స్టేటస్",
       family: "కుటుంబ నేపథ్యం",
       dosham: "కుజ దోషం",
       diet: "ఆహారపు అలవాటు",
@@ -586,7 +586,7 @@ export default function ProfileView() {
     const teaserRows: Array<[string, string]> = [
       [te ? "ఎవరి కోసం" : "Profile for", String(t.profile_for || t.gender || "—")],
       [te ? "వయస్సు" : "Age", t.age ? String(t.age) : "—"],
-      [te ? "వైవాహిక స్థితి" : "Marital status", String(t.marital_status || "—")],
+      [te ? "వైవాహిక స్టేటస్" : "Marital status", String(t.marital_status || "—")],
       [te ? "జిల్లా" : "District", String(t.district || "—")],
       [te ? "రాష్ట్రం" : "State", String(t.state || "—")],
       [te ? "ఫోటో" : "Photo", t.has_photo ? "Available" : "Not added"],
@@ -613,7 +613,7 @@ export default function ProfileView() {
             </h1>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/75 sm:text-sm">
               {te
-                ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ."
+                ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 రిక్వెస్ట్‌లు ఉచితం."
                 : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
             </p>
             <ul className="mt-5 flex flex-wrap gap-2">
@@ -631,7 +631,7 @@ export default function ProfileView() {
               </Link>
               <Link href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10">
                 <UserRound aria-hidden="true" className="h-4 w-4" />
-                {te ? "ఉచిత నమోదు" : "Register free"}
+                {te ? "ఉచిత రిజిస్ట్రేషన్" : "Register free"}
               </Link>
             </div>
           </div>
@@ -718,7 +718,7 @@ export default function ProfileView() {
               </div>
             ) : null}
 
-            <p className="profile-boundary">{te ? "సభ్యులు అందించిన వివరాలు. Badge లేదా profile completion మొత్తం వివరాలకు ధృవీకరణ కాదు. స్వతంత్రంగా నిర్ధారించండి." : "Member-submitted details. Badges and profile completion do not verify every claim. Check details independently."}</p>
+            <p className="profile-boundary">{te ? "సభ్యులు అందించిన వివరాలు. Badge లేదా profile completion మొత్తం వివరాలకు వెరిఫికేషన్ కాదు. స్వతంత్రంగా నిర్ధారించండి." : "Member-submitted details. Badges and profile completion do not verify every claim. Check details independently."}</p>
 
 
             {/* Status, verification and completeness: kept off the hero so the first
@@ -748,7 +748,7 @@ export default function ProfileView() {
                 [te ? "ఆదాయం" : "Income", profileText(profile.salary), Wallet],
                 [te ? "ప్రాంతం" : "Location", `${profileText(profile.district)}, ${profile.state ? stateFullName(profile.state, te) : "—"}`, MapPin],
                 [te ? "నక్షత్రం / రాశి (సూచన)" : "Nakshatra / moon sign (reference)", `${profileText(profile.star)} / ${profileText(profile.rasi)}`, Star],
-                [te ? "వైవాహిక స్థితి" : "Marital status", profileText(profile.marital_status), Heart],
+                [te ? "వైవాహిక స్టేటస్" : "Marital status", profileText(profile.marital_status), Heart],
                 ...(showChildrenDetail ? [[te ? "పిల్లలు" : "Children", displayChildren, Baby]] : []),
                 ...(profileText(profile.diet, "") ? [[te ? "ఆహారపు అలవాటు" : "Diet", dietLabel(profile.diet, te), Salad]] : []),
                 ...(profileText(profile.profile_for, "") ? [[te ? "ప్రొఫైల్ చేర్చినది (స్వయం ప్రకటిత)" : "Listed by (self-reported)", profileForLabel(profile.profile_for, te), UserRound]] : []),
@@ -821,7 +821,7 @@ export default function ProfileView() {
                 drawn as a connected track so the next action is obvious. */}
             <ol className="mv-flow mt-4">
               {[
-                te ? "ఆసక్తి రిక్వెస్ట్ పంపండి — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ" : "Send an interest — the first 3 requests are free",
+                te ? "ఆసక్తి రిక్వెస్ట్ పంపండి — మొదటి 3 రిక్వెస్ట్‌లు ఉచితం" : "Send an interest — the first 3 requests are free",
                 te ? "Profile owner సమీక్షించి accept లేదా decline చేస్తారు" : "The profile owner reviews and accepts or declines",
                 te ? "Accept తర్వాతే contact వివరాలు మీ ఖాతా పేజీలో" : "Contact details appear in your account only after acceptance",
               ].map((line, index) => (
@@ -988,7 +988,7 @@ export default function ProfileView() {
 
           <p className="mt-4 text-center text-[11px] text-slate-500">
             🔐 {te
-              ? (data.consent_note_telugu || "సంప్రదింపు వివరాలు consent flow తర్వాత మాత్రమే పంచుకోబడతాయి; స్వతంత్రంగా ధృవీకరించండి.")
+              ? (data.consent_note_telugu || "సంప్రదింపు వివరాలు consent flow తర్వాత మాత్రమే పంచుకోబడతాయి; స్వతంత్రంగా వెరిఫై చేయండి.")
               : apiDisplayMessage({ message_en: data.consent_note_en, message: data.consent_note, message_telugu: data.consent_note_telugu }, false, "Contact details follow the consent flow. Verify independently; this site cannot control external sharing.")}
           </p>
 

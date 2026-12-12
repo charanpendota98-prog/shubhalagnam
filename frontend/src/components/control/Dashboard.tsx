@@ -174,13 +174,13 @@ const T = {
     tabReferrals: "🤝 రెఫరల్స్ & పేఅవుట్స్", tabReports: "🚩 రిపోర్ట్‌లు",
     tabRevenue: "💰 రాబడి", tabAudit: "📝 ఆడిట్ లాగ్",
     tabChannels: "📡 టెలిగ్రామ్ & వాట్సాప్ ఛానెల్స్", tabNumbers: "📱 వాట్సాప్ & ఫోన్ నంబర్లు",
-    photoQueue: "ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "పరిశీలనలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
+    photoQueue: "ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "రివ్యూలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
     recordedChecksTot: "ఫోన్ OTP / ఫోటో / ID సమీక్ష", withPhotoTot: "ఫోటో ఉన్నవి", malesTot: "పురుషులు (వరులు)",
     femalesTot: "స్త్రీలు (వధువులు)", reportsTot: "ఓపెన్ రిపోర్ట్‌లు", interestsTot: "పంపిన సంబంధాలు",
     postsTot: "ఛానల్ పోస్ట్‌లు", signupsToday: "నేటి రిజిస్ట్రేషన్లు", signups7d: "గత 7 రోజుల రిజిస్ట్రేషన్లు",
     topCastes: "అగ్ర కులాలు", topStates: "రాష్ట్రాలు", topDistricts: "అగ్ర జిల్లాలు",
     planSplit: "ప్లాన్‌ల వారీగా రాబడి", recentAudit: "ఇటీవలి ఆడిట్ చర్యలు",
-    emptyQueue: "పరిశీలనలో ప్రొఫైళ్లు లేవు", emptyReports: "ఓపెన్ రిపోర్ట్‌లు లేవు",
+    emptyQueue: "రివ్యూలో ప్రొఫైళ్లు లేవు", emptyReports: "ఓపెన్ రిపోర్ట్‌లు లేవు",
     emptySpotlight: "స్పాట్‌లైట్ రిక్వెస్ట్లు లేవు", emptyPayouts: "పెండింగ్ పేఅవుట్‌లు లేవు",
     approve: "ఆమోదించు", reject: "తిరస్కరించు", pending: "పెండింగ్", all: "అన్నీ",
     active: "యాక్టివ్", paused: "పాజ్ చేయబడింది", expired: "గడువు ముగిసింది",
@@ -2249,7 +2249,7 @@ export default function Dashboard() {
                     className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                   >
                     <option value="all">{tr("అన్నీ", "All")}</option>
-                    <option value="unpaid">🟡 {tr("చెల్లింపు లేనివి / ఫ్రీ", "Unpaid / free")}</option>
+                    <option value="unpaid">🟡 {tr("చెల్లింపు లేనివి / ఉచితం", "Unpaid / free")}</option>
                     <option value="paid">🟢 {tr("చెల్లించినవి", "Paid")}</option>
                   </select>
                 </div>
@@ -2408,7 +2408,7 @@ export default function Dashboard() {
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
-                                    <span>🟡 {tr("ఫ్రీ సభ్యులు", "Free member")}</span>
+                                    <span>🟡 {tr("ఉచిత సభ్యులు", "Free member")}</span>
                                   </span>
                                 )}
                                 <div className="text-[10px] text-slate-500 font-mono">
@@ -3274,7 +3274,7 @@ export default function Dashboard() {
                         {!paymentVerified && sp.status === "pending_review" && (
                           <button type="button" onClick={() => spotlightAction(sp.promo_id, "verify_payment")} disabled={busyId === sp.promo_id}
                             className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-                            {te ? "UTR ధృవీకరించు" : "Verify UTR"}
+                            {te ? "UTR వెరిఫై చేయు" : "Verify UTR"}
                           </button>
                         )}
                         {paymentVerified && sp.status === "pending_review" && (
@@ -3849,7 +3849,7 @@ export default function Dashboard() {
             <div className="bg-amber-50 rounded-2xl p-3 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
               <StatusText className="text-base shrink-0" text="💡" />
               <p className="leading-relaxed">
-                {tr("నిజమైన చెల్లింపు మూలం / UTRను ఎంటర్ చేసిన తర్వాత మాత్రమే ప్లాన్‌ను యాక్టివేట్ చేయండి. ఇది interest-request క్రెడిట్‌లను మాత్రమే యాడ్ చేస్తుంది; ప్రొఫైల్ అప్రూవల్, ఫోటో రివ్యూ లేదా ఐడీ వెరిఫికేషన్ వేరుగా ఉంటాయి. ఫ్రీ ఇన్సెంటివ్స్‌కు రిఫరల్ రివార్డు అప్లై అవ్వదు.", "Enter an actual payment source and UTR before activating a paid plan. This adds interest-request credits only; profile approval, photo review, and identity verification are separate. Complimentary grants do not trigger referral rewards.")}
+                {tr("నిజమైన చెల్లింపు మూలం / UTRను ఎంటర్ చేసిన తర్వాత మాత్రమే ప్లాన్‌ను యాక్టివేట్ చేయండి. ఇది interest-request క్రెడిట్‌లను మాత్రమే యాడ్ చేస్తుంది; ప్రొఫైల్ అప్రూవల్, ఫోటో రివ్యూ లేదా ఐడీ వెరిఫికేషన్ వేరుగా ఉంటాయి. ఉచిత ఇన్సెంటివ్స్‌కు రిఫరల్ రివార్డు అప్లై అవ్వదు.", "Enter an actual payment source and UTR before activating a paid plan. This adds interest-request credits only; profile approval, photo review, and identity verification are separate. Complimentary grants do not trigger referral rewards.")}
               </p>
             </div>
 
@@ -3944,7 +3944,7 @@ export default function Dashboard() {
                 <option value="GPAY">🔵 Google Pay</option>
                 <option value="BANK_TRANSFER">🏦 Direct Bank Transfer / NetBanking</option>
                 <option value="CASH">💵 Cash / Offline Office Payment</option>
-                <option value="ADMIN_COMPLIMENTARY">🎁 {tr("అడ్మిన్ ఫ్రీ ప్రోత్సాహం", "Admin complimentary grant")}</option>
+                <option value="ADMIN_COMPLIMENTARY">🎁 {tr("అడ్మిన్ ఉచిత ప్రోత్సాహం", "Admin complimentary grant")}</option>
               </select>
             </div>
 
@@ -4021,7 +4021,7 @@ export default function Dashboard() {
               <StatusText className="text-4xl inline-block animate-bounce" text="🎉" />
               <h3 className="font-black text-navy text-lg">{tr("ప్లాన్ విజయవంతంగా యాక్టివేట్ అయింది!", "Plan activated successfully")}</h3>
               <p className="text-xs text-slate-600">
-                {tr(<><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) కి <b>{activatedSuccessModal.plan}</b> ప్లాన్ క్రెడిట్‌లు జోడించబడ్డాయి. ప్రొఫైల్ ఆమోదం / గుర్తింపు ధృవీకరణ వేరుగా ఉంటాయి.</>, <><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) received credits for <b>{activatedSuccessModal.plan}</b>. Profile approval and identity verification are separate.</>)}
+                {tr(<><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) కి <b>{activatedSuccessModal.plan}</b> ప్లాన్ క్రెడిట్‌లు జోడించబడ్డాయి. ప్రొఫైల్ ఆమోదం / గుర్తింపు వెరిఫికేషన్ వేరుగా ఉంటాయి.</>, <><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) received credits for <b>{activatedSuccessModal.plan}</b>. Profile approval and identity verification are separate.</>)}
               </p>
             </div>
 
@@ -4452,7 +4452,7 @@ export default function Dashboard() {
                   </LocaleAnchor>
 
                   <LocaleAnchor
-                    href={whatsappPhoneLink(counselorModal.phone, tr(`💐 నమస్కారం ${counselorModal.name} గారు!\nప్రస్తుత ప్లాన్ వివరాలను ఇక్కడ చూడండి. సంప్రదింపు వివరాల ప్రాప్యత సమ్మతి మరియు సేవా నిబంధనలకు లోబడి ఉంటుంది; సంబంధం లేదా ధృవీకరణకు హామీ లేదు:\nhttps://manavivaha.in/pricing`, `💐 Hello ${counselorModal.name}, view current plans and prices here. Access to contact details is subject to consent and service terms; no match or verification is guaranteed:\nhttps://manavivaha.in/pricing`)) || undefined}
+                    href={whatsappPhoneLink(counselorModal.phone, tr(`💐 నమస్కారం ${counselorModal.name} గారు!\nప్రస్తుత ప్లాన్ వివరాలను ఇక్కడ చూడండి. సంప్రదింపు వివరాల ప్రాప్యత సమ్మతి మరియు సేవా నిబంధనలకు లోబడి ఉంటుంది; సంబంధం లేదా వెరిఫికేషన్కు హామీ లేదు:\nhttps://manavivaha.in/pricing`, `💐 Hello ${counselorModal.name}, view current plans and prices here. Access to contact details is subject to consent and service terms; no match or verification is guaranteed:\nhttps://manavivaha.in/pricing`)) || undefined}
                     target="_blank"
                     rel="noreferrer"
                     className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center gap-1 transition"

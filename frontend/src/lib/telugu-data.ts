@@ -467,7 +467,7 @@ export const EDUCATION_CATEGORIES: EducationCategory[] = [
     categoryTe: "సైన్స్, ఆర్ట్స్, టీచింగ్ & పరిశోధన",
     items: [
       { code: "PhD", en: "Ph.D / Doctorate", te: "పిహెచ్.డి (డాక్టరేట్)", display: "Ph.D / Doctorate (డాక్టరేట్)" },
-      { code: "PostDoc", en: "Post Doctorate", te: "పోస్ట్ డాక్టరేట్ రీసెర్చ్", display: "Post Doctorate (పరిశోధన)" },
+      { code: "PostDoc", en: "Post Doctorate", te: "పోస్ట్ డాక్టరేట్ రీవెతుకుడు", display: "Post Doctorate (పరిశోధన)" },
       { code: "BSc", en: "B.Sc (Sciences)", te: "బి.ఎస్సీ", display: "B.Sc (బి.ఎస్సీ)" },
       { code: "MSc", en: "M.Sc (Sciences)", te: "ఎం.ఎస్సీ", display: "M.Sc (ఎం.ఎస్సీ)" },
       { code: "BA", en: "B.A (Arts / Humanities)", te: "బి.ఎ", display: "B.A (బి.ఎ)" },

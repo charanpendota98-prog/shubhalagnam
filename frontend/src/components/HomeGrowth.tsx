@@ -146,7 +146,7 @@ export function FinalCta() {
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link href="/register" className="px-7 py-3.5 rounded-full gold-gradient text-maroon text-sm font-bold shadow-soft">
-            <UserPlus className="mr-1 inline h-4 w-4" aria-hidden="true" /><Duo en="Register FREE" te="ఉచిత నమోదు" />
+            <UserPlus className="mr-1 inline h-4 w-4" aria-hidden="true" /><Duo en="Register FREE" te="ఉచిత రిజిస్ట్రేషన్" />
           </Link>
           <Link href="/login" className="px-7 py-3.5 rounded-full bg-white/15 border border-white/40 text-white text-sm font-bold">
             <LogIn className="mr-1 inline h-4 w-4" aria-hidden="true" /><Duo en="Member Login" te="సభ్యుల లాగిన్" />

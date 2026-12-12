@@ -13,7 +13,7 @@
 import { fact } from "./faq-facts.mjs";
 
 const OFFICIAL_EN = "No. Mana Vivaha is an independent listing platform, not an official {community} organisation or community body. Community Telegram/WhatsApp groups are optional and a link appears only when an admin or the group owner has added one.";
-const OFFICIAL_TE = "కాదు. మన వివాహ ఒక స్వతంత్ర లిస్టింగ్ వేదిక; ఇది అధికారిక {community} సంస్థ కాదు. కమ్యూనిటీ Telegram/WhatsApp గ్రూపులు ఐచ్ఛికం — admin లేదా group owner లింక్ ఇచ్చినప్పుడు మాత్రమే అది కనిపిస్తుంది.";
+const OFFICIAL_TE = "కాదు. మన వివాహ ఒక స్వతంత్ర జాబితా వేదిక; ఇది అధికారిక {community} సంస్థ కాదు. సమాజం Telegram/WhatsApp గ్రూపులు ఐచ్ఛికం — admin లేదా group owner లింక్ ఇచ్చినప్పుడు మాత్రమే అది కనిపిస్తుంది.";
 
 const SEARCH_EN = "Yes. Open search and filter by community{district} — saved searches can alert you when new matches appear, and shortlists are private to your account.";
 const SEARCH_TE = "అవును. Search లో community{district} ఫిల్టర్ వాడండి — saved searches ద్వారా కొత్త matches వచ్చినప్పుడు అలర్ట్ పొందవచ్చు, shortlists మీ ఖాతాలోనే ప్రైవేట్ గా ఉంటాయి.";
@@ -22,10 +22,10 @@ const PUBLISH_EN = "After profile approval, a post may be queued for relevant de
 const PUBLISH_TE = "Profile ఆమోదం తర్వాత, publishing configured అయి channel access ఉంటే {community} {role} వంటి సంబంధిత destinations కు post queue కావచ్చు. Delivery హామీ కాదు; availability ఆటోమేటిక్‌గా check చేయబడదు.";
 
 const PORUTHAM_EN = "The /porutham workspace accepts an owner-uploaded horoscope document and shows only its evidence-review state. It does not generate a star-only Gunamelanam score, complete chart, or marriage verdict; review the original document with a qualified astrologer.";
-const PORUTHAM_TE = "/porutham workspace లో owner-upload చేసిన జాతక పత్రం యొక్క evidence-review స్థితి మాత్రమే కనిపిస్తుంది. కేవలం నక్షత్రాల నుంచి Gunamelanam score, పూర్తి chart లేదా వివాహ తీర్పు తయారు చేయము; అసలైన పత్రాన్ని qualified astrologer తో పరిశీలించండి.";
+const PORUTHAM_TE = "/porutham workspace లో owner-upload చేసిన జాతక పత్రం యొక్క evidence-review స్టేటస్ మాత్రమే కనిపిస్తుంది. కేవలం నక్షత్రాల నుంచి Gunamelanam score, పూర్తి chart లేదా వివాహ తీర్పు తయారు చేయము; అసలైన పత్రాన్ని qualified astrologer తో పరిశీలించండి.";
 
 const COUNT_EN = "{count} {role} profiles currently list {community} as their community. The number changes as members join, deactivate, or are removed.";
-const COUNT_TE = "ప్రస్తుతం {count} {role} ప్రొఫైళ్లు {community} ను తమ కమ్యూనిటీగా పేర్కొన్నాయి. సభ్యులు చేరడం, ఖాతా నిలిపివేయడం లేదా తొలగింపు వల్ల ఈ సంఖ్య మారుతుంది.";
+const COUNT_TE = "ప్రస్తుతం {count} {role} ప్రొఫైళ్లు {community} ను తమ సమాజంగా పేర్కొన్నాయి. సభ్యులు చేరడం, ఖాతా నిలిపివేయడం లేదా తొలగింపు వల్ల ఈ సంఖ్య మారుతుంది.";
 
 /** @param {unknown} value */
 function text(value) {

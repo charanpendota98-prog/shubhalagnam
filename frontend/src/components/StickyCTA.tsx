@@ -29,7 +29,7 @@ export default function StickyCTA() {
   if (pathname?.startsWith("/register")) return null;
 
   return (
-    <nav className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "మొబైల్ నావిగేషన్" : "Mobile navigation"}>
+    <nav className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}>
       <div className="mx-auto flex h-[64px] max-w-lg items-center justify-around px-1.5">
         {BOTTOM_NAV.map((item) => {
           const active = item.href === "/"

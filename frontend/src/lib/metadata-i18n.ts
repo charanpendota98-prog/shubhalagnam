@@ -62,7 +62,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "My Account", description: "Manage your profile, preferences, and account requests." },
   },
   "/muhurtham": {
-    te: { title: "వివాహ ముహూర్తాల సూచిక", description: "ముహూర్తాల తేదీలు మరియు సమయాల సూచిక. కార్యక్రమాన్ని ఖరారు చేసే ముందు స్థానిక నిపుణుడితో ధృవీకరించండి." },
+    te: { title: "వివాహ ముహూర్తాల సూచిక", description: "ముహూర్తాల తేదీలు మరియు సమయాల సూచిక. కార్యక్రమాన్ని ఖరారు చేసే ముందు స్థానిక నిపుణుడితో వెరిఫై చేయండి." },
     en: { title: "Wedding Muhurtham Dates", description: "Browse an indicative list of wedding muhurtham dates and times. Confirm details with a local practitioner before making arrangements." },
   },
   "/offline": {
@@ -74,7 +74,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Pelli Choopulu Guide", description: "A practical guide to questions, boundaries, and safety before, during, and after a first family introduction." },
   },
   "/porutham": {
-    te: { title: "నిజమైన జాతక పత్రం సమీక్ష", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క review స్థితిని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
+    te: { title: "నిజమైన జాతక పత్రం సమీక్ష", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క review స్టేటస్‌ని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
     en: { title: "Real Jathakam Evidence Review", description: "Upload an owner-authorised horoscope document and view its review state. No star-only score, fabricated chart, or marriage verdict is generated." },
   },
   "/pricing": {
@@ -90,7 +90,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Referral Link", description: "Referral information for Mana Vivaha." },
   },
   "/referral": {
-    te: { title: "రిఫరల్ ప్రోగ్రామ్", description: "రిఫరల్ నిబంధనలు, స్థితి మరియు అందుబాటులో ఉన్న సాధనాల గురించి చదవండి." },
+    te: { title: "రిఫరల్ ప్రోగ్రామ్", description: "రిఫరల్ నిబంధనలు, స్టేటస్ మరియు అందుబాటులో ఉన్న సాధనాల గురించి చదవండి." },
     en: { title: "Referral Program", description: "Review referral terms, status, and available tools." },
   },
   "/referral/register": {

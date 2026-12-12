@@ -31,7 +31,7 @@ export default function AuthGate({ title = "", note = "", admin = false }: { tit
           <KeyRound className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "ఫోన్ + పాస్‌వర్డ్ లాగిన్" : "Phone + password login"}
         </Link>
         <Link href="/register" className="inline-flex min-h-11 items-center rounded-xl border border-[#7A0C2E] px-4 py-2 text-sm font-semibold text-[#7A0C2E] hover:bg-rose-50">
-          <UserPlus className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "ఫ్రీ రిజిస్టర్ (మొదటి 3 requests ఫ్రీ)" : "Register free (first 3 requests free)"}
+          <UserPlus className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "ఉచిత రిజిస్టర్ (మొదటి 3 requests ఉచితం)" : "Register free (first 3 requests free)"}
         </Link>
       </div>
       <p className={`mt-2 text-xs text-amber-700 ${te ? "telugu" : ""}`}>

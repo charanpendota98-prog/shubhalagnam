@@ -208,7 +208,7 @@ export default function MemberEcosystemHub({
         body: JSON.stringify({ owner_id: myId, grant_id: grantId, decision, days: 7 }),
       });
       if (r.ok) {
-        setToast(te ? `ఫోటో అనుమతి స్థితి: ${decision}` : `Photo access updated: ${decision}`);
+        setToast(te ? `ఫోటో అనుమతి స్టేటస్: ${decision}` : `Photo access updated: ${decision}`);
         await loadSection();
       }
     } finally {
@@ -562,7 +562,7 @@ export default function MemberEcosystemHub({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "చెల్లింపులు, ధృవీకరణ, గోప్యత లేదా సాంకేతిక సమస్యలపై టికెట్ నమోదు చేయండి."
+                ? "చెల్లింపులు, వెరిఫికేషన్, గోప్యత లేదా సాంకేతిక సమస్యలపై టికెట్ నమోదు చేయండి."
                 : "Raise a tracked support request for billing, verification, privacy/DPDP, or technical assistance."}
             </p>
           </div>
@@ -576,7 +576,7 @@ export default function MemberEcosystemHub({
             >
               <option value="general">{te ? "సాధారణ సహాయం" : "General Help"}</option>
               <option value="billing">{te ? "చెల్లింపులు / క్రెడిట్స్" : "Billing & Credits"}</option>
-              <option value="verification">{te ? "ప్రొఫైల్ ధృవీకరణ" : "Profile Verification"}</option>
+              <option value="verification">{te ? "ప్రొఫైల్ వెరిఫికేషన్" : "Profile Verification"}</option>
               <option value="privacy_dpdp">{te ? "గోప్యత / DPDP రిక్వెస్ట్" : "Privacy / DPDP Request"}</option>
               <option value="technical">{te ? "సాంకేతిక సమస్య" : "Technical Issue"}</option>
             </select>

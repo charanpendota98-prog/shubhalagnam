@@ -472,7 +472,7 @@ export default function QuickUnlockModal({
               {payOrder.mode === "razorpay" ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
                   <p className="text-xs text-slate-700">
-                    {te ? "సురక్షిత చెల్లింపు చెక్అవుట్ తెరుచుకుంటుంది. చెల్లింపు తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
+                    {te ? "సురక్షిత చెల్లింపు చెక్అవుట్ తెరుచుకుంటుంది. చెల్లింపు తర్వాత సర్వర్ వెరిఫై చేస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
                   </p>
                   <button type="button" onClick={handleRazorpayPayment} disabled={busy}
                     className="w-full py-3 rounded-xl bg-[#7A0C2E] text-white font-bold text-sm disabled:opacity-50">
@@ -487,7 +487,7 @@ export default function QuickUnlockModal({
                     </p>
                     <p className="text-sm font-bold text-maroon break-all" aria-label="Merchant UPI ID">{payOrder.upi_id}</p>
                     <p className="text-[11px] text-slate-500">
-                      {te ? "QR స్కాన్ చేసి లేదా UPI యాప్ ద్వారా చెల్లించండి. UTR పంపిన తర్వాత నిర్వాహకుడు బ్యాంక్ స్టేట్‌మెంట్‌తో ధృవీకరిస్తారు." : "Scan the QR or pay using a UPI app. After you submit the UTR, an administrator must verify it against the bank statement."}
+                      {te ? "QR స్కాన్ చేసి లేదా UPI యాప్ ద్వారా చెల్లించండి. UTR పంపిన తర్వాత నిర్వాహకుడు బ్యాంక్ స్టేట్‌మెంట్‌తో వెరిఫై చేస్తారు." : "Scan the QR or pay using a UPI app. After you submit the UTR, an administrator must verify it against the bank statement."}
                     </p>
                     <div className="flex flex-col items-center justify-center p-2 bg-[#FFFDF7] rounded-xl border border-gold/30">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

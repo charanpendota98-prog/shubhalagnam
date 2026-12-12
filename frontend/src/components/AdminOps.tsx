@@ -369,7 +369,7 @@ export function PersonalizedDigestPanel() {
       </div>
       <p className="mt-1 text-[11px] text-gray-500">
         {te
-          ? "ప్రతి యూజర్‌కు matchbot మరియు సేవ్ చేసిన సెర్చ్‌ల ఆధారంగా డైజెస్ట్ రూవస్తుంది. ఇది క్యూను మాత్రమే సృష్టిస్తుంది; పంపడానికి DIGEST_PERSONAL_SEND=1 మరియు WhatsApp పంపిణీ స్టార్ట్ కావాలి."
+          ? "ప్రతి యూజర్‌కు matchbot మరియు సేవ్ చేసిన వెతుకుడుల ఆధారంగా డైజెస్ట్ రూవస్తుంది. ఇది క్యూను మాత్రమే సృష్టిస్తుంది; పంపడానికి DIGEST_PERSONAL_SEND=1 మరియు WhatsApp పంపిణీ స్టార్ట్ కావాలి."
           : "Creates a digest for each user from match suggestions and saved searches. This only builds the queue; sending requires DIGEST_PERSONAL_SEND=1 and WhatsApp delivery to be enabled."}
       </p>
       {flash && <div className="my-2 rounded-lg bg-[#0F1F3C] p-2 text-[11px] text-white"><StatusText text={flash} /></div>}

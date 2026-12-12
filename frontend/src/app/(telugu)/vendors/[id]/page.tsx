@@ -340,7 +340,7 @@ export default function VendorDetailPage() {
           <div className="space-y-4">
             {!dash && <div className="bg-white rounded-3xl border border-gold/30 p-5">
               <h2 className="font-bold text-maroon">{te ? "🔐 ప్రైవేట్ వెండర్ డ్యాష్‌బోర్డ్" : "🔐 Private vendor dashboard"}</h2>
-              <p className="mt-1 text-[12px] text-gray-600">{te ? "Private enquiries, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను ధృవీకరిస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
+              <p className="mt-1 text-[12px] text-gray-600">{te ? "Private enquiries, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను వెరిఫై చేస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
               <label className="mt-3 block text-[12px] font-semibold text-gray-700">
                 {te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"}
                 <input type="password" autoComplete="off" value={ownerCode} onChange={(e) => setOwnerCode(e.target.value)} className="input-mobile mt-1 w-full" aria-label={te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"} />

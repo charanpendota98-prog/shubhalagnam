@@ -83,7 +83,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
               <div key={p.code} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
                 <div className="flex items-baseline justify-between">
                   <div className="font-bold text-[#7A0C2E] text-lg">{te ? (PLAN_NAMES_TE[p.code] || p.label) : apiDisplayMessage({ message_en: p.label }, false, "Plan")}</div>
-                  <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఫ్రీ" : "FREE") : `₹${p.price}`}</div>
+                  <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఉచితం" : "FREE") : `₹${p.price}`}</div>
                 </div>
                 <div className={`mt-1 text-sm text-gray-700 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>
                   {te
@@ -101,7 +101,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                 </ul>
                 {p.price === 0 ? (
                   <Link href="/register" className="mt-4 block text-center rounded-xl py-2.5 font-bold text-sm bg-gray-100 text-[#7A0C2E]">
-                    {te ? "ఫ్రీగా మొదలుపెట్టండి" : "Start free"}
+                    {te ? "ఉచితంగా మొదలుపెట్టండి" : "Start free"}
                   </Link>
                 ) : (
                   <div className="mt-4"><PayBox planCode={p.code} price={p.price} label={te ? (PLAN_NAMES_TE[p.code] || p.label) : p.label} /></div>
@@ -197,10 +197,10 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
       {/* CTA — clean */}
       <section className="mt-10 rounded-3xl gold-gradient p-6 text-center">
         <div className="text-lg font-extrabold text-[#7A0C2E] telugu">
-          {te ? "మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ. ఇప్పుడే మొదలుపెట్టండి" : "First 3 requests FREE — start now"}
+          {te ? "మొదటి 3 రిక్వెస్ట్‌లు ఉచితం. ఇప్పుడే మొదలుపెట్టండి" : "First 3 requests FREE — start now"}
         </div>
         <div className="mt-4 flex flex-wrap gap-3 justify-center">
-          <Link href="/register" className="rounded-xl bg-[#7A0C2E] text-white px-5 py-2.5 font-bold text-sm">{te ? "ఫ్రీగా రిజిస్టర్ చేసుకోండి →" : "Register FREE →"}</Link>
+          <Link href="/register" className="rounded-xl bg-[#7A0C2E] text-white px-5 py-2.5 font-bold text-sm">{te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి →" : "Register FREE →"}</Link>
           {SITE_CONFIG.supportLink ? (
             <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white/70 text-[#7A0C2E] px-5 py-2.5 font-bold text-sm border border-[#7A0C2E]/20">{te ? "WhatsApp లో అడగండి" : "Ask on WhatsApp"}</LocaleAnchor>
           ) : null}

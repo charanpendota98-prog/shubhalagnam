@@ -143,7 +143,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
           return shown ? `${label}: ${shown}` : "";
         })
         .filter(Boolean);
-      if (astroParts.length) lines.push(`${te ? "జాతక సజెషన్‌లు (సభ్యుడు ఎంటర్ చేసినవి; ధృవీకరించలేదు)" : "Horoscope references (member-entered; not verified)"}: ${astroParts.join(" • ")}`);
+      if (astroParts.length) lines.push(`${te ? "జాతక సజెషన్‌లు (సభ్యుడు ఎంటర్ చేసినవి; వెరిఫై చేయలేదు)" : "Horoscope references (member-entered; not verified)"}: ${astroParts.join(" • ")}`);
     }
 
     const maritalStatus = te ? displayField(profile.marital_status) : englishMaritalStatus(profile.marital_status);

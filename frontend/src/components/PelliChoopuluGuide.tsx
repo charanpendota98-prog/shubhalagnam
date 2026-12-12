@@ -293,7 +293,7 @@ export default function PelliChoopuluGuide() {
               {te ? "సంబంధాలు చూడండి" : "Browse matches"}
             </Link>
             <Link href="/register" className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-              {te ? "ఫ్రీ రిజిస్టర్" : "Register for free"}
+              {te ? "ఉచిత రిజిస్టర్" : "Register for free"}
             </Link>
           </div>
         </section>

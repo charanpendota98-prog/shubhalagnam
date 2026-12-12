@@ -256,7 +256,7 @@ export default function CastesClient() {
           eyebrow={te ? "సమాజాలు & హబ్‌లు" : "Telugu Communities & Hubs"}
           title={te ? "మీ కులం ఎంచుకోండి — సంబంధాలు చూడండి" : "Select Your Community — Explore Alliances"}
           subtitle={directoryMode === "HUBS"
-            ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల సెర్చ్." : "Each listed hub links to bride and groom pages plus profile discovery.")
+            ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల వెతుకుడు." : "Each listed hub links to bride and groom pages plus profile discovery.")
             : (te ? "ప్రస్తుత రిజిస్టర్ ఎంపికలు, వాటి ఉపసమాజాలు మరియు సభ్యుల ఎంటర్ చేసిన ప్రొఫైళ్లను చూడండి." : "Browse current registration choices, their sub-communities, and member-entered profile searches.")}
           telugu={te}
         />
@@ -540,10 +540,10 @@ export default function CastesClient() {
               {te ? "ఈ వడపోతలకు సరిపడే సమాజాలు లేవు" : "No communities match these filters"}
             </div>
             <p className={`text-xs text-gray-500 mt-1 max-w-md mx-auto ${te ? "telugu" : ""}`}>
-              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ సమాజం పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
+              {te ? "పేరు కనిపించకపోతే ఉచిత రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ సమాజం పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
             </p>
             <Link href="/register" className="inline-block mt-5 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift">
-              {te ? "📝 ఫ్రీ రిజిస్టర్" : "Register Free"}
+              {te ? "📝 ఉచిత రిజిస్టర్" : "Register Free"}
             </Link>
           </div>
         )}
@@ -561,7 +561,7 @@ export default function CastesClient() {
 
           <div className="flex flex-wrap gap-2.5">
             <Link href="/register" className="gold-gradient text-maroon font-black px-6 py-3 rounded-2xl text-xs hover-lift shadow-md">
-              {te ? "📝 ఫ్రీ రిజిస్టర్" : "📝 Register FREE"}
+              {te ? "📝 ఉచిత రిజిస్టర్" : "📝 Register FREE"}
             </Link>
             <Link href="/channels" className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-5 py-3 rounded-2xl text-xs transition">
               📢 {CHANNEL_STATS.total} {te ? "పబ్లిక్ ఛానల్ జాబితాలు" : "public channel listings"}

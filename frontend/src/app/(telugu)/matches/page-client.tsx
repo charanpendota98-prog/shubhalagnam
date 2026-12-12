@@ -830,7 +830,7 @@ export default function MatchesPage() {
     if (!sessionReady || !myTsapId || !sessionAuthenticated) return;
     setSavedSearchNotice(null);
     saveSearchAttempt.current = null;
-    setSaveSearchName(`${te ? "నా సెర్చ్" : "My search"} ${savedSearches.length + 1}`);
+    setSaveSearchName(`${te ? "నా వెతుకుడు" : "My search"} ${savedSearches.length + 1}`);
     setSaveSearchDialogOpen(true);
   };
 
@@ -933,7 +933,7 @@ export default function MatchesPage() {
       applySavedSearch(match);
       setSavedSearchNotice({
         tone: "success",
-        text: `${te ? "మీ saved search అప్లై అయింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన సెర్చ్" : "Saved search")}`,
+        text: `${te ? "మీ saved search అప్లై అయింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన వెతుకుడు" : "Saved search")}`,
       });
     } else {
       setSavedSearchNotice({
@@ -1888,7 +1888,7 @@ export default function MatchesPage() {
                 <h3 className="text-base font-black text-slate-900">{te ? "పూర్తి ప్రొఫైల్స్ సభ్యులకే" : "Full profiles are for signed-in members"}</h3>
                 <p className="text-xs text-slate-600">
                   {te
-                    ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. ఫ్రీ రిజిస్టర్ చేసుకోండి — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ."
+                    ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. ఉచిత రిజిస్టర్ చేసుకోండి — మొదటి 3 రిక్వెస్ట్‌లు ఉచితం."
                     : "Name, caste, education, occupation and family details are shown to signed-in members. Register free, including your first three interest requests."}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
@@ -1897,7 +1897,7 @@ export default function MatchesPage() {
                     {te ? "లాగిన్" : "Sign in"}
                   </Link>
                   <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
-                    {te ? "ఫ్రీ రిజిస్టర్" : "Register free"}
+                    {te ? "ఉచిత రిజిస్టర్" : "Register free"}
                   </Link>
                 </div>
               </div>
@@ -1972,7 +1972,7 @@ export default function MatchesPage() {
                 </button>
               </div>
             )}
-            <section aria-label={te ? "సెర్చ్ సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
+            <section aria-label={te ? "వెతుకుడు సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
       {/* ---------- Sticky Top Quick-Pill Bar ---------- */}
       <details className="matches-quick-tools mv-surface">
           <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold text-maroon"><ChevronRight aria-hidden="true" className="mv-summary-caret mr-1.5 inline h-4 w-4" />{te ? "త్వరిత ఫిల్టర్లు" : "Quick filters"}</summary>
@@ -2140,7 +2140,7 @@ export default function MatchesPage() {
                       title={!hasSearchCriteria ? (te ? "ముందుగా మినిమమ్ ఒక ఫిల్టర్ ఎంచుకోండి" : "Choose at least one filter first") : undefined}
                       className="min-h-11 rounded-xl maroon-gradient px-3.5 text-xs font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {te ? "ప్రస్తుత సెర్చ్‌ను సేవ్ చేయండి" : "Save current search"}
+                      {te ? "ప్రస్తుత వెతుకుడును సేవ్ చేయండి" : "Save current search"}
                     </button>
                   ) : (
                     <Link href="/login?next=%2Fmatches" className="inline-flex min-h-11 items-center rounded-xl border border-maroon/30 px-3.5 text-xs font-bold text-maroon">
@@ -2252,7 +2252,7 @@ export default function MatchesPage() {
                 <span className="text-xl"><Lock aria-hidden="true" className="h-5 w-5" /></span>
                 <div>
                   <span className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ల గోప్యత రూల్: " : "Phone privacy: "}</span>
-                  <span className="text-slate-700">{te ? "మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఫ్రీ. నేరుగా నంబర్లు చూపించం; యజమాని ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
+                  <span className="text-slate-700">{te ? "మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. నేరుగా నంబర్లు చూపించం; యజమాని ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
                 </div>
               </div>
               <Link href="/pricing" className="mv-btn mv-btn--gold min-h-11 shrink-0 self-start px-3.5 text-xs sm:self-auto">
@@ -2705,7 +2705,7 @@ export default function MatchesPage() {
           <div role="dialog" aria-modal="true" aria-labelledby="save-search-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="save-search-dialog-title" className="text-lg font-black text-slate-900">{te ? "ఈ సెర్చ్‌ను సేవ్ చేయండి" : "Save this search"}</h2>
+                <h2 id="save-search-dialog-title" className="text-lg font-black text-slate-900">{te ? "ఈ వెతుకుడును సేవ్ చేయండి" : "Save this search"}</h2>
                 <p className="mt-1 text-sm text-slate-600">{te ? "ఈ పేరు మీ ఖాతా‌లో ప్రైవేట్‌గా ఉంటుంది." : "This name and its filters are saved privately to your account."}</p>
               </div>
               <button type="button" onClick={() => setSaveSearchDialogOpen(false)} aria-label={te ? "క్లోజ్ చేయండి" : "Close dialog"} className="grid min-h-11 min-w-11 place-items-center rounded-full bg-slate-100 text-lg">×</button>
@@ -2715,7 +2715,7 @@ export default function MatchesPage() {
               onSubmit={(event) => { event.preventDefault(); void saveCurrentSearch(); }}
             >
               <label className="block space-y-1.5 text-sm font-bold text-slate-800">
-                <span>{te ? "సెర్చ్ పేరు" : "Search name"}</span>
+                <span>{te ? "వెతుకుడు పేరు" : "Search name"}</span>
                 <input
                   type="text"
                   required

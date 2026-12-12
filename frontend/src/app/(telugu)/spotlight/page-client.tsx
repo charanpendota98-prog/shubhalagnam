@@ -236,7 +236,7 @@ export default function SpotlightPromotionPage() {
                   <span className="text-[11px] text-gray-500 mt-1 block">
                     {te ? "మీరు ఇంకా రిజిస్టర్ కాకపోతే, " : "Not registered yet? "}
                     <Link href="/register" className="text-maroon underline font-semibold">
-                      {te ? "ఇక్కడ ఫ్రీగా రిజిస్టర్ అవ్వండి" : "Register here FREE"}
+                      {te ? "ఇక్కడ ఉచితంగా రిజిస్టర్ అవ్వండి" : "Register here FREE"}
                     </Link>
                   </span>
                 </div>

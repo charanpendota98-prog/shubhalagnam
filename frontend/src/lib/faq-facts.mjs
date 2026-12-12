@@ -17,7 +17,7 @@ export const FAQ_FACTS = Object.freeze({
   },
   cost: {
     en: "Registration is free and includes the first 3 interest requests. Paid plans start at ₹99 for 5 interest requests with 30-day credit validity. One credit is used per request; add-ons are priced separately.",
-    te: "రిజిస్టర్ ఫ్రీ, మొదటి 3 interest requests ఫ్రీ. ₹99 ప్లాన్‌లో 5 interest requests, 30 రోజుల credit validity ఉంటాయి. ఒక request కు ఒక credit; add-ons ధరలు విడిగా ఉంటాయి.",
+    te: "రిజిస్టర్ ఉచితం, మొదటి 3 interest requests ఉచితం. ₹99 ప్లాన్‌లో 5 interest requests, 30 రోజుల credit validity ఉంటాయి. ఒక request కు ఒక credit; add-ons ధరలు విడిగా ఉంటాయి.",
   },
   guarantee: {
     en: "No. This is an introduction platform: you review member-submitted details and send interest. Marriages are arranged by families, not by the site, and no match, score or listing guarantees an outcome.",
