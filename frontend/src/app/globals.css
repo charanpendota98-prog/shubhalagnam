@@ -4047,7 +4047,11 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs { position: relative; padding-block: clamp(2.5rem, 7vw, 5rem); background: linear-gradient(180deg, #fff8ec 0%, #2a0612 14%, #1a040c 86%, #fff8ec 100%); overflow: clip; }
 .cs-head { text-align: center; color: #fff6dc; padding-top: clamp(1.5rem, 5vw, 3rem); }
 .cs-eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; color: #d4af37; }
-.cs-title { margin-top: .5rem; font-size: clamp(1.7rem, 5.4vw, 3.2rem); line-height: 1.2; font-weight: 800; background: linear-gradient(100deg, #fff6dc, #f3d27a 45%, #fff6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* No gradient on the heading element itself: the gold lives on .cs-ch, one box per grapheme
+   cluster. A gradient painted across the whole h2 would be a single box for both lines, so at
+   phone widths the wrapped second line could fall into a fade and read as ghosted. Every
+   .cs-ch stop is opaque (#fff6dc → #f3d27a → #fff6dc), so a second line can never vanish. */
+.cs-title { margin-top: .5rem; font-size: clamp(1.7rem, 5.4vw, 3.2rem); line-height: 1.2; font-weight: 800; color: transparent; }
 .cs-lead { margin: .7rem auto 0; max-width: 40rem; font-size: .95rem; line-height: 1.7; color: #e9d6c0; }
 .cs-faiths { display: inline-flex; gap: .35rem; margin-top: 1.2rem; padding: .3rem; border-radius: 999px; background: rgba(255,246,220,.08); border: 1px solid rgba(212,175,55,.4); backdrop-filter: blur(6px); }
 .cs-faith { min-height: 44px; padding: 0 1.15rem; border-radius: 999px; font-size: .85rem; font-weight: 800; color: #f3d9a4; transition: background .3s, color .3s, transform .3s; }
@@ -4115,7 +4119,11 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 /* ---- Living motion: transform/opacity only, off for reduced motion ---- */
 .cs-title { background: none; color: transparent; }
 .cs-word { display: inline-block; white-space: nowrap; }
-.cs-ch { display: inline-block; background: linear-gradient(100deg, #fff6dc, #f3d27a 50%, #fff6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* padding-block gives the clipped gradient room to paint: an inline-block's box is the font's
+   ascent+descent, and a Telugu cluster's ink (matras above, hooks below the baseline) can sit
+   outside it. The negative block margins keep the outer box, and so the line boxes and the
+   wrapping, exactly as before. */
+.cs-ch { display: inline-block; padding-block: .14em; margin-block: -.14em; background: linear-gradient(100deg, #fff6dc, #f3d27a 50%, #fff6dc); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cs:not(.is-lit) .cs-ch { opacity: 0; }
 .cs.is-lit .cs-ch { animation: csChar .8s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes csChar { from { opacity: 0; transform: translateY(.5em) scale(.9); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -4166,7 +4174,20 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .hero-bd__glow { position: absolute; right: 8%; top: 18%; width: 38vw; height: 38vw; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,90,.25), transparent 65%); animation: heroGlow 6s ease-in-out infinite; }
 @keyframes heroGlow { 0%,100% { opacity: .6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
 .wedding-editorial h1 { text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-.wedding-editorial h1 > span { background: linear-gradient(100deg, #f3d27a, #fff3c4 50%, #d4af37); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* The gradient only paints inside this span's own box, so the box needs room for the whole
+   Telugu cluster. An inline span's box is the font's ascent+descent, and the hook under "ై"
+   in అందమైన sits below it, so that ink was never painted. inline-block gives the span a real
+   box, padding-block extends the paint area, and the negative block margins keep the outer
+   box the same height so the hero's line box does not reflow. */
+.wedding-editorial h1 > span {
+  display: inline-block;
+  padding-block: .14em;
+  margin-block: -.14em;
+  background: linear-gradient(100deg, #f3d27a, #fff3c4 50%, #d4af37);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .wedding-editorial__intro > * { animation: heroRise .9s cubic-bezier(.2,.7,.2,1) both; }
 .wedding-editorial__intro > *:nth-child(2) { animation-delay: .08s; } .wedding-editorial__intro > *:nth-child(3) { animation-delay: .2s; } .wedding-editorial__intro > *:nth-child(4) { animation-delay: .32s; } .wedding-editorial__intro > *:nth-child(5) { animation-delay: .44s; } .wedding-editorial__intro > *:nth-child(6) { animation-delay: .56s; } .wedding-editorial__intro > *:nth-child(7) { animation-delay: .68s; }
 @keyframes heroRise { from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -4440,24 +4461,54 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   mask-image: linear-gradient(to right, transparent 0%, #000 20%);
 }
 .mv-stage--photo.mv-stage { background: #1a040c; }
+/* Photo-led hero: the words sit on a scrim, not in a filled card, so the picture
+   stays visible and the eye reads a photograph with type on it. The scrim is
+   transparent at the top and only deepens to near-black where the text sits. */
+.mv-stage--photo > .mv-stage__scrim {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(26,4,12,0) 0%, rgba(26,4,12,0.05) 30%, rgba(26,4,12,0.62) 58%, rgba(26,4,12,0.92) 82%, rgba(26,4,12,0.97) 100%);
+}
+.mv-stage--photo .mv-stage__panel {
+  background: none; border: 0; box-shadow: none; backdrop-filter: none; border-radius: 0;
+  padding: clamp(10px, 2vw, 18px) 0 0;
+}
+/* The hero's deciding facts: one line, gold dots between them, no boxes. */
+.mv-stage__facts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.55rem;
+  margin: 0.6rem 0 0; padding: 0; list-style: none;
+  font-size: clamp(0.84rem, 2.3vw, 0.98rem); font-weight: 700; color: #fff6ea;
+  text-shadow: 0 1px 12px rgba(0,0,0,0.85);
+}
+.mv-stage__facts li { display: inline-flex; align-items: center; gap: 0.55rem; }
+.mv-stage__facts li + li::before { content: ""; width: 4px; height: 4px; border-radius: 999px; background: #f3d27a; }
 .mv-stage--photo > .mv-stage__frame { border-color: rgba(255, 246, 220, 0.22); }
 /* Up to 1100px there is no room for a photo beside the panel without the panel
    landing on the face, so the photo becomes a contained card above the panel. */
 @media (max-width: 900px) {
-  /* The card owns the band instead of floating small inside it, and its height is
-     capped by the viewport so a short phone still shows who the profile is. */
-  .mv-stage--photo.mv-stage { min-height: 0; padding-top: 14px; }
+  /* On a phone the photo IS the band: full-bleed behind the words, with the face
+     kept in the upper window the scrim leaves clear, and the identity block sitting
+     on the scrim at the bottom. */
+  /* The band's bottom edge has to clear the fixed app nav, not the viewport
+     bottom: the nav owns the last 64px of a phone screen, and a hero whose
+     primary action lands inside it is covered no matter how tall the band is.
+     The padding carries the nav height plus a real gap, so the clearance does
+     not depend on how the content above happens to lay out. */
+  .mv-stage--photo.mv-stage {
+    /* The band ends where the nav begins, so the gold frame is not swallowed
+       by the nav either, and the padding inside it carries the gap. */
+    min-height: calc(min(74vh, 520px) - 64px);
+    padding: 0 0 calc(64px + env(safe-area-inset-bottom) + 16px); align-content: end;
+  }
   .mv-stage--photo > .mv-stage__photo {
-    position: relative; inset: auto; z-index: 0;
-    width: min(72vw, 440px); height: auto;
-    max-height: 42vh; aspect-ratio: 4 / 5;
-    margin: 0 auto 12px; border-radius: 16px;
-    border: 1px solid rgba(212, 175, 55, 0.45);
-    object-position: center 18%;
+    position: absolute; inset: 0; z-index: -2;
+    width: 100%; height: 100%; max-height: none; aspect-ratio: auto;
+    margin: 0; border: 0; border-radius: inherit;
+    object-position: center 10%;
     -webkit-mask-image: none; mask-image: none;
   }
-  .mv-stage--photo .mv-stage__body { justify-items: center; }
-  .mv-stage--photo .mv-stage__panel { margin-inline: auto; }
+  .mv-stage--photo .mv-stage__body { justify-items: stretch; }
+  .mv-stage--photo .mv-stage__panel { margin-inline: 0; max-width: 100%; }
+  .mv-stage--photo .mv-stage__title { text-shadow: 0 2px 24px rgba(0,0,0,0.9); }
 }
 
 /* Telugu must not break inside a word. keep-all stops the mid-word breaks the

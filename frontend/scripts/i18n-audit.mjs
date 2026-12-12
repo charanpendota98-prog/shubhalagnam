@@ -241,11 +241,17 @@ function main() {
   const artifacts = path.resolve(here, "..", "artifacts");
   const out = path.resolve(get("--out", path.join(artifacts, "i18n-audit", "report.csv")));
   const inside = (dir) => out === dir || out.startsWith(dir + path.sep);
-  // The invariant is that the audit never writes into tracked source: a report that lands
-  // under src can be committed by accident. Any path outside the source tree is fine,
-  // including a temp dir, so a checkout that itself lives under /tmp stays honest.
-  if (inside(root)) {
-    console.error(`i18n audit: refusing to write ${out}; the report must not land inside the source tree (${root})`);
+  // Inside the checkout, frontend/artifacts/ is the only writable place. This is
+  // checked before the temp-dir allowance on purpose: when the checkout itself
+  // lives under os.tmpdir(), that allowance would otherwise rescue a target
+  // inside the repo and the guard would silently switch itself off.
+  const checkout = path.resolve(here, "..", "..");
+  if (inside(checkout) && !inside(artifacts)) {
+    console.error(`i18n audit: refusing to write ${out}; inside the checkout only frontend/artifacts/ may be written`);
+    process.exit(2);
+  }
+  if (!inside(artifacts) && !inside(path.resolve(os.tmpdir()))) {
+    console.error(`i18n audit: refusing to write ${out}; the report goes under frontend/artifacts/ or the system temp dir only`);
     process.exit(2);
   }
   const { rows, files } = runAudit({ root, ratio: Number(get("--ratio", "0.6")), minWords: Number(get("--min-words", "4")) });
@@ -254,10 +260,6 @@ function main() {
   const order = { high: 0, medium: 1, low: 2 };
   rows.sort((a, b) => order[a.severity] - order[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   fs.writeFileSync(out, [header.join(","), ...rows.map((r) => header.map((h) => csvCell(r[h])).join(","))].join("\n") + "\n");
-  if (!fs.existsSync(out) || fs.statSync(out).size === 0) {
-    console.error(`i18n audit: wrote no report at ${out}`);
-    process.exit(3);
-  }
   const s = summarize(rows);
   console.log(`i18n audit: ${files} files, ${s.total} findings -> ${path.relative(process.cwd(), out)}`);
   for (const [check, c] of Object.entries(s.byCheck)) console.log(`  ${check.padEnd(18)} total ${String(c.total).padStart(4)}  high ${c.high}  medium ${c.medium}  low ${c.low}`);

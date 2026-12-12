@@ -29,6 +29,7 @@ export default function SceneStage({
   aside,
   footer,
   photo,
+  facts,
   className,
 }: {
   base?: string;
@@ -53,11 +54,22 @@ export default function SceneStage({
    * a protected photo here.
    */
   photo?: { src: string; alt?: string } | null;
+  /**
+   * Two or three facts a reader actually decides on, as <li> items. Kept separate
+   * from `actions` so the stage stays identity-first: status chips and nudges
+   * belong further down the page, not on the hero.
+   */
+  facts?: ReactNode;
   className?: string;
 }) {
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
   // alongside the clip that HeroBackdrop already keeps as a poster.
   const [still, setStill] = useState(false);
+  // A member photo that fails to load must not leave the band as a blank dark box:
+  // fall back to the scene, which is what the band looks like with no photo at all.
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => { setPhotoFailed(false); }, [photo?.src]);
+  const showPhoto = Boolean(photo?.src) && !photoFailed;
   // A card beside the panel only makes sense when there is room for two columns.
   // On a phone it goes under the band instead, so the band does not eat the screen.
   const [wide, setWide] = useState(true);
@@ -74,17 +86,18 @@ export default function SceneStage({
   return (
     <>
     <header
-      className={`mv-stage mv-stage--${tone}${photo ? " mv-stage--photo" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
+      className={`mv-stage mv-stage--${tone}${showPhoto ? " mv-stage--photo" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
         className ? ` ${className}` : ""
       }`}
       data-still={still ? "1" : undefined}
     >
-      {photo ? (
+      {showPhoto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="mv-stage__photo" src={photo.src} alt={photo.alt || ""} />
+        <img className="mv-stage__photo" src={photo!.src} alt={photo!.alt || ""} onError={() => setPhotoFailed(true)} />
       ) : (
         <HeroBackdrop base={base} />
       )}
+      {showPhoto ? <span className="mv-stage__scrim" aria-hidden="true" /> : null}
       <span className="mv-stage__frame" aria-hidden="true" />
       <span className="mv-stage__sweep" aria-hidden="true" />
       {step ? (
@@ -98,6 +111,7 @@ export default function SceneStage({
         {eyebrow ? <p className="mv-stage__eyebrow">{eyebrow}</p> : null}
         <h1 className="mv-stage__title">{title}</h1>
         {lead ? <p className="mv-stage__lead">{lead}</p> : null}
+        {facts ? <ul className="mv-stage__facts">{facts}</ul> : null}
         {actions ? <div className="mv-stage__actions">{actions}</div> : null}
       </div>
       {aside && wide ? <div className="mv-stage__aside">{aside}</div> : null}
