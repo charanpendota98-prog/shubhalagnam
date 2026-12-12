@@ -75,7 +75,7 @@ export default function ElderReviewClient() {
       }
     } catch {
       setFeedbackError(true);
-      setFbSent(te ? "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమాని‌తో చెక్ చేయండి." : "Could not confirm whether the note was saved. Check with the profile owner before sending it again.");
+      setFbSent(te ? "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమానితో చెక్ చేయండి." : "Could not confirm whether the note was saved. Check with the profile owner before sending it again.");
     } finally {
       setBusy(false);
     }
