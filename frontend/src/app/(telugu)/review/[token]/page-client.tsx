@@ -68,14 +68,14 @@ export default function ElderReviewClient() {
       const d = await readApiJson(r);
       if (r.ok && d.success === true) {
         setNote("");
-        setFbSent(te ? "మీ note ప్రొఫైల్ యజమాని పరిశీలన కోసం సేవ్ అయింది." : "Your note was saved for the profile owner to review.");
+        setFbSent(te ? "మీ note ప్రొఫైల్ యజమాని చెక్ కోసం సేవ్ అయింది." : "Your note was saved for the profile owner to review.");
       } else {
         setFeedbackError(true);
         setFbSent(d?.detail || (te ? "Note సేవ్ కాలేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి." : "The note was not saved. Your entries are still here."));
       }
     } catch {
       setFeedbackError(true);
-      setFbSent(te ? "Note సేవ్ అయిందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమానితో చెక్ చేయండి." : "Could not confirm whether the note was saved. Check with the profile owner before sending it again.");
+      setFbSent(te ? "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమానితో చెక్ చేయండి." : "Could not confirm whether the note was saved. Check with the profile owner before sending it again.");
     } finally {
       setBusy(false);
     }
@@ -91,7 +91,7 @@ export default function ElderReviewClient() {
             ← {te ? "మన వివాహ హోమ్" : "Mana Vivaha Home"}
           </Link>
           <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-900">
-            <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రైవేట్ కుటుంబ పరిశీలన లింక్" : "Private Family Review Link"}
+            <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రైవేట్ కుటుంబ చెక్ లింక్" : "Private Family Review Link"}
           </span>
         </div>
 
@@ -108,10 +108,10 @@ export default function ElderReviewClient() {
               {te ? "రివ్యూ లింక్ అందుబాటులో లేదు" : "Review Link Unavailable"}
             </h1>
             <p role="alert" className="text-xs text-slate-600">{err === "unavailable"
-              ? (te ? "ఈ లింక్ దొరకలేదు, గడువు ముగిసింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని సంప్రదించండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
-              : (te ? "ప్రస్తుతం లింక్ వివరాలను నిర్ధారించలేకపోయాం. ఇది లింక్ గడువు ముగిసిందని కాదు." : "The link could not be checked right now. This does not confirm it has expired.")}</p>
+              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
+              : (te ? "ఇప్పుడు లింక్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. ఇది లింక్ ఎక్స్‌పైరీ ముగిసిందని కాదు." : "The link could not be checked right now. This does not confirm it has expired.")}</p>
             {err === "network" && <>
-              <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కించబడుతుంది." : "Clearing cookies or using another browser counts as another view."}</p>
+              <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కిస్తాం." : "Clearing cookies or using another browser counts as another view."}</p>
               <button type="button" onClick={() => setAttempt(x => x + 1)} className="rounded-xl bg-maroon px-4 py-2 text-white font-bold">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
             </>}
           </div>
@@ -123,7 +123,7 @@ export default function ElderReviewClient() {
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                    {data.label || (te ? "కుటుంబ పెద్దల పరిశీలన" : "Family Review")}
+                    {data.label || (te ? "కుటుంబ పెద్దల చెక్" : "Family Review")}
                   </div>
                   <h1 className="mt-1 text-2xl font-extrabold text-[#7A0C2E]">
                     {p.first_name} <span className="font-mono text-sm text-slate-500">({p.tsap_id})</span>
@@ -135,24 +135,24 @@ export default function ElderReviewClient() {
                 </div>
               </div>
 
-              <p className="text-xs text-slate-600">{te ? "కుకీలు ఆన్‌లో ఉంటే, ఈ బ్రౌజర్‌లో మళ్లీ తెరిస్తే మరో వీక్షణ తగ్గదు. కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్ వాడితే కొత్త వీక్షణగా లెక్కిస్తాం. గడువు, రద్దు నియమాలు వర్తిస్తాయి." : "With cookies enabled, reopening in this browser does not use another view. Clearing cookies or using another browser counts as a new view. Expiry and revocation still apply."}</p>
+              <p className="text-xs text-slate-600">{te ? "కుకీలు ఆన్‌లో ఉంటే, ఈ బ్రౌజర్‌లో మళ్లీ తెరిస్తే మరో వీక్షణ తగ్గదు. కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్ వాడితే కొత్త వీక్షణగా లెక్కిస్తాం. ఎక్స్‌పైరీ, రద్దు రూల్స్ అప్లై అవుతాయి." : "With cookies enabled, reopening in this browser does not use another view. Clearing cookies or using another browser counts as a new view. Expiry and revocation still apply."}</p>
               {p.photo_private ? (
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
-                  <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రొఫైల్ యజమాని ఫోటో ప్రైవసీ ఆన్ చేశారు (ఈ లింక్‌లో ఫోటో దాచబడింది)." : "Photo privacy is enabled by the profile owner (photo withheld on review links)."}
+                  <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రొఫైల్ యజమాని ఫోటో ప్రైవసీ ఆన్ చేశారు (ఈ లింక్‌లో ఫోటో దాచాం)." : "Photo privacy is enabled by the profile owner (photo withheld on review links)."}
                 </div>
               ) : null}
 
               <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
                 {[
                   [te ? "వయస్సు / ఎత్తు" : "Age / Height", [p.age ? `${p.age} yrs` : "", p.height].filter(Boolean).join(" • ") || "—"],
-                  [te ? "వైవాహిక స్థితి" : "Marital Status", p.marital_status || "—"],
+                  [te ? "వైవాహిక స్టేటస్" : "Marital Status", p.marital_status || "—"],
                   [te ? "మతం / కులం" : "Community", [p.religion, p.caste, p.sub_caste].filter(Boolean).join(" • ") || "—"],
                   [te ? "గోత్రం" : "Gothram", p.gothram || "—"],
                   [te ? "నక్షత్రం / రాశి" : "Star / Rasi", [p.star, p.rasi].filter(Boolean).join(" / ") || "—"],
                   [te ? "విద్య" : "Education", [p.education, p.education_detail].filter(Boolean).join(" ") || "—"],
-                  [te ? "ఉద్యోగం" : "Occupation", p.job || "—"],
-                  [te ? "ఆదాయం" : "Income", p.salary || "—"],
-                  [te ? "ప్రాంతం" : "Location", [p.district, p.state, p.country].filter(Boolean).join(", ") || "—"],
+                  [te ? "జాబ్" : "Occupation", p.job || "—"],
+                  [te ? "ఇన్‌కమ్" : "Income", p.salary || "—"],
+                  [te ? "ప్లేస్" : "Location", [p.district, p.state, p.country].filter(Boolean).join(", ") || "—"],
                 ].map(([label, val]) => (
                   <div key={String(label)} className="rounded-xl bg-[#FAF7F2] p-3">
                     <dt className="text-[10px] font-bold text-slate-500">{label}</dt>
@@ -178,7 +178,7 @@ export default function ElderReviewClient() {
               </h2>
               <p id="elder-feedback-privacy" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950">
                 {te
-                  ? "గోప్యత కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు సేవ్ చేసే ముందు దాచబడవచ్చు. సంప్రదింపు వివరాలు రాయవద్దు."
+                  ? "ప్రైవసీ కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు సేవ్ చేసే ముందు దాచబడవచ్చు. కాంటాక్ట్ వివరాలు రాయవద్దు."
                   : "For privacy, phone numbers and email addresses in your name, relation or note may be hidden before saving. Do not include contact details."}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -206,7 +206,7 @@ export default function ElderReviewClient() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={2}
-                placeholder={te ? "మీ సూచనను ఇక్కడ రాయండి…" : "Write your private review note for the profile owner…"}
+                placeholder={te ? "మీ సజెషన్‌ను ఇక్కడ రాయండి…" : "Write your private review note for the profile owner…"}
                 aria-label={te ? "పెద్దల అభిప్రాయం" : "Elder review note"}
                 aria-describedby="elder-feedback-privacy"
                 className="w-full rounded-xl border border-slate-200 p-3 text-xs"

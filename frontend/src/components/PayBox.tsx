@@ -92,7 +92,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
 
   const createOrder = async () => {
     const id = myId();
-    if (!id) { setMsg({ f: (te: boolean) => te ? "ముందుగా ఖాతాలోకి ప్రవేశించండి లేదా నమోదు చేసుకోండి. మీ ప్రొఫైల్ ఐడీ అవసరం." : "⚠️ Login/register first (your Profile ID is needed)" }); return; }
+    if (!id) { setMsg({ f: (te: boolean) => te ? "ముందుగా అకౌంట్‌లోకి ప్రవేశించండి లేదా రిజిస్టర్ చేసుకోండి. మీ ప్రొఫైల్ ఐడీ అవసరం." : "⚠️ Login/register first (your Profile ID is needed)" }); return; }
     setBusy(true); setMsg(null);
     try {
       const r = await fetch("/api/pay/order", {
@@ -113,7 +113,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
 
   const submitClaim = async () => {
     if (!order) return;
-    if (!/^\d{12}$/.test(utr.trim())) { setMsg({ f: (te: boolean) => te ? "UTRలో 12 అంకెలు ఉండాలి. GPay లేదా PhonePe చెల్లింపు వివరాల నుంచి తీసుకోండి." : "⚠️ UTR = 12 digits (copy from GPay/PhonePe statement)" }); return; }
+    if (!/^\d{12}$/.test(utr.trim())) { setMsg({ f: (te: boolean) => te ? "UTRలో 12 అంకెలు ఉండాలి. GPay లేదా PhonePe పేమెంట్ వివరాల నుంచి తీసుకోండి." : "⚠️ UTR = 12 digits (copy from GPay/PhonePe statement)" }); return; }
     setClaimBusy(true); setMsg(null);
     try {
       const r = await fetch("/api/pay/claim", {
@@ -122,8 +122,8 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       });
       const d = await readApiJson(r);
       setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, r.ok
-        ? (te ? "✅ UTR నమోదు అయింది." : "✅ UTR submitted.")
-        : (te ? "UTR నమోదు కాలేదు. మళ్లీ ప్రయత్నించండి." : "The UTR could not be submitted. Please try again.")) });
+        ? (te ? "✅ UTR రిజిస్టర్ అయింది." : "✅ UTR submitted.")
+        : (te ? "UTR రిజిస్టర్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి." : "The UTR could not be submitted. Please try again.")) });
       if (r.ok) { setOrder({ ...order, status: "claimed" }); setUtr(""); }
     } catch { setMsg({ f: (te: boolean) => te ? "అనుసంధాన సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem — retry" }); }
     setClaimBusy(false);
@@ -135,13 +135,13 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
     try {
       const r = await fetch(`/api/pay/status/${encodeURIComponent(order.id)}`, { headers: authHeaders() });
       const d = await readApiJson(r);
-      if (!r.ok) { setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, te ? "ఆర్డర్ స్థితి తెలియడం లేదు." : "The order status is unavailable.") }); return; }
+      if (!r.ok) { setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, te ? "ఆర్డర్ స్టేటస్ తెలియడం లేదు." : "The order status is unavailable.") }); return; }
       const next = d.order || {};
       setOrder({ ...order, ...next, qr_token: order.qr_token || next.qr_token });
-      if (next.status === "paid") setDone({ f: (te: boolean) => te ? "చెల్లింపు నిర్ధారించాం. క్రెడిట్లు జమ చేశాం." : "✅ Payment verified — credits added." });
+      if (next.status === "paid") setDone({ f: (te: boolean) => te ? "పేమెంట్ నిర్ధారించాం. క్రెడిట్లు జమ చేశాం." : "✅ Payment verified — credits added." });
       else setMsg({ f: (te: boolean) => te ? `ప్రస్తుత ఆర్డర్ స్థితి: ${({ pending: "వేచి ఉంది", created: "సృష్టించాం", claimed: "పరిశీలనలో ఉంది", paid: "చెల్లింపు పూర్తయింది", failed: "విఫలమైంది", expired: "గడువు ముగిసింది" } as Record<string, string>)[next.status] || next.status || "వేచి ఉంది"}` : `ℹ️ Current order status: ${next.status || "pending"}` });
     } catch {
-      setMsg({ f: (te: boolean) => te ? "ప్రస్తుత స్థితిని తెలుసుకోలేకపోయాం." : "Status refresh failed." });
+      setMsg({ f: (te: boolean) => te ? "ప్రస్తుత స్టేటస్‌ను తెలుసుకోలేకపోయాం." : "Status refresh failed." });
     } finally {
       setStatusBusy(false);
     }
@@ -152,7 +152,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
     setBusy(true);
     if (order.mode === "manual_upi") {
       if (!order.upi_id) {
-        setMsg({ f: (te: boolean) => te ? "చెల్లింపు వివరాలు అందుబాటులో లేవు. డబ్బు పంపవద్దు; తర్వాత మళ్లీ ప్రయత్నించండి." : "Payment destination is not configured. Do not send money; try again later." });
+        setMsg({ f: (te: boolean) => te ? "పేమెంట్ వివరాలు అందుబాటులో లేవు. డబ్బు పంపవద్దు; తర్వాత మళ్లీ ప్రయత్నించండి." : "Payment destination is not configured. Do not send money; try again later." });
       } else {
         setMsg({ f: (te: boolean) => te ? `₹${order.final_amount}ను కింద చూపిన వ్యాపారి UPI IDకి చెల్లించి, చెల్లింపు వివరాల్లోని UTR నమోదు చేయండి. నిర్వాహకులు నిర్ధారించిన తర్వాతే ఆర్డర్ పూర్తవుతుంది. (ఆర్డర్: ${order.id})` : `Pay ₹${order.final_amount} to the configured merchant UPI ID shown below, then enter the UTR from your statement. The order completes only after admin verification. (Order: ${order.id})` });
       }
@@ -160,13 +160,13 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       return;
     }
     if (order.mode !== "razorpay" || !order.key_id) {
-      setMsg({ f: (te: boolean) => te ? "చెల్లింపు సేవ అందుబాటులో లేదు. డబ్బు పంపవద్దు; తర్వాత మళ్లీ ప్రయత్నించండి." : "No payment provider is available. Do not send money; try again later." });
+      setMsg({ f: (te: boolean) => te ? "పేమెంట్ సేవ అందుబాటులో లేదు. డబ్బు పంపవద్దు; తర్వాత మళ్లీ ప్రయత్నించండి." : "No payment provider is available. Do not send money; try again later." });
       setBusy(false);
       return;
     }
     const ok = await loadRazorpay();
     if (!ok || !window.Razorpay) { setMsg({ f: (te: boolean) => te ? "Razorpay తెరుచుకోలేదు. మళ్లీ ప్రయత్నించండి లేదా చూపించిన UPI మార్గాన్ని ఉపయోగించండి." : "⚠️ Razorpay failed to load — try manual UPI" }); setBusy(false); return; }
-    if (!order.rzp_order_id) { setMsg({ f: (te: boolean) => te ? "ఆర్డర్ ఐడీ లేదు. కొత్త ఆర్డర్‌ను సృష్టించండి." : "⚠️ No Order ID — create a new order" }); setBusy(false); return; }
+    if (!order.rzp_order_id) { setMsg({ f: (te: boolean) => te ? "ఆర్డర్ ఐడీ లేదు. కొత్త ఆర్డర్‌ను క్రియేట్ చేయండి." : "⚠️ No Order ID — create a new order" }); setBusy(false); return; }
     const rzp = new window.Razorpay({
       key: order.key_id,
       order_id: order.rzp_order_id,
@@ -188,14 +188,14 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
           });
           const d = await readApiJson(r);
           if (r.ok) {
-            setDone({ f: (te: boolean) => apiDisplayMessage(d, te, te ? "✅ చెల్లింపు నిర్ధారించబడింది." : "✅ Payment confirmed.") });
+            setDone({ f: (te: boolean) => apiDisplayMessage(d, te, te ? "✅ పేమెంట్ కన్ఫర్మ్ అయింది." : "✅ Payment confirmed.") });
             setOrder(null);
           } else {
             setMsg({ f: (te: boolean) => apiDisplayMessage(d, te, te
-              ? "చెల్లింపును నిర్ధారించలేకపోయాం. ఖాతా నుంచి డబ్బు తగ్గితే, చెల్లింపు ఐడీతో సహాయ బృందాన్ని సంప్రదించండి."
+              ? "పేమెంట్‌ను కన్ఫర్మ్ చేయలేకపోయాం. అకౌంట్ నుంచి డబ్బు తగ్గితే, పేమెంట్ ఐడీతో సహాయ బృందాన్ని కాంటాక్ట్ చేయండి."
               : "Payment could not be verified. If money was debited, contact support with the payment ID.") });
           }
-        } catch { setMsg({ f: (te: boolean) => te ? "చెల్లింపు నిర్ధారణలో సమస్య వచ్చింది. చెల్లింపు ఐడీతో సహాయ బృందాన్ని సంప్రదించండి." : "Verify error — contact support with payment ID" }); }
+        } catch { setMsg({ f: (te: boolean) => te ? "పేమెంట్ కన్ఫర్మేషన్‌లో సమస్య వచ్చింది. పేమెంట్ ఐడీతో సహాయ బృందాన్ని కాంటాక్ట్ చేయండి." : "Verify error — contact support with payment ID" }); }
         setBusy(false);
       },
       prefill: {},
@@ -203,7 +203,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       modal: {
         ondismiss: () => {
           setBusy(false);
-          setMsg({ f: (te: boolean) => te ? "చెల్లింపు కిటికీ మూసివేశారు. ఆర్డర్ గడువు 24 గంటలు. మళ్లీ ప్రయత్నించేందుకు చెల్లింపు బటన్ నొక్కండి." : "Payment window closed. The order is valid for 24 hours. Press Pay to retry." });
+          setMsg({ f: (te: boolean) => te ? "పేమెంట్ కిటికీ మూసుకుంది. ఆర్డర్ ఎక్స్‌పైరీ 24 గంటలు. మళ్లీ ట్రై చేసేందుకు పేమెంట్ బటన్ నొక్కండి." : "Payment window closed. The order is valid for 24 hours. Press Pay to retry." });
         },
       },
     });
@@ -222,12 +222,12 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
   if (availability.state !== "available" && !order) {
     if (availability.state === "loading") return (
       <div role="status" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-600">
-        {te ? "చెల్లింపు అందుబాటును చూస్తున్నాం…" : "Checking whether payment is open…"}
+        {te ? "పేమెంట్ అందుబాటును చూస్తున్నాం…" : "Checking whether payment is open…"}
       </div>
     );
     if (availability.state === "error") return (
       <div role="status" className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-        <div className="font-semibold">{te ? "చెల్లింపు అందుబాటును తనిఖీ చేయలేకపోయాం." : "We could not check whether payment is open."}</div>
+        <div className="font-semibold">{te ? "పేమెంట్ అందుబాటును చెక్ చేయలేకపోయాం." : "We could not check whether payment is open."}</div>
         <button type="button" onClick={availability.retry} className="mt-2 min-h-11 rounded-lg border border-amber-700 bg-white px-4 text-sm font-bold text-amber-900">
           {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
         </button>
@@ -236,7 +236,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
     return (
       <div role="status" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
         <div className="font-semibold">{displayLabel} · ₹{price}</div>
-        <div className="mt-1">{te ? "చెల్లింపులు ఇంకా ప్రారంభం కాలేదు. ధర సూచన కోసం మాత్రమే. ఇప్పుడు డబ్బు పంపవద్దు." : "Payments are not open yet. The price is shown for reference only. Please do not send money."}</div>
+        <div className="mt-1">{te ? "పేమెంట్స్ ఇంకా స్టార్ట్ కాలేదు. ధర సజెషన్ కోసం మాత్రమే. ఇప్పుడు డబ్బు పంపవద్దు." : "Payments are not open yet. The price is shown for reference only. Please do not send money."}</div>
       </div>
     );
   }
@@ -254,31 +254,31 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
       {!order ? (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <input value={offer} onChange={(e) => { setOffer(e.target.value); setPromo(null); }} placeholder={te ? "ఆఫర్ కోడ్ ఉంటే నమోదు చేయండి" : "Enter an offer code if you have one"}
+            <input value={offer} onChange={(e) => { setOffer(e.target.value); setPromo(null); }} placeholder={te ? "ఆఫర్ కోడ్ ఉంటే ఎంటర్ చేయండి" : "Enter an offer code if you have one"}
               className="col-span-2 w-full min-w-0 rounded-lg border px-3 py-2 text-xs font-mono uppercase" aria-label={te ? "ఆఫర్ కోడ్" : "Offer code"} />
             <button type="button" onClick={previewPromo} disabled={promoBusy}
               className="col-span-2 min-h-11 min-w-0 rounded-lg border border-green-700 text-green-700 px-3 py-2 text-xs font-bold disabled:opacity-50">
-              {promoBusy ? "…" : te ? "తనిఖీ చేయండి" : "Check"}
+              {promoBusy ? "…" : te ? "చెక్ చేయండి" : "Check"}
             </button>
             <button type="button" onClick={createOrder} disabled={busy}
               className="col-span-2 min-h-11 min-w-0 rounded-lg bg-[#7A0C2E] text-white px-4 py-2 text-xs font-bold disabled:opacity-50">
-              {busy ? "…" : te ? "ఆర్డర్ సృష్టించండి →" : "Order →"}
+              {busy ? "…" : te ? "ఆర్డర్ క్రియేట్ చేయండి →" : "Order →"}
             </button>
           </div>
           {promo?.f(te) ? <p className="text-[11px] font-bold text-green-700">{promo.f(te)}</p> : null}
-          <p className="text-[11px] text-gray-500">{te ? "చెల్లించాల్సిన మొత్తాన్ని మా సర్వర్ నిర్ణయిస్తుంది. ఆఫర్ ఉంటే వర్తింపజేస్తుంది. రహస్య చెల్లింపు సమాచారం ఇక్కడ చూపించం." : "Amount fixed by server — offer auto-applies. Secret safe 🔒"}</p>
+          <p className="text-[11px] text-gray-500">{te ? "చెల్లించాల్సిన మొత్తాన్ని మా సర్వర్ నిర్ణయిస్తుంది. ఆఫర్ ఉంటే వర్తింపజేస్తుంది. రహస్య పేమెంట్ సమాచారం ఇక్కడ చూపించం." : "Amount fixed by server — offer auto-applies. Secret safe 🔒"}</p>
         </>
       ) : (
         <>
           <div className="text-xs font-bold text-[#7A0C2E]">
             {te ? "ఆర్డర్" : "Order"} {order.id} • ₹{order.final_amount}
             {order.discount ? <span className="ml-1 text-green-700">(−₹{order.discount} {order.offer_code})</span> : null}
-            <span className="ml-1 font-normal text-gray-500">• {te ? "గడువు 24 గంటలు" : "valid 24h"}</span>
+            <span className="ml-1 font-normal text-gray-500">• {te ? "ఎక్స్‌పైరీ 24 గంటలు" : "valid 24h"}</span>
           </div>
           {order.mode === "manual_upi" && order.upi_id && (
             <div className="text-[11px] bg-white rounded-lg p-2.5 border space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-maroon text-xs"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "సురక్షిత ఆన్‌లైన్ చెల్లింపు" : "Secure Online Payment"}</span>
+                <span className="font-bold text-maroon text-xs"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "సురక్షిత ఆన్‌లైన్ పేమెంట్" : "Secure Online Payment"}</span>
                 <span className="font-bold text-emerald-800 text-xs">₹{order.final_amount}</span>
               </div>
 
@@ -290,7 +290,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/api/pay/qr/${encodeURIComponent(order.id)}.png?token=${encodeURIComponent(order.qr_token || "")}`}
-                  alt={te ? "UPI చెల్లింపు కోసం QR కోడ్" : "Scan and Pay via UPI"}
+                  alt={te ? "UPI పేమెంట్ కోసం QR కోడ్" : "Scan and Pay via UPI"}
                   width={140}
                   height={140}
                   className="w-32 h-32 rounded-lg shadow-xs border border-slate-200"
@@ -306,11 +306,11 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
               </LocaleAnchor>
               {order.status === "claimed" ? (
                 <div className="font-bold text-green-700 bg-green-50 p-2 rounded-lg border border-green-200">
-                  {te ? "UTR అందింది. నిర్వాహకుల పరిశీలనలో ఉంది. చెల్లింపు నిర్ధారణ తర్వాతే క్రెడిట్లు జమ అవుతాయి." : "✅ UTR received — admin is verifying, credits soon 🙏"}
+                  {te ? "UTR అందింది. నిర్వాహకుల చెక్‌లో ఉంది. పేమెంట్ కన్ఫర్మేషన్ తర్వాతే క్రెడిట్లు జమ అవుతాయి." : "✅ UTR received — admin is verifying, credits soon 🙏"}
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <div className="text-[10px] text-gray-500 font-bold">{te ? "చెల్లింపు తర్వాత 12 అంకెల UTR ఇవ్వండి:" : "Enter 12-digit UTR after payment:"}</div>
+                  <div className="text-[10px] text-gray-500 font-bold">{te ? "పేమెంట్ తర్వాత 12 అంకెల UTR ఇవ్వండి:" : "Enter 12-digit UTR after payment:"}</div>
                   <div className="flex flex-col gap-2">
                     <input value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, "").slice(0, 12))}
                       placeholder={te ? "12 అంకెల UTR" : "12-digit UTR"} inputMode="numeric"
@@ -326,17 +326,17 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
           )}
           <button type="button" onClick={refreshStatus} disabled={statusBusy}
             className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
-            {statusBusy ? (te ? "స్థితిని తెలుసుకుంటున్నాం…" : "Checking status…") : (te ? "చెల్లింపు స్థితిని మళ్లీ చూడండి" : "↻ Refresh payment status")}
+            {statusBusy ? (te ? "స్టేటస్‌ను తెలుసుకుంటున్నాం…" : "Checking status…") : (te ? "పేమెంట్ స్టేటస్‌ను మళ్లీ చూడండి" : "↻ Refresh payment status")}
           </button>
           <button type="button" onClick={payNow} disabled={busy}
             className="w-full rounded-lg bg-[#7A0C2E] hover:bg-[#911239] text-white px-4 py-2.5 text-xs font-black shadow-md transition disabled:opacity-50">
-            {order.mode === "razorpay" ? (te ? "Razorpayతో చెల్లించండి (కార్డులు/UPI/నెట్ బ్యాంకింగ్)" : "💳 Pay with Razorpay (Cards/UPI/NetBanking)") : te ? "ఆన్‌లైన్ చెల్లింపు పూర్తి చేయండి" : "💳 Complete Payment"}
+            {order.mode === "razorpay" ? (te ? "Razorpayతో చెల్లించండి (కార్డులు/UPI/నెట్ బ్యాంకింగ్)" : "💳 Pay with Razorpay (Cards/UPI/NetBanking)") : te ? "ఆన్‌లైన్ పేమెంట్ పూర్తి చేయండి" : "💳 Complete Payment"}
           </button>
           <button type="button" onClick={() => { setOrder(null); setMsg(null); }} className="text-[11px] underline text-gray-500">{te ? "← ఆఫర్ మార్చండి" : "← Change offer"}</button>
         </>
       )}
       {msg?.f(te) ? <p className="text-[11px] font-bold text-gray-700"><StatusText text={msg.f(te)} /></p> : null}
-      <button type="button" onClick={() => { setOpen(false); setOrder(null); setMsg(null); }} className="text-[11px] underline text-gray-400">{te ? "మూసివేయండి" : "close"}</button>
+      <button type="button" onClick={() => { setOpen(false); setOrder(null); setMsg(null); }} className="text-[11px] underline text-gray-400">{te ? "క్లోజ్ చేయండి" : "close"}</button>
     </div>
   );
 }

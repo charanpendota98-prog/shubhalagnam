@@ -49,7 +49,7 @@ for(const lang of ['te','en'])test(`owner can revoke browser capped link ${lang}
   await page.locator('.account-secondary-nav summary').click();
   await page.getByRole('button',{name:lang==='en'?'Devices & Elder Links':'పరికరాలు & పెద్దల లింక్‌లు',exact:true}).click();
   const panel=page.locator('#account-task-panel');
-  await expect(panel).toContainText(lang==='en'?'New browser limit reached':'కొత్త బ్రౌజర్ల పరిమితి చేరింది');
+  await expect(panel).toContainText(lang==='en'?'New browser limit reached':'కొత్త బ్రౌజర్ల లిమిట్ చేరింది');
   await expect(panel).toContainText(lang==='en'?'With cookies enabled':'కుకీలు ఆన్‌లో ఉంటే');
   await panel.screenshot({path:`artifacts/review-browser-views/owner-${lang}-320.png`});
   await panel.getByRole('button',{name:lang==='en'?'Revoke Link':'వెంటనే రద్దు చేయి',exact:true}).click();

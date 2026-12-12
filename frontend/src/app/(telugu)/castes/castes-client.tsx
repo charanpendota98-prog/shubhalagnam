@@ -219,7 +219,7 @@ export default function CastesClient() {
               {[
                 { value: EXTENDED_COMMUNITIES.length, en: "configured channel hubs", te: "రిజిస్ట్రీ కమ్యూనిటీ హబ్‌లు" },
                 { value: CHANNEL_STATS.by_tier.L3_CASTE, en: "community-specific channel entries", te: "కమ్యూనిటీ-వారీ ఛానల్ ఎంట్రీలు" },
-                { value: CASTES_DETAILED.length, en: "registration options", te: "నమోదు ఎంపికలు" },
+                { value: CASTES_DETAILED.length, en: "registration options", te: "రిజిస్టర్ ఎంపికలు" },
                 { value: "A–Z", en: "search and filter", te: "వెతకడం & వడపోత" },
               ].map((stat) => (
                 <div key={stat.en} className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 backdrop-blur-sm">
@@ -230,7 +230,7 @@ export default function CastesClient() {
             </div>
 
             <div className="mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
-              <label htmlFor="community-directory-search" className="sr-only">{te ? "కమ్యూనిటీ హబ్‌లు, నమోదు ఎంపికలు లేదా ఉపసమాజాలను వెతకండి" : "Search hubs, registration options, or sub-communities"}</label>
+              <label htmlFor="community-directory-search" className="sr-only">{te ? "కమ్యూనిటీ హబ్‌లు, రిజిస్టర్ ఎంపికలు లేదా ఉపసమాజాలను వెతకండి" : "Search hubs, registration options, or sub-communities"}</label>
               <input
                 id="community-directory-search"
                 type="search"
@@ -242,7 +242,7 @@ export default function CastesClient() {
               />
               {search ? (
                 <button type="button" onClick={() => setSearch("")} className="min-h-12 rounded-2xl border border-white/30 bg-white/15 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                  {te ? "వెతుకులాట తొలగించండి" : "Clear search"}
+                  {te ? "వెతుకులాట డిలీట్ చేయండి" : "Clear search"}
                 </button>
               ) : null}
             </div>
@@ -257,7 +257,7 @@ export default function CastesClient() {
           title={te ? "మీ కులం ఎంచుకోండి — సంబంధాలు చూడండి" : "Select Your Community — Explore Alliances"}
           subtitle={directoryMode === "HUBS"
             ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల సెర్చ్." : "Each listed hub links to bride and groom pages plus profile discovery.")
-            : (te ? "ప్రస్తుత నమోదు ఎంపికలు, వాటి ఉపసమాజాలు మరియు సభ్యుల నమోదు చేసిన ప్రొఫైళ్లను చూడండి." : "Browse current registration choices, their sub-communities, and member-entered profile searches.")}
+            : (te ? "ప్రస్తుత రిజిస్టర్ ఎంపికలు, వాటి ఉపసమాజాలు మరియు సభ్యుల ఎంటర్ చేసిన ప్రొఫైళ్లను చూడండి." : "Browse current registration choices, their sub-communities, and member-entered profile searches.")}
           telugu={te}
         />
 
@@ -289,7 +289,7 @@ export default function CastesClient() {
                 onClick={() => changeDirectoryMode("REGISTRATION")}
                 className={`min-h-12 rounded-2xl border px-3 py-2 text-left text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${directoryMode === "REGISTRATION" ? "maroon-gradient border-transparent text-white shadow-sm" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-maroon/40"}`}
               >
-                <span className="block">{te ? "నమోదు కమ్యూనిటీ ఎంపికలు" : "Registration catalogue"}</span>
+                <span className="block">{te ? "రిజిస్టర్ కమ్యూనిటీ ఎంపికలు" : "Registration catalogue"}</span>
                 <span className="mt-0.5 block text-[10px] opacity-75">{CASTES_DETAILED.length} {te ? "ఎంపికలు" : "current options"}</span>
               </button>
             </div>
@@ -299,7 +299,7 @@ export default function CastesClient() {
             <>
               <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
                 <p className="max-w-xl text-[11px] leading-relaxed text-slate-600">
-                  {te ? "OC / BC / SC / ST ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే; అధికారిక అర్హత లేదా కుల ధృవీకరణ కావు." : "OC / BC / SC / ST tags are for navigation only; they are not official eligibility or caste-verification decisions."}
+                  {te ? "OC / BC / SC / ST ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే; అఫీషియల్ ఎలిజిబిలిటీ లేదా కుల వెరిఫికేషన్ కావు." : "OC / BC / SC / ST tags are for navigation only; they are not official eligibility or caste-verification decisions."}
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={te ? "కమ్యూనిటీ వర్గం" : "Community group"}>
                   {CATEGORY_TABS.map((cat) => {
@@ -318,7 +318,7 @@ export default function CastesClient() {
                   })}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={te ? "లిస్టు చేసిన బాహ్య destination వడపోత" : "Filter by listed external destination"}>
+              <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={te ? "లిస్టు చేసిన బయటి destination వడపోత" : "Filter by listed external destination"}>
                 <span className="mr-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{te ? "లింకులు" : "Listed links"}</span>
                 {LINK_TABS.map((tab) => (
                   <button
@@ -335,7 +335,7 @@ export default function CastesClient() {
             </>
           ) : (
             <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
-              {te ? "ఈ జాబితా ప్రస్తుత నమోదు ఎంపికలను చూపిస్తుంది; ఇది అన్ని కమ్యూనిటీల అధికారిక జాబితా కాదు. కమ్యూనిటీకి నేరుగా సరిపోయే బాహ్య లింక్ లేకపోతే ఊహించి చూపించము." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
+              {te ? "ఈ లిస్ట్ ప్రస్తుత రిజిస్టర్ ఎంపికలను చూపిస్తుంది; ఇది అన్ని కమ్యూనిటీల అఫీషియల్ లిస్ట్ కాదు. కమ్యూనిటీకి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించం." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
             </p>
           )}
 
@@ -379,7 +379,7 @@ export default function CastesClient() {
             ) : null}
             {hasActiveFilters ? (
               <button type="button" onClick={clearDirectoryFilters} className="min-h-10 rounded-lg px-2.5 text-[11px] font-bold text-[#7A0C2E] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                {te ? "అన్ని వడపోతలు తొలగించండి" : "Clear filters"}
+                {te ? "అన్ని వడపోతలు డిలీట్ చేయండి" : "Clear filters"}
               </button>
             ) : null}
           </div>
@@ -418,7 +418,7 @@ export default function CastesClient() {
 
                   {layout === "GRID" ? (
                     <div className="mt-4 rounded-2xl border border-amber-100 bg-amber-50/60 p-3">
-                      <div className="text-[11px] font-bold text-slate-800">{te ? "నమోదు ఎంపికలు" : "Registration options"}</div>
+                      <div className="text-[11px] font-bold text-slate-800">{te ? "రిజిస్టర్ ఎంపికలు" : "Registration options"}</div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
                         {te ? (c.subcastes.length ? `ఈ హబ్‌కు ${c.subcastes.length} ఉపసమాజ ఎంపికలు నమోదు ఫారంలో ఉన్నాయి.` : "సరైన ఉపసమాజం కనిపించకపోతే స్వయంగా పేర్కొన్న పేరును నమోదు చేయవచ్చు.") : (c.subcastes.length ? `${c.subcastes.length} sub-community options are available in registration; the list is not exhaustive.` : "If no listed option fits, registration supports a self-described name.")}
                       </p>
@@ -435,15 +435,15 @@ export default function CastesClient() {
                   </div>
 
                   <div className={`mt-3 grid grid-cols-2 gap-2 ${layout === "COMPACT" ? "lg:mt-0 lg:w-56 lg:shrink-0" : ""}`}>
-                    {brideTelegram ? <LocaleAnchor href={brideTelegram} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల Telegram destination తెరవండి` : `Open the listed Telegram destination for ${c.englishName} brides`} title={te ? "బాహ్య Telegram లింక్; అందుబాటు తనిఖీ చేయబడదు" : "External Telegram link; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#229ED9] focus-visible:ring-offset-2"><TelegramIcon className="h-4 w-4" mono /> Telegram</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><TelegramIcon className="h-4 w-4" mono /> {te ? "Telegram లింక్ లేదు" : "No Telegram link"}</span>}
-                    {brideWhatsApp ? <LocaleAnchor href={brideWhatsApp} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల WhatsApp channel తెరవండి` : `Open the listed WhatsApp channel for ${c.englishName} brides`} title={te ? "బాహ్య WhatsApp channel; అందుబాటు తనిఖీ చేయబడదు" : "External WhatsApp channel; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#128C4A] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#128C4A] focus-visible:ring-offset-2"><WhatsAppIcon className="h-4 w-4" mono /> WhatsApp</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><WhatsAppIcon className="h-4 w-4" mono /> {te ? "WhatsApp లింక్ లేదు" : "No WhatsApp link"}</span>}
+                    {brideTelegram ? <LocaleAnchor href={brideTelegram} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల Telegram destination తెరవండి` : `Open the listed Telegram destination for ${c.englishName} brides`} title={te ? "బయటి Telegram లింక్; అందుబాటు చెక్ చేయం" : "External Telegram link; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#229ED9] focus-visible:ring-offset-2"><TelegramIcon className="h-4 w-4" mono /> Telegram</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><TelegramIcon className="h-4 w-4" mono /> {te ? "Telegram లింక్ లేదు" : "No Telegram link"}</span>}
+                    {brideWhatsApp ? <LocaleAnchor href={brideWhatsApp} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల WhatsApp channel తెరవండి` : `Open the listed WhatsApp channel for ${c.englishName} brides`} title={te ? "బయటి WhatsApp channel; అందుబాటు చెక్ చేయం" : "External WhatsApp channel; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#128C4A] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#128C4A] focus-visible:ring-offset-2"><WhatsAppIcon className="h-4 w-4" mono /> WhatsApp</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><WhatsAppIcon className="h-4 w-4" mono /> {te ? "WhatsApp లింక్ లేదు" : "No WhatsApp link"}</span>}
                   </div>
 
                   <div className={`mt-auto pt-4 ${layout === "COMPACT" ? "lg:mt-0 lg:w-48 lg:shrink-0 lg:pt-0" : ""}`}>
                     <Link href={matchesHref} className="block min-h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs font-extrabold text-[#7A0C2E] transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
                       🔎 {te ? (c.matchQuery ? "ఈ కమ్యూనిటీ సంబంధాలు చూడండి" : "ప్రొఫైల్ మ్యాచ్‌లు చూడండి") : (c.matchQuery ? `Browse ${c.englishName} matches` : "Browse all matches")}
                     </Link>
-                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "లింకులు నమోదు చేసిన destinations మాత్రమే; బాహ్య సేవ స్థితి ధృవీకరించబడదు." : "Only configured destinations are shown; external service status is not verified."}</p>
+                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "లింకులు ఎంటర్ చేసిన destinations మాత్రమే; బయటి సేవ స్టేటస్ ధృవీకరించబడదు." : "Only configured destinations are shown; external service status is not verified."}</p>
                   </div>
                 </div>
               </Reveal>
@@ -467,7 +467,7 @@ export default function CastesClient() {
                           {te ? community.te : community.en}
                         </h3>
                         <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                          {te ? "ప్రస్తుత నమోదు ఎంపిక" : "Current registration option"}
+                          {te ? "ప్రస్తుత రిజిస్టర్ ఎంపిక" : "Current registration option"}
                         </p>
                       </div>
                       <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-lg">🪷</span>
@@ -490,7 +490,7 @@ export default function CastesClient() {
                       </details>
                     ) : (
                       <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
-                        {te ? "ఈ ఎంపికకు ఉపసమాజ జాబితా లేదు; అవసరమైతే నమోదు సమయంలో స్వయంగా పేర్కొన్న పేరు ఉపయోగించండి." : "No sub-community choices are listed for this option; use a self-described name during registration if needed."}
+                        {te ? "ఈ ఎంపికకు ఉపసమాజ లిస్ట్ లేదు; అవసరం ఉంటే రిజిస్టర్ సమయంలో స్వయంగా పేర్కొన్న పేరు ఉపయోగించండి." : "No sub-community choices are listed for this option; use a self-described name during registration if needed."}
                       </p>
                     )}
 
@@ -519,11 +519,11 @@ export default function CastesClient() {
                         {te ? (isSelfDescribed ? "మ్యాచ్‌లు చూడండి" : "సంబంధాలు చూడండి") : (isSelfDescribed ? "Browse matches" : `Find ${community.en} matches`)}
                       </Link>
                       <Link href="/register" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-[10px] font-extrabold text-slate-700 transition hover:border-maroon/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                        {te ? "నమోదు ప్రారంభించండి" : "Start registration"}
+                        {te ? "రిజిస్ట్రేషన్ స్టార్ట్ చేయండి" : "Start registration"}
                       </Link>
                     </div>
                     <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">
-                      {te ? "మ్యాచ్‌లు సభ్యులు నమోదు చేసిన caste / sub-community పదాలను బట్టి వడపోత చేస్తాయి." : "Profile search uses the member-entered caste or sub-community text; results depend on available profiles."}
+                      {te ? "మ్యాచ్‌లు సభ్యులు ఎంటర్ చేసిన caste / sub-community పదాలను బట్టి వడపోత చేస్తాయి." : "Profile search uses the member-entered caste or sub-community text; results depend on available profiles."}
                     </p>
                   </article>
                 </Reveal>
@@ -540,10 +540,10 @@ export default function CastesClient() {
               {te ? "ఈ వడపోతలకు సరిపడే కమ్యూనిటీలు లేవు" : "No communities match these filters"}
             </div>
             <p className={`text-xs text-gray-500 mt-1 max-w-md mx-auto ${te ? "telugu" : ""}`}>
-              {te ? "పేరు కనిపించకపోతే ఉచిత నమోదులో ‘Other / self-described’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును నమోదు చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
+              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘Other / self-described’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
             </p>
             <Link href="/register" className="inline-block mt-5 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift">
-              {te ? "📝 ఉచిత నమోదు" : "Register Free"}
+              {te ? "📝 ఫ్రీ రిజిస్టర్" : "Register Free"}
             </Link>
           </div>
         )}
@@ -555,13 +555,13 @@ export default function CastesClient() {
               {te ? "మీ కులానికి సరిపోయే సంబంధాలు కావాలా?" : "Explore profiles by community"}
             </div>
             <div className={`text-xs text-white/80 mt-1 ${te ? "telugu" : ""}`}>
-              {te ? "ఉచితంగా నమోదు చేసుకోండి • మొదటి 3 interest requests ఉచితం" : "Register for free • First 3 interest requests are free"}
+              {te ? "ఫ్రీగా రిజిస్టర్ చేసుకోండి • మొదటి 3 interest requests ఫ్రీ" : "Register for free • First 3 interest requests are free"}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2.5">
             <Link href="/register" className="gold-gradient text-maroon font-black px-6 py-3 rounded-2xl text-xs hover-lift shadow-md">
-              {te ? "📝 ఉచిత నమోదు" : "📝 Register FREE"}
+              {te ? "📝 ఫ్రీ రిజిస్టర్" : "📝 Register FREE"}
             </Link>
             <Link href="/channels" className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-5 py-3 rounded-2xl text-xs transition">
               📢 {CHANNEL_STATS.total} {te ? "పబ్లిక్ ఛానల్ listings" : "public channel listings"}

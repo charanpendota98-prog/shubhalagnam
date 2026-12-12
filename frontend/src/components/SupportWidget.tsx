@@ -19,10 +19,10 @@ export default function SupportWidget() {
   // A direct support button is shown only when an administrator has supplied
   // a WhatsApp destination. Never disguise a safety page as WhatsApp support.
   if (!whatsappUrl) return null;
-  const label = te ? "WhatsApp సహాయం" : "WhatsApp Support";
-  const subtitle = te ? "సందేశం పంపడానికి WhatsApp తెరవండి" : "Open WhatsApp to start a message";
-  const ariaNote = `${label}; ${te ? "బాహ్య WhatsApp లింక్ తెరుస్తుంది" : "opens an external WhatsApp link"}`;
-  const title = te ? "WhatsApp తెరుస్తుంది; బాహ్య సేవ లభ్యతను ఈ సైట్ నిర్ధారించదు" : "Opens WhatsApp; this site does not verify external service availability";
+  const label = te ? "WhatsApp హెల్ప్" : "WhatsApp Support";
+  const subtitle = te ? "మెసేజ్ పంపడానికి WhatsApp తెరవండి" : "Open WhatsApp to start a message";
+  const ariaNote = `${label}; ${te ? "బయటి WhatsApp లింక్ తెరుస్తుంది" : "opens an external WhatsApp link"}`;
+  const title = te ? "WhatsApp తెరుస్తుంది; బయటి సేవ లభ్యతను ఈ సైట్ కన్ఫర్మ్ చేయదు" : "Opens WhatsApp; this site does not verify external service availability";
 
   const pillBody = (
     <>

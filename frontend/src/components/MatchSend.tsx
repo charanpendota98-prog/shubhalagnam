@@ -142,7 +142,7 @@ export default function MatchSend() {
   };
 
   const createOrder = async () => {
-    if (data?.role !== "owner") { setFlash(te ? "ఈ చర్య owner access మాత్రమే" : "Only the owner can create a payment order"); return; }
+    if (data?.role !== "owner") { setFlash(te ? "ఈ యాక్షన్ owner access మాత్రమే" : "Only the owner can create a payment order"); return; }
     const r = await fetch("/api/admin/assist-orders",
       { method: "POST", headers: { ...authHeaders(true), "Content-Type": "application/json" },
         body: JSON.stringify({ buyer_id: data?.buyer?.tsap_id, amount: 500, note: "match-send console" }) });
@@ -290,7 +290,7 @@ export default function MatchSend() {
           <div className="mt-3 rounded-2xl bg-gray-50 p-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-bold text-[#7A0C2E]">🔎 Filters</span>
-              <span className="text-[11px] text-slate-500">{te ? "నమోదైన check మాత్రమే; గుర్తింపు హామీ కాదు." : "Recorded check only; identity is not guaranteed."}</span>
+              <span className="text-[11px] text-slate-500">{te ? "రిజిస్టర్ అయిన check మాత్రమే; ఐడీ గ్యారంటీ కాదు." : "Recorded check only; identity is not guaranteed."}</span>
               <label>Age <input type="number" value={fAgeMin} onChange={(e) => setFAgeMin(Number(e.target.value))} aria-label="Min age" className="w-14 rounded-lg border px-1 py-1" /></label>
               <span>–</span>
               <label><input type="number" value={fAgeMax} onChange={(e) => setFAgeMax(Number(e.target.value))} aria-label="Max age" className="w-14 rounded-lg border px-1 py-1" /></label>
@@ -301,10 +301,10 @@ export default function MatchSend() {
                 <option value="">{te ? "District: అన్నీ" : "District: all"}</option>{visibleDistricts.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
               <select value={fMarital} onChange={(e) => setFMarital(e.target.value)} aria-label="Marital" className="rounded-lg border px-2 py-1">
-                <option value="">{te ? "వైవాహిక స్థితి: అన్నీ" : "Marital status: all"}</option>
+                <option value="">{te ? "వైవాహిక స్టేటస్: అన్నీ" : "Marital status: all"}</option>
                 {MARITAL_STATUS_FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{te ? option.te : option.en}</option>)}
               </select>
-              <label className="flex items-center gap-1"><input type="checkbox" checked={fVerificationEvidence} onChange={(e) => setFVerificationEvidence(e.target.checked)} /> {te ? "నమోదైన చెక్ (ఫోన్ OTP / ఫోటో / ID)" : "Recorded check (phone OTP / photo / ID)"}</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={fVerificationEvidence} onChange={(e) => setFVerificationEvidence(e.target.checked)} /> {te ? "రికార్డ్ అయిన చెక్ (ఫోన్ OTP / ఫోటో / ID)" : "Recorded check (phone OTP / photo / ID)"}</label>
               <label className="flex items-center gap-1"><input type="checkbox" checked={fPhoto} onChange={(e) => setFPhoto(e.target.checked)} /> 📸 photo</label>
               <select value={fReligion} onChange={(e) => setFReligion(e.target.value)} aria-label="Religion" className="rounded-lg border px-2 py-1">
                 <option value="Hindu">{te ? "🕉️ హిందూ" : "🕉️ Hindu"}</option>
@@ -384,7 +384,7 @@ export default function MatchSend() {
               </select>
               <button type="button" onClick={() => void deliver()} disabled={!selIds.length || selIds.length > 5}
                 className="rounded-xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                🚀 {te ? "వ్యక్తిగతంగా పంపండి" : "Send personally"}
+                🚀 {te ? "పర్సనల్‌గా పంపండి" : "Send personally"}
               </button>
               <button type="button" onClick={() => void refreshCopy()} className="rounded-xl border border-[#7A0C2E] px-4 py-2 text-xs font-bold text-[#7A0C2E]">
                 📋 Copy-list refresh

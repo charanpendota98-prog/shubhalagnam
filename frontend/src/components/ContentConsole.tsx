@@ -91,7 +91,7 @@ export default function ContentConsole() {
       {sub === "pages" && (
         <div className="space-y-2">
           <div className="rounded-xl border p-3 text-xs space-y-2 bg-rose-50/40">
-            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕" /> {te ? "పేజీ సృష్టించండి లేదా నవీకరించండి (ఇప్పటికే ఉన్న slug‌ను నవీకరిస్తుంది)" : "Create or update a page (an existing slug updates that page)"}</div>
+            <div className="font-bold text-[#7A0C2E]"><StatusText text="➕" /> {te ? "పేజీ క్రియేట్ చేయండి లేదా అప్‌డేట్ చేయండి (ఇప్పటికే ఉన్న slugను నవీకరిస్తుంది)" : "Create or update a page (an existing slug updates that page)"}</div>
             <div className="grid md:grid-cols-2 gap-2">
               <input value={pg.slug} onChange={(e) => setPg({ ...pg, slug: e.target.value.toLowerCase() })} placeholder="slug (about-us)" className="rounded-lg border px-2 py-1.5 font-mono" aria-label="Slug" />
               <input value={pg.tags} onChange={(e) => setPg({ ...pg, tags: e.target.value })} placeholder="tags (csv: info, trust)" className="rounded-lg border px-2 py-1.5" aria-label="Tags" />
@@ -115,9 +115,9 @@ export default function ContentConsole() {
               <span>{p.title_en} • {p.title_te}</span>
               <span className="text-gray-400">{(p.tags || []).map((t: string) => `#${t}`).join(" ")}</span>
               <span className="ml-auto flex gap-1">
-                <button type="button" aria-label={te ? "పేజీని సవరించండి" : "Edit page"} onClick={() => setPg({ slug: p.slug, title_en: p.title_en, title_te: p.title_te, body_en: p.body_en, body_te: p.body_te, photos: (p.photos || []).join(","), tags: (p.tags || []).join(","), published: !!p.published })} className="rounded-lg bg-blue-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="✏️" /></button>
+                <button type="button" aria-label={te ? "పేజీని ఎడిట్ చేయండి" : "Edit page"} onClick={() => setPg({ slug: p.slug, title_en: p.title_en, title_te: p.title_te, body_en: p.body_en, body_te: p.body_te, photos: (p.photos || []).join(","), tags: (p.tags || []).join(","), published: !!p.published })} className="rounded-lg bg-blue-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="✏️" /></button>
                 <button type="button" onClick={() => void post("/api/admin/cms/pages", { ...p, published: !p.published })} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">ON/OFF</button>
-                <button type="button" aria-label={te ? "పేజీని తొలగించండి" : "Delete page"} onClick={() => void post("/api/admin/cms/delete", { kind: "page", id: p.slug })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
+                <button type="button" aria-label={te ? "పేజీని డిలీట్ చేయండి" : "Delete page"} onClick={() => void post("/api/admin/cms/delete", { kind: "page", id: p.slug })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
               </span>
             </div>
           ))}
@@ -157,7 +157,7 @@ export default function ContentConsole() {
               <span className="text-gray-500">{s.district} {(s.tags || []).map((t: string) => `#${t}`).join(" ")}</span>
               <span className="ml-auto flex gap-1">
                 <button type="button" onClick={() => void post("/api/admin/cms/stories", { ...s, tags: (s.tags || []).join(","), published: !s.published })} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">{s.published ? "ON" : "OFF"}</button>
-                <button type="button" aria-label={te ? "స్టోరీని తొలగించండి" : "Delete story"} onClick={() => void post("/api/admin/cms/delete", { kind: "story", id: s.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
+                <button type="button" aria-label={te ? "స్టోరీని డిలీట్ చేయండి" : "Delete story"} onClick={() => void post("/api/admin/cms/delete", { kind: "story", id: s.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
               </span>
             </div>
           ))}
@@ -187,7 +187,7 @@ export default function ContentConsole() {
               <span className="text-gray-500">{(b.pages || []).join(",")} {b.link ? `→ ${b.link}` : ""}</span>
               <span className="ml-auto flex gap-1">
                 <button type="button" onClick={() => void post("/api/admin/cms/banners", { ...b, active: !b.active })} className="rounded-lg bg-gray-800 text-white px-3 py-1 text-[11px] font-bold">{b.active ? "ON" : "OFF"}</button>
-                <button type="button" aria-label={te ? "బ్యానర్‌ను తొలగించండి" : "Delete banner"} onClick={() => void post("/api/admin/cms/delete", { kind: "banner", id: b.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
+                <button type="button" aria-label={te ? "బ్యానర్‌ను డిలీట్ చేయండి" : "Delete banner"} onClick={() => void post("/api/admin/cms/delete", { kind: "banner", id: b.id })} className="rounded-lg bg-red-600 text-white px-3 py-1 text-[11px] font-bold"><StatusText text="🗑️" /></button>
               </span>
             </div>
           ))}

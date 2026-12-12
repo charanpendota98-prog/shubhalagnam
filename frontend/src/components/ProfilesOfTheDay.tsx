@@ -130,7 +130,7 @@ export default function ProfilesOfTheDay() {
         <EmptyState
           icon="⚠️"
           title={te ? "స్పాట్‌లైట్ ప్రొఫైళ్లు లోడ్ కాలేదు" : "Spotlight profiles did not load"}
-          description={te ? "ప్రస్తుతం ఈ విభాగం అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి." : "This section is unavailable right now. Please try again in a moment."}
+          description={te ? "ఇప్పుడు ఈ విభాగం అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి." : "This section is unavailable right now. Please try again in a moment."}
           action={
             <Button variant="outline" onClick={() => window.location.reload()}>
               {te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}
@@ -140,8 +140,8 @@ export default function ProfilesOfTheDay() {
       ) : profiles.length === 0 ? (
         <EmptyState
           icon="💍"
-          title={te ? "ఆమోదించిన స్పాట్‌లైట్ ప్రొఫైళ్లు లేవు" : "No approved spotlight profiles right now"}
-          description={te ? "సభ్యులు సమర్పించిన వివరాలను స్పాట్‌లైట్ సమీక్ష స్వతంత్రంగా నిర్ధారించదు." : "Spotlight review does not independently verify member-submitted details."}
+          title={te ? "అప్రూవ్ చేసిన స్పాట్‌లైట్ ప్రొఫైళ్లు లేవు" : "No approved spotlight profiles right now"}
+          description={te ? "సభ్యులు పంపిన వివరాలను స్పాట్‌లైట్ రివ్యూ స్వతంత్రంగా కన్ఫర్మ్ చేయదు." : "Spotlight review does not independently verify member-submitted details."}
         />
       ) : (
         <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -203,13 +203,13 @@ export default function ProfilesOfTheDay() {
                       <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                         {(displayEducation || displayJob) && (
                           <div className="min-w-0 rounded-xl border border-slate-100 p-2.5">
-                            <dt className="text-[10px] text-slate-500">{te ? "విద్య / ఉద్యోగం" : "Education / work"}</dt>
+                            <dt className="text-[10px] text-slate-500">{te ? "విద్య / జాబ్" : "Education / work"}</dt>
                             <dd className="break-words font-semibold text-slate-800">{[displayEducation, displayJob].filter(Boolean).join(" · ")}</dd>
                           </div>
                         )}
                         {displayDistrict && (
                           <div className="min-w-0 rounded-xl border border-slate-100 p-2.5">
-                            <dt className="text-[10px] text-slate-500">{te ? "ప్రాంతం" : "Location"}</dt>
+                            <dt className="text-[10px] text-slate-500">{te ? "ప్లేస్" : "Location"}</dt>
                             <dd className="break-words font-semibold text-slate-800">{displayDistrict}</dd>
                           </div>
                         )}
@@ -234,7 +234,7 @@ export default function ProfilesOfTheDay() {
           <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-amber-300 bg-slate-950 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between gap-3 bg-slate-900 px-4 py-3 text-white">
               <h2 className="text-sm font-bold">{te ? "ప్రొఫైల్ వీడియో" : "Profile video"}</h2>
-              <button type="button" onClick={() => setActiveVideo(null)} className="min-h-10 min-w-10 rounded-lg bg-white/10 text-lg font-bold hover:bg-white/20" aria-label={te ? "వీడియో మూసివేయండి" : "Close video"}>×</button>
+              <button type="button" onClick={() => setActiveVideo(null)} className="min-h-10 min-w-10 rounded-lg bg-white/10 text-lg font-bold hover:bg-white/20" aria-label={te ? "వీడియో క్లోజ్ చేయండి" : "Close video"}>×</button>
             </div>
             <div className="aspect-video w-full bg-black">
               {activeVideo.kind === "embed" ? (

@@ -69,7 +69,7 @@ for(const lang of ['te','en'])test(`payment offer order and UTR survive language
  await setupPayment(page,lang);await page.getByRole('textbox',{name:lang==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true}).fill('SYNTHETIC');
  await switchLanguage(page,lang);const other=lang==='te'?'en':'te';
  await expect(page.getByRole('textbox',{name:other==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true})).toHaveValue('SYNTHETIC');expect(orderCalls).toBe(0);
- await page.getByRole('button',{name:other==='te'?'ఆర్డర్ సృష్టించండి →':'Order →',exact:true}).click();
+ await page.getByRole('button',{name:other==='te'?'ఆర్డర్ క్రియేట్ చేయండి →':'Order →',exact:true}).click();
  await page.getByRole('textbox',{name:other==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true}).fill('123456789012');expect(orderCalls).toBe(1);
  await switchLanguage(page,other);await expect(page.getByRole('textbox',{name:lang==='te'?'12 అంకెల UTR':'12-digit UTR',exact:true})).toHaveValue('123456789012');expect(orderCalls).toBe(1);
  await page.screenshot({path:`artifacts/locale-state/payment-${lang}.png`,animations:'disabled'});
@@ -84,7 +84,7 @@ for(const lang of ['te','en'])test(`contact modal payment language never resets 
   if(p.startsWith('/api/pay/qr/'))return r.fulfill({status:404,body:''});
   return r.fulfill({json:{success:true,valid:true,tsap_id:'SYN-STATE',items:[],saved:[],searches:[],plans:[],mode:'manual_upi'}});
  });
- await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'సంప్రదించండి',exact:true}).click();
+ await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'కాంటాక్ట్ చేయండి',exact:true}).click();
  await expect.poll(()=>unlocks).toBe(1);
  await page.locator('input[placeholder]').last().fill('SYNTHETIC');
  // The modal covers the header. Dispatch the same toggle click without closing the workflow.
@@ -105,7 +105,7 @@ for(const lang of ['te','en'])test(`home search filters survive language ${lang}
  // re-acquired under its post-switch name. Asserting on the pre-switch locator
  // looked for a combobox that no longer exists and reported a lost filter that
  // was never lost; the value assertions below are unchanged.
- const beforeName=lang==='te'?'కనీస వయస్సు':'Min Age';
- const afterName=lang==='te'?'Min Age':'కనీస వయస్సు';
+ const beforeName=lang==='te'?'కనిష్ఠ వయస్సు':'Min Age';
+ const afterName=lang==='te'?'Min Age':'కనిష్ఠ వయస్సు';
  await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:beforeName,exact:true});await age.selectOption('26');await switchLanguage(page,lang);const ageAfter=page.getByRole('combobox',{name:afterName,exact:true});await expect(ageAfter).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
 });

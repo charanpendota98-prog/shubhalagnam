@@ -177,7 +177,7 @@ export default function SupportBot() {
     setMsgs([]);
     setTicket("");
     setShowTicket(false);
-    setNote(te ? "ఈ chat తొలగించబడింది" : "This chat was deleted");
+    setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
   };
 
   if (!enabled) return null;
@@ -214,8 +214,8 @@ export default function SupportBot() {
           }}
         >
           <header className="flex items-center justify-between bg-[#7a1f3d] px-3 py-2 text-white">
-            <h2 className="text-sm font-bold">{te ? "సహాయం (అధికారిక సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
-            <button type="button" onClick={() => setOpen(false)} aria-label={te ? "మూసివేయండి" : "Close"} className="focus-brand min-h-11 min-w-11 rounded-full text-lg">
+            <h2 className="text-sm font-bold">{te ? "సహాయం (అఫీషియల్ సమాచారం నుంచి)" : "Help (from approved information)"}</h2>
+            <button type="button" onClick={() => setOpen(false)} aria-label={te ? "క్లోజ్ చేయండి" : "Close"} className="focus-brand min-h-11 min-w-11 rounded-full text-lg">
               ×
             </button>
           </header>
@@ -223,7 +223,7 @@ export default function SupportBot() {
             {msgs.length === 0 && (
               <div>
                 <p className="mb-2 text-gray-700">
-                  {te ? "నేను AI కాదు. అధికారిక help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తాను. Password, OTP, card వివరాలు టైప్ చేయకండి." : "I am not an AI model. I answer only from approved help information. Do not type passwords, OTPs or card details."}
+                  {te ? "నేను AI కాదు. అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తాను. Password, OTP, card వివరాలు టైప్ చేయకండి." : "I am not an AI model. I answer only from approved help information. Do not type passwords, OTPs or card details."}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {CHIPS.map((c) => (

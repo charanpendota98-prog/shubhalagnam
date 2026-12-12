@@ -114,7 +114,7 @@ export default function Phase2MemberWorkspace({
       <section className="mv-surface mv-surface__body space-y-3" aria-live="polite">
         <div>
           <h2 className="text-base font-extrabold text-[#7A0C2E]">
-            <KeyRound aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "పరికరాలు & సెషన్ భద్రత" : "Active Devices & Session Security"}
+            <KeyRound aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "పరికరాలు & సెషన్ సెక్యూరిటీ" : "Active Devices & Session Security"}
           </h2>
           <p className="text-xs text-slate-600">
             {te
@@ -151,8 +151,8 @@ export default function Phase2MemberWorkspace({
         setAlertEnabled(nextEnabled);
         setToast(
           nextEnabled
-            ? (te ? "సేవ్ చేసిన శోధన అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
-            : (te ? "అలర్ట్‌లు ఆఫ్ చేయబడ్డాయి." : "Saved-search alerts turned off."),
+            ? (te ? "సేవ్ చేసిన సెర్చ్ అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
+            : (te ? "అలర్ట్‌లు ఆఫ్ చేశాం." : "Saved-search alerts turned off."),
         );
         await loadData();
       } else {
@@ -161,7 +161,7 @@ export default function Phase2MemberWorkspace({
       }
     } catch {
       setAlertSaveFailed(true);
-      setToast(te ? "అలర్ట్ సెట్టింగ్‌లు సేవ్ అయ్యాయో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు రీలోడ్ చేయండి." : "Could not confirm alert settings were saved. Reload before retrying.");
+      setToast(te ? "అలర్ట్ సెట్టింగ్‌లు సేవ్ అయ్యాయో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు రీలోడ్ చేయండి." : "Could not confirm alert settings were saved. Reload before retrying.");
     } finally {
       setBusy(false);
     }
@@ -178,7 +178,7 @@ export default function Phase2MemberWorkspace({
         body: JSON.stringify({ device_label: deviceLabel, enable_cookie: true }),
       });
       if (r.ok) {
-        setToast(te ? "ఈ బ్రౌజర్ HttpOnly కుకీ సెషన్‌తో నమోదైంది." : "Registered current device with HttpOnly session cookie protection.");
+        setToast(te ? "ఈ బ్రౌజర్ HttpOnly కుకీ సెషన్‌తో రికార్డ్ అయింది." : "Registered current device with HttpOnly session cookie protection.");
         await loadData();
       }
     } finally {
@@ -195,7 +195,7 @@ export default function Phase2MemberWorkspace({
         credentials: "same-origin",
       });
       if (r.ok) {
-        setToast(te ? `సెషన్ ${sessionId} రద్దు చేయబడింది.` : `Session ${sessionId} revoked.`);
+        setToast(te ? `సెషన్ ${sessionId} రద్దు అయింది.` : `Session ${sessionId} revoked.`);
         await loadData();
       }
     } finally {
@@ -226,12 +226,12 @@ export default function Phase2MemberWorkspace({
           /* ignore */
         }
         setSessionsRevoked(true);
-        setToast(te ? "అన్ని పరికరాల సెషన్లు రద్దు చేయబడ్డాయి. మళ్లీ లాగిన్ అవ్వండి." : "All device tokens revoked. Please sign in again.");
+        setToast(te ? "అన్ని పరికరాల సెషన్లు రద్దు చేశాం. మళ్లీ లాగిన్ అవ్వండి." : "All device tokens revoked. Please sign in again.");
       } else {
         setToast(te ? "సెషన్లు రద్దు కాలేదు. మళ్లీ ప్రయత్నించండి." : "Sessions were not revoked. Please retry.");
       }
     } catch {
-      setToast(te ? "సెషన్లు రద్దు అయ్యాయో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not confirm session revocation. Please retry.");
+      setToast(te ? "సెషన్లు రద్దు అయ్యాయో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not confirm session revocation. Please retry.");
     } finally {
       setBusy(false);
     }
@@ -252,7 +252,7 @@ export default function Phase2MemberWorkspace({
         const fullUrl = `${window.location.origin}${d.review_link.share_path}`;
         setLatestSharePath(fullUrl);
         navigator.clipboard?.writeText(fullUrl).catch(() => {});
-        setToast(te ? "ప్రైవేట్ రివ్యూ లింక్ సిద్ధమై కాపీ చేయబడింది." : "Private elder review link created & copied to clipboard.");
+        setToast(te ? "ప్రైవేట్ రివ్యూ లింక్ సిద్ధమై కాపీ చేశాం." : "Private elder review link created & copied to clipboard.");
         await loadData();
       }
     } finally {
@@ -269,7 +269,7 @@ export default function Phase2MemberWorkspace({
         credentials: "same-origin",
       });
       if (r.ok) {
-        setToast(te ? "రివ్యూ లింక్ వెంటనే రద్దు చేయబడింది." : "Review link revoked immediately.");
+        setToast(te ? "రివ్యూ లింక్ వెంటనే రద్దు చేశాం." : "Review link revoked immediately.");
         await loadData();
       }
     } finally {
@@ -279,7 +279,7 @@ export default function Phase2MemberWorkspace({
 
   const submitAppointment = async () => {
     if (!aptDate) {
-      setToast(te ? "దయచేసి తేదీని ఎంచుకోండి." : "Please pick a preferred date.");
+      setToast(te ? "ప్లీజ్ తేదీని ఎంచుకోండి." : "Please pick a preferred date.");
       return;
     }
     setBusy(true);
@@ -327,11 +327,11 @@ export default function Phase2MemberWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#7A0C2E]">
-              <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "సేవ్ చేసిన శోధన అలర్ట్స్ & డైజెస్ట్" : "Saved-Search Opt-In Digest & Quiet Hours"}
+              <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "సేవ్ చేసిన సెర్చ్ అలర్ట్స్ & డైజెస్ట్" : "Saved-Search Opt-In Digest & Quiet Hours"}
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "మీ అనుమతి లేకుండా అలర్ట్‌లు పంపబడవు. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) నోటిఫికేషన్‌లు ఆపివేయబడతాయి."
+                ? "మీ పర్మిషన్ లేకుండా అలర్ట్‌లు పంపము. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) నోటిఫికేషన్‌లు ఆపివేయబడతాయి."
                 : "Strictly opt-in: alerts default to off, honor IST quiet hours, and can be disabled in one tap."}
             </p>
           </div>
@@ -354,7 +354,7 @@ export default function Phase2MemberWorkspace({
             </select>
           </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">{te ? "నిశ్శబ్ద సమయం ప్రారంభం (IST)" : "Quiet Hours Start (IST)"}</label>
+            <label className="block font-bold text-slate-700 mb-1">{te ? "నిశ్శబ్ద సమయం స్టార్ట్ (IST)" : "Quiet Hours Start (IST)"}</label>
             <input
               type="time"
               value={quietStart}
@@ -395,17 +395,17 @@ export default function Phase2MemberWorkspace({
             </button>
           )}
           <Link href="/matches" className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700">
-            {te ? "మ్యాచెస్ పేజీలో శోధన సేవ్ చేయండి →" : "Manage Saved Searches on Matches →"}
+            {te ? "మ్యాచెస్ పేజీలో సెర్చ్ సేవ్ చేయండి →" : "Manage Saved Searches on Matches →"}
           </Link>
         </div>
 
         <div className="border-t border-slate-100 pt-3 space-y-2">
           <h3 className="text-xs font-extrabold uppercase text-slate-500">
-            {te ? "మీ సేవ్ చేసిన శోధనల తాజా డైజెస్ట్" : "Current Saved-Search Preview Digest"}
+            {te ? "మీ సేవ్ చేసిన సెర్చ్‌ల తాజా డైజెస్ట్" : "Current Saved-Search Preview Digest"}
           </h3>
           {(digestData?.digests || []).length === 0 ? (
             <p className="text-xs text-slate-500">
-              {te ? "ఇంకా సేవ్ చేసిన శోధనలు లేవు. Matches పేజీలో ఫిల్టర్లు ఎంచుకుని Save Search నొక్కండి." : "No saved searches yet. Save a filter combination on the Matches page to see matching profiles here."}
+              {te ? "ఇంకా సేవ్ చేసిన సెర్చెస్ లేవు. Matches పేజీలో ఫిల్టర్లు ఎంచుకుని Save Search నొక్కండి." : "No saved searches yet. Save a filter combination on the Matches page to see matching profiles here."}
             </p>
           ) : (
             <div className="space-y-2">
@@ -450,7 +450,7 @@ export default function Phase2MemberWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-[#7A0C2E]">
-              <KeyRound aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "పరికరాలు & సెషన్ భద్రత" : "Active Devices & Session Security"}
+              <KeyRound aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "పరికరాలు & సెషన్ సెక్యూరిటీ" : "Active Devices & Session Security"}
             </h2>
             {sessionRead === "ready" && <p className="text-xs text-slate-600">
               {te
@@ -514,11 +514,11 @@ export default function Phase2MemberWorkspace({
       <section className="mv-surface mv-surface__body space-y-3">
         <div>
           <h2 className="text-base font-extrabold text-[#7A0C2E]">
-            <Link2 aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "పెద్దల పరిశీలన కోసం ప్రైవేట్ బయోడేటా లింక్" : "Private Shareable Elder Review Links"}
+            <Link2 aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "పెద్దల చెక్ కోసం ప్రైవేట్ బయోడేటా లింక్" : "Private Shareable Elder Review Links"}
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             {te
-              ? "ఫోన్ నంబర్ లేదా ఈమెయిల్ చూపించకుండా కుటుంబ పెద్దలకు WhatsApp లో పంపగల గడువు ఉన్న బయోడేటా లింక్."
+              ? "ఫోన్ నంబర్ లేదా ఈమెయిల్ చూపించకుండా కుటుంబ పెద్దలకు WhatsApp లో పంపగల ఎక్స్‌పైరీ ఉన్న బయోడేటా లింక్."
               : "Share a time-limited, contact-redacted biodata link with family elders and revoke it anytime."}
           </p>
         </div>
@@ -537,9 +537,9 @@ export default function Phase2MemberWorkspace({
             aria-label="Expiry hours"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
           >
-            <option value={24}>{te ? "24 గంటల గడువు" : "Expires in 24 hours"}</option>
-            <option value={72}>{te ? "3 రోజుల గడువు" : "Expires in 3 days"}</option>
-            <option value={168}>{te ? "7 రోజుల గడువు" : "Expires in 7 days"}</option>
+            <option value={24}>{te ? "24 గంటల ఎక్స్‌పైరీ" : "Expires in 24 hours"}</option>
+            <option value={72}>{te ? "3 రోజుల ఎక్స్‌పైరీ" : "Expires in 3 days"}</option>
+            <option value={168}>{te ? "7 రోజుల ఎక్స్‌పైరీ" : "Expires in 7 days"}</option>
           </select>
           <button
             type="button"
@@ -564,7 +564,7 @@ export default function Phase2MemberWorkspace({
               <div key={lk.link_id} className="rounded-xl border border-slate-200 p-3 text-xs space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <b>{lk.label}</b> ({lk.link_id}) • {lk.view_count}/{lk.max_views} {te ? "బ్రౌజర్ వీక్షణలు" : "browser views"} • <b>{lk.status}</b>{lk.view_limit_reached ? (te ? " • కొత్త బ్రౌజర్ల పరిమితి చేరింది" : " • New browser limit reached") : ""}
+                    <b>{lk.label}</b> ({lk.link_id}) • {lk.view_count}/{lk.max_views} {te ? "బ్రౌజర్ వీక్షణలు" : "browser views"} • <b>{lk.status}</b>{lk.view_limit_reached ? (te ? " • కొత్త బ్రౌజర్ల లిమిట్ చేరింది" : " • New browser limit reached") : ""}
                   </div>
                   {lk.status === "active" && (
                     <button type="button" onClick={() => void revokeElderLink(lk.link_id)} className="text-rose-700 font-bold underline">
@@ -620,16 +620,16 @@ export default function Phase2MemberWorkspace({
             aria-label="Consultation topic"
             className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold"
           >
-            <option value="profile_shortlist_guidance">{te ? "షార్ట్‌లిస్ట్ సూచనలు" : "Shortlist & Filter Guidance"}</option>
-            <option value="assisted_onboarding">{te ? "ప్రొఫైల్ పూర్తి సహాయం" : "Assisted Profile Onboarding"}</option>
-            <option value="family_coordination">{te ? "కుటుంబ సమన్వయ సహాయం" : "Family Process Questions"}</option>
+            <option value="profile_shortlist_guidance">{te ? "షార్ట్‌లిస్ట్ సజెషన్‌లు" : "Shortlist & Filter Guidance"}</option>
+            <option value="assisted_onboarding">{te ? "ప్రొఫైల్ పూర్తి హెల్ప్" : "Assisted Profile Onboarding"}</option>
+            <option value="family_coordination">{te ? "కుటుంబ సమన్వయ హెల్ప్" : "Family Process Questions"}</option>
           </select>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             value={aptNotes}
             onChange={(e) => setAptNotes(e.target.value)}
-            placeholder={te ? "అదనపు వివరాలు (ఐచ్ఛికం)…" : "Optional family context…"}
+            placeholder={te ? "ఎక్స్‌ట్రా వివరాలు (ఐచ్ఛికం)…" : "Optional family context…"}
             aria-label="Consultation notes"
             className="rounded-xl border border-slate-200 px-3 py-2 text-xs flex-1"
           />
@@ -639,7 +639,7 @@ export default function Phase2MemberWorkspace({
             onClick={() => void submitAppointment()}
             className="rounded-xl bg-[#7A0C2E] px-4 py-2 text-xs font-bold text-white"
           >
-            {te ? "స్లాట్ అభ్యర్థించండి" : "Request Consultation"}
+            {te ? "స్లాట్ అడగండి" : "Request Consultation"}
           </button>
         </div>
 
@@ -661,11 +661,11 @@ export default function Phase2MemberWorkspace({
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
         <div>
           <h3 className="text-sm font-black text-[#7A0C2E]">
-            {te ? "బిల్లింగ్ & రీఫండ్ సమీక్ష (Phase 5 Ledger)" : "Billing & Refund Review Desk"}
+            {te ? "బిల్లింగ్ & రీఫండ్ రివ్యూ (Phase 5 Ledger)" : "Billing & Refund Review Desk"}
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             {te
-              ? "డూప్లికేట్ చెల్లింపు లేదా బిల్లింగ్ సమస్య ఉంటే ఇక్కడ ఆడిట్ కేస్ తెరవండి."
+              ? "డూప్లికేట్ పేమెంట్ లేదా బిల్లింగ్ సమస్య ఉంటే ఇక్కడ ఆడిట్ కేస్ తెరవండి."
               : "Open an auditable billing or duplicate-payment review case tracked directly in our transactional SQL ledger."}
           </p>
         </div>
@@ -689,7 +689,7 @@ export default function Phase2MemberWorkspace({
           <input
             value={refundReason}
             onChange={(e) => setRefundReason(e.target.value)}
-            placeholder={te ? "సమస్య వివరణ (కనీసం 8 అక్షరాలు)" : "Describe billing issue (min 8 chars)"}
+            placeholder={te ? "సమస్య వివరణ (మినిమమ్ 8 అక్షరాలు)" : "Describe billing issue (min 8 chars)"}
             aria-label="Refund reason"
             className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
           />
@@ -727,7 +727,7 @@ export default function Phase2MemberWorkspace({
           }}
           className="rounded-xl bg-[#7A0C2E] px-4 py-2 text-xs font-bold text-white"
         >
-          {te ? "రీఫండ్ సమీక్ష కోరండి" : "Submit Billing / Refund Case"}
+          {te ? "రీఫండ్ రివ్యూ అడగండి" : "Submit Billing / Refund Case"}
         </button>
 
         {refunds.length > 0 && (

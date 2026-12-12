@@ -159,10 +159,10 @@ export default function ProfileCompareStudio() {
     { label: te ? "నక్షత్రం" : "Star", key: "star" },
     { label: te ? "రాశి" : "Rasi", key: "rasi" },
     { label: te ? "విద్య" : "Education", key: "education" },
-    { label: te ? "వృత్తి" : "Profession", key: "job" },
+    { label: te ? "జాబ్" : "Profession", key: "job" },
     { label: te ? "జీతం" : "Income", key: "salary" },
-    { label: te ? "వైవాహిక స్థితి" : "Marital status", key: "marital_status" },
-    { label: te ? "ప్రాంతం" : "Location", key: "district" },
+    { label: te ? "వైవాహిక స్టేటస్" : "Marital status", key: "marital_status" },
+    { label: te ? "ప్లేస్" : "Location", key: "district" },
   ];
 
   const matrix = useMemo(
@@ -217,7 +217,7 @@ export default function ProfileCompareStudio() {
   const handleCompare = async () => {
     const requested = activeIds.map((value) => value.trim().toUpperCase());
     if (requested.some((value) => !value)) {
-      setError(te ? "పోల్చడానికి చూపించిన ప్రతి సభ్యత్వ సంఖ్య నమోదు చేయండి." : "Enter an ID in each visible field.");
+      setError(te ? "పోల్చడానికి చూపించిన ప్రతి సభ్యత్వ సంఖ్య ఎంటర్ చేయండి." : "Enter an ID in each visible field.");
       setNeedsLogin(false);
       return;
     }
@@ -251,7 +251,7 @@ export default function ProfileCompareStudio() {
     }
 
     if (!validCompareResponse(result.data, requested)) {
-      setError(te ? "పోలిక వివరాలను నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "We could not verify the comparison details. Please try again.");
+      setError(te ? "పోలిక వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "We could not verify the comparison details. Please try again.");
       return;
     }
     setProfiles(requested.map((id) => result.data!.profiles!.find((profile) => profile.tsap_id === id)!));
@@ -264,7 +264,7 @@ export default function ProfileCompareStudio() {
       await navigator.clipboard.writeText(shareText);
       setCopyMessage(te ? "సారాంశం కాపీ అయ్యింది." : "Comparison summary copied.");
     } catch {
-      setCopyMessage(te ? "కాపీ చేయడానికి అనుమతి లేదు. వాట్సాప్ ద్వారా పంచుకోండి." : "Clipboard access is unavailable. Use WhatsApp share instead.");
+      setCopyMessage(te ? "కాపీ చేయడానికి పర్మిషన్ లేదు. వాట్సాప్ ద్వారా పంచుకోండి." : "Clipboard access is unavailable. Use WhatsApp share instead.");
     }
   };
 
@@ -286,7 +286,7 @@ export default function ProfileCompareStudio() {
           </h1>
           <p className="text-sm leading-6 text-gray-700 sm:text-base">
             {te
-              ? "అందుబాటులో ఉన్న నిజమైన సభ్యత్వ సంఖ్యలతో పోల్చండి. కల్పిత సభ్యులను లేదా ఊహించిన అనుకూలత శాతాలను చూపించము."
+              ? "అందుబాటులో ఉన్న నిజమైన సభ్యత్వ సంఖ్యలతో పోల్చండి. కల్పిత సభ్యులను లేదా ఊహించిన అనుకూలత శాతాలను చూపించం."
               : "Compare approved member profiles using their available information. No example members or invented compatibility scores are shown."}
           </p>
         </header>
@@ -295,10 +295,10 @@ export default function ProfileCompareStudio() {
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="compare-input-heading" className="font-bold text-gray-900">
-                {te ? "సభ్యత్వ సంఖ్యలను నమోదు చేయండి" : "Enter profile IDs"}
+                {te ? "సభ్యత్వ సంఖ్యలను ఎంటర్ చేయండి" : "Enter profile IDs"}
               </h2>
               <p className="mt-1 text-sm text-gray-600">
-                {te ? "పోల్చడానికి ప్రవేశించాలి; ఆమోదించిన రెండు లేదా మూడు సభ్యుల వివరాలను ఎంచుకోండి." : "Sign in to compare 2 or 3 approved profiles."}
+                {te ? "పోల్చడానికి ప్రవేశించాలి; అప్రూవ్ చేసిన రెండు లేదా మూడు సభ్యుల వివరాలను ఎంచుకోండి." : "Sign in to compare 2 or 3 approved profiles."}
               </p>
             </div>
             <button
@@ -330,7 +330,7 @@ export default function ProfileCompareStudio() {
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={32}
-                  placeholder={te ? "సభ్యత్వ సంఖ్య నమోదు చేయండి" : "Enter member ID"}
+                  placeholder={te ? "సభ్యత్వ సంఖ్య ఎంటర్ చేయండి" : "Enter member ID"}
                   className="min-h-12 w-full rounded-xl border border-gray-300 bg-gray-50 px-3 font-mono text-sm uppercase tracking-wide text-gray-900 outline-none transition focus:border-maroon focus:ring-2 focus:ring-maroon/20"
                 />
               </div>
@@ -362,9 +362,9 @@ export default function ProfileCompareStudio() {
         {activeProfiles.length === 0 && !loading && !error && (
           <div className="rounded-3xl border border-dashed border-gray-300 bg-white/70 px-5 py-12 text-center">
             <div aria-hidden="true" className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-maroon/5 text-2xl text-maroon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-7 w-7"><path d="M12 3v17M5 20h14M4 7h16M5 7l-3 6h6L5 7Zm14 0-3 6h6l-3-6Z" /></svg></div>
-            <h2 className="mt-4 text-lg font-bold text-gray-900">{te ? "పోలిక ఇంకా ప్రారంభం కాలేదు" : "No profiles selected yet"}</h2>
+            <h2 className="mt-4 text-lg font-bold text-gray-900">{te ? "పోలిక ఇంకా స్టార్ట్ కాలేదు" : "No profiles selected yet"}</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-gray-600">
-              {te ? "రెండు లేదా మూడు నిజమైన సభ్యత్వ సంఖ్యలను నమోదు చేసి పోల్చండి. అందుబాటులో లేని వివరాలను ఇవ్వలేదని చూపిస్తాము." : "Enter two or three real member IDs to begin. Missing profile details will be labeled as not provided."}
+              {te ? "రెండు లేదా మూడు నిజమైన సభ్యత్వ సంఖ్యలను రిజిస్టర్ చేసి పోల్చండి. అందుబాటులో లేని వివరాలను ఇవ్వలేదని చూపిస్తాము." : "Enter two or three real member IDs to begin. Missing profile details will be labeled as not provided."}
             </p>
           </div>
         )}
@@ -389,7 +389,7 @@ export default function ProfileCompareStudio() {
                     onChange={(event) => setOrder(event.target.value === "preferences" ? "preferences" : "entered")}
                     className="min-h-11 rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-maroon focus:ring-2 focus:ring-maroon/20"
                   >
-                    <option value="entered">{te ? "మీరు నమోదు చేసిన క్రమం" : "Order you entered"}</option>
+                    <option value="entered">{te ? "మీరు ఎంటర్ చేసిన క్రమం" : "Order you entered"}</option>
                     <option value="preferences">{te ? "ఆశించిన వివరాలు సరిపోలిన క్రమం" : "Expectations met first"}</option>
                   </select>
                 </label>
@@ -466,12 +466,12 @@ export default function ProfileCompareStudio() {
               })}
             </div>
             <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
-              {te ? "ఇక్కడ అనుకూలత లేదా జాతక శాతాలు లెక్కించము. సభ్యులు ఇచ్చిన వివరాలు మాత్రమే చూపిస్తాము; నిర్ణయానికి ముందు నేరుగా నిర్ధారించండి." : "This page does not calculate compatibility or horoscope scores. Details are member-provided; verify important information directly before making decisions."}
+              {te ? "ఇక్కడ అనుకూలత లేదా జాతక శాతాలు లెక్కించము. సభ్యులు ఇచ్చిన వివరాలు మాత్రమే చూపిస్తాము; నిర్ణయానికి ముందు నేరుగా కన్ఫర్మ్ చేయండి." : "This page does not calculate compatibility or horoscope scores. Details are member-provided; verify important information directly before making decisions."}
             </p>
             {order === "preferences" && hasExpectations && (
               <p className="mt-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-5 text-gray-700">
                 {te
-                  ? "ఈ క్రమం మీరు దాచుకున్న అభిరుచులలో ఎన్ని సరిపోతున్నాయో లెక్క మాత్రమే. ఇది శాతం కాదు, ఫలితానికి హామీ కాదు."
+                  ? "ఈ క్రమం మీరు దాచుకున్న అభిరుచులలో ఎన్ని సరిపోతున్నాయో లెక్క మాత్రమే. ఇది శాతం కాదు, ఫలితానికి గ్యారంటీ కాదు."
                   : "This order is only a count of how many of your saved expectations each profile meets. It is not a score, a percentage, or a prediction."}
               </p>
             )}
@@ -487,7 +487,7 @@ export default function ProfileCompareStudio() {
                 {te ? "ప్రింట్" : "Print"}
               </button>
               <button type="button" onClick={() => { invalidate(); setIds([...EMPTY_IDS]); }} className="min-h-10 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                {te ? "పోలికను తొలగించండి" : "Clear comparison"}
+                {te ? "పోలికను డిలీట్ చేయండి" : "Clear comparison"}
               </button>
             </div>
             <p role="status" aria-live="polite" className="mt-2 text-sm text-gray-600">{copyMessage}</p>

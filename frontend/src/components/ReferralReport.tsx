@@ -36,7 +36,7 @@ export default function ReferralReport() {
       const r = await fetch("/api/admin/referrals/pay-full",
         { method: "POST", headers: H(), body: JSON.stringify({ code: id, utr: utr.trim() }) });
       const d = await readApiJson(r);
-      setFlash(apiDisplayMessage(d, te, te ? "చెల్లింపు స్థితిని నవీకరించలేకపోయాం." : "Could not update the payment status."));
+      setFlash(apiDisplayMessage(d, te, te ? "పేమెంట్ స్టేటస్‌ను నవీకరించలేకపోయాం." : "Could not update the payment status."));
       if (d?.success) void load();
     } catch { setFlash(te ? "API లోపం" : "API error. Please try again."); }
     setBusy(false);

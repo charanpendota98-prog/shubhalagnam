@@ -157,7 +157,7 @@ export default function QuickUnlockModal({
         // 🔒 /api/unlock no longer returns raw digits — masked only. The actual
         // reveal happens through the single-use contact QR on the profile page.
         setUnlockedPhone(String(data.phone_masked || "yes"));
-        setSuccessMsg(apiDisplayMessage(data, te, te ? "✅ అంగీకారం తర్వాత contact details అందుబాటులో ఉన్నాయి." : "✅ Contact details are available after acceptance."));
+        setSuccessMsg(apiDisplayMessage(data, te, te ? "✅ అక్సెప్ట్ తర్వాత contact details అందుబాటులో ఉన్నాయి." : "✅ Contact details are available after acceptance."));
         if (onUnlocked) onUnlocked(String(data.phone_masked || "yes"));
       } else if (data.reason === "consent_required" || data.reason === "no_credits") {
         // Keep the request-credit options visible; paid credits cannot bypass consent.
@@ -197,7 +197,7 @@ export default function QuickUnlockModal({
       const d = await readApiJson(res);
       if (res.ok && d.success) {
         setPromoDiscount(Number(d.discount || 20));
-        setPromoMsg(`🎉 ${apiDisplayMessage(d, te, te ? "ఆఫర్ వర్తింపజేయబడింది!" : "Offer applied.")} (−₹${d.discount || 20})`);
+        setPromoMsg(`🎉 ${apiDisplayMessage(d, te, te ? "ఆఫర్ అప్లై అయింది!" : "Offer applied.")} (−₹${d.discount || 20})`);
       } else {
         setPromoDiscount(0);
         setPromoMsg(apiDisplayMessage(d, te, te ? "చెల్లని ఆఫర్ కోడ్" : "Invalid promo code"));
@@ -215,7 +215,7 @@ export default function QuickUnlockModal({
     if (!vid) {
       setErrorMsg(
         te
-          ? "⚠️ దయచేసి ముందుగా లాగిన్ / నమోదు చేసుకోండి"
+          ? "⚠️ ప్లీజ్ ముందుగా లాగిన్ / రిజిస్టర్ చేసుకోండి"
           : "⚠️ Please login/register first to buy request credits"
       );
       return;
@@ -269,12 +269,12 @@ export default function QuickUnlockModal({
       if (res.ok && d.success) {
         setSuccessMsg(
           te
-            ? "✅ మీ UTR సమర్పించబడింది! అడ్మిన్ బ్యాంక్ స్టేట్‌మెంట్ వెరిఫై చేసి క్రెడిట్స్ యాడ్ చేస్తారు."
+            ? "✅ మీ UTR పంపారు! అడ్మిన్ బ్యాంక్ స్టేట్‌మెంట్ వెరిఫై చేసి క్రెడిట్స్ యాడ్ చేస్తారు."
             : "✅ UTR submitted! Admin will verify and activate credits immediately."
         );
         setPayOrder({ ...payOrder, status: "claimed" });
       } else {
-        setErrorMsg(apiDisplayMessage(d, te, te ? "సమర్పణ విఫలమైంది. మళ్లీ ప్రయత్నించండి." : "The UTR could not be submitted. Please try again."));
+        setErrorMsg(apiDisplayMessage(d, te, te ? "సబ్మిషన్ ఫెయిల్ అయింది. మళ్లీ ప్రయత్నించండి." : "The UTR could not be submitted. Please try again."));
       }
     } catch {
       setErrorMsg(te ? "సమస్య ఏర్పడింది, మళ్ళీ ప్రయత్నించండి" : "Error, please retry");
@@ -286,7 +286,7 @@ export default function QuickUnlockModal({
   const handleRazorpayPayment = async () => {
     if (!payOrder || busy) return;
     if (payOrder.mode !== "razorpay" || !payOrder.key_id || !payOrder.rzp_order_id) {
-      setErrorMsg(te ? "ఆన్‌లైన్ చెల్లింపు ఆర్డర్ వివరాలు అందుబాటులో లేవు." : "Online payment order details are unavailable.");
+      setErrorMsg(te ? "ఆన్‌లైన్ పేమెంట్ ఆర్డర్ వివరాలు అందుబాటులో లేవు." : "Online payment order details are unavailable.");
       return;
     }
     setBusy(true);
@@ -294,7 +294,7 @@ export default function QuickUnlockModal({
     const loaded = await loadRazorpay();
     if (!loaded || !window.Razorpay) {
       setBusy(false);
-      setErrorMsg(te ? "చెల్లింపు పేజీ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "The payment checkout could not be loaded. Please retry.");
+      setErrorMsg(te ? "పేమెంట్ పేజీ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "The payment checkout could not be loaded. Please retry.");
       return;
     }
     const checkout = new window.Razorpay({
@@ -321,14 +321,14 @@ export default function QuickUnlockModal({
           });
           const data = await readApiJson(res);
           if (!res.ok || !data.success) {
-            setErrorMsg(apiDisplayMessage(data, te, te ? "చెల్లింపును నిర్ధారించలేకపోయాం. Support ను సంప్రదించేటప్పుడు payment ID ఇవ్వండి." : "Payment could not be verified. Contact support with your payment ID."));
+            setErrorMsg(apiDisplayMessage(data, te, te ? "పేమెంట్‌ను కన్ఫర్మ్ చేయలేకపోయాం. Support ను సంప్రదించేటప్పుడు payment ID ఇవ్వండి." : "Payment could not be verified. Contact support with your payment ID."));
             return;
           }
           setPayOrder(null);
           setPaymentComplete(true);
           setSuccessMsg("");
         } catch {
-          setErrorMsg(te ? "ధృవీకరణలో సమస్య. Payment ID తో support ను సంప్రదించండి." : "Verification could not be completed. Contact support with your payment ID.");
+          setErrorMsg(te ? "వెరిఫికేషన్‌లో సమస్య. Payment ID తో support ను కాంటాక్ట్ చేయండి." : "Verification could not be completed. Contact support with your payment ID.");
         } finally {
           setBusy(false);
         }
@@ -336,7 +336,7 @@ export default function QuickUnlockModal({
       modal: {
         ondismiss: () => {
           setBusy(false);
-          setErrorMsg(te ? "చెల్లింపు విండో మూసివేయబడింది. మీరు మళ్లీ ప్రయత్నించవచ్చు." : "Payment window closed. You can retry.");
+          setErrorMsg(te ? "పేమెంట్ విండో క్లోజ్ అయింది. మీరు మళ్లీ ప్రయత్నించవచ్చు." : "Payment window closed. You can retry.");
         },
       },
       theme: { color: "#7A0C2E" },
@@ -362,7 +362,7 @@ export default function QuickUnlockModal({
         
         {/* Header Ribbon */}
         <div className="maroon-gradient p-5 text-white relative">
-          <button aria-label={te ? "మూసివేయండి" : "Close"} type="button"
+          <button aria-label={te ? "క్లోజ్ చేయండి" : "Close"} type="button"
             onClick={onClose}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 flex items-center justify-center text-white font-black text-sm transition"
           >
@@ -372,16 +372,16 @@ export default function QuickUnlockModal({
           <div className="flex items-center gap-2">
             <span className="text-amber-200"><Lock aria-hidden="true" className="h-5 w-5" /></span>
             <span className="text-xs font-black uppercase tracking-widest text-amber-200">
-              {te ? "సమ్మతితో సంప్రదింపు" : "Consent-based contact sharing"}
+              {te ? "ఒప్పుకోలుతో కాంటాక్ట్" : "Consent-based contact sharing"}
             </span>
           </div>
 
           <h3 className="text-lg font-black mt-1">
-            {te ? "అంగీకారం తర్వాతే contact details" : "Contact details after acceptance"}
+            {te ? "అక్సెప్ట్ తర్వాతే contact details" : "Contact details after acceptance"}
           </h3>
           <p className="text-xs text-amber-100/90 mt-0.5">
             {te
-              ? "Interest పంపండి. Owner accept చేసిన తర్వాత accepted-request account views లో details కనిపిస్తాయి; notification delivery హామీ లేదు."
+              ? "Interest పంపండి. Owner accept చేసిన తర్వాత accepted-request account views లో details కనిపిస్తాయి; notification delivery గ్యారంటీ లేదు."
               : "Send an interest. After owner acceptance, details appear in accepted-request account views; notification delivery is not guaranteed."}
           </p>
         </div>
@@ -423,7 +423,7 @@ export default function QuickUnlockModal({
                 <p className="break-words text-[11.5px] leading-relaxed text-slate-600 mt-0.5">
                   {[displayDistrict, displayEducation, displayJob].filter(Boolean).join(" • ")}
                 </p>
-              ) : <p className="text-[11.5px] text-slate-500 mt-0.5">{te ? "అదనపు వివరాలు అందుబాటులో లేవు" : "Additional details are not available"}</p>}
+              ) : <p className="text-[11.5px] text-slate-500 mt-0.5">{te ? "ఎక్స్‌ట్రా వివరాలు అందుబాటులో లేవు" : "Additional details are not available"}</p>}
             </div>
           </div>
 
@@ -437,13 +437,13 @@ export default function QuickUnlockModal({
           {unlockedPhone ? (
             <div className="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center space-y-3 animate-fade">
               <div className="text-emerald-700 font-black text-sm">
-                <PartyPopper aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "అంగీకారం తర్వాత contact details అందుబాటులో ఉన్నాయి" : "Contact details available after acceptance"}
+                <PartyPopper aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "అక్సెప్ట్ తర్వాత contact details అందుబాటులో ఉన్నాయి" : "Contact details available after acceptance"}
               </div>
               <div className="text-2xl sm:text-3xl font-black font-mono tracking-wider text-emerald-900 bg-white py-2.5 px-4 rounded-xl border border-emerald-300 shadow-inner">
                 {unlockedPhone}
               </div>
               <p className="text-xs text-emerald-700 font-medium">
-                {te ? "గౌరవంగా మాట్లాడండి; వివరాలను స్వతంత్రంగా నిర్ధారించండి 🙏 పూర్తి నంబర్ కోసం profile page లోని Contact QR వాడండి — అది 5 నిమిషాలు మాత్రమే చెల్లుతుంది." : "Speak respectfully and verify details independently 🙏 For the full number, use the Contact QR on the profile page — it stays valid for 5 minutes."}
+                {te ? "గౌరవంగా మాట్లాడండి; వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయండి 🙏 పూర్తి నంబర్ కోసం profile page లోని Contact QR వాడండి — అది 5 నిమిషాలు మాత్రమే చెల్లుతుంది." : "Speak respectfully and verify details independently 🙏 For the full number, use the Contact QR on the profile page — it stays valid for 5 minutes."}
               </p>
               <div className="flex gap-2.5 pt-1">
                 {target?.tsap_id ? (
@@ -472,22 +472,22 @@ export default function QuickUnlockModal({
               {payOrder.mode === "razorpay" ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
                   <p className="text-xs text-slate-700">
-                    {te ? "సురక్షిత చెల్లింపు చెక్అవుట్ తెరవబడుతుంది. చెల్లింపు తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
+                    {te ? "సురక్షిత పేమెంట్ చెక్అవుట్ తెరుచుకుంటుంది. పేమెంట్ తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
                   </p>
                   <button type="button" onClick={handleRazorpayPayment} disabled={busy}
                     className="w-full py-3 rounded-xl bg-[#7A0C2E] text-white font-bold text-sm disabled:opacity-50">
-                    {busy ? (te ? "దయచేసి వేచి ఉండండి…" : "Please wait…") : (te ? `Razorpay ద్వారా ₹${payOrder.final_amount} చెల్లించండి` : `Pay ₹${payOrder.final_amount} with Razorpay`)}
+                    {busy ? (te ? "ప్లీజ్ వేచి ఉండండి…" : "Please wait…") : (te ? `Razorpay ద్వారా ₹${payOrder.final_amount} చెల్లించండి` : `Pay ₹${payOrder.final_amount} with Razorpay`)}
                   </button>
                 </div>
               ) : payOrder.mode === "manual_upi" && payOrder.upi_id ? (
                 <>
                   <div className="bg-white rounded-xl p-3 border border-slate-200 text-center space-y-2">
                     <p className="text-xs text-slate-600 font-medium">
-                      {te ? "చెల్లింపు వివరాలు (UPI)" : "Manual UPI payment details"}
+                      {te ? "పేమెంట్ వివరాలు (UPI)" : "Manual UPI payment details"}
                     </p>
                     <p className="text-sm font-bold text-maroon break-all" aria-label="Merchant UPI ID">{payOrder.upi_id}</p>
                     <p className="text-[11px] text-slate-500">
-                      {te ? "QR స్కాన్ చేసి లేదా UPI యాప్ ద్వారా చెల్లించండి. UTR సమర్పించిన తర్వాత నిర్వాహకుడు బ్యాంక్ స్టేట్‌మెంట్‌తో ధృవీకరిస్తారు." : "Scan the QR or pay using a UPI app. After you submit the UTR, an administrator must verify it against the bank statement."}
+                      {te ? "QR స్కాన్ చేసి లేదా UPI యాప్ ద్వారా చెల్లించండి. UTR పంపిన తర్వాత నిర్వాహకుడు బ్యాంక్ స్టేట్‌మెంట్‌తో ధృవీకరిస్తారు." : "Scan the QR or pay using a UPI app. After you submit the UTR, an administrator must verify it against the bank statement."}
                     </p>
                     <div className="flex flex-col items-center justify-center p-2 bg-[#FFFDF7] rounded-xl border border-gold/30">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -501,12 +501,12 @@ export default function QuickUnlockModal({
                   </div>
                   {payOrder.status === "claimed" ? (
                     <div className="text-xs font-bold text-green-700 bg-green-50 p-3 rounded-xl border border-green-200" role="status">
-                      {te ? "UTR సమర్పించబడింది. చెల్లింపు నిర్వాహకుడి ధృవీకరణ కోసం వేచి ఉంది." : "UTR submitted. Payment is waiting for administrator verification."}
+                      {te ? "మీ UTR పంపారు. పేమెంట్ నిర్వాహకుడి వెరిఫికేషన్ కోసం వేచి ఉంది." : "UTR submitted. Payment is waiting for administrator verification."}
                     </div>
                   ) : (
                     <div className="space-y-1.5 pt-1">
                       <label className="block text-xs font-bold text-slate-700" htmlFor="quick-unlock-utr">
-                        {te ? "చెల్లించిన తర్వాత 12-అంకెల UTR నమోదు చేయండి:" : "Enter the 12-digit UTR after paying:"}
+                        {te ? "చెల్లించిన తర్వాత 12-అంకెల UTR ఎంటర్ చేయండి:" : "Enter the 12-digit UTR after paying:"}
                       </label>
                       <div className="flex gap-2">
                         <input id="quick-unlock-utr" type="text" inputMode="numeric" maxLength={12} value={utr}
@@ -522,20 +522,20 @@ export default function QuickUnlockModal({
                 </>
               ) : (
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" role="alert">
-                  {te ? "చెల్లింపు provider అందుబాటులో లేదు. అధికారిక చెల్లింపు వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "Payment is not configured. Do not send money unless an official checkout destination is shown."}
+                  {te ? "పేమెంట్ provider అందుబాటులో లేదు. అఫీషియల్ పేమెంట్ వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "Payment is not configured. Do not send money unless an official checkout destination is shown."}
                 </div>
               )}
             </div>
           ) : paymentComplete ? (
             <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-center space-y-3" role="status">
-              <div className="text-lg font-black text-emerald-900">{te ? "చెల్లింపు ధృవీకరించబడింది" : "Payment verified"}</div>
+              <div className="text-lg font-black text-emerald-900">{te ? "పేమెంట్ వెరిఫై అయింది" : "Payment verified"}</div>
               <p className="text-sm text-emerald-900">
                 {te
                   ? `${currentPkg.credits} interest-request credits మీ ఖాతాకు జమ అయ్యాయి. Interest పంపడానికి ఈ window మూసి కొనసాగండి.`
                   : `${currentPkg.credits} interest-request credits were added to your account. Close this window to continue and send an interest.`}
               </p>
-              <p className="text-xs text-emerald-800">{te ? "Owner acceptance తర్వాత contact details accepted-request account views లో కనిపిస్తాయి; notification delivery హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed."}</p>
-              <button type="button" onClick={onClose} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white">{te ? "కొనసాగించండి" : "Continue"}</button>
+              <p className="text-xs text-emerald-800">{te ? "Owner acceptance తర్వాత contact details accepted-request account views లో కనిపిస్తాయి; notification delivery గ్యారంటీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed."}</p>
+              <button type="button" onClick={onClose} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white">{te ? "కంటిన్యూ చేయండి" : "Continue"}</button>
             </div>
           ) : (
             /* Choose request-credit plan */
@@ -656,7 +656,7 @@ export default function QuickUnlockModal({
               {/* Direct WhatsApp Helpline & QR Assistance */}
               <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <div className="text-[11px] text-slate-600 font-medium text-center sm:text-left">
-                  {te ? "చెల్లింపులో సందేహమా? WhatsApp ద్వారా support ను సంప్రదించండి:" : "Questions about payment? Contact support on WhatsApp:"}
+                  {te ? "పేమెంట్‌లో సందేహమా? WhatsApp ద్వారా support ను కాంటాక్ట్ చేయండి:" : "Questions about payment? Contact support on WhatsApp:"}
                 </div>
                 {paymentHelpUrl ? (
                   <LocaleAnchor
@@ -666,7 +666,7 @@ export default function QuickUnlockModal({
                     className="px-3.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition shrink-0"
                   >
                     <span>💬</span>
-                    <span>{te ? "WhatsApp లో సహాయం పొందండి" : "Get help on WhatsApp"}</span>
+                    <span>{te ? "WhatsApp లో హెల్ప్ పొందండి" : "Get help on WhatsApp"}</span>
                   </LocaleAnchor>
                 ) : (
                   <span className="text-xs text-slate-500">WhatsApp support is unavailable.</span>
@@ -676,7 +676,7 @@ export default function QuickUnlockModal({
               {/* Referral credit earning tips */}
               <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-950 space-y-1">
                 <div className="font-bold flex items-center gap-1">
-                  <span>🎁</span> <span>{te ? "Referral ద్వారా credit పొందే అవకాశం:" : "Earn a referral credit:"}</span>
+                  <span>🎁</span> <span>{te ? "Referral ద్వారా credit తీసుకునే అవకాశం:" : "Earn a referral credit:"}</span>
                 </div>
                 <div className="text-slate-600 pl-4 space-y-0.5">
                   <div>🤝 {te ? <>Valid referral attach పై కొత్త user కి <b>+1 interest-request credit</b>; referrer కు <b>+2 request credits</b> (ఇవి cash కావు). Referrer కు <b>ఒక్కసారి ₹50</b> అర్హత ఉండవచ్చు—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే; exclusions మరియు manual payout review వర్తిస్తాయి.</> : <>A valid referral attachment gives the new user <b>+1 interest-request credit</b> and the referrer <b>+2 request credits</b> (not cash). The referrer may qualify for <b>₹50 once</b> only on the referee’s first paid consumer-plan payment of at least ₹99; exclusions and manual payout review apply.</>}</div>

@@ -53,8 +53,8 @@ export default function VendorCampaignPage() {
       const d = await readApiJson(r);
       if (version !== quoteVersion.current) return;
       if (!r.ok || !d.success || !Number.isFinite(d.total)) throw new Error("Unavailable");
-      setQuote(d); setMsg(te ? "ధర అంచనా సిద్ధంగా ఉంది. ఇది payment కాదు." : "Your quote is ready. This is not a payment.");
-    } catch { if (version === quoteVersion.current) setMsg(te ? "ధర అంచనా నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The quote could not be confirmed. Please retry."); }
+      setQuote(d); setMsg(te ? "ధర అంచనా రెడీగా ఉంది. ఇది payment కాదు." : "Your quote is ready. This is not a payment.");
+    } catch { if (version === quoteVersion.current) setMsg(te ? "ధర అంచనా కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The quote could not be confirmed. Please retry."); }
     finally { setBusy(false); }
   };
 
@@ -65,11 +65,11 @@ export default function VendorCampaignPage() {
       const r = await fetch(`/api/vendors/${encodeURIComponent(vendorId.trim())}/campaigns`, { method: "POST", headers: vHeaders(), body: JSON.stringify({ ...f, vendor_id: undefined }) });
       const d = await readApiJson(r);
       if (!r.ok || !d.success || !d.campaign) throw new Error("Unavailable");
-      setMsg(apiDisplayMessage(d, te, te ? "ప్రచార అభ్యర్థన నమోదు అయింది." : "Campaign request recorded.") + ` (ID: ${d.campaign.id} - ₹${d.campaign.amount})`);
+      setMsg(apiDisplayMessage(d, te, te ? "ప్రచార రిక్వెస్ట్ రిజిస్టర్ అయింది." : "Campaign request recorded.") + ` (ID: ${d.campaign.id} - ₹${d.campaign.amount})`);
       try { localStorage.setItem("tsap_vendor_id", vendorId.trim()); } catch {}
       if (vToken.trim()) setVendorToken(vToken.trim());
       void loadMine();
-    } catch { setMsg(te ? "ప్రచార అభ్యర్థన నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు campaigns జాబితాను చూడండి." : "The campaign request could not be confirmed. Check your campaigns before retrying."); }
+    } catch { setMsg(te ? "ప్రచార రిక్వెస్ట్ కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు campaigns లిస్ట్‌ను చూడండి." : "The campaign request could not be confirmed. Check your campaigns before retrying."); }
     finally { setBusy(false); }
   };
 
@@ -81,7 +81,7 @@ export default function VendorCampaignPage() {
       const d = await readApiJson(r);
       if (!r.ok || !d.success || !Array.isArray(d.campaigns)) throw new Error("Unavailable");
       setMine(d.campaigns); if (!d.campaigns.length) setMsg(te ? "Campaigns లేవు." : "No campaigns found.");
-    } catch { setMsg(te ? "Campaigns నిర్ధారించలేకపోయాం. ఖాళీ జాబితా కాదు." : "Campaigns could not be confirmed. This is not an empty result."); }
+    } catch { setMsg(te ? "Campaigns కన్ఫర్మ్ చేయలేకపోయాం. ఖాళీ లిస్ట్ కాదు." : "Campaigns could not be confirmed. This is not an empty result."); }
     finally { setBusy(false); }
   };
 

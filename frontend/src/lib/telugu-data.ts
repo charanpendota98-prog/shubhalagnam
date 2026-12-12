@@ -274,11 +274,11 @@ export interface WorkTypeItem {
 
 export const WORK_TYPES_DETAILED: WorkTypeItem[] = [
   { id: "Software", en: "Software / IT / Tech", te: "సాఫ్ట్‌వేర్ / ఐటీ రంగం", display: "💻 సాఫ్ట్‌వేర్ / IT (Software / Tech)", icon: "💻" },
-  { id: "Government", en: "Govt / Public Sector / PSU", te: "ప్రభుత్వ ఉద్యోగం (Govt Job)", display: "🏛️ ప్రభుత్వ ఉద్యోగం (Govt / PSU)", icon: "🏛️" },
+  { id: "Government", en: "Govt / Public Sector / PSU", te: "గవర్నమెంట్ జాబ్ (Govt Job)", display: "🏛️ ప్రభుత్వ ఉద్యోగం (Govt / PSU)", icon: "🏛️" },
   { id: "Doctor", en: "Doctor / Healthcare / Medical", te: "డాక్టర్ / వైద్యరంగం (Healthcare)", display: "🩺 డాక్టర్ / వైద్యం (Doctor / Medical)", icon: "🩺" },
   { id: "Business", en: "Business / Entrepreneur", te: "వ్యాపారం / బిజినెస్ / సొంత సంస్థ", display: "🏪 వ్యాపారం (Business / Owner)", icon: "🏪" },
   { id: "Banking", en: "Banking / Financial Services", te: "బ్యాంకింగ్ / ఫైనాన్స్ రంగం", display: "🏦 బ్యాంకింగ్ / ఫైనాన్స్ (Banking)", icon: "🏦" },
-  { id: "NRI", en: "NRI / Working Abroad", te: "ఎన్ఆర్ఐ / విదేశీ ఉద్యోగం", display: "✈️ విదేశీ ఉద్యోగం (NRI / Abroad)", icon: "✈️" },
+  { id: "NRI", en: "NRI / Working Abroad", te: "ఎన్ఆర్ఐ / విదేశీ జాబ్", display: "✈️ విదేశీ ఉద్యోగం (NRI / Abroad)", icon: "✈️" },
   { id: "Teaching", en: "Teacher / Lecturer / Professor", te: "బోధన / ప్రొఫెసర్ / లెక్చరర్", display: "📚 బోధన / లెక్చరర్ (Teaching)", icon: "📚" },
   { id: "Defence", en: "Civil Services / Defense / Police", te: "సివిల్స్ / రక్షణ దళాలు / పోలీస్", display: "🇮🇳 సివిల్స్ / పోలీస్ / రక్షణ", icon: "🇮🇳" },
   { id: "Lawyer", en: "Legal / Lawyer / Advocate", te: "న్యాయవాది / లీగల్ ప్రాక్టీస్", display: "⚖️ లాయర్ / న్యాయవాది (Legal)", icon: "⚖️" },
@@ -286,7 +286,7 @@ export const WORK_TYPES_DETAILED: WorkTypeItem[] = [
   { id: "Private", en: "Private Corporate / MNC", te: "ప్రైవేట్ కంపెనీ / కార్పొరేట్", display: "🏢 ప్రైవేట్ జాబ్ (Private Sector)", icon: "🏢" },
   { id: "Self Employed", en: "Self Employed / Consultant", te: "స్వయం ఉపాధి / కన్సల్టెంట్", display: "💼 స్వయం ఉపాధి (Self Employed)", icon: "💼" },
   { id: "Student", en: "Student / Preparing for Exams", te: "చదువుకుంటున్నారు / పోటీ పరీక్షలు", display: "🎓 విద్యార్థి / స్టూడెంట్ (Student)", icon: "🎓" },
-  { id: "Not Working", en: "Homemaker / Not Working", te: "గృహిణి / ప్రస్తుతం చేయడం లేదు", display: "🏡 గృహిణి (Homemaker / None)", icon: "🏡" },
+  { id: "Not Working", en: "Homemaker / Not Working", te: "గృహిణి / ఇప్పుడు చేయడం లేదు", display: "🏡 గృహిణి (Homemaker / None)", icon: "🏡" },
 ];
 
 export const WORK_TYPES: string[] = WORK_TYPES_DETAILED.map((w) => w.en);
@@ -321,7 +321,7 @@ export function occupationsForGender(gender?: string | null): string[] {
 export const GROOM_NOT_WORKING: WorkTypeItem = {
   id: "NotWorkingGroom",
   en: "Not Working / Looking for Job",
-  te: "ప్రస్తుతం పని చేయడం లేదు / ఉద్యోగం వెతుకుతున్నారు",
+  te: "ఇప్పుడు పని చేయడం లేదు / జాబ్ వెతుకుతున్నారు",
   display: "🧾 ప్రస్తుతం పని లేదు (Not Working)",
   icon: "🧾",
 };
@@ -372,7 +372,7 @@ export const SALARIES_DETAILED: SalaryItem[] = [
   { id: "1Cr - 1.5Cr", en: "₹1 Crore - ₹1.5 Crore / year", te: "₹1 - 1.5 కోట్లు / సం॥", display: "₹1 - 1.5 Cr / yr (₹1 - 1.5 కోట్లు)", minLakhs: 100 },
   { id: "1.5Cr - 2Cr", en: "₹1.5 Crore - ₹2 Crore / year", te: "₹1.5 - 2 కోట్లు / సం॥", display: "₹1.5 - 2 Cr / yr (₹1.5 - 2 కోట్లు)", minLakhs: 150 },
   { id: "2Cr+", en: "₹2 Crore+ / year", te: "₹2 కోట్లకు పైగా / సం॥", display: "₹2 Crore+ / yr (₹2 కోట్లకు పైగా)", minLakhs: 200 },
-  { id: "Under 1L", en: "Under ₹1 Lakh / Not Disclosed", te: "రూ. 1 లక్ష లోపు / వర్తించదు", display: "రూ. 1 లక్ష లోపు / వర్తించదు (Under 1L)", minLakhs: 0 },
+  { id: "Under 1L", en: "Under ₹1 Lakh / Not Disclosed", te: "రూ. 1 లక్ష లోపు / అప్లై అవ్వదు", display: "రూ. 1 లక్ష లోపు / వర్తించదు (Under 1L)", minLakhs: 0 },
 ];
 
 export const SALARIES: string[] = SALARIES_DETAILED.map((s) => s.en);
@@ -889,7 +889,7 @@ export const WEIGHTS = Array.from({ length: 61 }, (_, i) => `${40 + i}kg`);
 export const MARITAL_STATUSES = ["Pelli Kaledu", "Widow", "Widower", "Divorced", "Awaiting Divorce", "Separated"] as const;
 export const MARITAL_STATUS_FILTER_OPTIONS = [
   { value: "Pelli Kaledu", en: "Never married", te: "పెళ్లి కాలేదు" },
-  { value: "Divorced", en: "Divorced", te: "విడాకులు పొందినవారు" },
+  { value: "Divorced", en: "Divorced", te: "విడాకులు తీసుకున్నవారు" },
   { value: "Widow", en: "Widow", te: "వితంతువు" },
   { value: "Widower", en: "Widower", te: "విధురుడు" },
   { value: "Awaiting Divorce", en: "Awaiting divorce", te: "విడాకుల కోసం ఎదురుచూస్తున్నారు" },

@@ -90,7 +90,7 @@ export default function FeaturedStories({ limit = 6 }: { limit?: number }) {
             {story.photo ? (
               <Image
                 src={story.photo}
-                alt={te ? "సభ్యులు పంచుకున్న కథనానికి జతచేసిన ఫోటో; ఇది గుర్తింపు నిర్ధారణ కాదు" : "Photo accompanying a member-shared story; it is not identity verification"}
+                alt={te ? "సభ్యులు పంచుకున్న కథనానికి జతచేసిన ఫోటో; ఇది ఐడీ వెరిఫికేషన్ కాదు" : "Photo accompanying a member-shared story; it is not identity verification"}
                 width={800}
                 height={440}
                 unoptimized

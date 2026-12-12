@@ -213,7 +213,7 @@ export default function SecondMarriagePage() {
   const getMaritalBadge = (status?: string, genderStr?: string) => {
     const category = normalizeMaritalStatus(status);
     if (category === "divorced") {
-      return { label: te ? "విడాకులు పొందినవారు" : "Divorced", bg: "bg-rose-50 text-rose-800 border-rose-200" };
+      return { label: te ? "విడాకులు తీసుకున్నవారు" : "Divorced", bg: "bg-rose-50 text-rose-800 border-rose-200" };
     }
     if (category === "widowed") {
       const isGroom = genderStr === "Groom" || genderStr === "Male";
@@ -225,7 +225,7 @@ export default function SecondMarriagePage() {
     if (category === "awaiting divorce") {
       return { label: te ? "⏳ విడాకుల ప్రక్రియలో" : "⏳ Awaiting divorce", bg: "bg-amber-50 text-amber-800 border-amber-200" };
     }
-    return { label: te ? "పునర్వివాహం" : "Second marriage", bg: "bg-amber-50 text-maroon border-gold/40" };
+    return { label: te ? "రీమ్యారేజ్" : "Second marriage", bg: "bg-amber-50 text-maroon border-gold/40" };
   };
 
   return (
@@ -242,7 +242,7 @@ export default function SecondMarriagePage() {
         <div className="max-w-6xl mx-auto relative z-10 text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-amber-200 text-xs font-black tracking-wide uppercase shadow-sm">
             <span><Gem aria-hidden="true" className="h-4 w-4" /></span>
-            <span>{te ? "మన వివాహ • పునర్వివాహ పరిచయాలు" : "Mana Vivaha · Second-marriage introductions"}</span>
+            <span>{te ? "మన వివాహ • రీమ్యారేజ్ పరిచయాలు" : "Mana Vivaha · Second-marriage introductions"}</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-white">
@@ -251,7 +251,7 @@ export default function SecondMarriagePage() {
 
           <p className="max-w-3xl mx-auto text-xs sm:text-sm md:text-base text-rose-100/90 leading-relaxed font-medium">
             {te
-              ? "విడాకులు పొందినవారు మరియు వితంతువుల కోసం తెలుగు మ్యాట్రిమోనీ డైరెక్టరీ. వివరాలు సభ్యులు అందించినవి; ఫోటో కనిపించడం మీ గోప్యతా సెట్టింగ్‌పై ఆధారపడి ఉంటుంది."
+              ? "విడాకులు తీసుకున్నవారు మరియు వితంతువుల కోసం తెలుగు మ్యాట్రిమోనీ డైరెక్టరీ. వివరాలు సభ్యులు ఇచ్చినవి; ఫోటో కనిపించడం మీ ప్రైవసీ సెట్టింగ్‌పై ఆధారపడి ఉంటుంది."
               : "A Telugu matrimony directory for divorced and widowed members. Profiles are member-submitted; verify details independently and review the available private-photo setting."}
           </p>
 
@@ -260,16 +260,16 @@ export default function SecondMarriagePage() {
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center gap-2.5">
               <span className="text-amber-200"><Lock aria-hidden="true" className="h-6 w-6" /></span>
               <div>
-                <div className="text-xs font-black text-amber-200">{te ? "గోప్యతా నియంత్రణలు" : "Privacy controls"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "ఫోటో సెట్టింగ్ ఐచ్ఛికం; పబ్లిక్‌గా ఫోన్ దాచబడుతుంది" : "Photo setting is optional; phone is masked publicly"}</div>
+                <div className="text-xs font-black text-amber-200">{te ? "ప్రైవసీ నియంత్రణలు" : "Privacy controls"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "ఫోటో సెట్టింగ్ ఐచ్ఛికం; పబ్లిక్‌గా ఫోన్ దాచుతాం" : "Photo setting is optional; phone is masked publicly"}</div>
               </div>
             </div>
 
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center gap-2.5">
               <span className="text-amber-200"><Scale aria-hidden="true" className="h-6 w-6" /></span>
               <div>
-                <div className="text-xs font-black text-amber-200">{te ? "వైవాహిక స్థితి వివరాలు" : "Marital status details"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "సభ్యులు అందించిన వివరాలు; అవసరమైతే పత్రాలు అడగండి" : "Member-provided; request documents when appropriate"}</div>
+                <div className="text-xs font-black text-amber-200">{te ? "వైవాహిక స్టేటస్ వివరాలు" : "Marital status details"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "సభ్యులు ఇచ్చిన వివరాలు; అవసరం ఉంటే డాక్యుమెంట్స్ అడగండి" : "Member-provided; request documents when appropriate"}</div>
               </div>
             </div>
 
@@ -277,15 +277,15 @@ export default function SecondMarriagePage() {
               <span className="text-amber-200"><Baby aria-hidden="true" className="h-6 w-6" /></span>
               <div>
                 <div className="text-xs font-black text-amber-200">{te ? "పిల్లల వివరాలు" : "Children’s details"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "సభ్యులు అందించిన సమాచారం" : "Member-provided information"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "సభ్యులు ఇచ్చిన సమాచారం" : "Member-provided information"}</div>
               </div>
             </div>
 
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center gap-2.5">
               <span className="text-amber-200"><Handshake aria-hidden="true" className="h-6 w-6" /></span>
               <div>
-                <div className="text-xs font-black text-amber-200">{te ? "సమ్మతి తర్వాత సంప్రదింపు" : "Consent-led contact"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "యజమాని అంగీకారం తర్వాత accepted-request account views లో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
+                <div className="text-xs font-black text-amber-200">{te ? "ఒప్పుకోలు తర్వాత కాంటాక్ట్" : "Consent-led contact"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "యజమాని అక్సెప్ట్ తర్వాత accepted-request account views లో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
               </div>
             </div>
           </div>
@@ -297,19 +297,19 @@ export default function SecondMarriagePage() {
               className="px-6 py-3 rounded-2xl gold-gradient text-maroon font-black text-xs sm:text-sm shadow-lg hover-lift flex items-center gap-2"
             >
               <span><PencilLine aria-hidden="true" className="h-4 w-4" /></span>
-              <span>{te ? "పునర్వివాహానికి ఉచితంగా నమోదు" : "Register free for remarriage"}</span>
+              <span>{te ? "రీమ్యారేజ్‌కు ఫ్రీగా రిజిస్టర్" : "Register free for remarriage"}</span>
             </Link>
 
             {SITE_CONFIG.supportWhatsapp ? (
               <LocaleAnchor
-                href={whatsappPhoneLink(SITE_CONFIG.supportWhatsapp, te ? "నమస్కారం, పునర్వివాహ సంబంధాల జాబితా గురించి నాకు ప్రశ్న ఉంది." : "Hello, I have a question about the remarriage listings.") || undefined}
+                href={whatsappPhoneLink(SITE_CONFIG.supportWhatsapp, te ? "నమస్కారం, రీమ్యారేజ్ సంబంధాల లిస్ట్ గురించి నాకు ప్రశ్న ఉంది." : "Hello, I have a question about the remarriage listings.") || undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#128C4A] to-[#20bd5a] text-white font-bold text-xs sm:text-sm shadow-md transition hover:brightness-105 flex items-center gap-2"
-                title={te ? "WhatsApp బాహ్య సేవ; లభ్యతను ఈ సైట్ తనిఖీ చేయదు" : "External WhatsApp link; availability is not checked by this site"}
+                title={te ? "WhatsApp బయటి సేవ; లభ్యతను ఈ సైట్ చెక్ చేయదు" : "External WhatsApp link; availability is not checked by this site"}
               >
                 <span><MessageCircle aria-hidden="true" className="h-4 w-4" /></span>
-                <span>{te ? "WhatsApp సహాయం" : "WhatsApp support"}</span>
+                <span>{te ? "WhatsApp హెల్ప్" : "WhatsApp support"}</span>
               </LocaleAnchor>
             ) : null}
           </div>
@@ -319,14 +319,14 @@ export default function SecondMarriagePage() {
       {/* ================= MAIN CONTENT CONTAINER ================= */}
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
         {/* Quick Filter Category Tabs */}
-        <div role="group" aria-label={te ? "పునర్వివాహ వడపోతలు" : "Remarriage filters"} className="flex flex-wrap items-center gap-2 pb-2">
+        <div role="group" aria-label={te ? "రీమ్యారేజ్ వడపోతలు" : "Remarriage filters"} className="flex flex-wrap items-center gap-2 pb-2">
           {[
-            { id: "all", te: "అన్ని పునర్వివాహ సంబంధాలు", en: "All remarriage profiles" },
+            { id: "all", te: "అన్ని రీమ్యారేజ్ సంబంధాలు", en: "All remarriage profiles" },
             { id: "brides", te: "వధువులు", en: "Brides" },
             { id: "grooms", te: "వరులు", en: "Grooms" },
             { id: "no_children", te: "పిల్లలు లేనివారు", en: "No children" },
             { id: "with_children", te: "పిల్లలు ఉన్నవారు", en: "With children" },
-            { id: "divorced", te: "విడాకులు పొందినవారు", en: "Divorced" },
+            { id: "divorced", te: "విడాకులు తీసుకున్నవారు", en: "Divorced" },
             { id: "widow", te: "వితంతువు / విధురుడు", en: "Widowed" },
           ].map((tab) => (
             <button type="button"
@@ -358,12 +358,12 @@ export default function SecondMarriagePage() {
             {/* Search Input */}
             <div>
               <label htmlFor="remarriage-search" className="block text-[11px] font-extrabold text-slate-700 mb-1">
-                <Search aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "పేరు / ID / ఉద్యోగం వెతకండి" : "Search by name, ID, or occupation"}
+                <Search aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "పేరు / ID / జాబ్ వెతకండి" : "Search by name, ID, or occupation"}
               </label>
               <input
                 id="remarriage-search"
                 type="text"
-                placeholder={te ? "పేరు, ప్రొఫైల్ ID లేదా వృత్తి" : "Name, profile ID, or occupation"}
+                placeholder={te ? "పేరు, ప్రొఫైల్ ID లేదా జాబ్" : "Name, profile ID, or occupation"}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-maroon"
@@ -414,7 +414,7 @@ export default function SecondMarriagePage() {
             <div>
               <div className="flex justify-between items-center mb-1">
                 <label htmlFor="remarriage-age" className="text-[11px] font-extrabold text-slate-700">
-                  <Cake aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "గరిష్ట వయస్సు" : "Maximum age"}
+                  <Cake aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "గరిష్ఠ వయస్సు" : "Maximum age"}
                 </label>
                 <span className="text-xs font-black text-maroon">{ageMax} {te ? "సం." : "years"}</span>
               </div>
@@ -433,7 +433,7 @@ export default function SecondMarriagePage() {
           {/* Active Filter Summary and Clear Button */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
             <div role="status" className="text-slate-600 font-bold">
-              <span>{te ? "సరిపోలిన పునర్వివాహ సంబంధాలు:" : "Matching Remarriage Profiles:"} </span>
+              <span>{te ? "సరిపోలిన రీమ్యారేజ్ సంబంధాలు:" : "Matching Remarriage Profiles:"} </span>
               <span className="text-maroon font-black text-sm">{loading || loadFailed ? "-" : filteredProfiles.length}</span>
             </div>
 
@@ -443,7 +443,7 @@ export default function SecondMarriagePage() {
                 className="text-[11px] text-rose-600 hover:text-rose-800 font-bold flex items-center gap-1"
               >
                 <span>✕</span>
-                <span>{te ? "అన్ని వడపోతలను తొలగించండి" : "Reset Filters"}</span>
+                <span>{te ? "అన్ని వడపోతలను డిలీట్ చేయండి" : "Reset Filters"}</span>
               </button>
             )}
           </div>
@@ -468,7 +468,7 @@ export default function SecondMarriagePage() {
         ) : loadFailed ? (
           <div role="alert" className="rounded-3xl border border-amber-300 bg-white p-6 text-slate-700">
             <h2 className="text-lg font-bold text-maroon">{te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Profiles could not be loaded"}</h2>
-            <p className="mt-2 text-sm">{te ? "ప్రస్తుత ప్రొఫైల్ లభ్యతను నిర్ధారించలేకపోయాం. ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మీ వడపోతలు అలాగే ఉన్నాయి." : "Current profile availability could not be confirmed. This does not mean there are no profiles. Your filters have been kept."}</p>
+            <p className="mt-2 text-sm">{te ? "ప్రస్తుత ప్రొఫైల్ లభ్యతను కన్ఫర్మ్ చేయలేకపోయాం. ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మీ వడపోతలు అలాగే ఉన్నాయి." : "Current profile availability could not be confirmed. This does not mean there are no profiles. Your filters have been kept."}</p>
             <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="mt-4 rounded-xl bg-maroon px-4 py-2 font-bold text-white">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
           </div>
         ) : filteredProfiles.length === 0 ? (
@@ -476,19 +476,19 @@ export default function SecondMarriagePage() {
             <div className="text-slate-300"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
             <h3 className="text-lg font-bold text-navy">
               {profiles.length === 0
-                ? (te ? "ప్రస్తుతం ప్రచురించిన పునర్వివాహ ప్రొఫైళ్లు లేవు" : "No published second-marriage profiles are currently available")
+                ? (te ? "ఇప్పుడు పబ్లిష్ చేసిన రీమ్యారేజ్ ప్రొఫైళ్లు లేవు" : "No published second-marriage profiles are currently available")
                 : (te ? "ఎంచుకున్న ఫిల్టర్లకు సరిపోయే సంబంధాలు కనిపించలేదు" : "No profiles found matching selected filters")}
             </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
               {profiles.length === 0
-                ? (te ? "నమూనా లేదా కల్పిత ప్రొఫైళ్లు చూపించము. తర్వాత మళ్లీ చూడండి." : "We do not substitute sample profiles. Please check again later.")
+                ? (te ? "నమూనా లేదా కల్పిత ప్రొఫైళ్లు చూపించం. తర్వాత మళ్లీ చూడండి." : "We do not substitute sample profiles. Please check again later.")
                 : (te ? "వడపోతలను సడలించి మళ్లీ ప్రయత్నించండి." : "Try broadening your filters.")}
             </p>
             <button type="button"
               onClick={resetAllFilters}
               className="px-6 py-2.5 rounded-xl maroon-gradient text-white font-bold text-xs shadow-md"
             >
-              {te ? "వడపోతలను తొలగించండి" : "Reset All Filters"}
+              {te ? "వడపోతలను డిలీట్ చేయండి" : "Reset All Filters"}
             </button>
           </div>
         ) : (
@@ -555,14 +555,14 @@ export default function SecondMarriagePage() {
                         ) : (
                           <div className="w-20 h-24 rounded-2xl bg-amber-50 border border-gold/30 flex flex-col items-center justify-center text-3xl shadow-inner text-maroon">
                             <span className="text-slate-300"><UserRound aria-hidden="true" className="h-7 w-7" /></span>
-                            <span className="text-[9px] font-bold mt-1 text-slate-500"><Lock aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ఫోటో చూపబడలేదు" : "Photo not shown"}</span>
+                            <span className="text-[9px] font-bold mt-1 text-slate-500"><Lock aria-hidden="true" className="mr-1 inline h-2.5 w-2.5" />{te ? "ఫోటో చూపించలేదు" : "Photo not shown"}</span>
                           </div>
                         )}
                         {(row.phone_verified || row.photo_verified || row.id_verified) && (
                           <div className="absolute -bottom-2 -right-1 flex max-w-[calc(100%-8px)] flex-wrap justify-end gap-1">
-                            {row.phone_verified && <span title={te ? "OTP ఈ ఫోన్ నంబర్‌కు ప్రాప్యతను మాత్రమే నిర్ధారిస్తుంది" : "OTP confirms access to this phone number only"} className="rounded bg-sky-700 px-1 py-0.5 text-[8px] text-white shadow">Phone OTP</span>}
-                            {row.photo_verified && <span title={te ? "ఫోటో సమీక్ష నమోదు; ఇది గుర్తింపు లేదా ఇతర వివరాల ధృవీకరణ కాదు" : "Photo review recorded; not an identity or profile-details guarantee"} className="rounded bg-emerald-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ఫోటో సమీక్ష" : "Photo reviewed"}</span>}
-                            {row.id_verified && <span title={te ? "ప్రభుత్వ గుర్తింపు పత్ర సమీక్ష నమోదు; ఇతర వివరాలు నిర్ధారించబడవు" : "Government ID review recorded; other profile details are not verified"} className="rounded bg-blue-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ID సమీక్ష" : "ID reviewed"}</span>}
+                            {row.phone_verified && <span title={te ? "OTP ఈ ఫోన్ నంబర్‌కు యాక్సెస్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది" : "OTP confirms access to this phone number only"} className="rounded bg-sky-700 px-1 py-0.5 text-[8px] text-white shadow">Phone OTP</span>}
+                            {row.photo_verified && <span title={te ? "ఫోటో రివ్యూ రికార్డ్; ఇది ఐడీ లేదా ఇతర వివరాల వెరిఫికేషన్ కాదు" : "Photo review recorded; not an identity or profile-details guarantee"} className="rounded bg-emerald-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ఫోటో రివ్యూ" : "Photo reviewed"}</span>}
+                            {row.id_verified && <span title={te ? "గవర్నమెంట్ ఐడీ పత్ర రివ్యూ రికార్డ్; ఇతర వివరాలు వెరిఫై చేయము" : "Government ID review recorded; other profile details are not verified"} className="rounded bg-blue-700 px-1 py-0.5 text-[8px] text-white shadow">{te ? "ID రివ్యూ" : "ID reviewed"}</span>}
                           </div>
                         )}
                       </div>
@@ -612,7 +612,7 @@ export default function SecondMarriagePage() {
                         </p>}
 
                         <div className="break-words text-[11px] text-slate-500 pt-0.5">
-                          <Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సంప్రదింపు వివరాలు బహిరంగంగా చూపించబడవు" : "Contact details are protected"}
+                          <Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "కాంటాక్ట్ వివరాలు బహిరంగంగా చూపించము" : "Contact details are protected"}
                         </div>
                       </div>
                     </div>
@@ -625,7 +625,7 @@ export default function SecondMarriagePage() {
                     )}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                      {(star || rasi) && <span className="w-full text-[10px] font-semibold text-amber-900">{te ? "జాతక సూచనలు — సభ్యుడు నమోదు చేసినవి; పూర్తి/verify అయిన జాతకం కాదు" : "Astrology references — member-entered; not a complete or verified horoscope"}</span>}
+                      {(star || rasi) && <span className="w-full text-[10px] font-semibold text-amber-900">{te ? "జాతక సజెషన్‌లు — సభ్యుడు ఎంటర్ చేసినవి; పూర్తి/verify అయిన జాతకం కాదు" : "Astrology references — member-entered; not a complete or verified horoscope"}</span>}
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {star && (
                           <span className="bg-amber-100 text-amber-900 font-bold px-2.5 py-0.5 rounded-full text-[10.5px]">
@@ -662,17 +662,17 @@ export default function SecondMarriagePage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex-1 min-w-[130px] text-center py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#128C4A] to-[#20bd5a] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5"
-                        title={te ? "బాహ్య WhatsApp లింక్; లభ్యత తనిఖీ చేయబడదు" : "External WhatsApp link; availability is not checked"}
+                        title={te ? "బయటి WhatsApp లింక్; లభ్యత చెక్ చేయం" : "External WhatsApp link; availability is not checked"}
                       >
                         <span><MessageCircle aria-hidden="true" className="h-4 w-4" /></span>
-                        <span>{te ? "జాబితా గురించి అడగండి" : "Ask about listing"}</span>
+                        <span>{te ? "లిస్ట్ గురించి అడగండి" : "Ask about listing"}</span>
                       </LocaleAnchor>
                     ) : null}
 
                     <Link
                       href={`/biodata?id=${row.tsap_id}&remarriage=true`}
                       className="text-center py-2.5 px-3 rounded-xl border border-gold/40 text-amber-900 bg-amber-50 hover:bg-amber-100 text-xs font-bold transition"
-                      title={te ? "పునర్వివాహ బయోడేటా తయారు చేయండి" : "Generate Remarriage Biodata"}
+                      title={te ? "రీమ్యారేజ్ బయోడేటా తయారు చేయండి" : "Generate Remarriage Biodata"}
                     >
                       <FileText aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "బయోడేటా రూపొందించండి" : "Create biodata"}
                     </Link>
@@ -693,21 +693,21 @@ export default function SecondMarriagePage() {
               </div>
               <div>
                 <h3 className="font-black text-base text-maroon">
-                  {te ? "పునర్వివాహ సంబంధాల గురించి ప్రశ్నలున్నాయా?" : "Questions about remarriage listings?"}
+                  {te ? "రీమ్యారేజ్ సంబంధాల గురించి ప్రశ్నలున్నాయా?" : "Questions about remarriage listings?"}
                 </h3>
                 <p className="text-[13px] leading-relaxed text-slate-600">
-                  {te ? "ఇక్కడి వివరాలను సభ్యులు అందించారు; నిర్ణయం తీసుకునే ముందు స్వతంత్రంగా నిర్ధారించండి." : "Listings are member-submitted; verify details independently before making decisions."}
+                  {te ? "ఇక్కడి వివరాలను సభ్యులు ఇచ్చారు; డిసిషన్ తీసుకునే ముందు స్వతంత్రంగా కన్ఫర్మ్ చేయండి." : "Listings are member-submitted; verify details independently before making decisions."}
                 </p>
               </div>
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
               {te
-                ? "సంభాషణను కొనసాగించాలా వద్దా మీరే నిర్ణయించండి. యజమాని అంగీకారం తర్వాత అంగీకరించిన అభ్యర్థనల ఖాతా వీక్షణల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp నోటిఫికేషన్‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్థితి నిర్ధారించబడదు."
+                ? "కన్వర్సేషన్‌ను కంటిన్యూ చేయాలా వద్దా మీరే నిర్ణయించండి. యజమాని అక్సెప్ట్ తర్వాత అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల అకౌంట్ వీక్షణల్లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp నోటిఫికేషన్‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్టేటస్ కన్ఫర్మ్ అవ్వదు."
                 : "Choose whether to continue the conversation. Owner acceptance grants contact access in account views; a configured WhatsApp notification may include the details, but delivery/read status is not confirmed."}
             </p>
             {SITE_CONFIG.supportWhatsapp ? (
               <LocaleAnchor
-                href={whatsappPhoneLink(SITE_CONFIG.supportWhatsapp, te ? "నమస్కారం, పునర్వివాహ సంబంధాల జాబితా గురించి నాకు ప్రశ్న ఉంది." : "Hello, I have a question about the remarriage listings.") || undefined}
+                href={whatsappPhoneLink(SITE_CONFIG.supportWhatsapp, te ? "నమస్కారం, రీమ్యారేజ్ సంబంధాల లిస్ట్ గురించి నాకు ప్రశ్న ఉంది." : "Hello, I have a question about the remarriage listings.") || undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#128C4A] to-[#20bd5a] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105"
@@ -716,7 +716,7 @@ export default function SecondMarriagePage() {
               </LocaleAnchor>
             ) : (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
-                {te ? "ఈ సేవకు WhatsApp సహాయ సంప్రదింపు ఇంకా అమర్చబడలేదు." : "A WhatsApp support contact is not configured for this deployment."}
+                {te ? "ఈ సేవకు WhatsApp సహాయ కాంటాక్ట్ ఇంకా సెట్ చేయలేదు." : "A WhatsApp support contact is not configured for this deployment."}
               </p>
             )}
           </div>
@@ -725,13 +725,13 @@ export default function SecondMarriagePage() {
           <div className="bg-white rounded-3xl p-6 border border-gold/30 card-shadow space-y-3.5">
             <h3 className="font-black text-base text-navy flex items-center gap-2">
               <span><Sparkles aria-hidden="true" className="h-5 w-5" /></span>
-              <span>{te ? "పునర్వివాహంలో ముఖ్యమైన సూత్రాలు" : "Guiding Principles for Remarriage"}</span>
+              <span>{te ? "రీమ్యారేజ్‌లో ముఖ్యమైన సూత్రాలు" : "Guiding Principles for Remarriage"}</span>
             </h3>
 
             <ul className="space-y-2.5 text-xs text-slate-700">
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold">✓</span>
-                <span><b>{te ? "పరస్పర పారదర్శకత:" : "Mutual transparency:"}</b> {te ? "గత వివాహం, ప్రస్తుత చట్టపరమైన స్థితి మరియు ఆర్థిక విషయాల గురించి స్పష్టంగా మాట్లాడండి." : "Discuss the previous marriage, current legal status, and finances openly."}</span>
+                <span><b>{te ? "పరస్పర పారదర్శకత:" : "Mutual transparency:"}</b> {te ? "గత వివాహం, ప్రస్తుత చట్టపరమైన స్టేటస్ మరియు ఆర్థిక విషయాల గురించి స్పష్టంగా మాట్లాడండి." : "Discuss the previous marriage, current legal status, and finances openly."}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold">✓</span>
@@ -739,11 +739,11 @@ export default function SecondMarriagePage() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold">✓</span>
-                <span><b>{te ? "కుటుంబ సంభాషణ:" : "Family communication:"}</b> {te ? "ఇరు కుటుంబాల సరిహద్దులు, గౌరవం మరియు ఆచారాల గురించి పరస్పరం మాట్లాడండి." : "Discuss boundaries, respect, and traditions with both families."}</span>
+                <span><b>{te ? "కుటుంబ కన్వర్సేషన్:" : "Family communication:"}</b> {te ? "ఇరు కుటుంబాల సరిహద్దులు, గౌరవం మరియు ఆచారాల గురించి పరస్పరం మాట్లాడండి." : "Discuss boundaries, respect, and traditions with both families."}</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="text-emerald-600 font-bold">✓</span>
-                <span><b>{te ? "గోప్యత మరియు గౌరవం:" : "Privacy and respect:"}</b> {te ? "అనవసరమైన ప్రశ్నలు అడగకుండా, పరస్పర గౌరవంతో ముందుకు సాగండి." : "Avoid intrusive questions and share information with mutual respect."}</span>
+                <span><b>{te ? "ప్రైవసీ మరియు గౌరవం:" : "Privacy and respect:"}</b> {te ? "అనవసరమైన ప్రశ్నలు అడగకుండా, పరస్పర గౌరవంతో ముందుకు సాగండి." : "Avoid intrusive questions and share information with mutual respect."}</span>
               </li>
             </ul>
           </div>

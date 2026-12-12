@@ -107,9 +107,9 @@ export default function MemberActivity({ tsapId }: { tsapId: string }) {
 
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Tile value={sent.pending || 0} label={te ? "వేచి ఉన్నవి" : "Pending sent"} />
-          <Tile value={sent.accepted || 0} label={te ? "అంగీకారం" : "Accepted"} />
+          <Tile value={sent.accepted || 0} label={te ? "అక్సెప్ట్" : "Accepted"} />
           <Tile value={received.pending || 0} label={te ? "సమాధానం ఇవ్వాలి" : "Awaiting you"} />
-          <Tile value={sent.expired || 0} label={te ? "గడువు ముగిసినవి" : "Expired"} />
+          <Tile value={sent.expired || 0} label={te ? "ఎక్స్‌పైరీ ముగిసినవి" : "Expired"} />
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-2">

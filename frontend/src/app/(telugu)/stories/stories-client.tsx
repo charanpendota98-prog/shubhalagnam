@@ -91,19 +91,19 @@ export default function StoriesClient() {
         </h1>
         <p className={`mt-2 max-w-xl text-sm leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
           {te
-            ? "ఇక్కడ కనిపించేవి సభ్యులు స్వయంగా పంపి, సమీక్ష తర్వాత ప్రచురించిన కథలు మాత్రమే. కథలు లేనప్పుడు ఏమీ కనిపించవు — మేము కల్పిత కథలను చేర్చము."
+            ? "ఇక్కడ కనిపించేవి సభ్యులు స్వయంగా పంపి, రివ్యూ తర్వాత పబ్లిష్ చేసిన కథలు మాత్రమే. కథలు లేనప్పుడు ఏమీ కనిపించవు — మేము కల్పిత కథలను చేర్చము."
             : "Everything here was submitted by a member and published after review. When there are none, nothing is shown — we never fill this page with invented stories."}
         </p>
       </header>
       <div className="mt-4"><FeaturedStories limit={6} /></div>
       <h2 className="mt-8 text-xl font-extrabold text-rose-900"><MessageCircle aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Community stories" te="మీ కథలు" /></h2>
       <p className="mt-1 text-gray-600">
-        {te ? "సభ్యులు పంపిన కథలు పరిశీలన తర్వాత, అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. నమోదు తర్వాత మొదటి 3 interest requests FREE." : "Member-submitted stories appear here after review, when available. The first 3 interest requests are free after registration."}
+        {te ? "సభ్యులు పంపిన కథలు చెక్ తర్వాత, అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. రిజిస్టర్ తర్వాత మొదటి 3 interest requests FREE." : "Member-submitted stories appear here after review, when available. The first 3 interest requests are free after registration."}
       </p>
 
       {loading && <p role="status" className="mt-6 text-gray-500">{te ? "కథలు లోడ్ అవుతున్నాయి…" : "Stories loading…"}</p>}
       {loadFailed && <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
-        <p>{te ? "కథల జాబితాను నిర్ధారించలేకపోయాం. ఇది కథలు లేవని అర్థం కాదు." : "The story list could not be confirmed. This does not mean no stories are published."}</p>
+        <p>{te ? "కథల లిస్ట్‌ను కన్ఫర్మ్ చేయలేకపోయాం. ఇది కథలు లేవని అర్థం కాదు." : "The story list could not be confirmed. This does not mean no stories are published."}</p>
         <button type="button" className="mt-2 font-bold underline" onClick={() => void load()}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
       </div>}
       {!loading && !loadFailed && stories.length === 0 && (
@@ -117,10 +117,10 @@ export default function StoriesClient() {
             <circle cx="57" cy="34" r="5" stroke="currentColor" strokeWidth="2" opacity="0.65" />
             <path d="M70 20c2.4 2.6 2.4 5.4 0 8-2.4-2.6-2.4-5.4 0-8Z" fill="#D4AF37" />
           </svg>
-          <p className="ds-empty__title">{te ? "ఇంకా ప్రచురించిన కథలు లేవు" : "No stories published yet"}</p>
+          <p className="ds-empty__title">{te ? "ఇంకా పబ్లిష్ చేసిన కథలు లేవు" : "No stories published yet"}</p>
           <p className="ds-empty__text">
             {te
-              ? "సభ్యులు పంపిన కథలు సమీక్ష తర్వాత, అవి అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. మీరు కూడా పంచుకోవచ్చు — ప్రచురణ సమయం హామీ కాదు."
+              ? "సభ్యులు పంపిన కథలు రివ్యూ తర్వాత, అవి అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. మీరు కూడా పంచుకోవచ్చు — పబ్లిషింగ్ సమయం గ్యారంటీ కాదు."
               : "Member-submitted stories appear here after review, once they are available. You can submit one below — publication timing is not guaranteed."}
           </p>
         </div>
@@ -154,11 +154,11 @@ export default function StoriesClient() {
 
       <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
         <h2 className="text-xl font-bold text-emerald-900"><PenLine aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" />{te ? "మీ story పంపండి" : "Send your story"}</h2>
-        <p className="text-sm leading-relaxed text-gray-600">{te ? "మీరు పంచుకోవాలనుకునే వివరాలనే ఇవ్వండి. ప్రచురణకు ముందు moderation ఉంటుంది; సమయం హామీ కాదు. Moderation గుర్తింపు, సంబంధం లేదా పెళ్లి వివరాలను స్వతంత్రంగా నిర్ధారించదు." : "Share only details you are comfortable publishing. Stories are moderated before possible publication; no review time is guaranteed. Moderation does not independently verify identity, relationship, or wedding details."}</p>
+        <p className="text-sm leading-relaxed text-gray-600">{te ? "మీరు పంచుకోవాలనుకునే వివరాలనే ఇవ్వండి. పబ్లిషింగ్‌కు ముందు moderation ఉంటుంది; సమయం గ్యారంటీ కాదు. Moderation ఐడీ, సంబంధం లేదా పెళ్లి వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయదు." : "Share only details you are comfortable publishing. Stories are moderated before possible publication; no review time is guaranteed. Moderation does not independently verify identity, relationship, or wedding details."}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ప్రచురించడానికి పేర్లు (ఐచ్ఛికం; సమ్మతితో)" : "Names to publish (optional; with consent)"}</span>
+          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ప్రచురించడానికి పేర్లు (ఐచ్ఛికం; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"}</span>
           <input value={form.couple_names} onChange={(e) => setForm({ ...form, couple_names: e.target.value })}
-            placeholder={te ? "ప్రచురించడానికి జంట పేర్లు (ఐచ్ఛికం; సమ్మతితో)" : "Names to publish (optional; with consent)"} aria-label={te ? "ప్రచురించడానికి జంట పేర్లు" : "Names to publish"}
+            placeholder={te ? "ప్రచురించడానికి జంట పేర్లు (ఐచ్ఛికం; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"} aria-label={te ? "ప్రచురించడానికి జంట పేర్లు" : "Names to publish"}
             className="w-full font-normal rounded-xl border px-3 py-2 text-sm outline-none focus:border-emerald-500" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>{te ? "జిల్లా" : "District"}</span>
           <input value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })}

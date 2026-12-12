@@ -96,9 +96,9 @@ function recordedCheckBadge(profile: Row, te: boolean) {
   const level = ["phone", "photo", "id"].includes(raw)
     ? raw
     : profile?.id_verified ? "id" : profile?.photo_verified ? "photo" : profile?.phone_verified ? "phone" : "";
-  if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది." : "OTP confirms access to this phone number only." };
-  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "సమర్పించిన ఫోటో review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
-  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID సమీక్ష" : "ID review", title: te ? "ప్రభుత్వ ID review status మాత్రమే; ఇతర profile వివరాలు నిర్ధారించబడవు." : "Government ID review status only; other profile details are not verified." };
+  if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "OTP confirms access to this phone number only." };
+  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "పంపిన ఫోటో review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
+  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID review status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified." };
   return null;
 }
 const MATCH_PAGE_SIZE = 24;
@@ -316,7 +316,7 @@ export default function MatchesPage() {
     try {
       const myId = myTsapId;
       if (!sessionReady || !sessionAuthenticated || !myId) {
-        alert(te ? "మీరు సేవ్ చేసిన ప్రాధాన్యతలను లోడ్ చేయడానికి ముందుగా లాగిన్ అవ్వండి లేదా నమోదు చేసుకోండి." : "Sign in or register to load your saved preferences.");
+        alert(te ? "మీరు సేవ్ చేసిన ప్రాధాన్యతలను లోడ్ చేయడానికి ముందుగా లాగిన్ అవ్వండి లేదా రిజిస్టర్ చేసుకోండి." : "Sign in or register to load your saved preferences.");
         return;
       }
       setPrefLoading(true);
@@ -387,13 +387,13 @@ export default function MatchesPage() {
   const ageControls = <div className="space-y-2">
     <div className="grid grid-cols-2 gap-2">
       {(["age_min", "age_max"] as const).map((key) => <label key={key} className="block min-w-0 space-y-1 text-xs font-bold text-slate-800">
-        <span>{key === "age_min" ? (te ? "కనీస వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")}</span>
-        <select aria-label={key === "age_min" ? (te ? "కనీస వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")} value={filters[key]} onChange={(e) => setAgeRange(key, Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm">
+        <span>{key === "age_min" ? (te ? "కనిష్ఠ వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")}</span>
+        <select aria-label={key === "age_min" ? (te ? "కనిష్ఠ వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")} value={filters[key]} onChange={(e) => setAgeRange(key, Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm">
           {Array.from({ length: 43 }, (_, i) => i + 18).map((age) => <option key={age} value={age}>{age}</option>)}
         </select>
       </label>)}
     </div>
-    {ageAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900">{te ? "కనిష్ఠ వయస్సు గరిష్ఠ వయస్సును మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum age cannot exceed maximum age. Both limits have been set to the selected age."}</p>}
+    {ageAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900">{te ? "కనిష్ఠ వయస్సు Max Ageను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum age cannot exceed maximum age. Both limits have been set to the selected age."}</p>}
   </div>;
 
   const setRangeFilter = (key: "salary_min" | "salary_max" | "height_min" | "height_max", value: number | string) => {
@@ -613,7 +613,7 @@ export default function MatchesPage() {
     if (filters.verified_only) {
       chips.push({
         key: "verified",
-        label: te ? "ఫోన్ OTP / ఫోటో / ID సమీక్ష నమోదు" : "Phone OTP, photo or government ID review recorded",
+        label: te ? "ఫోన్ OTP / ఫోటో / ID రివ్యూ రికార్డ్" : "Phone OTP, photo or government ID review recorded",
         clear: () => setF("verified_only", false),
       });
     }
@@ -668,7 +668,7 @@ export default function MatchesPage() {
       ["diet", Boolean(filters.diet), dietSummary(filters.diet, te)],
       ["city", Boolean(filters.city), filters.city],
       ["country", Boolean(filters.country), filters.country],
-      ["verification_level", Boolean(filters.verification_level), te ? "ధృవీకరణ రికార్డు ఎంపిక" : "Verification record chosen"],
+      ["verification_level", Boolean(filters.verification_level), te ? "వెరిఫికేషన్ రికార్డు ఎంపిక" : "Verification record chosen"],
       ["min_completeness", Number(filters.min_completeness) > 0, te ? `ప్రొఫైల్ ${filters.min_completeness}%+` : `Profile ${filters.min_completeness}%+`],
       ["exclude_viewed", Boolean(filters.exclude_viewed), te ? "చూసినవి దాచబడ్డాయి" : "Viewed hidden"],
       ["exclude_interested", Boolean(filters.exclude_interested), te ? "రిక్వెస్ట్ ఉన్నవి దాచబడ్డాయి" : "Requests hidden"],
@@ -830,22 +830,22 @@ export default function MatchesPage() {
     if (!sessionReady || !myTsapId || !sessionAuthenticated) return;
     setSavedSearchNotice(null);
     saveSearchAttempt.current = null;
-    setSaveSearchName(`${te ? "నా శోధన" : "My search"} ${savedSearches.length + 1}`);
+    setSaveSearchName(`${te ? "నా సెర్చ్" : "My search"} ${savedSearches.length + 1}`);
     setSaveSearchDialogOpen(true);
   };
 
   const saveCurrentSearch = async () => {
     const name = saveSearchName.trim();
     if (!name || name.length < 2) {
-      setSavedSearchNotice({ tone: "error", text: te ? "పేరును కనీసం 2 అక్షరాలతో నమోదు చేయండి." : "Enter a search name with at least 2 characters." });
+      setSavedSearchNotice({ tone: "error", text: te ? "పేరును మినిమమ్ 2 అక్షరాలతో ఎంటర్ చేయండి." : "Enter a search name with at least 2 characters." });
       return;
     }
     if (savedSearches.length >= 20) {
-      setSavedSearchNotice({ tone: "error", text: te ? "గరిష్ఠంగా 20 saved searches మాత్రమే ఉంచవచ్చు." : "You can keep up to 20 saved searches." });
+      setSavedSearchNotice({ tone: "error", text: te ? "మాక్స్ 20 saved searches మాత్రమే ఉంచవచ్చు." : "You can keep up to 20 saved searches." });
       return;
     }
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
-      setSavedSearchNotice({ tone: "error", text: te ? "ఈ search‌ను save చేయడానికి login చేయండి." : "Sign in to save this search." });
+      setSavedSearchNotice({ tone: "error", text: te ? "ఈ searchను save చేయడానికి login చేయండి." : "Sign in to save this search." });
       return;
     }
 
@@ -868,7 +868,7 @@ export default function MatchesPage() {
         },
       });
       if (status === 0) {
-        setSavedSearchNotice({ tone: "error", text: te ? "Search సేవ్ అయ్యిందో నిర్ధారించలేకపోయాం. ఇదే పేరుతో, ఇదే filtersతో మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the search was saved. Retrying with the same name and filters is safe." });
+        setSavedSearchNotice({ tone: "error", text: te ? "Search సేవ్ అయ్యిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే పేరుతో, ఇదే filtersతో మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the search was saved. Retrying with the same name and filters is safe." });
         return;
       }
       if (!ok || !data?.success || !data.search?.search_id) {
@@ -876,7 +876,7 @@ export default function MatchesPage() {
           tone: "error",
           text: errorTelugu || (needsLogin
             ? (te ? "మళ్లీ login చేసి ప్రయత్నించండి." : "Sign in again and retry.")
-            : apiDisplayMessage(data, te, te ? "Search‌ను save చేయలేకపోయాం." : "Could not save this search.")),
+            : apiDisplayMessage(data, te, te ? "Searchను save చేయలేకపోయాం." : "Could not save this search.")),
         });
         return;
       }
@@ -885,10 +885,10 @@ export default function MatchesPage() {
       setSavedSearchPanelOpen(true);
       setSavedSearchNotice({
         tone: "success",
-        text: te ? "Search మీ ఖాతాలో మాత్రమే save అయ్యింది. Notifications ఆఫ్‌లో ఉన్నాయి." : "Search saved privately to your account. Notifications are off.",
+        text: te ? "Search మీ అకౌంట్‌లో మాత్రమే save అయ్యింది. Notifications ఆఫ్‌లో ఉన్నాయి." : "Search saved privately to your account. Notifications are off.",
       });
     } catch {
-      setSavedSearchNotice({ tone: "error", text: te ? "Search‌ను save చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save this search. Please try again." });
+      setSavedSearchNotice({ tone: "error", text: te ? "Searchను save చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save this search. Please try again." });
     } finally {
       setSavingSearch(false);
     }
@@ -933,7 +933,7 @@ export default function MatchesPage() {
       applySavedSearch(match);
       setSavedSearchNotice({
         tone: "success",
-        text: `${te ? "మీ saved search వర్తించబడింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన శోధన" : "Saved search")}`,
+        text: `${te ? "మీ saved search అప్లై అయింది" : "Applied your saved search"}: ${match.name || (te ? "సేవ్ చేసిన సెర్చ్" : "Saved search")}`,
       });
     } else {
       setSavedSearchNotice({
@@ -957,7 +957,7 @@ export default function MatchesPage() {
         return;
       }
       setSavedSearches((current) => current.map((item) => item.search_id === savedSearch.search_id ? { ...item, alert: false } : item));
-      setSavedSearchNotice({ tone: "success", text: te ? "ఈ search‌కు notifications ఆఫ్ చేశారు." : "Notifications are off for this search." });
+      setSavedSearchNotice({ tone: "success", text: te ? "ఈ searchకు notifications ఆఫ్ చేశారు." : "Notifications are off for this search." });
     } catch {
       setSavedSearchNotice({ tone: "error", text: te ? "Notifications ఆఫ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not turn off notifications. Please retry." });
     } finally {
@@ -979,14 +979,14 @@ export default function MatchesPage() {
         { method: "DELETE", retries: 0 },
       );
       if (!ok || !data?.success) {
-        setSavedSearchNotice({ tone: "error", text: errorTelugu || (te ? "Search‌ను delete చేయలేకపోయాం." : "Could not delete this search.") });
+        setSavedSearchNotice({ tone: "error", text: errorTelugu || (te ? "Searchను delete చేయలేకపోయాం." : "Could not delete this search.") });
         return;
       }
       setSavedSearches((current) => current.filter((item) => item.search_id !== savedSearch.search_id));
       setConfirmDeleteSearchId("");
-      setSavedSearchNotice({ tone: "success", text: te ? "Saved search తొలగించబడింది." : "Saved search deleted." });
+      setSavedSearchNotice({ tone: "success", text: te ? "Saved search డిలీట్ అయింది." : "Saved search deleted." });
     } catch {
-      setSavedSearchNotice({ tone: "error", text: te ? "Search‌ను delete చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not delete this search. Please retry." });
+      setSavedSearchNotice({ tone: "error", text: te ? "Searchను delete చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not delete this search. Please retry." });
     } finally {
       setDeletingSearchId("");
     }
@@ -1006,7 +1006,7 @@ export default function MatchesPage() {
     if (!savedLoaded) {
       setSaveNotice({
         tone: "error",
-        text: te ? "మీ shortlist ఇంకా సిద్ధంగా లేదు. మళ్లీ ప్రయత్నించండి." : "Your shortlist is still loading. Please retry.",
+        text: te ? "మీ shortlist ఇంకా రెడీగా లేదు. మళ్లీ ప్రయత్నించండి." : "Your shortlist is still loading. Please retry.",
         canRetry: true,
       });
       return;
@@ -1021,7 +1021,7 @@ export default function MatchesPage() {
         saved: !savedIds.includes(id),
       });
       if (status === 0) {
-        setSaveNotice({ tone: "error", text: te ? "Shortlist మారిందో నిర్ధారించలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
+        setSaveNotice({ tone: "error", text: te ? "Shortlist మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే యాక్షన్‌ను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
         return;
       }
       if (needsLogin) {
@@ -1045,7 +1045,7 @@ export default function MatchesPage() {
         : previous.filter((savedId) => savedId !== id));
       setSaveNotice({
         tone: "success",
-        text: apiDisplayMessage(data, te, te ? "Shortlist నవీకరించబడింది." : "Shortlist updated."),
+        text: apiDisplayMessage(data, te, te ? "Shortlist అప్‌డేట్ అయింది." : "Shortlist updated."),
         showShortlist: true,
       });
     } catch {
@@ -1072,7 +1072,7 @@ export default function MatchesPage() {
     return [
       `🙏 ${brand} ${te ? "ప్రొఫైల్" : "profile"} — ${firstName(row.full_name)} (${row.tsap_id})`,
       details.join(" • "),
-      te ? "సభ్యులు అందించిన వివరాలు; స్వతంత్రంగా నిర్ధారించండి." : "Member-submitted details; verify independently.",
+      te ? "సభ్యులు ఇచ్చిన వివరాలు; స్వతంత్రంగా కన్ఫర్మ్ చేయండి." : "Member-submitted details; verify independently.",
       `${te ? "పూర్తి వివరాలు" : "Full details"}: ${SITE_CONFIG.siteUrl}/search/${row.tsap_id}`,
     ].filter(Boolean).join("\n");
   };
@@ -1145,17 +1145,17 @@ export default function MatchesPage() {
                   onClick={() => { void toggleSave(row); }}
                   disabled={!sessionReady || (!!sessionAuthenticated && !savedLoaded) || !!savingId}
                   aria-label={isSaving
-                    ? (te ? "ఎంపికల జాబితాను మారుస్తున్నాము" : "Updating shortlist")
+                    ? (te ? "ఎంపికల లిస్ట్‌ను మారుస్తున్నాము" : "Updating shortlist")
                     : !sessionReady || (!!sessionAuthenticated && !savedLoaded)
-                      ? (te ? "ఎంపికల జాబితా స్థితి లోడ్ అవుతోంది" : "Loading shortlist status")
+                      ? (te ? "ఎంపికల లిస్ట్ లోడ్ అవుతోంది" : "Loading shortlist status")
                       : !sessionAuthenticated || !myTsapId
-                        ? (te ? "ఎంపికల జాబితాలో చేర్చడానికి ప్రవేశించండి" : "Log in to save this profile")
+                        ? (te ? "ఎంపికల లిస్ట్‌లో చేర్చడానికి ప్రవేశించండి" : "Log in to save this profile")
                         : isSaved
-                          ? (te ? "ఎంపికల జాబితా నుండి తొలగించండి" : "Remove from shortlist")
-                          : (te ? "ఎంపికల జాబితాలో చేర్చండి" : "Shortlist profile")}
+                          ? (te ? "ఎంపికల లిస్ట్ నుండి డిలీట్ చేయండి" : "Remove from shortlist")
+                          : (te ? "ఎంపికల లిస్ట్‌లో చేర్చండి" : "Shortlist profile")}
                   aria-pressed={isSaved}
                   aria-busy={isSaving || (!!sessionAuthenticated && !savedLoaded)}
-                  title={isSaved ? (te ? "ఎంపికల జాబితా నుండి తొలగించండి" : "Remove from shortlist") : (te ? "ఎంపికల జాబితాలో చేర్చండి" : "Add to shortlist")}
+                  title={isSaved ? (te ? "ఎంపికల లిస్ట్ నుండి డిలీట్ చేయండి" : "Remove from shortlist") : (te ? "ఎంపికల లిస్ట్‌లో చేర్చండి" : "Add to shortlist")}
                   className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-lg transition disabled:cursor-wait disabled:opacity-60 ${isSaved ? "bg-rose-50 text-rose-600" : "text-slate-400 hover:bg-rose-50 hover:text-rose-500"}`}
                 >
                   {isSaving || (!!sessionAuthenticated && !savedLoaded) ? <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" /> : <Heart aria-hidden="true" className="h-5 w-5" fill={isSaved ? "currentColor" : "none"} />}
@@ -1224,7 +1224,7 @@ export default function MatchesPage() {
               )}
               <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-[11px] text-slate-500">
                 <span><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "నంబర్:" : "Contact:"}</span>
-                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచబడింది" : "Hidden for privacy")}</span>
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy")}</span>
               </div>
             </div>
           </div>
@@ -1237,7 +1237,7 @@ export default function MatchesPage() {
             </div>
             {Array.isArray(row.observations) && row.observations.length > 0 ? (
               <div className="mt-2">
-                <p className="text-[10px] font-bold text-slate-500">{te ? "రెండు profiles లో నమోదు చేసిన వివరాలు (స్వతంత్రంగా నిర్ధారించండి)" : "Details listed by both profiles (verify independently)"}</p>
+                <p className="text-[10px] font-bold text-slate-500">{te ? "రెండు profiles లో ఎంటర్ చేసిన వివరాలు (స్వతంత్రంగా కన్ఫర్మ్ చేయండి)" : "Details listed by both profiles (verify independently)"}</p>
                 <ul className="mt-1 space-y-1 text-[11px] leading-5 text-slate-600">
                   {row.observations.slice(0, 3).map((item: string, i: number) => <li key={i}>• {te ? ((Array.isArray(row.observations_te) && row.observations_te[i]) || item) : apiDisplayMessage({ message_en: item }, false, "This detail is not available in English.")}</li>)}
                 </ul>
@@ -1276,7 +1276,7 @@ export default function MatchesPage() {
             onClick={() => setUnlockTarget(row)}
             className="mv-btn mv-btn--contact min-h-11"
           >
-            <Phone aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "సంప్రదించండి" : "Contact"}</span>
+            <Phone aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "కాంటాక్ట్ చేయండి" : "Contact"}</span>
           </button>
 
           <button type="button"
@@ -1537,7 +1537,7 @@ export default function MatchesPage() {
             </div>
 
             <div className="border-t border-slate-100 pt-3 space-y-3">
-              <h3 className="text-xs font-black text-slate-800"><Briefcase aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "వృత్తి & విద్య" : "Career & education"}</h3>
+              <h3 className="text-xs font-black text-slate-800"><Briefcase aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జాబ్ & విద్య" : "Career & education"}</h3>
               <div className="max-h-32 overflow-y-auto space-y-1">
                 {(isGroomGender(filters.gender) ? ["Not Working / Student", ...WORK_TYPES] : ["Housewife / Homemaker (గృహిణి)", "Not Working / Student", ...WORK_TYPES]).map((workType) => {
                   const checked = isMultiSelected("job", workType);
@@ -1549,11 +1549,11 @@ export default function MatchesPage() {
                   );
                 })}
               </div>
-              <input aria-label={te ? "విద్యార్హతను వెతకండి..." : "Search education..."}
+              <input aria-label={te ? "ఎడ్యుకేషన్‌ను వెతకండి..." : "Search education..."}
                 type="search"
                 value={educationSearch}
                 onChange={(e) => setEducationSearch(e.target.value)}
-                placeholder={te ? "విద్యార్హతను వెతకండి..." : "Search education..."}
+                placeholder={te ? "ఎడ్యుకేషన్‌ను వెతకండి..." : "Search education..."}
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"
               />
               <div className="max-h-32 overflow-y-auto space-y-1">
@@ -1569,14 +1569,14 @@ export default function MatchesPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{te ? "కనీస వార్షిక ఆదాయం" : "Minimum annual income"}</span>
+                  <span>{te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}</span>
                   <select value={String(filters.salary_min || 0)} onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="0">{te ? "ఏదైనా" : "Any"}</option>
                     {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>{te ? salary.te : salary.en}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{te ? "గరిష్ఠ వార్షిక ఆదాయం" : "Maximum annual income"}</span>
+                  <span>{te ? "మాక్స్ వార్షిక ఇన్‌కమ్" : "Maximum annual income"}</span>
                   <select value={String(filters.salary_max || 0)} onChange={(e) => setRangeFilter("salary_max", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     {SALARY_CEILING_FILTERS.map((option) => <option key={option.value} value={option.value}>{te ? option.te : option.en}</option>)}
                   </select>
@@ -1584,8 +1584,8 @@ export default function MatchesPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{te ? "కనీస ఎత్తు" : "Min Height"}</span>
-                  <select aria-label={te ? "కనీస ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                  <span>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}</span>
+                  <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
@@ -1597,7 +1597,7 @@ export default function MatchesPage() {
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
                 </label>
-                {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 col-span-2">{te ? "కనిష్ఠ ఎత్తు గరిష్ఠ ఎత్తును మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
+                {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
               </div>
             </div>
 
@@ -1622,11 +1622,11 @@ export default function MatchesPage() {
                 </div>
               </div>
               <label className="block space-y-1 text-xs font-bold text-slate-700">
-                <span>{te ? "దోషం (సభ్యుడు నమోదు చేసిన పదం)" : "Dosham (member-entered text)"}</span>
-                <input type="text" maxLength={80} value={filters.dosham || ""} onChange={(e) => setF("dosham", e.target.value)} placeholder={te ? "ప్రొఫైల్‌లో ఉన్న పదాన్ని నమోదు చేయండి" : "Enter text shown in a profile"} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" />
+                <span>{te ? "దోషం (సభ్యుడు ఎంటర్ చేసిన పదం)" : "Dosham (member-entered text)"}</span>
+                <input type="text" maxLength={80} value={filters.dosham || ""} onChange={(e) => setF("dosham", e.target.value)} placeholder={te ? "ప్రొఫైల్‌లో ఉన్న పదాన్ని ఎంటర్ చేయండి" : "Enter text shown in a profile"} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" />
               </label>
               <p className="rounded-xl bg-amber-50 p-2.5 text-[10px] leading-relaxed text-amber-900">
-                {te ? "ఇవి సభ్యులు ఇచ్చిన వివరాలు మాత్రమే; అనుకూలత స్కోరు లేదా ఫలిత సూచన కాదు. తెలియని వివరాలను 'లేదు'గా పరిగణించము." : "Member-provided details only; not a compatibility score or prediction. Unknown details are not treated as 'none'."}
+                {te ? "ఇవి సభ్యులు ఇచ్చిన వివరాలు మాత్రమే; అనుకూలత స్కోరు లేదా ఫలిత సజెషన్ కాదు. తెలియని వివరాలను 'లేదు'గా పరిగణించము." : "Member-provided details only; not a compatibility score or prediction. Unknown details are not treated as 'none'."}
               </p>
             </div>
 
@@ -1682,19 +1682,19 @@ export default function MatchesPage() {
                 </div>
               </div>
               <div>
-                <label className="block font-black text-slate-800 mb-1"><IdCard aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ధృవీకరణ స్థాయి" : "Verification badge"}:</label>
+                <label className="block font-black text-slate-800 mb-1"><IdCard aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "వెరిఫికేషన్ స్థాయి" : "Verification badge"}:</label>
                 <select
-                  aria-label={te ? "ధృవీకరణ స్థాయి" : "Verification badge"}
+                  aria-label={te ? "వెరిఫికేషన్ స్థాయి" : "Verification badge"}
                   value={filters.verification_level || ""}
                   onChange={(e) => setF("verification_level", e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-bold"
                 >
                   <option value="">{te ? "అన్ని ప్రొఫైల్‌లు" : "All profiles"}</option>
-                  <option value="phone,photo,id">{te ? "ఫోన్ OTP లేదా అంతకంటే ఎక్కువ నమోదైనవి" : "Phone OTP or more recorded"}</option>
-                  <option value="photo,id">{te ? "ఫోటో సమీక్ష లేదా ID సమీక్ష" : "Photo review or ID review"}</option>
-                  <option value="id">{te ? "ID సమీక్ష నమోదైనవి" : "ID review recorded"}</option>
+                  <option value="phone,photo,id">{te ? "ఫోన్ OTP లేదా అంతకంటే ఎక్కువ రిజిస్టర్ అయినవి" : "Phone OTP or more recorded"}</option>
+                  <option value="photo,id">{te ? "ఫోటో రివ్యూ లేదా ID రివ్యూ" : "Photo review or ID review"}</option>
+                  <option value="id">{te ? "ID రివ్యూ రికార్డ్ అయినవి" : "ID review recorded"}</option>
                 </select>
-                <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము నమోదు చేసిన సమీక్ష మాత్రమే. వ్యక్తి గుర్తింపు లేదా భద్రతకు హామీ కాదు." : "This shows only the review we recorded. It is not a guarantee of identity or safety."}</p>
+                <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు గ్యారంటీ కాదు." : "This shows only the review we recorded. It is not a guarantee of identity or safety."}</p>
               </div>
               <div>
                 <label className="block font-black text-slate-800 mb-1"><House aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "కుటుంబ రకం" : "Family type"}:</label>
@@ -1711,7 +1711,7 @@ export default function MatchesPage() {
                   <option value="Vegetarian">{te ? "శాఖాహారం" : "Vegetarian"}</option>
                   <option value="Non-Vegetarian">{te ? "మాంసాహారం" : "Non-vegetarian"}</option>
                 </select>
-                <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "సభ్యులు నమోదు చేసిన వివరం మాత్రమే; తెలియజేయని ప్రొఫైల్‌లు ఎంపికలోకి రావు." : "Member-entered only; profiles that have not shared a diet are not included in a selection."}</p>
+                <p className="mt-1 text-[11px] font-normal leading-snug text-slate-600">{te ? "సభ్యులు ఎంటర్ చేసిన వివరం మాత్రమే; తెలియజేయని ప్రొఫైల్‌లు ఎంపికలోకి రావు." : "Member-entered only; profiles that have not shared a diet are not included in a selection."}</p>
               </div>
               <div>
                 <label className="block font-black text-slate-800 mb-1"><ClipboardList aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ప్రొఫైల్ పూర్తి శాతం" : "Profile completeness"}:</label>
@@ -1732,7 +1732,7 @@ export default function MatchesPage() {
               </label>
               <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 font-bold text-slate-800">
                 <input type="checkbox" checked={Boolean(filters.skip_same_gothram)} onChange={(e) => setF("skip_same_gothram", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                <span className="min-w-0">{te ? "నా గోత్రంతో సమానమైన ప్రొఫైల్‌లను తప్పించండి" : "Skip profiles with the same gothram as mine"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఐచ్ఛికం. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది నమోదు కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span></span>
+                <span className="min-w-0">{te ? "నా గోత్రంతో సమానమైన ప్రొఫైల్‌లను తప్పించండి" : "Skip profiles with the same gothram as mine"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఐచ్ఛికం. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది రిజిస్టర్ కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span></span>
               </label>
             </div>
           </div>
@@ -1755,7 +1755,7 @@ export default function MatchesPage() {
                 </h2>
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
-                    ? (te ? "ఫోన్ OTP, ఫోటో review లేదా ప్రభుత్వ ID review లో కనీసం ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
+                    ? (te ? "ఫోన్ OTP, ఫోటో review లేదా గవర్నమెంట్ ID review లో మినిమమ్ ఒకటి రిజిస్టర్ అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
                     : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
                 </p>
               </div>
@@ -1817,7 +1817,7 @@ export default function MatchesPage() {
                   <button
                     type="button"
                     onClick={() => setSaveNotice(null)}
-                    aria-label={te ? "సందేశాన్ని మూసివేయండి" : "Dismiss message"}
+                    aria-label={te ? "సందేశాన్ని క్లోజ్ చేయండి" : "Dismiss message"}
                     className="grid min-h-11 min-w-11 place-items-center rounded-full hover:bg-black/5"
                   >
                     ×
@@ -1830,8 +1830,8 @@ export default function MatchesPage() {
             {personalFilterNote && (
               <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                 {personalFilterNote === "sign_in"
-                  ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి సైన్ ఇన్ కావాలి. ప్రస్తుతం ఏ ప్రొఫైల్ దాచబడలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
-                  : (te ? "మీ ప్రొఫైల్‌లో గోత్రం నమోదు కాలేదు, అందుకే ఏ ప్రొఫైల్ దాచబడలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
+                  ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి సైన్ ఇన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
+                  : (te ? "మీ ప్రొఫైల్‌లో గోత్రం రిజిస్టర్ అవ్వలేదు, అందుకే ఏ ప్రొఫైల్ దాచలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
               </p>
             )}
             {activeChips.length > 0 && (
@@ -1858,11 +1858,11 @@ export default function MatchesPage() {
               </div>
             )}
 
-            <p className="matches-privacy text-slate-700"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Contact వివరాలు సమ్మతి, ప్లాన్ నియమాల ప్రకారమే కనిపిస్తాయి." : "Contact details are shared only under consent and plan rules."}</p>
+            <p className="matches-privacy text-slate-700"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Contact వివరాలు ఒప్పుకోలు, ప్లాన్ నియమాల ప్రకారమే కనిపిస్తాయి." : "Contact details are shared only under consent and plan rules."}</p>
 
             {/* Matches Cards Grid */}
             {!loading && !searchPending && !requestError && rows.length > 0 && (
-              <details className="matches-explanation text-slate-700"><summary className="cursor-pointer min-h-11 py-2 font-semibold">{te ? "సభ్యులు ఇచ్చిన వివరాలు · స్వయంగా నిర్ధారించుకోండి" : "Member-submitted details · verify independently"}</summary><p className="rounded-2xl border border-gold/30 bg-white/70 px-3.5 py-2 text-[11px] leading-relaxed text-slate-600">
+              <details className="matches-explanation text-slate-700"><summary className="cursor-pointer min-h-11 py-2 font-semibold">{te ? "సభ్యులు ఇచ్చిన వివరాలు · స్వయంగా కన్ఫర్మ్ చేసుకోండి" : "Member-submitted details · verify independently"}</summary><p className="rounded-2xl border border-gold/30 bg-white/70 px-3.5 py-2 text-[11px] leading-relaxed text-slate-600">
                 <span className="font-bold text-maroon">{te ? "ఎందుకు ఇవి: " : "Why these: "}</span>
                 <span className="telugu">{te ? REASON_DISCLAIMER.te : REASON_DISCLAIMER.en}</span>
               </p></details>
@@ -1888,7 +1888,7 @@ export default function MatchesPage() {
                 <h3 className="text-base font-black text-slate-900">{te ? "పూర్తి ప్రొఫైల్స్ సభ్యులకే" : "Full profiles are for signed-in members"}</h3>
                 <p className="text-xs text-slate-600">
                   {te
-                    ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. ఉచిత నమోదు చేసుకోండి — మొదటి 3 అభ్యర్థనలు ఉచితం."
+                    ? "పేరు, కులం, విద్య, జాబ్, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. ఫ్రీ రిజిస్టర్ చేసుకోండి — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ."
                     : "Name, caste, education, occupation and family details are shown to signed-in members. Register free, including your first three interest requests."}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
@@ -1897,7 +1897,7 @@ export default function MatchesPage() {
                     {te ? "లాగిన్" : "Sign in"}
                   </Link>
                   <Link href="/register" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-[#7A0C2E]">
-                    {te ? "ఉచిత నమోదు" : "Register free"}
+                    {te ? "ఫ్రీ రిజిస్టర్" : "Register free"}
                   </Link>
                 </div>
               </div>
@@ -1905,7 +1905,7 @@ export default function MatchesPage() {
               <div role="alert" className="mv-surface mv-surface__body space-y-3 text-center">
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "సంబంధాలను లోడ్ చేయడంలో సమస్య" : "We couldn't load profiles"}</h3>
-                <p className="text-xs text-slate-600">{te ? "మీ కనెక్షన్‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again."}</p>
+                <p className="text-xs text-slate-600">{te ? "మీ కనెక్షన్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again."}</p>
                 <button type="button" onClick={() => void fetchMatches()} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
                   {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
                 </button>
@@ -1913,7 +1913,7 @@ export default function MatchesPage() {
             ) : rows.length === 0 ? (
               <div className="mv-surface mv-surface__body space-y-4 text-center sm:!p-8">
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
-                <h3 className="text-base font-black text-slate-900">{te ? "మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ప్రస్తుతం లేవు" : "No profiles match your filters yet"}</h3>
+                <h3 className="text-base font-black text-slate-900">{te ? "మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు" : "No profiles match your filters yet"}</h3>
                 <p className="text-xs text-slate-600">
                   {te ? "కింది వాటిలో ఒక ఫిల్టర్‌ను సడలించి మళ్లీ ప్రయత్నించండి." : "Relax one filter below and try again."}
                 </p>
@@ -1972,7 +1972,7 @@ export default function MatchesPage() {
                 </button>
               </div>
             )}
-            <section aria-label={te ? "శోధన సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
+            <section aria-label={te ? "సెర్చ్ సాధనాలు" : "Search tools"} className="matches-secondary space-y-4">
       {/* ---------- Sticky Top Quick-Pill Bar ---------- */}
       <details className="matches-quick-tools mv-surface">
           <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold text-maroon"><ChevronRight aria-hidden="true" className="mv-summary-caret mr-1.5 inline h-4 w-4" />{te ? "త్వరిత ఫిల్టర్లు" : "Quick filters"}</summary>
@@ -1987,7 +1987,7 @@ export default function MatchesPage() {
               }`}
             >
               <span><Crown aria-hidden="true" className="h-6 w-6" /></span>
-              <span>{te ? "ఫోన్ OTP / ఫోటో / ID సమీక్ష" : "Phone, photo or government ID check"}</span>
+              <span>{te ? "ఫోన్ OTP / ఫోటో / ID రివ్యూ" : "Phone, photo or government ID check"}</span>
             </button>
 
             <button type="button"
@@ -2122,25 +2122,25 @@ export default function MatchesPage() {
             <section aria-labelledby="saved-searches-heading" className="mv-surface mv-surface__body sm:!p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-52">
-                  <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన శోధనలు" : "Saved searches"}</h2>
+                  <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన సెర్చెస్" : "Saved searches"}</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {te ? "మీ ఖాతాకు మాత్రమే. కొత్త saved searches‌కు notifications స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
+                    {te ? "మీ అకౌంట్‌కు మాత్రమే. కొత్త saved searchesకు notifications స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {!sessionReady ? (
                     <button type="button" disabled className="min-h-11 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-400">
-                      {te ? "ఖాతా లోడ్ అవుతోంది…" : "Loading account…"}
+                      {te ? "అకౌంట్ లోడ్ అవుతోంది…" : "Loading account…"}
                     </button>
                   ) : myTsapId && sessionAuthenticated ? (
                     <button
                       type="button"
                       onClick={beginSaveSearch}
                       disabled={!hasSearchCriteria || savingSearch || savedSearches.length >= 20}
-                      title={!hasSearchCriteria ? (te ? "ముందుగా కనీసం ఒక ఫిల్టర్ ఎంచుకోండి" : "Choose at least one filter first") : undefined}
+                      title={!hasSearchCriteria ? (te ? "ముందుగా మినిమమ్ ఒక ఫిల్టర్ ఎంచుకోండి" : "Choose at least one filter first") : undefined}
                       className="min-h-11 rounded-xl maroon-gradient px-3.5 text-xs font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {te ? "ప్రస్తుత శోధనను సేవ్ చేయండి" : "Save current search"}
+                      {te ? "ప్రస్తుత సెర్చ్‌ను సేవ్ చేయండి" : "Save current search"}
                     </button>
                   ) : (
                     <Link href="/login?next=%2Fmatches" className="inline-flex min-h-11 items-center rounded-xl border border-maroon/30 px-3.5 text-xs font-bold text-maroon">
@@ -2154,7 +2154,7 @@ export default function MatchesPage() {
                     onClick={() => setSavedSearchPanelOpen((open) => !open)}
                     className="min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-800"
                   >
-                    {savedSearchPanelOpen ? (te ? "మూసివేయండి" : "Hide") : (te ? "నా searches" : "Manage")}
+                    {savedSearchPanelOpen ? (te ? "క్లోజ్ చేయండి" : "Hide") : (te ? "నా searches" : "Manage")}
                     {sessionReady && myTsapId && sessionAuthenticated ? ` (${savedSearches.length}/20)` : ""}
                   </button>
                 </div>
@@ -2177,7 +2177,7 @@ export default function MatchesPage() {
                     <p role="status" className="text-sm text-slate-500">{te ? "Saved searches లోడ్ అవుతున్నాయి…" : "Loading saved searches…"}</p>
                   ) : !myTsapId || !sessionAuthenticated ? (
                     <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-                      <p>{te ? "Saved searches మీ ఖాతాలోనే ఉంటాయి. వాటిని చూడటానికి login చేయండి." : "Saved searches are private to your account. Sign in to view them."}</p>
+                      <p>{te ? "Saved searches మీ అకౌంట్‌లోనే ఉంటాయి. వాటిని చూడటానికి login చేయండి." : "Saved searches are private to your account. Sign in to view them."}</p>
                       <Link href="/login?next=%2Fmatches" className="mt-2 inline-flex min-h-11 items-center font-bold text-maroon underline">{te ? "Login" : "Sign in"}</Link>
                     </div>
                   ) : savedSearchesLoadError ? (
@@ -2186,7 +2186,7 @@ export default function MatchesPage() {
                     <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{te ? "ఇంకా saved searches లేవు. ప్రస్తుత ఫిల్టర్లను సేవ్ చేయవచ్చు." : "No saved searches yet. Save the current filters to return to them later."}</p>
                   ) : (<>
                     <Link href="/saved-searches" className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
-                      {te ? "Alerts, కొత్తవి నిర్వహించండి" : "Manage alerts and what is new"}
+                      {te ? "Alerts, కొత్తవి చేయండి" : "Manage alerts and what is new"}
                     </Link>
                     {savedSearches.map((savedSearch) => {
                     const legacyAlertNeedsConsent = savedSearch.alert === true && !savedSearch.alert_consent_at;
@@ -2207,7 +2207,7 @@ export default function MatchesPage() {
                                 {alertsEnabled
                                   ? (te ? "Notifications ఆన్" : "Notifications on")
                                   : legacyAlertNeedsConsent
-                                    ? (te ? "సమ్మతి ధృవీకరణ వరకు alerts నిలిపివేశారు" : "Alerts paused pending recorded consent")
+                                    ? (te ? "ఒప్పుకోలు వెరిఫికేషన్ వరకు alerts నిలిపివేశారు" : "Alerts paused pending recorded consent")
                                     : (te ? "Notifications ఆఫ్" : "Notifications off")}
                               </span>
                             </div>
@@ -2220,21 +2220,21 @@ export default function MatchesPage() {
                                   ? (te ? "ఆఫ్ చేస్తోంది…" : "Turning off…")
                                   : alertsEnabled
                                     ? (te ? "Alerts ఆఫ్" : "Turn off alerts")
-                                    : (te ? "పాత alert సెట్టింగ్ తొలగించండి" : "Clear legacy alert setting")}
+                                    : (te ? "పాత alert సెట్టింగ్ డిలీట్ చేయండి" : "Clear legacy alert setting")}
                               </button>
                             )}
                             <button type="button" onClick={() => void deleteSavedSearch(savedSearch)} disabled={deletingSearchId === savedSearch.search_id} className="min-h-11 rounded-lg border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 disabled:opacity-50">
-                              {deletingSearchId === savedSearch.search_id ? (te ? "తొలగిస్తోంది…" : "Deleting…") : confirmDeleteSearchId === savedSearch.search_id ? (te ? "తొలగింపు నిర్ధారించండి" : "Confirm delete") : (te ? "తొలగించు" : "Delete")}
+                              {deletingSearchId === savedSearch.search_id ? (te ? "తొలగిస్తోంది…" : "Deleting…") : confirmDeleteSearchId === savedSearch.search_id ? (te ? "తొలగింపు కన్ఫర్మ్ చేయండి" : "Confirm delete") : (te ? "తొలగించు" : "Delete")}
                             </button>
                           </div>
                         </div>
                         {confirmDeleteSearchId === savedSearch.search_id && (
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-100 bg-white p-2 text-xs text-slate-700">
                             <span>{alertsEnabled
-                              ? (te ? "తొలగిస్తే ఈ saved search‌కు వచ్చే alerts కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
+                              ? (te ? "తొలగిస్తే ఈ saved searchకు వచ్చే alerts కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
                               : legacyAlertNeedsConsent
-                                ? (te ? "ఈ పాత search‌కు స్పష్టమైన alert సమ్మతి నమోదు కాలేదు; search మాత్రమే తొలగించబడుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
-                                : (te ? "ఈ saved search మాత్రమే తొలగించబడుతుంది." : "Only this saved search will be deleted.")}</span>
+                                ? (te ? "ఈ పాత searchకు స్పష్టమైన alert ఒప్పుకోలు రిజిస్టర్ అవ్వలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
+                                : (te ? "ఈ saved search మాత్రమే డిలీట్ అవుతుంది." : "Only this saved search will be deleted.")}</span>
                             <button type="button" onClick={() => setConfirmDeleteSearchId("")} className="min-h-11 rounded-lg px-3 font-bold text-slate-700 underline">{te ? "రద్దు" : "Cancel"}</button>
                           </div>
                         )}
@@ -2251,8 +2251,8 @@ export default function MatchesPage() {
               <div className="flex items-center gap-2.5">
                 <span className="text-xl"><Lock aria-hidden="true" className="h-5 w-5" /></span>
                 <div>
-                  <span className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ల గోప్యతా నియమం: " : "Phone privacy: "}</span>
-                  <span className="text-slate-700">{te ? "మొదటి 3 కాంటాక్ట్ అభ్యర్థనలు ఉచితం. నేరుగా నంబర్లు చూపించము; యజమాని సమ్మతి మరియు ప్లాన్ నియమాలు వర్తిస్తాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
+                  <span className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ల ప్రైవసీ రూల్: " : "Phone privacy: "}</span>
+                  <span className="text-slate-700">{te ? "మొదటి 3 కాంటాక్ట్ రిక్వెస్ట్‌లు ఫ్రీ. నేరుగా నంబర్లు చూపించం; యజమాని ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
                 </div>
               </div>
               <Link href="/pricing" className="mv-btn mv-btn--gold min-h-11 shrink-0 self-start px-3.5 text-xs sm:self-auto">
@@ -2283,7 +2283,7 @@ export default function MatchesPage() {
               <button
                 type="button"
                 onClick={() => setSheet(false)}
-                aria-label={te ? "ఫిల్టర్ ప్యానెల్ మూసివేయండి" : "Close filter panel"}
+                aria-label={te ? "ఫిల్టర్ ప్యానెల్ క్లోజ్ చేయండి" : "Close filter panel"}
                 style={{ minWidth: 44, minHeight: 44, flexShrink: 0 }}
                 className="inline-flex items-center justify-center rounded-full bg-slate-100 font-bold text-slate-700"
               >
@@ -2297,7 +2297,7 @@ export default function MatchesPage() {
                 { k: "basic", l: te ? "ప్రాథమిక" : "Basics" },
                 { k: "caste", l: te ? "కులం" : "Community" },
                 { k: "location", l: te ? "స్థలం" : "Place" },
-                { k: "career", l: te ? "ఉద్యోగం" : "Career" },
+                { k: "career", l: te ? "జాబ్" : "Career" },
                 { k: "astro", l: te ? "జ్యోతిషం" : "Astrology" },
               ].map((t) => (
                 <button type="button"
@@ -2338,7 +2338,7 @@ export default function MatchesPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1">{te ? "వైవాహిక స్థితి" : "Marital status"}:</label>
+                    <label className="block text-xs font-bold text-slate-800 mb-1">{te ? "వైవాహిక స్టేటస్" : "Marital status"}:</label>
                     <div className="grid grid-cols-2 gap-2">
                       {MARITAL_STATUS_FILTER_OPTIONS.map((option) => {
                         const selected = isMaritalFilterOptionSelected(filters.marital_status, option.value);
@@ -2369,8 +2369,8 @@ export default function MatchesPage() {
                     {ageControls}
                   <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{te ? "కనీస ఎత్తు" : "Min Height"}</span>
-                      <select aria-label={te ? "కనీస ఎత్తు" : "Min Height"}
+                      <span>{te ? "కనిష్ఠ ఎత్తు" : "Min Height"}</span>
+                      <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"}
                         value={filters.height_min || ""}
                         onChange={(e) => setRangeFilter("height_min", e.target.value)}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
@@ -2390,7 +2390,7 @@ export default function MatchesPage() {
                         {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                       </select>
                     </label>
-                    {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 sm:col-span-2">{te ? "కనిష్ఠ ఎత్తు గరిష్ఠ ఎత్తును మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
+                    {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 sm:col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
                   </div>
                   </div>
 
@@ -2418,7 +2418,7 @@ export default function MatchesPage() {
                         <option value="Vegetarian">{te ? "శాఖాహారం" : "Vegetarian"}</option>
                         <option value="Non-Vegetarian">{te ? "మాంసాహారం" : "Non-vegetarian"}</option>
                       </select>
-                      <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "సభ్యులు నమోదు చేసిన వివరం మాత్రమే; తెలియజేయని ప్రొఫైల్‌లు ఎంపికలోకి రావు." : "Member-entered only; profiles that have not shared a diet are not included in a selection."}</span>
+                      <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "సభ్యులు ఎంటర్ చేసిన వివరం మాత్రమే; తెలియజేయని ప్రొఫైల్‌లు ఎంపికలోకి రావు." : "Member-entered only; profiles that have not shared a diet are not included in a selection."}</span>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
                       <span>{te ? "ప్రొఫైల్ పూర్తి శాతం" : "Profile completeness"}</span>
@@ -2430,14 +2430,14 @@ export default function MatchesPage() {
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{te ? "నమోదైన ధృవీకరణ రికార్డు" : "Verification record on file"}</span>
-                      <select aria-label={te ? "నమోదైన ధృవీకరణ రికార్డు" : "Verification record on file"} value={filters.verification_level || ""} onChange={(e) => setF("verification_level", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium">
+                      <span>{te ? "రికార్డ్ అయిన వెరిఫికేషన్ రికార్డు" : "Verification record on file"}</span>
+                      <select aria-label={te ? "రికార్డ్ అయిన వెరిఫికేషన్ రికార్డు" : "Verification record on file"} value={filters.verification_level || ""} onChange={(e) => setF("verification_level", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium">
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
                         <option value="phone,photo,id">{te ? "ఫోన్ OTP లేదా అంతకంటే ఎక్కువ" : "Phone OTP or more"}</option>
-                        <option value="photo,id">{te ? "ఫోటో సమీక్ష లేదా ID సమీక్ష" : "Photo review or ID review"}</option>
-                        <option value="id">{te ? "ID సమీక్ష నమోదు" : "ID review recorded"}</option>
+                        <option value="photo,id">{te ? "ఫోటో రివ్యూ లేదా ID రివ్యూ" : "Photo review or ID review"}</option>
+                        <option value="id">{te ? "ID రివ్యూ రికార్డ్" : "ID review recorded"}</option>
                       </select>
-                      <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము నమోదు చేసిన సమీక్ష మాత్రమే. వ్యక్తి గుర్తింపు లేదా భద్రతకు హామీ కాదు; వివరాలను మీరే నిర్ధారించుకోండి." : "This shows only the review we recorded. It is not a guarantee of identity or safety; confirm details yourself."}</span>
+                      <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఇది మేము ఎంటర్ చేసిన రివ్యూ మాత్రమే. వ్యక్తి ఐడీ లేదా సెక్యూరిటీకు గ్యారంటీ కాదు; వివరాలను మీరే కన్ఫర్మ్ చేసుకోండి." : "This shows only the review we recorded. It is not a guarantee of identity or safety; confirm details yourself."}</span>
                     </label>
                     <label className="flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
                       <input type="checkbox" checked={Boolean(filters.exclude_viewed)} onChange={(e) => setF("exclude_viewed", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A0C2E]" />
@@ -2564,7 +2564,7 @@ export default function MatchesPage() {
 
               {mobileFilterTab === "career" && (
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold text-slate-800">{te ? "వృత్తి / ఉద్యోగ రంగం" : "Occupation / industry"}:</label>
+                  <label className="block text-xs font-bold text-slate-800">{te ? "జాబ్ / ఉద్యోగ రంగం" : "Occupation / industry"}:</label>
                   <div className="grid grid-cols-2 gap-2">
                     {(isGroomGender(filters.gender) ? ["Not Working / Student", ...WORK_TYPES] : ["Housewife / Homemaker (గృహిణి)", "Not Working / Student", ...WORK_TYPES]).map((wt) => {
                       const checked = isMultiSelected("job", wt);
@@ -2577,12 +2577,12 @@ export default function MatchesPage() {
                     })}
                   </div>
                   <div className="space-y-2 border-t border-slate-100 pt-3">
-                    <label className="block text-xs font-bold text-slate-800">{te ? "విద్యార్హత" : "Education"}</label>
-                    <input aria-label={te ? "విద్యార్హతను వెతకండి..." : "Search education..."}
+                    <label className="block text-xs font-bold text-slate-800">{te ? "ఎడ్యుకేషన్" : "Education"}</label>
+                    <input aria-label={te ? "ఎడ్యుకేషన్‌ను వెతకండి..." : "Search education..."}
                       type="search"
                       value={educationSearch}
                       onChange={(e) => setEducationSearch(e.target.value)}
-                      placeholder={te ? "విద్యార్హతను వెతకండి..." : "Search education..."}
+                      placeholder={te ? "ఎడ్యుకేషన్‌ను వెతకండి..." : "Search education..."}
                       className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
                     />
                     <div className="max-h-40 overflow-y-auto space-y-1">
@@ -2600,7 +2600,7 @@ export default function MatchesPage() {
 
                   <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{te ? "కనీస వార్షిక ఆదాయం" : "Minimum annual income"}</span>
+                      <span>{te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}</span>
                       <select
                         value={String(filters.salary_min || 0)}
                         onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))}
@@ -2615,7 +2615,7 @@ export default function MatchesPage() {
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{te ? "గరిష్ఠ వార్షిక ఆదాయం" : "Maximum annual income"}</span>
+                      <span>{te ? "మాక్స్ వార్షిక ఇన్‌కమ్" : "Maximum annual income"}</span>
                       <select
                         value={String(filters.salary_max || 0)}
                         onChange={(e) => setRangeFilter("salary_max", Number(e.target.value))}
@@ -2644,13 +2644,13 @@ export default function MatchesPage() {
                     </select>
                   </label>
                   <label className="block space-y-1 text-xs font-bold text-slate-800">
-                    <span>{te ? "దోషం (ప్రొఫైల్‌లో నమోదు చేసిన పదం)" : "Dosham (member-entered text)"}</span>
+                    <span>{te ? "దోషం (ప్రొఫైల్‌లో ఎంటర్ చేసిన పదం)" : "Dosham (member-entered text)"}</span>
                     <input
                       type="text"
                       maxLength={80}
                       value={filters.dosham || ""}
                       onChange={(e) => setF("dosham", e.target.value)}
-                      placeholder={te ? "ప్రొఫైల్‌లో ఉన్న పదాన్ని నమోదు చేయండి" : "Enter text shown in a profile"}
+                      placeholder={te ? "ప్రొఫైల్‌లో ఉన్న పదాన్ని ఎంటర్ చేయండి" : "Enter text shown in a profile"}
                       className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                     />
                   </label>
@@ -2677,7 +2677,7 @@ export default function MatchesPage() {
                     <label className="flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
                       <input type="checkbox" checked={Boolean(filters.skip_same_gothram)} onChange={(e) => setF("skip_same_gothram", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A0C2E]" />
                       <span className="min-w-0">{te ? "నా గోత్రంతో సమానమైన ప్రొఫైల్‌లను తప్పించండి" : "Skip profiles with the same gothram as mine"}
-                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఐచ్ఛికం. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది నమోదు కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span>
+                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "ఐచ్ఛికం. మీ ప్రొఫైల్‌లోని గోత్రం ఆధారంగా. గోత్రం చూపని ప్రొఫైల్‌లు ఫలితాల్లోనే ఉంటాయి; మీది రిజిస్టర్ కాకపోతే ఏదీ దాచబడదు." : "Optional. Uses the gothram in your own profile. Profiles with no gothram shown stay in the results; if yours is not filled in, nothing is hidden."}</span>
                       </span>
                     </label>
                   </div>
@@ -2705,17 +2705,17 @@ export default function MatchesPage() {
           <div role="dialog" aria-modal="true" aria-labelledby="save-search-dialog-title" className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="save-search-dialog-title" className="text-lg font-black text-slate-900">{te ? "ఈ శోధనను సేవ్ చేయండి" : "Save this search"}</h2>
-                <p className="mt-1 text-sm text-slate-600">{te ? "ఈ పేరు మీ ఖాతాలో ప్రైవేట్‌గా ఉంటుంది." : "This name and its filters are saved privately to your account."}</p>
+                <h2 id="save-search-dialog-title" className="text-lg font-black text-slate-900">{te ? "ఈ సెర్చ్‌ను సేవ్ చేయండి" : "Save this search"}</h2>
+                <p className="mt-1 text-sm text-slate-600">{te ? "ఈ పేరు మీ అకౌంట్‌లో ప్రైవేట్‌గా ఉంటుంది." : "This name and its filters are saved privately to your account."}</p>
               </div>
-              <button type="button" onClick={() => setSaveSearchDialogOpen(false)} aria-label={te ? "మూసివేయండి" : "Close dialog"} className="grid min-h-11 min-w-11 place-items-center rounded-full bg-slate-100 text-lg">×</button>
+              <button type="button" onClick={() => setSaveSearchDialogOpen(false)} aria-label={te ? "క్లోజ్ చేయండి" : "Close dialog"} className="grid min-h-11 min-w-11 place-items-center rounded-full bg-slate-100 text-lg">×</button>
             </div>
             <form
               className="mt-4 space-y-4"
               onSubmit={(event) => { event.preventDefault(); void saveCurrentSearch(); }}
             >
               <label className="block space-y-1.5 text-sm font-bold text-slate-800">
-                <span>{te ? "శోధన పేరు" : "Search name"}</span>
+                <span>{te ? "సెర్చ్ పేరు" : "Search name"}</span>
                 <input
                   type="text"
                   required
@@ -2730,13 +2730,13 @@ export default function MatchesPage() {
               </label>
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-950">
                 {te
-                  ? "ఈ saved search మీ ఖాతాలో మాత్రమే ఉంటుంది. Notifications, WhatsApp సందేశాలు లేదా ఇతర alerts పంపబడవు."
+                  ? "ఈ saved search మీ అకౌంట్‌లో మాత్రమే ఉంటుంది. Notifications, WhatsApp సందేశాలు లేదా ఇతర alerts పంపము."
                   : "This saved search stays in your account. It will not enable notifications, WhatsApp messages, or other alerts."}
               </div>
               {(filters.exclude_viewed || filters.exclude_interested || filters.skip_same_gothram || Number(filters.min_completeness) > 0) && (
                 <p className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                   {te
-                    ? "చూసినవి/రిక్వెస్ట్ ఉన్నవి దాచడం, గోత్రం తప్పించడం, ప్రొఫైల్ శాతం ఎంపికలు saved searchలో నిల్వ కావు. మిగతా ఫిల్టర్లు నిల్వ అవుతాయి."
+                    ? "చూసినవి/రిక్వెస్ట్ ఉన్నవి దాచడం, గోత్రం తప్పించడం, ప్రొఫైల్ శాతం ఎంపికలు saved searchలో స్టోరేజ్ కావు. మిగతా ఫిల్టర్లు స్టోరేజ్ అవుతాయి."
                     : "Hide-viewed, hide-requests, same-gothram and profile-completeness options are not stored in saved searches. The other filters are."}
                 </p>
               )}

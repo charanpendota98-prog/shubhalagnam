@@ -68,7 +68,7 @@ export default function AdminPhotosPage() {
       reason: r.en, reason_te: r.te,
     }, true);
     setBusy("");
-    if (!ok && code === 409) { await load(); setMsg(te ? "ఫోటో మారింది లేదా ఇప్పటికే సమీక్షించారు. తాజా ఫోటోను చూసి మళ్లీ నిర్ణయించండి." : "The photo changed or was already reviewed. Check the refreshed image before deciding."); return; }
+    if (!ok && code === 409) { await load(); setMsg(te ? "ఫోటో మారింది లేదా ఇప్పటికే రివ్యూ చేశారు. తాజా ఫోటోను చూసి మళ్లీ నిర్ణయించండి." : "The photo changed or was already reviewed. Check the refreshed image before deciding."); return; }
     if (!ok) { setMsg(errorTelugu); if (code === 401 || code === 403) { sequence.current++; setItems([]); setStatus("auth"); } return; }
     setItems((xs) => xs.filter((x) => !(x.tsap_id === it.tsap_id && x.kind === it.kind)));
   };
@@ -85,7 +85,7 @@ export default function AdminPhotosPage() {
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link href="/control/login" className="inline-flex min-h-11 items-center rounded-xl border border-maroon/30 px-4 py-2 text-sm font-bold text-maroon">
-          {te ? "యజమాని / సిబ్బంది లాగిన్" : "Owner / staff sign in"}
+          {te ? "ఓనర్ / స్టాఫ్ లాగిన్" : "Owner / staff sign in"}
         </Link>
         <button type="button" disabled={status === "loading" || !!busy} onClick={() => void load()} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-slate-300 px-4 py-2 text-sm disabled:opacity-50">
           {status === "loading" ? (te ? "లోడ్ అవుతోంది…" : "Loading…") : (te ? "మళ్లీ లోడ్ చేయండి" : "Refresh queue")}{status === "ready" ? ` (${items.length})` : ""}
@@ -101,13 +101,13 @@ export default function AdminPhotosPage() {
           <button type="submit" disabled={status === "loading" || !!busy || !key.trim()} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl bg-maroon px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{te ? "తెరవండి" : "Unlock"}</button>
         </form>
       </details>
-      {status === "loading" ? <p role="status" className="mt-4 text-sm text-slate-700">{te ? "ఫోటో సమీక్ష queue లోడ్ అవుతోంది…" : "Loading photo review queue…"}</p> : null}
-      {status === "auth" ? <p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{te ? "లాగిన్ అవసరం లేదా ఈ queue కి అనుమతి లేదు. ఇది ఖాళీ queue అని కాదు. యజమాని / సిబ్బంది ఖాతాతో లాగిన్ చేసి మళ్లీ ప్రయత్నించండి." : "Sign-in is required or this account cannot access the queue. This is not an empty queue. Sign in with an authorized owner or staff account and retry."}</p> : null}
+      {status === "loading" ? <p role="status" className="mt-4 text-sm text-slate-700">{te ? "ఫోటో రివ్యూ queue లోడ్ అవుతోంది…" : "Loading photo review queue…"}</p> : null}
+      {status === "auth" ? <p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{te ? "లాగిన్ అవసరం లేదా ఈ queue కి పర్మిషన్ లేదు. ఇది ఖాళీ queue అని కాదు. ఓనర్ / స్టాఫ్ అకౌంట్‌తో లాగిన్ చేసి మళ్లీ ప్రయత్నించండి." : "Sign-in is required or this account cannot access the queue. This is not an empty queue. Sign in with an authorized owner or staff account and retry."}</p> : null}
       {status === "error" ? <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{te ? "Queue లోడ్ కాలేదు. ఇది ఖాళీ అని కాదు. మళ్లీ లోడ్ చేయండి." : "The queue could not be loaded. This does not mean it is empty. Refresh to retry."} {msg}</p> : null}
       {status === "ready" && msg ? <p role="alert" className="mt-3 text-sm text-maroon">{msg}</p> : null}
       {status === "ready" && items.length === 0 ? (
         <div role="status" className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center font-bold text-emerald-900">
-          {te ? "ప్రస్తుతం సమీక్ష కోసం ఫోటోలు లేవు." : "No photos currently await review."}
+          {te ? "ఇప్పుడు రివ్యూ కోసం ఫోటోలు లేవు." : "No photos currently await review."}
         </div>
       ) : null}
 
@@ -128,14 +128,14 @@ export default function AdminPhotosPage() {
                   <div className="mt-2 flex gap-2">
                     <button type="button" disabled={!!busy || status !== "ready"} onClick={() => void review(it, "approved")}
                       className="flex-1 rounded-xl bg-emerald-600 text-white text-[12px] font-bold py-2 disabled:opacity-50">
-                      {busy === k ? "…" : (te ? "✅ ఆమోదించండి" : "✅ Approve")}
+                      {busy === k ? "…" : (te ? "✅ అప్రూవ్ చేయండి" : "✅ Approve")}
                     </button>
                     <button type="button" disabled={!!busy || status !== "ready"} onClick={() => void review(it, "rejected")}
                       className="flex-1 rounded-xl bg-red-600 text-white text-[12px] font-bold py-2 disabled:opacity-50">
-                      {te ? "❌ తిరస్కరించండి" : "❌ Reject"}
+                      {te ? "❌ డిక్లైన్ చేయండి" : "❌ Reject"}
                     </button>
                   </div>
-                  <select aria-label={te ? "సమీక్ష కారణం" : "Review reason"} value={reasonIdx[k] || 0}
+                  <select aria-label={te ? "రివ్యూ కారణం" : "Review reason"} value={reasonIdx[k] || 0}
                     onChange={(e) => setReasonIdx((m) => ({ ...m, [k]: Number(e.target.value) }))}
                     className="mt-2 w-full rounded-lg border border-slate-300 text-[11px] px-2 py-1.5">
                     {REJECT_REASONS.map((r, i) => <option key={r.en} value={i}>❌ {te ? r.te : r.en}</option>)}

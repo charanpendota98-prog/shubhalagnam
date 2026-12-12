@@ -55,10 +55,10 @@ export default function EcosystemAdminQueues() {
         credentials: "same-origin",
         body: JSON.stringify({ enabled, reason: enabled ? "Operator enabled advisory triage" : "Instant operator kill-switch" }),
       });
-      if (!r.ok) { setFlash(te ? "సహాయక స్థితి మారలేదు. అనుమతులు తనిఖీ చేసి మళ్లీ ప్రయత్నించండి." : "Assist state was not changed. Check access and try again."); return; }
+      if (!r.ok) { setFlash(te ? "సహాయక స్టేటస్ మారలేదు. అనుమతులు చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Assist state was not changed. Check access and try again."); return; }
       if (!enabled) setAiResult(null);
-      setFlash(enabled ? (te ? "సలహా సహాయకం ప్రారంభమైంది." : "Assist advisory mode enabled") : (te ? "సహాయకం నిలిపివేయబడింది." : "Assist disabled"));
-    } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య. సహాయక స్థితి మారిందని నిర్ధారణ లేదు." : "Network problem. Assist state change is not confirmed."); }
+      setFlash(enabled ? (te ? "సలహా సహాయకం ప్రారంభమైంది." : "Assist advisory mode enabled") : (te ? "సహాయకం ఆపేశాం." : "Assist disabled"));
+    } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య. సహాయక స్టేటస్ మారిందని కన్ఫర్మేషన్ లేదు." : "Network problem. Assist state change is not confirmed."); }
   };
 
   const loadTickets = useCallback(async () => {
@@ -138,14 +138,14 @@ export default function EcosystemAdminQueues() {
       const data = await readApiJson(r).catch(() => ({}));
       if (!r.ok || data.success !== true) {
         setReplyFailed(true);
-        setFlash(typeof data.detail === "string" ? data.detail : (te ? "సమీక్ష సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Review was not saved. Please retry."));
+        setFlash(typeof data.detail === "string" ? data.detail : (te ? "రివ్యూ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Review was not saved. Please retry."));
         return;
       }
       setFlash(`✅ Verification ${recordId} → ${decision}`);
       await loadAll();
     } catch {
       setReplyFailed(true);
-      setFlash(te ? "సమీక్ష సేవ్ అయ్యిందో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు queue రీలోడ్ చేయండి." : "Could not confirm the review was saved. Reload the queue before retrying.");
+      setFlash(te ? "రివ్యూ సేవ్ అయ్యిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు queue రీలోడ్ చేయండి." : "Could not confirm the review was saved. Reload the queue before retrying.");
     } finally { reviewPending.current = false; setReviewBusy(false); }
   };
 
@@ -160,14 +160,14 @@ export default function EcosystemAdminQueues() {
       const data = await readApiJson(r).catch(() => ({}));
       if (!r.ok || data.success !== true) {
         setReplyFailed(true);
-        setFlash(typeof data.detail === "string" ? data.detail : (te ? "అప్పీల్ నిర్ణయం సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Appeal decision was not saved. Please retry."));
+        setFlash(typeof data.detail === "string" ? data.detail : (te ? "అప్పీల్ డిసిషన్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Appeal decision was not saved. Please retry."));
         return;
       }
-      setFlash(outcome === "reinstated" ? (te ? "ప్రొఫైల్ పునరుద్ధరించబడింది." : "Profile restored.") : (te ? "అప్పీల్ తిరస్కరించబడింది. ప్రస్తుత పరిమితి అలాగే ఉంది." : "Appeal denied. Existing restriction retained."));
+      setFlash(outcome === "reinstated" ? (te ? "ప్రొఫైల్ రీస్టోర్ అయింది." : "Profile restored.") : (te ? "అప్పీల్ డిక్లైన్ అయింది. ప్రస్తుత లిమిట్ అలాగే ఉంది." : "Appeal denied. Existing restriction retained."));
       await loadAll();
     } catch {
       setReplyFailed(true);
-      setFlash(te ? "అప్పీల్ నిర్ణయం సేవ్ అయ్యిందో నిర్ధారణ లేదు. మళ్లీ ప్రయత్నించే ముందు queue రీలోడ్ చేయండి." : "Could not confirm the appeal decision was saved. Reload the queue before retrying.");
+      setFlash(te ? "అప్పీల్ డిసిషన్ సేవ్ అయ్యిందో కన్ఫర్మేషన్ లేదు. మళ్లీ ట్రై చేసే ముందు queue రీలోడ్ చేయండి." : "Could not confirm the appeal decision was saved. Reload the queue before retrying.");
     } finally { appealPending.current = false; setAppealBusy(false); }
   };
 
@@ -188,11 +188,11 @@ export default function EcosystemAdminQueues() {
         setFlash(te ? "సమాధానం సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Reply was not saved. Please retry.");
         return;
       }
-      setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ మూసివేయబడింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
+      setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ క్లోజ్ అయింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
       void loadAll();
     } catch {
       setReplyFailed(true);
-      setFlash(te ? "సమాధానం సేవ్ అయ్యిందో నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించే ముందు టికెట్‌ను రీలోడ్ చేయండి." : "Could not confirm the reply was saved. Reload the ticket before retrying.");
+      setFlash(te ? "సమాధానం సేవ్ అయ్యిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ట్రై చేసే ముందు టికెట్‌ను రీలోడ్ చేయండి." : "Could not confirm the reply was saved. Reload the ticket before retrying.");
     }
   };
 
@@ -235,7 +235,7 @@ export default function EcosystemAdminQueues() {
 
       {parityUnavailable && (
         <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <p>{te ? "SQL parity వివరాలు అందుబాటులో లేవు. Sync స్థితి నిర్ధారణ కాలేదు." : "SQL parity details are unavailable. Sync status is not confirmed."}</p>
+          <p>{te ? "SQL parity వివరాలు అందుబాటులో లేవు. Sync స్టేటస్ కన్ఫర్మ్ అవ్వలేదు." : "SQL parity details are unavailable. Sync status is not confirmed."}</p>
           <button type="button" onClick={() => void loadAll()} className="mt-2 rounded-lg border border-amber-800 bg-white px-3 py-2 font-bold">
             {te ? "Parity మళ్లీ చూడండి" : "Retry parity check"}
           </button>
@@ -245,10 +245,10 @@ export default function EcosystemAdminQueues() {
       {/* 1. Multi-Badge Verification Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          <StatusText text="🪪" /> {te ? "బ్యాడ్జ్ ధృవీకరణ క్యూ" : "Multi-Badge Verification Queue"} ({verifs.length})
+          <StatusText text="🪪" /> {te ? "బ్యాడ్జ్ వెరిఫికేషన్ క్యూ" : "Multi-Badge Verification Queue"} ({verifs.length})
         </h3>
         {verifs.length === 0 ? (
-          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ ధృవీకరణలు లేవు" : "No pending badge verifications"}</p>
+          <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ వెరిఫికేషన్‌లు లేవు" : "No pending badge verifications"}</p>
         ) : (
           <div className="mt-2 space-y-2">
             {verifs.map((v) => (
@@ -342,7 +342,7 @@ export default function EcosystemAdminQueues() {
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
                   <button type="button" onClick={() => void replyTicket(t.ticket_id)} className="rounded-lg bg-[#7A0C2E] px-3 py-1 font-bold text-white">
-                    {te ? "సమాధానం పంపి మూసివేయండి" : "Send & Close"}
+                    {te ? "సమాధానం పంపి క్లోజ్ చేయండి" : "Send & Close"}
                   </button>
                 </div>
               </div>
@@ -354,7 +354,7 @@ export default function EcosystemAdminQueues() {
       {/* 4. Phase 2 Assisted Matchmaker Appointments Queue */}
       <div>
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
-          <StatusText text="📅" /> {te ? "మ్యాచ్ మేకర్ కన్సల్టేషన్ అభ్యర్థనలు" : "Assisted Matchmaker Appointments"} ({appointments.length})
+          <StatusText text="📅" /> {te ? "మ్యాచ్ మేకర్ కన్సల్టేషన్ రిక్వెస్ట్‌లు" : "Assisted Matchmaker Appointments"} ({appointments.length})
         </h3>
         {appointments.length === 0 ? (
           <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ కన్సల్టేషన్లు లేవు" : "No pending appointment requests"}</p>
@@ -489,7 +489,7 @@ export default function EcosystemAdminQueues() {
             <input
               value={holdReason}
               onChange={(e) => setHoldReason(e.target.value)}
-              placeholder={te ? "Dispute / investigation కారణం (కనీసం 8 అక్షరాలు)" : "Dispute / investigation reason (min 8 chars)"}
+              placeholder={te ? "Dispute / investigation కారణం (మినిమమ్ 8 అక్షరాలు)" : "Dispute / investigation reason (min 8 chars)"}
               aria-label="Legal hold reason"
               className="rounded-lg border px-2.5 py-1.5 text-xs flex-1"
             />
@@ -565,10 +565,10 @@ export default function EcosystemAdminQueues() {
         </div>
 
         {/* Phase 9 Advisory-Only Assist + Kill Switch */}
-        <div className="rounded-xl border border-slate-200 p-3 space-y-2" role="region" aria-label={te ? "సమీక్ష సహాయకం" : "Advisory moderation assist"}>
+        <div className="rounded-xl border border-slate-200 p-3 space-y-2" role="region" aria-label={te ? "రివ్యూ సహాయకం" : "Advisory moderation assist"}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-800">
-              {te ? "వ్యక్తిగత వివరాలు తొలగించిన సమీక్ష సహాయకం - తుది నిర్ణయం మనుషులదే" : "Phase 9 - PII-Redacted Assist Triage (Human Authority Only)"}
+              {te ? "పర్సనల్ వివరాలు తొలగించిన రివ్యూ సహాయకం - తుది డిసిషన్ మనుషులదే" : "Phase 9 - PII-Redacted Assist Triage (Human Authority Only)"}
             </span>
             <div className="flex gap-1.5">
               <button
@@ -576,14 +576,14 @@ export default function EcosystemAdminQueues() {
                 onClick={() => void setAssistEnabled(true)}
                 className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white"
               >
-                {te ? "సహాయకం ప్రారంభించండి" : "Enable Assist"}
+                {te ? "సహాయకం స్టార్ట్ చేయండి" : "Enable Assist"}
               </button>
               <button
                 type="button"
                 onClick={() => void setAssistEnabled(false)}
                 className="rounded-lg bg-rose-700 px-2.5 py-1 text-[11px] font-bold text-white"
               >
-                {te ? "సహాయకం నిలిపివేయండి" : "Disable Assist"}
+                {te ? "సహాయకం ఆపేయండి" : "Disable Assist"}
               </button>
             </div>
           </div>
@@ -591,8 +591,8 @@ export default function EcosystemAdminQueues() {
             <input
               value={aiInput}
               onChange={(e) => setAiInput(e.target.value)}
-              placeholder={te ? "సమీక్ష లేదా సహాయ గమనిక ఇవ్వండి (ఫోన్, ఈమెయిల్ వివరాలు తొలగిస్తాం)" : "Paste moderation or support note (phones/emails auto-redacted)…"}
-              aria-label={te ? "సమీక్ష గమనిక" : "Advisory triage input text"}
+              placeholder={te ? "రివ్యూ లేదా సహాయ గమనిక ఇవ్వండి (ఫోన్, ఈమెయిల్ వివరాలు తొలగిస్తాం)" : "Paste moderation or support note (phones/emails auto-redacted)…"}
+              aria-label={te ? "రివ్యూ గమనిక" : "Advisory triage input text"}
               className="rounded-lg border px-2.5 py-1.5 text-xs flex-1"
             />
             <button
@@ -610,17 +610,17 @@ export default function EcosystemAdminQueues() {
               }}
               className="rounded-lg bg-[#7A0C2E] px-3 py-1.5 text-xs font-bold text-white"
             >
-              {te ? "వ్యక్తిగత వివరాలు తొలగించి సమీక్షించండి" : "Run Redacted Triage"}
+              {te ? "పర్సనల్ వివరాలు తొలగించి రివ్యూ చేయండి" : "Run Redacted Triage"}
             </button>
           </div>
           {aiResult && (
             <div className="rounded-lg bg-slate-50 p-2.5 text-xs space-y-1">
               <div>
-                <b>{te ? "ప్రాధాన్యత:" : "Priority:"}</b> {aiResult.priority} • <b>{te ? "నిర్ణయ అధికారం:" : "Authority:"}</b> {aiResult.authority} •{" "}
-                <b>{te ? "సమీక్ష విధానం:" : "SOP:"}</b> {aiResult.recommended_human_sop}
+                <b>{te ? "ప్రాధాన్యత:" : "Priority:"}</b> {aiResult.priority} • <b>{te ? "నిర్ణయ ఎక్కువారం:" : "Authority:"}</b> {aiResult.authority} •{" "}
+                <b>{te ? "రివ్యూ పాలసీ:" : "SOP:"}</b> {aiResult.recommended_human_sop}
               </div>
               <div className="text-slate-600">
-                <b>{te ? "వ్యక్తిగత వివరాలు తొలగించిన ముందస్తు దృశ్యం:" : "Redacted Preview:"}</b> {aiResult.redacted_summary}
+                <b>{te ? "పర్సనల్ వివరాలు తొలగించిన ముందస్తు దృశ్యం:" : "Redacted Preview:"}</b> {aiResult.redacted_summary}
               </div>
             </div>
           )}
@@ -629,13 +629,13 @@ export default function EcosystemAdminQueues() {
         {/* Phase 3 Verified Community Event & Org Portal Publisher */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-            <div className="text-xs font-bold text-slate-800">{te ? "ధృవీకరించిన పరిచయ వేదిక Event ప్రచురించండి" : "Publish Verified Parichaya Vedika Event"}</div>
+            <div className="text-xs font-bold text-slate-800">{te ? "వెరిఫై చేసిన పరిచయ ప్లాట్‌ఫారమ్ Event పబ్లిష్ చేయండి" : "Publish Verified Parichaya Vedika Event"}</div>
             <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder={te ? "Event టైటిల్" : "Event title"} aria-label={te ? "Event టైటిల్" : "Event title"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <div className="grid grid-cols-2 gap-2">
               <input value={evCity} onChange={(e) => setEvCity(e.target.value)} placeholder={te ? "నగరం" : "City"} aria-label={te ? "Event నగరం" : "Event city"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
               <input type="date" value={evDate} onChange={(e) => setEvDate(e.target.value)} aria-label={te ? "Event తేదీ" : "Event date"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
             </div>
-            <input value={evOrg} onChange={(e) => setEvOrg(e.target.value)} placeholder={te ? "ధృవీకరించిన నిర్వాహకుడు" : "Verified organizer"} aria-label="Event organizer" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={evOrg} onChange={(e) => setEvOrg(e.target.value)} placeholder={te ? "వెరిఫై చేసిన నిర్వాహకుడు" : "Verified organizer"} aria-label="Event organizer" className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <button
               type="button"
               onClick={async () => {
@@ -658,12 +658,12 @@ export default function EcosystemAdminQueues() {
           </div>
 
           <div className="rounded-xl border border-slate-200 p-3 space-y-2">
-            <div className="text-xs font-bold text-slate-800">{te ? "White-Label Organization Portal సృష్టించండి" : "Create White-Label Organization Portal"}</div>
+            <div className="text-xs font-bold text-slate-800">{te ? "White-Label Organization Portal క్రియేట్ చేయండి" : "Create White-Label Organization Portal"}</div>
             <div className="grid grid-cols-2 gap-2">
               <input value={orgSlug} onChange={(e) => setOrgSlug(e.target.value.toLowerCase())} placeholder={te ? "slug (ఉదా. hyd-seva)" : "slug (e.g. hyd-seva)"} aria-label="Organization slug" className="rounded-lg border px-2.5 py-1.5 text-xs font-mono" />
               <input value={orgCaste} onChange={(e) => setOrgCaste(e.target.value)} placeholder={te ? "కులం ఫిల్టర్" : "Community filter"} aria-label={te ? "Organization కులం ఫిల్టర్" : "Organization community filter"} className="rounded-lg border px-2.5 py-1.5 text-xs" />
             </div>
-            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={te ? "ధృవీకరించిన సంస్థ పేరు" : "Verified Organization Name"} aria-label={te ? "Organization పేరు" : "Organization name"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
+            <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={te ? "వెరిఫై చేసిన సంస్థ పేరు" : "Verified Organization Name"} aria-label={te ? "Organization పేరు" : "Organization name"} className="w-full rounded-lg border px-2.5 py-1.5 text-xs" />
             <button
               type="button"
               onClick={async () => {

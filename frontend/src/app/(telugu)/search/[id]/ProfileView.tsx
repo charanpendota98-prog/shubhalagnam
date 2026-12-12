@@ -613,7 +613,7 @@ export default function ProfileView() {
             </h1>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-white/75 sm:text-sm">
               {te
-                ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 అభ్యర్థనలు ఉచితం."
+                ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. నమోదు ఉచితం — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ."
                 : "Name, caste, education, occupation and family details are shown to signed-in members. Registration is free, including your first three interest requests."}
             </p>
             <ul className="mt-5 flex flex-wrap gap-2">
@@ -707,7 +707,7 @@ export default function ProfileView() {
                   className="px-3.5 py-1.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-xs hover:brightness-105 transition flex items-center gap-1"
                 >
                   <StatusText text="✏️" />
-                  <span>{te ? "వివరాలు సవరించండి" : "Edit Profile"}</span>
+                  <span>{te ? "వివరాలు ఎడిట్ చేయండి" : "Edit Profile"}</span>
                 </Link>
               </div>
             ) : null}
@@ -821,7 +821,7 @@ export default function ProfileView() {
                 drawn as a connected track so the next action is obvious. */}
             <ol className="mv-flow mt-4">
               {[
-                te ? "Interest పంపండి — మొదటి 3 అభ్యర్థనలు ఉచితం" : "Send an interest — the first 3 requests are free",
+                te ? "Interest పంపండి — మొదటి 3 రిక్వెస్ట్‌లు ఫ్రీ" : "Send an interest — the first 3 requests are free",
                 te ? "Profile owner సమీక్షించి accept లేదా decline చేస్తారు" : "The profile owner reviews and accepts or declines",
                 te ? "Accept తర్వాతే contact వివరాలు మీ account views లో" : "Contact details appear in your account only after acceptance",
               ].map((line, index) => (

@@ -39,7 +39,7 @@ for (const lang of ['en', 'te'])
       await scope.getByLabel(L('Mother tongue', 'మాతృభాష')).first().selectOption('Hindi');
       await scope.getByLabel(L('Family type', 'కుటుంబ రకం')).first().selectOption('Joint');
       await scope.getByLabel(L('Profile completeness', 'ప్రొఫైల్ పూర్తి శాతం')).first().selectOption('70');
-      const ver = scope.getByLabel(mobile ? L('Verification record on file', 'నమోదైన ధృవీకరణ రికార్డు') : L('Verification badge', 'ధృవీకరణ స్థాయి')).first();
+      const ver = scope.getByLabel(mobile ? L('Verification record on file', 'రికార్డ్ అయిన వెరిఫికేషన్ రికార్డు') : L('Verification badge', 'వెరిఫికేషన్ స్థాయి')).first();
       await ver.selectOption('photo,id');
       await scope.getByRole('checkbox', { name: L('Hide profiles I have already viewed', 'నేను ఇప్పటికే చూసిన ప్రొఫైల్‌లను దాచండి') }).check();
       await scope.getByRole('checkbox', { name: L('Hide profiles I have a request with', 'నాతో రిక్వెస్ట్ ఉన్న ప్రొఫైల్‌లను దాచండి') }).check();

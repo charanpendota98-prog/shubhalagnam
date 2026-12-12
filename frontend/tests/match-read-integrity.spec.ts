@@ -36,7 +36,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`retry vali
  await expect(page.locator('h2[aria-live]')).toContainText('1');await page.screenshot({path:`artifacts/match-read-integrity/valid-${lang}-${width}.png`});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  // A reload with a real empty result must still be distinct from failure.
- mode='empty';await page.reload();await expect(page.locator('h2[aria-live]')).toContainText('0');await expect(page.getByRole('heading',{name:lang==='te'?'మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ప్రస్తుతం లేవు':'No profiles match your filters yet'})).toBeVisible();
+ mode='empty';await page.reload();await expect(page.locator('h2[aria-live]')).toContainText('0');await expect(page.getByRole('heading',{name:lang==='te'?'మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు':'No profiles match your filters yet'})).toBeVisible();
 });
 test('bad append preserves prior cards and retries requested offset',async({page})=>{
  let fail=true;const offsets:number[]=[];const rows=Array.from({length:24},(_,i)=>profile(`TEST-SEARCH-${i}`));

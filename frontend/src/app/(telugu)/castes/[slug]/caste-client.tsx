@@ -58,14 +58,14 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           </h1>
           <p className="mt-2 text-[13px] md:text-sm opacity-90 telugu max-w-3xl">
             {te ? (
-              <>{caste.name} {roleTelugu} సంబంధాలు — {where}. సభ్యులు అందించిన profile వివరాలు; వ్యక్తిగత వివరాలు స్వతంత్రంగా ధృవీకరించబడవు. Phone OTP పూర్తయితే అది phone access నే సూచిస్తుంది, DOB verification కాదు. అంగీకారం తర్వాత contact వివరాలు పంచుకునే ముందు స్వయంగా నిర్ధారించుకోండి.</>
+              <>{caste.name} {roleTelugu} సంబంధాలు — {where}. సభ్యులు అందించిన profile వివరాలు; వ్యక్తిగత వివరాలు స్వతంత్రంగా వెరిఫై చేయము. Phone OTP పూర్తయితే అది phone access నే సూచిస్తుంది, DOB verification కాదు. అంగీకారం తర్వాత contact వివరాలు పంచుకునే ముందు స్వయంగా నిర్ధారించుకోండి.</>
             ) : (
               <>{caste.name} {roleEn} matches — {where}. Profiles are member-submitted; personal details are not independently verified. Phone OTP, when completed, confirms access to a number—not DOB or identity. Confirm details independently before sharing contact information.</>
             )}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link href="/register" className="gold-gradient text-maroon font-bold text-sm px-5 py-3 rounded-xl hover-lift">
-              {te ? "📝 ఉచితంగా నమోదు చేయండి" : "📝 Register FREE"}
+              {te ? "📝 ఫ్రీగా ఎంటర్ చేయండి" : "📝 Register FREE"}
             </Link>
             {currentLinks.telegram ? (
               <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
@@ -75,15 +75,15 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               <span className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">📢 {te ? "Channel link అందుబాటులో లేదు" : "Channel link not listed"}</span>
             )}
             <Link href="/requests" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
-              {te ? "💌 అభ్యర్థనల డ్యాష్‌బోర్డ్" : "💌 Requests dashboard"}
+              {te ? "💌 రిక్వెస్ట్‌ల డ్యాష్‌బోర్డ్" : "💌 Requests dashboard"}
             </Link>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "OTP = ఫోన్ నంబర్ యాక్సెస్ మాత్రమే" : "Phone OTP (if completed) ≠ identity verification"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "పుట్టిన తేదీ సభ్యుడు అందించినది" : "DOB supplied by member"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోటో గోప్యతా నియంత్రణలు ఐచ్ఛికం" : "Optional photo privacy controls"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "₹99 → 5 ఆసక్తి అభ్యర్థనలు" : "₹99 → 5 requests"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "తిరస్కరించిన requests: refund policy" : "Declined requests: credit-refund policy"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "పుట్టిన తేదీ సభ్యుడు ఇచ్చినది" : "DOB supplied by member"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోటో ప్రైవసీ నియంత్రణలు ఐచ్ఛికం" : "Optional photo privacy controls"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "₹99 → 5 ఆసక్తి రిక్వెస్ట్‌లు" : "₹99 → 5 requests"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "డిక్లైన్ చేసిన requests: refund policy" : "Declined requests: credit-refund policy"}</span>
           </div>
         </div>
       </section>
@@ -114,7 +114,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/register" className="maroon-gradient text-white font-bold text-[13px] px-4 py-2.5 rounded-xl">
-                {te ? "ఉచితంగా నమోదు చేయండి" : "Register FREE"}
+                {te ? "ఫ్రీగా ఎంటర్ చేయండి" : "Register FREE"}
               </Link>
               <Link href={`/castes/${sameCasteOtherRole}`} className="border border-maroon/30 text-maroon font-bold text-[13px] px-4 py-2.5 rounded-xl">
                 {te ? <>{caste.name} {role === "bride" ? "వరులను" : "వధువులను"} చూడండి →</>
@@ -146,7 +146,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             ) : null}
             <p className="mt-2 text-[13px] text-gray-700 leading-relaxed">
               {te ? (
-                <>పబ్లిక్ directory లో {CHANNEL_STATS.by_tier.L3_CASTE} community listings ఉన్నాయి. వాటికి invite links లేదా external availability నిర్ధారించబడలేదు.</>
+                <>పబ్లిక్ directory లో {CHANNEL_STATS.by_tier.L3_CASTE} community listings ఉన్నాయి. వాటికి invite links లేదా external availability కన్ఫర్మ్ అవ్వలేదు.</>
               ) : (
                 <>The channel registry contains {CHANNEL_STATS.by_tier.L3_CASTE} caste-specific destinations. A post may be queued for relevant destinations after profile approval only when publishing is configured and has access; delivery or reach is not guaranteed. External link availability is not checked automatically.</>
               )}
@@ -168,7 +168,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               </span>
             </div>
             <div className="text-[11px] opacity-70 mt-0.5">
-              {te ? "Channel link availability ఆటోమేటిక్‌గా తనిఖీ చేయబడదు" : "Channel link availability is not checked automatically"}
+              {te ? "Channel link availability ఆటోమేటిక్‌గా చెక్ చేయం" : "Channel link availability is not checked automatically"}
             </div>
             <div className="mt-3 space-y-2">
               {currentLinks.telegram ? (
@@ -181,7 +181,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               {currentLinks.whatsapp ? (
                 <LocaleAnchor href={currentLinks.whatsapp} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-[#128C4A] to-[#20bd5a] text-white font-bold text-[13px] py-2.5 rounded-xl shadow-soft hover:brightness-105 active:scale-[0.97] transition"
-                  title={te ? "బాహ్య WhatsApp లింక్; availability తనిఖీ చేయబడదు" : "External WhatsApp link; availability is not checked"}>
+                  title={te ? "బయటి WhatsApp లింక్; availability చెక్ చేయం" : "External WhatsApp link; availability is not checked"}>
                   <WhatsAppIcon className="w-4 h-4" mono />
                   {currentLinks.whatsappIsDirect
                     ? (te ? "లిస్టు చేసిన WhatsApp channel తెరవండి" : "Open listed WhatsApp channel")
@@ -200,7 +200,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 </LocaleAnchor>
               ) : null}
             </div>
-            <p className="mt-2 text-[10px] leading-relaxed opacity-70">{te ? "లింకులు directory లో ఉన్నవి మాత్రమే; external availability తనిఖీ చేయబడదు." : "Links are directory listings; external availability is not checked."}</p>
+            <p className="mt-2 text-[10px] leading-relaxed opacity-70">{te ? "లింకులు directory లో ఉన్నవి మాత్రమే; external availability చెక్ చేయం." : "Links are directory listings; external availability is not checked."}</p>
             <Link href="/channels" className="mt-3 block text-center text-[11px] underline underline-offset-2 opacity-80 hover:opacity-100">
               {te ? <>అన్ని {CHANNEL_STATS.total} channels →</> : <>All {CHANNEL_STATS.total} channels →</>}
             </Link>
@@ -244,7 +244,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           </div>
           <p className="mt-3 text-[11px] text-gray-500">
             {te
-              ? "ఈ సమాధానాలు సైట్ నిబంధనలకు అనుగుణంగా ఉంటాయి; ఖచ్చితమైన ధరలు, refund విధానం /pricing, /refund పేజీలలో చూడండి."
+              ? "ఈ సమాధానాలు సైట్ నిబంధనలకు అనుగుణంగా ఉంటాయి; ఖచ్చితమైన ధరలు, refund పాలసీ /pricing, /refund పేజీలలో చూడండి."
               : "These answers follow current site rules; exact pricing and refund terms are shown on /pricing and /refund."}
           </p>
         </div>

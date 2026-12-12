@@ -33,7 +33,7 @@ export default function TopPicks() {
       <div className="mb-4 rounded-2xl border border-gold/30 bg-white p-4 text-[13px]">
         <p className="font-bold text-maroon">⭐ {te ? "పరిశీలించడానికి profiles" : "Profiles to review"}</p>
         <p className="mt-1 text-gray-600">
-          {te ? "Login చేస్తే approved profiles చూడవచ్చు. Compatibility score లెక్కించము; సభ్యులు ఇచ్చిన వివరాలను స్వతంత్రంగా పరిశీలించండి." : "Sign in to view approved profiles. No compatibility score is calculated; review member-provided details independently."}{" "}
+          {te ? "Login చేస్తే approved profiles చూడవచ్చు. Compatibility score లెక్కించము; సభ్యులు ఇచ్చిన వివరాలను స్వతంత్రంగా చెక్ చేయండి." : "Sign in to view approved profiles. No compatibility score is calculated; review member-provided details independently."}{" "}
           <Link href="/login" className="font-bold text-maroon underline">{te ? "లాగిన్" : "Login"}</Link>
         </p>
       </div>
@@ -45,7 +45,7 @@ export default function TopPicks() {
       <div className="flex items-center gap-2">
         <p className="text-[14px] font-bold text-maroon">⭐ {te ? "పరిశీలించడానికి profiles" : "Profiles to review"}</p>
       </div>
-      <p className="mt-1 text-[11px] text-slate-600">{te ? "ఇది compatibility నిర్ణయం కాదు. Profile వివరాలు సభ్యులు అందించినవి." : "This is not a compatibility verdict. Profile details are member-provided."}</p>
+      <p className="mt-1 text-[11px] text-slate-600">{te ? "ఇది compatibility డిసిషన్ కాదు. Profile వివరాలు సభ్యులు ఇచ్చినవి." : "This is not a compatibility verdict. Profile details are member-provided."}</p>
       <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
         {rows.map((r: Row) => {
           const terms = [r.caste, r.district]

@@ -68,23 +68,23 @@ export default function SpotlightPromotionPage() {
 
     const id = tsapId.trim().toUpperCase();
     if (!id) {
-      setError(te ? "మీ రిజిస్టర్ చేసిన Profile ID నమోదు చేయండి." : "Enter your registered Profile ID.");
+      setError(te ? "మీ రిజిస్టర్ చేసిన Profile ID ఎంటర్ చేయండి." : "Enter your registered Profile ID.");
       return;
     }
     if (!headline.trim() || headline.trim().length > 140 || !pitchText.trim() || pitchText.trim().length > 600) {
-      setError(te ? "హెడ్‌లైన్ మరియు పరిచయాన్ని నమోదు చేయండి (గరిష్ఠంగా 140 / 600 అక్షరాలు)." : "Enter a headline and introduction (maximum 140 / 600 characters).");
+      setError(te ? "హెడ్‌లైన్ మరియు పరిచయాన్ని ఎంటర్ చేయండి (మాక్స్ 140 / 600 అక్షరాలు)." : "Enter a headline and introduction (maximum 140 / 600 characters).");
       return;
     }
     if (!consentConfirmed) {
-      setError(te ? "ప్రొఫైల్ వివరాలు/ఎంచుకున్న వీడియో public sponsored placement లో చూపించడానికి మీ సమ్మతి అవసరం." : "Confirm that your profile details and selected video may appear in the sponsored placement.");
+      setError(te ? "ప్రొఫైల్ వివరాలు/ఎంచుకున్న వీడియో public sponsored placement లో చూపించడానికి మీ ఒప్పుకోలు అవసరం." : "Confirm that your profile details and selected video may appear in the sponsored placement.");
       return;
     }
     if (!/^\d{12}$/.test(paymentRef.trim())) {
-      setError(te ? "మీ UPI యాప్ statement లోని నిజమైన 12-అంకెల UTR నమోదు చేయండి." : "Enter the actual 12-digit UTR from your UPI statement.");
+      setError(te ? "మీ UPI యాప్ statement లోని నిజమైన 12-అంకెల UTR ఎంటర్ చేయండి." : "Enter the actual 12-digit UTR from your UPI statement.");
       return;
     }
     if (paymentConfig?.mode !== "manual_upi" || !paymentConfig.upi_id) {
-      setError(te ? "అధికారిక UPI చెల్లింపు వివరాలు ప్రస్తుతం అందుబాటులో లేవు. డబ్బు పంపవద్దు." : "Official UPI payment details are unavailable. Do not send money.");
+      setError(te ? "అఫీషియల్ UPI పేమెంట్ వివరాలు ఇప్పుడు అందుబాటులో లేవు. డబ్బు పంపవద్దు." : "Official UPI payment details are unavailable. Do not send money.");
       return;
     }
 
@@ -109,10 +109,10 @@ export default function SpotlightPromotionPage() {
       if (res.ok && data.success) {
         setResult(data);
       } else {
-        setError(data.detail || data.message || (te ? "దరఖాస్తు విఫలమైంది" : "Submission failed"));
+        setError(data.detail || data.message || (te ? "దరఖాస్తు ఫెయిల్ అయింది" : "Submission failed"));
       }
     } catch (err: any) {
-      setError(te ? "కనెక్షన్ సమస్య — దయచేసి మళ్లీ ప్రయత్నించండి" : "Connection error — please retry");
+      setError(te ? "కనెక్షన్ సమస్య — ప్లీజ్ మళ్లీ ప్రయత్నించండి" : "Connection error — please retry");
     } finally {
       setLoading(false);
     }
@@ -146,7 +146,7 @@ export default function SpotlightPromotionPage() {
           title={<Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" />}
           lead={
             te
-              ? "చెల్లింపు సరిపోల్చి, ప్రొఫైల్/మీడియా సమీక్ష ఆమోదించిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored placement చూపబడుతుంది. ఇది identity verification, reach, response లేదా match హామీ కాదు."
+              ? "పేమెంట్ సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored placement కనిపిస్తుంది. ఇది identity verification, reach, response లేదా match గ్యారంటీ కాదు."
               : "An on-site sponsored placement may appear for the selected duration only after payment is matched and the profile/media review is approved. This is not identity verification and does not guarantee reach, responses, or a match."
           }
         />
@@ -158,7 +158,7 @@ export default function SpotlightPromotionPage() {
               ✓
             </div>
             <h2 className="text-xl font-extrabold text-gray-900">
-              {te ? "ధన్యవాదాలు! మీ దరఖాస్తు నమోదైంది 🎉" : "Promotion Application Submitted! 🎉"}
+              {te ? "ధన్యవాదాలు! మీ దరఖాస్తు రికార్డ్ అయింది 🎉" : "Promotion Application Submitted! 🎉"}
             </h2>
             <p className="text-sm leading-relaxed text-gray-600 max-w-md mx-auto">
               {te
@@ -171,7 +171,7 @@ export default function SpotlightPromotionPage() {
               <div><b>{te ? "ప్లాన్" : "Plan"}:</b> {te
                 ? (result.item?.plan_name_te || result.item?.plan_name_en)
                 : apiDisplayMessage({ message_en: result.item?.plan_name_en }, false, "Sponsored placement")}</div>
-              <div><b>{te ? "స్థితి" : "Status"}:</b> ⏳ {result.item?.status === "pending_review" ? (te ? "సమీక్షలో ఉంది" : "Pending review") : result.item?.status}</div>
+              <div><b>{te ? "స్టేటస్" : "Status"}:</b> ⏳ {result.item?.status === "pending_review" ? (te ? "రివ్యూలో ఉంది" : "Pending review") : result.item?.status}</div>
             </div>
             <div className="pt-4 flex justify-center gap-3">
               <Link href="/" className="px-6 py-2.5 rounded-full maroon-gradient text-white text-xs font-bold shadow-md">
@@ -215,7 +215,7 @@ export default function SpotlightPromotionPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{te ? "ప్రస్తుతం ప్లాన్ వివరాలు అందుబాటులో లేవు." : "Plan details are currently unavailable."}</p>
+                  <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">{te ? "ఇప్పుడు ప్లాన్ వివరాలు అందుబాటులో లేవు." : "Plan details are currently unavailable."}</p>
                 )}
               </div>
 
@@ -236,7 +236,7 @@ export default function SpotlightPromotionPage() {
                   <span className="text-[11px] text-gray-500 mt-1 block">
                     {te ? "మీరు ఇంకా రిజిస్టర్ కాకపోతే, " : "Not registered yet? "}
                     <Link href="/register" className="text-maroon underline font-semibold">
-                      {te ? "ఇక్కడ ఉచితంగా రిజిస్టర్ అవ్వండి" : "Register here FREE"}
+                      {te ? "ఇక్కడ ఫ్రీగా రిజిస్టర్ అవ్వండి" : "Register here FREE"}
                     </Link>
                   </span>
                 </div>
@@ -244,7 +244,7 @@ export default function SpotlightPromotionPage() {
                 {/* Step 3: Custom Pitch & Headline */}
                 <div>
                   <label htmlFor="spotlight-headline" className="block text-xs font-bold text-gray-700 mb-1">
-                    3. {te ? "హెడ్‌లైన్ (గరిష్ఠం 140 అక్షరాలు)" : "Headline (maximum 140 characters)"} <span className="text-red-600">*</span>
+                    3. {te ? "హెడ్‌లైన్ (మాక్స్ 140 అక్షరాలు)" : "Headline (maximum 140 characters)"} <span className="text-red-600">*</span>
                   </label>
                   <input id="spotlight-headline" type="text" required maxLength={140}
                     placeholder={te ? "మీరు పంచుకోవాలనుకునే చిన్న పరిచయం" : "A short headline in your own words"}
@@ -255,10 +255,10 @@ export default function SpotlightPromotionPage() {
 
                 <div>
                   <label htmlFor="spotlight-pitch" className="block text-xs font-bold text-gray-700 mb-1">
-                    4. {te ? "మీ పరిచయం మరియు అంచనాలు (గరిష్ఠం 600 అక్షరాలు)" : "Your introduction and expectations (maximum 600 characters)"} <span className="text-red-600">*</span>
+                    4. {te ? "మీ పరిచయం మరియు అంచనాలు (మాక్స్ 600 అక్షరాలు)" : "Your introduction and expectations (maximum 600 characters)"} <span className="text-red-600">*</span>
                   </label>
                   <textarea id="spotlight-pitch" rows={4} required maxLength={600}
-                    placeholder={te ? "మీ గురించి, కుటుంబం గురించి, భాగస్వామిలో కోరుకునే విషయాలను మీ మాటల్లో రాయండి." : "In your own words, share about yourself, your family, and what you hope to find."}
+                    placeholder={te ? "మీ గురించి, కుటుంబం గురించి, పార్ట్‌నర్‌లో కోరుకునే విషయాలను మీ మాటల్లో రాయండి." : "In your own words, share about yourself, your family, and what you hope to find."}
                     value={pitchText} onChange={(e) => setPitchText(e.target.value)}
                     className="w-full resize-y rounded-xl border border-gray-300 px-4 py-2.5 text-sm leading-relaxed outline-none focus:border-maroon focus:ring-1 focus:ring-maroon" />
                   <p className="text-right text-[10px] text-slate-500">{pitchText.length}/600</p>
@@ -267,7 +267,7 @@ export default function SpotlightPromotionPage() {
                 {/* Step 4: Media */}
                 <div className="space-y-3">
                   <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-                    {te ? "మీ existing profile photo approved మరియు public గా ఉంటే అదే వాడవచ్చు. Private లేదా review కాని photo చూపించము; కొత్త photo ఉంటే ముందుగా profile లో upload చేసి review చేయించండి." : "If your existing profile photo is approved and public, it may be used. Private or unreviewed photos are not shown; upload any new photo to your profile and have it reviewed first."}
+                    {te ? "మీ existing profile photo approved మరియు public గా ఉంటే అదే వాడవచ్చు. Private లేదా review కాని photo చూపించం; కొత్త photo ఉంటే ముందుగా profile లో upload చేసి review చేయించండి." : "If your existing profile photo is approved and public, it may be used. Private or unreviewed photos are not shown; upload any new photo to your profile and have it reviewed first."}
                   </p>
                   <div>
                     <label htmlFor="spotlight-video" className="block text-xs font-bold text-gray-700 mb-1">
@@ -277,14 +277,14 @@ export default function SpotlightPromotionPage() {
                       placeholder="https://youtube.com/shorts/..." value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-maroon outline-none" />
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{te ? "YouTube watch/Shorts/embed లింకులు మాత్రమే అనుమతించబడతాయి." : "Only HTTPS YouTube watch, Shorts, or embed links are accepted."}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{te ? "YouTube watch/Shorts/embed లింకులు మాత్రమే పర్మిషన్ ఇస్తాం." : "Only HTTPS YouTube watch, Shorts, or embed links are accepted."}</p>
                   </div>
                   <div className="flex items-start gap-2 rounded-xl border border-maroon/20 bg-rose-50/60 p-3 text-xs leading-relaxed text-slate-800">
                     <input id="spotlight-public-consent" type="checkbox" required checked={consentConfirmed}
                       onChange={(event) => setConsentConfirmed(event.target.checked)}
                       className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
                     <label htmlFor="spotlight-public-consent">
-                      {te ? "నా profile ID, పేరు/వివరాలు, headline, పరిచయం మరియు సమర్పించిన media ను payment, profile/media review ఆమోదించిన తర్వాత ఎంచుకున్న కాలానికి public sponsored placement లో చూపించడానికి నేను సమ్మతిస్తున్నాను. Public content ను ఇతరులు copy చేయవచ్చని, ఇది identity verification లేదా reach/match హామీ కాదని అర్థం చేసుకున్నాను." : "I consent to showing my profile ID, name/details, headline, introduction, and submitted media in a public sponsored placement for the selected period after payment and profile/media review are approved. I understand others may copy public content and that this is not identity verification or a reach/match guarantee."}
+                      {te ? "నా profile ID, పేరు/వివరాలు, headline, పరిచయం మరియు పంపిన media ను payment, profile/media review అప్రూవ్ చేసిన తర్వాత ఎంచుకున్న కాలానికి public sponsored placement లో చూపించడానికి నేను ఒప్పుకుంటున్నాను. Public content ను ఇతరులు copy చేయవచ్చని, ఇది identity verification లేదా reach/match గ్యారంటీ కాదని నాకు అర్థం అయింది." : "I consent to showing my profile ID, name/details, headline, introduction, and submitted media in a public sponsored placement for the selected period after payment and profile/media review are approved. I understand others may copy public content and that this is not identity verification or a reach/match guarantee."}
                     </label>
                   </div>
                 </div>
@@ -298,7 +298,7 @@ export default function SpotlightPromotionPage() {
                   {paymentReady ? (
                     <>
                       <div className="space-y-2 text-xs text-gray-700">
-                        <p>{te ? "చెల్లింపు కోసం ప్రస్తుత merchant UPI ID:" : "Configured merchant UPI ID for payment:"}</p>
+                        <p>{te ? "పేమెంట్ కోసం ప్రస్తుత merchant UPI ID:" : "Configured merchant UPI ID for payment:"}</p>
                         <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-amber-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
                           <code className="min-w-0 break-all font-bold text-maroon">{paymentConfig?.upi_id}</code>
                           <LocaleAnchor className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-maroon px-3 py-2 text-center font-bold text-white"
@@ -307,7 +307,7 @@ export default function SpotlightPromotionPage() {
                           </LocaleAnchor>
                         </div>
                         <p className="leading-relaxed text-slate-600">
-                          {te ? "చెల్లింపు పూర్తయ్యాక UPI statement లోని నిజమైన 12-అంకెల UTR నమోదు చేయండి. UTR సమర్పణ మాత్రమే payment confirmation కాదు; admin బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చాలి." : "After paying, enter the actual 12-digit UTR from your UPI statement. Submitting a UTR is not payment confirmation; an administrator must match it against the bank statement."}
+                          {te ? "పేమెంట్ పూర్తయ్యాక UPI statement లోని నిజమైన 12-అంకెల UTR ఎంటర్ చేయండి. UTR సబ్మిషన్ మాత్రమే payment confirmation కాదు; admin బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చాలి." : "After paying, enter the actual 12-digit UTR from your UPI statement. Submitting a UTR is not payment confirmation; an administrator must match it against the bank statement."}
                         </p>
                       </div>
                       <label htmlFor="spotlight-utr" className="block text-xs font-bold text-gray-700">
@@ -320,7 +320,7 @@ export default function SpotlightPromotionPage() {
                     </>
                   ) : (
                     <div className="rounded-xl border border-amber-300 bg-white p-3 text-xs leading-relaxed text-amber-950" role="alert">
-                      {te ? "ఈ ప్రమోషన్‌కు UPI payment ప్రస్తుతం configure కాలేదు. అధికారిక చెల్లింపు వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "UPI payment for this promotion is not configured. Do not send money until an official destination is shown."}
+                      {te ? "ఈ ప్రమోషన్‌కు UPI payment ఇప్పుడు configure కాలేదు. అఫీషియల్ పేమెంట్ వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "UPI payment for this promotion is not configured. Do not send money until an official destination is shown."}
                     </div>
                   )}
                 </div>
@@ -329,7 +329,7 @@ export default function SpotlightPromotionPage() {
               {/* Submit Button */}
               <button type="submit" disabled={loading || ratesLoading || !planObj || !paymentReady}
                 className="w-full rounded-2xl maroon-gradient py-3.5 text-sm font-extrabold text-white shadow-brand transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
-                {loading ? (te ? "నమోదు చేస్తున్నాం…" : "Submitting…") : !paymentReady ? (te ? "చెల్లింపు అందుబాటులో లేదు" : "Payment unavailable") : `${te ? "స్పాట్‌లైట్ దరఖాస్తు సమర్పించండి" : "Submit spotlight application"}${planObj ? ` · ₹${planPrice}` : ""}`}
+                {loading ? (te ? "రిజిస్టర్ చేస్తున్నాం…" : "Submitting…") : !paymentReady ? (te ? "పేమెంట్ అందుబాటులో లేదు" : "Payment unavailable") : `${te ? "స్పాట్‌లైట్ దరఖాస్తు పంపండి" : "Submit spotlight application"}${planObj ? ` · ₹${planPrice}` : ""}`}
               </button>
             </form>
 
@@ -343,7 +343,7 @@ export default function SpotlightPromotionPage() {
                 <div className="relative flex min-h-80 items-center justify-center overflow-hidden bg-gradient-to-br from-rose-100 via-amber-50 to-slate-100">
                   <div className="max-w-xs px-4 text-center text-maroon">
                     <div className="text-4xl" aria-hidden="true">💍</div>
-                    <div className="mt-1 text-xs font-semibold">{te ? "అనుమతించిన profile photo ఉంటే review తర్వాత ఉపయోగిస్తాం" : "An approved public profile photo may be used after review"}</div>
+                    <div className="mt-1 text-xs font-semibold">{te ? "పర్మిషన్ ఇచ్చిన profile photo ఉంటే review తర్వాత ఉపయోగిస్తాం" : "An approved public profile photo may be used after review"}</div>
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" aria-hidden="true" />
                   <div className="absolute left-3 right-3 top-3">
@@ -353,7 +353,7 @@ export default function SpotlightPromotionPage() {
                   </div>
                   <div className="absolute bottom-3 left-3 right-3 text-white">
                     <div className="break-words text-sm font-bold">{te ? "మీ రిజిస్టర్ చేసిన ప్రొఫైల్" : "Your registered profile"}</div>
-                    <div className="text-[10px] text-amber-100">{te ? "ఆమోదం తర్వాత మాత్రమే public అవుతుంది" : "Shown publicly only after review"}</div>
+                    <div className="text-[10px] text-amber-100">{te ? "అప్రూవల్ తర్వాత మాత్రమే public అవుతుంది" : "Shown publicly only after review"}</div>
                   </div>
                 </div>
 
@@ -372,10 +372,10 @@ export default function SpotlightPromotionPage() {
 
               {/* Trust Box */}
               <div className="bg-white/80 rounded-2xl p-4 border border-gold/30 text-xs text-gray-700 space-y-2">
-                <div className="font-bold text-maroon">🛡️ {te ? "సమీక్ష ప్రక్రియ" : "Review process"}</div>
+                <div className="font-bold text-maroon">🛡️ {te ? "రివ్యూ ప్రక్రియ" : "Review process"}</div>
                 <div className="text-[11px] leading-relaxed text-gray-600">
                   {te
-                    ? "UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చి, మీడియా/వివరాలను సమీక్షించిన తర్వాత మాత్రమే దరఖాస్తు ఆమోదించబడుతుంది. సమయం మారవచ్చు."
+                    ? "UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చి, మీడియా/వివరాలను రివ్యూ చేసిన తర్వాత మాత్రమే దరఖాస్తు అప్రూవ్ అవుతుంది. సమయం మారవచ్చు."
                     : "Applications are approved only after the UTR is matched to the bank statement and the submitted details/media are reviewed. Review timing may vary."}
                 </div>
               </div>

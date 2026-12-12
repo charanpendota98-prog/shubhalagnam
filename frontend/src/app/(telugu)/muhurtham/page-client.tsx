@@ -94,7 +94,7 @@ export default function MuhurthamPage() {
                 className="gold-gradient text-maroon font-bold px-5 py-3 rounded-2xl text-xs hover-lift shadow-md flex items-center gap-2"
               >
                 <span><Printer aria-hidden="true" className="h-4 w-4" /></span>
-                <span>{te ? "ముహూర్తాల పత్రం ప్రింట్ / PDF" : "Print / Save PDF"}</span>
+                <span>{te ? "ముహూర్తాల డాక్యుమెంట్ ప్రింట్ / PDF" : "Print / Save PDF"}</span>
               </button>
               <Link
                 href="/matches"
@@ -111,9 +111,9 @@ export default function MuhurthamPage() {
       {/* MAIN CONTENT AREA */}
       <div className="max-w-6xl mx-auto px-4 py-10">
         <SectionHeading
-          eyebrow={te ? "సూచిక తేదీల జాబితా" : "Reference date list"}
+          eyebrow={te ? "సూచిక తేదీల లిస్ట్" : "Reference date list"}
           title={te ? "2026-2027 ముహూర్త తేదీల సూచిక" : "2026-2027 Muhurtham Reference Dates"}
-          subtitle={te ? "నెలవారీగా తేదీ, తిథి, నక్షత్రం, లగ్న వివరాలు చూడండి. ఉపయోగించే ముందు స్థానికంగా నిర్ధారించండి." : "View the listed date, thithi, nakshatra, and lagnam by month. Confirm locally before relying on them."}
+          subtitle={te ? "నెలవారీగా తేదీ, తిథి, నక్షత్రం, లగ్న వివరాలు చూడండి. ఉపయోగించే ముందు స్థానికంగా కన్ఫర్మ్ చేయండి." : "View the listed date, thithi, nakshatra, and lagnam by month. Confirm locally before relying on them."}
           telugu
         />
 
@@ -219,7 +219,7 @@ export default function MuhurthamPage() {
               {te ? "ముహూర్తాలు దొరకలేదు" : "No muhurthams matched"}
             </div>
             <p className="text-xs text-gray-500 mt-1 telugu">
-              {te ? "దయచేసి వేరొక నెలను ఎంచుకోండి లేదా సెర్చ్ పదాన్ని మార్చండి." : "Please select another month or clear search."}
+              {te ? "ప్లీజ్ వేరొక నెలను ఎంచుకోండి లేదా సెర్చ్ పదాన్ని మార్చండి." : "Please select another month or clear search."}
             </p>
           </div>
         )}
@@ -229,10 +229,10 @@ export default function MuhurthamPage() {
           <div>
             <div className="text-base font-extrabold text-[#7A0C2E] telugu flex items-center gap-2">
               <span><Sparkles aria-hidden="true" className="h-4 w-4" /></span>
-              <span>{te ? "జాతక ఆధారాల పరిమితి" : "Horoscope evidence boundary"}</span>
+              <span>{te ? "జాతక ఆధారాల లిమిట్" : "Horoscope evidence boundary"}</span>
             </div>
             <p className="text-xs text-slate-600 mt-1 telugu leading-relaxed max-w-2xl">
-              {te ? "ఇవి reference తేదీలు/సమయాలు మాత్రమే; ఈ సేవ వాటిని స్వతంత్రంగా నిర్ధారించలేదు. ప్రాంతం, స్థానిక పంచాంగం, కుటుంబ సంప్రదాయం ప్రకారం మారవచ్చు. booking ముందు మీ కుటుంబ నిపుణుడితో నిర్ధారించండి." : "Reference dates and times only; this service has not independently validated them. Local panchangam and family tradition may differ. Confirm with your family astrologer before booking."}
+              {te ? "ఇవి reference తేదీలు/సమయాలు మాత్రమే; ఈ సేవ వాటిని స్వతంత్రంగా కన్ఫర్మ్ చేయలేదు. ప్లేస్, స్థానిక పంచాంగం, కుటుంబ సంప్రదాయం ప్రకారం మారవచ్చు. booking ముందు మీ కుటుంబ ఎక్స్‌పర్ట్‌తో కన్ఫర్మ్ చేయండి." : "Reference dates and times only; this service has not independently validated them. Local panchangam and family tradition may differ. Confirm with your family astrologer before booking."}
             </p>
           </div>
 

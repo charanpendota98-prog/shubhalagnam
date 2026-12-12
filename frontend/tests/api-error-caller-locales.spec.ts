@@ -25,10 +25,10 @@ for(const lang of ['en','te'])for(const caller of ['pricing','matches','streak']
  if(caller==='pricing'){
   await page.goto(prefix+'/pricing');await page.getByRole('button',{name:lang==='te'?/₹99 చెల్లించండి/:/Pay ₹99/}).first().click();
   await page.getByRole('textbox',{name:lang==='te'?'ఆఫర్ కోడ్':'Offer code',exact:true}).fill('FICTIONAL');
-  await page.getByRole('button',{name:lang==='te'?'తనిఖీ చేయండి':'Check',exact:true}).click();
+  await page.getByRole('button',{name:lang==='te'?'చెక్ చేయండి':'Check',exact:true}).click();
   feedback=page.getByText(lang==='te'?'చెల్లుబాటు అయ్యే ఆఫర్ కోడ్ కాదు.':fixtures.persist503.detail,{exact:true});
  }else if(caller==='matches'){
-  await page.goto(prefix+'/matches');await page.locator('.matches-profile-card').getByRole('button',{name:lang==='te'?'ఎంపికల జాబితాలో చేర్చండి':'Shortlist profile',exact:true}).click();
+  await page.goto(prefix+'/matches');await page.locator('.matches-profile-card').getByRole('button',{name:lang==='te'?'ఎంపికల లిస్ట్‌లో చేర్చండి':'Shortlist profile',exact:true}).click();
   feedback=page.getByText(lang==='te'?'సేవలో సమస్య ఏర్పడింది. మళ్లీ ప్రయత్నించండి.':fixtures.persist503.detail,{exact:true});
  }else{
   await page.goto(prefix+'/me');await page.locator('.account-secondary-nav summary').click();await page.getByRole('button',{name:lang==='te'?'స్ట్రీక్':'Streak',exact:true}).click();

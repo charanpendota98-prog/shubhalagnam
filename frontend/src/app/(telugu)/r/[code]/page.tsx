@@ -69,8 +69,8 @@ export default function ReferralLandingPage() {
         </div>
 
         {(!checked || failed) && <h1 className="mt-4 text-xl font-bold text-maroon">{te ? "ఆహ్వాన సంకేతం" : "Referral code"}</h1>}
-        {failed && <div role="alert" className="mt-3 space-y-3"><p>{te ? "ఆహ్వాన సంకేతాన్ని నిర్ధారించలేకపోయాం. నమోదు పేజీకి మళ్లించలేదు." : "The code could not be confirmed. You have not been redirected."}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button><LocaleAnchor href="/register" className="block underline">{te ? "సంకేతం లేకుండా నమోదు" : "Register without a code"}</LocaleAnchor></div>}
-        {!checked && <div role="status" className="mt-4 text-sm text-gray-500">{te ? "ఆహ్వాన సంకేతాన్ని తనిఖీ చేస్తున్నాం…" : "Checking code…"}</div>}
+        {failed && <div role="alert" className="mt-3 space-y-3"><p>{te ? "ఆహ్వాన సంకేతాన్ని కన్ఫర్మ్ చేయలేకపోయాం. రిజిస్టర్ పేజీకి మళ్లించలేదు." : "The code could not be confirmed. You have not been redirected."}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button><LocaleAnchor href="/register" className="block underline">{te ? "సంకేతం లేకుండా రిజిస్టర్" : "Register without a code"}</LocaleAnchor></div>}
+        {!checked && <div role="status" className="mt-4 text-sm text-gray-500">{te ? "ఆహ్వాన సంకేతాన్ని చెక్ చేస్తున్నాం…" : "Checking code…"}</div>}
 
         {checked && valid && (
           <>
@@ -84,16 +84,16 @@ export default function ReferralLandingPage() {
             <ul className="mt-4 rounded-2xl bg-[#FFF8E7] border border-[#D4AF37]/40 p-3 text-left text-xs text-[#7A0C2E] space-y-2">
               {[
                 te ? <>మొదటి <b>3 పరిచయ అభ్యర్థనలు ఉచితం</b> ({bonus} అదనపు పరిచయాలు)</> : <>First <b>3 requests FREE</b> ({bonus} bonus {bonus === 1 ? "credit" : "credits"} from your friend)</>,
-                te ? "₹99 కు 5 అభ్యర్థనలు · ₹199 కు 12 · ₹299 కు 25 · ₹499 కు 50" : "₹99 → 5 requests · ₹199 → 12 · ₹299 → 25 · ₹499 → 50",
-                te ? "ఆమోదం తర్వాత, ముందుగా ఎంచుకున్న గమ్యస్థానానికి ప్రచురణ కోసం అభ్యర్థన వేచి ఉండవచ్చు. చేరుతుందని హామీ లేదు." : "After approval, a post may be queued for a configured destination; delivery is not guaranteed",
-                te ? "వ్యక్తిగత ఫోటో గోప్యతను పాటించే ఫలితాల్లో మాత్రమే ఫోటో దాచబడుతుంది. ప్రొఫైల్ యజమాని ఆమోదించిన తర్వాత, అంగీకరించిన అభ్యర్థనల విభాగంలో సంప్రదింపు వివరాలు చూడవచ్చు. నోటిఫికేషన్ చేరుతుందని హామీ లేదు." : "The private-photo setting suppresses photos only in outputs that honor it; owner acceptance grants contact access in accepted-request account views. Notification delivery is not guaranteed."
+                te ? "₹99 కు 5 రిక్వెస్ట్‌లు · ₹199 కు 12 · ₹299 కు 25 · ₹499 కు 50" : "₹99 → 5 requests · ₹199 → 12 · ₹299 → 25 · ₹499 → 50",
+                te ? "అప్రూవల్ తర్వాత, ముందుగా ఎంచుకున్న గమ్యస్థానానికి పబ్లిషింగ్ కోసం రిక్వెస్ట్ వేచి ఉండవచ్చు. చేరుతుందని గ్యారంటీ లేదు." : "After approval, a post may be queued for a configured destination; delivery is not guaranteed",
+                te ? "పర్సనల్ ఫోటో ప్రైవసీను పాటించే ఫలితాల్లో మాత్రమే ఫోటో దాచుతాం. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల విభాగంలో కాంటాక్ట్ వివరాలు చూడవచ్చు. నోటిఫికేషన్ చేరుతుందని గ్యారంటీ లేదు." : "The private-photo setting suppresses photos only in outputs that honor it; owner acceptance grants contact access in accepted-request account views. Notification delivery is not guaranteed."
               ].map((text, index) => <li key={index} className="flex items-start gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{text}</span></li>)}
             </ul>
             <LocaleAnchor href={`/register?ref=${code}${inv ? `&inv=${encodeURIComponent(inv)}` : ""}${campaignQuery}`}
               className="mt-5 block w-full py-3 maroon-gradient text-white rounded-full font-bold text-sm">
-              {te ? "ఈ ఆహ్వాన సంకేతంతో నమోదు చేసుకోండి" : "Register with this referral code"}
+              {te ? "ఈ ఆహ్వాన సంకేతంతో రిజిస్టర్ చేసుకోండి" : "Register with this referral code"}
             </LocaleAnchor>
-            <div className="text-[11px] text-gray-400 mt-2">{te ? "2 సెకన్లలో నమోదు పేజీకి మళ్లిస్తాం…" : "You will be redirected to registration in 2 seconds…"}</div>
+            <div className="text-[11px] text-gray-400 mt-2">{te ? "2 సెకన్లలో రిజిస్టర్ పేజీకి మళ్లిస్తాం…" : "You will be redirected to registration in 2 seconds…"}</div>
           </>
         )}
 
@@ -106,7 +106,7 @@ export default function ReferralLandingPage() {
               Your own referral link comes automatically.</>}
             </p>
             <LocaleAnchor href="/register" className="mt-5 block w-full py-3 maroon-gradient text-white rounded-full font-bold text-sm">
-              {te ? "నమోదు చేసుకోండి →" : "Register →"}
+              {te ? "రిజిస్టర్ చేసుకోండి →" : "Register →"}
             </LocaleAnchor>
           </>
         )}

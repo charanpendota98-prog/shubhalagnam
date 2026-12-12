@@ -42,10 +42,10 @@ export default function VendorDetailPage() {
     fetch(`/api/vendors/${encodeURIComponent(id)}`).then(async r => {
       const d = await readApiJson(r);
       if (!active) return;
-      if (r.status === 404) { setErr(te ? "Vendor కనుగొనబడలేదు" : "Vendor not found"); return; }
+      if (r.status === 404) { setErr(te ? "Vendor దొరకలేదు" : "Vendor not found"); return; }
       if (!r.ok || !d?.success || !d.vendor) throw new Error("Unavailable");
       setData(d);
-    }).catch(() => { if (active) setErr(te ? "Vendor వివరాలు నిర్ధారించలేకపోయాం" : "Vendor details could not be confirmed"); });
+    }).catch(() => { if (active) setErr(te ? "Vendor వివరాలు కన్ఫర్మ్ చేయలేకపోయాం" : "Vendor details could not be confirmed"); });
     // 🐞 FIX: vendor dashboard (impressions/clicks/leads) public ga chupinchakoodadu — vendor token kavali
     const vtok = getVendorToken();
     if (vtok) {
@@ -140,7 +140,7 @@ export default function VendorDetailPage() {
 
   const sendLead = async () => {
     if (!leadConsent) {
-      setLeadRes({ success: false, message_display: te ? "ముందుగా వివరాలు share చేయడానికి సమ్మతి ఇవ్వండి" : "Please consent before sharing your enquiry details" });
+      setLeadRes({ success: false, message_display: te ? "ముందుగా వివరాలు share చేయడానికి ఒప్పుకోలు ఇవ్వండి" : "Please consent before sharing your enquiry details" });
       return;
     }
     setBusy(true);
@@ -153,7 +153,7 @@ export default function VendorDetailPage() {
       setLeadRes({
         ...d,
         message_display: apiDisplayMessage(d, te, d.success
-          ? (te ? "మీ విచారణ నమోదు అయింది." : "Your enquiry was recorded.")
+          ? (te ? "మీ విచారణ రిజిస్టర్ అయింది." : "Your enquiry was recorded.")
           : (te ? "విచారణను పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Your enquiry could not be sent. Please try again.")),
       });
     } catch {
@@ -188,7 +188,7 @@ export default function VendorDetailPage() {
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
                 <span>{v.icon}</span> {v.business_name}
-                {v.listing_details_reviewed && <span title={te ? "సమర్పించిన listing వివరాలను staff సమీక్షించారు; ఇది వ్యాపార గుర్తింపు, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[11px] font-bold bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">✓ {te ? "Listing వివరాలు సమీక్షించారు" : "Listing details reviewed"}</span>}
+                {v.listing_details_reviewed && <span title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[11px] font-bold bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">✓ {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}</span>}
               </h1>
               <div className="text-[13px] opacity-90 mt-1">{displayCategory}{displayLocation ? ` · 📍 ${displayLocation}` : ""}</div>
               <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
@@ -244,8 +244,8 @@ export default function VendorDetailPage() {
                   <div className="mt-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-[12px] text-emerald-900">
                     ✅ {leadRes.message_display}
                     <div className="mt-1 text-[11px]">{leadRes.vendor_notification_queued
-                      ? (te ? "WhatsApp notification queue లో చేర్చబడింది; delivery నిర్ధారణ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
-                      : (te ? "Enquiry dashboard లో నమోదు అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
+                      ? (te ? "WhatsApp notification queue లో యాడ్ చేశాం; delivery కన్ఫర్మేషన్ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
+                      : (te ? "Enquiry dashboard లో రిజిస్టర్ అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
                     {leadCompareMessage && <div className="mt-1">{leadCompareMessage}</div>}
                     {(leadRes.more_options || []).length > 0 && (
                       <div className="mt-2 space-y-1">
@@ -279,7 +279,7 @@ export default function VendorDetailPage() {
                     </button>
                     <label className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-gray-600">
                       <input type="checkbox" checked={leadConsent} onChange={(e) => setLeadConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                      <span>{te ? "నా పేరు, phone, enquiry వివరాలను ఈ vendor కి పంపడానికి అంగీకరిస్తున్నాను. Site operations కోసం కూడా ఈ వివరాలు process కావచ్చు. Vendor స్పందన లేదా WhatsApp delivery సమయం హామీ కాదు." : "I agree to send my name, phone, and enquiry details to this vendor. The site may also process these details for operations. Vendor response and WhatsApp delivery times are not guaranteed."}</span>
+                      <span>{te ? "నా పేరు, phone, enquiry వివరాలను ఈ vendor కి పంపడానికి ఒప్పుకుంటున్నాను. Site operations కోసం కూడా ఈ వివరాలు process కావచ్చు. Vendor రిప్లై లేదా WhatsApp delivery సమయం గ్యారంటీ కాదు." : "I agree to send my name, phone, and enquiry details to this vendor. The site may also process these details for operations. Vendor response and WhatsApp delivery times are not guaranteed."}</span>
                     </label>
                   </>
                 )}
@@ -319,15 +319,15 @@ export default function VendorDetailPage() {
               <div className="bg-white rounded-3xl border border-gold/30 p-5 text-[12px]">
                 <div className="font-bold text-maroon">{te ? "🛡️ Safety (మన advice)" : "🛡️ Safety (our advice)"}</div>
                 <ul className="mt-2 space-y-1 text-gray-700">
-                  <li>{te ? "• చెల్లింపుకు ముందు మొత్తం, తేదీలు, refund terms రాతపూర్వకంగా నిర్ధారించండి." : "• Agree the amount, dates, and refund terms in writing before paying."}</li>
-                  <li>{te ? "• Vendor వివరాలు, పాత పనుల నమూనాలు స్వయంగా తనిఖీ చేయండి." : "• Independently check vendor details and work samples."}</li>
+                  <li>{te ? "• పేమెంట్‌కు ముందు మొత్తం, తేదీలు, refund terms రాతపూర్వకంగా కన్ఫర్మ్ చేయండి." : "• Agree the amount, dates, and refund terms in writing before paying."}</li>
+                  <li>{te ? "• Vendor వివరాలు, పాత పనుల నమూనాలు స్వయంగా చెక్ చేయండి." : "• Independently check vendor details and work samples."}</li>
                   <li>{te ? "• OTPలు లేదా banking passwords ఎవరితోనూ పంచుకోకండి." : "• Never share OTPs or banking passwords."}</li>
                   <li>{te ? "• Problem ఉంటే report చెయ్యండి: /safety" : "• Problem? Report: /safety"}</li>
                 </ul>
               </div>
               <div className="bg-navy text-white rounded-3xl p-5 text-[12px]">
                 <div className="font-bold">{te ? "మీ business కూడా?" : "Your business too?"}</div>
-                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, లిస్టింగ్ / ప్లేస్‌మెంట్‌కు అర్హత ఉందా అనేది మారుతుంది. ప్రమోషన్ మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ హామీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
+                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, లిస్టింగ్ / ప్లేస్‌మెంట్‌కు ఎలిజిబిలిటీ ఉందా అనేది మారుతుంది. ప్రమోషన్ మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ గ్యారంటీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Link href="/vendors#packages" className="inline-flex items-center rounded-xl border border-white/30 px-3 py-2 text-[11px] font-bold underline underline-offset-2">{te ? "Packages, ధరలు చూడండి" : "View packages & pricing"}</Link>
                   <Link href="/vendors/register" className="inline-flex items-center rounded-xl gold-gradient px-3 py-2 text-[11px] font-bold text-maroon">{te ? "🏪 నా business add చెయ్" : "🏪 Add my business"}</Link>
@@ -347,7 +347,7 @@ export default function VendorDetailPage() {
               </label>
               {ownerError && <div role="alert" className="mt-2 text-[12px] text-rose-700">{ownerError}</div>}
               <button type="button" onClick={connectOwnerDashboard} disabled={ownerBusy} className="mt-3 min-h-11 rounded-xl maroon-gradient px-4 py-2.5 text-[12px] font-bold text-white disabled:opacity-60">
-                {ownerBusy ? (te ? "⏳ తనిఖీ చేస్తున్నాం…" : "⏳ Checking…") : (te ? "Dashboard తెరవండి" : "Open dashboard")}
+                {ownerBusy ? (te ? "⏳ చెక్ చేస్తున్నాం…" : "⏳ Checking…") : (te ? "Dashboard తెరవండి" : "Open dashboard")}
               </button>
             </div>}
             {dash && <>
@@ -391,7 +391,7 @@ export default function VendorDetailPage() {
             </div>
             <div className="bg-white rounded-3xl border border-gold/30 p-5">
               <div className="font-bold text-maroon">📩 Recent enquiries</div>
-              {(dash?.recent_leads || []).length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా enquiries నమోదు కాలేదు." : "No enquiries have been recorded yet."}</div>}
+              {(dash?.recent_leads || []).length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా enquiries రిజిస్టర్ అవ్వలేదు." : "No enquiries have been recorded yet."}</div>}
               <div className="mt-2 space-y-2">
                 {(dash?.recent_leads || []).map((l: any) => {
                   const district = te ? l.district : englishValue(l.district);

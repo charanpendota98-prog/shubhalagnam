@@ -135,7 +135,7 @@ export default function RequestCoach({
                       href={copy.href}
                       className="mt-1 inline-flex min-h-11 items-center text-[11px] font-bold text-[#7A0C2E] underline underline-offset-2"
                     >
-                      {te ? "ఇక్కడ కొనసాగించండి" : "Continue here"} →
+                      {te ? "ఇక్కడ కంటిన్యూ చేయండి" : "Continue here"} →
                     </LocaleAnchor>
                   )}
                 </li>
@@ -194,7 +194,7 @@ export default function RequestCoach({
                       onClick={() => onPickNote(te ? note.te : note.en)}
                       className="mt-2 inline-flex min-h-11 items-center rounded-xl border border-[#7A0C2E]/30 px-3 py-2 text-[11px] font-bold text-[#7A0C2E] transition hover:bg-[#7A0C2E]/5"
                     >
-                      {te ? "ఈ సందేశం వాడండి" : "Use this message"}
+                      {te ? "ఈ మెసేజ్ వాడండి" : "Use this message"}
                     </button>
                   )}
                 </div>
