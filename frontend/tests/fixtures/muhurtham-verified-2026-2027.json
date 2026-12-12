@@ -1,0 +1,252 @@
+{
+  "schema_version": "1.0",
+  "note": "Expected month, paksha, tithi and nakshatra for each published vivaha muhurtham, generated from the verified panchang JSON (Drik Panchang, Hyderabad, Amanta months). The page keeps its published date and time window; only these labels are asserted.",
+  "verified_at": "2026-12-12T14:17:31+05:30",
+  "authority": "Drik Panchang day-panchang (Drik Siddhanta)",
+  "removed": [
+    {
+      "date": "2026-11-08",
+      "reason": "verified tithi is Amavasya (Diwali); a wedding muhurtham cannot be published on it"
+    }
+  ],
+  "rows": [
+    {
+      "date": "2026-10-18",
+      "month": "ఆశ్వయుజ మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "అష్టమి",
+      "nakshatra": "పూర్వాషాఢ (Purva Ashadha)",
+      "verified_english": {
+        "month_amanta": "Ashwina",
+        "paksha": "Shukla",
+        "tithi": "Ashtami",
+        "nakshatra": "Purva Ashadha"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=18/10/2026"
+    },
+    {
+      "date": "2026-10-24",
+      "month": "ఆశ్వయుజ మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "చతుర్దశి",
+      "nakshatra": "రేవతి (Revati)",
+      "verified_english": {
+        "month_amanta": "Ashwina",
+        "paksha": "Shukla",
+        "tithi": "Chaturdashi",
+        "nakshatra": "Revati"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=24/10/2026"
+    },
+    {
+      "date": "2026-10-29",
+      "month": "ఆశ్వయుజ మాసం",
+      "paksha": "బహుళ",
+      "tithi": "చవితి",
+      "nakshatra": "రోహిణి (Rohini)",
+      "verified_english": {
+        "month_amanta": "Ashwina",
+        "paksha": "Krishna",
+        "tithi": "Chaturthi",
+        "nakshatra": "Rohini"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=29/10/2026"
+    },
+    {
+      "date": "2026-11-04",
+      "month": "ఆశ్వయుజ మాసం",
+      "paksha": "బహుళ",
+      "tithi": "దశమి",
+      "nakshatra": "పూర్వ ఫల్గుణి (Purva Phalguni)",
+      "verified_english": {
+        "month_amanta": "Ashwina",
+        "paksha": "Krishna",
+        "tithi": "Dashami",
+        "nakshatra": "Purva Phalguni"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=04/11/2026"
+    },
+    {
+      "date": "2026-11-15",
+      "month": "కార్తీక మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "షష్ఠి",
+      "nakshatra": "ఉత్తరాషాఢ (Uttara Ashadha)",
+      "verified_english": {
+        "month_amanta": "Kartika",
+        "paksha": "Shukla",
+        "tithi": "Shashthi",
+        "nakshatra": "Uttara Ashadha"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=15/11/2026"
+    },
+    {
+      "date": "2026-11-21",
+      "month": "కార్తీక మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "ద్వాదశి",
+      "nakshatra": "రేవతి (Revati)",
+      "verified_english": {
+        "month_amanta": "Kartika",
+        "paksha": "Shukla",
+        "tithi": "Dwadashi",
+        "nakshatra": "Revati"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=21/11/2026"
+    },
+    {
+      "date": "2026-11-27",
+      "month": "కార్తీక మాసం",
+      "paksha": "బహుళ",
+      "tithi": "తదియ",
+      "nakshatra": "ఆర్ద్ర (Ardra)",
+      "verified_english": {
+        "month_amanta": "Kartika",
+        "paksha": "Krishna",
+        "tithi": "Tritiya",
+        "nakshatra": "Ardra"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=27/11/2026"
+    },
+    {
+      "date": "2026-12-06",
+      "month": "కార్తీక మాసం",
+      "paksha": "బహుళ",
+      "tithi": "త్రయోదశి",
+      "nakshatra": "స్వాతి (Swati)",
+      "verified_english": {
+        "month_amanta": "Kartika",
+        "paksha": "Krishna",
+        "tithi": "Trayodashi",
+        "nakshatra": "Swati"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=06/12/2026"
+    },
+    {
+      "date": "2026-12-12",
+      "month": "మార్గశిర మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "చవితి",
+      "nakshatra": "ఉత్తరాషాఢ (Uttara Ashadha)",
+      "verified_english": {
+        "month_amanta": "Margashirsha",
+        "paksha": "Shukla",
+        "tithi": "Chaturthi",
+        "nakshatra": "Uttara Ashadha"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=12/12/2026"
+    },
+    {
+      "date": "2027-02-07",
+      "month": "మాఘ మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "పాడ్యమి / విదియ",
+      "nakshatra": "ధనిష్ఠ (Dhanishtha)",
+      "verified_english": {
+        "month_amanta": "Magha",
+        "paksha": "Shukla",
+        "tithi": "Pratipada",
+        "nakshatra": "Dhanishtha"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=07/02/2027"
+    },
+    {
+      "date": "2027-02-14",
+      "month": "మాఘ మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "అష్టమి",
+      "nakshatra": "కృత్తిక (Krittika)",
+      "verified_english": {
+        "month_amanta": "Magha",
+        "paksha": "Shukla",
+        "tithi": "Ashtami",
+        "nakshatra": "Krittika"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=14/02/2027"
+    },
+    {
+      "date": "2027-02-21",
+      "month": "మాఘ మాసం",
+      "paksha": "బహుళ",
+      "tithi": "పాడ్యమి",
+      "nakshatra": "మఘ (Magha)",
+      "verified_english": {
+        "month_amanta": "Magha",
+        "paksha": "Krishna",
+        "tithi": "Pratipada",
+        "nakshatra": "Magha"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=21/02/2027"
+    },
+    {
+      "date": "2027-03-05",
+      "month": "మాఘ మాసం",
+      "paksha": "బహుళ",
+      "tithi": "ద్వాదశి",
+      "nakshatra": "శ్రవణం (Shravana)",
+      "verified_english": {
+        "month_amanta": "Magha",
+        "paksha": "Krishna",
+        "tithi": "Dwadashi",
+        "nakshatra": "Shravana"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=05/03/2027"
+    },
+    {
+      "date": "2027-03-12",
+      "month": "ఫాల్గుణ మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "చవితి",
+      "nakshatra": "అశ్విని (Ashwini)",
+      "verified_english": {
+        "month_amanta": "Phalguna",
+        "paksha": "Shukla",
+        "tithi": "Chaturthi",
+        "nakshatra": "Ashwini"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=12/03/2027"
+    },
+    {
+      "date": "2027-04-18",
+      "month": "చైత్ర మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "త్రయోదశి",
+      "nakshatra": "ఉత్తర ఫల్గుణి (Uttara Phalguni)",
+      "verified_english": {
+        "month_amanta": "Chaitra",
+        "paksha": "Shukla",
+        "tithi": "Trayodashi",
+        "nakshatra": "Uttara Phalguni"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=18/04/2027"
+    },
+    {
+      "date": "2027-05-02",
+      "month": "చైత్ర మాసం",
+      "paksha": "బహుళ",
+      "tithi": "ఏకాదశి",
+      "nakshatra": "పూర్వాభాద్ర (Purva Bhadrapada)",
+      "verified_english": {
+        "month_amanta": "Chaitra",
+        "paksha": "Krishna",
+        "tithi": "Ekadashi",
+        "nakshatra": "Purva Bhadrapada"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=02/05/2027"
+    },
+    {
+      "date": "2027-05-16",
+      "month": "వైశాఖ మాసం",
+      "paksha": "శుక్ల",
+      "tithi": "ద్వాదశి",
+      "nakshatra": "హస్త (Hasta)",
+      "verified_english": {
+        "month_amanta": "Vaishakha",
+        "paksha": "Shukla",
+        "tithi": "Dwadashi",
+        "nakshatra": "Hasta"
+      },
+      "source_url": "https://www.drikpanchang.com/panchang/day-panchang.html?geoname-id=1269843&date=16/05/2027"
+    }
+  ]
+}
