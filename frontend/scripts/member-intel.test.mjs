@@ -75,7 +75,11 @@ const BANNED = [
 
 // A phrase is only a false promise when the sentence does not deny it. Honest
 // copy says "not a compatibility score" and must not be flagged as one.
-const NEGATION = /\b(not|never|no|cannot|can't|don't|doesn't|isn't|aren't|without|instead of|neither|nor)\b|(కాదు|కాదని|లేదు|లేకుండా|ఊహించము|హామీ\s*లేదు)/i;
+// Telugu denies by verb form, not by a separate word: "ఇవ్వము" (we do not give),
+// "లెక్కించము" (we do not calculate), "కావు" (are not). Missing those forms made an
+// honest denial read as a claim, so the list carries the forms the copy actually uses.
+// "కావు" is bounded so "కావున" (therefore) is not mistaken for a denial.
+const NEGATION = /\b(not|never|no|cannot|can't|don't|doesn't|isn't|aren't|without|instead of|neither|nor)\b|(కాదు|కాదని|కావు(?![ఀ-౿])|లేదు|లేకుండా|ఊహించము|లెక్కించము|ఇవ్వము|చేయము|భద్రపరచము|చూపము|హామీ\s*లేదు)/i;
 const claims = (text) =>
   text
     .split(/(?<=[.!?;])\s+|\n/)
@@ -137,10 +141,16 @@ check("no component is written and then forgotten — each one is mounted", () =
   }
 });
 
+// Pages that carry the same verification claims without mounting one of the five
+// components above. /safety states the badge meaning in both languages, so it is
+// held to the same rule instead of escaping the scan.
+const EXTRA_SCANNED_PAGES = ["app/(telugu)/safety/page-client.tsx"];
+
 check("no surface invents a compatibility score or a promise", () => {
   const surfaces = [
     ...Object.values(COMPONENTS).map((relative) => ["component", readSrc(relative)]),
     ...MOUNT_PAGES.map((file) => ["page", fs.readFileSync(file, "utf8")]),
+    ...EXTRA_SCANNED_PAGES.map((relative) => ["page", readSrc(relative)]),
   ];
   for (const [kind, source] of surfaces) {
     const text = claims(source);

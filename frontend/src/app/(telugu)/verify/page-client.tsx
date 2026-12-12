@@ -243,7 +243,7 @@ export default function VerifyPage() {
           </h2>
           <p className="mt-1 text-[12px] text-gray-600 telugu">
             {te
-              ? "ప్రతి బ్యాడ్జ్‌ను మా సిబ్బంది విడివిడిగా సమీక్షించి నమోదు చేస్తారు. మేము కృత్రిమ trust score లెక్కించము, పూర్తి ఆధార్/PAN నంబర్లను భద్రపరచము. ఫోన్ OTP వేరే తనిఖీ: ఈ బ్యాడ్జ్‌లకు అది అవసరం లేదు, బ్యాడ్జ్ ఉన్నా ఫోన్ నంబర్ నిర్ధారణ అయినట్లు కాదు."
+              ? "ప్రతి బ్యాడ్జ్‌ను మా సిబ్బంది విడివిడిగా సమీక్షించి నమోదు చేస్తారు. మేము కృత్రిమ స్కోరు ఇవ్వము, పూర్తి ఆధార్/PAN నంబర్లను భద్రపరచము. ఫోన్ OTP వేరే తనిఖీ: ఈ బ్యాడ్జ్‌లకు అది అవసరం లేదు, బ్యాడ్జ్ ఉన్నా ఫోన్ నంబర్ నిర్ధారణ అయినట్లు కాదు."
               : "Each badge is recorded after a separate review by our staff. Mana Vivaha never calculates synthetic trust scores and never stores full Aadhaar/PAN numbers in plaintext. The phone OTP is a separate check: these badges do not depend on it, and holding one never confirms a phone number."}
           </p>
         </div>
