@@ -2,6 +2,7 @@
 import Link from "@/components/LocaleLink";
 
 import { useLang } from "@/lib/lang";
+import { BOTTOM_NAV, type BottomNavIcon } from "@/lib/bottom-nav";
 import { Home, HeartHandshake, Wallet, UserCircle2, Mail, type LucideIcon } from "lucide-react";
 
 /** Mobile app navigation — Modern, Thumb-friendly, Top Matrimony App Standard. */
@@ -14,16 +15,13 @@ import { Home, HeartHandshake, Wallet, UserCircle2, Mail, type LucideIcon } from
  * ఒకే consistent icon language వాడతాయి (design-system thinking), మరియు
  * active tab కి ఒక soft "pill" highlight + లేచినట్టు కనిపించే scale +
  * underline dot — ఇది Instagram/top-tier app స్థాయి bottom-nav feel ఇస్తుంది. */
-const ITEMS: { href: string; icon: LucideIcon; te: string; en: string }[] = [
-  { href: "/", icon: Home, te: "హోమ్", en: "Home" },
-  { href: "/matches", icon: HeartHandshake, te: "సంబంధాలు", en: "Matches" },
-  // The interests inbox earns the third slot: it is the daily member action.
-  // Referral moved inside Account (it is a growth errand, not a daily one);
-  // every route is still reachable from the Account page and the menu.
-  { href: "/requests", icon: Mail, te: "ఇన్‌బాక్స్", en: "Requests" },
-  { href: "/pricing", icon: Wallet, te: "చెల్లింపులు", en: "Payments" },
-  { href: "/me", icon: UserCircle2, te: "నా ఖాతా", en: "Account" },
-];
+const ICONS: Record<BottomNavIcon, LucideIcon> = {
+  home: Home,
+  matches: HeartHandshake,
+  requests: Mail,
+  payments: Wallet,
+  account: UserCircle2,
+};
 
 export default function StickyCTA() {
   const pathname = useBasePathname();
@@ -33,11 +31,11 @@ export default function StickyCTA() {
   return (
     <nav className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "మొబైల్ నావిగేషన్" : "Mobile navigation"}>
       <div className="mx-auto flex h-[64px] max-w-lg items-center justify-around px-1.5">
-        {ITEMS.map((item) => {
+        {BOTTOM_NAV.map((item) => {
           const active = item.href === "/"
             ? pathname === "/"
             : pathname?.startsWith(item.href);
-          const Icon = item.icon;
+          const Icon = ICONS[item.icon];
           return (
             <Link
               key={item.href}
