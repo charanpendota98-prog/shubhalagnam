@@ -133,7 +133,7 @@ check("Telugu overflow tail is translated", () => {
 
 check("empty criteria fall back to a neutral label", () => {
   eq(summarizeSavedSearch({}, false), "Search filters");
-  eq(summarizeSavedSearch({}, true), "సెర్చ్ ఫిల్టర్లు");
+  eq(summarizeSavedSearch({}, true), "వెతుకుడు ఫిల్టర్లు");
   eq(summarizeSavedSearch(null, false), "Search filters");
 });
 

@@ -72,7 +72,7 @@ export default function ArticleContent({ article }: { article: BlogArticle }) {
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/register" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-gold px-4 py-3 text-sm font-bold text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-              {te ? "ఫ్రీ రిజిస్టర్" : "Register for free"}
+              {te ? "ఉచిత రిజిస్టర్" : "Register for free"}
             </Link>
             <Link href="/matches" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/40 px-4 py-3 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
               {te ? "సంబంధాలు చూడండి" : "Browse matches"}

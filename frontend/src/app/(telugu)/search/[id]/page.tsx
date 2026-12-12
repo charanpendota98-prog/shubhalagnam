@@ -1,5 +1,6 @@
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
@@ -40,6 +41,36 @@ async function fetchProfile(id: string) {
     return (d && (d.profile || d)) as Record<string, any> | null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Does this profile exist? The page itself is client-rendered, so the route has
+ * to ask the backend once, server-side, to be able to answer an unknown id with
+ * a real 404 instead of a 200 that only looks like a not-found page.
+ *
+ * Only a 404 that says a profile was not found counts as "missing". A 404 with
+ * any other body (a wrong BACKEND_URL, a proxy answering for a path it does not
+ * serve, an outage page) is "unknown" and the page keeps rendering as before —
+ * a misconfigured API must never turn every profile into a 404.
+ */
+const PROFILE_NOT_FOUND = /profile[^.]*not found/i;
+
+async function profileState(id: string): Promise<"found" | "missing" | "unknown"> {
+  try {
+    const r = await fetch(`${BACKEND}/api/search/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (r.status === 404) {
+      const body = await r.text();
+      let detail = "";
+      try {
+        const parsed = JSON.parse(body) as { detail?: unknown };
+        detail = typeof parsed?.detail === "string" ? parsed.detail : "";
+      } catch { /* not JSON: not a profile answer */ }
+      return PROFILE_NOT_FOUND.test(detail) ? "missing" : "unknown";
+    }
+    return r.ok ? "found" : "unknown";
+  } catch {
+    return "unknown";
   }
 }
 
@@ -85,6 +116,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const base = await siteBase();
   const { id: rawId } = await params;
+  // Unknown profile id answers the site's own not-found page with a 404 status,
+  // so crawlers, uptime checks and stale links are told the truth.
+  if ((await profileState(String(rawId || "").toUpperCase())) === "missing") notFound();
   // 🌊 WAVE 23 — SECURITY: JSON-LD script-breakout fix (</script> in URL id)
   const safeId = String(rawId || "").replace(/[<>"']/g, "").slice(0, 40);
   return (

@@ -12,7 +12,7 @@ async function switchLanguage(page:Page,from:string){
 async function fill(page:Page,lang:string){
  await page.goto(localeHref('/register',lang));await page.getByRole('button',{name:/Bride|వధువు/}).click();await page.getByLabel(lang==='en'?'Full Name':'పూర్తి పేరు (Full Name)',{exact:false}).fill('Synthetic Capability Test');await page.getByLabel(lang==='en'?'Day':'రోజు',{exact:true}).selectOption('1');await page.getByLabel(lang==='en'?'Month':'నెల',{exact:true}).selectOption('1');await page.getByLabel(lang==='en'?'Year':'సంవత్సరం',{exact:true}).selectOption('1998');await page.locator('#quick-religion').selectOption('Hindu');
  await page.getByRole('button',{name:/Select a caste|Select a community|కులం|సంఘం/}).click();await page.getByRole('button',{name:lang==='en'?'Kapu':'కాపు (Kapu)',exact:true}).click();await page.getByLabel(lang==='en'?'State':'రాష్ట్రం',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district|జిల్లా ఎంచుకోండి/}).click();await page.getByRole('button',{name:/Hyderabad|హైదరాబాద్/}).click();
- await page.getByLabel(lang==='en'?'Mobile number (10 digits)':'మొబైల్ నంబర్ (10 అంకెలు)',{exact:false}).fill('9000000001');await page.getByLabel(lang==='en'?'Password (minimum 8 characters)':'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)',{exact:true}).fill('synthetic-test-only');
+ await page.getByLabel(lang==='en'?'Mobile number (10 digits)':'ఫోన్ నంబర్ (10 అంకెలు)',{exact:false}).fill('9000000001');await page.getByLabel(lang==='en'?'Password (minimum 8 characters)':'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)',{exact:true}).fill('synthetic-test-only');
  await page.getByLabel(lang==='en'?'Choose a photo from your gallery':'గ్యాలరీ నుంచి ఫోటో ఎంచుకోండి',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo|ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు అనుమతి ఉంది/}).check();await page.locator('#registration-consent').check();
  
 }
@@ -59,7 +59,7 @@ async function setupPayment(page:Page,lang:string,mode='manual_upi'){
 for(const lang of ['te','en'])test(`profile unsaved edit and photo upload survive language ${lang}`,async({page})=>{
  const writes=await setupEditor(page,lang);await page.locator('#me-full_name').fill('Unsaved Synthetic Edit');
  await page.getByLabel(lang==='en'?'Choose a replacement profile photo':'కొత్త ప్రొఫైల్ ఫోటో ఎంచుకోండి',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');
- await expect(page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్థితి/})).toContainText('100%');
+ await expect(page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్టేటస్/})).toContainText('100%');
  await switchLanguage(page,lang);await expect(page.locator('#me-full_name')).toHaveValue('Unsaved Synthetic Edit');expect(writes()).toHaveLength(0);
  await page.locator('form button[type=submit]').last().click();await expect.poll(()=>writes().length).toBe(1);expect(writes()[0].full_name).toBe('Unsaved Synthetic Edit');
  await page.screenshot({path:`artifacts/locale-state/editor-${lang}.png`,animations:'disabled'});
@@ -84,7 +84,7 @@ for(const lang of ['te','en'])test(`contact modal payment language never resets 
   if(p.startsWith('/api/pay/qr/'))return r.fulfill({status:404,body:''});
   return r.fulfill({json:{success:true,valid:true,tsap_id:'SYN-STATE',items:[],saved:[],searches:[],plans:[],mode:'manual_upi'}});
  });
- await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'కాంటాక్ట్ చేయండి',exact:true}).click();
+ await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'సంప్రదింపు చేయండి',exact:true}).click();
  await expect.poll(()=>unlocks).toBe(1);
  await page.locator('input[placeholder]').last().fill('SYNTHETIC');
  // The modal covers the header. Dispatch the same toggle click without closing the workflow.

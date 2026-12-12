@@ -52,7 +52,7 @@ export default function StatusPageClient() {
             </h1>
             <p className="text-sm text-amber-100/90 mt-2 max-w-2xl telugu">
               {te
-                ? "ఈ పేజీ ఊహించిన uptime క్లెయిమ్‌లు చూపించదు. డేటాబేస్ సమానత్వం, ఇండెక్స్ సెర్చ్ మరియు ప్రొవైడర్ కాన్ఫిగరేషన్ నిజ స్టేటస్‌ను మాత్రమే చూపుతుంది."
+                ? "ఈ పేజీ ఊహించిన uptime క్లెయిమ్‌లు చూపించదు. డేటాబేస్ సమానత్వం, ఇండెక్స్ వెతుకుడు మరియు ప్రొవైడర్ కాన్ఫిగరేషన్ నిజ స్టేటస్‌ను మాత్రమే చూపుతుంది."
                 : "This page reports live relational parity, rolling request health, and honest provider readiness without fabricated uptime claims."}
             </p>
           </div>
@@ -111,7 +111,7 @@ export default function StatusPageClient() {
 
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
           <div className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-            {te ? "ఇండెక్స్ చేసిన సెర్చ్ v2" : "Indexed Search Projection v2"}
+            {te ? "ఇండెక్స్ చేసిన వెతుకుడు v2" : "Indexed Search Projection v2"}
           </div>
           <div data-testid="status-search" className="mt-2 text-base font-bold text-stone-900">
             {loading ? "…" : data?.components?.search_v2_projection || unavailable}
@@ -131,7 +131,7 @@ export default function StatusPageClient() {
             {
               key: "online_payment_gateway",
               labelEn: "Online Payment Gateway",
-              labelTe: "ఆన్‌లైన్ పేమెంట్ గేట్‌వే",
+              labelTe: "ఆన్‌లైన్ చెల్లింపు గేట్‌వే",
               val: providers.online_payment_gateway,
             },
             {
@@ -203,7 +203,7 @@ export default function StatusPageClient() {
             {te ? "Trust & Safety సెంటర్" : "Trust & Safety Center"}
           </Link>
           <Link href="/privacy" className="text-[#7a162e] font-semibold underline">
-            {te ? "ప్రైవసీ పాలసీ" : "Privacy Controls"}
+            {te ? "గోప్యత పాలసీ" : "Privacy Controls"}
           </Link>
         </div>
       </section>

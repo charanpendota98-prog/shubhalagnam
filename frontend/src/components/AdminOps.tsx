@@ -69,7 +69,7 @@ export function ModerationQueue() {
               <span className="font-mono font-bold">{r.report_id}</span>
               <span className={`px-2 py-0.5 rounded-full font-bold ${r.severity === "high" ? "bg-red-100 text-red-700" : r.severity === "medium" ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"}`}>{te ? ({ high: "తీవ్రం", medium: "మధ్యస్థం", low: "తక్కువ" } as Record<string, string>)[r.severity] || r.severity : ({ high: "High", medium: "Medium", low: "Low" } as Record<string, string>)[r.severity] || localizedCode(r.severity, false, "Unspecified")}</span>
               <span className="font-bold">{te
-                ? (r.category_telugu || r.category || "నివేదిక")
+                ? (r.category_telugu || r.category || "రిపోర్ట్")
                 : apiDisplayMessage({ message_en: r.category_en, message: String(r.category || "").replace(/_/g, " ") }, false, "Report category")}</span>
               <span className="text-gray-500">×{r.reports_on_target} {te ? "నిప్లాట్‌ఫారమ్‌లు" : "reports on this profile"}</span>
               <span className="ml-auto text-gray-400">{String(r.at || "").slice(0, 16).replace("T", " ")}</span>
@@ -299,7 +299,7 @@ export function PublishPanel() {
         <div className="mt-2 max-h-[180px] space-y-1 overflow-auto">
           {dead.map((m: Row, i: number) => (
             <div key={i} className="rounded-lg bg-gray-50 px-2 py-1 font-mono text-[11px]">
-              {localizedCode(m.kind, te, te ? "మెసేజ్" : "Message")} · {m.attempt_count ?? (m.attempts || []).length} {te ? "ప్రయత్నాలు" : "attempts"} · {te ? "ప్రైవసీ కోసం recipient/body దాచాం" : "recipient and body withheld for privacy"}
+              {localizedCode(m.kind, te, te ? "మెసేజ్" : "Message")} · {m.attempt_count ?? (m.attempts || []).length} {te ? "ప్రయత్నాలు" : "attempts"} · {te ? "గోప్యత కోసం recipient/body దాచాం" : "recipient and body withheld for privacy"}
             </div>
           ))}
           {!dead.length && <p className="text-gray-400"><StatusText text={te ? "✅ విఫలమైన సందేశాలు లేవు." : "✅ No failed messages."} /></p>}
@@ -369,7 +369,7 @@ export function PersonalizedDigestPanel() {
       </div>
       <p className="mt-1 text-[11px] text-gray-500">
         {te
-          ? "ప్రతి యూజర్‌కు matchbot మరియు సేవ్ చేసిన సెర్చ్‌ల ఆధారంగా డైజెస్ట్ రూవస్తుంది. ఇది క్యూను మాత్రమే సృష్టిస్తుంది; పంపడానికి DIGEST_PERSONAL_SEND=1 మరియు WhatsApp పంపిణీ స్టార్ట్ కావాలి."
+          ? "ప్రతి యూజర్‌కు matchbot మరియు సేవ్ చేసిన వెతుకుడుల ఆధారంగా డైజెస్ట్ రూవస్తుంది. ఇది క్యూను మాత్రమే సృష్టిస్తుంది; పంపడానికి DIGEST_PERSONAL_SEND=1 మరియు WhatsApp పంపిణీ స్టార్ట్ కావాలి."
           : "Creates a digest for each user from match suggestions and saved searches. This only builds the queue; sending requires DIGEST_PERSONAL_SEND=1 and WhatsApp delivery to be enabled."}
       </p>
       {flash && <div className="my-2 rounded-lg bg-[#0F1F3C] p-2 text-[11px] text-white"><StatusText text={flash} /></div>}

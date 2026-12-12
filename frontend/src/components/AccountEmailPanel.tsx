@@ -84,7 +84,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
     e.preventDefault();
     const addr = email.trim().toLowerCase();
     if (!EMAIL_RE.test(addr) || addr.length > 254) { setNotice({ kind: "err", te: "సరైన ఈమెయిల్ చిరునామా ఇవ్వండి.", en: "Enter a valid email address." }); return; }
-    if (!password) { setNotice({ kind: "err", te: "కన్ఫర్మేషన్ కోసం మీ పాస్‌వర్డ్ ఇవ్వండి.", en: "Enter your password to confirm." }); return; }
+    if (!password) { setNotice({ kind: "err", te: "నిర్ధారణ కోసం మీ పాస్‌వర్డ్ ఇవ్వండి.", en: "Enter your password to confirm." }); return; }
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/add-email", { tsap_id: myId, password, email: addr });
       if (!active.current) return;
@@ -136,7 +136,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
       )}
       {stage === "none" && (
         <form onSubmit={addEmail} className="space-y-3" noValidate>
-          <p className="text-sm leading-relaxed text-slate-700">{T("ఈ ఖాతాకు ఈమెయిల్ లేదు. ఈమెయిల్ జోడించి ధృవీకరిస్తే, పాస్‌వర్డ్ మర్చిపోయినప్పుడు తిరిగి పొందవచ్చు.", "This account has no email. Add and verify one so you can recover your password if you forget it.")}</p>
+          <p className="text-sm leading-relaxed text-slate-700">{T("ఈ ఖాతాకు ఈమెయిల్ లేదు. ఈమెయిల్ జోడించి వెరిఫై చేస్తే, పాస్‌వర్డ్ మర్చిపోయినప్పుడు తిరిగి పొందవచ్చు.", "This account has no email. Add and verify one so you can recover your password if you forget it.")}</p>
           <label className="block text-sm font-bold text-slate-800">{T("ఈమెయిల్", "Email address")}
             <input type="email" inputMode="email" autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={`${INPUT} mt-1`} />
           </label>
@@ -148,12 +148,12 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
       )}
       {stage === "unverified" && (
         <div className="space-y-3">
-          <p className="text-sm leading-relaxed text-slate-700">{T("ఈమెయిల్ ఇంకా ధృవీకరించలేదు:", "Email not verified yet:")} <strong className="break-all">{email}</strong></p>
+          <p className="text-sm leading-relaxed text-slate-700">{T("ఈమెయిల్ ఇంకా వెరిఫై చేయలేదు:", "Email not verified yet:")} <strong className="break-all">{email}</strong></p>
           <form onSubmit={verify} className="space-y-3" noValidate>
             <label className="block text-sm font-bold text-slate-800">{T("8 అంకెల కోడ్", "8-digit code")}
               <input inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className={`${INPUT} mt-1`} />
             </label>
-            <button type="submit" disabled={busy} className={BTN}>{busy ? T("తనిఖీ చేస్తున్నాం…", "Checking…") : T("ధృవీకరించండి", "Verify email")}</button>
+            <button type="submit" disabled={busy} className={BTN}>{busy ? T("తనిఖీ చేస్తున్నాం…", "Checking…") : T("వెరిఫై చేయండి", "Verify email")}</button>
           </form>
           <div className="space-y-2 border-t border-slate-100 pt-3">
             <label className="block text-sm font-bold text-slate-800">{T("కోడ్ మళ్లీ కావాలా? పాస్‌వర్డ్", "Need a new code? Password")}
@@ -164,7 +164,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
         </div>
       )}
       {stage === "verified" && (
-        <p className="text-sm leading-relaxed text-slate-700">{T("ధృవీకరించిన ఈమెయిల్:", "Verified email:")} <strong className="break-all">{email}</strong></p>
+        <p className="text-sm leading-relaxed text-slate-700">{T("వెరిఫై చేసిన ఈమెయిల్:", "Verified email:")} <strong className="break-all">{email}</strong></p>
       )}
       {notice && <p role={notice.kind === "err" ? "alert" : "status"} className={`text-sm font-bold ${notice.kind === "err" ? "text-rose-800" : "text-emerald-800"}`}>{"raw" in notice ? notice.raw : te ? notice.te : notice.en}</p>}
     </section>

@@ -76,8 +76,8 @@ export default function VendorDetailPage() {
   const packageLabels: Record<string, { te: string; en: string }> = {
     V_SINGLE_POST: { te: "ఒకరోజు promo kit", en: "One-day promo kit" },
     V_STATUS_BLAST: { te: "స్టేటస్ ప్రమో కిట్", en: "Status promo kit" },
-    V_BASIC: { te: "బేసిక్ లిస్టింగ్", en: "Basic listing" },
-    V_STANDARD: { te: "స్టాండర్డ్ లిస్టింగ్", en: "Standard listing" },
+    V_BASIC: { te: "బేసిక్ జాబితా", en: "Basic listing" },
+    V_STANDARD: { te: "స్టాండర్డ్ జాబితా", en: "Standard listing" },
     V_SPOTLIGHT: { te: "స్పాట్‌లైట్ ప్లేస్‌మెంట్", en: "Spotlight placement" },
     V_PREMIUM: { te: "ప్రీమియం ప్లేస్‌మెంట్", en: "Premium placement" },
   };
@@ -244,7 +244,7 @@ export default function VendorDetailPage() {
                   <div className="mt-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-[12px] text-emerald-900">
                     ✅ {leadRes.message_display}
                     <div className="mt-1 text-[11px]">{leadRes.vendor_notification_queued
-                      ? (te ? "WhatsApp notification queue లో యాడ్ చేశాం; delivery కన్ఫర్మేషన్ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
+                      ? (te ? "WhatsApp notification queue లో యాడ్ చేశాం; delivery నిర్ధారణ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
                       : (te ? "Enquiry dashboard లో రిజిస్టర్ అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
                     {leadCompareMessage && <div className="mt-1">{leadCompareMessage}</div>}
                     {(leadRes.more_options || []).length > 0 && (
@@ -319,7 +319,7 @@ export default function VendorDetailPage() {
               <div className="bg-white rounded-3xl border border-gold/30 p-5 text-[12px]">
                 <div className="font-bold text-maroon">{te ? "🛡️ Safety (మన advice)" : "🛡️ Safety (our advice)"}</div>
                 <ul className="mt-2 space-y-1 text-gray-700">
-                  <li>{te ? "• పేమెంట్‌కు ముందు మొత్తం, తేదీలు, refund terms రాతపూర్వకంగా కన్ఫర్మ్ చేయండి." : "• Agree the amount, dates, and refund terms in writing before paying."}</li>
+                  <li>{te ? "• చెల్లింపు‌కు ముందు మొత్తం, తేదీలు, refund terms రాతపూర్వకంగా కన్ఫర్మ్ చేయండి." : "• Agree the amount, dates, and refund terms in writing before paying."}</li>
                   <li>{te ? "• Vendor వివరాలు, పాత పనుల నమూనాలు స్వయంగా చెక్ చేయండి." : "• Independently check vendor details and work samples."}</li>
                   <li>{te ? "• OTPలు లేదా banking passwords ఎవరితోనూ పంచుకోకండి." : "• Never share OTPs or banking passwords."}</li>
                   <li>{te ? "• Problem ఉంటే report చెయ్యండి: /safety" : "• Problem? Report: /safety"}</li>
@@ -327,7 +327,7 @@ export default function VendorDetailPage() {
               </div>
               <div className="bg-navy text-white rounded-3xl p-5 text-[12px]">
                 <div className="font-bold">{te ? "మీ business కూడా?" : "Your business too?"}</div>
-                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, లిస్టింగ్ / ప్లేస్‌మెంట్‌కు ఎలిజిబిలిటీ ఉందా అనేది మారుతుంది. ప్రమోషన్ మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ గ్యారంటీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
+                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, జాబితా / ప్లేస్‌మెంట్‌కు అర్హత ఉందా అనేది మారుతుంది. ప్రచారం మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ గ్యారంటీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Link href="/vendors#packages" className="inline-flex items-center rounded-xl border border-white/30 px-3 py-2 text-[11px] font-bold underline underline-offset-2">{te ? "Packages, ధరలు చూడండి" : "View packages & pricing"}</Link>
                   <Link href="/vendors/register" className="inline-flex items-center rounded-xl gold-gradient px-3 py-2 text-[11px] font-bold text-maroon">{te ? "🏪 నా business add చెయ్" : "🏪 Add my business"}</Link>
@@ -340,7 +340,7 @@ export default function VendorDetailPage() {
           <div className="space-y-4">
             {!dash && <div className="bg-white rounded-3xl border border-gold/30 p-5">
               <h2 className="font-bold text-maroon">{te ? "🔐 ప్రైవేట్ వెండర్ డ్యాష్‌బోర్డ్" : "🔐 Private vendor dashboard"}</h2>
-              <p className="mt-1 text-[12px] text-gray-600">{te ? "Private enquiries, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను ధృవీకరిస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
+              <p className="mt-1 text-[12px] text-gray-600">{te ? "Private enquiries, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను వెరిఫై చేస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
               <label className="mt-3 block text-[12px] font-semibold text-gray-700">
                 {te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"}
                 <input type="password" autoComplete="off" value={ownerCode} onChange={(e) => setOwnerCode(e.target.value)} className="input-mobile mt-1 w-full" aria-label={te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"} />

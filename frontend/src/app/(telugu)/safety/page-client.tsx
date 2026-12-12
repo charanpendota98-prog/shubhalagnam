@@ -112,7 +112,7 @@ export default function SafetyPage() {
     if (!sessionReady) return;
     if (!myId) {
       setNeedsLogin(true);
-      setMsg({ ok: false, text: te ? "Report పంపడానికి ముందు మీ అకౌంట్‌లో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
+      setMsg({ ok: false, text: te ? "Report పంపడానికి ముందు మీ ఖాతా‌లో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
       return;
     }
     if (!report.target_id.trim()) { setMsg({ ok: false, text: te ? "ఎవరిని report చెయ్యాలి — Profile ID ఇవ్వండి" : "Whom to report — enter Profile ID" }); return; }
@@ -261,7 +261,7 @@ export default function SafetyPage() {
         <div className="bg-white rounded-[1.5rem] border border-rose-200 p-5">
           <div className="font-bold text-rose-800 text-[16px] flex items-center gap-2" data-testid="safety-report-title"><Flag className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "గోప్యంగా రిపోర్ట్ చేయండి" : "Submit a confidential report"}</div>
           <div className="text-[12px] text-gray-600 mt-1">
-            {te ? "Fake profile / advance money / harassment / photo misuse — మీ అకౌంట్‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ అకౌంట్ Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submission కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
+            {te ? "Fake profile / advance money / harassment / photo misuse — మీ ఖాతా‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submission కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-3">
             <div className="md:col-span-1">
@@ -270,9 +270,9 @@ export default function SafetyPage() {
                 placeholder="RED001" className="input-mobile font-mono" aria-label={te ? "ఎవరిని report? (Profile ID)" : "Whom to report? (Profile ID)"} />
             </div>
             <div className="md:col-span-1">
-              <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ అకౌంట్ Profile ID" : "Your account Profile ID"}</label>
+              <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ ఖాతా Profile ID" : "Your account Profile ID"}</label>
               <input id="safety-account-id" value={myId} readOnly
-                placeholder={sessionReady ? (te ? "ముందు login అవ్వండి" : "Sign in first") : (te ? "అకౌంట్ చెక్ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
+                placeholder={sessionReady ? (te ? "ముందు login అవ్వండి" : "Sign in first") : (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
@@ -329,7 +329,7 @@ export default function SafetyPage() {
                   </div>
                 )}
               </>
-            ) : <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ అకౌంట్‌లో లాగిన్ అయితే రికార్డ్ అయిన వెరిఫికేషన్ బ్యాడ్జ్‌లు ఇక్కడ కనిపిస్తాయి." : "Sign in to view recorded verification badges on your profile."}</div>}
+            ) : <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ ఖాతా‌లో లాగిన్ అయితే రికార్డ్ అయిన వెరిఫికేషన్ బ్యాడ్జ్‌లు ఇక్కడ కనిపిస్తాయి." : "Sign in to view recorded verification badges on your profile."}</div>}
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/verify" className="px-4 py-2 rounded-xl bg-maroon text-white font-bold text-[12px]">
                 <Camera className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "సెల్ఫీ / విద్య / ఉద్యోగ వెరిఫికేషన్ →" : "Submit Selfie / Education / Employment →"}

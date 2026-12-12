@@ -108,7 +108,7 @@ export default function ElderReviewClient() {
               {te ? "రివ్యూ లింక్ అందుబాటులో లేదు" : "Review Link Unavailable"}
             </h1>
             <p role="alert" className="text-xs text-slate-600">{err === "unavailable"
-              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని కాంటాక్ట్ చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
+              ? (te ? "ఈ లింక్ దొరకలేదు, ఎక్స్‌పైరీ అయింది, రద్దయింది లేదా view limit చేరింది. ప్రొఫైల్ యజమానిని సంప్రదింపు చేయండి." : "The link was not found, expired, revoked or reached its view limit. Ask the profile owner for help.")
               : (te ? "ఇప్పుడు లింక్ వివరాలను కన్ఫర్మ్ చేయలేకపోయాం. ఇది లింక్ ఎక్స్‌పైరీ ముగిసిందని కాదు." : "The link could not be checked right now. This does not confirm it has expired.")}</p>
             {err === "network" && <>
               <p className="text-xs text-slate-600">{te ? "కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్‌లో తెరిస్తే మరో వీక్షణ లెక్కిస్తాం." : "Clearing cookies or using another browser counts as another view."}</p>
@@ -138,7 +138,7 @@ export default function ElderReviewClient() {
               <p className="text-xs text-slate-600">{te ? "కుకీలు ఆన్‌లో ఉంటే, ఈ బ్రౌజర్‌లో మళ్లీ తెరిస్తే మరో వీక్షణ తగ్గదు. కుకీలు తొలగిస్తే లేదా మరో బ్రౌజర్ వాడితే కొత్త వీక్షణగా లెక్కిస్తాం. ఎక్స్‌పైరీ, రద్దు రూల్స్ అప్లై అవుతాయి." : "With cookies enabled, reopening in this browser does not use another view. Clearing cookies or using another browser counts as a new view. Expiry and revocation still apply."}</p>
               {p.photo_private ? (
                 <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
-                  <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రొఫైల్ యజమాని ఫోటో ప్రైవసీ ఆన్ చేశారు (ఈ లింక్‌లో ఫోటో దాచాం)." : "Photo privacy is enabled by the profile owner (photo withheld on review links)."}
+                  <LockKeyhole aria-hidden="true" focusable="false" className="mr-1 inline-block h-3 w-3 align-text-bottom" />{te ? "ప్రొఫైల్ యజమాని ఫోటో గోప్యత ఆన్ చేశారు (ఈ లింక్‌లో ఫోటో దాచాం)." : "Photo privacy is enabled by the profile owner (photo withheld on review links)."}
                 </div>
               ) : null}
 
@@ -150,7 +150,7 @@ export default function ElderReviewClient() {
                   [te ? "గోత్రం" : "Gothram", p.gothram || "—"],
                   [te ? "నక్షత్రం / రాశి" : "Star / Rasi", [p.star, p.rasi].filter(Boolean).join(" / ") || "—"],
                   [te ? "విద్య" : "Education", [p.education, p.education_detail].filter(Boolean).join(" ") || "—"],
-                  [te ? "జాబ్" : "Occupation", p.job || "—"],
+                  [te ? "ఉద్యోగం" : "Occupation", p.job || "—"],
                   [te ? "ఇన్‌కమ్" : "Income", p.salary || "—"],
                   [te ? "ప్లేస్" : "Location", [p.district, p.state, p.country].filter(Boolean).join(", ") || "—"],
                 ].map(([label, val]) => (
@@ -178,7 +178,7 @@ export default function ElderReviewClient() {
               </h2>
               <p id="elder-feedback-privacy" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950">
                 {te
-                  ? "ప్రైవసీ కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు సేవ్ చేసే ముందు దాచబడవచ్చు. కాంటాక్ట్ వివరాలు రాయవద్దు."
+                  ? "గోప్యత కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు సేవ్ చేసే ముందు దాచబడవచ్చు. సంప్రదింపు వివరాలు రాయవద్దు."
                   : "For privacy, phone numbers and email addresses in your name, relation or note may be hidden before saving. Do not include contact details."}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">

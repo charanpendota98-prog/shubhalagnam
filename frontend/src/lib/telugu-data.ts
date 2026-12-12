@@ -274,16 +274,16 @@ export interface WorkTypeItem {
 
 export const WORK_TYPES_DETAILED: WorkTypeItem[] = [
   { id: "Software", en: "Software / IT / Tech", te: "సాఫ్ట్‌వేర్ / ఐటీ రంగం", display: "💻 సాఫ్ట్‌వేర్ / IT (Software / Tech)", icon: "💻" },
-  { id: "Government", en: "Govt / Public Sector / PSU", te: "గవర్నమెంట్ జాబ్ (Govt Job)", display: "🏛️ ప్రభుత్వ ఉద్యోగం (Govt / PSU)", icon: "🏛️" },
+  { id: "Government", en: "Govt / Public Sector / PSU", te: "గవర్నమెంట్ ఉద్యోగం (Govt Job)", display: "🏛️ ప్రభుత్వ ఉద్యోగం (Govt / PSU)", icon: "🏛️" },
   { id: "Doctor", en: "Doctor / Healthcare / Medical", te: "డాక్టర్ / వైద్యరంగం (Healthcare)", display: "🩺 డాక్టర్ / వైద్యం (Doctor / Medical)", icon: "🩺" },
   { id: "Business", en: "Business / Entrepreneur", te: "వ్యాపారం / బిజినెస్ / సొంత సంస్థ", display: "🏪 వ్యాపారం (Business / Owner)", icon: "🏪" },
   { id: "Banking", en: "Banking / Financial Services", te: "బ్యాంకింగ్ / ఫైనాన్స్ రంగం", display: "🏦 బ్యాంకింగ్ / ఫైనాన్స్ (Banking)", icon: "🏦" },
-  { id: "NRI", en: "NRI / Working Abroad", te: "ఎన్ఆర్ఐ / విదేశీ జాబ్", display: "✈️ విదేశీ ఉద్యోగం (NRI / Abroad)", icon: "✈️" },
+  { id: "NRI", en: "NRI / Working Abroad", te: "ఎన్ఆర్ఐ / విదేశీ ఉద్యోగం", display: "✈️ విదేశీ ఉద్యోగం (NRI / Abroad)", icon: "✈️" },
   { id: "Teaching", en: "Teacher / Lecturer / Professor", te: "బోధన / ప్రొఫెసర్ / లెక్చరర్", display: "📚 బోధన / లెక్చరర్ (Teaching)", icon: "📚" },
   { id: "Defence", en: "Civil Services / Defense / Police", te: "సివిల్స్ / రక్షణ దళాలు / పోలీస్", display: "🇮🇳 సివిల్స్ / పోలీస్ / రక్షణ", icon: "🇮🇳" },
   { id: "Lawyer", en: "Legal / Lawyer / Advocate", te: "న్యాయవాది / లీగల్ ప్రాక్టీస్", display: "⚖️ లాయర్ / న్యాయవాది (Legal)", icon: "⚖️" },
   { id: "Agriculture", en: "Agriculture / Farm Owner", te: "వ్యవసాయం / వ్యవసాయదారుడు", display: "🌾 వ్యవసాయం (Agriculture)", icon: "🌾" },
-  { id: "Private", en: "Private Corporate / MNC", te: "ప్రైవేట్ కంపెనీ / కార్పొరేట్", display: "🏢 ప్రైవేట్ జాబ్ (Private Sector)", icon: "🏢" },
+  { id: "Private", en: "Private Corporate / MNC", te: "ప్రైవేట్ కంపెనీ / కార్పొరేట్", display: "🏢 ప్రైవేట్ ఉద్యోగం (Private Sector)", icon: "🏢" },
   { id: "Self Employed", en: "Self Employed / Consultant", te: "స్వయం ఉపాధి / కన్సల్టెంట్", display: "💼 స్వయం ఉపాధి (Self Employed)", icon: "💼" },
   { id: "Student", en: "Student / Preparing for Exams", te: "చదువుకుంటున్నారు / పోటీ పరీక్షలు", display: "🎓 విద్యార్థి / స్టూడెంట్ (Student)", icon: "🎓" },
   { id: "Not Working", en: "Homemaker / Not Working", te: "గృహిణి / ఇప్పుడు చేయడం లేదు", display: "🏡 గృహిణి (Homemaker / None)", icon: "🏡" },
@@ -321,7 +321,7 @@ export function occupationsForGender(gender?: string | null): string[] {
 export const GROOM_NOT_WORKING: WorkTypeItem = {
   id: "NotWorkingGroom",
   en: "Not Working / Looking for Job",
-  te: "ఇప్పుడు పని చేయడం లేదు / జాబ్ వెతుకుతున్నారు",
+  te: "ఇప్పుడు పని చేయడం లేదు / ఉద్యోగం వెతుకుతున్నారు",
   display: "🧾 ప్రస్తుతం పని లేదు (Not Working)",
   icon: "🧾",
 };
@@ -467,7 +467,7 @@ export const EDUCATION_CATEGORIES: EducationCategory[] = [
     categoryTe: "సైన్స్, ఆర్ట్స్, టీచింగ్ & పరిశోధన",
     items: [
       { code: "PhD", en: "Ph.D / Doctorate", te: "పిహెచ్.డి (డాక్టరేట్)", display: "Ph.D / Doctorate (డాక్టరేట్)" },
-      { code: "PostDoc", en: "Post Doctorate", te: "పోస్ట్ డాక్టరేట్ రీసెర్చ్", display: "Post Doctorate (పరిశోధన)" },
+      { code: "PostDoc", en: "Post Doctorate", te: "పోస్ట్ డాక్టరేట్ రీవెతుకుడు", display: "Post Doctorate (పరిశోధన)" },
       { code: "BSc", en: "B.Sc (Sciences)", te: "బి.ఎస్సీ", display: "B.Sc (బి.ఎస్సీ)" },
       { code: "MSc", en: "M.Sc (Sciences)", te: "ఎం.ఎస్సీ", display: "M.Sc (ఎం.ఎస్సీ)" },
       { code: "BA", en: "B.A (Arts / Humanities)", te: "బి.ఎ", display: "B.A (బి.ఎ)" },

@@ -44,7 +44,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share Mana Vivaha with families",
     subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   xerox: {
@@ -53,7 +53,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share this link with families looking for matrimony profiles",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీ చూడండి",
     subEn: "Scan the QR code to open the registration page",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   studio: {
@@ -62,7 +62,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Introduce the matrimony platform to your customers",
     subTe: "నమోదు కోసం QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code to register",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tea: {
@@ -71,7 +71,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share with people in your community who are looking for a match",
     subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tailor: {
@@ -80,7 +80,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share a Telugu matrimony profile platform",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు వివరాలు చూడండి",
     subEn: "Scan the QR code to view registration details",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   story: {
@@ -89,7 +89,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share your Mana Vivaha referral link",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీకి వెళ్లండి",
     subEn: "Scan the QR code to open registration",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
 };
@@ -186,7 +186,7 @@ export default function ReferralPage() {
       setDash({ ...dashboard, payouts_live: payouts.payouts, payout_meta: payouts });
       setLbOptIn(!!dashboard.leaderboard_opt_in);
       setUpdatedAt(new Date());
-      if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ తాజాకరించబడింది. కొత్త అభ్యర్థనకు ముందు సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});}
+      if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ తాజాకరించబడింది. కొత్త రిక్వెస్ట్కు ముందు సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});}
       return true;
     } catch (error) {
       if (!request.signal.aborted) setErr(error instanceof Error ? error.message : (te ? "కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network error. Please retry."));
@@ -300,12 +300,12 @@ export default function ReferralPage() {
     if (!dash || !dash.wallet_can_withdraw || err || refreshing || payLock.current || payNeedsCheck || Number(dash.stats?.pending_payout)>0) return;
     const amount=Number(pay.amount),upi=pay.upi.trim(),id=tsapId;
     if(!Number.isSafeInteger(amount)||amount<Math.max(50,minPayout)||amount>Number(dash.stats?.wallet)){
-      setPayRes({success:false,message_en:"Enter a whole-rupee amount from the minimum payout up to your available wallet balance.",message_telugu:"కనీస అభ్యర్థన మొత్తం నుంచి అందుబాటులో ఉన్న నిల్వ వరకు పూర్తి రూపాయల్లో మొత్తం ఇవ్వండి."});return;
+      setPayRes({success:false,message_en:"Enter a whole-rupee amount from the minimum payout up to your available wallet balance.",message_telugu:"కనీస రిక్వెస్ట్ మొత్తం నుంచి అందుబాటులో ఉన్న నిల్వ వరకు పూర్తి రూపాయల్లో మొత్తం ఇవ్వండి."});return;
     }
     if(!upi){setPayRes({success:false,message_en:"Enter your UPI ID.",message_telugu:"మీ UPI ID ఇవ్వండి."});return;}
     const version=payVersion.current,controller=new AbortController();payRequest.current=controller;
     const current=()=>payVersion.current===version&&payIdentity.current===id;
-    const uncertain=()=>({success:false,message_en:"Request not confirmed. Your details are preserved. Use Refresh now and check the amount under review before trying again.",message_telugu:"అభ్యర్థన ఫలితం నిర్ధారణ కాలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు ఇప్పుడే నవీకరించండి నొక్కి, సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});
+    const uncertain=()=>({success:false,message_en:"Request not confirmed. Your details are preserved. Use Refresh now and check the amount under review before trying again.",message_telugu:"రిక్వెస్ట్ ఫలితం నిర్ధారణ కాలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు ఇప్పుడే నవీకరించండి నొక్కి, సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});
     payLock.current=true;requestRef.current?.abort();setRefreshing(false);setPayLoading(true);setPayRes(null);
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{
@@ -319,7 +319,7 @@ export default function ReferralPage() {
       const requestId=referralPayoutResult(status,data,id,amount,upi);
       if(!requestId){setPayRes(uncertain());return;}
       setPay(previous=>({...previous,amount:"",upi:""}));
-      setPayRes({success:true,message_en:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`,message_telugu:`అభ్యర్థన ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`});
+      setPayRes({success:true,message_en:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`,message_telugu:`రిక్వెస్ట్ ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`});
       payLock.current=false;await load(id);
     }catch{if(current()){setPayNeedsCheck(true);setPayRes(uncertain());}}
     finally{clearTimeout(timer);if(payRequest.current===controller)payRequest.current=null;if(current()){payLock.current=false;setPayLoading(false);}}
@@ -416,9 +416,9 @@ export default function ReferralPage() {
           <div className="mt-6 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
             <form onSubmit={handleLookup} className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <span className="text-xs font-bold text-amber-200"><Search aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "పాత లింక్ లేదా ప్రొఫైల్ వెతకండి:" : "Lookup Existing Code:"}</span>
-              <input aria-label={te ? "10 అంకెల మొబైల్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
+              <input aria-label={te ? "10 అంకెల ఫోన్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
                 type="text"
-                placeholder={te ? "10 అంకెల మొబైల్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
+                placeholder={te ? "10 అంకెల ఫోన్ లేదా TSAP ID" : "10-digit Phone or TSAP ID"}
                 value={phoneSearch}
                 onChange={(e) => setPhoneSearch(e.target.value)}
                 className="px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/30 text-white placeholder-white/60 text-xs outline-none focus:bg-white/25 w-52"
@@ -529,8 +529,8 @@ export default function ReferralPage() {
             >
               <Send aria-hidden="true" className="h-4 w-4 shrink-0" />
               {dash?.wallet_can_withdraw
-                ? (te ? "చెల్లింపు అభ్యర్థన (UPI)" : "Request payout (UPI)")
-                : (te ? `కనీస చెల్లింపు అభ్యర్థనకు ఇంకా ₹${Math.max(0, minPayout - (s.wallet || 0))} కావాలి` : `₹${Math.max(0, minPayout - (s.wallet || 0))} more needed for the minimum payout request`)}
+                ? (te ? "చెల్లింపు రిక్వెస్ట్ (UPI)" : "Request payout (UPI)")
+                : (te ? `కనీస చెల్లింపు రిక్వెస్ట్కు ఇంకా ₹${Math.max(0, minPayout - (s.wallet || 0))} కావాలి` : `₹${Math.max(0, minPayout - (s.wallet || 0))} more needed for the minimum payout request`)}
             </button>
           </div>
 
@@ -574,7 +574,7 @@ export default function ReferralPage() {
           <div role="region" aria-labelledby="referral-payout-title" className="bg-white rounded-3xl p-6 border-2 border-maroon/40 shadow-xl space-y-4 animate-in fade-in">
             <div className="grid grid-cols-[minmax(0,1fr)_44px] items-start gap-2">
               <h3 id="referral-payout-title" className="inline-flex items-center gap-2 text-sm font-extrabold text-maroon">
-                <Send aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "UPI ద్వారా చెల్లింపు అభ్యర్థన" : "Request Payout via UPI"}
+                <Send aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "UPI ద్వారా చెల్లింపు రిక్వెస్ట్" : "Request Payout via UPI"}
               </h3>
               <button
                 type="button"
@@ -590,7 +590,7 @@ export default function ReferralPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  {te ? `అభ్యర్థన మొత్తం (కనీసం ₹${minPayout})` : `Request amount (minimum ₹${minPayout})`}
+                  {te ? `రిక్వెస్ట్ మొత్తం (కనీసం ₹${minPayout})` : `Request amount (minimum ₹${minPayout})`}
                 </label>
                 <input aria-label={te ? "మొత్తం (₹)" : "Amount (₹)"}
                   type="number"
@@ -621,7 +621,7 @@ export default function ReferralPage() {
 
             <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex-1 text-[11px] leading-relaxed text-gray-500">
-                {te ? "అభ్యర్థన పంపడం డబ్బు బదిలీ కాదు. నిర్వాహకుల సమీక్ష అవసరం. పూర్తి చేయడానికి పట్టే సమయానికి హామీ లేదు." : "Submitting a request is not a transfer. Staff review is required; no processing time is guaranteed."}
+                {te ? "రిక్వెస్ట్ పంపడం డబ్బు బదిలీ కాదు. నిర్వాహకుల సమీక్ష అవసరం. పూర్తి చేయడానికి పట్టే సమయానికి హామీ లేదు." : "Submitting a request is not a transfer. Staff review is required; no processing time is guaranteed."}
               </span>
 
               <button
@@ -630,20 +630,20 @@ export default function ReferralPage() {
                 disabled={payLoading || payNeedsCheck || Number(s.pending_payout)>0 || !dash?.wallet_can_withdraw || !!err || refreshing}
                 className="min-h-11 shrink-0 px-6 py-2 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md hover:brightness-110 disabled:opacity-50"
               >
-                {payLoading ? (te ? "పంపుతున్నాం…" : "Submitting…") : (te ? "అభ్యర్థన పంపండి" : "Submit Request")}
+                {payLoading ? (te ? "పంపుతున్నాం…" : "Submitting…") : (te ? "రిక్వెస్ట్ పంపండి" : "Submit Request")}
               </button>
             </div>
 
-            {Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక అభ్యర్థన మొత్తం సమీక్షలో ఉంది. మరో అభ్యర్థన పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
+            {Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
             {payRes && (
               <div role="status" className={`p-3 rounded-xl text-xs font-semibold ${payRes.info ? "bg-slate-50 text-slate-700" : payRes.success ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
-                {apiDisplayMessage(payRes, te, te ? "చెల్లింపు అభ్యర్థనను పూర్తి చేయలేకపోయాం." : "The payout request could not be completed.")}
+                {apiDisplayMessage(payRes, te, te ? "చెల్లింపు రిక్వెస్ట్ను పూర్తి చేయలేకపోయాం." : "The payout request could not be completed.")}
               </div>
             )}
           </div>
         )}
 
-        {!pay.open&&Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక అభ్యర్థన మొత్తం సమీక్షలో ఉంది. మరో అభ్యర్థన పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
+        {!pay.open&&Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
 
         {/* NAVIGATION TABS */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -854,7 +854,7 @@ export default function ReferralPage() {
                   {/* Marketing Highlights */}
                   <div className="space-y-1.5 text-xs text-slate-800 text-left bg-amber-50/70 p-3.5 rounded-2xl border border-gold/30">
                     {(te
-                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
+                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత రిజిస్ట్రేషన్ • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
                       : (SHOP_TEMPLATES[shopTemplate]?.pointsEn || ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"])
                     ).map((pt, i) => (
                       <div key={i} className="flex items-center gap-2">
@@ -932,7 +932,7 @@ export default function ReferralPage() {
                   <span className="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
                   <div>
                     <b className="text-maroon block mb-0.5">{te ? "స్నేహితుడు రిజిస్టర్ అవుతాడు" : "Friend Registers (FREE)"}</b>
-                    {te ? "ఉచిత నమోదు తో 3 interest requests ఉంటాయి. Valid referral attach అయితే కొత్త user కు అదనంగా +1 request credit వస్తుంది; ఇది cash కాదు." : "Free registration includes 3 interest requests. A valid referral attachment adds +1 request credit to the new user; it is not cash."}
+                    {te ? "ఉచిత రిజిస్ట్రేషన్ తో 3 interest requests ఉంటాయి. Valid referral attach అయితే కొత్త user కు అదనంగా +1 request credit వస్తుంది; ఇది cash కాదు." : "Free registration includes 3 interest requests. A valid referral attachment adds +1 request credit to the new user; it is not cash."}
                   </div>
                 </div>
 
@@ -958,9 +958,9 @@ export default function ReferralPage() {
                 </div>
                 <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
                   <b className="text-maroon">{te ? "ఒక్కసారి ₹50 reward" : "One-time ₹50 reward"}</b>
-                  <p className="mt-1">{te ? "మొదటి చెల్లింపు వ్యక్తిగత ప్లాన్‌లలో ఒకటై, కనీసం ₹99 అయితేనే రెఫరల్ లెక్కలోకి వస్తుంది. యాడ్-ఆన్‌లు, అసిస్టెడ్ సేవలు, బూస్ట్‌లు, గిఫ్ట్‌లు, రెన్యువల్స్, ఉచిత గ్రాంట్లు మరియు B2B / వ్యక్తిగతం కాని చెల్లింపులు లెక్కలోకి రావు." : "Only if the first qualifying paid consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
+                  <p className="mt-1">{te ? "మొదటి చెల్లింపు వ్యక్తిగత ప్లాన్‌లలో ఒకటై, కనీసం ₹99 అయితేనే రెఫరల్ లెక్కలోకి వస్తుంది. యాడ్-ఆన్‌లు, అసిస్టెడ్ సేవలు, బూస్ట్‌లు, బహుమతి‌లు, రెన్యువల్స్, ఉచిత గ్రాంట్లు మరియు B2B / వ్యక్తిగతం కాని చెల్లింపులు లెక్కలోకి రావు." : "Only if the first qualifying paid consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
                 </div>
-                <p className="text-gray-500">{te ? "పేఅవుట్ అభ్యర్థనకు వాలెట్‌లో చెప్పిన కనీస మొత్తం ఉండాలి, అడ్మిన్ చేతితో సమీక్షిస్తారు; ఎంత సమయంలో పూర్తవుతుందో హామీ లేదు." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
+                <p className="text-gray-500">{te ? "పేఅవుట్ రిక్వెస్ట్కు వాలెట్‌లో చెప్పిన కనీస మొత్తం ఉండాలి, అడ్మిన్ చేతితో సమీక్షిస్తారు; ఎంత సమయంలో పూర్తవుతుందో హామీ లేదు." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
               </div>
             </div>
 
@@ -976,7 +976,7 @@ export default function ReferralPage() {
                   👥 {te ? "మీ రిఫరల్ ద్వారా చేరిన సభ్యుల జాబితా" : "Your Referred Friends List"}
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  {te ? "Referral నమోదులు మరియు qualifying first-plan reward స్థితి ఇక్కడ చూడండి." : "Review referral registrations and the status of qualifying first-plan rewards."}
+                  {te ? "Referral నమోదులు మరియు qualifying first-plan reward స్టేటస్ ఇక్కడ చూడండి." : "Review referral registrations and the status of qualifying first-plan rewards."}
                 </p>
               </div>
               <span className="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">
@@ -1140,7 +1140,7 @@ export default function ReferralPage() {
 
             {(!dash?.payouts?.length && !dash?.payouts_live?.length) ? (
               <div className="text-center py-10 text-xs text-gray-500">
-                {te ? `ఇంకా payout అభ్యర్థనలు లేవు. కనీసం ₹${minPayout} wallet balance ఉన్నప్పుడు request పెట్టవచ్చు; admin review వర్తిస్తుంది.` : `No payout requests yet. A request is available at a wallet balance of at least ₹${minPayout}; manual review applies.`}
+                {te ? `ఇంకా payout రిక్వెస్ట్లు లేవు. కనీసం ₹${minPayout} wallet balance ఉన్నప్పుడు request పెట్టవచ్చు; admin review వర్తిస్తుంది.` : `No payout requests yet. A request is available at a wallet balance of at least ₹${minPayout}; manual review applies.`}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1279,7 +1279,7 @@ export default function ReferralPage() {
                 "రిఫరర్‌కు ₹50 ఒకసారి మాత్రమే లభించవచ్చు: కొత్త సభ్యుడి మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపు కనీసం ₹99 ఉండాలి.",
                 "యాడ్-ఆన్‌లు, సహాయక సేవలు, బూస్ట్‌లు, బహుమతులు, పునరుద్ధరణలు, ఉచిత క్రెడిట్‌లు మరియు B2B / వినియోగదారు కాని చెల్లింపులు మినహాయింపు.",
                 "చెల్లుబాటు అయ్యే రిఫరల్‌తో రిఫరర్‌కు +2, కొత్త సభ్యుడికి +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్ లభిస్తుంది; ఇవి నగదు కాదు.",
-                "పేఅవుట్ అభ్యర్థనలకు కనీస వాలెట్ నిల్వ మరియు మాన్యువల్ నిర్వాహక సమీక్ష అవసరం; సమయం హామీ కాదు."
+                "పేఅవుట్ రిక్వెస్ట్లకు కనీస వాలెట్ నిల్వ మరియు మాన్యువల్ నిర్వాహక సమీక్ష అవసరం; సమయం హామీ కాదు."
               ]) : (terms?.rules_en || [
                 "Registration is free and includes 3 interest-request credits; these do not unlock contact details.",
                 "A referrer may receive ₹50 once if the new member’s first qualifying paid consumer-plan payment is at least ₹99.",
@@ -1300,7 +1300,7 @@ export default function ReferralPage() {
           <div className="rounded-2xl border border-amber-200 bg-white p-5 text-sm leading-relaxed text-slate-700 shadow-sm" role="status">
             {tsapId
               ? (err ? (te ? "మీ వివరాలు లోడ్ కాలేదు. క్రింద మళ్లీ ప్రయత్నించండి." : "Your details did not load. Retry below.") : (te ? "మీ referral పేజీ లోడ్ అవుతోంది. కొద్దిసేపు వేచి ఉండండి." : "Loading your referral dashboard. Please wait a moment."))
-              : (te ? "వ్యక్తిగత referral పేజీ చూడటానికి పై భాగంలో మీ TSAP ID లేదా మొబైల్‌తో వెతకండి. Partner ID ఉంటే partner నమోదు పేజీలో పేజీ తెరవండి." : "Search above with your TSAP ID or mobile to view your personal referral dashboard. For a partner ID, open the partner registration page and use its dashboard lookup.")}
+              : (te ? "వ్యక్తిగత referral పేజీ చూడటానికి పై భాగంలో మీ TSAP ID లేదా ఫోన్‌తో వెతకండి. Partner ID ఉంటే partner నమోదు పేజీలో పేజీ తెరవండి." : "Search above with your TSAP ID or mobile to view your personal referral dashboard. For a partner ID, open the partner registration page and use its dashboard lookup.")}
             {tsapId && <button type="button" disabled={refreshing || payLoading} onClick={() => void load(tsapId,true)} className="mt-3 block min-h-11 rounded-xl border border-[#7A0C2E] px-4 text-xs font-bold text-[#7A0C2E] disabled:opacity-60">{refreshing ? (te ? "నవీకరిస్తున్నాం…" : "Refreshing…") : (te ? "మళ్లీ ప్రయత్నించండి" : "Retry")}</button>}
           </div>
         )}

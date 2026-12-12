@@ -27,7 +27,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`payment pa
 for(const lang of ['en','te'])test(`checkout failure never asserts no debit ${lang}`,async({page})=>{
  await setup(page,lang,'razorpay');await page.evaluate(()=>{(window as any).Razorpay=class{callback:any;on(_event:string,callback:any){this.callback=callback}open(){this.callback({error:{description:'Synthetic failure'}})}}});
  await page.getByRole('button',{name:lang==='te'?'ఆర్డర్ క్రియేట్ చేయండి →':'Order →',exact:true}).click();await page.getByRole('button',{name:/Razorpay/}).click();
- await expect(page.getByText(lang==='te'?/మళ్లీ ప్రయత్నించే ముందు మీ బ్యాంక్ స్థితి చూడండి/:/Check your bank status before retrying/)).toBeVisible();await expect(page.locator('main')).not.toContainText('no money was debited');await expect(page.getByRole('button',{name:/Razorpay/})).toBeEnabled();
+ await expect(page.getByText(lang==='te'?/మళ్లీ ప్రయత్నించే ముందు మీ బ్యాంక్ స్టేటస్ చూడండి/:/Check your bank status before retrying/)).toBeVisible();await expect(page.locator('main')).not.toContainText('no money was debited');await expect(page.getByRole('button',{name:/Razorpay/})).toBeEnabled();
 });
 
 test('payment availability states: unavailable shows no Pay button and loading/error never guess', async ({ page }) => {

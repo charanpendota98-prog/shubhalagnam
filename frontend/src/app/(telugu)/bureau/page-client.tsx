@@ -38,7 +38,7 @@ export default function BureauPage() {
   const T = {
     title: te ? "బ్యూరో / ఏజెంట్ ప్లాన్లు" : "Bureau / Agent plans",
     sub: te
-      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్యాకేజీలు. భాగస్వామి లింక్ కోసం విడిగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ ఎక్కువ మందిని ఒకేసారి రిజిస్టర్ చేయడం, నెలవారీ నివేదిక లేదా ఛానెల్లో పోస్టింగ్ ఇవ్వదు."
+      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్యాకేజీలు. భాగస్వామి లింక్ కోసం విడిగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ ఎక్కువ మందిని ఒకేసారి రిజిస్టర్ చేయడం, నెలవారీ రిపోర్ట్ లేదా ఛానెల్లో పోస్టింగ్ ఇవ్వదు."
       : "B2B request-credit packages for bureaus and agents. Register separately for a partner link; these packages do not provide bulk registration, monthly reports, or channel posting.",
     perMonth: te ? "ఒకసారి" : "one-time",
     profiles: te ? "interest requests" : "interest requests",
@@ -46,7 +46,7 @@ export default function BureauPage() {
     choose: te ? "B2B ప్యాకేజీ చెల్లించండి" : "Pay for B2B package",
     howTitle: te ? "ఎలా పని చేస్తుంది?" : "How it works?",
     steps: te ? [
-      "Referral partner ID / link కోసం విడిగా నమోదు చేసుకోండి.",
+      "Referral partner ID / link కోసం విడిగా రిజిస్టర్ చేసుకోండి.",
       "మీ link ద్వారా వచ్చే వ్యక్తులు తమ profile/account ను స్వయంగా సృష్టిస్తారు; ఈ ప్యాకేజీ bulk registration లేదా పేజీ reports ఇవ్వదు.",
       "B2B ప్యాకేజీ ను కొనుగోలు చేస్తే, ఆ account కు 25 లేదా 100 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు 30 రోజుల validity తో జమ అవుతాయి.",
       "Referral cash reward వేరే అర్హత, exclusions, manual payout review కు లోబడి ఉంటుంది; హామీ కాదు.",

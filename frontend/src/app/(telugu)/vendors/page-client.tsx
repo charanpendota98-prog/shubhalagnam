@@ -124,7 +124,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
               </LocaleAnchor></>}
           footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
             <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
-            <span className="mv-stage__chip">{te ? "పేమెంట్‌తో చేసే లిస్టింగ్ రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
+            <span className="mv-stage__chip">{te ? "చెల్లింపు‌తో చేసే జాబితా రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
             <span className="mv-stage__chip">{te ? "Enquiries dashboard లో రిజిస్టర్ అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
         />
@@ -177,7 +177,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           {!loading && !listError && vendors.length === 0 && (
             <div className="mt-4 bg-white rounded-3xl border border-gold/30 p-6 text-center">
               <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
-              <div className="mt-2 font-bold text-maroon">{(cat || district || q.trim()) ? (te ? "ఈ ఎంపికకు వ్యాపారాలు దొరకలేదు" : "No vendors for this filter") : (te ? "ఇంకా వ్యాపారాలు నమోదు కాలేదు" : "No vendors listed yet")}</div>
+              <div data-testid="vendors-empty-state" className="mt-2 font-bold text-maroon">{(cat || district || q.trim()) ? (te ? "ఈ ఎంపికకు వ్యాపారాలు దొరకలేదు" : "No vendors for this filter") : (te ? "ఇంకా వ్యాపారాలు నమోదు కాలేదు" : "No vendors listed yet")}</div>
               <div className="text-[12px] text-gray-600 mt-1 telugu">
                 {te ? "మీ వ్యాపారాన్ని ఈ జాబితాలో చేర్చుకోండి. డబ్బు చెల్లిస్తే మీ వ్యాపారం ఈ జాబితాలో కనిపిస్తుంది, అంతే. చెల్లించినా మేము మీ వ్యాపారాన్ని వెరిఫై చేయము, మీ గుర్తింపును కూడా వెరిఫై చేయము." : "Paying places your business in this list. It does not verify your business or your identity."}
               </div>
@@ -224,7 +224,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                       <MessageCircle aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />WhatsApp
                     </LocaleAnchor>
                   )}
-                  <Link href={`/vendors/${v.id}`} className="flex-1 text-center border border-maroon/25 text-maroon font-bold text-[12px] px-3 py-2.5 rounded-xl">
+                  <Link data-testid="vendor-card-link" href={`/vendors/${v.id}`} className="flex-1 text-center border border-maroon/25 text-maroon font-bold text-[12px] px-3 py-2.5 rounded-xl">
                     Details / Enquiry
                   </Link>
                 </div>
@@ -236,7 +236,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
 
         {/* PACKAGES */}
         <section id="packages" className="mt-10">
-          <h2 className="font-bold text-maroon text-xl"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" /><Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & లిస్టింగ్ packages" /></h2>
+          <h2 className="font-bold text-maroon text-xl"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" /><Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & జాబితా packages" /></h2>
           <p className="text-[12px] text-gray-600 mt-1 telugu">
             {(te ? pkgs?.headline_te : englishText(pkgs?.headline_en)) || (te
               ? "Promo kit మరియు listing package terms వేర్వేరు. External posting లేదా reach గ్యారంటీ లేదు."

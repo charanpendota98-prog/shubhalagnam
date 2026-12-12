@@ -68,7 +68,7 @@ test("money-wording matcher catches mutations", () => {
   for (const bad of ["plans from ₹99", "A one-time ₹50 reward", "ninety-nine rupees", "Rs.50 bonus", "₹50 బహుమతి", "రూపాయల బహుమతి"]) {
     assert.ok(hasMoneyWording(bad), bad);
   }
-  for (const good of ["Free registration • 3 interest requests", "ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "Referral rewards, if any, follow the programme terms."]) {
+  for (const good of ["Free registration • 3 interest requests", "ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్లు", "Referral rewards, if any, follow the programme terms."]) {
     assert.ok(!hasMoneyWording(good), good);
   }
   // a mutated builder that sneaks an amount in produces no text at all

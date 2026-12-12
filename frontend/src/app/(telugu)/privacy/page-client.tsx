@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "Privacy Policy (ప్రైవసీ పాలసీ)" : "Privacy Policy"}
+        {te ? "Privacy Policy (గోప్యత పాలసీ)" : "Privacy Policy"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. ఫోటో & నంబర్ ప్రైవసీ (వివాహ సేవకు ప్రత్యేకం)" : "4. Photo & number privacy (matrimony special)"}>
+      <Section title={te ? "4. ఫోటో & నంబర్ గోప్యత (వివాహ సేవకు ప్రత్యేకం)" : "4. Photo & number privacy (matrimony special)"}>
         <ul>
           {te ? (
             <>
@@ -219,7 +219,7 @@ export default function PrivacyPage() {
       </Section>
 
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
-        <div className="font-bold text-[#7A0C2E]">{te ? "ప్రైవసీ / ఫిర్యాదుల కాంటాక్ట్" : "Privacy / grievance contact"}</div>
+        <div className="font-bold text-[#7A0C2E]">{te ? "గోప్యత / ఫిర్యాదుల సంప్రదింపు" : "Privacy / grievance contact"}</div>
         <div className="mt-2 space-y-1">
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}

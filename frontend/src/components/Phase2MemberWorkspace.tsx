@@ -151,7 +151,7 @@ export default function Phase2MemberWorkspace({
         setAlertEnabled(nextEnabled);
         setToast(
           nextEnabled
-            ? (te ? "సేవ్ చేసిన సెర్చ్ అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
+            ? (te ? "సేవ్ చేసిన వెతుకుడు అలర్ట్‌లు ఆన్ అయ్యాయి." : "Opt-in saved-search digest alerts enabled.")
             : (te ? "అలర్ట్‌లు ఆఫ్ చేశాం." : "Saved-search alerts turned off."),
         );
         await loadData();
@@ -300,7 +300,7 @@ export default function Phase2MemberWorkspace({
       const d = await readApiJson(r);
       if (r.ok && d.success) {
         setAptNotes("");
-        setToast(te ? `కన్సల్టేషన్ స్లాట్ అభ్యర్థన నమోదైంది (${d.appointment?.appointment_id}).` : `Assisted consultation request booked (${d.appointment?.appointment_id}).`);
+        setToast(te ? `కన్సల్టేషన్ స్లాట్ రిక్వెస్ట్ నమోదైంది (${d.appointment?.appointment_id}).` : `Assisted consultation request booked (${d.appointment?.appointment_id}).`);
         await loadData();
       } else {
         setToast(d?.detail || "Could not book consultation.");
@@ -327,11 +327,11 @@ export default function Phase2MemberWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-[#7A0C2E]">
-              <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "సేవ్ చేసిన సెర్చ్ అలర్ట్స్ & డైజెస్ట్" : "Saved-Search Opt-In Digest & Quiet Hours"}
+              <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "సేవ్ చేసిన వెతుకుడు అలర్ట్స్ & డైజెస్ట్" : "Saved-Search Opt-In Digest & Quiet Hours"}
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "మీ పర్మిషన్ లేకుండా అలర్ట్‌లు పంపము. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) నోటిఫికేషన్‌లు ఆపివేయబడతాయి."
+                ? "మీ అనుమతి లేకుండా అలర్ట్‌లు పంపము. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) సందేశం‌లు ఆపివేయబడతాయి."
                 : "Strictly opt-in: alerts default to off, honor IST quiet hours, and can be disabled in one tap."}
             </p>
           </div>
@@ -395,13 +395,13 @@ export default function Phase2MemberWorkspace({
             </button>
           )}
           <Link href="/matches" className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700">
-            {te ? "మ్యాచెస్ పేజీలో సెర్చ్ సేవ్ చేయండి →" : "Manage Saved Searches on Matches →"}
+            {te ? "మ్యాచెస్ పేజీలో వెతుకుడు సేవ్ చేయండి →" : "Manage Saved Searches on Matches →"}
           </Link>
         </div>
 
         <div className="border-t border-slate-100 pt-3 space-y-2">
           <h3 className="text-xs font-extrabold uppercase text-slate-500">
-            {te ? "మీ సేవ్ చేసిన సెర్చ్‌ల తాజా డైజెస్ట్" : "Current Saved-Search Preview Digest"}
+            {te ? "మీ సేవ్ చేసిన వెతుకుడుల తాజా డైజెస్ట్" : "Current Saved-Search Preview Digest"}
           </h3>
           {(digestData?.digests || []).length === 0 ? (
             <p className="text-xs text-slate-500">
@@ -665,7 +665,7 @@ export default function Phase2MemberWorkspace({
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             {te
-              ? "డూప్లికేట్ పేమెంట్ లేదా బిల్లింగ్ సమస్య ఉంటే ఇక్కడ ఆడిట్ కేస్ తెరవండి."
+              ? "డూప్లికేట్ చెల్లింపు లేదా బిల్లింగ్ సమస్య ఉంటే ఇక్కడ ఆడిట్ కేస్ తెరవండి."
               : "Open an auditable billing or duplicate-payment review case tracked directly in our transactional SQL ledger."}
           </p>
         </div>

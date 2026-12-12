@@ -135,6 +135,37 @@ const server = http.createServer((req, res) => {
   // turn a missing reserved resource into a 500 ("Failed to proxy ... socket hang
   // up") and hid the real status from locale-not-found.spec.ts. A 404 here is both
   // closer to production and a stable thing to assert on.
+  // A profile id the backend would answer "not found" for: the one shape that
+  // makes /search/[id] return a 404 status. Everything else keeps the generic
+  // answer, because those ids belong to specs that render a profile in the
+  // browser and must not be turned into 404s by a missing local backend.
+  // CMS custom pages: every slug answers a published page, except MISSING-*,
+  // which is the shape that makes /p/[slug] return a real 404 status.
+  if (path === "/api/cms/pages") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ success: true, pages: [{ slug: "fictional-guide", title_en: "Fictional Guide", title_te: "కల్పిత మార్గదర్శిని", body_en: "Fictional body.", body_te: "కల్పిత వివరణ.", photos: [], tags: [] }] }));
+    return;
+  }
+  if (path.startsWith("/api/cms/pages/")) {
+    const slug = decodeURIComponent(path.slice("/api/cms/pages/".length));
+    if (slug.startsWith("MISSING-")) {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> 404 (cms page not found)`);
+      res.writeHead(404, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "Page not found" }));
+      return;
+    }
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ success: true, page: { slug, title_en: `Fictional ${slug}`, title_te: "కల్పిత పేజీ", body_en: "Fictional body for the test fixture.", body_te: "పరీక్ష కోసం కల్పిత వివరణ.", photos: [], tags: [], updated_at: "2026-01-01T00:00:00Z" } }));
+    return;
+  }
+
+  if (path.startsWith("/api/search/MISSING-")) {
+    console.log(`[control-test-verifier] ${req.method} ${path} -> 404 (profile not found)`);
+    res.writeHead(404, { "content-type": "application/json" });
+    res.end(JSON.stringify({ detail: "Approved active profile not found" }));
+    return;
+  }
+
   console.log(`[control-test-verifier] ${req.method} ${path} -> 404`);
   res.writeHead(404, { "content-type": "application/json" });
   res.end(JSON.stringify({ success: false, detail: "Not Found" }));

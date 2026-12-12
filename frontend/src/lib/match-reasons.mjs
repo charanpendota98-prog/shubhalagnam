@@ -111,14 +111,14 @@ export function matchReasons(row, filters, options = {}) {
       id: "sub_caste",
       icon: "🧬",
       en: `Sub-community matches your filter (${row.sub_caste})`,
-      te: `మీ ఉప-కమ్యూనిటీ ఫిల్టర్‌కి సరిపోలింది (${row.sub_caste})`,
+      te: `మీ ఉప-సమాజం ఫిల్టర్‌కి సరిపోలింది (${row.sub_caste})`,
     });
   } else if (multiMatches(filters.caste, row.caste)) {
     found.push({
       id: "caste",
       icon: "💍",
       en: `Community matches your filter (${row.caste})`,
-      te: `మీ కమ్యూనిటీ ఫిల్టర్‌కి సరిపోలింది (${row.caste})`,
+      te: `మీ సమాజం ఫిల్టర్‌కి సరిపోలింది (${row.caste})`,
     });
   }
 
@@ -180,7 +180,7 @@ export function matchReasons(row, filters, options = {}) {
       id: "marital_status",
       icon: "💍",
       en: `Marital status matches your filter (${row.marital_status})`,
-      te: `మీ వైవాహిక స్థితి ఫిల్టర్‌కి సరిపోలింది (${row.marital_status})`,
+      te: `మీ వైవాహిక స్టేటస్ ఫిల్టర్‌కి సరిపోలింది (${row.marital_status})`,
     });
   }
 
@@ -250,7 +250,7 @@ export function relaxSuggestions(filters, options = {}) {
       icon: "🧬",
       active: () => String(filters.sub_caste || "").trim().length > 0,
       en: "Include every sub-community",
-      te: "అన్ని ఉప-కమ్యూనిటీలను చూపించు",
+      te: "అన్ని ఉప-సమాజాలను చూపించు",
       patch: { sub_caste: "" },
     },
     {
@@ -298,7 +298,7 @@ export function relaxSuggestions(filters, options = {}) {
       icon: "💍",
       active: () => String(filters.caste || "").trim().length > 0,
       en: "Include every community",
-      te: "అన్ని కమ్యూనిటీలను చూపించు",
+      te: "అన్ని సమాజాలను చూపించు",
       patch: { caste: "" },
     },
     {

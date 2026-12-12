@@ -166,22 +166,22 @@ const T = {
     ops: "అడ్మిన్ & ఆపరేషన్స్ హబ్", dash: "డాష్‌బోర్డ్", signedAs: "సైన్ ఇన్",
     signout: "సైన్ అవుట్", refresh: "రిఫ్రెష్", loading: "లోడ్ అవుతోంది…",
     tabMatchmaker: "⚡ స్మార్ట్ మ్యాచ్ మేకర్",
-    tabDirectory: "📇 డైరెక్టరీ & కాంటాక్ట్స్",
-    tabOverview: "📊 అవలోకనం", tabQueue: "👥 ప్రొఫైల్ క్యూ", tabCastes: "🏛️ కులాలు & కమ్యూనిటీలు",
+    tabDirectory: "📇 డైరెక్టరీ & సంప్రదింపుస్",
+    tabOverview: "📊 అవలోకనం", tabQueue: "👥 ప్రొఫైల్ క్యూ", tabCastes: "🏛️ కులాలు & సమాజాలు",
     tabAddProfile: "➕ ప్రొఫైల్ చేర్చండి", tabAds: "📢 జిల్లా & రాష్ట్ర ప్రకటనలు",
     tabVendors: "🏪 పెళ్లి సేవలు & వెండర్లు",
     tabSpotlight: "🌟 స్పాట్‌లైట్ / Profiles of Day", tabStories: "💑 సభ్యుల కథలు",
     tabReferrals: "🤝 రెఫరల్స్ & పేఅవుట్స్", tabReports: "🚩 రిపోర్ట్‌లు",
     tabRevenue: "💰 రాబడి", tabAudit: "📝 ఆడిట్ లాగ్",
     tabChannels: "📡 టెలిగ్రామ్ & వాట్సాప్ ఛానెల్స్", tabNumbers: "📱 వాట్సాప్ & ఫోన్ నంబర్లు",
-    photoQueue: "ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "పరిశీలనలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
+    photoQueue: "ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "రివ్యూలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
     recordedChecksTot: "ఫోన్ OTP / ఫోటో / ID సమీక్ష", withPhotoTot: "ఫోటో ఉన్నవి", malesTot: "పురుషులు (వరులు)",
     femalesTot: "స్త్రీలు (వధువులు)", reportsTot: "ఓపెన్ రిపోర్ట్‌లు", interestsTot: "పంపిన సంబంధాలు",
     postsTot: "ఛానల్ పోస్ట్‌లు", signupsToday: "నేటి రిజిస్ట్రేషన్లు", signups7d: "గత 7 రోజుల రిజిస్ట్రేషన్లు",
     topCastes: "అగ్ర కులాలు", topStates: "రాష్ట్రాలు", topDistricts: "అగ్ర జిల్లాలు",
     planSplit: "ప్లాన్‌ల వారీగా రాబడి", recentAudit: "ఇటీవలి ఆడిట్ చర్యలు",
-    emptyQueue: "పరిశీలనలో ప్రొఫైళ్లు లేవు", emptyReports: "ఓపెన్ రిపోర్ట్‌లు లేవు",
-    emptySpotlight: "స్పాట్‌లైట్ అభ్యర్థనలు లేవు", emptyPayouts: "పెండింగ్ పేఅవుట్‌లు లేవు",
+    emptyQueue: "రివ్యూలో ప్రొఫైళ్లు లేవు", emptyReports: "ఓపెన్ రిపోర్ట్‌లు లేవు",
+    emptySpotlight: "స్పాట్‌లైట్ రిక్వెస్ట్లు లేవు", emptyPayouts: "పెండింగ్ పేఅవుట్‌లు లేవు",
     approve: "ఆమోదించు", reject: "తిరస్కరించు", pending: "పెండింగ్", all: "అన్నీ",
     active: "యాక్టివ్", paused: "పాజ్ చేయబడింది", expired: "గడువు ముగిసింది",
     done: "విజయవంతమైంది", failed: "విఫలమైంది",
@@ -686,7 +686,7 @@ export default function Dashboard() {
 
     const notePart = note ? `\n\n📝 *${te ? "గమనిక" : "Note"}:* ${note}` : "";
     const footer = te
-      ? `\n\n🌐 manavivaha.in — సభ్యులు ఇచ్చిన వివరాలను, ఐడీని మరియు కాంటాక్ట్ సమాచారాన్ని స్వతంత్రంగా కన్ఫర్మ్ చేయండి.\n\n_మన వివాహ • తెలుగు వివాహ పరిచయ ప్లాట్‌ఫారమ్_`
+      ? `\n\n🌐 manavivaha.in — సభ్యులు ఇచ్చిన వివరాలను, ఐడీని మరియు సంప్రదింపు సమాచారాన్ని స్వతంత్రంగా కన్ఫర్మ్ చేయండి.\n\n_మన వివాహ • తెలుగు వివాహ పరిచయ ప్లాట్‌ఫారమ్_`
       : `\n\n🌐 manavivaha.in — Profiles and contact details are member-submitted. Please verify all information independently.\n\n_Mana Vivaha • Telugu Matrimony_`;
 
     return `${header}\n${matchLines}${notePart}${footer}`;
@@ -879,8 +879,8 @@ export default function Dashboard() {
           p.height ? `${tr("ఎత్తు", "Height")}: ${p.height}` : "",
         ].filter(Boolean).join(" | ");
         if (ageHeight) line += `   🎂 ${ageHeight}\n`;
-        if (p.caste) line += `   💍 ${tr("కమ్యూనిటీ", "Community")}: ${p.caste}${p.sub_caste ? ` (${p.sub_caste})` : ""}\n`;
-        const educationJob = [p.education ? `${tr("విద్య", "Education")}: ${p.education}` : "", p.job ? `${tr("జాబ్", "Occupation")}: ${p.job}` : ""].filter(Boolean).join(" | ");
+        if (p.caste) line += `   💍 ${tr("సమాజం", "Community")}: ${p.caste}${p.sub_caste ? ` (${p.sub_caste})` : ""}\n`;
+        const educationJob = [p.education ? `${tr("విద్య", "Education")}: ${p.education}` : "", p.job ? `${tr("ఉద్యోగం", "Occupation")}: ${p.job}` : ""].filter(Boolean).join(" | ");
         if (educationJob) line += `   🎓 ${educationJob}\n`;
         const location = [p.district, p.state].filter(Boolean).join(", ");
         if (location) line += `   📍 ${tr("ప్లేస్", "Location")}: ${location}\n`;
@@ -956,7 +956,7 @@ export default function Dashboard() {
   async function payoutAction(reqId: string, action: "approve" | "reject", utr = "", reason = "") {
     if (!me) return;
     if (action === "approve" && !utr.trim()) {
-      flash(te ? "పేమెంట్‌ను నిర్ధారించడానికి నిజమైన UTR అవసరం." : "A valid UTR is required to confirm payment.");
+      flash(te ? "చెల్లింపు‌ను నిర్ధారించడానికి నిజమైన UTR అవసరం." : "A valid UTR is required to confirm payment.");
       return;
     }
     if (action === "reject" && !reason.trim()) {
@@ -1303,7 +1303,7 @@ export default function Dashboard() {
   ];
   const ownerTabs = [
     { k: "matchmaker" as const, label: tr("⚡ స్మార్ట్ మ్యాచ్ మేకర్", "⚡ Smart Matchmaker") },
-    { k: "directory" as const, label: `${tr("📇 డైరెక్టరీ & కాంటాక్ట్స్", "📇 Directory & contacts")} (${t.profiles})` },
+    { k: "directory" as const, label: `${tr("📇 డైరెక్టరీ & సంప్రదింపుస్", "📇 Directory & contacts")} (${t.profiles})` },
     { k: "overview" as const, label: L.tabOverview },
     { k: "workerOps" as const, label: tr("🛠️ వర్కర్ ఆపరేషన్స్", "🛠️ Worker operations") },
     { k: "queue" as const, label: `${L.tabQueue} (${t.pending})` },
@@ -1566,7 +1566,7 @@ export default function Dashboard() {
                       </div>
 
                       <div className="text-xs font-bold text-slate-700 flex flex-wrap gap-x-3 gap-y-1">
-                        {candidate.caste && <span><StatusText text="💍" /><b>{tr("కమ్యూనిటీ:", "Community:")}</b> {candidate.caste} {candidate.sub_caste ? `(${candidate.sub_caste})` : ""}</span>}
+                        {candidate.caste && <span><StatusText text="💍" /><b>{tr("సమాజం:", "Community:")}</b> {candidate.caste} {candidate.sub_caste ? `(${candidate.sub_caste})` : ""}</span>}
                         {candidate.gothram && <span><StatusText text="🪔" /><b>{tr("గోత్రం:", "Gothram:")}</b> {candidate.gothram}</span>}
                         {candidate.star && <span><StatusText text="⭐" /><b>{tr("నక్షత్రం:", "Nakshatram:")}</b> {candidate.star}</span>}
                         {candidate.rasi && <span><StatusText text="🌙" /><b>{tr("రాశి:", "Rasi:")}</b> {candidate.rasi}</span>}
@@ -1574,7 +1574,7 @@ export default function Dashboard() {
 
                       <div className="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
                         {candidate.education && <span><StatusText text="🎓" /><b>{tr("విద్య:", "Education:")}</b> {candidate.education}</span>}
-                        {candidate.job && <span><StatusText text="💼" /><b>{tr("జాబ్:", "Occupation:")}</b> {candidate.job}</span>}
+                        {candidate.job && <span><StatusText text="💼" /><b>{tr("ఉద్యోగం:", "Occupation:")}</b> {candidate.job}</span>}
                         {candidate.salary && <span><StatusText text="💰" /><b>{tr("ఇన్‌కమ్:", "Income:")}</b> {candidate.salary}</span>}
                         {(candidate.district || candidate.state) && <span>📍 <b>{tr("ప్లేస్:", "Location:")}</b> {[candidate.district, candidate.state].filter(Boolean).join(", ")}</span>}
                       </div>
@@ -1726,7 +1726,7 @@ export default function Dashboard() {
                   }}
                   className="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                 >
-                  <option value="">💍 {tr("అన్ని కమ్యూనిటీలు", "All communities")}</option>
+                  <option value="">💍 {tr("అన్ని సమాజాలు", "All communities")}</option>
                   {CASTES.map((c) => (
                     <option key={c} value={c}>{te ? `${CASTE_TELUGU[c] || c} (${c})` : c}</option>
                   ))}
@@ -1755,8 +1755,8 @@ export default function Dashboard() {
                 <input
                   value={mmFilters.job}
                   onChange={(e) => setMmFilters({ ...mmFilters, job: e.target.value })}
-                  aria-label={te ? "జాబ్ ప్రకారం ఫిల్టర్" : "Filter by occupation"}
-                  placeholder={te ? "💼 జాబ్ ఫిల్టర్" : "💼 Occupation filter"}
+                  aria-label={te ? "ఉద్యోగం ప్రకారం ఫిల్టర్" : "Filter by occupation"}
+                  placeholder={te ? "💼 ఉద్యోగం ఫిల్టర్" : "💼 Occupation filter"}
                   className="min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                 />
 
@@ -1818,10 +1818,10 @@ export default function Dashboard() {
                   const shareDetails = [
                     row.age ? `🎂 ${tr("వయస్సు", "Age")}: ${row.age}` : "",
                     row.height ? `📏 ${tr("ఎత్తు", "Height")}: ${row.height}` : "",
-                    row.caste ? `💍 కమ్యూనిటీ: ${row.caste}${row.sub_caste ? ` (${row.sub_caste})` : ""}` : "",
+                    row.caste ? `💍 సమాజం: ${row.caste}${row.sub_caste ? ` (${row.sub_caste})` : ""}` : "",
                     row.star || row.rasi ? `⭐ ${tr("నక్షత్రం / రాశి", "Nakshatram / rasi")}: ${row.star || "—"} / ${row.rasi || "—"}` : "",
                     row.education ? `🎓 ${tr("విద్య", "Education")}: ${row.education}` : "",
-                    row.job ? `💼 ${tr("జాబ్", "Occupation")}: ${row.job}` : "",
+                    row.job ? `💼 ${tr("ఉద్యోగం", "Occupation")}: ${row.job}` : "",
                     row.salary ? `💰 ${tr("ఇన్‌కమ్", "Income")}: ${row.salary}` : "",
                     row.district || row.state ? `🏡 ${tr("ప్లేస్", "Location")}: ${[row.district, row.state].filter(Boolean).join(", ")}` : "",
                     `🔍 ${tr("ప్రొఫైల్", "Profile")}: ${profileUrl}`,
@@ -2066,7 +2066,7 @@ export default function Dashboard() {
                 }`}
               >
                 <div className="text-xs font-bold text-rose-950 flex items-center gap-1">
-                  <StatusText text="🟡" /> <span>{tr("పేమెంట్ లేని ప్రొఫైళ్లు", "Unpaid profiles")}</span>
+                  <StatusText text="🟡" /> <span>{tr("చెల్లింపు లేని ప్రొఫైళ్లు", "Unpaid profiles")}</span>
                 </div>
                 <div className="text-2xl font-black text-rose-950 mt-1">{dirSummary?.unpaid_count ?? 0}</div>
                 <div className="text-[10px] text-rose-800 font-bold mt-0.5">Free / Call Follow-up</div>
@@ -2105,7 +2105,7 @@ export default function Dashboard() {
                 <div>
                   <h2 className="text-xl font-black text-[#7A0C2E] flex items-center gap-2">
                     <StatusText text="📇" />
-                    <span>{tr("డైరెక్టరీ & కాంటాక్ట్ నంబర్లు", "Directory and contact numbers")}</span>
+                    <span>{tr("డైరెక్టరీ & సంప్రదింపు నంబర్లు", "Directory and contact numbers")}</span>
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
                     {tr(`మొత్తం ${dirTotal} నమోదైన ప్రొఫైళ్లు • తేదీ, చెల్లింపు మరియు నమోదైన చెక్‌ల ద్వారా శోధించండి.`, `${dirTotal} registered profiles • search by date, payment, and recorded checks.`)}
@@ -2123,12 +2123,12 @@ export default function Dashboard() {
                     />
                     <span>{tr("ఒప్పుకోలుతో నంబర్లు చూపించు", "Reveal contacts for approved outreach")}</span>
                   </label>
-                  <input aria-label={tr("పేరు, ఫోన్ నంబర్, ID లేదా కమ్యూనిటీ…", "Name, phone, ID, or community…")}
+                  <input aria-label={tr("పేరు, ఫోన్ నంబర్, ID లేదా సమాజం…", "Name, phone, ID, or community…")}
                     type="text"
                     value={dirSearch}
                     onChange={(e) => setDirSearch(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") loadDirectory(); }}
-                    placeholder={tr("పేరు, ఫోన్ నంబర్, ID లేదా కమ్యూనిటీ…", "Name, phone, ID, or community…")}
+                    placeholder={tr("పేరు, ఫోన్ నంబర్, ID లేదా సమాజం…", "Name, phone, ID, or community…")}
                     className="px-4 py-2 rounded-2xl border border-slate-300 text-xs font-bold focus:border-maroon focus:outline-none w-52 sm:w-64"
                   />
                   <button type="button"
@@ -2215,12 +2215,12 @@ export default function Dashboard() {
 
               {/* Profession & Category Quick Pills */}
               <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
-                <span className="text-xs font-bold text-slate-500 mr-1">💼 {tr("జాబ్ / వర్గం:", "Occupation / category:")}</span>
+                <span className="text-xs font-bold text-slate-500 mr-1">💼 {tr("ఉద్యోగం / వర్గం:", "Occupation / category:")}</span>
                 {[
                   { id: "all", label: tr("అన్ని రంగాలు", "All categories") },
                   { id: "housewife", label: tr("🏡 గృహిణి", "🏡 Homemaker") },
                   { id: "it_software", label: tr("💻 సాఫ్ట్‌వేర్ / IT", "💻 Software / IT") },
-                  { id: "govt", label: tr("🏛️ గవర్నమెంట్ జాబ్", "🏛️ Government job") },
+                  { id: "govt", label: tr("🏛️ గవర్నమెంట్ ఉద్యోగం", "🏛️ Government job") },
                   { id: "business", label: tr("🏢 వ్యాపారం", "🏢 Business") },
                 ].map((prof) => (
                   <button
@@ -2242,14 +2242,14 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs pt-2 border-t border-slate-100">
                 {/* Payment Status Filter */}
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 block mb-0.5">💰 {tr("పేమెంట్ స్టేటస్:", "Payment status:")}</label>
-                  <select aria-label={tr("పేమెంట్ స్టేటస్", "Payment status")}
+                  <label className="text-[10px] font-bold text-slate-500 block mb-0.5">💰 {tr("చెల్లింపు స్టేటస్:", "Payment status:")}</label>
+                  <select aria-label={tr("చెల్లింపు స్టేటస్", "Payment status")}
                     value={dirPayment}
                     onChange={(e) => setDirPayment(e.target.value)}
                     className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                   >
                     <option value="all">{tr("అన్నీ", "All")}</option>
-                    <option value="unpaid">🟡 {tr("పేమెంట్ లేనివి / ఫ్రీ", "Unpaid / free")}</option>
+                    <option value="unpaid">🟡 {tr("చెల్లింపు లేనివి / ఉచితం", "Unpaid / free")}</option>
                     <option value="paid">🟢 {tr("చెల్లించినవి", "Paid")}</option>
                   </select>
                 </div>
@@ -2338,8 +2338,8 @@ export default function Dashboard() {
                       <th className="p-3.5">{tr("రిజిస్టర్ తేదీ", "Registration date")}</th>
                       <th className="p-3.5">{tr("ప్లాన్ & స్టేటస్", "Plan & status")}</th>
                       <th className="p-3.5">{tr("లింగం / వయస్సు", "Gender / age")}</th>
-                      <th className="p-3.5">{tr("కమ్యూనిటీ & గోత్రం", "Community & gothram")}</th>
-                      <th className="p-3.5">{tr("జాబ్ / విద్య", "Occupation / education")}</th>
+                      <th className="p-3.5">{tr("సమాజం & గోత్రం", "Community & gothram")}</th>
+                      <th className="p-3.5">{tr("ఉద్యోగం / విద్య", "Occupation / education")}</th>
                       <th className="p-3.5">{tr("జిల్లా / ఊరు", "District / city")}</th>
                       <th className="p-3.5"><StatusText text="📞" /> {tr("ఫోన్ నంబర్", "Phone number")}</th>
                       <th className="p-3.5 text-right">{tr("యాక్షన్‌లు & ప్లాన్", "Actions & plan")}</th>
@@ -2408,7 +2408,7 @@ export default function Dashboard() {
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300">
-                                    <span>🟡 {tr("ఫ్రీ సభ్యులు", "Free member")}</span>
+                                    <span>🟡 {tr("ఉచిత సభ్యులు", "Free member")}</span>
                                   </span>
                                 )}
                                 <div className="text-[10px] text-slate-500 font-mono">
@@ -2658,10 +2658,10 @@ export default function Dashboard() {
                 <div>
                   <h3 className="font-black text-maroon text-base flex items-center gap-2">
                     <StatusText text="📊" />
-                    <span>{tr("కమ్యూనిటీ డిమాండ్ & సరఫరా సమతుల్యత", "Community demand and supply overview")}</span>
+                    <span>{tr("సమాజం డిమాండ్ & సరఫరా సమతుల్యత", "Community demand and supply overview")}</span>
                   </h3>
                   <p className="text-xs text-slate-500">
-                    {tr("ప్రతి కమ్యూనిటీలో వధూవరుల నిష్పత్తి మరియు ఎంటర్ చేసిన చెక్‌ల సంఖ్య. ఇది ప్రొఫైల్ నాణ్యత లేదా వెరిఫికేషన్‌కు రేటింగ్ కాదు.", "Bride-to-groom ratios and recorded checks by community. This is not a rating of profile quality or verification.")}
+                    {tr("ప్రతి సమాజాలో వధూవరుల నిష్పత్తి మరియు ఎంటర్ చేసిన చెక్‌ల సంఖ్య. ఇది ప్రొఫైల్ నాణ్యత లేదా వెరిఫికేషన్‌కు రేటింగ్ కాదు.", "Bride-to-groom ratios and recorded checks by community. This is not a rating of profile quality or verification.")}
                   </p>
                 </div>
                 <button
@@ -2678,7 +2678,7 @@ export default function Dashboard() {
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-slate-50 text-slate-700 font-extrabold uppercase border-b border-slate-200">
                       <tr>
-                        <th className="p-3">{tr("కమ్యూనిటీ", "Community")}</th>
+                        <th className="p-3">{tr("సమాజం", "Community")}</th>
                         <th className="p-3 text-center">{tr("మొత్తం ప్రొఫైళ్లు", "Total profiles")}</th>
                         <th className="p-3 text-center">👰 {tr("వధువులు", "Brides")}</th>
                         <th className="p-3 text-center">🤵 {tr("వరులు", "Grooms")}</th>
@@ -2851,7 +2851,7 @@ export default function Dashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1">{tr("కులం / కమ్యూనిటీ", "Caste / community")} *</label>
+                  <label className="block text-slate-700 mb-1">{tr("కులం / సమాజం", "Caste / community")} *</label>
                   <select aria-label={tr("సంఘం", "Community")}
                     required
                     disabled={!newProf.religion}
@@ -2859,21 +2859,21 @@ export default function Dashboard() {
                     onChange={(e) => setNewProf({ ...newProf, caste: e.target.value, caste_custom: "", sub_caste: "", sub_caste_custom: "" })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm disabled:bg-slate-100"
                   >
-                    <option value="">{tr("కమ్యూనిటీని ఎంచుకోండి", "Select community")}</option>
+                    <option value="">{tr("సమాజంని ఎంచుకోండి", "Select community")}</option>
                     {adminCasteOpts.map((c) => <option key={c} value={c}>{te ? CASTE_TELUGU[c] || c : c}</option>)}
                   </select>
-                  <p className="mt-1 text-[10px] text-slate-500">{adminCasteLoading ? tr("కమ్యూనిటీల లిస్ట్ లోడ్ అవుతోంది…", "Loading community options…") : adminCasteOffline ? tr("ఆఫ్‌లైన్ లిస్ట్. అవసరం ఉంటే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి.", "Offline list. Choose Other / self-described if needed.") : tr("ప్రతి మతానికి వేరు లిస్ట్. లిస్ట్‌లో లేని కమ్యూనిటీని స్వయంగా ఎంటర్ చేయండి.", "Options vary by religion. Enter a community if it is not listed.")}</p>
+                  <p className="mt-1 text-[10px] text-slate-500">{adminCasteLoading ? tr("సమాజాల లిస్ట్ లోడ్ అవుతోంది…", "Loading community options…") : adminCasteOffline ? tr("ఆఫ్‌లైన్ లిస్ట్. అవసరం ఉంటే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి.", "Offline list. Choose Other / self-described if needed.") : tr("ప్రతి మతానికి వేరు లిస్ట్. లిస్ట్‌లో లేని సమాజంని స్వయంగా ఎంటర్ చేయండి.", "Options vary by religion. Enter a community if it is not listed.")}</p>
                 </div>
                 {newProf.caste === "Other / self-described" && (
                   <div>
-                    <label className="block text-slate-700 mb-1">{tr("సభ్యుడు తెలిపిన కమ్యూనిటీ", "Member-provided community")} *</label>
+                    <label className="block text-slate-700 mb-1">{tr("సభ్యుడు తెలిపిన సమాజం", "Member-provided community")} *</label>
                     <input aria-label={te ? "సభ్యుడు ఇచ్చిన కులం పేరు" : "Member-provided community name"} required maxLength={100} value={newProf.caste_custom} onChange={(e) => setNewProf({ ...newProf, caste_custom: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder={te ? "సభ్యుడు ఇచ్చిన కులం పేరు" : "Member-provided community name"} />
                   </div>
                 )}
                 <div>
-                  <label className="block text-slate-700 mb-1">{tr("ఉప-కమ్యూనిటీ (ఐచ్ఛికం)", "Sub-community (optional)")}</label>
+                  <label className="block text-slate-700 mb-1">{tr("ఉప-సమాజం (ఐచ్ఛికం)", "Sub-community (optional)")}</label>
                   {adminSubcasteOpts.length ? (
-                    <select aria-label={tr("ఉప-కమ్యూనిటీ (ఐచ్ఛికం)", "Sub-community (optional)")} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value, sub_caste_custom: "" })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <select aria-label={tr("ఉప-సమాజం (ఐచ్ఛికం)", "Sub-community (optional)")} value={newProf.sub_caste} onChange={(e) => setNewProf({ ...newProf, sub_caste: e.target.value, sub_caste_custom: "" })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                       <option value="">{tr("ఎంచుకోండి (ఐచ్ఛికం)", "Select (optional)")}</option>
                       {adminSubcasteOpts.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
                     </select>
@@ -2924,8 +2924,8 @@ export default function Dashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1">{tr("జాబ్", "Occupation")}</label>
-                  <input aria-label={tr("జాబ్", "Occupation")}
+                  <label className="block text-slate-700 mb-1">{tr("ఉద్యోగం", "Occupation")}</label>
+                  <input aria-label={tr("ఉద్యోగం", "Occupation")}
                     value={newProf.job}
                     onChange={(e) => setNewProf({ ...newProf, job: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium"
@@ -3138,7 +3138,7 @@ export default function Dashboard() {
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 <h2 id="vendor-admin-heading" className="text-xl font-black text-navy">{te ? "వెండర్ రివ్యూ" : "Vendor review"}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">{te ? "నిజమైన vendor records మాత్రమే. పేమెంట్‌ను బ్యాంక్‌తో స్వయంగా సరిపోల్చిన తర్వాతే approve చేయండి." : "Live vendor records only. Approve only after personally matching the payment against the bank record."}</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{te ? "నిజమైన vendor records మాత్రమే. చెల్లింపు‌ను బ్యాంక్‌తో స్వయంగా సరిపోల్చిన తర్వాతే approve చేయండి." : "Live vendor records only. Approve only after personally matching the payment against the bank record."}</p>
               </div>
               <label className="block w-full text-xs font-bold text-slate-700 sm:w-56">
                 {te ? "స్టేటస్" : "Filter by status"}
@@ -3191,11 +3191,11 @@ export default function Dashboard() {
                         <p className="min-w-0 break-words text-slate-700">📍 {[vendor.district, vendor.state].filter(Boolean).join(", ") || "—"}</p>
                         <p className="min-w-0 break-all font-mono text-slate-700">📞 {vendor.phone || vendor.phone_masked || "—"}</p>
                         <p className="min-w-0 break-words text-slate-700">{vendor.package_name || vendor.package || "—"} · ₹{vendor.package_price ?? 0}</p>
-                        <p className="min-w-0 break-all text-xs text-slate-600 sm:col-span-2">{te ? "పేమెంట్ రిఫరెన్స్" : "Submitted payment reference"}: <span className="font-mono">{vendor.payment_ref || (te ? "సమర్పించలేదు" : "Not submitted")}</span></p>
+                        <p className="min-w-0 break-all text-xs text-slate-600 sm:col-span-2">{te ? "చెల్లింపు రిఫరెన్స్" : "Submitted payment reference"}: <span className="font-mono">{vendor.payment_ref || (te ? "సమర్పించలేదు" : "Not submitted")}</span></p>
                       </div>
                       {vendor.status === "pending" && vendorId && (
                         <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                          <p className="text-xs leading-relaxed text-amber-950">{te ? "రిసీట్ మరియు మొత్తాన్ని బ్యాంక్ రికార్డుతో సరిపోల్చండి. సిస్టమ్ పేమెంట్‌ను స్వతంత్రంగా వెరిఫై చేయదు; పేమెంట్ business గుర్తింపు వెరిఫై కాదు." : "Match the receipt and amount against the bank record. This system cannot independently verify payment; payment is not business identity verification."}</p>
+                          <p className="text-xs leading-relaxed text-amber-950">{te ? "రిసీట్ మరియు మొత్తాన్ని బ్యాంక్ రికార్డుతో సరిపోల్చండి. సిస్టమ్ చెల్లింపు‌ను స్వతంత్రంగా వెరిఫై చేయదు; చెల్లింపు business గుర్తింపు వెరిఫై కాదు." : "Match the receipt and amount against the bank record. This system cannot independently verify payment; payment is not business identity verification."}</p>
                           <label htmlFor={`vendor-utr-${vendorId}`} className="block text-xs font-bold text-slate-700">
                             {te ? "నిజమైన payment reference / UTR" : "Actual payment reference / UTR"}
                             <input id={`vendor-utr-${vendorId}`} maxLength={64} value={vendorUtrById[vendorId] || ""} onChange={(event) => setVendorUtrById((current) => ({ ...current, [vendorId]: event.target.value }))} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm" autoComplete="off" />
@@ -3210,7 +3210,7 @@ export default function Dashboard() {
                           </div>
                         </div>
                       )}
-                      {vendor.status === "active" && vendorId && <button type="button" disabled={busyId === vendorId} onClick={() => void handleVendorAction(vendorId, "expire")} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">{te ? "లిస్టింగ్‌ను ఎండ్ చేయండి" : "Expire listing"}</button>}
+                      {vendor.status === "active" && vendorId && <button type="button" disabled={busyId === vendorId} onClick={() => void handleVendorAction(vendorId, "expire")} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">{te ? "జాబితా‌ను ఎండ్ చేయండి" : "Expire listing"}</button>}
                     </article>
                   );
                 })}
@@ -3239,14 +3239,14 @@ export default function Dashboard() {
                           <div className="mt-1 break-words text-xs text-slate-600">{[sp.caste, sp.district, sp.plan_code].filter(Boolean).join(" · ") || "—"} · ₹{sp.amount_due ?? sp.amount_paid ?? 0}</div>
                         </div>
                         <span className="w-fit shrink-0 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-1 text-[10px] font-black uppercase text-maroon">
-                          {sp.status} · {sp.payment_status || (te ? "పేమెంట్ స్టేటస్ లేదు" : "payment status unavailable")}
+                          {sp.status} · {sp.payment_status || (te ? "చెల్లింపు స్టేటస్ లేదు" : "payment status unavailable")}
                         </span>
                       </div>
                       <p className="break-words rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">{sp.headline || "—"}<br />{sp.pitch_text || "—"}</p>
                       {sp.photo_url && <LocaleAnchor className="break-all text-xs font-bold text-maroon underline" href={sp.photo_url} target="_blank" rel="noopener noreferrer">{te ? "ఫోటో చూడండి" : "Review photo"}</LocaleAnchor>}
                       {sp.video_url && <LocaleAnchor className="ml-3 break-all text-xs font-bold text-maroon underline" href={sp.video_url} target="_blank" rel="noopener noreferrer">{te ? "వీడియో చూడండి" : "Review video"}</LocaleAnchor>}
                       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                        <div className="font-bold text-slate-700">{te ? "పేమెంట్ UTR" : "Payment UTR"}</div>
+                        <div className="font-bold text-slate-700">{te ? "చెల్లింపు UTR" : "Payment UTR"}</div>
                         <div className="mt-1 break-all font-mono">{sp.payment_ref || (te ? "సమర్పించలేదు" : "Not submitted")}</div>
                         <div className="mt-1 text-slate-600">{te ? "వెరిఫై చేసిన మొత్తం" : "Verified amount"}: ₹{sp.amount_paid || 0}</div>
                       </div>
@@ -3274,7 +3274,7 @@ export default function Dashboard() {
                         {!paymentVerified && sp.status === "pending_review" && (
                           <button type="button" onClick={() => spotlightAction(sp.promo_id, "verify_payment")} disabled={busyId === sp.promo_id}
                             className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-                            {te ? "UTR ధృవీకరించు" : "Verify UTR"}
+                            {te ? "UTR వెరిఫై చేయు" : "Verify UTR"}
                           </button>
                         )}
                         {paymentVerified && sp.status === "pending_review" && (
@@ -3395,10 +3395,10 @@ export default function Dashboard() {
                 <div>
                   <h2 className="text-xl font-black text-[#7A0C2E] flex items-center gap-2">
                     <StatusText text="🤝" />
-                    <span>{tr("రెఫరల్ పార్ట్‌నర్స్ & పేమెంట్ రిక్వెస్ట్‌ల రివ్యూ", "Referral partners and payout review")}</span>
+                    <span>{tr("రెఫరల్ పార్ట్‌నర్స్ & చెల్లింపు రిక్వెస్ట్‌ల రివ్యూ", "Referral partners and payout review")}</span>
                   </h2>
                   <p className="text-xs text-slate-600 mt-1">
-                    {tr("యూజర్లు మరియు భాగస్వాముల పేమెంట్ రిక్వెస్ట్‌లు. UPI వివరాలను చెక్ చేసి, పేమెంట్ పూర్తైన తర్వాత నిజమైన UTR రిజిస్టర్ చేసి స్టేటస్‌ను అప్‌డేట్ చేయండి. WhatsApp మెసేజ్ విడిగా పంపాలి.", "Payout requests from users and partners. Review UPI details, enter the actual UTR only after settlement, and update the status. WhatsApp messages are sent separately.")}
+                    {tr("యూజర్లు మరియు భాగస్వాముల చెల్లింపు రిక్వెస్ట్‌లు. UPI వివరాలను చెక్ చేసి, చెల్లింపు పూర్తైన తర్వాత నిజమైన UTR రిజిస్టర్ చేసి స్టేటస్‌ను అప్‌డేట్ చేయండి. WhatsApp మెసేజ్ విడిగా పంపాలి.", "Payout requests from users and partners. Review UPI details, enter the actual UTR only after settlement, and update the status. WhatsApp messages are sent separately.")}
                   </p>
                 </div>
 
@@ -3431,7 +3431,7 @@ export default function Dashboard() {
               {payouts.length === 0 ? (
                 <div className="bg-white rounded-3xl p-12 text-center text-slate-400 font-bold border border-gold/20">
                   <StatusText className="text-3xl block mb-2" text="🤝" />
-                  <span>{queueStates.referrals?tr("ఇంకా records చూపించడం లేదు.","No records are shown while the queue is unavailable or loading."):tr("ఇప్పుడు పేమెంట్ రిక్వెస్ట్‌లు లేవు", "There are no payout requests right now.")}</span>
+                  <span>{queueStates.referrals?tr("ఇంకా records చూపించడం లేదు.","No records are shown while the queue is unavailable or loading."):tr("ఇప్పుడు చెల్లింపు రిక్వెస్ట్‌లు లేవు", "There are no payout requests right now.")}</span>
                 </div>
               ) : (
                 <div className="grid md:grid-cols-2 gap-4">
@@ -3478,7 +3478,7 @@ export default function Dashboard() {
                         {/* UPI / Bank Details Box */}
                         <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 text-xs space-y-1">
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-500 font-bold">{tr("పేమెంట్ పాలసీ:", "Payment method:")}</span>
+                            <span className="text-slate-500 font-bold">{tr("చెల్లింపు పాలసీ:", "Payment method:")}</span>
                             <span className="font-bold text-slate-800 uppercase font-mono">{po.method || "UPI"}</span>
                           </div>
                           {po.upi_id && (
@@ -3516,19 +3516,19 @@ export default function Dashboard() {
                               {/* Approve & Settle Payout */}
                               <button type="button"
                                 onClick={() => {
-                                  const customUtr = prompt(tr("నిజమైన బ్యాంక్ / UPI రసీదులోని UTR ఎంటర్ చేయండి. నిర్ధారించని పేమెంట్‌ను ఆమోదించవద్దు:", "Enter the UTR from the actual bank / UPI receipt. Do not approve an unverified payment:"), "");
+                                  const customUtr = prompt(tr("నిజమైన బ్యాంక్ / UPI రసీదులోని UTR ఎంటర్ చేయండి. నిర్ధారించని చెల్లింపు‌ను ఆమోదించవద్దు:", "Enter the UTR from the actual bank / UPI receipt. Do not approve an unverified payment:"), "");
                                   if (customUtr?.trim()) payoutAction(po.id, "approve", customUtr.trim());
                                 }}
                                 disabled={busyId === po.id}
                                 className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1"
                               >
                                 <span>✓</span>
-                                <span>{tr("పేమెంట్ పూర్తైనట్లు అప్రూవ్ చేయండి", "Approve settled payout")}</span>
+                                <span>{tr("చెల్లింపు పూర్తైనట్లు అప్రూవ్ చేయండి", "Approve settled payout")}</span>
                               </button>
 
                               {/* Reject Button */}
                               <button type="button"
-                                aria-label={te ? "పేమెంట్‌ను డిక్లైన్ చేయండి" : "Reject payout"}
+                                aria-label={te ? "చెల్లింపు‌ను డిక్లైన్ చేయండి" : "Reject payout"}
                                 onClick={() => {
                                   const reason = prompt(tr("తిరస్కరణకు కారణం ఎంటర్ చేయండి:", "Enter a reason for rejection:"), "");
                                   if (reason?.trim()) payoutAction(po.id, "reject", "", reason.trim());
@@ -3552,7 +3552,7 @@ export default function Dashboard() {
                               className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5 transition"
                             >
                               <StatusText text="💬" />
-                              <span>{tr("యూజర్‌కు WhatsApp పేమెంట్ సమాచారం పంపండి", "Send payout details on WhatsApp")}</span>
+                              <span>{tr("యూజర్‌కు WhatsApp చెల్లింపు సమాచారం పంపండి", "Send payout details on WhatsApp")}</span>
                             </LocaleAnchor>
                           </div>
                         )}
@@ -3849,7 +3849,7 @@ export default function Dashboard() {
             <div className="bg-amber-50 rounded-2xl p-3 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
               <StatusText className="text-base shrink-0" text="💡" />
               <p className="leading-relaxed">
-                {tr("నిజమైన పేమెంట్ మూలం / UTRను ఎంటర్ చేసిన తర్వాత మాత్రమే ప్లాన్‌ను యాక్టివేట్ చేయండి. ఇది interest-request క్రెడిట్‌లను మాత్రమే యాడ్ చేస్తుంది; ప్రొఫైల్ అప్రూవల్, ఫోటో రివ్యూ లేదా ఐడీ వెరిఫికేషన్ వేరుగా ఉంటాయి. ఫ్రీ ఇన్సెంటివ్స్‌కు రిఫరల్ రివార్డు అప్లై అవ్వదు.", "Enter an actual payment source and UTR before activating a paid plan. This adds interest-request credits only; profile approval, photo review, and identity verification are separate. Complimentary grants do not trigger referral rewards.")}
+                {tr("నిజమైన చెల్లింపు మూలం / UTRను ఎంటర్ చేసిన తర్వాత మాత్రమే ప్లాన్‌ను యాక్టివేట్ చేయండి. ఇది interest-request క్రెడిట్‌లను మాత్రమే యాడ్ చేస్తుంది; ప్రొఫైల్ అప్రూవల్, ఫోటో రివ్యూ లేదా ఐడీ వెరిఫికేషన్ వేరుగా ఉంటాయి. ఉచిత ఇన్సెంటివ్స్‌కు రిఫరల్ రివార్డు అప్లై అవ్వదు.", "Enter an actual payment source and UTR before activating a paid plan. This adds interest-request credits only; profile approval, photo review, and identity verification are separate. Complimentary grants do not trigger referral rewards.")}
               </p>
             </div>
 
@@ -3924,8 +3924,8 @@ export default function Dashboard() {
 
             {/* Payment Mode Selector */}
             <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-bold text-slate-700 block">2. {tr("పేమెంట్ మూలం", "Payment source")}:</label>
-              <select aria-label={tr("పేమెంట్ పాలసీ", "Payment mode")}
+              <label className="text-xs font-bold text-slate-700 block">2. {tr("చెల్లింపు మూలం", "Payment source")}:</label>
+              <select aria-label={tr("చెల్లింపు పాలసీ", "Payment mode")}
                 value={grantPayMode}
                 onChange={(e) => {
                   const mode = e.target.value;
@@ -3938,13 +3938,13 @@ export default function Dashboard() {
                 }}
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold focus:border-maroon focus:outline-none focus:ring-2 focus:ring-[#7A0C2E]/40"
               >
-                <option value="">{tr("పేమెంట్ మూలాన్ని ఎంచుకోండి", "Select payment source")}</option>
-                <option value="UPI_QR">📱 {tr("UPI / QR పేమెంట్", "UPI / QR payment")}</option>
+                <option value="">{tr("చెల్లింపు మూలాన్ని ఎంచుకోండి", "Select payment source")}</option>
+                <option value="UPI_QR">📱 {tr("UPI / QR చెల్లింపు", "UPI / QR payment")}</option>
                 <option value="PHONEPE">🟣 PhonePe Transfer</option>
                 <option value="GPAY">🔵 Google Pay</option>
                 <option value="BANK_TRANSFER">🏦 Direct Bank Transfer / NetBanking</option>
                 <option value="CASH">💵 Cash / Offline Office Payment</option>
-                <option value="ADMIN_COMPLIMENTARY">🎁 {tr("అడ్మిన్ ఫ్రీ ప్రోత్సాహం", "Admin complimentary grant")}</option>
+                <option value="ADMIN_COMPLIMENTARY">🎁 {tr("అడ్మిన్ ఉచిత ప్రోత్సాహం", "Admin complimentary grant")}</option>
               </select>
             </div>
 
@@ -3952,7 +3952,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-0.5">UTR / {tr("లావాదేవీ / రసీదు reference (అవసరం)", "transaction or receipt reference (required)")}:</label>
-                  <input aria-label={tr("పేమెంట్ reference", "Payment reference")}
+                  <input aria-label={tr("చెల్లింపు reference", "Payment reference")}
                     disabled={grantPayMode === "ADMIN_COMPLIMENTARY"}
                     type="text"
                     value={grantUtr}
@@ -4021,13 +4021,13 @@ export default function Dashboard() {
               <StatusText className="text-4xl inline-block animate-bounce" text="🎉" />
               <h3 className="font-black text-navy text-lg">{tr("ప్లాన్ విజయవంతంగా యాక్టివేట్ అయింది!", "Plan activated successfully")}</h3>
               <p className="text-xs text-slate-600">
-                {tr(<><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) కి <b>{activatedSuccessModal.plan}</b> ప్లాన్ క్రెడిట్‌లు జోడించబడ్డాయి. ప్రొఫైల్ ఆమోదం / గుర్తింపు ధృవీకరణ వేరుగా ఉంటాయి.</>, <><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) received credits for <b>{activatedSuccessModal.plan}</b>. Profile approval and identity verification are separate.</>)}
+                {tr(<><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) కి <b>{activatedSuccessModal.plan}</b> ప్లాన్ క్రెడిట్‌లు జోడించబడ్డాయి. ప్రొఫైల్ ఆమోదం / గుర్తింపు వెరిఫికేషన్ వేరుగా ఉంటాయి.</>, <><b>{activatedSuccessModal.name}</b> ({activatedSuccessModal.tsapId}) received credits for <b>{activatedSuccessModal.plan}</b>. Profile approval and identity verification are separate.</>)}
               </p>
             </div>
 
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                <span>📲 {tr("యూజర్‌కు WhatsApp కన్ఫర్మేషన్ మెసేజ్:", "WhatsApp confirmation message:")}</span>
+                <span>📲 {tr("యూజర్‌కు WhatsApp నిర్ధారణ మెసేజ్:", "WhatsApp confirmation message:")}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -4179,11 +4179,11 @@ export default function Dashboard() {
 
               <div>
                 <label className="text-[11px] font-bold text-slate-600 block mb-1">📝 {tr("ప్రత్యేక సజెషన్‌లు / గమనిక (ఐచ్ఛికం):", "Custom note (optional):")}</label>
-                <input aria-label={tr("ఉదా: కాంటాక్ట్ సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
+                <input aria-label={tr("ఉదా: సంప్రదింపు సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
                   type="text"
                   value={proposalBatchModal.customNote}
                   onChange={(e) => setProposalBatchModal({ ...proposalBatchModal, customNote: e.target.value })}
-                  placeholder={tr("ఉదా: కాంటాక్ట్ సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
+                  placeholder={tr("ఉదా: సంప్రదింపు సమయం లేదా ఎక్స్‌ట్రా సజెషన్‌ను ఎంటర్ చేయండి", "e.g. Add a preferred contact time or other note")}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-[#7A0C2E]/40"
                 />
               </div>
@@ -4331,8 +4331,8 @@ export default function Dashboard() {
                       <th className="border border-slate-300 p-2 text-center">{tr("క్రమ సంఖ్య", "No.")}</th>
                       <th className="border border-slate-300 p-2">{tr("TSAP ID / పేరు", "TSAP ID / name")}</th>
                       <th className="border border-slate-300 p-2">{tr("లింగం / వయస్సు", "Gender / age")}</th>
-                      <th className="border border-slate-300 p-2">{tr("కమ్యూనిటీ & గోత్రం", "Community & gothram")}</th>
-                      <th className="border border-slate-300 p-2">{tr("విద్య & జాబ్", "Education & occupation")}</th>
+                      <th className="border border-slate-300 p-2">{tr("సమాజం & గోత్రం", "Community & gothram")}</th>
+                      <th className="border border-slate-300 p-2">{tr("విద్య & ఉద్యోగం", "Education & occupation")}</th>
                       <th className="border border-slate-300 p-2">{tr("ఇన్‌కమ్ / ప్లేస్", "Income / location")}</th>
                       <th className="border border-slate-300 p-2">{tr("ఫోన్ నంబర్", "Phone number")}</th>
                       <th className="border border-slate-300 p-2 text-center">{tr("ప్లాన్ స్టేటస్", "Plan status")}</th>
@@ -4381,7 +4381,7 @@ export default function Dashboard() {
               </div>
 
               <div className="text-center text-[10px] text-slate-400 pt-2 border-t border-slate-100">
-                {tr("ఈ సమాచారం వివాహ సంబంధాల చెక్ కోసం మాత్రమే. ప్లీజ్ ప్రైవసీ పాటించండి. • మన వివాహ © 2026", "For matrimonial review only. Please respect privacy. • Mana Vivaha © 2026")}
+                {tr("ఈ సమాచారం వివాహ సంబంధాల చెక్ కోసం మాత్రమే. ప్లీజ్ గోప్యత పాటించండి. • మన వివాహ © 2026", "For matrimonial review only. Please respect privacy. • Mana Vivaha © 2026")}
               </div>
             </div>
 
@@ -4452,7 +4452,7 @@ export default function Dashboard() {
                   </LocaleAnchor>
 
                   <LocaleAnchor
-                    href={whatsappPhoneLink(counselorModal.phone, tr(`💐 నమస్కారం ${counselorModal.name} గారు!\nప్రస్తుత ప్లాన్ వివరాలను ఇక్కడ చూడండి. సంప్రదింపు వివరాల ప్రాప్యత సమ్మతి మరియు సేవా నిబంధనలకు లోబడి ఉంటుంది; సంబంధం లేదా ధృవీకరణకు హామీ లేదు:\nhttps://manavivaha.in/pricing`, `💐 Hello ${counselorModal.name}, view current plans and prices here. Access to contact details is subject to consent and service terms; no match or verification is guaranteed:\nhttps://manavivaha.in/pricing`)) || undefined}
+                    href={whatsappPhoneLink(counselorModal.phone, tr(`💐 నమస్కారం ${counselorModal.name} గారు!\nప్రస్తుత ప్లాన్ వివరాలను ఇక్కడ చూడండి. సంప్రదింపు వివరాల ప్రాప్యత సమ్మతి మరియు సేవా నిబంధనలకు లోబడి ఉంటుంది; సంబంధం లేదా వెరిఫికేషన్కు హామీ లేదు:\nhttps://manavivaha.in/pricing`, `💐 Hello ${counselorModal.name}, view current plans and prices here. Access to contact details is subject to consent and service terms; no match or verification is guaranteed:\nhttps://manavivaha.in/pricing`)) || undefined}
                     target="_blank"
                     rel="noreferrer"
                     className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center gap-1 transition"
@@ -4474,7 +4474,7 @@ export default function Dashboard() {
 
             {/* Stage Selector */}
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700 block">1. {tr("కాంటాక్ట్ దశ:", "Contact stage:")}</label>
+              <label className="text-xs font-bold text-slate-700 block">1. {tr("సంప్రదింపు దశ:", "Contact stage:")}</label>
               <select aria-label={tr("దశ", "Stage")}
                 value={counselorModal.newStage}
                 onChange={(e) => setCounselorModal({ ...counselorModal, newStage: e.target.value })}
@@ -4485,7 +4485,7 @@ export default function Dashboard() {
                 <option value="spoke_interested">💬 {tr("కుటుంబంతో మాట్లాడాం — ఆసక్తి ఉంది", "Spoke with family — interested")}</option>
                 <option value="proposal_sent">💌 {tr("ప్రొఫైల్ సజెషన్‌లు పంపాం", "Profile suggestions sent")}</option>
                 <option value="negotiation">🤝 {tr("ప్లాన్ చర్చలో ఉంది", "Plan discussion")}</option>
-                <option value="paid_vip">👑 {tr("పేమెంట్ ప్లాన్", "Paid plan")}</option>
+                <option value="paid_vip">👑 {tr("చెల్లింపు ప్లాన్", "Paid plan")}</option>
                 <option value="matched_married">💍 {tr("వివాహం కుదిరింది", "Married")}</option>
                 <option value="not_interested">❌ {tr("ఆసక్తి లేదు", "Not interested")}</option>
               </select>
@@ -4505,7 +4505,7 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-600 block mb-0.5">📅 {tr("నెక్స్ట్ కాంటాక్ట్ సమయం:", "Next follow-up date / time:")}</label>
+                <label className="text-[11px] font-bold text-slate-600 block mb-0.5">📅 {tr("నెక్స్ట్ సంప్రదింపు సమయం:", "Next follow-up date / time:")}</label>
                 <input aria-label={tr("తేదీ, సమయాన్ని ఎంటర్ చేయండి (YYYY-MM-DD HH:MM)", "Enter date and time (YYYY-MM-DD HH:MM)")}
                   type="text"
                   value={counselorModal.callbackAt}
@@ -4518,7 +4518,7 @@ export default function Dashboard() {
 
             {/* Previous History Timeline */}
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
-              <span className="text-xs font-bold text-slate-700 block">📜 {tr("కాంటాక్ట్స్ చరిత్ర:", "Contact history:")}</span>
+              <span className="text-xs font-bold text-slate-700 block">📜 {tr("సంప్రదింపుస్ చరిత్ర:", "Contact history:")}</span>
               <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
                 {counselorModal.notes && counselorModal.notes.length > 0 ? (
                   counselorModal.notes.map((n, i) => (
@@ -4529,7 +4529,7 @@ export default function Dashboard() {
                       </div>
                       <div className="font-medium text-slate-800">{n.note || "—"}</div>
                       {n.callback_at && (
-                        <div className="text-[10px] text-amber-800 font-bold">⏰ {tr("నెక్స్ట్ కాంటాక్ట్:", "Follow-up:")} {n.callback_at}</div>
+                        <div className="text-[10px] text-amber-800 font-bold">⏰ {tr("నెక్స్ట్ సంప్రదింపు:", "Follow-up:")} {n.callback_at}</div>
                       )}
                     </div>
                   ))

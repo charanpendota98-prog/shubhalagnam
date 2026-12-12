@@ -30,7 +30,7 @@ type DistrictOption = { en: string; te: string; state: "TS" | "AP" | "NRI" };
 const QUICK_CHIPS = [
   { label: "Housewife", te: "గృహిణి" },
   { label: "Software", te: "సాఫ్ట్‌వేర్" },
-  { label: "Govt", te: "గవర్నమెంట్ జాబ్" },
+  { label: "Govt", te: "గవర్నమెంట్ ఉద్యోగం" },
   { label: "Second Marriage", te: "పునర్వివాహం" },
   { label: "Reddy", te: "రెడ్డి" },
   { label: "Kamma", te: "కమ్మ" },

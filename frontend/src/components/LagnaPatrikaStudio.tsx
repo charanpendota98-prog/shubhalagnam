@@ -270,7 +270,7 @@ export default function LagnaPatrikaStudio() {
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 text-center">
           <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-gold/40 bg-gold/15 px-4 py-2 text-xs font-bold text-maroon">
-            🪔 {te ? "ఫ్రీ తెలుగు డిజిటల్ లగ్న పత్రిక స్టూడియో" : "Free Telugu Wedding Invitation Studio"}
+            🪔 {te ? "ఉచిత తెలుగు డిజిటల్ లగ్న పత్రిక స్టూడియో" : "Free Telugu Wedding Invitation Studio"}
           </div>
           <h1 className="text-3xl font-extrabold text-maroon sm:text-4xl">
             {te ? "💍 శుభ లగ్న పత్రిక జనరేటర్" : "💍 Telugu Lagna Patrika Studio"}

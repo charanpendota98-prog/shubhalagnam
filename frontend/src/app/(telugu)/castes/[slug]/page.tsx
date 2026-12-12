@@ -109,7 +109,7 @@ export default async function CasteLandingPage({ params }: Params) {
   const roleLabel = role === "bride" ? "Brides" : "Grooms";
   const TRAIL: Crumb[] = [
     { en: "Home", te: "హోమ్", href: "/" },
-    { en: "Communities", te: "కమ్యూనిటీలు", href: "/castes" },
+    { en: "Communities", te: "సమాజాలు", href: "/castes" },
     { en: `${caste.name} ${roleLabel}`, te: `${caste.name} ${role === "bride" ? "వధువులు" : "వరులు"}`, href: communityHref },
   ];
   if (district) {

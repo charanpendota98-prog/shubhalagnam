@@ -208,7 +208,7 @@ export default function MemberEcosystemHub({
         body: JSON.stringify({ owner_id: myId, grant_id: grantId, decision, days: 7 }),
       });
       if (r.ok) {
-        setToast(te ? `ఫోటో అనుమతి స్థితి: ${decision}` : `Photo access updated: ${decision}`);
+        setToast(te ? `ఫోటో అనుమతి స్టేటస్: ${decision}` : `Photo access updated: ${decision}`);
         await loadSection();
       }
     } finally {
@@ -380,7 +380,7 @@ export default function MemberEcosystemHub({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "తల్లిదండ్రులు లేదా తోబుట్టువులు సంబంధాలను షార్ట్‌లిస్ట్ చేసి సూచించడానికి ఆహ్వానించండి. కాంటాక్ట్ అన్‌లాక్ మరియు ఖాతా తొలగింపు ఎప్పుడూ ప్రొఫైల్ యజమాని చేతిలోనే ఉంటాయి."
+                ? "తల్లిదండ్రులు లేదా తోబుట్టువులు సంబంధాలను షార్ట్‌లిస్ట్ చేసి సూచించడానికి ఆహ్వానించండి. సంప్రదింపు అన్‌లాక్ మరియు ఖాతా తొలగింపు ఎప్పుడూ ప్రొఫైల్ యజమాని చేతిలోనే ఉంటాయి."
                 : "Invite parents, siblings, or guardians to shortlist and suggest matches with transparent activity logs. Contact sharing and account deletion remain strictly owner-only."}
             </p>
           </div>
@@ -490,7 +490,7 @@ export default function MemberEcosystemHub({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold text-[#7A0C2E]">
-                <LockKeyhole aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "ప్రైవసీ సెంటర్ & DPDP డేటా ఎక్స్‌పోర్ట్" : "Privacy Center, Photo Permissions & DPDP Data Export"}
+                <LockKeyhole aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "గోప్యత సెంటర్ & DPDP డేటా ఎక్స్‌పోర్ట్" : "Privacy Center, Photo Permissions & DPDP Data Export"}
               </h2>
               <p className="text-xs text-slate-600 mt-1">
                 {te
@@ -510,7 +510,7 @@ export default function MemberEcosystemHub({
 
           <div className="space-y-2 border-t border-slate-100 pt-3">
             <h3 className="text-xs font-extrabold uppercase text-slate-500">
-              {te ? "ప్రైవేట్ ఫోటో యాక్సెస్ అభ్యర్థనలు" : "Incoming Private Photo Access Requests"}
+              {te ? "ప్రైవేట్ ఫోటో యాక్సెస్ రిక్వెస్ట్లు" : "Incoming Private Photo Access Requests"}
             </h3>
             {photoRead !== "ready" ? <div className="space-y-2">
               <p role={photoRead === "error" ? "alert" : "status"} className="text-xs text-slate-700">{photoRead === "error"
@@ -519,7 +519,7 @@ export default function MemberEcosystemHub({
               {photoRead === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadSection()}>{te ? "మళ్లీ ప్రయత్నించండి" : "Retry photo permissions"}</button>}
             </div> : (photoAccess?.incoming || []).length === 0 ? (
               <p className="text-xs text-slate-500">
-                {te ? "ప్రస్తుతం ఫోటో యాక్సెస్ అభ్యర్థనలు లేవు." : "No incoming private photo access requests right now."}
+                {te ? "ప్రస్తుతం ఫోటో యాక్సెస్ రిక్వెస్ట్లు లేవు." : "No incoming private photo access requests right now."}
               </p>
             ) : (
               <div className="space-y-2">
@@ -562,7 +562,7 @@ export default function MemberEcosystemHub({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "చెల్లింపులు, ధృవీకరణ, ప్రైవసీ లేదా సాంకేతిక సమస్యలపై టికెట్ నమోదు చేయండి."
+                ? "చెల్లింపులు, వెరిఫికేషన్, గోప్యత లేదా సాంకేతిక సమస్యలపై టికెట్ నమోదు చేయండి."
                 : "Raise a tracked support request for billing, verification, privacy/DPDP, or technical assistance."}
             </p>
           </div>
@@ -576,8 +576,8 @@ export default function MemberEcosystemHub({
             >
               <option value="general">{te ? "సాధారణ సహాయం" : "General Help"}</option>
               <option value="billing">{te ? "చెల్లింపులు / క్రెడిట్స్" : "Billing & Credits"}</option>
-              <option value="verification">{te ? "ప్రొఫైల్ ధృవీకరణ" : "Profile Verification"}</option>
-              <option value="privacy_dpdp">{te ? "గోప్యత / DPDP అభ్యర్థన" : "Privacy / DPDP Request"}</option>
+              <option value="verification">{te ? "ప్రొఫైల్ వెరిఫికేషన్" : "Profile Verification"}</option>
+              <option value="privacy_dpdp">{te ? "గోప్యత / DPDP రిక్వెస్ట్" : "Privacy / DPDP Request"}</option>
               <option value="technical">{te ? "సాంకేతిక సమస్య" : "Technical Issue"}</option>
             </select>
             <input

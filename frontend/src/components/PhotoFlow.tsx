@@ -111,13 +111,13 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
           {status === "pending" ? (
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఫైల్, స్పష్టత చెక్‌లు పూర్తయ్యాయి. ప్రొఫైల్‌కు ఈ ఫోటో సరిపోతుందో సిబ్బంది రివ్యూ చేస్తున్నారు. ఈ రివ్యూ వ్యక్తి ఐడీను వెరిఫై చేయదు. మీ ప్రైవసీ ఎంపిక పని చేస్తుంది. ఫోటో మార్చితే కొత్త ఫోటో సిబ్బంది రివ్యూకి వెళ్తుంది. అప్రూవల్ వచ్చే వరకు అది ఇతరులకు కనిపించదు."
+                ? "ఫైల్, స్పష్టత చెక్‌లు పూర్తయ్యాయి. ప్రొఫైల్‌కు ఈ ఫోటో సరిపోతుందో సిబ్బంది రివ్యూ చేస్తున్నారు. ఈ రివ్యూ వ్యక్తి ఐడీను వెరిఫై చేయదు. మీ గోప్యత ఎంపిక పని చేస్తుంది. ఫోటో మార్చితే కొత్త ఫోటో సిబ్బంది రివ్యూకి వెళ్తుంది. అప్రూవల్ వచ్చే వరకు అది ఇతరులకు కనిపించదు."
                 : "File and clarity checks passed. Staff are reviewing photo suitability. This is not identity verification; your privacy choice remains in effect. Replacing it sends the new photo for staff review. It stays private until approval."}
             </p>
           ) : status === "approved" ? (
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "సిబ్బంది ఫోటోను అప్రూవ్ చేశారు. ఇది వ్యక్తి ఐడీను లేదా ప్రొఫైల్‌లోని ఇతర వివరాలను వెరిఫై చేయదు. ఫోటో ఎవరికి కనిపించాలనేది మీ ప్రైవసీ ఎంపిక, ప్రొఫైల్ అప్రూవల్‌పై ఆధారపడి ఉంటుంది."
+                ? "సిబ్బంది ఫోటోను అప్రూవ్ చేశారు. ఇది వ్యక్తి ఐడీను లేదా ప్రొఫైల్‌లోని ఇతర వివరాలను వెరిఫై చేయదు. ఫోటో ఎవరికి కనిపించాలనేది మీ గోప్యత ఎంపిక, ప్రొఫైల్ అప్రూవల్‌పై ఆధారపడి ఉంటుంది."
                 : "Staff approved the photo. This does not verify identity or other profile details; visibility depends on your privacy choice and profile approval."}
             </p>
           ) : status === "rejected" ? (
@@ -125,11 +125,11 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
               {te ? st?.photo_reason_te || "స్పష్టమైన, ఒక్కరే కనిపించే అసలు ఫోటోను ఎంచుకోండి." : st?.photo_reason || "Choose a clear, original photo showing one person."}
             </p>
           ) : status === "loading" ? (
-            <p className="mt-1 text-xs text-slate-600"><Duo en="Please wait while we check the saved status." te="సేవ్ చేసిన స్థితిని తనిఖీ చేస్తున్నాం. దయచేసి వేచి ఉండండి." /></p>
+            <p className="mt-1 text-xs text-slate-600"><Duo en="Please wait while we check the saved status." te="సేవ్ చేసిన స్టేటస్‌ని తనిఖీ చేస్తున్నాం. దయచేసి వేచి ఉండండి." /></p>
           ) : (
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "స్పష్టమైన అసలు ప్రొఫైల్ ఫోటోను అప్‌లోడ్ చేయండి. సిబ్బంది రివ్యూ చేస్తారు. మీ ప్రైవసీ ఎంపిక పని చేస్తుంది."
+                ? "స్పష్టమైన అసలు ప్రొఫైల్ ఫోటోను అప్‌లోడ్ చేయండి. సిబ్బంది రివ్యూ చేస్తారు. మీ గోప్యత ఎంపిక పని చేస్తుంది."
                 : "Upload a clear, original profile photo for staff review. Your privacy choice remains in effect."}
             </p>
           )}
@@ -169,10 +169,11 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
         {status === "pending" || status === "loading" ? (
           <button
             type="button"
+            data-testid="refresh-review-status"
             onClick={() => void load()}
             className="min-h-10 w-full rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 sm:w-auto"
           >
-            <Duo en="Refresh review status" te="సమీక్ష స్థితిని మళ్లీ తనిఖీ చేయండి" />
+            <Duo en="Refresh review status" te="సమీక్ష స్టేటస్‌ని మళ్లీ తనిఖీ చేయండి" />
           </button>
         ) : null}
         {err ? <p role="alert" className={`text-xs font-semibold text-rose-700 ${te ? "telugu" : ""}`}>{err}</p> : null}

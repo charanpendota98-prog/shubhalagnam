@@ -91,7 +91,7 @@ export default function PartnerRegisterPage() {
   const submit = async () => {
     if(registerLock.current||dashBusy)return;
     if (!f.name.trim() || !f.phone.trim() || !f.state || !f.district.trim()) {
-      setMsg(te ? "పేరు, మొబైల్, రాష్ట్రం మరియు జిల్లా ఇవ్వండి." : "Enter your name, mobile, state and district.");
+      setMsg(te ? "పేరు, ఫోన్, రాష్ట్రం మరియు జిల్లా ఇవ్వండి." : "Enter your name, mobile, state and district.");
       return;
     }
     invalidatePrivate();registerLock.current=true;setBusy(true);setMsg("");setDone(null);setDashError("");setDash(null);
@@ -104,7 +104,7 @@ export default function PartnerRegisterPage() {
         setMsg(te?"రిజిస్ట్రేషన్ రిజల్ట్ కన్ఫర్మ్ అవ్వలేదు. మీ వివరాలు అలాగే ఉన్నాయి. మళ్లీ సృష్టించే ముందు మీకు ID వచ్చిందో చూడండి.":"Registration could not be confirmed. Your details are preserved. Check whether you received an ID before creating another request.");return;
       }
       setDone(confirmed);setLookup(confirmed.partner_id);setPhoneForAccess(f.phone);setPrivateDash(null);setPartnerToken("");
-      setMsg(confirmed.already?(te?"ఈ మొబైల్‌కు ఇప్పటికే పార్ట్‌నర్ ID ఉంది. అదే ID చూపిస్తున్నాం.":"This mobile already has a partner ID. Your existing ID is shown."):(te?"పార్ట్‌నర్ ID క్రియేట్ అయింది.":"Partner ID created."));
+      setMsg(confirmed.already?(te?"ఈ ఫోన్‌కు ఇప్పటికే పార్ట్‌నర్ ID ఉంది. అదే ID చూపిస్తున్నాం.":"This mobile already has a partner ID. Your existing ID is shown."):(te?"పార్ట్‌నర్ ID క్రియేట్ అయింది.":"Partner ID created."));
     }catch{
       if(active.current)setMsg(te?"రిజిస్ట్రేషన్ రిజల్ట్ కన్ఫర్మ్ అవ్వలేదు. మీ వివరాలు అలాగే ఉన్నాయి. మళ్లీ సృష్టించే ముందు మీకు ID వచ్చిందో చూడండి.":"Registration could not be confirmed. Your details are preserved. Check whether you received an ID before creating another request.");
     }finally{registerLock.current=false;if(active.current)setBusy(false);}
@@ -132,11 +132,11 @@ export default function PartnerRegisterPage() {
       if(!currentPrivate(version))return false;
       if(!partnerPrivateDashboardResult(status,d,id)){
         setPrivateDash(null);setPartnerToken("");
-        setAuthMsg(te?"పర్సనల్ వివరాలు కన్ఫర్మ్ అవ్వలేదు. మొబైల్‌ను మళ్లీ వెరిఫై చేయండి.":"Private details could not be confirmed. Verify the registered mobile again.");return false;
+        setAuthMsg(te?"పర్సనల్ వివరాలు కన్ఫర్మ్ అవ్వలేదు. ఫోన్‌ను మళ్లీ వెరిఫై చేయండి.":"Private details could not be confirmed. Verify the registered mobile again.");return false;
       }
       setPrivateDash(d);setAuthMsg("");return true;
     }catch{
-      if(currentPrivate(version)){setPrivateDash(null);setPartnerToken("");setAuthMsg(te?"పర్సనల్ వివరాలు కన్ఫర్మ్ అవ్వలేదు. మొబైల్‌ను మళ్లీ వెరిఫై చేయండి.":"Private details could not be confirmed. Verify the registered mobile again.");}
+      if(currentPrivate(version)){setPrivateDash(null);setPartnerToken("");setAuthMsg(te?"పర్సనల్ వివరాలు కన్ఫర్మ్ అవ్వలేదు. ఫోన్‌ను మళ్లీ వెరిఫై చేయండి.":"Private details could not be confirmed. Verify the registered mobile again.");}
       return false;
     }
   };
@@ -144,7 +144,7 @@ export default function PartnerRegisterPage() {
   const sendPartnerOtp=async()=>{
     if(authLock.current)return;
     const phone=phoneForAccess.replace(/\D/g,"");
-    if(!/^[6-9]\d{9}$/.test(phone)){setAuthMsg(te?"పార్ట్‌నర్ రిజిస్ట్రేషన్లో ఉన్న 10 అంకెల మొబైల్ ఇవ్వండి.":"Enter the 10-digit mobile number registered to this partner ID.");return;}
+    if(!/^[6-9]\d{9}$/.test(phone)){setAuthMsg(te?"పార్ట్‌నర్ రిజిస్ట్రేషన్లో ఉన్న 10 అంకెల ఫోన్ ఇవ్వండి.":"Enter the 10-digit mobile number registered to this partner ID.");return;}
     const version=privateVersion.current;authLock.current=true;setAuthBusy(true);setAuthMsg("");setOtpSent(false);setOtpCode("");
     try{
       const {status,data:d}=await boundedJson("/api/otp/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,purpose:"login"})});
@@ -158,7 +158,7 @@ export default function PartnerRegisterPage() {
   const verifyPartnerOtp=async()=>{
     if(authLock.current)return;
     const id=String(dash?.partner_id||"");const phone=phoneForAccess.replace(/\D/g,"");const code=otpCode.trim();
-    if(!id||id!==lookup.trim()||!/^[6-9]\d{9}$/.test(phone)||!/^\d{4}$/.test(code)){setAuthMsg(te?"పార్ట్‌నర్ ID, ఎంటర్ చేసిన మొబైల్ మరియు 4 అంకెల OTP ఇవ్వండి.":"Enter the partner ID, registered mobile and 4-digit OTP.");return;}
+    if(!id||id!==lookup.trim()||!/^[6-9]\d{9}$/.test(phone)||!/^\d{4}$/.test(code)){setAuthMsg(te?"పార్ట్‌నర్ ID, ఎంటర్ చేసిన ఫోన్ మరియు 4 అంకెల OTP ఇవ్వండి.":"Enter the partner ID, registered mobile and 4-digit OTP.");return;}
     const version=privateVersion.current;authLock.current=true;setAuthBusy(true);setAuthMsg("");setPrivateDash(null);setPartnerToken("");
     try{
       const {status:verifyStatus,data:verifyData}=await boundedJson("/api/otp/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,code})});
@@ -166,7 +166,7 @@ export default function PartnerRegisterPage() {
       if(verifyStatus!==200||verifyData?.success!==true){setAuthMsg(apiDisplayMessage(verifyData,te,te?"OTP సరిపోలలేదు.":"One-time code verification failed."));return;}
       const {status,data}=await boundedJson(`/api/referral/partner/${encodeURIComponent(id)}/auth`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone})});
       if(!currentPrivate(version))return;
-      if(status!==200||data?.success!==true||typeof data?.partner_token!=="string"||!data.partner_token.trim()){setAuthMsg(apiDisplayMessage(data,te,te?"ఈ మొబైల్ ఈ పార్ట్‌నర్ ID కి సరిపోలలేదు.":"That mobile number does not match this partner ID."));return;}
+      if(status!==200||data?.success!==true||typeof data?.partner_token!=="string"||!data.partner_token.trim()){setAuthMsg(apiDisplayMessage(data,te,te?"ఈ ఫోన్ ఈ పార్ట్‌నర్ ID కి సరిపోలలేదు.":"That mobile number does not match this partner ID."));return;}
       setPartnerToken(data.partner_token);await loadPrivateDash(id,data.partner_token,version);
     }catch{if(currentPrivate(version))setAuthMsg(te?"వెరిఫికేషన్ కన్ఫర్మ్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.":"Verification could not be confirmed. Please retry.");}
     finally{if(currentPrivate(version)){authLock.current=false;setAuthBusy(false);}}
@@ -175,8 +175,8 @@ export default function PartnerRegisterPage() {
   const requestPartnerPayout=async()=>{
     if(payoutLock.current||payoutNeedsCheck||Number(privateDash?.pending_payout)>0)return;
     const id=String(privateDash?.partner_id||"");const amount=Number(payoutAmount);
-    if(!partnerToken||!id||id!==lookup.trim()||id!==dash?.partner_id){setPayoutMsg(te?"ముందుగా రిజిస్టర్ అయిన మొబైల్‌ను వెరిఫై చేయండి.":"Verify the registered mobile first.");return;}
-    if(!Number.isInteger(amount)||amount<50||amount>Number(privateDash?.wallet||0)){setPayoutMsg(te?"మొత్తం కనీసం ₹50 ఉండాలి. అందుబాటులో ఉన్న వాలెట్ నిల్వకు మించకూడదు.":"Enter a whole-rupee amount from ₹50 up to your available wallet balance.");return;}
+    if(!partnerToken||!id||id!==lookup.trim()||id!==dash?.partner_id){setPayoutMsg(te?"ముందుగా రిజిస్టర్ అయిన ఫోన్‌ను వెరిఫై చేయండి.":"Verify the registered mobile first.");return;}
+    if(!Number.isInteger(amount)||amount<50||amount>Number(privateDash?.wallet||0)){setPayoutMsg(te?"మొత్తం మినిమమ్ ₹50 ఉండాలి. అందుబాటులో ఉన్న స్టోరేజ్‌కు మించకూడదు.":"Enter a whole-rupee amount from ₹50 up to your available wallet balance.");return;}
     if(!payoutUpi.trim()){setPayoutMsg(te?"మీ UPI ID ఇవ్వండి.":"Enter your UPI ID.");return;}
     const version=privateVersion.current;const token=partnerToken;const upi=payoutUpi.trim();payoutLock.current=true;authLock.current=true;setAuthBusy(true);setPayoutBusy(true);setPayoutMsg("");
     try{
@@ -184,9 +184,9 @@ export default function PartnerRegisterPage() {
       if(!currentPrivate(version))return;
       const requestId=partnerPayoutResult(status,data,id,amount,upi);
       setPayoutNeedsCheck(true);
-      if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు వాలెట్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
-      setPayoutAmount("");setPayoutMsg(te?`అభ్యర్థన ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
-    }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు వాలెట్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
+      if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
+      setPayoutAmount("");setPayoutMsg(te?`రిక్వెస్ట్ ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
+    }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
     finally{if(currentPrivate(version)){payoutLock.current=false;authLock.current=false;setAuthBusy(false);setPayoutBusy(false);}}
   };
   const refreshPartnerWallet=async()=>{
@@ -204,7 +204,7 @@ export default function PartnerRegisterPage() {
       <p className="mt-2 text-lg font-bold text-slate-900">{te ? "మీ పరిచయం. ఒక కుటుంబానికి కొత్త ఆరంభం." : "Your introduction. A family's new beginning."}</p>
       <p className="mt-1 text-sm text-emerald-800 font-bold telugu">
         {duo("Anyone can request a referral partner ID. Credits and any cash reward follow separate eligibility terms.",
-             "ఎవరైనా referral partner ID కోసం నమోదు చేసుకోవచ్చు. Credits మరియు cash reward కు వేర్వేరు అర్హత నియమాలు వర్తిస్తాయి.")}
+             "ఎవరైనా referral partner ID కోసం రిజిస్టర్ చేసుకోవచ్చు. Credits మరియు cash reward కు వేర్వేరు అర్హత నియమాలు వర్తిస్తాయి.")}
       </p>
       <p className="mt-1 text-sm text-slate-600 telugu">
         {duo("Create your ID and link. A valid referral attachment grants +2 interest-request credits to you and +1 to the new user (not cash). You may qualify for ₹50 once only if the referred user's first paid consumer-plan payment is at least ₹99. Exclusions apply; payout requests receive manual review.",
@@ -242,9 +242,9 @@ export default function PartnerRegisterPage() {
               autoComplete="name" className="input-mobile mt-1" />
           </div>
           <div>
-            <label className="text-[13px] font-bold">📞 {duo("Mobile", "మొబైల్")} *</label>
-            <input aria-label={te ? "10 అంకెల మొబైల్ నంబర్" : "10-digit mobile number"} value={f.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, "").slice(0, 10))}
-              inputMode="numeric" autoComplete="tel" placeholder={te ? "10 అంకెల మొబైల్ నంబర్" : "10-digit mobile number"} className="input-mobile mt-1" />
+            <label className="text-[13px] font-bold">📞 {duo("Mobile", "ఫోన్")} *</label>
+            <input aria-label={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"} value={f.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, "").slice(0, 10))}
+              inputMode="numeric" autoComplete="tel" placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"} className="input-mobile mt-1" />
           </div>
           <div>
             <label className="text-[13px] font-bold">🏠 {duo("Address", "చిరునామా")}</label>
@@ -274,7 +274,7 @@ export default function PartnerRegisterPage() {
             </div>
           </div>
           {msg ? <p className="text-[13px] font-medium text-maroon">{msg}</p> : null}
-          <button type="button" onClick={submit} disabled={busy||dashBusy}
+          <button type="button" data-testid="create-partner-id" onClick={submit} disabled={busy||dashBusy}
             className="w-full rounded-2xl maroon-gradient text-white font-bold py-3 disabled:opacity-50">
             {busy ? "…" : <>🚀 <Duo en="Create my Partner ID" te="నా పార్టనర్ ID సృష్టించండి" /></>}
           </button>
@@ -335,7 +335,7 @@ export default function PartnerRegisterPage() {
             </div>
             <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[12px] leading-relaxed text-slate-600">
               {duo("Public dashboard shows aggregate counts only. Wallet balance and payout details require verification of the mobile number registered to this partner ID.",
-                   "Public పేజీ లో మొత్తం లెక్కలే కనిపిస్తాయి. Wallet balance మరియు payout వివరాల కోసం ఈ partner ID కు నమోదైన మొబైల్ verify చేయాలి.")}
+                   "Public పేజీ లో మొత్తం లెక్కలే కనిపిస్తాయి. Wallet balance మరియు payout వివరాల కోసం ఈ partner ID కు నమోదైన ఫోన్ verify చేయాలి.")}
             </p>
             {Array.isArray(dash.joins) && dash.joins.length ? (
               <div className="rounded-xl border border-slate-200 bg-white p-2 text-left space-y-1" aria-label={te ? "ఐడీ వివరాలు లేని referral activity" : "Anonymous referral activity"}>
@@ -352,11 +352,11 @@ export default function PartnerRegisterPage() {
             ) : null}
             {!privateReady ? (
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
-                <h3 className="text-sm font-bold text-maroon">🔐 {duo("Verify partner mobile to view wallet", "Wallet చూడటానికి partner మొబైల్ verify చేయండి")}</h3>
+                <h3 className="text-sm font-bold text-maroon">🔐 {duo("Verify partner mobile to view wallet", "Wallet చూడటానికి partner ఫోన్ verify చేయండి")}</h3>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
-                  <input aria-label={te ? "రిజిస్టర్ అయిన 10 అంకెల మొబైల్" : "Registered 10-digit mobile"} type="tel" inputMode="numeric" autoComplete="tel" value={phoneForAccess}
+                  <input aria-label={te ? "రిజిస్టర్ అయిన 10 అంకెల ఫోన్" : "Registered 10-digit mobile"} type="tel" inputMode="numeric" autoComplete="tel" value={phoneForAccess}
                     onChange={(e) => {invalidatePrivate();setPhoneForAccess(e.target.value.replace(/\D/g, "").slice(0, 10));}}
-                    placeholder={te ? "రిజిస్టర్ అయిన 10 అంకెల మొబైల్" : "Registered 10-digit mobile"}
+                    placeholder={te ? "రిజిస్టర్ అయిన 10 అంకెల ఫోన్" : "Registered 10-digit mobile"}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
                   <button type="button" onClick={sendPartnerOtp} disabled={authBusy}
                     className="min-h-10 rounded-xl bg-[#7A0C2E] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
@@ -379,7 +379,7 @@ export default function PartnerRegisterPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
-                <h3 className="text-sm font-bold text-emerald-900">👛 {duo("Private wallet & payout request", "వ్యక్తిగత wallet మరియు payout అభ్యర్థన")}</h3>
+                <h3 className="text-sm font-bold text-emerald-900">👛 {duo("Private wallet & payout request", "వ్యక్తిగత wallet మరియు payout రిక్వెస్ట్")}</h3>
                 <div className="grid grid-cols-1 gap-2 text-center text-[12px] sm:grid-cols-3">
                   <div className="rounded-xl bg-white p-3"><b>₹{privateDash.wallet ?? 0}</b><br />{duo("Available wallet", "అందుబాటులో ఉన్న wallet")}</div>
                   <div className="rounded-xl bg-white p-3"><b>₹{privateDash.pending_payout ?? 0}</b><br />{duo("Under review", "Review లో ఉంది")}</div>
@@ -387,7 +387,7 @@ export default function PartnerRegisterPage() {
                 </div>
                 <p className="text-[12px] leading-relaxed text-slate-600">
                   {duo("A payout request is not a transfer. Requests receive manual review; processing time is not guaranteed.",
-                       "Payout request పంపడం transfer కాదు. అభ్యర్థనలకు manual review ఉంటుంది; processing time హామీ లేదు.")}
+                       "Payout request పంపడం transfer కాదు. రిక్వెస్ట్లకు manual review ఉంటుంది; processing time హామీ లేదు.")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label className="text-[11px] font-semibold text-slate-700">{duo("Amount (₹50 minimum)", "మొత్తం (కనీసం ₹50)")}
@@ -403,10 +403,10 @@ export default function PartnerRegisterPage() {
                 </div>
                 <button type="button" onClick={requestPartnerPayout} disabled={payoutBusy || payoutNeedsCheck || Number(privateDash.pending_payout)>0 || Number(privateDash.wallet || 0) < 50}
                   className="min-h-11 w-full rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-                  {payoutBusy ? "…" : duo("Submit payout request", "Payout అభ్యర్థన పంపండి")}
+                  {payoutBusy ? "…" : duo("Submit payout request", "Payout రిక్వెస్ట్ పంపండి")}
                 </button>
                 <button type="button" onClick={refreshPartnerWallet} disabled={payoutBusy} className="min-h-11 w-full rounded-xl border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-900 disabled:opacity-50">{duo("Refresh wallet", "నిల్వను రిఫ్రెష్ చేయండి")}</button>
-                {Number(privateDash.pending_payout)>0?<p className="text-xs text-emerald-900" role="status">{duo("A request amount is under review. Wait for its review before submitting another request.","ఒక అభ్యర్థన మొత్తం సమీక్షలో ఉంది. మరో అభ్యర్థన పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.")}</p>:null}
+                {Number(privateDash.pending_payout)>0?<p className="text-xs text-emerald-900" role="status">{duo("A request amount is under review. Wait for its review before submitting another request.","ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.")}</p>:null}
                 {payoutMsg ? <p className="text-xs font-medium text-emerald-900" role="status">{payoutMsg}</p> : null}
                 {authMsg ? <p className="text-xs font-medium text-emerald-900" role="status">{authMsg}</p> : null}
               </div>

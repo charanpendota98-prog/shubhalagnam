@@ -43,7 +43,7 @@ export default function OfflinePage() {
           </LocaleAnchor>
         ) : (
           <p className="mt-4 text-[11px] text-gray-500">
-            {te ? "ఈ వెబ్‌సైట్‌లో వాట్సాప్ సహాయ కాంటాక్ట్ వివరాలు అందుబాటులో లేవు." : "WhatsApp support is not configured for this deployment."}
+            {te ? "ఈ వెబ్‌సైట్‌లో వాట్సాప్ సహాయ సంప్రదింపు వివరాలు అందుబాటులో లేవు." : "WhatsApp support is not configured for this deployment."}
           </p>
         )}
       </div>

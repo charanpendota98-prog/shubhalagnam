@@ -169,7 +169,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
 
   const configLabel = (k: string) =>
     k === "commission_paise"
-      ? tr("commission (పేమెంట్ referral)", "commission (per paid referral)")
+      ? tr("commission (చెల్లింపు referral)", "commission (per paid referral)")
       : tr(`బోనస్ ${k.split(":")[1]} చెల్లింపు referrals వద్ద`, `bonus at ${k.split(":")[1]} paid referrals`);
 
   if (loadError) {
@@ -287,7 +287,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-mono font-semibold">{f.member}</span>
               <span className="text-xs text-slate-500">
-                {tr("ఎలిజిబిలిటీ referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("హోల్డ్‌బ్యాక్", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
+                {tr("అర్హత referrals", "qualifying referrals")}: {f.count} · {tr("అందుబాటులో", "available")} {inr(f.balance.available_paise)} · {tr("పెండింగ్", "pending")} {inr(f.balance.pending_paise)} · {tr("హోల్డ్‌బ్యాక్", "holdback")} {inr(f.balance.holdback_paise ?? 0)}
               </span>
             </div>
             {f.flags.map((fl) => {
@@ -326,7 +326,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
           </label>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          {tr("Ban ఒక identifier ను అనుసరిస్తుంది - అదే member/phone/device/instrument/destination షేర్ చేసే ఏ అకౌంట్‌కైనా వర్తిస్తుంది.",
+          {tr("Ban ఒక identifier ను అనుసరిస్తుంది - అదే member/phone/device/instrument/destination షేర్ చేసే ఏ ఖాతా‌కైనా వర్తిస్తుంది.",
               "A ban follows the identifier to every account that shares it.")}
         </p>
         {bans.length === 0 && <div className="mt-2 text-sm text-slate-500">{tr("చురుకు bans లేవు", "No active bans.")}</div>}

@@ -429,7 +429,7 @@ export default function SiteHeader() {
               href="/register"
               className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
             >
-              <span>{te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}</span>
+              <span>{te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}</span>
             </Link>
           )}
           <button type="button"
@@ -465,7 +465,7 @@ export default function SiteHeader() {
       {/* Mobile menu card — grouped + scrollable */}
       <nav
         id="mobile-menu"
-        aria-label={te ? "మొబైల్ నావిగేషన్" : "Mobile navigation"}
+        aria-label={te ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}
         aria-hidden={!open}
         inert={!open}
         data-open={open}
@@ -497,7 +497,7 @@ export default function SiteHeader() {
                 href="/register"
                 className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
               >
-                {te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}
+                {te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}
               </Link>
             )}
           </div>

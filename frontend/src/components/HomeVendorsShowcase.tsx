@@ -244,7 +244,7 @@ export default function HomeVendorsShowcase() {
                     <WhatsAppIcon className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                     <span>{te ? "వాట్సాప్ విచారణ" : "WhatsApp enquiry"}</span>
                   </LocaleAnchor>
-                ) : <span className="min-h-10 py-2 px-3 rounded-xl bg-gray-100 text-gray-500 text-xs text-center flex items-center justify-center">{te ? "కాంటాక్ట్ అందుబాటులో లేదు" : "Contact unavailable"}</span>}
+                ) : <span className="min-h-10 py-2 px-3 rounded-xl bg-gray-100 text-gray-500 text-xs text-center flex items-center justify-center">{te ? "సంప్రదింపు అందుబాటులో లేదు" : "Contact unavailable"}</span>}
                 <Link
                   href={`/vendors/${v.id}`}
                   className="min-h-10 py-2 px-3 rounded-xl border border-gold/60 hover:bg-amber-50 text-maroon font-bold text-xs text-center transition flex items-center justify-center"

@@ -233,7 +233,7 @@ export default function SavedSearchWorkspace() {
       ? (te ? "సరిపోయే ప్రొఫైళ్లు ఉన్నాయి, కానీ సజెషన్‌లు క్యూలో పెట్టలేదు." : "Matching profiles are available, but no alerts were queued.")
       : skipped > 0
       ? (te ? `సూచనలు క్యూలో పెట్టలేదు. ${skipped} శోధనలను దాటవేశాం.` : `No alerts were queued. ${skipped} saved search(es) were skipped.`)
-      : (te ? "ఇప్పుడు దాచుకున్న సెర్చ్‌లకు కొత్త ప్రొఫైళ్లు లేవు." : "There are no new saved-search matches right now.");
+      : (te ? "ఇప్పుడు దాచుకున్న వెతుకుడులకు కొత్త ప్రొఫైళ్లు లేవు." : "There are no new saved-search matches right now.");
     setNotice({ tone: queued > 0 ? "ok" : "info", text });
   };
 
@@ -260,7 +260,7 @@ export default function SavedSearchWorkspace() {
       setNotice({ tone: "error", text: te ? "తొలగింపు కన్ఫర్మ్ అవ్వలేదు. మళ్లీ తెరిచి చూడండి." : "Deletion could not be confirmed. Reload and check before trying again." });
       return;
     }
-    setNotice({ tone: "info", text: te ? "దాచుకున్న సెర్చ్‌ను తొలగించాం." : "Saved search deleted." });
+    setNotice({ tone: "info", text: te ? "దాచుకున్న వెతుకుడును తొలగించాం." : "Saved search deleted." });
   };
 
   if (unauthorized || (!loading && !myId)) {
@@ -281,7 +281,7 @@ export default function SavedSearchWorkspace() {
           href="/matches"
           className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon"
         >
-          {te ? "కొత్త సెర్చ్ సేవ్ చేయండి" : "Save a new search"}
+          {te ? "కొత్త వెతుకుడు సేవ్ చేయండి" : "Save a new search"}
         </Link>
       </div>
 
@@ -323,7 +323,7 @@ export default function SavedSearchWorkspace() {
               title={te ? "దాచుకున్న సెర్చెస్ ఇంకా లేవు" : "No saved searches yet"}
               description={
                 te
-                  ? "మీకు నచ్చిన ఫిల్టర్లతో శోధించి, ఆ సెర్చ్‌ను సేవ్ చేసుకోండి — తర్వాత ఒకే క్లిక్‌లో తిరిగి చూడవచ్చు."
+                  ? "మీకు నచ్చిన ఫిల్టర్లతో శోధించి, ఆ వెతుకుడును సేవ్ చేసుకోండి — తర్వాత ఒకే క్లిక్‌లో తిరిగి చూడవచ్చు."
                   : "Search with the filters you care about and save it — then come back to those exact results in one tap."
               }
               action={
@@ -350,7 +350,7 @@ export default function SavedSearchWorkspace() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <h2 className="break-words text-sm font-bold text-slate-900 sm:text-base">
-                        {String(search.name || (te ? "సేవ్ చేసిన సెర్చ్" : "Saved search"))}
+                        {String(search.name || (te ? "సేవ్ చేసిన వెతుకుడు" : "Saved search"))}
                       </h2>
                       <p className="mt-1 text-xs leading-relaxed text-slate-600">
                         {summarizeSavedSearch(search.filters || {}, te)}
@@ -403,7 +403,7 @@ export default function SavedSearchWorkspace() {
                       {broad && (
                         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
                           {te
-                            ? "ఈ సెర్చ్‌లో ఫిల్టర్లు లేవు. దాదాపు అన్ని ప్రొఫైళ్లు సరిపోతాయి."
+                            ? "ఈ వెతుకుడులో ఫిల్టర్లు లేవు. దాదాపు అన్ని ప్రొఫైళ్లు సరిపోతాయి."
                             : "This search has no filters, so almost every profile matches it."}
                         </p>
                       )}
@@ -455,7 +455,7 @@ export default function SavedSearchWorkspace() {
                       disabled={busy}
                       onClick={() => void sendNow(search)}
                     >
-                      {te ? "అన్ని సెర్చ్‌ల సజెషన్‌లు పంపండి" : "Send alerts for all enabled searches"}
+                      {te ? "అన్ని వెతుకుడుల సజెషన్‌లు పంపండి" : "Send alerts for all enabled searches"}
                     </Button>
 
                     {confirmDeleteId === id ? (
@@ -478,7 +478,7 @@ export default function SavedSearchWorkspace() {
                     <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
                       <p className="text-xs leading-relaxed text-amber-950">
                         {te
-                          ? "ఈ సెర్చ్‌కు సరిపోయే కొత్త ప్రొఫైళ్లు ఉన్నప్పుడు మీకు WhatsApp మెసేజ్ పంపాలని మీరు అడుగుతున్నారు. ఇది మీ ఇష్టం; ఎప్పుడైనా ఆపేయవచ్చు. మెసేజ్‌లో ఫోన్ నంబర్లు ఉండవు."
+                          ? "ఈ వెతుకుడుకు సరిపోయే కొత్త ప్రొఫైళ్లు ఉన్నప్పుడు మీకు WhatsApp మెసేజ్ పంపాలని మీరు అడుగుతున్నారు. ఇది మీ ఇష్టం; ఎప్పుడైనా ఆపేయవచ్చు. మెసేజ్‌లో ఫోన్ నంబర్లు ఉండవు."
                           : "You are asking us to send you a WhatsApp message when new profiles match this search. This is optional and you can stop it any time. The message never contains phone numbers."}
                       </p>
                       <label className="flex min-h-11 items-start gap-2 text-xs font-semibold text-amber-950">
@@ -493,7 +493,7 @@ export default function SavedSearchWorkspace() {
                         />
                         <span>
                           {te
-                            ? "ఈ సెర్చ్‌కు WhatsApp సజెషన్‌లు కావాలని నేను ఒప్పుకుంటున్నాను."
+                            ? "ఈ వెతుకుడుకు WhatsApp సజెషన్‌లు కావాలని నేను ఒప్పుకుంటున్నాను."
                             : "I want WhatsApp alerts for this saved search. I consent."}
                         </span>
                       </label>
@@ -509,10 +509,10 @@ export default function SavedSearchWorkspace() {
                     <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
                       {alertsOn
                         ? te
-                          ? "ఈ సెర్చ్‌ను తొలగిస్తే దీనికి వచ్చే సజెషన్‌లు కూడా ఆగుతాయి."
+                          ? "ఈ వెతుకుడును తొలగిస్తే దీనికి వచ్చే సజెషన్‌లు కూడా ఆగుతాయి."
                           : "Deleting also stops future alerts for this saved search."
                         : te
-                          ? "దాచుకున్న ఈ సెర్చ్ మాత్రమే డిలీట్ అవుతుంది."
+                          ? "దాచుకున్న ఈ వెతుకుడు మాత్రమే డిలీట్ అవుతుంది."
                           : "Only this saved search will be deleted."}
                     </p>
                   )}

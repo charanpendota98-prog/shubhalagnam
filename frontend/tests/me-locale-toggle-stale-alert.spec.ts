@@ -199,7 +199,7 @@ for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALE
 const PAY = {
   claimOk: {en: 'UTR submitted.', te: 'UTR రిజిస్టర్ అయింది.'},
   claimFail: {en: 'The UTR could not be submitted. Please try again.', te: 'UTR రిజిస్టర్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.'},
-  confirmed: {en: 'Payment confirmed.', te: 'పేమెంట్ కన్ఫర్మ్ అయింది.'},
+  confirmed: {en: 'Payment confirmed.', te: 'చెల్లింపు కన్ఫర్మ్ అయింది.'},
 };
 async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razorpay', claimOk: boolean) {
   await page.setViewportSize({width: 390, height: 900});

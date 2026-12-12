@@ -107,7 +107,7 @@ export function savedSearchParts(filters, te) {
   if (f.district) parts.push(`${te ? "జిల్లా" : "District"}: ${joinValues(f.district)}`);
   if (f.state) parts.push(`${te ? "రాష్ట్రం" : "State"}: ${joinValues(f.state)}`);
   if (f.education) parts.push(`${te ? "విద్య" : "Education"}: ${joinValues(f.education)}`);
-  if (f.job) parts.push(`${te ? "జాబ్" : "Work"}: ${joinValues(f.job)}`);
+  if (f.job) parts.push(`${te ? "ఉద్యోగం" : "Work"}: ${joinValues(f.job)}`);
   if (f.marital_status) {
     parts.push(`${te ? "వైవాహిక స్టేటస్" : "Marital status"}: ${joinValues(f.marital_status)}`);
   }
@@ -143,7 +143,7 @@ export function savedSearchParts(filters, te) {
  */
 export function summarizeSavedSearch(filters, te, limit = SUMMARY_PART_LIMIT) {
   const parts = savedSearchParts(filters, te);
-  if (!parts.length) return te ? "సెర్చ్ ఫిల్టర్లు" : "Search filters";
+  if (!parts.length) return te ? "వెతుకుడు ఫిల్టర్లు" : "Search filters";
   const kept = parts.slice(0, limit);
   const overflow = parts.length - kept.length;
   const text = kept.join(" · ");

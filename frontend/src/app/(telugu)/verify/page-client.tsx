@@ -121,12 +121,12 @@ export default function VerifyPage() {
   return (
     <div className="mv-trust-workspace mx-auto max-w-2xl px-4 py-8 pb-36">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-maroon min-w-0"><Camera className="mr-1 inline-block h-6 w-6 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Verify Profile" te="ప్రొఫైల్ ధృవీకరణ" /></h1>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-maroon min-w-0"><Camera className="mr-1 inline-block h-6 w-6 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Verify Profile" te="ప్రొఫైల్ వెరిఫికేషన్" /></h1>
         <Link href="/matches" className="text-[13px] font-bold text-maroon shrink-0"><Duo en="Skip for now ›" te="ప్రస్తుతానికి దాటవేయి ›" /></Link>
       </div>
 
       <div className="mt-4 rounded-xl border border-gold/30 bg-white p-3 text-[12px]" role="status">
-        {!sessionReady ? (te ? "అకౌంట్ చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ అకౌంట్ Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీరు వేరొకరి ప్రొఫైల్ చూడాలంటే login అవసరం లేదు — బ్యాడ్జ్ ఎలా చదవాలో కింద ఉంది. మీ స్వంత ప్రొఫైల్ ధృవీకరించుకోవాలంటే మాత్రం login అవ్వాలి." : "You do not need to sign in to read a badge on someone else's profile — how to read one is below. Signing in is only for verifying your own profile.")}
+        {!sessionReady ? (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ ఖాతా Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీ ప్రొఫైల్ వెరిఫై చేయడానికి login అవ్వండి." : "Sign in to verify your own profile.")}
       </div>
 
       {/* 👪 Most arrivals are a family checking someone else's profile, not a member
@@ -190,14 +190,14 @@ export default function VerifyPage() {
             <div aria-hidden="true" className={`absolute -bottom-1 -right-1 w-10 h-10 rounded-full flex items-center justify-center text-xl border-4 border-white ${status === "approved" ? "bg-emerald-500 text-white" : status === "rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-900"}`}>{status === "approved" ? <CircleCheck className="h-5 w-5" aria-hidden="true" focusable="false" /> : status === "rejected" ? <CircleAlert className="h-5 w-5" aria-hidden="true" focusable="false" /> : <Clock3 className="h-5 w-5" aria-hidden="true" focusable="false" />}</div>
           </div>
           <div className="flex-1 text-center sm:text-left">
-            <div className="font-bold text-[16px]"><Duo en="Verify the profile using the below option:" te="కింది విధంగా ప్రొఫైల్ ధృవీకరించండి:" /></div>
+            <div className="font-bold text-[16px]"><Duo en="Verify the profile using the below option:" te="కింది విధంగా ప్రొఫైల్ వెరిఫై చేయండి:" /></div>
             {status === "approved" ? (
               <div className="mt-3 rounded-xl bg-emerald-100 border border-emerald-300 p-3 font-bold text-emerald-900 text-[13px]">
-                <CircleCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Selfie review status recorded on your profile." te="సెల్ఫీ సమీక్ష స్థితి మీ ప్రొఫైల్‌లో రికార్డ్ అయింది." />
+                <CircleCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Selfie review status recorded on your profile." te="సెల్ఫీ సమీక్ష స్టేటస్ మీ ప్రొఫైల్‌లో రికార్డ్ అయింది." />
               </div>
             ) : status === "pending" ? (
               <div className="mt-3 rounded-xl bg-amber-50 border border-amber-300 p-3 text-[13px] telugu">
-                <Clock3 className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><b>{duo("Selfie under review", "సెల్ఫీ పరిశీలనలో ఉంది")}</b> — {duo("you get the badge once admin approves", "అడ్మిన్ ఆమోదించగానే బ్యాడ్జ్ వస్తుంది")}
+                <Clock3 className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><b>{duo("Selfie under review", "సెల్ఫీ రివ్యూలో ఉంది")}</b> — {duo("you get the badge once admin approves", "అడ్మిన్ ఆమోదించగానే బ్యాడ్జ్ వస్తుంది")}
                 <button type="button" aria-label={te ? "రివ్యూ స్టేటస్‌ను మళ్లీ చెక్ చేయండి" : "Refresh review status"} onClick={() => void load()} className="ml-2 font-bold text-maroon underline"><RefreshCw className="h-4 w-4" aria-hidden="true" focusable="false" /></button>
               </div>
             ) : (
@@ -211,9 +211,9 @@ export default function VerifyPage() {
                   className="mt-3 w-full rounded-xl border-2 border-maroon/40 bg-white p-3 flex items-center gap-3 hover:border-maroon disabled:opacity-50 text-left">
                   <Camera className="h-6 w-6 shrink-0" aria-hidden="true" focusable="false" />
                   <span className="flex-1">
-                    <span className="block font-bold text-[14px]"><Duo en="Verify with a live selfie" te="లైవ్ సెల్ఫీతో ధృవీకరించండి" /></span>
+                    <span className="block font-bold text-[14px]"><Duo en="Verify with a live selfie" te="లైవ్ సెల్ఫీతో వెరిఫై చేయండి" /></span>
                     <span className="block text-[12px] text-gray-600 telugu">
-                      {busy ? duo("Validating… please wait", "పరిశీలిస్తున్నాం…") : duo("Take a selfie and verify yourself", "సెల్ఫీ తీసి మిమ్మల్ని ధృవీకరించండి")}
+                      {busy ? duo("Validating… please wait", "పరిశీలిస్తున్నాం…") : duo("Take a selfie and verify yourself", "సెల్ఫీ తీసి మిమ్మల్ని వెరిఫై చేయండి")}
                     </span>
                   </span>
                   <span className="text-maroon text-xl">›</span>
@@ -221,7 +221,7 @@ export default function VerifyPage() {
               </>
             )}
             {!tsapId ? (
-              <p className="mt-2 text-[12px] text-amber-700"><CircleAlert className="mr-1 inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" />{duo("verify after login/register", "లాగిన్/రిజిస్టర్ అయ్యాక ధృవీకరించండి")}</p>
+              <p className="mt-2 text-[12px] text-amber-700"><CircleAlert className="mr-1 inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" />{duo("verify after login/register", "లాగిన్/రిజిస్టర్ అయ్యాక వెరిఫై చేయండి")}</p>
             ) : null}
             {msg ? <p className="mt-2 text-[13px] font-medium text-maroon telugu">{msg}</p> : null}
           </div>
@@ -239,7 +239,7 @@ export default function VerifyPage() {
       <section className="mt-6 rounded-2xl border border-gold/30 bg-white p-5 space-y-4">
         <div>
           <h2 className="text-[16px] font-extrabold text-maroon">
-            <ShieldCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Verification badges our staff records" te="మా సిబ్బంది నమోదు చేసే ధృవీకరణ బ్యాడ్జ్‌లు" />
+            <ShieldCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Independent Verification Badges (No Phone OTP Required)" te="స్వతంత్ర వెరిఫికేషన్ బ్యాడ్జ్‌లు (ఫోన్ OTP అవసరం లేదు)" />
           </h2>
           <p className="mt-1 text-[12px] text-gray-600 telugu">
             {te
@@ -252,8 +252,8 @@ export default function VerifyPage() {
           {[
             { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో రివ్యూ", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ సమీక్ష." },
             { icon: "selfie", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
-            { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ పరిశీలన." },
-            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / వృత్తి బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
+            { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ రివ్యూ." },
+            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / ఉద్యోగం బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల రివ్యూ." },
           ].map((item) => (
             <div key={item.en} className="rounded-xl border border-gold/25 bg-cream p-3">
               <div className="font-bold text-ink"><VerificationIcon name={item.icon} />{te ? item.te : item.en}</div>
@@ -284,7 +284,7 @@ export default function VerifyPage() {
                 className="input-mobile text-[13px]"
               >
                 <option value="education">{te ? "విద్య (Education)" : "Education Credential"}</option>
-                <option value="employment">{te ? "జాబ్ (Employment)" : "Employment / Profession"}</option>
+                <option value="employment">{te ? "ఉద్యోగం (Employment)" : "Employment / Profession"}</option>
                 <option value="government_id">{te ? "గవర్నమెంట్ ID (చివరి 4 అంకెలు మాత్రమే)" : "Government ID (last 4 digits only)"}</option>
               </select>
               <input
@@ -327,11 +327,11 @@ export default function VerifyPage() {
         ) : (
           <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]">
             <span className="text-amber-900 font-medium">
-              {te ? "మీ ప్రొఫైల్ వెరిఫికేషన్ ప్రారంభించడానికి లాగిన్ లేదా ఫ్రీ రిజిస్టర్ చేయండి." : "Sign in or register free to submit verification items for your profile."}
+              {te ? "మీ ప్రొఫైల్ వెరిఫికేషన్ ప్రారంభించడానికి లాగిన్ లేదా ఉచిత రిజిస్టర్ చేయండి." : "Sign in or register free to submit verification items for your profile."}
             </span>
             <div className="flex gap-2">
               <Link href="/login" className="rounded-lg border border-maroon px-3 py-1.5 font-bold text-maroon">{te ? "లాగిన్" : "Sign In"}</Link>
-              <Link href="/register" className="rounded-lg bg-maroon px-3 py-1.5 font-bold text-white">{te ? "ఫ్రీ రిజిస్టర్" : "Register Free"}</Link>
+              <Link href="/register" className="rounded-lg bg-maroon px-3 py-1.5 font-bold text-white">{te ? "ఉచిత రిజిస్టర్" : "Register Free"}</Link>
             </div>
           </div>
         )}

@@ -314,7 +314,7 @@ export default function DistrictsPage() {
               {te ? "మీ జిల్లాలో సరైన సంబంధం వెతుకుతున్నారా?" : "Looking for a match in your district?"}
             </h3>
             <p className="text-xs sm:text-sm text-rose-100 max-w-xl">
-              {te ? "ఈరోజే మన వివాహ ప్లాట్‌ఫారమ్‌పై ఫ్రీగా రిజిస్టర్ చేసుకోండి. మీ కులం, గోత్రం మరియు ప్రాంతానికి సరిపోయే సంబంధాలను కనుగొనండి." : "Register for free with Mana Vivaha and explore profiles that match your community, gothram, and location."}
+              {te ? "ఈరోజే మన వివాహ ప్లాట్‌ఫారమ్‌పై ఉచితంగా రిజిస్టర్ చేసుకోండి. మీ కులం, గోత్రం మరియు ప్రాంతానికి సరిపోయే సంబంధాలను కనుగొనండి." : "Register for free with Mana Vivaha and explore profiles that match your community, gothram, and location."}
             </p>
           </div>
 
@@ -322,7 +322,7 @@ export default function DistrictsPage() {
             href="/register"
             className="px-6 py-3 rounded-2xl gold-gradient text-maroon font-black text-xs sm:text-sm shadow-lg hover-lift shrink-0"
           >
-            <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఫ్రీ రిజిస్టర్" : "Register free"}</>
+            <><PencilLine aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ఉచిత రిజిస్టర్" : "Register free"}</>
           </Link>
         </div>
       </div>
