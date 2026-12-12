@@ -73,7 +73,7 @@ export default function StatusPageClient() {
         </div>
       )}
 
-      <p role="status" className="text-sm text-stone-600">{te ? "ఇది ఇప్పుడు సేకరించిన request నమూనా మాత్రమే; lifetime uptime లేదా message delivery గ్యారంటీ కాదు." : "This is a rolling sample of observed requests, not lifetime uptime or a message-delivery guarantee."}{data?.checked_at ? <> {te ? "చెక్ సమయం:" : "Checked:"} <time>{data.checked_at}</time></> : null}</p>
+      <p role="status" className="text-sm text-stone-600">{te ? "ఇది ఇప్పుడు సేకరించిన request నమూనా మాత్రమే; lifetime uptime లేదా message delivery హామీ కాదు." : "This is a rolling sample of observed requests, not lifetime uptime or a message-delivery guarantee."}{data?.checked_at ? <> {te ? "చెక్ సమయం:" : "Checked:"} <time>{data.checked_at}</time></> : null}</p>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label={te ? "ప్రధాన కొలమానాలు" : "Core SLO Metrics"}>
         <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">

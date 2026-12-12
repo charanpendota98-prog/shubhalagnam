@@ -342,7 +342,7 @@ export default function SafetyPage() {
               ))}
             </div>
             <div className="mt-2 text-[11px] text-gray-500">
-              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా identity హామీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
+              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా గుర్తింపు హామీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
             </div>
           </div>
 

@@ -120,7 +120,7 @@ export default function StoriesClient() {
           <p className="ds-empty__title">{te ? "ఇంకా పబ్లిష్ చేసిన కథలు లేవు" : "No stories published yet"}</p>
           <p className="ds-empty__text">
             {te
-              ? "సభ్యులు పంపిన కథలు రివ్యూ తర్వాత, అవి అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. మీరు కూడా పంచుకోవచ్చు — పబ్లిషింగ్ సమయం గ్యారంటీ కాదు."
+              ? "సభ్యులు పంపిన కథలు రివ్యూ తర్వాత, అవి అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. మీరు కూడా పంచుకోవచ్చు — పబ్లిషింగ్ సమయం హామీ కాదు."
               : "Member-submitted stories appear here after review, once they are available. You can submit one below — publication timing is not guaranteed."}
           </p>
         </div>
@@ -154,7 +154,7 @@ export default function StoriesClient() {
 
       <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
         <h2 className="text-xl font-bold text-emerald-900"><PenLine aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" />{te ? "మీ story పంపండి" : "Send your story"}</h2>
-        <p className="text-sm leading-relaxed text-gray-600">{te ? "మీరు పంచుకోవాలనుకునే వివరాలనే ఇవ్వండి. పబ్లిషింగ్‌కు ముందు moderation ఉంటుంది; సమయం గ్యారంటీ కాదు. Moderation ఐడీ, సంబంధం లేదా పెళ్లి వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయదు." : "Share only details you are comfortable publishing. Stories are moderated before possible publication; no review time is guaranteed. Moderation does not independently verify identity, relationship, or wedding details."}</p>
+        <p className="text-sm leading-relaxed text-gray-600">{te ? "మీరు పంచుకోవాలనుకునే వివరాలనే ఇవ్వండి. పబ్లిషింగ్‌కు ముందు moderation ఉంటుంది; సమయం హామీ కాదు. Moderation ఐడీ, సంబంధం లేదా పెళ్లి వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయదు." : "Share only details you are comfortable publishing. Stories are moderated before possible publication; no review time is guaranteed. Moderation does not independently verify identity, relationship, or wedding details."}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ప్రచురించడానికి పేర్లు (ఐచ్ఛికం; ఒప్పుకోలుతో)" : "Names to publish (optional; with consent)"}</span>
           <input value={form.couple_names} onChange={(e) => setForm({ ...form, couple_names: e.target.value })}

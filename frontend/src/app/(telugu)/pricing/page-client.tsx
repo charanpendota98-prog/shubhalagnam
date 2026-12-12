@@ -112,7 +112,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         {/* okka clarity line — numbers policy */}
         <div className="mt-5 flex items-start justify-center gap-1.5 text-center text-xs text-gray-500 telugu">
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
-          {te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని గ్యారంటీ లేదు. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
+          {te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
         </div>
       </section>
 

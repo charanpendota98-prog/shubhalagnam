@@ -62,14 +62,14 @@ export default function HomeSecondMarriageSection() {
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
               <h3 className="text-xs font-black text-amber-200">{te ? "ప్రైవసీ సెట్టింగులు" : "Privacy settings"}</h3>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "ఫోటో మరియు contact visibility సెట్టింగులపై ఆధారపడి ఉంటుంది." : "Photo and contact visibility depend on profile settings and consent."}</p>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "ఫోటో మరియు సంప్రదింపు వివరాలు ఎవరికి కనిపిస్తాయి సెట్టింగులపై ఆధారపడి ఉంటుంది." : "Photo and contact visibility depend on profile settings and consent."}</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
               <h3 className="text-xs font-black text-amber-200">{te ? "సభ్యుడు ఇచ్చిన వివరాలు" : "Member-submitted details"}</h3>
-              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "Profile approval అనేది identity లేదా legal verification కాదు." : "Profile approval is not identity or legal verification."}</p>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "Profile approval అనేది గుర్తింపు లేదా legal verification కాదు." : "Profile approval is not identity or legal verification."}</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
@@ -91,7 +91,7 @@ export default function HomeSecondMarriageSection() {
         <div className="relative flex flex-col items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/30 p-4 text-center sm:flex-row sm:text-left">
           <p className="text-xs leading-relaxed text-rose-100">
             <span className="font-bold text-amber-200">{te ? "రీమ్యారేజ్ సేవల గురించి ప్రశ్నలున్నాయా?" : "Questions about the remarriage service?"}</span>{" "}
-            {te ? "Directory లోని ప్రొఫైళ్ల వివరాలను స్వతంత్రంగా చెక్ చేయండి. WhatsApp support link ఉంటే అది configured contact ను మాత్రమే తెరుస్తుంది." : "Review listings independently. A WhatsApp support link is shown only when a contact has been configured; external availability is not monitored."}
+            {te ? "Directory లోని ప్రొఫైళ్ల వివరాలను స్వతంత్రంగా చెక్ చేయండి. WhatsApp support link ఉంటే అది సెట్ చేసిన contact ను మాత్రమే తెరుస్తుంది." : "Review listings independently. A WhatsApp support link is shown only when a contact has been configured; external availability is not monitored."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             {supportUrl ? (

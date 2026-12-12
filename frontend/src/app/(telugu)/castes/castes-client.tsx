@@ -540,7 +540,7 @@ export default function CastesClient() {
               {te ? "ఈ వడపోతలకు సరిపడే కమ్యూనిటీలు లేవు" : "No communities match these filters"}
             </div>
             <p className={`text-xs text-gray-500 mt-1 max-w-md mx-auto ${te ? "telugu" : ""}`}>
-              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘Other / self-described’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
+              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
             </p>
             <Link href="/register" className="inline-block mt-5 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift">
               {te ? "📝 ఫ్రీ రిజిస్టర్" : "Register Free"}
@@ -564,7 +564,7 @@ export default function CastesClient() {
               {te ? "📝 ఫ్రీ రిజిస్టర్" : "📝 Register FREE"}
             </Link>
             <Link href="/channels" className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-5 py-3 rounded-2xl text-xs transition">
-              📢 {CHANNEL_STATS.total} {te ? "పబ్లిక్ ఛానల్ listings" : "public channel listings"}
+              📢 {CHANNEL_STATS.total} {te ? "పబ్లిక్ ఛానల్ జాబితాలు" : "public channel listings"}
             </Link>
           </div>
         </div>

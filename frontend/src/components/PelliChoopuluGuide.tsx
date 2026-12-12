@@ -285,7 +285,7 @@ export default function PelliChoopuluGuide() {
           </h2>
           <p className={`mx-auto max-w-xl text-xs leading-6 text-amber-100 ${te ? "telugu" : ""}`}>
             {te
-              ? "సభ్యులు ఇచ్చిన ప్రొఫైల్స్‌ను చూడండి. Verification సజెషన్‌లు నిర్దిష్ట checksను మాత్రమే తెలియజేస్తాయి; అవి ఐడీ లేదా వివాహానికి గ్యారంటీ కావు."
+              ? "సభ్యులు ఇచ్చిన ప్రొఫైల్స్‌ను చూడండి. Verification సజెషన్‌లు నిర్దిష్ట checksను మాత్రమే తెలియజేస్తాయి; అవి ఐడీ లేదా వివాహానికి హామీ కావు."
               : "Browse member-submitted profiles. Verification labels refer only to specific recorded checks; they are not identity or marriage guarantees."}
           </p>
           <div className="flex flex-wrap justify-center gap-3">

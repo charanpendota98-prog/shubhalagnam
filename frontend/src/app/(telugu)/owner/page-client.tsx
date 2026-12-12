@@ -281,7 +281,7 @@ export default function OwnerPage() {
             <p className="mt-2 text-[12px] text-slate-600">
               <StatusText text={`📸 ${users.with_photo ?? "-"} with photo`} /> • <StatusText text={`🎙️ ${users.with_voice ?? "-"} with voice`} /> • <StatusText text={`💳 ${users.credits_out ?? "-"} credits out`} /> • <span>₹{users.wallet_out ?? "-"} wallet out</span>
             </p>
-            <p className="mt-1 text-[10px] text-slate-500">{te ? "Recorded checksలో Phone OTP, photo review, లేదా manual ID review ఉండవచ్చు; ఇవి identity guarantee కావు." : "Recorded checks may include phone OTP, photo review, or manual ID review; they are not an identity guarantee."}</p>
+            <p className="mt-1 text-[10px] text-slate-500">{te ? "Recorded checksలో Phone OTP, photo review, లేదా manual ID review ఉండవచ్చు; ఇవి గుర్తింపు హామీ కావు." : "Recorded checks may include phone OTP, photo review, or manual ID review; they are not an identity guarantee."}</p>
           </Card>
 
           <Card title={`💌 Funnel — ${funnel.interests ?? "-"} interests`}>

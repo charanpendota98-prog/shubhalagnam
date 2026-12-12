@@ -76,7 +76,7 @@ export default function SpotlightPromotionPage() {
       return;
     }
     if (!consentConfirmed) {
-      setError(te ? "ప్రొఫైల్ వివరాలు/ఎంచుకున్న వీడియో public sponsored placement లో చూపించడానికి మీ ఒప్పుకోలు అవసరం." : "Confirm that your profile details and selected video may appear in the sponsored placement.");
+      setError(te ? "ప్రొఫైల్ వివరాలు/ఎంచుకున్న వీడియో public sponsored ప్రకటన చోటు లో చూపించడానికి మీ ఒప్పుకోలు అవసరం." : "Confirm that your profile details and selected video may appear in the sponsored placement.");
       return;
     }
     if (!/^\d{12}$/.test(paymentRef.trim())) {
@@ -146,7 +146,7 @@ export default function SpotlightPromotionPage() {
           title={<Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" />}
           lead={
             te
-              ? "పేమెంట్ సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored placement కనిపిస్తుంది. ఇది identity verification, reach, response లేదా match గ్యారంటీ కాదు."
+              ? "పేమెంట్ సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored ప్రకటన చోటు కనిపిస్తుంది. ఇది గుర్తింపు వెరిఫై, reach, response లేదా match హామీ కాదు."
               : "An on-site sponsored placement may appear for the selected duration only after payment is matched and the profile/media review is approved. This is not identity verification and does not guarantee reach, responses, or a match."
           }
         />
@@ -284,7 +284,7 @@ export default function SpotlightPromotionPage() {
                       onChange={(event) => setConsentConfirmed(event.target.checked)}
                       className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
                     <label htmlFor="spotlight-public-consent">
-                      {te ? "నా profile ID, పేరు/వివరాలు, headline, పరిచయం మరియు పంపిన media ను payment, profile/media review అప్రూవ్ చేసిన తర్వాత ఎంచుకున్న కాలానికి public sponsored placement లో చూపించడానికి నేను ఒప్పుకుంటున్నాను. Public content ను ఇతరులు copy చేయవచ్చని, ఇది identity verification లేదా reach/match గ్యారంటీ కాదని నాకు అర్థం అయింది." : "I consent to showing my profile ID, name/details, headline, introduction, and submitted media in a public sponsored placement for the selected period after payment and profile/media review are approved. I understand others may copy public content and that this is not identity verification or a reach/match guarantee."}
+                      {te ? "నా profile ID, పేరు/వివరాలు, headline, పరిచయం మరియు పంపిన media ను payment, profile/media review అప్రూవ్ చేసిన తర్వాత ఎంచుకున్న కాలానికి public sponsored ప్రకటన చోటు లో చూపించడానికి నేను ఒప్పుకుంటున్నాను. Public content ను ఇతరులు copy చేయవచ్చని, ఇది గుర్తింపు వెరిఫై లేదా reach/match హామీ కాదని నాకు అర్థం అయింది." : "I consent to showing my profile ID, name/details, headline, introduction, and submitted media in a public sponsored placement for the selected period after payment and profile/media review are approved. I understand others may copy public content and that this is not identity verification or a reach/match guarantee."}
                     </label>
                   </div>
                 </div>

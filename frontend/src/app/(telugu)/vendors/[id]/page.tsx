@@ -74,7 +74,7 @@ export default function VendorDetailPage() {
     ? (v?.category_te || v?.category || "")
     : englishValue(v?.category_en || v?.category, "Wedding service");
   const packageLabels: Record<string, { te: string; en: string }> = {
-    V_SINGLE_POST: { te: "ఒకరోజు promo kit", en: "One-day promo kit" },
+    V_SINGLE_POST: { te: "ఒకరోజు ప్రచార kit", en: "One-day promo kit" },
     V_STATUS_BLAST: { te: "స్టేటస్ ప్రమో కిట్", en: "Status promo kit" },
     V_BASIC: { te: "బేసిక్ లిస్టింగ్", en: "Basic listing" },
     V_STANDARD: { te: "స్టాండర్డ్ లిస్టింగ్", en: "Standard listing" },
@@ -86,8 +86,8 @@ export default function VendorDetailPage() {
   const displayDistrict = te ? (v?.district || "") : englishValue(v?.district);
   const displayLocation = [displayCity, displayDistrict && displayDistrict !== displayCity ? displayDistrict : ""].filter(Boolean).join(", ");
   const displayAbout = te
-    ? (v?.about || "మన వివాహ wedding vendor directory listing.")
-    : englishValue(v?.about, v?.about ? "Vendor description is not available in English." : "Wedding vendor listing on Mana Vivaha (మన వివాహ).");
+    ? (v?.about || "మన వివాహ wedding vendor directory జాబితా.")
+    : englishValue(v?.about, v?.about ? "Vendor description is not available in English." : "Wedding vendor జాబితా on Mana Vivaha (మన వివాహ).");
   const displayServiceAreas = te ? (v?.service_areas || "") : englishValue(v?.service_areas);
   const displayPriceRange = te ? (v?.price_range || "") : englishValue(v?.price_range);
   const displayExperience = te ? (v?.experience_years || "") : englishValue(v?.experience_years);
@@ -96,7 +96,7 @@ export default function VendorDetailPage() {
     ? String(leadRes?.compare_telugu || "")
     : apiDisplayMessage({ message_en: leadRes?.compare_en, message: leadRes?.compare }, false, "");
   const dashboardMessage = te
-    ? (dash?.message_telugu || "📊 మీ listing performance")
+    ? (dash?.message_telugu || "📊 మీ జాబితా performance")
     : apiDisplayMessage({ message_en: dash?.message_en, message: dash?.message_telugu }, false, "📊 Your listing performance");
   const competitionMessage = te
     ? String(dash?.competition?.message_telugu || "")
@@ -188,7 +188,7 @@ export default function VendorDetailPage() {
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
                 <span>{v.icon}</span> {v.business_name}
-                {v.listing_details_reviewed && <span title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[11px] font-bold bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">✓ {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}</span>}
+                {v.listing_details_reviewed && <span title={te ? "పంపిన జాబితా వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[11px] font-bold bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">✓ {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}</span>}
               </h1>
               <div className="text-[13px] opacity-90 mt-1">{displayCategory}{displayLocation ? ` · 📍 ${displayLocation}` : ""}</div>
               <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
@@ -245,7 +245,7 @@ export default function VendorDetailPage() {
                     ✅ {leadRes.message_display}
                     <div className="mt-1 text-[11px]">{leadRes.vendor_notification_queued
                       ? (te ? "WhatsApp notification queue లో యాడ్ చేశాం; delivery కన్ఫర్మేషన్ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
-                      : (te ? "Enquiry dashboard లో రిజిస్టర్ అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
+                      : (te ? "Enquiry పేజీ లో రిజిస్టర్ అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
                     {leadCompareMessage && <div className="mt-1">{leadCompareMessage}</div>}
                     {(leadRes.more_options || []).length > 0 && (
                       <div className="mt-2 space-y-1">
@@ -279,7 +279,7 @@ export default function VendorDetailPage() {
                     </button>
                     <label className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-gray-600">
                       <input type="checkbox" checked={leadConsent} onChange={(e) => setLeadConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                      <span>{te ? "నా పేరు, phone, enquiry వివరాలను ఈ vendor కి పంపడానికి ఒప్పుకుంటున్నాను. Site operations కోసం కూడా ఈ వివరాలు process కావచ్చు. Vendor రిప్లై లేదా WhatsApp delivery సమయం గ్యారంటీ కాదు." : "I agree to send my name, phone, and enquiry details to this vendor. The site may also process these details for operations. Vendor response and WhatsApp delivery times are not guaranteed."}</span>
+                      <span>{te ? "నా పేరు, phone, enquiry వివరాలను ఈ vendor కి పంపడానికి ఒప్పుకుంటున్నాను. Site operations కోసం కూడా ఈ వివరాలు process కావచ్చు. Vendor రిప్లై లేదా WhatsApp delivery సమయం హామీ కాదు." : "I agree to send my name, phone, and enquiry details to this vendor. The site may also process these details for operations. Vendor response and WhatsApp delivery times are not guaranteed."}</span>
                     </label>
                   </>
                 )}
@@ -327,7 +327,7 @@ export default function VendorDetailPage() {
               </div>
               <div className="bg-navy text-white rounded-3xl p-5 text-[12px]">
                 <div className="font-bold">{te ? "మీ business కూడా?" : "Your business too?"}</div>
-                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, లిస్టింగ్ / ప్లేస్‌మెంట్‌కు ఎలిజిబిలిటీ ఉందా అనేది మారుతుంది. ప్రమోషన్ మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ గ్యారంటీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
+                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, లిస్టింగ్ / ప్లేస్‌మెంట్‌కు ఎలిజిబిలిటీ ఉందా అనేది మారుతుంది. ప్రమోషన్ మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ హామీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Link href="/vendors#packages" className="inline-flex items-center rounded-xl border border-white/30 px-3 py-2 text-[11px] font-bold underline underline-offset-2">{te ? "Packages, ధరలు చూడండి" : "View packages & pricing"}</Link>
                   <Link href="/vendors/register" className="inline-flex items-center rounded-xl gold-gradient px-3 py-2 text-[11px] font-bold text-maroon">{te ? "🏪 నా business add చెయ్" : "🏪 Add my business"}</Link>
@@ -340,7 +340,7 @@ export default function VendorDetailPage() {
           <div className="space-y-4">
             {!dash && <div className="bg-white rounded-3xl border border-gold/30 p-5">
               <h2 className="font-bold text-maroon">{te ? "🔐 ప్రైవేట్ వెండర్ డ్యాష్‌బోర్డ్" : "🔐 Private vendor dashboard"}</h2>
-              <p className="mt-1 text-[12px] text-gray-600">{te ? "Private enquiries, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను ధృవీకరిస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
+              <p className="mt-1 text-[12px] text-gray-600">{te ? "Private విచారణలు, performance data కోసం registration లో వచ్చిన vendor access code అవసరం. Server ప్రతి request ను ధృవీకరిస్తుంది." : "Use the vendor access code returned during registration to view private enquiries and performance. The server verifies every request."}</p>
               <label className="mt-3 block text-[12px] font-semibold text-gray-700">
                 {te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"}
                 <input type="password" autoComplete="off" value={ownerCode} onChange={(e) => setOwnerCode(e.target.value)} className="input-mobile mt-1 w-full" aria-label={te ? "వెండర్ యాక్సెస్ కోడ్" : "Vendor access code"} />
@@ -376,7 +376,7 @@ export default function VendorDetailPage() {
               </div>
               {promoDraft && (
                 <div className="mt-3">
-                  <div className="text-[12px] font-bold text-maroon">{te ? "📝 Share-ready promo draft (ఇక్కడి నుంచి post కాదు)" : "📝 Share-ready promo draft (not posted by this site)"}</div>
+                  <div className="text-[12px] font-bold text-maroon">{te ? "📝 Share-ready ప్రచార draft (ఇక్కడి నుంచి post కాదు)" : "📝 Share-ready promo draft (not posted by this site)"}</div>
                   <pre className="mt-2 bg-cream rounded-xl p-3 text-[11px] whitespace-pre-wrap" lang={te ? "te-IN" : "en-IN"}>{promoDraft}</pre>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button type="button" onClick={() => copy(promoDraft, "tg")} className="gold-gradient text-maroon font-bold text-[11px] px-3 py-2 rounded-xl">
@@ -391,7 +391,7 @@ export default function VendorDetailPage() {
             </div>
             <div className="bg-white rounded-3xl border border-gold/30 p-5">
               <div className="font-bold text-maroon">📩 Recent enquiries</div>
-              {(dash?.recent_leads || []).length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా enquiries రిజిస్టర్ అవ్వలేదు." : "No enquiries have been recorded yet."}</div>}
+              {(dash?.recent_leads || []).length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా విచారణలు రిజిస్టర్ అవ్వలేదు." : "No enquiries have been recorded yet."}</div>}
               <div className="mt-2 space-y-2">
                 {(dash?.recent_leads || []).map((l: any) => {
                   const district = te ? l.district : englishValue(l.district);

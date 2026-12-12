@@ -280,7 +280,7 @@ export default function GrowthPage() {
               </div>
               <div className="mt-2 text-[11px] text-gray-500">
                 {te
-                  ? "కాన్ఫిగర్ చేసిన delayలు, సమయ లిమిట్స్ sending controls మాత్రమే; ఇవి platform restrictionsను నివారించవు లేదా deliveryను గ్యారంటీ ఇవ్వవు."
+                  ? "కాన్ఫిగర్ చేసిన delayలు, సమయ లిమిట్స్ sending controls మాత్రమే; ఇవి platform restrictionsను నివారించవు లేదా deliveryను హామీ ఇవ్వవు."
                   : "Configured delays and time windows are sending controls only; they do not prevent platform restrictions or guarantee delivery."}
               </div>
             </div>

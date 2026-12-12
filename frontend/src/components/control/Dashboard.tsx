@@ -79,7 +79,7 @@ function recordedCheckBadge(profile: any, telugu: boolean): RecordedCheckBadge |
   };
   if (level === "photo") return {
     icon: "📷", label: telugu ? "ఫోటో review" : "Photo review",
-    title: telugu ? "సమర్పించిన ఫోటోపై review మాత్రమే; identity లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check.",
+    title: telugu ? "సమర్పించిన ఫోటోపై review మాత్రమే; గుర్తింపు లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check.",
   };
   if (level === "id") return {
     icon: "🪪", label: telugu ? "ప్రభుత్వ ID review" : "Government ID review",
@@ -2263,7 +2263,7 @@ export default function Dashboard() {
                     className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-medium"
                   >
                     <option value="all">{te ? "అందరూ (All)" : "All"}</option>
-                    <option value="verified">{te ? "చెక్ రిజిస్టర్ అయింది (ఐడీ గ్యారంటీ కాదు)" : "A check is recorded (not identity-verified)"}</option>
+                    <option value="verified">{te ? "చెక్ రిజిస్టర్ అయింది (ఐడీ హామీ కాదు)" : "A check is recorded (not identity-verified)"}</option>
                     <option value="unverified">{te ? "చెక్ రిజిస్టర్ అవ్వలేదు" : "No check recorded"}</option>
                   </select>
                 </div>
@@ -2741,7 +2741,7 @@ export default function Dashboard() {
                         rel="noopener noreferrer"
                         className="flex-1 min-w-[7rem] py-2 text-center text-[10px] font-bold bg-[#229ED9] text-white rounded-lg"
                       >
-                        📢 {te ? "వధువుల listing" : "Brides listing"}
+                        📢 {te ? "వధువుల జాబితా" : "Brides listing"}
                       </LocaleAnchor>
                     ) : (
                       <span className="flex-1 min-w-[7rem] py-2 text-center text-[10px] text-slate-500 rounded-lg bg-slate-50">
@@ -2755,7 +2755,7 @@ export default function Dashboard() {
                         rel="noopener noreferrer"
                         className="flex-1 min-w-[7rem] py-2 text-center text-[10px] font-bold bg-[#229ED9] text-white rounded-lg"
                       >
-                        📢 {te ? "వరుల listing" : "Grooms listing"}
+                        📢 {te ? "వరుల జాబితా" : "Grooms listing"}
                       </LocaleAnchor>
                     ) : (
                       <span className="flex-1 min-w-[7rem] py-2 text-center text-[10px] text-slate-500 rounded-lg bg-slate-50">
@@ -2862,7 +2862,7 @@ export default function Dashboard() {
                     <option value="">{tr("కమ్యూనిటీని ఎంచుకోండి", "Select community")}</option>
                     {adminCasteOpts.map((c) => <option key={c} value={c}>{te ? CASTE_TELUGU[c] || c : c}</option>)}
                   </select>
-                  <p className="mt-1 text-[10px] text-slate-500">{adminCasteLoading ? tr("కమ్యూనిటీల లిస్ట్ లోడ్ అవుతోంది…", "Loading community options…") : adminCasteOffline ? tr("ఆఫ్‌లైన్ లిస్ట్. అవసరం ఉంటే Other / self-described ఎంచుకోండి.", "Offline list. Choose Other / self-described if needed.") : tr("ప్రతి మతానికి వేరు లిస్ట్. లిస్ట్‌లో లేని కమ్యూనిటీని స్వయంగా ఎంటర్ చేయండి.", "Options vary by religion. Enter a community if it is not listed.")}</p>
+                  <p className="mt-1 text-[10px] text-slate-500">{adminCasteLoading ? tr("కమ్యూనిటీల లిస్ట్ లోడ్ అవుతోంది…", "Loading community options…") : adminCasteOffline ? tr("ఆఫ్‌లైన్ లిస్ట్. అవసరం ఉంటే ఇతర / మీరే రాసుకున్నది ఎంచుకోండి.", "Offline list. Choose Other / self-described if needed.") : tr("ప్రతి మతానికి వేరు లిస్ట్. లిస్ట్‌లో లేని కమ్యూనిటీని స్వయంగా ఎంటర్ చేయండి.", "Options vary by religion. Enter a community if it is not listed.")}</p>
                 </div>
                 {newProf.caste === "Other / self-described" && (
                   <div>
@@ -3195,7 +3195,7 @@ export default function Dashboard() {
                       </div>
                       {vendor.status === "pending" && vendorId && (
                         <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                          <p className="text-xs leading-relaxed text-amber-950">{te ? "రిసీట్ మరియు మొత్తాన్ని బ్యాంక్ రికార్డుతో సరిపోల్చండి. సిస్టమ్ పేమెంట్‌ను స్వతంత్రంగా వెరిఫై చేయదు; పేమెంట్ business identity verification కాదు." : "Match the receipt and amount against the bank record. This system cannot independently verify payment; payment is not business identity verification."}</p>
+                          <p className="text-xs leading-relaxed text-amber-950">{te ? "రిసీట్ మరియు మొత్తాన్ని బ్యాంక్ రికార్డుతో సరిపోల్చండి. సిస్టమ్ పేమెంట్‌ను స్వతంత్రంగా వెరిఫై చేయదు; పేమెంట్ business గుర్తింపు వెరిఫై కాదు." : "Match the receipt and amount against the bank record. This system cannot independently verify payment; payment is not business identity verification."}</p>
                           <label htmlFor={`vendor-utr-${vendorId}`} className="block text-xs font-bold text-slate-700">
                             {te ? "నిజమైన payment reference / UTR" : "Actual payment reference / UTR"}
                             <input id={`vendor-utr-${vendorId}`} maxLength={64} value={vendorUtrById[vendorId] || ""} onChange={(event) => setVendorUtrById((current) => ({ ...current, [vendorId]: event.target.value }))} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm" autoComplete="off" />
@@ -3263,7 +3263,7 @@ export default function Dashboard() {
                       {paymentVerified && sp.status === "pending_review" && (
                         <div className="space-y-2">
                           <label htmlFor={`spotlight-media-audit-${sp.promo_id}`} className="block text-xs font-bold text-slate-700">
-                            {te ? "ప్రొఫైల్/మీడియాలో రివ్యూ చేసిన అంశాల audit note ఎంటర్ చేయండి; ఇది identity verification కాదు" : "Record what you reviewed in the profile/media; this is not identity verification"}
+                            {te ? "ప్రొఫైల్/మీడియాలో రివ్యూ చేసిన అంశాల audit note ఎంటర్ చేయండి; ఇది గుర్తింపు వెరిఫై కాదు" : "Record what you reviewed in the profile/media; this is not identity verification"}
                           </label>
                           <textarea id={`spotlight-media-audit-${sp.promo_id}`} value={spMediaNotes[sp.promo_id] || ""}
                             onChange={(e) => setSpMediaNotes((prev) => ({ ...prev, [sp.promo_id]: e.target.value.slice(0, 300) }))}
@@ -4574,7 +4574,7 @@ export default function Dashboard() {
             </div>
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-950">
               {te
-                ? "ఈ admin action మాత్రమే authentic horoscope document upload మరియు owner-gated review queue కు తీసుకెళ్తుంది. Review status identity లేదా authenticity certificate కాదు; ఏ interpretation అయినా qualified astrologer ద్వారా అసలైన డాక్యుమెంట్‌ను చూసిన తర్వాతే."
+                ? "ఈ admin action మాత్రమే authentic horoscope document upload మరియు owner-gated review queue కు తీసుకెళ్తుంది. Review status గుర్తింపు లేదా authenticity certificate కాదు; ఏ interpretation అయినా qualified astrologer ద్వారా అసలైన డాక్యుమెంట్‌ను చూసిన తర్వాతే."
                 : "This admin action belongs in the owner-gated real-document review queue. A recorded review status is not an identity or authenticity certificate; a qualified astrologer must inspect the original before any interpretation."}
             </div>
             <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">

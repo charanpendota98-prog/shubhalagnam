@@ -107,7 +107,7 @@ export default function ChannelsPage() {
               { l: te ? "Directory listings" : "Channel listings", v: CHANNEL_STATS.total },
               { l: te ? "Telegram URLs" : "Telegram links listed", v: directoryCounts.telegram },
               { l: te ? "WhatsApp ఛానల్ links" : "WhatsApp channel links", v: directoryCounts.whatsapp },
-              { l: te ? "కమ్యూనిటీ-వారీ listings" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
+              { l: te ? "కమ్యూనిటీ-వారీ జాబితాలు" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
             ].map((s) => (
               <div key={s.l} className="rounded-xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur-sm">
                 <div className="text-2xl font-extrabold text-[#D4AF37]">{s.v}</div>
@@ -155,16 +155,16 @@ export default function ChannelsPage() {
             )}
           </div>
           <p className="mt-3 text-[11px] font-medium text-slate-500" role="status" aria-live="polite">
-            {te ? `${list.length} / ${ALL_CHANNELS.length} listings చూపిస్తున్నాం` : `Showing ${list.length} of ${ALL_CHANNELS.length} channel listings`}
+            {te ? `${list.length} / ${ALL_CHANNELS.length} జాబితాలు చూపిస్తున్నాం` : `Showing ${list.length} of ${ALL_CHANNELS.length} channel listings`}
           </p>
         </div>
 
         {/* Channel directory — links are listed but not reachability-checked */}
         {listedChannels.length > 0 && (
           <div className="mt-4 bg-white rounded-[1.5rem] p-5 card-shadow">
-            <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ listings (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
+            <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ జాబితాలు (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-              {te ? "ఈ పేజీ external link availability ను చెక్ చేయదు. ఇక్కడ channel కోసం owner-configured invite link మాత్రమే చూపిస్తాం; support contact ను channel link గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
+              {te ? "ఈ పేజీ external link availability ను చెక్ చేయదు. ఇక్కడ channel కోసం owner-సెట్ చేసిన invite link మాత్రమే చూపిస్తాం; support contact ను channel link గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
             </p>
             <div className="grid md:grid-cols-2 gap-3 mt-3">
               {listedChannels.map((c: Channel) => {
@@ -181,7 +181,7 @@ export default function ChannelsPage() {
                     <div className="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-green-200/40">
                       {lnk.telegram && (
                         <LocaleAnchor href={lnk.telegram} target="_blank" rel="noopener noreferrer"
-                          aria-label={te ? `${channelDisplayName(c, te)} Telegram listing తెరవండి` : `Open Telegram listing for ${channelDisplayName(c, te)}`}
+                          aria-label={te ? `${channelDisplayName(c, te)} Telegram జాబితా తెరవండి` : `Open Telegram listing for ${channelDisplayName(c, te)}`}
                           className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#229ED9] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-soft transition hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
                           <TelegramIcon className="w-3.5 h-3.5" mono />
                           <span>{te ? "Telegram link" : "Open Telegram"}</span>

@@ -208,7 +208,7 @@ export default function PartnerRegisterPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600 telugu">
         {duo("Create your ID and link. A valid referral attachment grants +2 interest-request credits to you and +1 to the new user (not cash). You may qualify for ₹50 once only if the referred user's first paid consumer-plan payment is at least ₹99. Exclusions apply; payout requests receive manual review.",
-             "మీ ID మరియు link సృష్టించండి. Valid referral attach పై మీకు +2, కొత్త user కు +1 interest-request credits వస్తాయి (cash కాదు). Referred user మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే మీకు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు, manual payout review వర్తిస్తాయి.")}
+             "మీ ID మరియు link సృష్టించండి. Valid referral attach పై మీకు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు వస్తాయి (cash కాదు). Referred user మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే మీకు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు, manual payout review వర్తిస్తాయి.")}
       </p>
 
       <section className="mt-4 rounded-2xl border border-gold/40 bg-gradient-to-br from-cream to-white p-4 card-shadow">
@@ -335,7 +335,7 @@ export default function PartnerRegisterPage() {
             </div>
             <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[12px] leading-relaxed text-slate-600">
               {duo("Public dashboard shows aggregate counts only. Wallet balance and payout details require verification of the mobile number registered to this partner ID.",
-                   "Public dashboard లో మొత్తం లెక్కలే కనిపిస్తాయి. Wallet balance మరియు payout వివరాల కోసం ఈ partner ID కు నమోదైన మొబైల్ verify చేయాలి.")}
+                   "Public పేజీ లో మొత్తం లెక్కలే కనిపిస్తాయి. Wallet balance మరియు payout వివరాల కోసం ఈ partner ID కు నమోదైన మొబైల్ verify చేయాలి.")}
             </p>
             {Array.isArray(dash.joins) && dash.joins.length ? (
               <div className="rounded-xl border border-slate-200 bg-white p-2 text-left space-y-1" aria-label={te ? "ఐడీ వివరాలు లేని referral activity" : "Anonymous referral activity"}>

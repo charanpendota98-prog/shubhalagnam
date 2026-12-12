@@ -525,7 +525,7 @@ export default function SavedSearchWorkspace() {
 
       <p className="mt-5 text-[11px] leading-relaxed text-slate-500">
         {te
-          ? "సంఖ్యలు ఇప్పుడు ఉన్న ప్రొఫైళ్ల ఆధారంగా ఉంటాయి. అవి విజయం లేదా అనుకూలతకు సంకేతం కాదు. సజెషన్‌లు WhatsApp ద్వారా పంపుతాము. అవి చేరుతాయని గ్యారంటీ ఇవ్వము."
+          ? "సంఖ్యలు ఇప్పుడు ఉన్న ప్రొఫైళ్ల ఆధారంగా ఉంటాయి. అవి విజయం లేదా అనుకూలతకు సంకేతం కాదు. సజెషన్‌లు WhatsApp ద్వారా పంపుతాము. అవి చేరుతాయని హామీ ఇవ్వము."
           : "Counts reflect the profiles available right now; they are not a signal of compatibility or outcome. Alerts are sent over WhatsApp, and delivery is not guaranteed."}
       </p>
     </section>

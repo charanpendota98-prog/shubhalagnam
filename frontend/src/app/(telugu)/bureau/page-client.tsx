@@ -38,18 +38,18 @@ export default function BureauPage() {
   const T = {
     title: te ? "బ్యూరో / ఏజెంట్ ప్లాన్లు" : "Bureau / Agent plans",
     sub: te
-      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B request-credit packages. Partner link వేరుగా రిజిస్టర్ చేసుకోవచ్చు; ఈ package bulk registration, monthly report లేదా channel posting ను అందించదు."
+      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B request-credit ప్యాకేజీs. Partner link వేరుగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ bulk registration, monthly report లేదా channel posting ను అందించదు."
       : "B2B request-credit packages for bureaus and agents. Register separately for a partner link; these packages do not provide bulk registration, monthly reports, or channel posting.",
     perMonth: te ? "ఒకసారి" : "one-time",
     profiles: te ? "interest requests" : "interest requests",
     days: te ? "రోజులు validity" : "days validity",
-    choose: te ? "B2B package చెల్లించండి" : "Pay for B2B package",
+    choose: te ? "B2B ప్యాకేజీ చెల్లించండి" : "Pay for B2B package",
     howTitle: te ? "ఎలా పని చేస్తుంది?" : "How it works?",
     steps: te ? [
       "Referral partner ID / link కోసం విడిగా నమోదు చేసుకోండి.",
-      "మీ link ద్వారా వచ్చే వ్యక్తులు తమ profile/account ను స్వయంగా సృష్టిస్తారు; ఈ package bulk registration లేదా dashboard reports ఇవ్వదు.",
-      "B2B package ను కొనుగోలు చేస్తే, ఆ account కు 25 లేదా 100 interest-request credits 30 రోజుల validity తో జమ అవుతాయి.",
-      "Referral cash reward వేరే eligibility, exclusions, manual payout review కు లోబడి ఉంటుంది; హామీ కాదు.",
+      "మీ link ద్వారా వచ్చే వ్యక్తులు తమ profile/account ను స్వయంగా సృష్టిస్తారు; ఈ ప్యాకేజీ bulk registration లేదా పేజీ reports ఇవ్వదు.",
+      "B2B ప్యాకేజీ ను కొనుగోలు చేస్తే, ఆ account కు 25 లేదా 100 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు 30 రోజుల validity తో జమ అవుతాయి.",
+      "Referral cash reward వేరే అర్హత, exclusions, manual payout review కు లోబడి ఉంటుంది; హామీ కాదు.",
     ] : [
       "Register separately for a referral partner ID and link.",
       "People who use your link create their own profiles/accounts; this package does not include bulk registration or dashboard reports.",
@@ -57,7 +57,7 @@ export default function BureauPage() {
       "Referral cash rewards have separate eligibility, exclusions, and manual payout review; they are not guaranteed.",
     ],
     note: te
-      ? "B2B package contact access ను ఇవ్వదు లేదా owner consent ను దాటవేయదు. Profile owner accept చేసిన తర్వాతే accepted-request account views లో contact details కనిపిస్తాయి; notification delivery గ్యారంటీ లేదు."
+      ? "B2B ప్యాకేజీ సంప్రదింపు వివరాలు ఇవ్వదు లేదా ప్రొఫైల్ యజమాని అనుమతి ను దాటవేయదు. Profile ప్రొఫైల్ యజమాని అంగీకరించాకే అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు."
       : "A B2B package does not grant contact access or bypass owner consent. Contact details appear in accepted-request account views only after the profile owner accepts; notification delivery is not guaranteed.",
   };
 

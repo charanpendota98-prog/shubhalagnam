@@ -18,7 +18,7 @@ const COPY = {
     features: [
       { icon: <IdCard className="h-5 w-5" aria-hidden="true" />, t: "నమోదైన review స్థితులు", d: "ఫోటో లేదా ప్రభుత్వ ID review నమోదు కావచ్చు; అవి వ్యక్తి గుర్తింపు లేదా ప్రొఫైల్ వివరాలకు హామీ కావు." },
       { icon: <Lock className="h-5 w-5" aria-hidden="true" />, t: "ఫోటో గోప్యత", d: "Photo visibilityను మీరు ఎంచుకోండి; బయట share చేసిన కాపీలను service నియంత్రించలేదు." },
-      { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "సమ్మతితో contact access", d: "In-app chat లేదు. Owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు." },
+      { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "సమ్మతితో సంప్రదింపు వివరాలు", d: "యాప్‌లో చాట్ లేదు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు." },
       { icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />, t: "స్పష్టమైన ధరలు", d: "ఉచిత ప్లాన్‌లో 3 interest requests + profile card; paid plans ₹99 నుంచి. Add-ons వేరు కావచ్చు." },
     ],
     cta: "ఇప్పుడే మొదలుపెట్టండి",
@@ -67,7 +67,7 @@ export default function WhyChooseUs() {
               </div>
               <div className="relative rounded-2xl border border-white/15 bg-black/15 p-4 sm:p-5">
                 <div className="text-lg font-bold sm:text-xl">{lang === "en" ? "You choose what to share" : "ఏమి పంచుకోవాలో మీరే ఎంచుకోండి"}</div>
-                <p className="mt-1 text-sm leading-relaxed text-white/80">{lang === "en" ? "Review member-provided details; owner acceptance grants contact access in your account, not confirmed message delivery." : "సభ్యులు ఇచ్చిన వివరాలను చెక్ చేయండి; owner accept చేస్తే account లో contact access వస్తుంది, కానీ మెసేజ్ చేరిందని కన్ఫర్మేషన్ కాదు."}</p>
+                <p className="mt-1 text-sm leading-relaxed text-white/80">{lang === "en" ? "Review member-provided details; owner acceptance grants contact access in your account, not confirmed message delivery." : "సభ్యులు ఇచ్చిన వివరాలను చెక్ చేయండి; ప్రొఫైల్ యజమాని అంగీకరిస్తే ఖాతాలో సంప్రదింపు వివరాలు కనిపిస్తాయి, కానీ మెసేజ్ చేరిందని కన్ఫర్మేషన్ కాదు."}</p>
               </div>
             </div>
             <div className="absolute -bottom-4 left-4 flex items-center gap-2 rounded-2xl bg-white/95 px-4 py-2.5 shadow-brand">

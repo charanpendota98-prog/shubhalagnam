@@ -33,7 +33,7 @@ export default function DailyMatches() {
       setRows(data.candidates || []);
       setToday(data.today || []);
       setFlash(te
-        ? `${data.count} ఆమోదించిన profiles · ${data.boosted_count} sponsored placement`
+        ? `${data.count} ఆమోదించిన profiles · ${data.boosted_count} sponsored ప్రకటన చోటు`
         : `${data.count} approved profiles · ${data.boosted_count} sponsored placements`);
     } catch {
       setFlash(te ? "API అందుబాటులో లేదు" : "API request failed");
@@ -70,7 +70,7 @@ export default function DailyMatches() {
       return;
     }
     if (post && !window.confirm(te
-      ? "ఎంచుకున్న profile summaries ప్రస్తుత configured channelsకు పంపడానికి ప్రయత్నించాలా? Live publishing enabled అయితే ఇది బయటి post అవుతుంది. Delivery గ్యారంటీ లేదు."
+      ? "ఎంచుకున్న profile summaries ప్రస్తుత సెట్ చేసిన channelsకు పంపడానికి ప్రయత్నించాలా? Live publishing enabled అయితే ఇది బయటి post అవుతుంది. Delivery హామీ లేదు."
       : "Attempt to publish these profile summaries to currently configured channels? If live publishing is enabled, this sends external posts. Delivery is not guaranteed.")) return;
 
     setSaving(true);
@@ -211,7 +211,7 @@ export default function DailyMatches() {
             {" · "}{te ? "విఫలమైనవి" : "Failed"}: <b>{result.failed?.length || 0}</b>
           </p>}
           {result.posting_attempted && <p className="text-gray-600">
-            {te ? "API acceptance బయటి delivery లేదా viewsకు గ్యారంటీ కాదు." : "API acceptance does not confirm external delivery or views."}
+            {te ? "API acceptance బయటి delivery లేదా viewsకు హామీ కాదు." : "API acceptance does not confirm external delivery or views."}
           </p>}
         </div>
       )}

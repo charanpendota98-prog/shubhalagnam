@@ -98,7 +98,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "online-matrimony-safety-telugu",
     title: "ఆన్‌లైన్ మ్యాట్రిమోనీలో మోసాల నుంచి ఎలా రక్షించుకోవాలి?",
     titleEn: "How to Stay Safe from Online Matrimony Scams",
-    description: "Matrimony fraud safety tips Telugu: డబ్బు అడిగితే ఏం చేయాలి, identity verify చేయడం, safe meeting మరియు reporting guide.",
+    description: "Matrimony fraud safety tips Telugu: డబ్బు అడిగితే ఏం చేయాలి, గుర్తింపు verify చేయడం, safe meeting మరియు reporting guide.",
     descriptionEn: "Practical safety guidance on money requests, identity checks, first meetings, privacy, and reporting suspicious activity.",
     published: "2026-09-19",
     updated: "2026-09-19",
@@ -130,7 +130,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "మన వివాహ privacy model",
         paragraphs: [
-          "Phone number public profile/search లో ఉండదు. Profile owner Interest accept చేసిన తర్వాత contact details accepted-request account views లో కనిపిస్తాయి; notification delivery హామీ లేదు. Profile pages లో అందుబాటులో ఉన్న report/block controls ను ఉపయోగించండి.",
+          "Phone number public profile/search లో ఉండదు. Profile owner Interest accept చేసిన తర్వాత సంప్రదింపు వివరాలు అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు. Profile pages లో అందుబాటులో ఉన్న report/block controls ను ఉపయోగించండి.",
         ],
       },
     ],

@@ -115,7 +115,7 @@ export default function HomeVendorsShowcase() {
             </p>
             <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">
               {te
-                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready promo kit మాత్రమే; directory listing కాదు. మొదటి directory-listing ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach గ్యారంటీ లేదు."
+                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready ప్రచార kit మాత్రమే; directory జాబితా కాదు. మొదటి directory-జాబితా ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach హామీ లేదు."
                 : "The ₹149 option is a one-day private share-ready promo kit, not a directory listing. The first directory-listing plan is Basic at ₹499. No external post or reach is guaranteed."}
             </p>
           </div>
@@ -172,10 +172,10 @@ export default function HomeVendorsShowcase() {
                 <path d="M16 40c0 4 3.6 7 8 7s8-3 8-7M32 40c0 4 3.6 7 8 7s8-3 8-7M48 40c0 4 3.6 7 8 7s8-3 8-7M64 40c0 4 3.6 7 8 7s8-3 8-7" stroke="currentColor" strokeWidth="1.4" opacity="0.55" />
                 <circle cx="48" cy="18" r="2.6" fill="#D4AF37" />
               </svg>
-              <p className="ds-empty__title">{te ? "ఈ ఫిల్టర్‌కు ఇంకా listing ఏదీ లేదు" : "No listings for this filter yet"}</p>
+              <p className="ds-empty__title">{te ? "ఈ ఫిల్టర్‌కు ఇంకా జాబితా ఏదీ లేదు" : "No listings for this filter yet"}</p>
               <p className="ds-empty__text">
                 {te
-                  ? "వెండర్లు పంపిన listings మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
+                  ? "వెండర్లు పంపిన జాబితాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
                   : "Only vendor-submitted listings appear here. View the whole directory, or add your own business."}
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -213,7 +213,7 @@ export default function HomeVendorsShowcase() {
                   </div>
 
                   {v.listing_details_reviewed && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shrink-0" title={te ? "పంపిన listing వివరాలపై staff review మాత్రమే; ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details only; this does not certify identity, licensing, or service quality."}>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shrink-0" title={te ? "పంపిన జాబితా వివరాలపై staff review మాత్రమే; ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details only; this does not certify identity, licensing, or service quality."}>
                       {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}
                     </span>
                   )}
@@ -252,19 +252,19 @@ export default function HomeVendorsShowcase() {
         </div>}
 
         <p className="mt-3 text-center text-[11px] leading-relaxed text-gray-500">
-          {te ? "వెండర్లు పంపిన listings. వివరాల రివ్యూ ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు; బుకింగ్‌కు ముందు స్వయంగా కన్ఫర్మ్ చేయండి." : "Vendor-submitted listings. A details review does not certify identity, licensing, or service quality; confirm independently before booking."}
+          {te ? "వెండర్లు పంపిన జాబితాలు. వివరాల రివ్యూ ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు; బుకింగ్‌కు ముందు స్వయంగా కన్ఫర్మ్ చేయండి." : "Vendor-submitted listings. A details review does not certify identity, licensing, or service quality; confirm independently before booking."}
         </p>
 
         {/* Footer Banner Inside Card */}
         <div className="mt-4 p-3 bg-gradient-to-r from-amber-100/60 via-orange-50 to-amber-100/60 rounded-2xl border border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p className="text-xs text-[#7A0C2E] font-bold">
-            <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "మీరు పెళ్లి సేవలు అందించే వ్యాపారస్తులా? Vendor packages, ధరలు మరియు eligibility చూడండి." : "Are you a wedding vendor? Review the available packages, pricing and eligibility."}
+            <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "మీరు పెళ్లి సేవలు అందించే వ్యాపారస్తులా? Vendor ప్యాకేజీs, ధరలు మరియు అర్హత చూడండి." : "Are you a wedding vendor? Review the available packages, pricing and eligibility."}
           </p>
           <Link
             href="/vendors/register"
             className="shrink-0 px-3.5 py-1.5 rounded-xl bg-[#7A0C2E] hover:bg-[#5C0822] text-white font-bold text-xs transition"
           >
-            {te ? "Vendor packages చూడండి →" : "View vendor packages →"}
+            {te ? "Vendor ప్యాకేజీs చూడండి →" : "View vendor packages →"}
           </Link>
         </div>
 
