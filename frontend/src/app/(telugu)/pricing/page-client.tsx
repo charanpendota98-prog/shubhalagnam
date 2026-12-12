@@ -30,9 +30,9 @@ export type Addon = { code: string; price: number; label: string; telugu: string
 const PLAN_NAMES_TE: Record<string, string> = { FREE: "ఉచిత ప్రారంభం", S_99: "సంబంధం", S_199: "ఫ్యామిలీ", S_299: "ప్రీమియం", S_499: "వీఐపీ", BUREAU_999: "బ్యూరో స్టార్టర్", BUREAU_2999: "బ్యూరో ప్రో" };
 
 const FAQ: { qTe: string; qEn: string; aTe: string; aEn: string }[] = [
-  { qTe: "ఉచిత సభ్యత్వంలో ఏయే సేవలు అందుతాయి?", qEn: "What is included in the free plan?", aTe: "ఆసక్తి తెలిపేందుకు 3 ఉచిత అభ్యర్థనలు, ఒక ప్రొఫైల్ కార్డు లభిస్తాయి. సందేశాలు రావడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది; అవి తప్పక చేరుతాయని హామీ లేదు. చెల్లింపు వివరాలు ఇవ్వాల్సిన అవసరం లేదు.", aEn: "The free plan includes 3 interest requests and a profile card. Notification availability depends on configured services; delivery is not guaranteed. No payment details are required." },
-  { qTe: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", qEn: "When are contact details shared?", aTe: "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. WhatsApp సందేశ సేవ అమల్లో ఉంటే ఆ సందేశంలోనూ ఉండవచ్చు; సందేశం చేరిందని లేదా చదివారని నిర్ధారించలేం. క్రెడిట్లు ఉన్నా ఎదుటి వ్యక్తి అంగీకారం తప్పనిసరి.", aEn: "After the profile owner accepts, contact details appear in accepted-request account views and may be included in a configured WhatsApp notification; delivery/read status is not confirmed. Credits do not bypass consent." },
-  { qTe: "తిరస్కరిస్తే లేదా స్పందించకపోతే క్రెడిట్ ఏమవుతుంది?", qEn: "What happens to a credit after a decline or no response?", aTe: "అభ్యర్థనను తిరస్కరిస్తే, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. 7 రోజుల్లో స్పందన రాక అభ్యర్థన గడువు ముగిసినా, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. ఇది డబ్బు వాపసు కాదు.", aEn: "A declined request returns the spent request credit once. If a request expires after 7 days without a response, one request credit is returned once. Neither is a cash refund." },
+  { qTe: "ఉచిత సభ్యత్వంలో ఏయే సేవలు అందుతాయి?", qEn: "What is included in the free plan?", aTe: "ఆసక్తి తెలిపేందుకు 3 ఉచిత రిక్వెస్ట్‌లు, ఒక ప్రొఫైల్ కార్డు లభిస్తాయి. సందేశాలు రావడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది; అవి తప్పక చేరుతాయని హామీ లేదు. చెల్లింపు వివరాలు ఇవ్వాల్సిన అవసరం లేదు.", aEn: "The free plan includes 3 interest requests and a profile card. Notification availability depends on configured services; delivery is not guaranteed. No payment details are required." },
+  { qTe: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", qEn: "When are contact details shared?", aTe: "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. WhatsApp సందేశ సేవ అమల్లో ఉంటే ఆ సందేశంలోనూ ఉండవచ్చు; సందేశం చేరిందని లేదా చదివారని నిర్ధారించలేం. క్రెడిట్లు ఉన్నా ఎదుటి వ్యక్తి అంగీకారం తప్పనిసరి.", aEn: "After the profile owner accepts, contact details appear in accepted-request account views and may be included in a configured WhatsApp notification; delivery/read status is not confirmed. Credits do not bypass consent." },
+  { qTe: "తిరస్కరిస్తే లేదా స్పందించకపోతే క్రెడిట్ ఏమవుతుంది?", qEn: "What happens to a credit after a decline or no response?", aTe: "రిక్వెస్ట్‌ను తిరస్కరిస్తే, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. 7 రోజుల్లో స్పందన రాక రిక్వెస్ట్ గడువు ముగిసినా, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. ఇది డబ్బు వాపసు కాదు.", aEn: "A declined request returns the spent request credit once. If a request expires after 7 days without a response, one request credit is returned once. Neither is a cash refund." },
   { qTe: "ప్లాన్ క్రెడిట్ల గడువు ఎంత?", qEn: "How long are plan credits valid?", aTe: "₹99 ప్లాన్ → 30 రోజులు · ₹199 → 45 రోజులు · ₹299 → 60 రోజులు · ₹499 వీఐపీ → 90 రోజులు.", aEn: "₹99 plan: 30 days · ₹199: 45 days · ₹299: 60 days · ₹499 VIP: 90 days." },
   { qTe: "ప్లాన్ ఆటో-రెన్యూ అవుతుందా?", qEn: "Does a plan auto-renew?", aTe: "ప్లాన్ కొనాలా వద్దా అనేది మీ నిర్ణయం. అదనపు సేవల ధరలను చెల్లింపుకు ముందు విడిగా చూపిస్తాం.", aEn: "Plans are purchased by your choice; add-ons have separate prices shown before checkout." },
 ];
@@ -63,12 +63,12 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         align="center"
         eyebrow={te ? "మన వివాహ · ప్రణాళికలు" : "MANA VIVAHA · PLANS"}
         title={te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
-        lead={te ? <span className="telugu">మొదటి <b>3 అభ్యర్థనలు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</span> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
+        lead={te ? <span className="telugu">మొదటి <b>3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం</b> • ఆ తర్వాత ₹99 నుంచి • అదనపు సేవల ధరలు వేరు</span> : <>First <b>3 requests FREE</b> • paid plans from ₹99 • optional add-ons priced separately</>}
       />
 
       <p id="pricing-payment-notice" data-testid="pricing-payment-notice" role="status" className="mt-5 rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
         {te
-          ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 అభ్యర్థనలు పంపవచ్చు.</>
+          ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు.</>
           : <>Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.</>}
       </p>
 
@@ -87,7 +87,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                 </div>
                 <div className={`mt-1 text-sm text-gray-700 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>
                   {te
-                    ? p.telugu || `${p.profiles} అభ్యర్థనలు`
+                    ? p.telugu || `${p.profiles} రిక్వెస్ట్‌లు`
                     : `${p.price === 0 ? "First " : `₹${p.price} · `}${p.profiles} interest request${p.profiles === 1 ? "" : "s"}${p.price === 0 ? " are free" : ""}`}
                 </div>
                 {p.validity_days && (

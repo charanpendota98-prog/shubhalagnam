@@ -289,7 +289,7 @@ export default function ProfileView() {
       setInterestNote("");
       setMsg({ ok: true, text: localizedApiMessage(d, "Interest పంపించారు. Owner అంగీకారం తర్వాత account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
         }
-    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి అభ్యర్థనలు. కాంటాక్ట్ వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
+    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి రిక్వెస్ట్‌లు. కాంటాక్ట్ వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
     else if (status === 404) setMsg({ ok: false, text: te ? "మీ Profile ID register చెయ్యలేదు — ముందు FREE register చెయ్యండి." : "Your Profile ID is not registered — FREE register first." });
     else setMsg({ ok: false, text: status === 0
       ? (te ? "Interest నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")

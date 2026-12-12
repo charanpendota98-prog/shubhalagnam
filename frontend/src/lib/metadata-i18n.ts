@@ -106,7 +106,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Create a Member Profile", description: "Create a member profile with details you provide. Verification status is shown individually and does not verify every profile detail." },
   },
   "/requests": {
-    te: { title: "అభ్యర్థనలు", description: "మీరు పంపిన మరియు అందుకున్న ఆసక్తి అభ్యర్థనలను నిర్వహించండి." },
+    te: { title: "రిక్వెస్ట్‌లు", description: "మీరు పంపిన మరియు అందుకున్న ఆసక్తి రిక్వెస్ట్లను నిర్వహించండి." },
     en: { title: "Interest Requests", description: "Review and manage the interest requests you have sent and received." },
   },
   "/safety": {

@@ -44,7 +44,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share Mana Vivaha with families",
     subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   xerox: {
@@ -53,7 +53,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share this link with families looking for matrimony profiles",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీ చూడండి",
     subEn: "Scan the QR code to open the registration page",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   studio: {
@@ -62,7 +62,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Introduce the matrimony platform to your customers",
     subTe: "నమోదు కోసం QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code to register",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tea: {
@@ -71,7 +71,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share with people in your community who are looking for a match",
     subTe: "కెమెరాతో QR కోడ్ స్కాన్ చేయండి",
     subEn: "Scan the QR code with your camera",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   tailor: {
@@ -80,7 +80,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share a Telugu matrimony profile platform",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు వివరాలు చూడండి",
     subEn: "Scan the QR code to view registration details",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
   story: {
@@ -89,7 +89,7 @@ const SHOP_TEMPLATES: Record<string, {
     hookEn: "Share your Mana Vivaha referral link",
     subTe: "QR కోడ్ స్కాన్ చేసి నమోదు పేజీకి వెళ్లండి",
     subEn: "Scan the QR code to open registration",
-    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
+    pointsTe: ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"],
     pointsEn: ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"],
   },
 };
@@ -854,7 +854,7 @@ export default function ReferralPage() {
                   {/* Marketing Highlights */}
                   <div className="space-y-1.5 text-xs text-slate-800 text-left bg-amber-50/70 p-3.5 rounded-2xl border border-gold/30">
                     {(te
-                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
+                      ? (SHOP_TEMPLATES[shopTemplate]?.pointsTe || ["ఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు", "అందుబాటు ధరలో వినియోగదారు ప్లాన్‌లు", "యజమాని అంగీకారం తర్వాతే సంప్రదింపు వివరాలు"])
                       : (SHOP_TEMPLATES[shopTemplate]?.pointsEn || ["Free registration • 3 interest requests", "Affordable consumer plans", "Contact details after owner acceptance"])
                     ).map((pt, i) => (
                       <div key={i} className="flex items-center gap-2">
@@ -1275,10 +1275,10 @@ export default function ReferralPage() {
             </h3>
             <div className="space-y-2.5 text-xs text-gray-700 leading-relaxed">
               {(te ? (terms?.rules_telugu || [
-                "నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు ఉంటాయి. ఇవి సంప్రదింపు వివరాలు తెరవవు.",
+                "నమోదు ఉచితం; 3 ఆసక్తి రిక్వెస్ట్ క్రెడిట్‌లు ఉంటాయి. ఇవి సంప్రదింపు వివరాలు తెరవవు.",
                 "రిఫరర్‌కు ₹50 ఒకసారి మాత్రమే లభించవచ్చు: కొత్త సభ్యుడి మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపు కనీసం ₹99 ఉండాలి.",
                 "యాడ్-ఆన్‌లు, సహాయక సేవలు, బూస్ట్‌లు, బహుమతులు, పునరుద్ధరణలు, ఉచిత క్రెడిట్‌లు మరియు B2B / వినియోగదారు కాని చెల్లింపులు మినహాయింపు.",
-                "చెల్లుబాటు అయ్యే రిఫరల్‌తో రిఫరర్‌కు +2, కొత్త సభ్యుడికి +1 ఆసక్తి అభ్యర్థన క్రెడిట్ లభిస్తుంది; ఇవి నగదు కాదు.",
+                "చెల్లుబాటు అయ్యే రిఫరల్‌తో రిఫరర్‌కు +2, కొత్త సభ్యుడికి +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్ లభిస్తుంది; ఇవి నగదు కాదు.",
                 "పేఅవుట్ అభ్యర్థనలకు కనీస వాలెట్ నిల్వ మరియు మాన్యువల్ నిర్వాహక సమీక్ష అవసరం; సమయం హామీ కాదు."
               ]) : (terms?.rules_en || [
                 "Registration is free and includes 3 interest-request credits; these do not unlock contact details.",

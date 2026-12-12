@@ -309,7 +309,7 @@ export default function RequestsPage() {
             </h2>
             <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-slate-600">
               {te ? <>నచ్చిన ప్రొఫైల్‌కు <b>ఆసక్తి తెలపండి</b>. సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది. అందుతుందని హామీ లేదు.
-                ప్రొఫైల్ యజమాని <b>ఆమోదించిన తర్వాతే</b> సంబంధిత ఖాతాల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. తిరస్కరిస్తే ఖర్చయిన 1 అభ్యర్థన క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. ఇది నగదు వాపసు కాదు.
+                ప్రొఫైల్ యజమాని <b>ఆమోదించిన తర్వాతే</b> సంబంధిత ఖాతాల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. తిరస్కరిస్తే ఖర్చయిన 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. ఇది నగదు వాపసు కాదు.
                 డబ్బు చెల్లించినా అనుమతి అవసరమే. ఆన్‌లైన్ పరిచయాల వివరాలను మీరే నిర్ధారించుకోండి.</> : <>Send <b>Interest</b> to a profile you like. Notification availability depends on configured services; delivery is not guaranteed.
                 If the profile owner <b>accepts</b>, contact details appear in accepted-request account views. A declined request returns the spent request credit once; this is not a cash refund.
                 Paid credits cannot bypass consent; verify details independently.</>}
@@ -357,8 +357,8 @@ export default function RequestsPage() {
         {/* TABS */}
         <nav aria-label={te ? "రిక్వెస్ట్‌ల విభాగాలు" : "Request sections"} className="requests-nav mb-4">
           {[
-            { k: "inbox", l: te ? `వచ్చిన అభ్యర్థనలు${inboxReady && inbox.pending ? ` (${inbox.pending})` : ""}` : `Received${inboxReady && inbox.pending ? ` (${inbox.pending})` : ""}` },
-            { k: "sent", l: te ? `పంపిన అభ్యర్థనలు${sentReady && sent.sent?.length ? ` (${sent.sent.length})` : ""}` : `Sent${sentReady && sent.sent?.length ? ` (${sent.sent.length})` : ""}` },
+            { k: "inbox", l: te ? `వచ్చిన రిక్వెస్ట్‌లు${inboxReady && inbox.pending ? ` (${inbox.pending})` : ""}` : `Received${inboxReady && inbox.pending ? ` (${inbox.pending})` : ""}` },
+            { k: "sent", l: te ? `పంపిన రిక్వెస్ట్‌లు${sentReady && sent.sent?.length ? ` (${sent.sent.length})` : ""}` : `Sent${sentReady && sent.sent?.length ? ` (${sent.sent.length})` : ""}` },
             { k: "send", l: te ? "ఆసక్తి తెలపండి" : "Send interest" },
             { k: "saved", l: `${te ? "దాచుకున్న ప్రొఫైళ్లు" : "Saved"}${secondaryReady("saved") && saved?.count ? ` (${saved.count})` : ""}` },
             { k: "viewers", l: `${te ? "మీ ప్రొఫైల్‌ను చూసినవారు" : "Viewers"}${secondaryReady("views") && views?.total_views ? ` (${views.total_views})` : ""}` },
@@ -440,7 +440,7 @@ export default function RequestsPage() {
                           </div>
                         ) : (
                           <div className="text-[12px] text-gray-500 italic py-1">
-                            {it.status === "declined" ? (it.credit_refunded ? (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Interest declined • 1 credit returned") : (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది" : "Interest declined")) : it.status === "expired" ? (it.credit_refunded ? (te ? "ఎక్స్‌పైరీ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Expired • 1 credit returned") : (te ? "ఎక్స్‌పైరీ అయింది" : "Expired")) : te ? `ఈ అభ్యర్థన: ${it.status}` : `This request: ${it.status}`}
+                            {it.status === "declined" ? (it.credit_refunded ? (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Interest declined • 1 credit returned") : (te ? "ఆసక్తి రిక్వెస్ట్ డిక్లైన్ అయింది" : "Interest declined")) : it.status === "expired" ? (it.credit_refunded ? (te ? "ఎక్స్‌పైరీ అయింది. 1 క్రెడిట్ తిరిగి వచ్చింది" : "Expired • 1 credit returned") : (te ? "ఎక్స్‌పైరీ అయింది" : "Expired")) : te ? `ఈ రిక్వెస్ట్: ${it.status}` : `This request: ${it.status}`}
                           </div>
                         )}
                         <Link href={`/search/${it.from_id}`} className="text-[13px] font-bold text-maroon hover:underline px-2 py-2 flex items-center">
@@ -510,7 +510,7 @@ export default function RequestsPage() {
         {tab === "send" && (
           <div className="grid md:grid-cols-2 gap-5">
             <div className="mv-surface mv-surface__body">
-              <SectionHeading eyebrow={duo("1 credit = 1 interest request", "1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} title={` ${duo("Send interest", "ఆసక్తి తెలపండి")}`} subtitle={te ? "ప్రొఫైల్ ID ఇవ్వండి. సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు పంచుతాం." : "Enter a profile ID — notification availability depends on configuration; contact sharing follows owner acceptance."} telugu align="left" />
+              <SectionHeading eyebrow={duo("1 credit = 1 interest request", "1 క్రెడిట్ = 1 ఆసక్తి రిక్వెస్ట్")} title={` ${duo("Send interest", "ఆసక్తి తెలపండి")}`} subtitle={te ? "ప్రొఫైల్ ID ఇవ్వండి. సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు పంచుతాం." : "Enter a profile ID — notification availability depends on configuration; contact sharing follows owner acceptance."} telugu align="left" />
               <div className="mt-4 space-y-3">
                 <div>
                   <label className="text-[12px] font-bold text-ink">{te ? "ప్రొఫైల్ ID *" : "Profile ID *"}</label>
@@ -719,7 +719,7 @@ export default function RequestsPage() {
         {/* PLANS */}
         {tab === "plans" && (
           <div>
-            <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి అభ్యర్థన")} subtitle={te ? "ప్లాన్‌ను బట్టి ఆసక్తి రిక్వెస్ట్‌ల సంఖ్య మారుతుంది. డిక్లైన్ చేసినా, లేదా ఏడు రోజుల్లో రిప్లై రాకపోయినా, ఒక రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
+            <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి రిక్వెస్ట్")} subtitle={te ? "ప్లాన్‌ను బట్టి ఆసక్తి రిక్వెస్ట్‌ల సంఖ్య మారుతుంది. డిక్లైన్ చేసినా, లేదా ఏడు రోజుల్లో రిప్లై రాకపోయినా, ఒక రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
             {renewal && (
               <div className="mt-3 rounded-2xl bg-cream border border-gold/30 p-3 text-[12px] text-gray-700">
                 {te ? <> <b>Renewal offer (పాత customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b> — first-time ₹99 → 5 requests.</> : <> <b>Renewal offer (old customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b> — first-time ₹99 → 5 requests.</>}
@@ -732,7 +732,7 @@ export default function RequestsPage() {
                   <div className={`mv-surface mv-surface__body h-full ${p.code === "S_299" ? "border-gold" : ""}`}>
                     <div className="min-h-[1.5em] text-[10px] font-bold text-gold-deep tracking-widest uppercase">{p.badge}</div>
                     <div className="text-2xl font-bold text-maroon mt-1">₹{p.price}</div>
-                    <div className="font-bold text-[14px] text-ink">{p.profiles} {te ? "ఆసక్తి అభ్యర్థనలు" : "interest requests"}</div>
+                    <div className="font-bold text-[14px] text-ink">{p.profiles} {te ? "ఆసక్తి రిక్వెస్ట్‌లు" : "interest requests"}</div>
                     <div className="text-[11px] text-gray-500">{te ? p.label : apiDisplayMessage({ message_en: (p as any).label_en, message: p.label }, false, p.code)}</div>
                     <ul className="mt-3 text-[12px] text-gray-700 space-y-1">
                       {(p.perks || [`${p.profiles} interest requests`, "Notification availability varies", "Contact sharing after owner acceptance", "Refund policy as shown in account"])
