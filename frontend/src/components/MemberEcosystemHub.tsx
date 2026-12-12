@@ -274,7 +274,7 @@ export default function MemberEcosystemHub({
       }
     } catch {
       setToastError(true);
-      setToast(te ? "టికెట్ సేవ్ అయ్యిందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు టికెట్లను రీలోడ్ చేయండి." : "Could not confirm the ticket was saved. Reload your tickets before submitting again.");
+      setToast(te ? "టికెట్ సేవ్ అయ్యిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు టికెట్లను రీలోడ్ చేయండి." : "Could not confirm the ticket was saved. Reload your tickets before submitting again.");
     } finally {
       setBusy(false);
     }
