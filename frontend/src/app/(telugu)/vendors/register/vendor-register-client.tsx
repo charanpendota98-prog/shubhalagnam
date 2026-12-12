@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { VendorCategoryIcon, hasVendorCategoryIcon } from "@/lib/vendor-category-icon";
-import { packagePerks } from "@/lib/vendor-perks";
+import { isLimitation, packagePerks } from "@/lib/vendor-perks";
 import { whatsappPhoneLink } from "@/lib/wa";
 
 type Cat = { key: string; en: string; te: string; icon: string; kw: string };
@@ -24,7 +24,7 @@ type Pkg = { code: string; name: string; price: number; days: number; telugu: st
 
 const EMPTY = {
   business_name: "", owner_name: "", category: "", phone: "", whatsapp: "", city: "", district: "",
-  state: "TS", service_areas: "", price_range: "", about: "", experience_years: "", photo_url: "",
+  state: "", service_areas: "", price_range: "", about: "", experience_years: "", photo_url: "",
   package: "V_STANDARD", source: "website",
 };
 
@@ -60,6 +60,7 @@ export default function VendorRegisterPage() {
     if (!f.category) e.push(te ? "మీ category select చెయ్యండి" : "Select your category");
     if (!/^\d{10}$/.test((f.phone || "").replace(/\D/g, ""))) e.push(te ? "10 digit mobile number ఇవ్వండి" : "Enter a 10-digit mobile number");
     if (!f.city.trim()) e.push(te ? "City/town ఇవ్వండి" : "Enter city/town");
+    if (!f.state) e.push(te ? "State ఎంచుకోండి" : "Select a state");
     if (!pkgs.some(p => p.code === f.package)) e.push(te ? "Package select చెయ్యండి" : "Select a package");
     return e;
   };
@@ -273,7 +274,7 @@ export default function VendorRegisterPage() {
           <label className="block text-sm font-semibold text-gray-700"><span>Business name</span><input className="input-mobile" placeholder={te ? "ఎంటర్ చేసిన వ్యాపార పేరు *" : "Registered business name *"}
             value={f.business_name} onChange={(e) => set("business_name", e.target.value)} aria-label="Business name" /></label>
           <div className="grid sm:grid-cols-2 gap-3">
-            <input className="input-mobile" placeholder={te ? "Owner పేరు" : "Owner name"} value={f.owner_name} onChange={(e) => set("owner_name", e.target.value)} aria-label={te ? "Owner పేరు" : "Owner name"} />
+            <label className="block text-sm font-semibold text-gray-700"><span>Owner name</span><input className="input-mobile" placeholder={te ? "Owner పేరు" : "Owner name"} value={f.owner_name} onChange={(e) => set("owner_name", e.target.value)} aria-label="Owner name" /></label>
             <label className="block text-sm font-semibold text-gray-700"><span>Experience (years)</span><input className="input-mobile" placeholder="Experience (years)" value={f.experience_years} onChange={(e) => set("experience_years", e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" aria-label="Experience (years)" /></label>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -285,19 +286,21 @@ export default function VendorRegisterPage() {
           <div className="grid sm:grid-cols-3 gap-3">
             <label className="block text-sm font-semibold text-gray-700"><span>City / town *</span><input className="input-mobile" placeholder="City / town *" value={f.city} onChange={(e) => set("city", e.target.value)} aria-label="City / town *" /></label>
             <label className="block text-sm font-semibold text-gray-700"><span>District</span><input className="input-mobile" placeholder="District" value={f.district} onChange={(e) => set("district", e.target.value)} aria-label="District" /></label>
-            <select className="input-mobile" value={f.state} onChange={(e) => set("state", e.target.value)} aria-label="Select option">
+            <label className="block text-sm font-semibold text-gray-700"><span>State</span>
+            <select className="input-mobile" value={f.state} onChange={(e) => set("state", e.target.value)} aria-label="State">
+              <option value="">{te ? "State ఎంచుకోండి" : "Select state"}</option>
               <option value="TS">Telangana</option>
               <option value="AP">Andhra Pradesh</option>
               <option value="KA">Karnataka</option>
               <option value="OTHER">Other</option>
-            </select>
+            </select></label>
           </div>
           <label className="block text-sm font-semibold text-gray-700"><span>Service areas</span><input className="input-mobile" placeholder={te ? "సేవలు అందించే నగరాలు, జిల్లాలు ఎంటర్ చేయండి" : "List the cities and districts you serve"}
             value={f.service_areas} onChange={(e) => set("service_areas", e.target.value)} aria-label="Service areas" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>Rate range</span><input className="input-mobile" placeholder={te ? "ధరల పరిధి మరియు ధర నిర్ణయించే పాలసీ" : "Describe your price range and pricing basis"}
             value={f.price_range} onChange={(e) => set("price_range", e.target.value)} aria-label="Rate range" /></label>
-          <label className="block text-sm font-semibold text-gray-700"><span>Text area</span><textarea className="input-mobile min-h-[90px]" placeholder={te ? "మీ సేవలు, అనుభవం గురించి సంక్షిప్తంగా రాయండి" : "Describe your services and experience"}
-            value={f.about} onChange={(e) => set("about", e.target.value)} aria-label="Text area" /></label>
+          <label className="block text-sm font-semibold text-gray-700"><span>About your services</span><textarea className="input-mobile min-h-[90px]" placeholder={te ? "మీ సేవలు, అనుభవం గురించి సంక్షిప్తంగా రాయండి" : "Describe your services and experience"}
+            value={f.about} onChange={(e) => set("about", e.target.value)} aria-label="About your services" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>Photo/logo URL</span><input className="input-mobile" placeholder={te ? "ఫోటో / లోగో URL (ఐచ్ఛికం)" : "Photo/logo URL (optional)"}
             value={f.photo_url} onChange={(e) => set("photo_url", e.target.value)} aria-label="Photo/logo URL" /></label>
         </div>
@@ -315,7 +318,7 @@ export default function VendorRegisterPage() {
                 </div>
                 <div className="text-[11px] text-gray-600 mt-0.5">{te ? p.telugu : englishText(p.description_en || p.perks?.[0], "Package details are available after selection.")}</div>
                 <ul className="mt-1 grid sm:grid-cols-2 gap-x-3 text-[10px] text-gray-600">
-                  {packagePerks(p, te).slice(0, 4).map((perk) => te ? perk : englishText(perk, "")).filter(Boolean).map((perk) => <li key={perk} className="flex items-start gap-1"><Check aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />{perk}</li>)}
+                  {packagePerks(p, te).slice(0, 4).map((perk) => te ? perk : englishText(perk, "")).filter(Boolean).map((perk) => <li key={perk} className="flex items-start gap-1">{isLimitation(perk) ? <CircleAlert aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-amber-700" /> : <Check aria-hidden="true" className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />}{perk}</li>)}
                 </ul>
               </button>
             ))}
@@ -333,7 +336,7 @@ export default function VendorRegisterPage() {
 
         <button type="button" onClick={submit} disabled={busy || !selectedPkg || cats.length === 0}
           className="w-full maroon-gradient text-white font-bold text-[15px] py-4 rounded-2xl disabled:opacity-60">
-          {busy ? <><LoaderCircle aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />{te ? "Submit అవుతుంది…" : "Submitting…"}</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Vendor request పంపండి (free signup)" : "Send vendor request (free signup)"}</>}
+          {busy ? <><LoaderCircle aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />{te ? "Submit అవుతుంది…" : "Submitting…"}</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Vendor request పంపండి" : "Send vendor request"}</>}
         </button>
       </div>
     </div>

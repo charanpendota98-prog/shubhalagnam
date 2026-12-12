@@ -3,7 +3,7 @@
 import "@/components/partner-workspace.css";
 import { BarChart3, Check, Crown, IndianRupee, Link2, LoaderCircle, MapPin, Megaphone, MessageCircle, Plus, RefreshCw, Search, Star, Store, Target, TriangleAlert } from "lucide-react";
 import { VendorCategoryIcon } from "@/lib/vendor-category-icon";
-import { packagePerks } from "@/lib/vendor-perks";
+import { isLimitation, packagePerks } from "@/lib/vendor-perks";
 import SceneStage from "@/components/SceneStage";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
@@ -74,6 +74,9 @@ export default function VendorsPage() {
     return Array.from(set).sort((a, b) => a.localeCompare(b)).slice(0, 14);
   }, [vendors]);
   const visibleDistricts = te ? districts : districts.filter((value) => englishText(value));
+  // The CTA names the cheapest listing. Share-kit codes are not listings, so they
+  // are excluded the same way listingPrices excludes them above.
+  const fromPrice = listingPrices.length ? Math.min(...listingPrices) : Infinity;
   const categoryName = (item: Cat) => te
     ? item.te || item.en
     : englishText(item.en, item.key.replace(/_/g, " "));
@@ -161,12 +164,12 @@ export default function VendorsPage() {
           {!loading && !listError && vendors.length === 0 && (
             <div className="mt-4 bg-white rounded-3xl border border-gold/30 p-6 text-center">
               <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
-              <div className="mt-2 font-bold text-maroon">{te ? "ఈ filter కి vendors దొరకలేదు" : "No vendors for this filter"}</div>
+              <div className="mt-2 font-bold text-maroon">{(cat || district || q.trim()) ? (te ? "ఈ ఎంపికకు వ్యాపారాలు దొరకలేదు" : "No vendors for this filter") : (te ? "ఇంకా వ్యాపారాలు నమోదు కాలేదు" : "No vendors listed yet")}</div>
               <div className="text-[12px] text-gray-600 mt-1 telugu">
-                {te ? "మీ business ను directory లో యాడ్ చేయండి. Payment review listing placement కోసం మాత్రమే; ఇది business లేదా identity verification కాదు." : "Add your business to the directory. Payment review is for listing placement only; it does not verify the business or its identity."}
+                {te ? "మీ వ్యాపారాన్ని ఈ జాబితాలో చేర్చుకోండి. డబ్బు చెల్లిస్తే మీ వ్యాపారం ఈ జాబితాలో కనిపిస్తుంది, అంతే. చెల్లించినా మేము మీ వ్యాపారాన్ని వెరిఫై చేయము, మీ గుర్తింపును కూడా వెరిఫై చేయము." : "Paying places your business in this list. It does not verify your business or your identity."}
               </div>
               <Link href="/vendors/register" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Free గా register చెయ్యండి" : "Register free"}</>
+                <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{Number.isFinite(fromPrice) ? (te ? `₹${fromPrice} నుంచి నమోదు చేయండి` : `Register from ₹${fromPrice}`) : (te ? "నమోదు చేయండి" : "Register your business")}</>
               </Link>
             </div>
           )}
@@ -233,14 +236,13 @@ export default function VendorsPage() {
                 <div className="mt-1 text-2xl font-extrabold text-maroon">
                   ₹{p.price} <span className="text-[12px] font-semibold text-gray-500">{p.code === "V_SINGLE_POST" ? (te ? "· 1 రోజు ప్రైవేట్ కిట్ యాక్సెస్" : "· 1-day private kit access") : p.code === "V_STATUS_BLAST" ? (te ? "· ఒక్కసారి kit" : "· one-time kit") : `/ ${p.days} days`}</span>
                 </div>
-                <div className="text-[12px] text-gray-700 mt-1">{te ? p.telugu : englishText(p.description_en, englishText(p.perks?.[0], "Package details are provided in the selected plan."))}</div>
                 <ul className="mt-2 space-y-1 text-[11px] text-gray-700">
-                  {packagePerks(p, te).map((x: string) => te ? x : englishText(x, "")).filter(Boolean).map((x: string) => <li key={x} className="flex items-start gap-1.5"><Check aria-hidden="true" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>{x}</span></li>)}
+                  {packagePerks(p, te).map((x: string) => te ? x : englishText(x, "")).filter(Boolean).map((x: string) => <li key={x} className="flex items-start gap-1.5">{isLimitation(x) ? <TriangleAlert aria-hidden="true" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-amber-700" /> : <Check aria-hidden="true" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-emerald-600" />}<span>{x}</span></li>)}
                 </ul>
                 {(te ? p.best_for : englishText(p.best_for_en)) && <div className="mt-2 text-[11px] text-maroon bg-cream rounded-xl px-2 py-1"><Target aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? p.best_for : englishText(p.best_for_en)}</div>}
                 <Link href={`/vendors/register?package=${p.code}`}
                   className="mt-3 block text-center maroon-gradient text-white font-bold text-[12px] px-4 py-2.5 rounded-xl">
-                  {te ? "ఈ package తీసుకోండి" : "Take this package"}
+                  {te ? "ఈ ప్లాన్ తీసుకోండి" : "Take this plan"}
                 </Link>
               </div>
             ))}
