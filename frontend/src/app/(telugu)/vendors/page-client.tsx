@@ -224,7 +224,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                       <MessageCircle aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />WhatsApp
                     </LocaleAnchor>
                   )}
-                  <Link href={`/vendors/${v.id}`} className="flex-1 text-center border border-maroon/25 text-maroon font-bold text-[12px] px-3 py-2.5 rounded-xl">
+                  <Link data-testid="vendor-card-link" href={`/vendors/${v.id}`} className="flex-1 text-center border border-maroon/25 text-maroon font-bold text-[12px] px-3 py-2.5 rounded-xl">
                     Details / Enquiry
                   </Link>
                 </div>
