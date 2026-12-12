@@ -24,7 +24,7 @@ for (const lang of ["en", "te"] as const) for (const width of [390, 1280]) {
     }
     const venue = lang === "en"
       ? "Fictional Sri Lakshmi Narasimha Convention Centre, Hall Two, Road Twelve, Near Community Park, Jubilee Hills, Hyderabad, Telangana, India 500033. Use the eastern entrance beside the garden."
-      : "పరీక్ష శ్రీ లక్ష్మీ నరసింహ కళ్యాణ మండపం, రెండవ హాలు, పన్నెండవ రోడ్డు, కమ్యూనిటీ పార్కు దగ్గర, జూబ్లీ హిల్స్, హైదరాబాద్, తెలంగాణ, భారతదేశం. తూర్పు వైపు ప్రవేశ ద్వారం ఉపయోగించండి.";
+      : "పరీక్ష శ్రీ లక్ష్మీ నరసింహ కళ్యాణ మండపం, రెండవ హాలు, పన్నెండవ రోడ్డు, సమాజం పార్కు దగ్గర, జూబ్లీ హిల్స్, హైదరాబాద్, తెలంగాణ, భారతదేశం. తూర్పు వైపు ప్రవేశ ద్వారం ఉపయోగించండి.";
     const longName = (lang === "en" ? "FictionalLongFamilyName" : "పరీక్షకుటుంబంపేరుచాలాపొడవు").repeat(8);
     const invocation = lang === "en" ? "Fictional invocation first line\nFictional second line" : "పరీక్ష ప్రార్థన మొదటి పంక్తి\nపరీక్ష రెండవ పంక్తి";
     await page.locator("#patrika-brideName").fill(longName);

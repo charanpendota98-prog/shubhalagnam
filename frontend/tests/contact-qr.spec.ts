@@ -35,7 +35,7 @@ for(const lang of ['en','te'])test(`contact resolve page redeems the fragment to
 test('contact resolve page with an invalid token shows a refusal and no link',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));
  await page.route('**/api/**',r=>{const u=new URL(r.request().url());if(u.pathname==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:'COOKIE_OWNER'}});
-  if(u.pathname==='/api/contact/resolve')return r.fulfill({status:410,json:{detail:{reason:'already_used',en:'This contact QR was already used. Create a fresh one from the profile.',te:'ఈ కాంటాక్ట్ QR ఇప్పటికే వాడబడింది.'}}});
+  if(u.pathname==='/api/contact/resolve')return r.fulfill({status:410,json:{detail:{reason:'already_used',en:'This contact QR was already used. Create a fresh one from the profile.',te:'ఈ సంప్రదింపు QR ఇప్పటికే వాడబడింది.'}}});
   return r.fulfill({json:{success:true}})});
  await page.goto('/en/contact/resolve#t=USED_TOKEN');
  await expect(page.getByText(/already used|no longer valid/i).first()).toBeVisible();await expect(page.getByRole('link',{name:/WhatsApp/})).toHaveCount(0);
