@@ -272,7 +272,7 @@ export default function HomeMatchSearch() {
 
       {adjusted && <p className="home-search-card__adjusted" role="status">{te ? "కనిష్ఠ పరిమితి గరిష్ఠ పరిమితి కంటే ఎక్కువగా ఉండకూడదు. రెండింటినీ మీరు ఎంచుకున్న విలువకు మార్చాం." : "Min cannot be higher than Max. Both now use the selected value."}</p>}
 
-      <p className="home-search-card__free"><BadgeCheck size={15} aria-hidden="true"/><span>{te ? "మొదటి 3 ఆసక్తి అభ్యర్థనలు ఉచితం" : "First 3 interest requests free"}</span></p>
+      <p className="home-search-card__free"><BadgeCheck size={15} aria-hidden="true"/><span>{te ? "మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం" : "First 3 interest requests free"}</span></p>
     </form>
 
     <div className="home-search-card__chips">

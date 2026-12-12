@@ -83,7 +83,7 @@ export default function SiteFooter() {
             </div>
           </div>
           <div className="text-xs opacity-75 mt-3 telugu leading-relaxed">
-            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 అభ్యర్థనలు ఉచితం. ప్లాన్లు ₹99 నుంచి. ప్రాంతం, మతం, సమాజాల వారీగా {CHANNEL_STATS.by_tier.L3_CASTE} ఛానళ్ల వివరాలు.</>
+            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు ₹99 నుంచి. ప్రాంతం, మతం, సమాజాల వారీగా {CHANNEL_STATS.by_tier.L3_CASTE} ఛానళ్ల వివరాలు.</>
                 : <>TS + AP Telugu Matrimony. ₹99 Sambandham — first 3 interest requests are free. Region • Religion • {CHANNEL_STATS.by_tier.L3_CASTE} community channel listings.</>}
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">

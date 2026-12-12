@@ -83,7 +83,7 @@ export default function ReferralLandingPage() {
             </p>
             <ul className="mt-4 rounded-2xl bg-[#FFF8E7] border border-[#D4AF37]/40 p-3 text-left text-xs text-[#7A0C2E] space-y-2">
               {[
-                te ? <>మొదటి <b>3 పరిచయ అభ్యర్థనలు ఉచితం</b> ({bonus} అదనపు పరిచయాలు)</> : <>First <b>3 requests FREE</b> ({bonus} bonus {bonus === 1 ? "credit" : "credits"} from your friend)</>,
+                te ? <>మొదటి <b>3 పరిచయ రిక్వెస్ట్‌లు ఉచితం</b> ({bonus} అదనపు పరిచయాలు)</> : <>First <b>3 requests FREE</b> ({bonus} bonus {bonus === 1 ? "credit" : "credits"} from your friend)</>,
                 te ? "₹99 కు 5 రిక్వెస్ట్‌లు · ₹199 కు 12 · ₹299 కు 25 · ₹499 కు 50" : "₹99 → 5 requests · ₹199 → 12 · ₹299 → 25 · ₹499 → 50",
                 te ? "అప్రూవల్ తర్వాత, ముందుగా ఎంచుకున్న గమ్యస్థానానికి పబ్లిషింగ్ కోసం రిక్వెస్ట్ వేచి ఉండవచ్చు. చేరుతుందని గ్యారంటీ లేదు." : "After approval, a post may be queued for a configured destination; delivery is not guaranteed",
                 te ? "పర్సనల్ ఫోటో ప్రైవసీను పాటించే ఫలితాల్లో మాత్రమే ఫోటో దాచుతాం. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల విభాగంలో కాంటాక్ట్ వివరాలు చూడవచ్చు. నోటిఫికేషన్ చేరుతుందని గ్యారంటీ లేదు." : "The private-photo setting suppresses photos only in outputs that honor it; owner acceptance grants contact access in accepted-request account views. Notification delivery is not guaranteed."

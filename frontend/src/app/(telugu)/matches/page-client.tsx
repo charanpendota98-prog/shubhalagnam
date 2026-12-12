@@ -2252,7 +2252,7 @@ export default function MatchesPage() {
                 <span className="text-xl"><Lock aria-hidden="true" className="h-5 w-5" /></span>
                 <div>
                   <span className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ల ప్రైవసీ రూల్: " : "Phone privacy: "}</span>
-                  <span className="text-slate-700">{te ? "మొదటి 3 కాంటాక్ట్ రిక్వెస్ట్‌లు ఫ్రీ. నేరుగా నంబర్లు చూపించం; యజమాని ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
+                  <span className="text-slate-700">{te ? "మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఫ్రీ. నేరుగా నంబర్లు చూపించం; యజమాని ఒప్పుకోలు మరియు ప్లాన్ రూల్స్ అప్లై అవుతాయి." : "The first 3 contact requests are free. Phone numbers are not shown directly; sharing follows the profile owner’s consent and plan rules."}</span>
                 </div>
               </div>
               <Link href="/pricing" className="mv-btn mv-btn--gold min-h-11 shrink-0 self-start px-3.5 text-xs sm:self-auto">

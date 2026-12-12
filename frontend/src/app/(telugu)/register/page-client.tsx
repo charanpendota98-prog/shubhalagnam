@@ -1807,7 +1807,7 @@ function Wizard() {
             {/* What you got card */}
             <div className="bg-amber-50/60 border border-gold/30 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1">
               <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ ఖాతా, సంప్రదింపు వివరాల స్థితి:", "Your account and contact status:")}</div>
-              <div>{T(<><b>{result.credits} పరిచయ అభ్యర్థనలు</b> అందుబాటులో ఉన్నాయి • గోప్యత కోసం ఫోన్ నంబర్లు <b>లాక్‌లో ఉంటాయి</b>.</>, <><b>{result.credits} interest requests</b> are available • phone numbers are <b>locked</b> for privacy.</>)}</div>
+              <div>{T(<><b>{result.credits} పరిచయ రిక్వెస్ట్‌లు</b> అందుబాటులో ఉన్నాయి • గోప్యత కోసం ఫోన్ నంబర్లు <b>లాక్‌లో ఉంటాయి</b>.</>, <><b>{result.credits} interest requests</b> are available • phone numbers are <b>locked</b> for privacy.</>)}</div>
             </div>
 
             {/* Referral confirmation if attached */}
@@ -1817,7 +1817,7 @@ function Wizard() {
                 <div>
                   <span className="font-bold">{T("రిఫరల్ బోనస్ యాక్టివేట్ అయ్యింది! ", "Referral bonus activated! ")}</span>
                   <span>{T(
-                    `మీకు +${joined_with.bonus_credits} పరిచయ అభ్యర్థన క్రెడిట్ జోడించాం. ఇది నగదు కాదు; ఫోన్ నంబర్లు చూసే అనుమతి కూడా కాదు. మిమ్మల్ని పరిచయం చేసిన వారికి వచ్చే ₹50 బహుమతికి వేరు షరతులు వర్తిస్తాయి.`,
+                    `మీకు +${joined_with.bonus_credits} పరిచయ రిక్వెస్ట్ క్రెడిట్ జోడించాం. ఇది నగదు కాదు; ఫోన్ నంబర్లు చూసే అనుమతి కూడా కాదు. మిమ్మల్ని పరిచయం చేసిన వారికి వచ్చే ₹50 బహుమతికి వేరు షరతులు వర్తిస్తాయి.`,
                     `You received +${joined_with.bonus_credits} interest-request credit. It is not cash or a contact unlock; the referrer's separate ₹50 reward is conditional.`,
                   )}</span>
                 </div>
@@ -1829,7 +1829,7 @@ function Wizard() {
               <div className="bg-amber-50 border border-gold/40 rounded-2xl p-3.5 text-xs space-y-1">
                 <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ రిఫరల్ కోడ్:", "Your referral code:")} {result.referral?.my_code || result.my_referral_code}</div>
                 <div className="text-slate-600">{T(
-                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ అభ్యర్థన క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
+                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ రిక్వెస్ట్ క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
                   "A valid referral adds +2 interest-request credits for the referrer and +1 for the new member; credits are not cash. The referrer may qualify for a one-time ₹50 reward only if the new member's first eligible consumer-plan payment is at least ₹99. Exclusions and manual payout review apply.",
                 )}</div>
                 <Link href={`/referral?id=${tsap}`} className="text-maroon font-bold underline inline-block pt-1">
@@ -2077,8 +2077,8 @@ function Wizard() {
                   {refInfo?.ok
                     ? te
                       ? refInfo.bonus_credits === 0
-                        ? "సిఫార్సు కోడ్ నిర్ధారణ అయింది. అదనపు పరిచయ అభ్యర్థనలు: 0. ఈ కోడ్‌కు అదనపు ప్రయోజనం లేదు."
-                        : `సిఫార్సు కోడ్ నిర్ధారణ అయింది. నమోదు సమయంలో ఈ కోడ్ చెల్లుబాటుగా జతైతే +${refInfo.bonus_credits} అదనపు పరిచయ అభ్యర్థనలు పొందవచ్చు. ఇవి నగదు కావు; సంప్రదింపు వివరాలను చూపించవు.`
+                        ? "సిఫార్సు కోడ్ నిర్ధారణ అయింది. అదనపు పరిచయ రిక్వెస్ట్‌లు: 0. ఈ కోడ్‌కు అదనపు ప్రయోజనం లేదు."
+                        : `సిఫార్సు కోడ్ నిర్ధారణ అయింది. నమోదు సమయంలో ఈ కోడ్ చెల్లుబాటుగా జతైతే +${refInfo.bonus_credits} అదనపు పరిచయ రిక్వెస్ట్‌లు పొందవచ్చు. ఇవి నగదు కావు; సంప్రదింపు వివరాలను చూపించవు.`
                       : refInfo.bonus_credits === 0
                         ? "The server verified this referral code. Bonus request credits: 0. This code has no bonus benefit."
                         : `The server verified this referral code. You are eligible for +${refInfo.bonus_credits} bonus interest-request credits when a valid referral is attached during registration. Credits are not cash and do not unlock contact details.`
@@ -2092,7 +2092,7 @@ function Wizard() {
             </div>
             <span className="px-3 py-1 bg-[#5C0822] text-white text-[11px] font-black rounded-full self-start sm:self-auto max-w-full break-words shadow-xs">
               {refInfo?.ok ? (te
-                ? refInfo.bonus_credits === 0 ? "అదనపు పరిచయ అభ్యర్థనలు: 0" : `+${refInfo.bonus_credits} అదనపు పరిచయ అభ్యర్థనలకు అర్హత`
+                ? refInfo.bonus_credits === 0 ? "అదనపు పరిచయ రిక్వెస్ట్‌లు: 0" : `+${refInfo.bonus_credits} అదనపు పరిచయ రిక్వెస్ట్‌లకు అర్హత`
                 : refInfo.bonus_credits === 0 ? "Bonus request credits: 0" : `Eligible for +${refInfo.bonus_credits} bonus request credits`) : referralState === "checking" ? T("తనిఖీ చేస్తున్నాం", "Checking") : T("నిర్ధారణ కాలేదు", "Not confirmed")}
             </span>
             {!refInfo && referralState !== "checking" && <button type="button" className="min-h-11 rounded-xl border border-[#5C0822]/30 px-3 py-2 text-xs font-bold" onClick={() => { void checkRegistrationReferral(refLocked, "validate"); }}>{T("కోడ్‌ను మళ్లీ తనిఖీ చేయండి", "Check the code again")}</button>}

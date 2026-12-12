@@ -93,7 +93,7 @@ export function writeState(storage, state) {
 export function shareText(te, code, link) {
   const linkLine = link ? (te ? `\nనా referral link: ${link}` : `\nMy referral link: ${link}`) : "";
   const text = te
-    ? `మన వివాహ (Mana Vivaha) - తెలుగు వివాహ వేదిక.\nఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు.${linkLine}\nనిబంధనలు: https://manavivaha.in/referral`
+    ? `మన వివాహ (Mana Vivaha) - తెలుగు వివాహ వేదిక.\nఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు.${linkLine}\nనిబంధనలు: https://manavivaha.in/referral`
     : `Mana Vivaha - Telugu matrimony.\nFree registration • 3 interest requests.${linkLine}\nTerms: https://manavivaha.in/referral`;
   return hasMoneyWording(text) ? "" : text;
 }

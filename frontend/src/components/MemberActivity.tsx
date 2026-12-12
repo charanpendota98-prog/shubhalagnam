@@ -132,7 +132,7 @@ export default function MemberActivity({ tsapId }: { tsapId: string }) {
         {data.small_sample && (
           <p className="mv-note mt-2 text-[11px] font-semibold text-[#6b4a12]">
             {te
-              ? `ఇప్పటివరకు ${data.sample_size} అభ్యర్థనలు మాత్రమే ఉన్నాయి. ఇవి తక్కువ వివరాలు; భవిష్యత్తు అంచనా కాదు.`
+              ? `ఇప్పటివరకు ${data.sample_size} రిక్వెస్ట్‌లు మాత్రమే ఉన్నాయి. ఇవి తక్కువ వివరాలు; భవిష్యత్తు అంచనా కాదు.`
               : `Small sample, only ${data.sample_size || 0} request(s) so far. This is not a forecast.`}
           </p>
         )}
