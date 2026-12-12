@@ -317,7 +317,7 @@ export default function MatchSend() {
               <input value={fSalary} onChange={(e) => setFSalary(e.target.value.replace(/\D/g, ""))} placeholder="Min salary ₹"
                 aria-label="Min salary" inputMode="numeric" className="w-24 rounded-lg border px-2 py-1" />
               <select value={fNri} onChange={(e) => setFNri(e.target.value)} aria-label="NRI" className="rounded-lg border px-2 py-1">
-                <option value="">{te ? "✈️ NRI: అన్నీ" : "✈️ NRI: all"}</option><option value="only"><StatusText text="✈️ NRI ONLY" /></option><option value="exclude">{te ? "NRI వద్దు" : "No NRI"}</option>
+                <option value=""><StatusText text={te ? "✈️ NRI: అన్నీ" : "✈️ NRI: all"} /></option><option value="only"><StatusText text="✈️ NRI ONLY" /></option><option value="exclude">{te ? "NRI వద్దు" : "No NRI"}</option>
               </select>
               <button type="button" onClick={() => void load()} disabled={loading}
                 className="rounded-lg bg-[#7A0C2E] px-3 py-1 font-bold text-white disabled:opacity-60">

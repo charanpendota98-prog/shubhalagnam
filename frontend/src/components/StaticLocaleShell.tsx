@@ -140,8 +140,7 @@ export default function SiteShell({
           <LocaleAnchor href="#main-content" className="skip-link">{initialLang === "te" ? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"}</LocaleAnchor>
           <SiteAmbience />
           <SiteHeader />
-          <LegacyLanguageHint />
-          <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
+          <main id="main-content" className="flex-1" tabIndex={-1}><LegacyLanguageHint /><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
           <SiteFooter />
           <SupportBot />
