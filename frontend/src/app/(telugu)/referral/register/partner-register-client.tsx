@@ -176,7 +176,7 @@ export default function PartnerRegisterPage() {
     if(payoutLock.current||payoutNeedsCheck||Number(privateDash?.pending_payout)>0)return;
     const id=String(privateDash?.partner_id||"");const amount=Number(payoutAmount);
     if(!partnerToken||!id||id!==lookup.trim()||id!==dash?.partner_id){setPayoutMsg(te?"ముందుగా రిజిస్టర్ అయిన మొబైల్‌ను వెరిఫై చేయండి.":"Verify the registered mobile first.");return;}
-    if(!Number.isInteger(amount)||amount<50||amount>Number(privateDash?.wallet||0)){setPayoutMsg(te?"మొత్తం మినిమమ్ ₹50 ఉండాలి. అందుబాటులో ఉన్న స్టోరేజ్‌కు మించకూడదు.":"Enter a whole-rupee amount from ₹50 up to your available wallet balance.");return;}
+    if(!Number.isInteger(amount)||amount<50||amount>Number(privateDash?.wallet||0)){setPayoutMsg(te?"మొత్తం కనీసం ₹50 ఉండాలి. అందుబాటులో ఉన్న వాలెట్ నిల్వకు మించకూడదు.":"Enter a whole-rupee amount from ₹50 up to your available wallet balance.");return;}
     if(!payoutUpi.trim()){setPayoutMsg(te?"మీ UPI ID ఇవ్వండి.":"Enter your UPI ID.");return;}
     const version=privateVersion.current;const token=partnerToken;const upi=payoutUpi.trim();payoutLock.current=true;authLock.current=true;setAuthBusy(true);setPayoutBusy(true);setPayoutMsg("");
     try{
@@ -184,16 +184,16 @@ export default function PartnerRegisterPage() {
       if(!currentPrivate(version))return;
       const requestId=partnerPayoutResult(status,data,id,amount,upi);
       setPayoutNeedsCheck(true);
-      if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
+      if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు వాలెట్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
       setPayoutAmount("");setPayoutMsg(te?`అభ్యర్థన ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
-    }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
+    }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు వాలెట్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
     finally{if(currentPrivate(version)){payoutLock.current=false;authLock.current=false;setAuthBusy(false);setPayoutBusy(false);}}
   };
   const refreshPartnerWallet=async()=>{
     if(payoutLock.current||!partnerToken||!privateDash)return;
     const version=privateVersion.current,id=String(privateDash.partner_id),token=partnerToken;
     payoutLock.current=true;authLock.current=true;setAuthBusy(true);setPayoutBusy(true);
-    try{if(await loadPrivateDash(id,token,version)){setPayoutNeedsCheck(false);setPayoutMsg(te?"స్టోరేజ్ రిఫ్రెష్ అయింది. కొత్త రిక్వెస్ట్‌కు ముందు రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Wallet refreshed. Check the amount under review before a new request.");}}
+    try{if(await loadPrivateDash(id,token,version)){setPayoutNeedsCheck(false);setPayoutMsg(te?"వాలెట్ రిఫ్రెష్ అయింది. కొత్త రిక్వెస్ట్‌కు ముందు రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Wallet refreshed. Check the amount under review before a new request.");}}
     finally{if(currentPrivate(version)){payoutLock.current=false;authLock.current=false;setAuthBusy(false);setPayoutBusy(false);}}
   };
   const privateReady=privateDash?.success===true&&privateDash.partner_id===dash?.partner_id&&privateDash.partner_id===lookup.trim()&&!!partnerToken;
@@ -229,8 +229,8 @@ export default function PartnerRegisterPage() {
           ))}
         </div>
         <div className="mt-3 text-[12px] text-slate-600 font-medium telugu text-center">
-          {duo("A registration or general payment alone does not earn a cash reward. See the referral terms for qualifying plans and exclusions.",
-               "నమోదు లేదా ఏ payment అయినా cash reward ఇవ్వదు. అర్హమైన plans మరియు మినహాయింపుల కోసం referral terms చూడండి.")}
+          {duo("A registration alone earns no cash. The ₹50 applies once, only if the referred member's first consumer-plan payment is at least ₹99; other payments and exclusions do not qualify. See the referral terms.",
+               "నమోదు ఒక్కటే చేస్తే cash రాదు. Referred సభ్యుడి మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే ఒక్కసారి ₹50 వర్తిస్తుంది; మిగతా payments మరియు మినహాయింపులు అర్హత కావు. Referral terms చూడండి.")}
         </div>
       </section>
 
@@ -276,7 +276,7 @@ export default function PartnerRegisterPage() {
           {msg ? <p className="text-[13px] font-medium text-maroon">{msg}</p> : null}
           <button type="button" onClick={submit} disabled={busy||dashBusy}
             className="w-full rounded-2xl maroon-gradient text-white font-bold py-3 disabled:opacity-50">
-            {busy ? "…" : <>🚀 <Duo en="Create my Partner ID" te="నా భాగస్వామి ID సృష్టించండి" /></>}
+            {busy ? "…" : <>🚀 <Duo en="Create my Partner ID" te="నా పార్టనర్ ID సృష్టించండి" /></>}
           </button>
         </section>
       ) : (
@@ -291,7 +291,7 @@ export default function PartnerRegisterPage() {
             </button>}
             <button type="button" disabled={dashBusy} onClick={() => { invalidatePrivate();publicVersion.current++;setDone(null);setMsg("");setDash(null);setDashError(""); }}
               className="rounded-full border border-emerald-400 px-5 py-2.5 text-sm font-bold text-emerald-800">
-              + {duo("New partner", "కొత్త భాగస్వామి")}
+              + {duo("New partner", "కొత్త పార్టనర్")}
             </button>
           </div>
           <p className="mt-3 text-[12px] text-emerald-900 telugu">
@@ -302,7 +302,7 @@ export default function PartnerRegisterPage() {
       )}
 
       <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-bold">📊 <Duo en="My partner dashboard" te="నా భాగస్వామి డాష్‌బోర్డ్" /></h2>
+        <h2 className="text-sm font-bold">📊 <Duo en="My partner dashboard" te="నా పార్టనర్ డాష్‌బోర్డ్" /></h2>
         <div className="mt-2 flex gap-2">
           <input aria-label={te ? "పార్టనర్ ID" : "Partner ID"} value={lookup} disabled={busy||dashBusy} onChange={(e) => {setLookup(e.target.value.toUpperCase());publicVersion.current++;setDash(null);setDashError("");invalidatePrivate();}} placeholder={te ? "పార్టనర్ ID" : "Partner ID"}
             className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />

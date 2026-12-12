@@ -333,9 +333,13 @@ try:
         check("No unconfigured generated community gets a fallback",
               C.channel_chat_id("c_mala_bride") is None)
         configured = C.route_profile({"gender": "Bride", "state": "TS", "religion": "Hindu", "caste": "Reddy"})
-        check("Router returns only exact configured destinations",
-              configured["usernames"] == ["@TSBRIDE", "@test_channel_reddy_bride"],
-              configured["usernames"])
+        check("Router returns only exact configured destinations, and no caste listing without opt-in",
+              configured["usernames"] == ["@TSBRIDE"], configured["usernames"])
+        opted_in = C.route_profile({"gender": "Bride", "state": "TS", "religion": "Hindu", "caste": "Reddy",
+                                    "community_channel_opt_in": True})
+        check("Router returns only exact configured destinations once the member opts in",
+              opted_in["usernames"] == ["@TSBRIDE", "@test_channel_reddy_bride"],
+              opted_in["usernames"])
 finally:
     for key, (destination, live) in original_live.items():
         C.CHANNELS[key]["routing_destination"] = destination or ""

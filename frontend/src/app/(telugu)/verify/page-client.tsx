@@ -126,8 +126,62 @@ export default function VerifyPage() {
       </div>
 
       <div className="mt-4 rounded-xl border border-gold/30 bg-white p-3 text-[12px]" role="status">
-        {!sessionReady ? (te ? "అకౌంట్ చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ అకౌంట్ Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీ ప్రొఫైల్ ధృవీకరించడానికి login అవ్వండి." : "Sign in to verify your own profile.")}
+        {!sessionReady ? (te ? "అకౌంట్ చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ అకౌంట్ Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీరు వేరొకరి ప్రొఫైల్ చూడాలంటే login అవసరం లేదు — బ్యాడ్జ్ ఎలా చదవాలో కింద ఉంది. మీ స్వంత ప్రొఫైల్ ధృవీకరించుకోవాలంటే మాత్రం login అవ్వాలి." : "You do not need to sign in to read a badge on someone else's profile — how to read one is below. Signing in is only for verifying your own profile.")}
       </div>
+
+      {/* 👪 Most arrivals are a family checking someone else's profile, not a member
+          verifying their own. That question is answered first, before any sign-in
+          prompt, and every badge is described by what it records and what it does
+          not — no score, no guarantee. */}
+      <section aria-labelledby="verify-for-families" className="mt-4 rounded-2xl border border-gold/30 bg-white p-5">
+        <h2 id="verify-for-families" className="text-[15px] font-extrabold text-maroon">
+          <ShieldCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" />
+          <Duo en="Checking someone else's profile? How to read a badge" te="వేరొకరి ప్రొఫైల్ చూస్తున్నారా? బ్యాడ్జ్ ఎలా చదవాలి" />
+        </h2>
+        <p className="mt-1 text-[12px] text-gray-700 telugu">
+          {duo("A badge means one check was recorded for that account. It is not a score and it is not a guarantee. A profile with no badge has no recorded check at all — that is common, and it proves nothing either way.",
+               "బ్యాడ్జ్ అంటే ఆ ఖాతాకు ఒక తనిఖీ నమోదు అయింది. ఇది స్కోర్ కాదు, హామీ కాదు. బ్యాడ్జ్ లేని ప్రొఫైల్‌కు ఏ తనిఖీ నమోదు కాలేదు — అది సాధారణం, దానిని ఏదో రుజువుగా తీసుకోవద్దు.")}
+        </p>
+        <dl className="mt-3 space-y-2 text-[12px]">
+          {[
+            { en: "Photo review", te: "ఫోటో సమీక్ష",
+              recordsEn: "A photo was reviewed by staff and accepted for the profile.",
+              recordsTe: "ఫోటోను సిబ్బంది సమీక్షించి ప్రొఫైల్ కోసం అంగీకరించారు.",
+              notEn: "It does not prove who is in the photo.",
+              notTe: "ఫోటోలో ఎవరున్నారో నిర్ధారించదు." },
+            { en: "Live selfie", te: "లైవ్ సెల్ఫీ",
+              recordsEn: "A selfie was compared with the profile photo by staff.",
+              recordsTe: "సెల్ఫీని ప్రొఫైల్ ఫోటోతో సిబ్బంది పోల్చారు.",
+              notEn: "It is not a liveness check and not an identity check.",
+              notTe: "ఇది liveness తనిఖీ కాదు, గుర్తింపు తనిఖీ కాదు." },
+            { en: "Government ID review", te: "ప్రభుత్వ ID సమీక్ష",
+              recordsEn: "An ID submission was reviewed by staff. Full ID numbers are not collected.",
+              recordsTe: "ID సమర్పణను సిబ్బంది సమీక్షించారు. పూర్తి ID నంబర్లు తీసుకోము.",
+              notEn: "It does not confirm name, family, income or marital status.",
+              notTe: "పేరు, కుటుంబం, ఆదాయం లేదా వివాహ స్థితిని నిర్ధారించదు." },
+            { en: "Education / Employment", te: "విద్య / ఉద్యోగం",
+              recordsEn: "A degree or employer summary was reviewed by staff.",
+              recordsTe: "డిగ్రీ లేదా ఉద్యోగ వివరాల సారాంశాన్ని సిబ్బంది సమీక్షించారు.",
+              notEn: "It does not confirm salary or current employment.",
+              notTe: "జీతం లేదా ప్రస్తుత ఉద్యోగాన్ని నిర్ధారించదు." },
+            { en: "Phone OTP", te: "ఫోన్ OTP",
+              recordsEn: "A one-time code was completed on the registered number.",
+              recordsTe: "నమోదు చేసిన నంబర్‌కు ఒకసారి వచ్చే కోడ్ పూర్తయింది.",
+              notEn: "It does not show the number belongs to this person.",
+              notTe: "ఆ నంబర్ ఈ వ్యక్తిదే అని చూపదు." },
+          ].map((row) => (
+            <div key={row.en} className="rounded-xl border border-gold/25 bg-cream px-3 py-2">
+              <dt className="font-bold text-ink">{te ? row.te : row.en}</dt>
+              <dd className="mt-0.5 text-gray-700 telugu">{te ? row.recordsTe : row.recordsEn}</dd>
+              <dd className="text-[11px] text-gray-500 telugu">{te ? row.notTe : row.notEn}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-900 telugu">
+          {duo("Still unchecked on every profile: everything the member typed — name, date of birth, income, family details, marital status, horoscope — and any photo that was never sent for review. Badges show on the profile page beside those details and as a small mark on match cards.",
+               "ప్రతి ప్రొఫైల్‌లో ఇంకా తనిఖీ కానివి: సభ్యుడు తానే టైప్ చేసినవి — పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వివాహ స్థితి, జాతకం — మరియు సమీక్షకు పంపని ఏ ఫోటో అయినా. బ్యాడ్జ్‌లు ప్రొఫైల్ పేజీలో ఆ వివరాల పక్కన, match cards లో చిన్న గుర్తుగా కనిపిస్తాయి.")}
+        </p>
+      </section>
 
       <section className="mt-4 rounded-2xl border border-gold/30 card-shadow bg-gradient-to-br from-emerald-50 to-white p-6">
         <div className="flex flex-col sm:flex-row items-center gap-6">
@@ -185,12 +239,12 @@ export default function VerifyPage() {
       <section className="mt-6 rounded-2xl border border-gold/30 bg-white p-5 space-y-4">
         <div>
           <h2 className="text-[16px] font-extrabold text-maroon">
-            <ShieldCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Independent Verification Badges (No Phone OTP Required)" te="స్వతంత్ర ధృవీకరణ బ్యాడ్జ్‌లు (ఫోన్ OTP అవసరం లేదు)" />
+            <ShieldCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Verification badges our staff records" te="మా సిబ్బంది నమోదు చేసే ధృవీకరణ బ్యాడ్జ్‌లు" />
           </h2>
           <p className="mt-1 text-[12px] text-gray-600 telugu">
             {te
-              ? "ప్రతి బ్యాడ్జ్ వేరుగా మాన్యువల్ రివ్యూ ద్వారా రిజిస్టర్ చేస్తాం. మేము కృత్రిమ trust score ఊహించము మరియు పూర్తి ఆధార్/PAN నంబర్లను స్టోరేజ్ చేయము."
-              : "Each badge is recorded independently after manual staff review. Mana Vivaha never calculates synthetic trust scores and never stores full Aadhaar/PAN numbers in plaintext."}
+              ? "ప్రతి బ్యాడ్జ్‌ను మా సిబ్బంది విడివిడిగా సమీక్షించి నమోదు చేస్తారు. మేము కృత్రిమ స్కోరు ఇవ్వము, పూర్తి ఆధార్/PAN నంబర్లను భద్రపరచము. ఫోన్ OTP వేరే తనిఖీ: ఈ బ్యాడ్జ్‌లకు అది అవసరం లేదు, బ్యాడ్జ్ ఉన్నా ఫోన్ నంబర్ నిర్ధారణ అయినట్లు కాదు."
+              : "Each badge is recorded after a separate review by our staff. Mana Vivaha never calculates synthetic trust scores and never stores full Aadhaar/PAN numbers in plaintext. The phone OTP is a separate check: these badges do not depend on it, and holding one never confirms a phone number."}
           </p>
         </div>
 
@@ -198,8 +252,8 @@ export default function VerifyPage() {
           {[
             { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో రివ్యూ", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ సమీక్ష." },
             { icon: "selfie", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
-            { icon: "education", en: "Education Credential", te: "విద్యా ఎలిజిబిలిటీ బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ పరిశీలన." },
-            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / జాబ్ బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
+            { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ పరిశీలన." },
+            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / వృత్తి బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
           ].map((item) => (
             <div key={item.en} className="rounded-xl border border-gold/25 bg-cream p-3">
               <div className="font-bold text-ink"><VerificationIcon name={item.icon} />{te ? item.te : item.en}</div>
