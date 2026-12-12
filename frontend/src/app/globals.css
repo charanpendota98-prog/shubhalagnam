@@ -4522,3 +4522,29 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .mv-stage--photo > .mv-stage__photo { width: min(52%, 640px); }
   .mv-stage--photo .mv-stage__panel { max-width: min(44%, 420px); }
 }
+
+/* Own-motion pass (branch off 8da465d): cinematic motion on the home hero from our own stills only.
+   The hero still breathes with a slow scale and drift; the two collage cards float on long, phase-
+   offset cycles so only one of them is near a peak at a time. Independent transform longhands
+   (scale/translate) compose with the existing parallax transform on .hero-bd__media, so scroll and
+   pointer depth keep working. No new media, no JS, nothing that blocks first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  .wedding-editorial .hero-bd__media { animation: heroBreathe 26s ease-in-out infinite alternate; }
+  .wedding-editorial .wedding-motion__scene { animation: heroFloatSlow 16s ease-in-out infinite; }
+  .wedding-editorial .wedding-motion__scene--2 { animation-duration: 20s; animation-delay: -9s; }
+}
+@keyframes heroBreathe {
+  from { scale: 1.02; translate: 0% 0%; }
+  to { scale: 1.075; translate: -1.2% -1.6%; }
+}
+@keyframes heroFloatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+/* Reduced motion switches every part of this off, including the float the collage already had. */
+@media (prefers-reduced-motion: reduce) {
+  .wedding-editorial .hero-bd__media,
+  .wedding-editorial .wedding-motion__scene,
+  .wedding-editorial .hero-bd__glow { animation: none !important; }
+  .wedding-editorial .hero-bd__media { scale: none; translate: none; }
+}
