@@ -43,7 +43,7 @@ for(const lang of ['en','te'])for(const width of [320,1280])test(`invalid photo 
  await page.setViewportSize({width,height:950});const state=await setup(page,lang,'bad-missing');
  const warning=page.getByRole('alert').filter({hasText:lang==='en'?'could not refresh profile completion':'పూర్తి స్థితిని మళ్లీ తనిఖీ చేయలేకపోయాం'});
  await expect(warning).toBeVisible();await expect(page.locator('#me-full_name')).toHaveValue('Unsaved Fictional Name');
- const heading=page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్థితి/});await expect(heading).toContainText('42%');
+ const heading=page.getByRole('heading',{name:lang==='en'?/Profile completion/:/ప్రొఫైల్ పూర్తి స్టేటస్/});await expect(heading).toContainText('42%');
  await warning.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/profile-completion-refresh/${lang}-${width}-warning.png`});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  state.recover();await page.getByRole('button',{name:lang==='en'?'Retry profile completion':'పూర్తి స్థితిని మళ్లీ తనిఖీ చేయండి',exact:true}).click();
@@ -90,7 +90,7 @@ async function overlap(page:Page,lang='en'){
  await expect.poll(()=>page.evaluate(()=>(window as any).completionReads)).toBe(1);
 }
 async function release(page:Page,key:string,body:any,status=200){await page.evaluate(({key,body,status})=>(window as any).releaseCompletion(key,body,status),{key,body,status});}
-const completion=(page:Page)=>page.getByRole('heading',{name:/Profile completion|ప్రొఫైల్ పూర్తి స్థితి/});
+const completion=(page:Page)=>page.getByRole('heading',{name:/Profile completion|ప్రొఫైల్ పూర్తి స్టేటస్/});
 const warning=(page:Page)=>page.locator('p').filter({hasText:/^We could not refresh profile completion|^పూర్తి స్థితిని మళ్లీ తనిఖీ చేయలేకపోయాం/});
 async function save(page:Page){await page.getByRole('button',{name:/^Save changes$|^మార్పులను సేవ్ చేయండి$/}).click();await expect.poll(()=>page.evaluate(()=>(window as any).saveStarted)).toBe(true);}
 async function settled(page:Page){await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));}
