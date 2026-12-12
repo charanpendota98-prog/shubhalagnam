@@ -10351,8 +10351,16 @@ def api_share_kit(tsap_id: str, request: Request = None):
 
 
 @app.get("/api/inventory")
-def api_inventory():
-    """Aggregate current member records; hidden/deactivated accounts are excluded."""
+def api_inventory(request: Request = None):
+    """Aggregate current member records; hidden/deactivated accounts are excluded.
+
+    This is the ops dashboard's inventory card, so it is staff data: approved and
+    pending counts, recorded checks and community coverage. It used to answer any
+    caller, including a signed-out one, which made a page nobody is linked to
+    irrelevant as a control. The growth dashboard reads it with the same admin
+    credential it uses for leads, and an anonymous or member request gets 403.
+    """
+    require_admin(request)
     hidden_statuses = {"deleted", "married_fixed", "banned", "inactive", "hidden", "rejected"}
     members = [u for u in DB_USERS if isinstance(u, dict) and not _is_synthetic_profile(u)
                and not u.get("is_banned")

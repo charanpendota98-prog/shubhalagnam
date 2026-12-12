@@ -65,7 +65,9 @@ export default function GrowthPage() {
     try {
       const [s, i, w, l] = await Promise.all([
         fetch("/api/leads/stats", { headers: authHeaders(true) }).then(async (r) => ({ ok: r.ok, status: r.status, data: await readApiJson(r) })),
-        fetch("/api/inventory").then(async r => ({ok:r.ok,data:await readApiJson(r)})),
+        // Inventory is staff data (pending reviews, recorded checks): the server
+        // refuses it without the admin credential, exactly like leads.
+        fetch("/api/inventory", { headers: authHeaders(true) }).then(async r => ({ok:r.ok,data:await readApiJson(r)})),
         fetch("/api/wa/status", { headers: authHeaders(true) }).then(async r => ({ok:r.ok,data:await readApiJson(r)})),
         fetch("/api/leads?limit=30", { headers: authHeaders(true) }).then(async (r) => ({ ok: r.ok, status: r.status, data: await readApiJson(r) })),
       ]);

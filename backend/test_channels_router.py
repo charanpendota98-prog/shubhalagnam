@@ -77,10 +77,15 @@ def run():
                    "district": "Nalgonda", "gothram": "Bharadwaj"}
     r = C.route_profile(reddy_bride)
     check("Reddy TS Bride → exact test target first", r["usernames"][0] == test_target("ts_bride"), str(r["usernames"]))
-    check("Reddy TS Bride → caste×gender channel (caste prakaram)",
-          test_target("c_reddy_bride") in r["usernames"], str(r["usernames"]))
+    check("Reddy TS Bride → no caste×gender channel without the member's opt-in",
+          test_target("c_reddy_bride") not in r["usernames"]
+          and any("has not opted in to a caste-specific listing" in note for note in r["notes"]),
+          str(r["usernames"]))
+    opted = C.route_profile({**reddy_bride, "community_channel_opt_in": True})
+    check("Reddy TS Bride → caste×gender channel once the member opts in",
+          test_target("c_reddy_bride") in opted["usernames"], str(opted["usernames"]))
     check("Reddy TS Bride → mixed caste channel ki duplicate ledu",
-          test_target("c_reddy") not in r["usernames"])
+          test_target("c_reddy") not in opted["usernames"])
     check("Reddy TS Bride → Hindu hub skipped (caste dup avoid)", test_target("hindu") not in r["usernames"])
     top = C.route_profile({**reddy_bride, "top_match": True})
     check("Legacy top_match flag cannot change routing destinations",
@@ -103,15 +108,18 @@ def run():
 
     nri = C.route_profile({"gender": "Groom", "state": "USA", "religion": "Hindu", "caste": "Kamma", "age": 31, "job": "Software Developer"})
     check("USA groom → NRI channel", test_target("nri_global") in nri["usernames"], str(nri["usernames"]))
-    check("USA groom → Kamma groom channel (caste×gender)", test_target("c_kamma_groom") in nri["usernames"],
-          str(nri["usernames"]))
+    check("USA groom → no Kamma groom channel by default (caste destinations are opt-in)",
+          test_target("c_kamma_groom") not in nri["usernames"], str(nri["usernames"]))
+    nri_opted = C.route_profile({**{"gender": "Groom", "state": "USA", "religion": "Hindu", "caste": "Kamma", "age": 31,
+                                    "job": "Software Developer"}, "community_channel_opt_in": "yes"})
+    check("USA groom → Kamma groom channel with an explicit opt-in",
+          test_target("c_kamma_groom") in nri_opted["usernames"], str(nri_opted["usernames"]))
 
     second = C.route_profile({"gender": "Bride", "state": "TS", "religion": "Hindu", "caste": "Mala", "age": 36, "marital_status": "Divorcee"})
     check("Second-marriage channel is not routed; the separate directory route remains available",
-          test_target("second_marriage") not in second["usernames"]
-          and test_target("c_mala_bride") in second["usernames"])
-    check("Divorcee → Mala bride channel (caste×gender)", test_target("c_mala_bride") in second["usernames"],
-          str(second["usernames"]))
+          test_target("second_marriage") not in second["usernames"])
+    check("Divorcee → no Mala bride channel by default (caste destinations are opt-in)",
+          test_target("c_mala_bride") not in second["usernames"], str(second["usernames"]))
     check("35+ flag captured or capped", (test_target("35plus") in second["usernames"]) or second["notes"])
 
     abled = C.route_profile({"gender": "Groom", "state": "AP", "religion": "Hindu", "caste": "Kapu", "age": 30,
@@ -129,13 +137,18 @@ def run():
         C.CHANNELS[k]["tier"] == "L3_CASTE" for k in interfaith["keys"]))
 
     # caste × gender verification (bride/groom separate)
-    groom_reddy = C.route_profile({**reddy_bride, "gender": "Groom", "full_name": "Ravi"})
+    groom_reddy_profile = {**reddy_bride, "gender": "Groom", "full_name": "Ravi"}
+    groom_reddy = C.route_profile(groom_reddy_profile)
+    groom_reddy_opted = C.route_profile({**groom_reddy_profile, "community_channel_opt_in": True})
     check("Reddy Groom → reddy GROOM channel (bride channel ki velladu)",
-          test_target("c_reddy_groom") in groom_reddy["usernames"]
-          and test_target("c_reddy_bride") not in groom_reddy["usernames"], str(groom_reddy["usernames"]))
+          test_target("c_reddy_groom") in groom_reddy_opted["usernames"]
+          and test_target("c_reddy_bride") not in groom_reddy_opted["usernames"], str(groom_reddy_opted["usernames"]))
     mixed_only = C.route_profile({"gender": "Bride", "state": "TS", "religion": "Hindu", "caste": "Kummara", "age": 25})
-    check("Kummara routes to its configured gender-specific community listing",
-          test_target("c_kummari_bride") in mixed_only["usernames"], str(mixed_only["usernames"]))
+    check("Kummara reaches its gender-specific community listing only after an opt-in",
+          test_target("c_kummari_bride") not in mixed_only["usernames"]
+          and test_target("c_kummari_bride") in C.route_profile(
+              {"gender": "Bride", "state": "TS", "religion": "Hindu", "caste": "Kummara", "age": 25,
+               "community_channel_opt_in": True})["usernames"], str(mixed_only["usernames"]))
 
     print("\n=== 4. CAPTION READY ===")
     cap = C.build_caption(reddy_bride, "TSAP-TEST-ONLY", 92)

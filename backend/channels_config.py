@@ -802,7 +802,14 @@ MAX_POSTS = 5  # spam control — maximum number of destination categories per p
 
 
 def route_profile(profile: dict, max_posts: int = MAX_POSTS) -> dict:
-    """Select configured channel categories only when the corresponding profile data exists."""
+    """Select configured channel categories only when the corresponding profile data exists.
+
+    Caste destinations are off by default. A community (L3_CASTE) listing is only
+    ever selected when the member record carries an explicit opt-in, because
+    posting a named woman's profile into "SC-Mala Brides" publishes a tie between
+    her and a Scheduled Caste, and no default may do that. Everything else here is
+    a region, religion, occupation or situation category the member already chose.
+    """
     profile = profile or {}
     gender_raw = str(profile.get("gender") or "").strip().lower()
     gender = "Bride" if gender_raw.startswith(("b", "f")) else "Groom" if gender_raw.startswith(("g", "m")) else ""
@@ -887,9 +894,15 @@ def route_profile(profile: dict, max_posts: int = MAX_POSTS) -> dict:
     elif profile_is_nri(profile):
         ordered.append(("nri_global", "member_provided_overseas_location"))
 
+    # Caste destinations need the member's own explicit opt-in, every time.
+    caste_opt_in = is_explicit_true(profile.get("community_channel_opt_in"))
+
     seen, keys, reasons = set(), [], []
     for key, why in ordered:
         if key in seen:
+            continue
+        if str((CHANNELS.get(key) or {}).get("tier") or "") == "L3_CASTE" and not caste_opt_in:
+            notes.append(f"Community destination {key} not selected: the member has not opted in to a caste-specific listing.")
             continue
         if not is_public_channel(key):
             notes.append("Some category routes are not listed publicly and were not selected.")

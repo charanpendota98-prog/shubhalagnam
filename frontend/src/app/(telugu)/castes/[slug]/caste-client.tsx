@@ -25,10 +25,25 @@ type Chan = {
 
 type FaqItem = { id: string; q: string; a: string };
 
-export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe }: {
+/** Approved-profile count and anonymised rows for this community, from the server. */
+export type CommunitySnapshot = {
+  total: number;
+  preview: Array<{
+    age: number | null;
+    maritalStatus: string;
+    district: string;
+    state: string;
+    hasPhoto: boolean;
+    selfieRecorded: boolean;
+    idRecorded: boolean;
+  }>;
+};
+
+export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, snapshot }: {
   caste: Caste; role: "bride" | "groom"; district: District | null;
   chan: Chan | null; otherChan: Chan | null;
   faqEn?: FaqItem[]; faqTe?: FaqItem[];
+  snapshot?: CommunitySnapshot | null;
 }) {
   const { lang } = useLang();
   const te = lang === "te";
@@ -41,6 +56,11 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   const otherLinks = otherChannel
     ? resolveChannelLinks(otherChannel, channelDirectory)
     : { telegram: "", whatsapp: "", whatsappIsDirect: false };
+  // One answer per channel, read once. The page used to print a hardcoded
+  // "LISTED" badge beside a hero button that said the link was unavailable and a
+  // WhatsApp row that said the opposite; a visitor could not tell what was true.
+  const telegramListed = Boolean(currentLinks.telegram);
+  const whatsappListed = Boolean(currentLinks.whatsapp);
   const otherRole = role === "bride" ? "groom" : "bride";
   const roleTelugu = role === "bride" ? "పెళ్లి కూతురు (Bride)" : "పెళ్లి కొడుకు (Groom)";
   const myChanLabel = `${caste.name} ${role === "bride" ? "Brides" : "Grooms"}`;
@@ -67,12 +87,12 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <Link href="/register" className="gold-gradient text-maroon font-bold text-sm px-5 py-3 rounded-xl hover-lift">
               {te ? "📝 ఫ్రీగా ఎంటర్ చేయండి" : "📝 Register FREE"}
             </Link>
-            {currentLinks.telegram ? (
+            {telegramListed ? (
               <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
-                📢 {te ? `${myChanLabel} - లిస్టు చేసిన లింక్` : `Open listed ${myChanLabel} link`}
+                📢 {te ? `${myChanLabel} - నమోదైన Telegram లింక్` : `Open the recorded ${myChanLabel} Telegram link`}
               </LocaleAnchor>
             ) : (
-              <span className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">📢 {te ? "Channel link అందుబాటులో లేదు" : "Channel link not listed"}</span>
+              <span className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">📢 {te ? "ఈ గ్రూప్ లింక్ ఇంకా నమోదు కాలేదు" : "This group's link is not recorded yet"}</span>
             )}
             <Link href="/requests" className="bg-white/10 border border-white/25 font-bold text-sm px-5 py-3 rounded-xl">
               {te ? "💌 రిక్వెస్ట్‌ల డ్యాష్‌బోర్డ్" : "💌 Requests dashboard"}
@@ -90,6 +110,46 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
 
       <div className="max-w-5xl mx-auto px-4 py-8 grid md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">
+          <section aria-labelledby="community-now" className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
+            <h2 id="community-now" className="text-lg font-bold text-maroon">
+              {te ? <>ఇప్పుడు ఇక్కడ ఏమి ఉంది?</> : <>What is here right now</>}
+            </h2>
+            <p className="mt-1 text-[13px] text-gray-700 telugu">
+              {snapshot
+                ? snapshot.total > 0
+                  ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ కమ్యూనిటీలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
+                          : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
+                  : (te ? "ఈ కమ్యూనిటీలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
+                          : "No approved profile is recorded in this community right now. New profiles appear here once approved.")
+                : (te ? "ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు — కింది దశలు అలాగే ఉన్నాయి."
+                       : "The current count is not available right now — the steps below still apply.")}
+            </p>
+            {snapshot && snapshot.preview.length > 0 ? (
+              <ul className="mt-3 space-y-2">
+                {snapshot.preview.map((row, index) => (
+                  <li key={index} className="rounded-xl border border-gold/25 bg-cream px-3 py-2 text-[12px]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
+                      <span>{role === "bride" ? (te ? "వధువు" : "Bride") : (te ? "వరుడు" : "Groom")}</span>
+                      {row.age ? <span>· {row.age}</span> : null}
+                      {row.district ? <span>· {row.district}</span> : null}
+                      {row.maritalStatus ? <span className="text-gray-600">· {row.maritalStatus}</span> : null}
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-gray-600">
+                      <span>{row.hasPhoto ? (te ? "ఫోటో ఉంది" : "Photo on file") : (te ? "ఫోటో లేదు" : "No photo")}</span>
+                      <span>· {row.selfieRecorded ? (te ? "సెల్ఫీ సమీక్ష నమోదైంది" : "Selfie review recorded") : (te ? "సెల్ఫీ సమీక్ష లేదు" : "No selfie review")}</span>
+                      <span>· {row.idRecorded ? (te ? "ID సమీక్ష నమోదైంది" : "ID review recorded") : (te ? "ID సమీక్ష లేదు" : "No ID review")}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="mt-3 text-[11px] text-gray-500 telugu">
+              {te
+                ? "ఇవి పేరు, ఫోటో, contact వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా నమోదు చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
+                : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
+            </p>
+          </section>
+
           <section className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
             <h2 className="text-lg font-bold text-maroon">
               {te ? <>{caste.name} {role === "bride" ? "వధువుల" : "వరుల"} వివరాలు ఎలా చూడాలి?</>
@@ -98,17 +158,17 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <ol className="mt-3 space-y-2 text-[13px] text-gray-700 list-decimal list-inside">
               {te ? (
                 <>
-                  <li><b>ఉచితంగా నమోదు చేయండి</b> - వ్యక్తిగత, కుటుంబ, కమ్యూనిటీ / జ్యోతిష, విద్య, ప్రాంతం వివరాలు మరియు ఫోటో.</li>
-                  <li><b>Profile post:</b> profile ఆమోదం తర్వాత, publisher settings అనుమతిస్తే <b>{myChanLabel}</b> వంటి సంబంధిత destination కు post queue కావచ్చు; delivery హామీ కాదు.</li>
-                  <li><b>💌 Interest పంపండి:</b> notification అందుబాటులో ఉన్న service configuration మీద ఆధారపడి ఉంటుంది.</li>
-                  <li><b>✅ Accept అయితే:</b> accepted-request account views లో contact details కనిపిస్తాయి; notification delivery హామీ లేదు. స్వయంగా నిర్ధారించుకోండి.</li>
+                  <li><b>ఉచితంగా నమోదు చేయండి</b> — వ్యక్తిగత, కుటుంబ, కమ్యూనిటీ / జాతక, విద్య, ప్రాంత వివరాలు మరియు ఫోటో.</li>
+                  <li><b>సిబ్బంది ఆమోదం:</b> ప్రొఫైల్‌ను మా సిబ్బంది చూసి ఆమోదిస్తారు; ఆమోదం తర్వాతే అది ఇతరులకు కనిపిస్తుంది.</li>
+                  <li><b>💌 Interest పంపండి:</b> ఆ వ్యక్తి ఏమన్నా స్పందించాలంటే ఆయన/ఆమె ఖాతా నుంచి చూడాలి; తెలియడం హామీ కాదు.</li>
+                  <li><b>✅ ఆ వ్యక్తి అంగీకరిస్తే:</b> మీ Requests పేజీలో contact వివరాలు కనిపిస్తాయి. వాటిని మీరే స్వయంగా నిర్ధారించుకోండి.</li>
                 </>
               ) : (
                 <>
-                  <li><b>Register FREE</b> — personal, family, caste/astro, education, location + photo.</li>
-                  <li><b>Profile post:</b> after approval, a post may be queued for relevant destinations such as <b>{myChanLabel}</b> if publishing is configured. Delivery is not guaranteed.</li>
-                  <li><b>💌 Send interest:</b> notification delivery depends on the available service configuration.</li>
-                  <li><b>✅ On accept:</b> contact details appear in accepted-request account views; notification delivery is not guaranteed. Verify independently.</li>
+                  <li><b>Register FREE</b> — personal, family, community / horoscope, education, location and a photo.</li>
+                  <li><b>Staff review:</b> our staff review the profile; it becomes visible to others only after approval.</li>
+                  <li><b>💌 Send interest:</b> the other person has to see it and respond; a notification reaching them is not guaranteed.</li>
+                  <li><b>✅ If they accept:</b> contact details appear in your Requests page. Confirm them yourself.</li>
                 </>
               )}
             </ol>
@@ -125,7 +185,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
 
           <section className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
             <h2 className="text-lg font-bold text-maroon">
-              {te ? <>ఎందుకు caste-wise channel ({caste.name})?</> : <>Why a caste-wise channel ({caste.name})?</>}
+              {te ? <>ఈ కమ్యూనిటీ పేజీ ఎలా పనిచేస్తుంది?</> : <>How this community page works</>}
             </h2>
             {caste.split ? (
               <div className="mt-2 bg-white border border-gold/30 rounded-2xl p-3 text-[12px] text-gray-700">
@@ -144,11 +204,11 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 )}
               </div>
             ) : null}
-            <p className="mt-2 text-[13px] text-gray-700 leading-relaxed">
+            <p className="mt-2 text-[13px] text-gray-700 leading-relaxed telugu">
               {te ? (
-                <>పబ్లిక్ directory లో {CHANNEL_STATS.by_tier.L3_CASTE} community listings ఉన్నాయి. వాటికి invite links లేదా external availability కన్ఫర్మ్ అవ్వలేదు.</>
+                <>మీ ప్రొఫైల్ ఏ కమ్యూనిటీ గ్రూప్‌కూ ఆటోమేటిక్‌గా పంపబడదు. కులం పేరుతో ఉన్న గ్రూప్‌కు పంపాలంటే <b>మీరు స్వయంగా అంగీకరించాలి</b> — అది డిఫాల్ట్ కాదు. మీరు అంగీకరించినా, బయటి గ్రూప్‌లో పోస్ట్ కనిపిస్తుందని లేదా ఎవరైనా చూస్తారని మేము హామీ ఇవ్వలేము. ఈ సైట్‌లో {CHANNEL_STATS.by_tier.L3_CASTE} కమ్యూనిటీ డైరెక్టరీ ఎంట్రీలు ఉన్నాయి; వాటి బయటి లింక్ అందుబాటును మేము ఆటోమేటిక్‌గా చెక్ చేయము.</>
               ) : (
-                <>The channel registry contains {CHANNEL_STATS.by_tier.L3_CASTE} caste-specific destinations. A post may be queued for relevant destinations after profile approval only when publishing is configured and has access; delivery or reach is not guaranteed. External link availability is not checked automatically.</>
+                <>Your profile is never sent to a community group automatically. A group named for a caste is used only if <b>you explicitly agree</b> — that is not a default. Even then we cannot promise a post reaches an outside group or that anyone sees it. This site lists {CHANNEL_STATS.by_tier.L3_CASTE} community directory entries; we do not check their external links automatically.</>
               )}
             </p>
             <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
@@ -164,28 +224,32 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <div className="flex items-center justify-between gap-2">
               <div className="font-bold leading-tight">{myChanLabel}</div>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-white/10 text-white/80">
-                {te ? "లిస్టులో ఉంది" : "LISTED"}
+                {telegramListed ? (te ? "లింక్ నమోదైంది" : "LINK RECORDED") : (te ? "లింక్ నమోదు కాలేదు" : "NO LINK RECORDED")}
               </span>
             </div>
             <div className="text-[11px] opacity-70 mt-0.5">
               {te ? "Channel link availability ఆటోమేటిక్‌గా చెక్ చేయం" : "Channel link availability is not checked automatically"}
             </div>
             <div className="mt-3 space-y-2">
-              {currentLinks.telegram ? (
+              {telegramListed ? (
                 <LocaleAnchor href={currentLinks.telegram} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full bg-[#229ED9] text-white font-bold text-[13px] py-2.5 rounded-xl shadow-soft hover:brightness-110 active:scale-[0.97] transition">
                   <TelegramIcon className="w-4 h-4" mono />
-                  {te ? "లిస్టు చేసిన Telegram link తెరవండి" : "Open listed Telegram link"}
+                  {te ? "నమోదైన Telegram లింక్ తెరవండి" : "Open the recorded Telegram link"}
                 </LocaleAnchor>
-              ) : null}
-              {currentLinks.whatsapp ? (
+              ) : (
+                <div className="rounded-xl border border-white/20 px-3 py-2 text-center text-[11px] text-white/75">
+                  {te ? "Telegram లింక్ ఇంకా నమోదు కాలేదు" : "No Telegram link recorded yet"}
+                </div>
+              )}
+              {whatsappListed ? (
                 <LocaleAnchor href={currentLinks.whatsapp} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-[#128C4A] to-[#20bd5a] text-white font-bold text-[13px] py-2.5 rounded-xl shadow-soft hover:brightness-105 active:scale-[0.97] transition"
                   title={te ? "బయటి WhatsApp లింక్; availability చెక్ చేయం" : "External WhatsApp link; availability is not checked"}>
                   <WhatsAppIcon className="w-4 h-4" mono />
                   {currentLinks.whatsappIsDirect
                     ? (te ? "లిస్టు చేసిన WhatsApp channel తెరవండి" : "Open listed WhatsApp channel")
-                    : (te ? "Configured WhatsApp support తెరవండి" : "Open configured WhatsApp support")}
+                    : (te ? "WhatsApp support తెరవండి" : "Open WhatsApp support")}
                 </LocaleAnchor>
               ) : (
                 <div className="rounded-xl border border-white/20 px-3 py-2 text-center text-[11px] text-white/75">
