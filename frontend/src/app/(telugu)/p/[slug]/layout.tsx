@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 const SITE = process.env.SITE_URL || "https://manavivaha.in";
 const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
@@ -41,7 +42,35 @@ async function originalMetadata({
   };
 }
 
-export default function CmsSlugLayout({ children }: { children: React.ReactNode }) {
+/**
+ * The CMS page renders in the browser, so the shell answers 200 for every slug.
+ * Ask the backend once, server-side, and turn "this page does not exist" into a
+ * real 404 status while the not-found page still renders. A backend that is
+ * unreachable or answers anything else leaves the page as it is: an outage must
+ * not look like a missing page.
+ */
+async function pageState(slug: string): Promise<"missing" | "present" | "unknown"> {
+  try {
+    const res = await fetch(`${BACKEND}/api/cms/pages/${encodeURIComponent(slug)}`, {
+      next: { revalidate: 300 },
+    });
+    if (res.status === 404) return "missing";
+    if (res.ok) return "present";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+export default async function CmsSlugLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  if ((await pageState(String(slug || ""))) === "missing") notFound();
   return <>{children}</>;
 }
 

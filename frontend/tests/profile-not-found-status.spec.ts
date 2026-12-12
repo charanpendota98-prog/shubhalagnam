@@ -37,3 +37,26 @@ test('a profile the backend answers is still a 200', async ({request}) => {
   expect((await request.get('/search/ANY-OTHER-ID')).status()).toBe(200);
   expect((await request.get('/search')).status()).toBe(200);
 });
+
+// The CMS custom pages answer the same way, from the same class of cause: the
+// page renders in the browser, so the shell used to answer 200 for every slug.
+for (const lang of ['te', 'en']) test(`unknown CMS page slug is a real 404 that renders the not-found page ${lang}`, async ({request, browser}) => {
+  const path = `${lang === 'en' ? '/en' : ''}/p/MISSING-CMS-404`;
+  const response = await request.get(path);
+  expect(response.status(), `${path} status`).toBe(404);
+  expect(response.headers()['content-type'] || '').toContain('text/html');
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const landed = await page.goto(path);
+  expect(landed?.status(), `${path} status in a browser`).toBe(404);
+  await expect(page.locator('h1')).toHaveText(
+    lang === 'en' ? 'This page was not found (404)' : 'ఈ పేజీ దొరకలేదు (404)'
+  );
+  await context.close();
+});
+
+test('a published CMS page is still a 200', async ({request}) => {
+  expect((await request.get('/p/fictional-guide')).status()).toBe(200);
+  expect((await request.get('/en/p/fictional-guide')).status()).toBe(200);
+});
