@@ -45,7 +45,7 @@ CATEGORIES: List[Dict] = [
     {"key": "makeup", "en": "Makeup & Beautician", "te": "మేకప్ & బ్యూటీషియన్", "icon": "💄", "kw": "bridal makeup, hairstyle, saree draping"},
     {"key": "mehendi", "en": "Mehendi / Mehndi Artist", "te": "గోరింటాకు (Mehendi)", "icon": "🌿", "kw": "mehendi, henna, gorintaku, bridal mehendi"},
     {"key": "music_dj", "en": "DJ & Band (Melam / Band)", "te": "DJ, బ్యాండ్, మేళం", "icon": "🎶", "kw": "dj, band, melam, nadaswaram, sannai"},
-    {"key": "invitations", "en": "Invitations & Printing", "te": "పిల్లి కార్డు / Printing", "icon": "✉️", "kw": "invitation, cards, printing, e-invite, video invite"},
+    {"key": "invitations", "en": "Invitations & Printing", "te": "పెళ్లి కార్డు / Printing", "icon": "✉️", "kw": "invitation, cards, printing, e-invite, video invite"},
     {"key": "cars_travel", "en": "Cars & Travel", "te": "కార్లు & ట్రావెల్స్", "icon": "🚗", "kw": "car, luxury car, travel, bus, airport pick"},
     {"key": "wedding_planner", "en": "Wedding Planner / Event", "te": "వెడ్డింగ్ ప్లానర్", "icon": "📋", "kw": "planner, event management, coordinator, complete package"},
     {"key": "bakery_cake", "en": "Bakery & Cake", "te": "కేక్ & బేకరీ", "icon": "🎂", "kw": "cake, bakery, sweets, laddu, ariselu"},

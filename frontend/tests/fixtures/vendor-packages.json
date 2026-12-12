@@ -1,0 +1,134 @@
+{
+  "success": true,
+  "packages": [
+    {
+      "code": "V_SINGLE_POST",
+      "name": "One-day Promo Share Kit",
+      "price": 149,
+      "days": 1,
+      "telugu": "ఒకరోజు private share-ready promo kit (approval తర్వాత; directory listing కాదు)",
+      "description_en": "One-day private share-ready promotional kit after approval; not a directory listing.",
+      "perks": [
+        "Share-ready promotional copy",
+        "Square/status poster generation",
+        "Private kit access for one day after approval",
+        "No external post or reach is guaranteed"
+      ],
+      "best_for": "One-day share-ready promotion; not a directory listing",
+      "best_for_en": "One-day share-ready promotion; not a directory listing",
+      "perks_te": [
+        "Share చేయడానికి సిద్ధమైన promo text",
+        "Square/status size poster తయారీ",
+        "Approval తర్వాత ఒక రోజు private kit access",
+        "బయట posting లేదా reach హామీ లేదు"
+      ]
+    },
+    {
+      "code": "V_BASIC",
+      "name": "Basic Listing",
+      "price": 499,
+      "days": 30,
+      "telugu": "డైరెక్టరీ లిస్టింగ్ — 30 రోజులు",
+      "description_en": "One-category directory listing for 30 days.",
+      "perks": [
+        "1 category directory listing (30 days)",
+        "Paid listing placement",
+        "Call link; WhatsApp link only when separately provided"
+      ],
+      "best_for": "కొత్త business directory listing",
+      "best_for_en": "A new business directory listing",
+      "perks_te": [
+        "ఒక category directory listing (30 రోజులు)",
+        "Listing లో paid placement",
+        "Call link; WhatsApp link మీరు విడిగా ఇచ్చినప్పుడే"
+      ]
+    },
+    {
+      "code": "V_STATUS_BLAST",
+      "name": "Status Share Kit",
+      "price": 499,
+      "days": 0,
+      "telugu": "WhatsApp status కోసం share-ready promo సామగ్రి (₹499)",
+      "description_en": "Share-ready promotional material for your own WhatsApp status; distribution is not included.",
+      "perks": [
+        "Status-sized poster generation",
+        "Share-ready promotional copy",
+        "No group/status distribution is included or guaranteed"
+      ],
+      "best_for": "స్వయంగా status లో share చేసుకోవడానికి",
+      "best_for_en": "For sharing on your own status",
+      "perks_te": [
+        "Status size poster తయారీ",
+        "Share చేయడానికి సిద్ధమైన promo text",
+        "Group/status లో పంపడం కలిపి లేదు, హామీ కూడా లేదు"
+      ]
+    },
+    {
+      "code": "V_SPOTLIGHT",
+      "name": "Spotlight (7 days)",
+      "price": 999,
+      "days": 7,
+      "telugu": "అందుబాటులో ఉన్న site ad slots లో 7 రోజుల spotlight rotation",
+      "description_en": "Eligibility for configured website ad-slot rotation for 7 days; ranking and reach are not guaranteed.",
+      "perks": [
+        "Eligibility for configured website ad-slot rotation during the term",
+        "Site impressions and clicks are counted when recorded",
+        "No fixed ranking or impression total is promised"
+      ],
+      "best_for": "Website listing visibility",
+      "best_for_en": "Website listing visibility",
+      "perks_te": [
+        "కాలం లో configure చేసిన website ad slots లో rotation కి అర్హత",
+        "Site impressions, clicks నమోదు అయినప్పుడు లెక్కిస్తాం",
+        "స్థిరమైన ranking లేదా impression సంఖ్య హామీ లేదు"
+      ]
+    },
+    {
+      "code": "V_STANDARD",
+      "name": "Standard Listing",
+      "price": 1499,
+      "days": 90,
+      "telugu": "90 రోజుల listing + enquiry dashboard",
+      "description_en": "Directory listing and vendor enquiry dashboard for 90 days.",
+      "perks": [
+        "Directory listing for 90 days",
+        "Enquiries stored in the vendor dashboard",
+        "WhatsApp notification only if a valid vendor WhatsApp number and delivery are configured",
+        "Site-side impressions/clicks/enquiries when recorded"
+      ],
+      "best_for": "దీర్ఘకాలిక directory listing",
+      "best_for_en": "A longer-term directory listing",
+      "perks_te": [
+        "90 రోజుల directory listing",
+        "Enquiries మీ vendor dashboard లో నమోదు అవుతాయి",
+        "మీరు ఇచ్చిన WhatsApp number, delivery setup ఉంటేనే WhatsApp notification",
+        "Site impressions/clicks/enquiries నమోదు అయినప్పుడు"
+      ]
+    },
+    {
+      "code": "V_PREMIUM",
+      "name": "Premium Placement",
+      "price": 3999,
+      "days": 180,
+      "telugu": "180 రోజుల listing + eligible website placement rotation",
+      "description_en": "Directory listing and eligibility for configured website placement rotation for 180 days.",
+      "perks": [
+        "Directory listing for 180 days",
+        "Eligibility for configured website placement rotation",
+        "Share-ready promo content and poster tools",
+        "No identity verification, external distribution, or reach is implied"
+      ],
+      "best_for": "దీర్ఘకాలిక website placement",
+      "best_for_en": "A longer-term website placement",
+      "perks_te": [
+        "180 రోజుల directory listing",
+        "configure చేసిన website placement rotation కి అర్హత",
+        "Share-ready promo content, poster tools",
+        "Identity verify చేయడం, బయట distribution, reach ఏదీ ఇందులో లేదు"
+      ]
+    }
+  ],
+  "addons": [],
+  "how_it_works_en": [],
+  "how_it_works_telugu": []
+}
