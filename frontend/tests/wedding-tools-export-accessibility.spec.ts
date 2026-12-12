@@ -15,7 +15,7 @@ for (const lang of ["en", "te"] as const) for (const width of [390, 1280]) {
       await expect(share).toBeVisible();
       const expectedLabel = route === "/pelli-choopulu"
         ? (lang === "en" ? "Share this guide on WhatsApp" : "ఈ గైడ్‌ను WhatsApp లో పంచుకోండి")
-        : (lang === "en" ? "WhatsApp invitation" : "WhatsApp ఇన్విటేషన్");
+        : (lang === "en" ? "WhatsApp invitation" : "WhatsApp ఆహ్వానం");
       // Wait for the requested language, not two snapshots across hydration.
       await expect(share).toHaveText(expectedLabel);
       await expect(share).toHaveAttribute("aria-label", expectedLabel);

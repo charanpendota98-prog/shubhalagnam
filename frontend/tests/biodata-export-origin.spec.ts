@@ -6,7 +6,7 @@ for (const width of [390,1280]) test(`biodata JPG frame starts at document origi
  await page.addInitScript(()=>localStorage.setItem('tsap_lang','te'));
  await page.route('**/api/**',r=>r.request().method()==='GET'?r.fulfill({json:{success:true,items:[]}}):r.abort());
  await page.goto(localeHref('/biodata',"te"));await page.locator('#biodata-religion').selectOption('Hindu');
- await page.getByRole('button',{name:'వివరాలను ఎడిట్ చేయండి',exact:true}).click();
+ await page.getByRole('button',{name:'వివరాలను సవరించండి',exact:true}).click();
  await page.getByLabel('పూర్తి పేరు',{exact:true}).fill('నమూనా మాత్రమే');
  await page.getByRole('button',{name:'ప్రివ్యూ చూపించండి',exact:true}).click();
  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'HD JPG డౌన్‌లోడ్ చేయండి',exact:true}).click()]);

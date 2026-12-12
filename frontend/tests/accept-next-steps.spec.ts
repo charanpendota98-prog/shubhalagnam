@@ -19,7 +19,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])for(const withAc
  for(const tab of [lang==='en'?/Received|Inbox/:/వచ్చిన/,lang==='en'?/Sent/:/పంపిన/]){
   await page.getByRole('button',{name:tab}).first().click();
   if(withAccepted){
-   await expect(card).toBeVisible();await expect(card.getByRole('heading')).toHaveText(lang==='en'?'Next steps after acceptance':'అక్సెప్ట్ తర్వాత నెక్స్ట్ దశలు');
+   await expect(card).toBeVisible();await expect(card.getByRole('heading')).toHaveText(lang==='en'?'Next steps after acceptance':'అంగీకారం తర్వాత తదుపరి దశలు');
    await expect(card.getByRole('listitem')).toHaveCount(3);
    await expect(card.getByRole('link')).toHaveAttribute('href',localeHref("/safety",lang));
    await expect(card.getByText(/\d{6,}/)).toHaveCount(0);
