@@ -41,7 +41,7 @@ export default function AuthGate({ title = "", note = "", admin = false }: { tit
       </p>
       <p className={`mt-1.5 text-xs leading-relaxed text-amber-700 ${te ? "telugu" : ""}`}>
         {te
-          ? "పాస్‌వర్డ్ మర్చిపోయారా? ముందే వెరిఫై చేసిన ఈమెయిల్ ఉంటే /login లో రికవరీ చేసుకోవచ్చు. ఈమెయిల్ లేని అకౌంట్‌కు ఆటోమేటిక్ రికవరీ లేదు."
+          ? "పాస్‌వర్డ్ మర్చిపోయారా? ముందే వెరిఫై చేసిన ఈమెయిల్ ఉంటే /login లో రికవరీ చేసుకోవచ్చు. ఈమెయిల్ లేని ఖాతా‌కు ఆటోమేటిక్ రికవరీ లేదు."
           : "Forgot your password? If you verified an email earlier, recover it from /login. Accounts without a verified email have no automatic recovery."}
       </p>
     </div>

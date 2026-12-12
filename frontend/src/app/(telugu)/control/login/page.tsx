@@ -78,7 +78,7 @@ export default function ControlLogin() {
         </div>
 
         <form onSubmit={submit} className="space-y-5 rounded-3xl border border-gold/30 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-7">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1" role="group" aria-label={te ? "అకౌంట్ పాత్రను ఎంచుకోండి" : "Choose account role"}>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1" role="group" aria-label={te ? "ఖాతా పాత్రను ఎంచుకోండి" : "Choose account role"}>
             <button
               type="button"
               disabled={busy}
@@ -165,7 +165,7 @@ export default function ControlLogin() {
 
         <p className={`mt-5 text-center text-[11px] text-slate-400 ${te ? "telugu" : ""}`}>
           {te
-            ? "ప్రైవసీ మరియు సెక్యూరిటీ కోసం ఈ పోర్టల్ పబ్లిక్ సైట్‌లో లింక్ ఇవ్వము • మన వివాహ © 2026"
+            ? "గోప్యత మరియు సెక్యూరిటీ కోసం ఈ పోర్టల్ పబ్లిక్ సైట్‌లో లింక్ ఇవ్వము • మన వివాహ © 2026"
             : "This private portal is not linked from the public site • Mana Vivaha © 2026"}
         </p>
         <Link href="/" className={`mt-3 flex min-h-10 items-center justify-center rounded-lg text-xs font-semibold text-[#7A0C2E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] ${te ? "telugu" : ""}`}>

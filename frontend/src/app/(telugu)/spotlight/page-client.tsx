@@ -84,7 +84,7 @@ export default function SpotlightPromotionPage() {
       return;
     }
     if (paymentConfig?.mode !== "manual_upi" || !paymentConfig.upi_id) {
-      setError(te ? "అఫీషియల్ UPI పేమెంట్ వివరాలు ఇప్పుడు అందుబాటులో లేవు. డబ్బు పంపవద్దు." : "Official UPI payment details are unavailable. Do not send money.");
+      setError(te ? "అఫీషియల్ UPI చెల్లింపు వివరాలు ఇప్పుడు అందుబాటులో లేవు. డబ్బు పంపవద్దు." : "Official UPI payment details are unavailable. Do not send money.");
       return;
     }
 
@@ -133,7 +133,7 @@ export default function SpotlightPromotionPage() {
             <span>{te ? "హోమ్‌కి వెళ్లండి" : "Back to Home"}</span>
           </Link>
           <span className="text-[11px] font-bold bg-amber-200/60 text-maroon px-3 py-1 rounded-full border border-gold/40">
-            ⭐ {te ? "స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" : "Sponsored profile promotion"}
+            ⭐ {te ? "స్పాన్సర్డ్ ప్రొఫైల్ ప్రచారం" : "Sponsored profile promotion"}
           </span>
         </div>
 
@@ -143,10 +143,10 @@ export default function SpotlightPromotionPage() {
           align="center"
           kicker={<span className="text-3xl leading-none" aria-hidden="true">🌟</span>}
           eyebrow={te ? "మన వివాహ · స్పాట్‌లైట్" : "MANA VIVAHA · SPOTLIGHT"}
-          title={<Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" />}
+          title={<Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రచారం" />}
           lead={
             te
-              ? "పేమెంట్ సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored ప్రకటన చోటు కనిపిస్తుంది. ఇది గుర్తింపు వెరిఫై, ఎంతమంది చూస్తారు, ఎంతమంది స్పందిస్తారు లేదా సరిపోలిక హామీ కాదు."
+              ? "చెల్లింపు సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored ప్రకటన చోటు కనిపిస్తుంది. ఇది గుర్తింపు వెరిఫై, ఎంతమంది చూస్తారు, ఎంతమంది స్పందిస్తారు లేదా సరిపోలిక హామీ కాదు."
               : "An on-site sponsored placement may appear for the selected duration only after payment is matched and the profile/media review is approved. This is not identity verification and does not guarantee reach, responses, or a match."
           }
         />
@@ -277,7 +277,7 @@ export default function SpotlightPromotionPage() {
                       placeholder="https://youtube.com/shorts/..." value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-maroon outline-none" />
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{te ? "YouTube watch/Shorts/embed లింకులు మాత్రమే పర్మిషన్ ఇస్తాం." : "Only HTTPS YouTube watch, Shorts, or embed links are accepted."}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{te ? "YouTube watch/Shorts/embed లింకులు మాత్రమే అనుమతి ఇస్తాం." : "Only HTTPS YouTube watch, Shorts, or embed links are accepted."}</p>
                   </div>
                   <div className="flex items-start gap-2 rounded-xl border border-maroon/20 bg-rose-50/60 p-3 text-xs leading-relaxed text-slate-800">
                     <input id="spotlight-public-consent" type="checkbox" required checked={consentConfirmed}
@@ -298,7 +298,7 @@ export default function SpotlightPromotionPage() {
                   {paymentReady ? (
                     <>
                       <div className="space-y-2 text-xs text-gray-700">
-                        <p>{te ? "పేమెంట్ కోసం ప్రస్తుత merchant UPI ID:" : "Configured merchant UPI ID for payment:"}</p>
+                        <p>{te ? "చెల్లింపు కోసం ప్రస్తుత merchant UPI ID:" : "Configured merchant UPI ID for payment:"}</p>
                         <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-amber-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
                           <code className="min-w-0 break-all font-bold text-maroon">{paymentConfig?.upi_id}</code>
                           <LocaleAnchor className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-maroon px-3 py-2 text-center font-bold text-white"
@@ -307,7 +307,7 @@ export default function SpotlightPromotionPage() {
                           </LocaleAnchor>
                         </div>
                         <p className="leading-relaxed text-slate-600">
-                          {te ? "పేమెంట్ పూర్తయ్యాక UPI statement లోని నిజమైన 12-అంకెల UTR ఎంటర్ చేయండి. UTR సబ్మిషన్ మాత్రమే payment confirmation కాదు; admin బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చాలి." : "After paying, enter the actual 12-digit UTR from your UPI statement. Submitting a UTR is not payment confirmation; an administrator must match it against the bank statement."}
+                          {te ? "చెల్లింపు పూర్తయ్యాక UPI statement లోని నిజమైన 12-అంకెల UTR ఎంటర్ చేయండి. UTR సబ్మిషన్ మాత్రమే payment confirmation కాదు; admin బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చాలి." : "After paying, enter the actual 12-digit UTR from your UPI statement. Submitting a UTR is not payment confirmation; an administrator must match it against the bank statement."}
                         </p>
                       </div>
                       <label htmlFor="spotlight-utr" className="block text-xs font-bold text-gray-700">
@@ -320,7 +320,7 @@ export default function SpotlightPromotionPage() {
                     </>
                   ) : (
                     <div className="rounded-xl border border-amber-300 bg-white p-3 text-xs leading-relaxed text-amber-950" role="alert">
-                      {te ? "ఈ ప్రమోషన్‌కు UPI payment ఇప్పుడు configure కాలేదు. అఫీషియల్ పేమెంట్ వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "UPI payment for this promotion is not configured. Do not send money until an official destination is shown."}
+                      {te ? "ఈ ప్రచారం‌కు UPI payment ఇప్పుడు configure కాలేదు. అఫీషియల్ చెల్లింపు వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "UPI payment for this promotion is not configured. Do not send money until an official destination is shown."}
                     </div>
                   )}
                 </div>
@@ -329,7 +329,7 @@ export default function SpotlightPromotionPage() {
               {/* Submit Button */}
               <button type="submit" disabled={loading || ratesLoading || !planObj || !paymentReady}
                 className="w-full rounded-2xl maroon-gradient py-3.5 text-sm font-extrabold text-white shadow-brand transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
-                {loading ? (te ? "రిజిస్టర్ చేస్తున్నాం…" : "Submitting…") : !paymentReady ? (te ? "పేమెంట్ అందుబాటులో లేదు" : "Payment unavailable") : `${te ? "స్పాట్‌లైట్ దరఖాస్తు పంపండి" : "Submit spotlight application"}${planObj ? ` · ₹${planPrice}` : ""}`}
+                {loading ? (te ? "రిజిస్టర్ చేస్తున్నాం…" : "Submitting…") : !paymentReady ? (te ? "చెల్లింపు అందుబాటులో లేదు" : "Payment unavailable") : `${te ? "స్పాట్‌లైట్ దరఖాస్తు పంపండి" : "Submit spotlight application"}${planObj ? ` · ₹${planPrice}` : ""}`}
               </button>
             </form>
 
@@ -343,7 +343,7 @@ export default function SpotlightPromotionPage() {
                 <div className="relative flex min-h-80 items-center justify-center overflow-hidden bg-gradient-to-br from-rose-100 via-amber-50 to-slate-100">
                   <div className="max-w-xs px-4 text-center text-maroon">
                     <div className="text-4xl" aria-hidden="true">💍</div>
-                    <div className="mt-1 text-xs font-semibold">{te ? "పర్మిషన్ ఇచ్చిన profile photo ఉంటే review తర్వాత ఉపయోగిస్తాం" : "An approved public profile photo may be used after review"}</div>
+                    <div className="mt-1 text-xs font-semibold">{te ? "అనుమతి ఇచ్చిన profile photo ఉంటే review తర్వాత ఉపయోగిస్తాం" : "An approved public profile photo may be used after review"}</div>
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" aria-hidden="true" />
                   <div className="absolute left-3 right-3 top-3">

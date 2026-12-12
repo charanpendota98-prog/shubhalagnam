@@ -34,7 +34,7 @@ export default function PayConsole() {
       const d = await fetch(`/api/admin/payments${status ? `?status=${status}` : ""}`,
       { headers: authHeaders(true) }).then((r) => readApiJson(r));
       if (d.success) { setItems(d.orders || []); setStats(d.stats || null); }
-      else setFlash(apiDisplayMessage(d, te, te ? "పేమెంట్స్ వివరాలు లోడ్ కాలేదు." : "Could not load payment details."));
+      else setFlash(apiDisplayMessage(d, te, te ? "చెల్లింపు వివరాలు లోడ్ కాలేదు." : "Could not load payment details."));
     } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య" : "Network problem. Please try again."); }
   }, [status, te]);
   useEffect(() => { void load(); }, [load]);
@@ -46,7 +46,7 @@ export default function PayConsole() {
       { method: "POST", headers: { ...authHeaders(true), "Content-Type": "application/json" },
         body: JSON.stringify({ utr: u }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "పేమెంట్ స్టేటస్ అప్‌డేట్ అయింది." : "Payment status updated."));
+    setFlash(apiDisplayMessage(d, te, te ? "చెల్లింపు స్టేటస్ అప్‌డేట్ అయింది." : "Payment status updated."));
     void load();
   };
 

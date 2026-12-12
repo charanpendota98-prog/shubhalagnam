@@ -107,7 +107,7 @@ export default function ChannelsPage() {
               { l: te ? "జాబితాలు" : "Channel listings", v: CHANNEL_STATS.total },
               { l: te ? "Telegram లింకులు" : "Telegram links listed", v: directoryCounts.telegram },
               { l: te ? "WhatsApp ఛానెల్ లింకులు" : "WhatsApp channel links", v: directoryCounts.whatsapp },
-              { l: te ? "కమ్యూనిటీ-వారీ జాబితాలు" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
+              { l: te ? "సమాజం-వారీ జాబితాలు" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
             ].map((s) => (
               <div key={s.l} className="rounded-xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur-sm">
                 <div className="text-2xl font-extrabold text-[#D4AF37]">{s.v}</div>

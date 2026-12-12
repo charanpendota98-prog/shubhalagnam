@@ -131,7 +131,7 @@ export default function StatusPageClient() {
             {
               key: "online_payment_gateway",
               labelEn: "Online Payment Gateway",
-              labelTe: "ఆన్‌లైన్ పేమెంట్ గేట్‌వే",
+              labelTe: "ఆన్‌లైన్ చెల్లింపు గేట్‌వే",
               val: providers.online_payment_gateway,
             },
             {
@@ -203,7 +203,7 @@ export default function StatusPageClient() {
             {te ? "Trust & Safety సెంటర్" : "Trust & Safety Center"}
           </Link>
           <Link href="/privacy" className="text-[#7a162e] font-semibold underline">
-            {te ? "ప్రైవసీ పాలసీ" : "Privacy Controls"}
+            {te ? "గోప్యత పాలసీ" : "Privacy Controls"}
           </Link>
         </div>
       </section>

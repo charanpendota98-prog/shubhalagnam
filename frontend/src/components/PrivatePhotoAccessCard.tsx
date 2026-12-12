@@ -84,7 +84,7 @@ export default function PrivatePhotoAccessCard({
         <span>🔒</span>
         <span>
           {te
-            ? "ప్రైవేట్ ఫోటో రక్షణ (యజమాని పర్మిషన్‌తో మాత్రమే కనిపిస్తుంది)"
+            ? "ప్రైవేట్ ఫోటో రక్షణ (యజమాని అనుమతి‌తో మాత్రమే కనిపిస్తుంది)"
             : "Private Photo Protected (Owner-Controlled Expiring Access)"}
         </span>
       </div>
@@ -106,7 +106,7 @@ export default function PrivatePhotoAccessCard({
                 onClick={() => void requestAccess()}
                 className="rounded-xl bg-[#7A0C2E] px-3.5 py-2 font-bold text-white disabled:opacity-50"
               >
-                {te ? "ఫోటో పర్మిషన్ అడగండి" : "Request Photo Access"}
+                {te ? "ఫోటో అనుమతి అడగండి" : "Request Photo Access"}
               </button>
               <button
                 type="button"
@@ -138,7 +138,7 @@ export default function PrivatePhotoAccessCard({
       ) : (
         <p className="text-slate-600">
           {te
-            ? "ప్రైవేట్ ఫోటో పర్మిషన్ కోరడానికి ప్లీజ్ లాగిన్ అవ్వండి."
+            ? "ప్రైవేట్ ఫోటో అనుమతి కోరడానికి ప్లీజ్ లాగిన్ అవ్వండి."
             : "Sign in to request owner permission to view this private photo."}
         </p>
       )}

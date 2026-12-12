@@ -51,7 +51,7 @@ const FAMILY_TOPICS: { id: string; title: Copy; desc: Copy }[] = [
   },
   {
     id: "work",
-    title: { te: "జాబ్, కెరీర్ మరియు నివాసం", en: "Work, career, and where to live" },
+    title: { te: "ఉద్యోగం, కెరీర్ మరియు నివాసం", en: "Work, career, and where to live" },
     desc: { te: "ప్రస్తుత పని, భవిష్యత్ లక్ష్యాలు, వివాహం తర్వాత నగరం లేదా దేశం మారే అవకాశాలపై మాట్లాడుకోండి.", en: "Talk about current work, future goals, and whether either person may relocate after marriage." },
   },
   {

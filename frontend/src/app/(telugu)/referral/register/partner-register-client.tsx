@@ -184,9 +184,9 @@ export default function PartnerRegisterPage() {
       if(!currentPrivate(version))return;
       const requestId=partnerPayoutResult(status,data,id,amount,upi);
       setPayoutNeedsCheck(true);
-      if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు వాలెట్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
-      setPayoutAmount("");setPayoutMsg(te?`అభ్యర్థన ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
-    }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు వాలెట్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
+      if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
+      setPayoutAmount("");setPayoutMsg(te?`రిక్వెస్ట్ ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
+    }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
     finally{if(currentPrivate(version)){payoutLock.current=false;authLock.current=false;setAuthBusy(false);setPayoutBusy(false);}}
   };
   const refreshPartnerWallet=async()=>{
@@ -379,7 +379,7 @@ export default function PartnerRegisterPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
-                <h3 className="text-sm font-bold text-emerald-900">👛 {duo("Private wallet & payout request", "వ్యక్తిగత wallet మరియు payout అభ్యర్థన")}</h3>
+                <h3 className="text-sm font-bold text-emerald-900">👛 {duo("Private wallet & payout request", "వ్యక్తిగత wallet మరియు payout రిక్వెస్ట్")}</h3>
                 <div className="grid grid-cols-1 gap-2 text-center text-[12px] sm:grid-cols-3">
                   <div className="rounded-xl bg-white p-3"><b>₹{privateDash.wallet ?? 0}</b><br />{duo("Available wallet", "అందుబాటులో ఉన్న wallet")}</div>
                   <div className="rounded-xl bg-white p-3"><b>₹{privateDash.pending_payout ?? 0}</b><br />{duo("Under review", "Review లో ఉంది")}</div>
@@ -387,7 +387,7 @@ export default function PartnerRegisterPage() {
                 </div>
                 <p className="text-[12px] leading-relaxed text-slate-600">
                   {duo("A payout request is not a transfer. Requests receive manual review; processing time is not guaranteed.",
-                       "Payout request పంపడం transfer కాదు. అభ్యర్థనలకు manual review ఉంటుంది; processing time హామీ లేదు.")}
+                       "Payout request పంపడం transfer కాదు. రిక్వెస్ట్లకు manual review ఉంటుంది; processing time హామీ లేదు.")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label className="text-[11px] font-semibold text-slate-700">{duo("Amount (₹50 minimum)", "మొత్తం (కనీసం ₹50)")}
@@ -403,10 +403,10 @@ export default function PartnerRegisterPage() {
                 </div>
                 <button type="button" onClick={requestPartnerPayout} disabled={payoutBusy || payoutNeedsCheck || Number(privateDash.pending_payout)>0 || Number(privateDash.wallet || 0) < 50}
                   className="min-h-11 w-full rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
-                  {payoutBusy ? "…" : duo("Submit payout request", "Payout అభ్యర్థన పంపండి")}
+                  {payoutBusy ? "…" : duo("Submit payout request", "Payout రిక్వెస్ట్ పంపండి")}
                 </button>
                 <button type="button" onClick={refreshPartnerWallet} disabled={payoutBusy} className="min-h-11 w-full rounded-xl border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-900 disabled:opacity-50">{duo("Refresh wallet", "నిల్వను రిఫ్రెష్ చేయండి")}</button>
-                {Number(privateDash.pending_payout)>0?<p className="text-xs text-emerald-900" role="status">{duo("A request amount is under review. Wait for its review before submitting another request.","ఒక అభ్యర్థన మొత్తం సమీక్షలో ఉంది. మరో అభ్యర్థన పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.")}</p>:null}
+                {Number(privateDash.pending_payout)>0?<p className="text-xs text-emerald-900" role="status">{duo("A request amount is under review. Wait for its review before submitting another request.","ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.")}</p>:null}
                 {payoutMsg ? <p className="text-xs font-medium text-emerald-900" role="status">{payoutMsg}</p> : null}
                 {authMsg ? <p className="text-xs font-medium text-emerald-900" role="status">{authMsg}</p> : null}
               </div>

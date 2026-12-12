@@ -102,7 +102,7 @@ export default function AdminPhotosPage() {
         </form>
       </details>
       {status === "loading" ? <p role="status" className="mt-4 text-sm text-slate-700">{te ? "ఫోటో రివ్యూ queue లోడ్ అవుతోంది…" : "Loading photo review queue…"}</p> : null}
-      {status === "auth" ? <p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{te ? "లాగిన్ అవసరం లేదా ఈ queue కి పర్మిషన్ లేదు. ఇది ఖాళీ queue అని కాదు. ఓనర్ / స్టాఫ్ అకౌంట్‌తో లాగిన్ చేసి మళ్లీ ప్రయత్నించండి." : "Sign-in is required or this account cannot access the queue. This is not an empty queue. Sign in with an authorized owner or staff account and retry."}</p> : null}
+      {status === "auth" ? <p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{te ? "లాగిన్ అవసరం లేదా ఈ queue కి అనుమతి లేదు. ఇది ఖాళీ queue అని కాదు. ఓనర్ / స్టాఫ్ ఖాతా‌తో లాగిన్ చేసి మళ్లీ ప్రయత్నించండి." : "Sign-in is required or this account cannot access the queue. This is not an empty queue. Sign in with an authorized owner or staff account and retry."}</p> : null}
       {status === "error" ? <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">{te ? "Queue లోడ్ కాలేదు. ఇది ఖాళీ అని కాదు. మళ్లీ లోడ్ చేయండి." : "The queue could not be loaded. This does not mean it is empty. Refresh to retry."} {msg}</p> : null}
       {status === "ready" && msg ? <p role="alert" className="mt-3 text-sm text-maroon">{msg}</p> : null}
       {status === "ready" && items.length === 0 ? (

@@ -209,7 +209,7 @@ export default function BureauWorkspaceConsole() {
         </h2>
         <p className="text-xs text-gray-600 mt-1">
           {te
-            ? "ప్రతి బ్యూరోకు వేర్వేరు టెనెంట్ ID, రద్దు చేయగల కోఆర్డినేటర్ సీట్లు మరియు కుటుంబ పర్మిషన్‌తో క్లయింట్ నోట్స్ ఉంటాయి. ఇది సభ్యుల కాంటాక్ట్ ప్రైవసీను దాటవేయదు."
+            ? "ప్రతి బ్యూరోకు వేర్వేరు టెనెంట్ ID, రద్దు చేయగల కోఆర్డినేటర్ సీట్లు మరియు కుటుంబ అనుమతి‌తో క్లయింట్ నోట్స్ ఉంటాయి. ఇది సభ్యుల కాంటాక్ట్ గోప్యతను దాటవేయదు."
             : "Each bureau receives an isolated tenant workspace, revocable operator seats, and consent-checked client notes without exposing private member contacts."}
         </p>
       </div>
@@ -284,7 +284,7 @@ export default function BureauWorkspaceConsole() {
 
           {(ws.viewer_role === "owner" || ws.viewer_role === "coordinator") && (
             <div className="rounded-2xl border border-slate-200 p-3.5 space-y-2">
-              <div className="font-bold text-[#7A0C2E]">{te ? "కుటుంబ పర్మిషన్‌తో క్లయింట్ ప్రొఫైల్ నోట్" : "Record Consented Client Profile"}</div>
+              <div className="font-bold text-[#7A0C2E]">{te ? "కుటుంబ అనుమతి‌తో క్లయింట్ ప్రొఫైల్ నోట్" : "Record Consented Client Profile"}</div>
               <div className="grid gap-2 sm:grid-cols-3">
                 <input value={clientId} onChange={(e) => setClientId(e.target.value.toUpperCase())} placeholder="Member TSAP ID" aria-label="Client TSAP ID" className="rounded-xl border border-slate-200 px-3 py-1.5 font-mono" />
                 <input value={clientLabel} onChange={(e) => setClientLabel(e.target.value)} placeholder="Family reference label" aria-label="Client family label" className="rounded-xl border border-slate-200 px-3 py-1.5" />
@@ -292,7 +292,7 @@ export default function BureauWorkspaceConsole() {
               </div>
               <label className="flex items-center gap-2 text-[11px] text-slate-700">
                 <input type="checkbox" checked={clientConsent} onChange={(e) => setClientConsent(e.target.checked)} />
-                <span>{te ? "ఈ సభ్యుని / కుటుంబ పర్మిషన్ తీసుకున్నామని నిర్ధారిస్తున్నాను." : "I confirm explicit permission from this member/family to track their profile ID in our bureau roster."}</span>
+                <span>{te ? "ఈ సభ్యుని / కుటుంబ అనుమతి తీసుకున్నామని నిర్ధారిస్తున్నాను." : "I confirm explicit permission from this member/family to track their profile ID in our bureau roster."}</span>
               </label>
               <button type="button" onClick={() => void recordClient()} className="rounded-xl bg-[#7A0C2E] px-4 py-1.5 font-bold text-white">Save Client Note</button>
             </div>

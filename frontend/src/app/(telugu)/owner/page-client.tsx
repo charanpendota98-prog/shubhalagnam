@@ -197,10 +197,10 @@ export default function OwnerPage() {
       </div>
 
       <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
-        <p className="font-bold text-slate-900">{te ? "ప్రైవసీ & సెషన్ సెక్యూరిటీ" : "Privacy and session security"}</p>
+        <p className="font-bold text-slate-900">{te ? "గోప్యత & సెషన్ సెక్యూరిటీ" : "Privacy and session security"}</p>
         <p className="mt-1 text-[12px] leading-relaxed">
           {te
-            ? "ఈ కన్సోల్ HttpOnly Owner Session (/control/login) ద్వారా పనిచేస్తుంది మరియు browser localStorage లో admin key ని ఎప్పుడూ స్టోరేజ్ చేయదు. ఇక్కడి స్టాట్స్ అప్లికేషన్‌లో రిజిస్టర్ అయిన స్టేటస్‌ను చూపుతాయి; పేమెంట్, ఛానల్ లేదా బయటి సందేశాల డెలివరీని స్వతంత్రంగా నిర్ధారించవు."
+            ? "ఈ కన్సోల్ HttpOnly Owner Session (/control/login) ద్వారా పనిచేస్తుంది మరియు browser localStorage లో admin key ని ఎప్పుడూ స్టోరేజ్ చేయదు. ఇక్కడి స్టాట్స్ అప్లికేషన్‌లో రిజిస్టర్ అయిన స్టేటస్‌ను చూపుతాయి; చెల్లింపు, ఛానల్ లేదా బయటి సందేశాల డెలివరీని స్వతంత్రంగా నిర్ధారించవు."
             : "This console authenticates via the HttpOnly Owner Session (/control/login) and never stores admin keys in browser localStorage. Counts reflect application-recorded state; they do not independently confirm payment, channel availability, or external message delivery."}
         </p>
         {!sessionUser && (

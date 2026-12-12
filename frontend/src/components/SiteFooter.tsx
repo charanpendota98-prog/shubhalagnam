@@ -96,7 +96,7 @@ export default function SiteFooter() {
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `మొత్తం ${CHANNEL_STATS.total} వివరాలు (${CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా)` : `${CHANNEL_STATS.total} total directory listings (${CHANNEL_STATS.by_tier.L3_CASTE} community)`}</span>
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "Telegram, అమల్లో ఉన్న WhatsApp సేవలు" : "Telegram + configured WhatsApp"}</span>
-            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "ఫోటో ప్రైవసీ ఎంపికలు" : "Photo privacy settings"}</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "ఫోటో గోప్యత ఎంపికలు" : "Photo privacy settings"}</span>
           </div>
         </div>
 
@@ -126,10 +126,10 @@ export default function SiteFooter() {
           </div>
           <div className="mt-3 space-y-2 text-xs opacity-85">
             {[
-              te ? "పాస్‌వర్డ్‌తో అకౌంట్ యాక్సెస్" : "Password-protected account access",
+              te ? "పాస్‌వర్డ్‌తో ఖాతా యాక్సెస్" : "Password-protected account access",
               te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ రివ్యూ" : "Profile review before public approval",
               te ? "మీ ఫోటో ఎవరికి కనిపించాలో ఎంచుకోవచ్చు. తయారైన కార్డులపై వాటర్‌మార్క్ ఉండవచ్చు" : "Optional photo privacy settings • generated cards may carry a watermark",
-              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
+              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details appear in accepted-request account views after owner acceptance; notification delivery is not guaranteed",
               te ? "అనుమానాస్పద ప్రొఫైల్‌పై ఫిర్యాదు చేయండి" : "Report suspicious profiles",
             ].map((txt) => (
               <div key={txt} className="flex items-start gap-1.5">

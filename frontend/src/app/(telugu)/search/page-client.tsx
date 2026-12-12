@@ -40,7 +40,7 @@ export default function SearchIndexPage() {
             {[
               ["01", te ? "నిజమైన ID" : "Real ID"],
               ["02", te ? "యజమాని నియంత్రణ" : "Owner control"],
-              ["03", te ? "ముందు ప్రైవసీ" : "Privacy first"],
+              ["03", te ? "ముందు గోప్యత" : "Privacy first"],
             ].map(([number, label]) => (
               <div key={number} className="rounded-2xl border border-white/15 bg-white/[.08] p-3">
                 <span className="text-[10px] font-black tracking-[.18em] text-gold-light">{number}</span>

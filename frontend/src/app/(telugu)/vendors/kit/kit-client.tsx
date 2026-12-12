@@ -161,7 +161,7 @@ export default function VendorShareKitPage() {
             <h1 className="mt-2 text-2xl font-black sm:text-3xl">{te ? "🧰 మీ Promo Share Kit" : "🧰 Your Promo Share Kit"}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-white/90">
               {te
-                ? "ఈ ప్యాకేజీ షేర్ చేయడానికి సిద్ధమైన టెక్స్ట్, పోస్టర్లు మాత్రమే ఇస్తుంది. ఇది పెయిడ్ డైరెక్టరీ లిస్టింగ్ కాదు; బయట పోస్టింగ్, ఆడియన్స్ రీచ్ లేదా డెలివరీ గ్యారంటీ లేదు."
+                ? "ఈ ప్యాకేజీ షేర్ చేయడానికి సిద్ధమైన టెక్స్ట్, పోస్టర్లు మాత్రమే ఇస్తుంది. ఇది పెయిడ్ డైరెక్టరీ జాబితా కాదు; బయట పోస్టింగ్, ఆడియన్స్ రీచ్ లేదా డెలివరీ గ్యారంటీ లేదు."
                 : "This package provides share-ready text and poster materials only. It is not a paid directory listing; external posting, audience reach, and delivery are not guaranteed."}
             </p>
           </div>

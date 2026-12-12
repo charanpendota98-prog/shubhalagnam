@@ -31,7 +31,7 @@ type DirectoryLayout = "GRID" | "COMPACT";
 type DirectoryTab<K extends string> = { key: K; en: string; te: string };
 
 const CATEGORY_TABS: DirectoryTab<CommunityCategoryFilter>[] = [
-  { key: "ALL", en: "All communities", te: "అన్ని కమ్యూనిటీలు" },
+  { key: "ALL", en: "All communities", te: "అన్ని సమాజాలు" },
   { key: "OC", en: "OC", te: "OC" },
   { key: "BC", en: "BC", te: "BC" },
   { key: "SC", en: "SC", te: "SC" },
@@ -200,11 +200,11 @@ export default function CastesClient() {
         <div className="max-w-6xl mx-auto px-4 py-12">
           <Reveal>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1.5 text-xs font-bold shadow-sm">
-              👑 {te ? "రిజిస్ట్రీలో ఉన్న కమ్యూనిటీ హబ్‌లు" : "Registry-backed community hubs"} • {te ? "ప్రతి హబ్‌కు వధువు / వరుడు మార్గాలు" : "Bride and groom routes for each hub"}
+              👑 {te ? "రిజిస్ట్రీలో ఉన్న సమాజం హబ్‌లు" : "Registry-backed community hubs"} • {te ? "ప్రతి హబ్‌కు వధువు / వరుడు మార్గాలు" : "Bride and groom routes for each hub"}
             </div>
 
             <h1 className="mt-4 max-w-4xl text-3xl font-black tracking-tight sm:text-4xl md:text-5xl">
-              {te ? "కులం / కమ్యూనిటీ హబ్‌లు & సంబంధాల అన్వేషణ" : "Caste & Community Hubs — Explore Matches"}
+              {te ? "కులం / సమాజం హబ్‌లు & సంబంధాల అన్వేషణ" : "Caste & Community Hubs — Explore Matches"}
             </h1>
 
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/90 md:text-base">
@@ -217,8 +217,8 @@ export default function CastesClient() {
 
             <div className="mt-5 grid max-w-4xl grid-cols-2 gap-2 sm:grid-cols-4">
               {[
-                { value: EXTENDED_COMMUNITIES.length, en: "configured channel hubs", te: "రిజిస్ట్రీ కమ్యూనిటీ హబ్‌లు" },
-                { value: CHANNEL_STATS.by_tier.L3_CASTE, en: "community-specific channel entries", te: "కమ్యూనిటీ-వారీ ఛానల్ ఎంట్రీలు" },
+                { value: EXTENDED_COMMUNITIES.length, en: "configured channel hubs", te: "రిజిస్ట్రీ సమాజం హబ్‌లు" },
+                { value: CHANNEL_STATS.by_tier.L3_CASTE, en: "community-specific channel entries", te: "సమాజం-వారీ ఛానల్ ఎంట్రీలు" },
                 { value: CASTES_DETAILED.length, en: "registration options", te: "రిజిస్టర్ ఎంపికలు" },
                 { value: "A–Z", en: "search and filter", te: "వెతకడం & వడపోత" },
               ].map((stat) => (
@@ -230,12 +230,12 @@ export default function CastesClient() {
             </div>
 
             <div className="mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
-              <label htmlFor="community-directory-search" className="sr-only">{te ? "కమ్యూనిటీ హబ్‌లు, రిజిస్టర్ ఎంపికలు లేదా ఉపసమాజాలను వెతకండి" : "Search hubs, registration options, or sub-communities"}</label>
+              <label htmlFor="community-directory-search" className="sr-only">{te ? "సమాజం హబ్‌లు, రిజిస్టర్ ఎంపికలు లేదా ఉపసమాజాలను వెతకండి" : "Search hubs, registration options, or sub-communities"}</label>
               <input
                 id="community-directory-search"
                 type="search"
                 autoComplete="off"
-                placeholder={te ? "🔍 కమ్యూనిటీ / ఉపసమాజం పేరు" : "🔍 Search hubs, options, or sub-communities"}
+                placeholder={te ? "🔍 సమాజం / ఉపసమాజం పేరు" : "🔍 Search hubs, options, or sub-communities"}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="min-h-12 min-w-0 flex-1 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-sm text-white placeholder:text-white/70 shadow-inner transition focus:bg-white/25 focus:outline-none focus:ring-2 focus:ring-gold"
@@ -253,7 +253,7 @@ export default function CastesClient() {
       {/* MAIN CONTENT AREA */}
       <div className="max-w-6xl mx-auto px-4 py-10">
         <SectionHeading
-          eyebrow={te ? "సమాజాలు & కమ్యూనిటీలు" : "Telugu Communities & Hubs"}
+          eyebrow={te ? "సమాజాలు & హబ్‌లు" : "Telugu Communities & Hubs"}
           title={te ? "మీ కులం ఎంచుకోండి — సంబంధాలు చూడండి" : "Select Your Community — Explore Alliances"}
           subtitle={directoryMode === "HUBS"
             ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల సెర్చ్." : "Each listed hub links to bride and groom pages plus profile discovery.")
@@ -280,7 +280,7 @@ export default function CastesClient() {
                 onClick={() => changeDirectoryMode("HUBS")}
                 className={`min-h-12 rounded-2xl border px-3 py-2 text-left text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${directoryMode === "HUBS" ? "maroon-gradient border-transparent text-white shadow-sm" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-maroon/40"}`}
               >
-                <span className="block">{te ? "కమ్యూనిటీ హబ్‌లు" : "Channel hubs"}</span>
+                <span className="block">{te ? "సమాజం హబ్‌లు" : "Channel hubs"}</span>
                 <span className="mt-0.5 block text-[10px] opacity-75">{EXTENDED_COMMUNITIES.length} {te ? "రిజిస్ట్రీ హబ్‌లు" : "configured hubs"}</span>
               </button>
               <button
@@ -289,7 +289,7 @@ export default function CastesClient() {
                 onClick={() => changeDirectoryMode("REGISTRATION")}
                 className={`min-h-12 rounded-2xl border px-3 py-2 text-left text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${directoryMode === "REGISTRATION" ? "maroon-gradient border-transparent text-white shadow-sm" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-maroon/40"}`}
               >
-                <span className="block">{te ? "రిజిస్టర్ కమ్యూనిటీ ఎంపికలు" : "Registration catalogue"}</span>
+                <span className="block">{te ? "రిజిస్టర్ సమాజం ఎంపికలు" : "Registration catalogue"}</span>
                 <span className="mt-0.5 block text-[10px] opacity-75">{CASTES_DETAILED.length} {te ? "ఎంపికలు" : "current options"}</span>
               </button>
             </div>
@@ -299,9 +299,9 @@ export default function CastesClient() {
             <>
               <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 lg:flex-row lg:items-center lg:justify-between">
                 <p className="max-w-xl text-[11px] leading-relaxed text-slate-600">
-                  {te ? "OC / BC / SC / ST ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే; అఫీషియల్ ఎలిజిబిలిటీ లేదా కుల వెరిఫికేషన్ కావు." : "OC / BC / SC / ST tags are for navigation only; they are not official eligibility or caste-verification decisions."}
+                  {te ? "OC / BC / SC / ST ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే; అఫీషియల్ అర్హత లేదా కుల వెరిఫికేషన్ కావు." : "OC / BC / SC / ST tags are for navigation only; they are not official eligibility or caste-verification decisions."}
                 </p>
-                <div className="flex flex-wrap gap-2" role="group" aria-label={te ? "కమ్యూనిటీ వర్గం" : "Community group"}>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={te ? "సమాజం వర్గం" : "Community group"}>
                   {CATEGORY_TABS.map((cat) => {
                     const count = cat.key === "ALL" ? EXTENDED_COMMUNITIES.length : EXTENDED_COMMUNITIES.filter((item) => item.category === cat.key).length;
                     return (
@@ -335,7 +335,7 @@ export default function CastesClient() {
             </>
           ) : (
             <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
-              {te ? "ఈ లిస్ట్ ప్రస్తుత రిజిస్టర్ ఎంపికలను చూపిస్తుంది; ఇది అన్ని కమ్యూనిటీల అఫీషియల్ లిస్ట్ కాదు. కమ్యూనిటీకి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించం." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
+              {te ? "ఈ లిస్ట్ ప్రస్తుత రిజిస్టర్ ఎంపికలను చూపిస్తుంది; ఇది అన్ని సమాజాల అఫీషియల్ లిస్ట్ కాదు. సమాజంకి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించం." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
             </p>
           )}
 
@@ -406,7 +406,7 @@ export default function CastesClient() {
                           {te ? c.teluguName : c.englishName}
                         </h3>
                       </div>
-                      <p className={`mt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 ${layout === "COMPACT" ? "lg:mt-1" : ""}`}>{te ? "లిస్టు చేసిన కమ్యూనిటీ హబ్" : "Registry-listed community hub"}</p>
+                      <p className={`mt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 ${layout === "COMPACT" ? "lg:mt-1" : ""}`}>{te ? "లిస్టు చేసిన సమాజం హబ్" : "Registry-listed community hub"}</p>
                       {layout === "COMPACT" ? (
                         <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
                           {te ? `${c.subcastes.length} నమోదు ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} listed registration sub-community options`}
@@ -441,7 +441,7 @@ export default function CastesClient() {
 
                   <div className={`mt-auto pt-4 ${layout === "COMPACT" ? "lg:mt-0 lg:w-48 lg:shrink-0 lg:pt-0" : ""}`}>
                     <Link href={matchesHref} className="block min-h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs font-extrabold text-[#7A0C2E] transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                      🔎 {te ? (c.matchQuery ? "ఈ కమ్యూనిటీ సంబంధాలు చూడండి" : "ప్రొఫైల్ మ్యాచ్‌లు చూడండి") : (c.matchQuery ? `Browse ${c.englishName} matches` : "Browse all matches")}
+                      🔎 {te ? (c.matchQuery ? "ఈ సమాజం సంబంధాలు చూడండి" : "ప్రొఫైల్ మ్యాచ్‌లు చూడండి") : (c.matchQuery ? `Browse ${c.englishName} matches` : "Browse all matches")}
                     </Link>
                     <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "మేము ఇచ్చిన లింకులు మాత్రమే; బయటి సేవ పనిచేస్తుందా అనేది మేము తనిఖీ చేయము." : "Only configured destinations are shown; external service status is not verified."}</p>
                   </div>
@@ -537,10 +537,10 @@ export default function CastesClient() {
           <div className="mt-10 text-center p-10 bg-white rounded-3xl border border-gray-200 card-shadow">
             <div className="text-4xl">🔍</div>
             <div className={`font-extrabold text-gray-800 text-lg mt-3 ${te ? "telugu" : ""}`}>
-              {te ? "ఈ వడపోతలకు సరిపడే కమ్యూనిటీలు లేవు" : "No communities match these filters"}
+              {te ? "ఈ వడపోతలకు సరిపడే సమాజాలు లేవు" : "No communities match these filters"}
             </div>
             <p className={`text-xs text-gray-500 mt-1 max-w-md mx-auto ${te ? "telugu" : ""}`}>
-              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ కమ్యూనిటీ పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
+              {te ? "పేరు కనిపించకపోతే ఫ్రీ రిజిస్ట్రేషన్లో ‘ఇతర / మీరే రాసుకున్నది’ ఎంపికను ఎంచుకుని మీ సమాజం పేరును ఎంటర్ చేయండి." : "If you do not see a match, choose ‘Other / self-described’ during free registration and enter your community name."}
             </p>
             <Link href="/register" className="inline-block mt-5 maroon-gradient text-white font-bold px-6 py-3 rounded-2xl text-xs shadow-brand hover-lift">
               {te ? "📝 ఫ్రీ రిజిస్టర్" : "Register Free"}

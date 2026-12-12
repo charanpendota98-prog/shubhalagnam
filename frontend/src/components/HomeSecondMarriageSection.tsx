@@ -61,7 +61,7 @@ export default function HomeSecondMarriageSection() {
           <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-200" aria-hidden="true" />
             <div>
-              <h3 className="text-xs font-black text-amber-200">{te ? "ప్రైవసీ సెట్టింగులు" : "Privacy settings"}</h3>
+              <h3 className="text-xs font-black text-amber-200">{te ? "గోప్యత సెట్టింగులు" : "Privacy settings"}</h3>
               <p className="mt-1 text-[10.5px] leading-relaxed text-rose-100">{te ? "ఫోటో మరియు సంప్రదింపు వివరాలు ఎవరికి కనిపిస్తాయి సెట్టింగులపై ఆధారపడి ఉంటుంది." : "Photo and contact visibility depend on profile settings and consent."}</p>
             </div>
           </div>

@@ -123,7 +123,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
     const education = displayField(profile.education);
     if (education) lines.push(`${te ? "చదువు" : "Education"}: ${education}`);
     const work = [profile.job, profile.company].map(displayField).filter(Boolean).join(" · ");
-    if (work) lines.push(`${te ? "జాబ్" : "Occupation"}: ${work}`);
+    if (work) lines.push(`${te ? "ఉద్యోగం" : "Occupation"}: ${work}`);
 
     const salary = displayField(profile.salary);
     if (includeSalary && salary) lines.push(`${te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}: ${salary}`);
@@ -341,7 +341,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
             <p role="alert" className="mb-3 text-xs font-semibold text-red-800">
               {actionError === "copy"
                 ? te ? "కాపీ కాలేదు. మళ్లీ ప్రయత్నించండి లేదా ప్రివ్యూలోని సందేశాన్ని ఎంచుకుని కాపీ చేయండి." : "Could not copy. Try again or select and copy the message in the preview."
-                : te ? "వాట్సాప్ తెరుచుకోలేదు. పాప్-అప్‌లను పర్మిషన్ ఇచ్చి మళ్లీ ప్రయత్నించండి లేదా సందేశాన్ని కాపీ చేయండి." : "WhatsApp did not open. Allow pop-ups and try again, or copy the message."}
+                : te ? "వాట్సాప్ తెరుచుకోలేదు. పాప్-అప్‌లను అనుమతి ఇచ్చి మళ్లీ ప్రయత్నించండి లేదా సందేశాన్ని కాపీ చేయండి." : "WhatsApp did not open. Allow pop-ups and try again, or copy the message."}
             </p>
           )}
           <div className="mv-proposal-actions">

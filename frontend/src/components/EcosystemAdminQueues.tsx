@@ -58,7 +58,7 @@ export default function EcosystemAdminQueues() {
       if (!r.ok) { setFlash(te ? "సహాయక స్టేటస్ మారలేదు. అనుమతులు చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Assist state was not changed. Check access and try again."); return; }
       if (!enabled) setAiResult(null);
       setFlash(enabled ? (te ? "సలహా సహాయకం ప్రారంభమైంది." : "Assist advisory mode enabled") : (te ? "సహాయకం ఆపేశాం." : "Assist disabled"));
-    } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య. సహాయక స్టేటస్ మారిందని కన్ఫర్మేషన్ లేదు." : "Network problem. Assist state change is not confirmed."); }
+    } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య. సహాయక స్టేటస్ మారిందని నిర్ధారణ లేదు." : "Network problem. Assist state change is not confirmed."); }
   };
 
   const loadTickets = useCallback(async () => {
@@ -167,7 +167,7 @@ export default function EcosystemAdminQueues() {
       await loadAll();
     } catch {
       setReplyFailed(true);
-      setFlash(te ? "అప్పీల్ డిసిషన్ సేవ్ అయ్యిందో కన్ఫర్మేషన్ లేదు. మళ్లీ ట్రై చేసే ముందు queue రీలోడ్ చేయండి." : "Could not confirm the appeal decision was saved. Reload the queue before retrying.");
+      setFlash(te ? "అప్పీల్ డిసిషన్ సేవ్ అయ్యిందో నిర్ధారణ లేదు. మళ్లీ ట్రై చేసే ముందు queue రీలోడ్ చేయండి." : "Could not confirm the appeal decision was saved. Reload the queue before retrying.");
     } finally { appealPending.current = false; setAppealBusy(false); }
   };
 

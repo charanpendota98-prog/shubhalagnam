@@ -300,7 +300,7 @@ export default function Phase2MemberWorkspace({
       const d = await readApiJson(r);
       if (r.ok && d.success) {
         setAptNotes("");
-        setToast(te ? `కన్సల్టేషన్ స్లాట్ అభ్యర్థన నమోదైంది (${d.appointment?.appointment_id}).` : `Assisted consultation request booked (${d.appointment?.appointment_id}).`);
+        setToast(te ? `కన్సల్టేషన్ స్లాట్ రిక్వెస్ట్ నమోదైంది (${d.appointment?.appointment_id}).` : `Assisted consultation request booked (${d.appointment?.appointment_id}).`);
         await loadData();
       } else {
         setToast(d?.detail || "Could not book consultation.");
@@ -331,7 +331,7 @@ export default function Phase2MemberWorkspace({
             </h2>
             <p className="text-xs text-slate-600 mt-1">
               {te
-                ? "మీ పర్మిషన్ లేకుండా అలర్ట్‌లు పంపము. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) నోటిఫికేషన్‌లు ఆపివేయబడతాయి."
+                ? "మీ అనుమతి లేకుండా అలర్ట్‌లు పంపము. రాత్రి నిశ్శబ్ద సమయాల్లో (Quiet Hours) సందేశం‌లు ఆపివేయబడతాయి."
                 : "Strictly opt-in: alerts default to off, honor IST quiet hours, and can be disabled in one tap."}
             </p>
           </div>
@@ -665,7 +665,7 @@ export default function Phase2MemberWorkspace({
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             {te
-              ? "డూప్లికేట్ పేమెంట్ లేదా బిల్లింగ్ సమస్య ఉంటే ఇక్కడ ఆడిట్ కేస్ తెరవండి."
+              ? "డూప్లికేట్ చెల్లింపు లేదా బిల్లింగ్ సమస్య ఉంటే ఇక్కడ ఆడిట్ కేస్ తెరవండి."
               : "Open an auditable billing or duplicate-payment review case tracked directly in our transactional SQL ledger."}
           </p>
         </div>

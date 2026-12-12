@@ -84,7 +84,7 @@ export default function AccountEmailPanel({ myId }: { myId: string }) {
     e.preventDefault();
     const addr = email.trim().toLowerCase();
     if (!EMAIL_RE.test(addr) || addr.length > 254) { setNotice({ kind: "err", te: "సరైన ఈమెయిల్ చిరునామా ఇవ్వండి.", en: "Enter a valid email address." }); return; }
-    if (!password) { setNotice({ kind: "err", te: "కన్ఫర్మేషన్ కోసం మీ పాస్‌వర్డ్ ఇవ్వండి.", en: "Enter your password to confirm." }); return; }
+    if (!password) { setNotice({ kind: "err", te: "నిర్ధారణ కోసం మీ పాస్‌వర్డ్ ఇవ్వండి.", en: "Enter your password to confirm." }); return; }
     void run(async () => {
       const res = await apiPost<Record<string, any>>("/api/auth/add-email", { tsap_id: myId, password, email: addr });
       if (!active.current) return;

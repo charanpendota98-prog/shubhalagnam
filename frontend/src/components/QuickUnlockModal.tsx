@@ -286,7 +286,7 @@ export default function QuickUnlockModal({
   const handleRazorpayPayment = async () => {
     if (!payOrder || busy) return;
     if (payOrder.mode !== "razorpay" || !payOrder.key_id || !payOrder.rzp_order_id) {
-      setErrorMsg(te ? "ఆన్‌లైన్ పేమెంట్ ఆర్డర్ వివరాలు అందుబాటులో లేవు." : "Online payment order details are unavailable.");
+      setErrorMsg(te ? "ఆన్‌లైన్ చెల్లింపు ఆర్డర్ వివరాలు అందుబాటులో లేవు." : "Online payment order details are unavailable.");
       return;
     }
     setBusy(true);
@@ -294,7 +294,7 @@ export default function QuickUnlockModal({
     const loaded = await loadRazorpay();
     if (!loaded || !window.Razorpay) {
       setBusy(false);
-      setErrorMsg(te ? "పేమెంట్ పేజీ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "The payment checkout could not be loaded. Please retry.");
+      setErrorMsg(te ? "చెల్లింపు పేజీ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "The payment checkout could not be loaded. Please retry.");
       return;
     }
     const checkout = new window.Razorpay({
@@ -321,7 +321,7 @@ export default function QuickUnlockModal({
           });
           const data = await readApiJson(res);
           if (!res.ok || !data.success) {
-            setErrorMsg(apiDisplayMessage(data, te, te ? "పేమెంట్‌ను కన్ఫర్మ్ చేయలేకపోయాం. Support ను సంప్రదించేటప్పుడు payment ID ఇవ్వండి." : "Payment could not be verified. Contact support with your payment ID."));
+            setErrorMsg(apiDisplayMessage(data, te, te ? "చెల్లింపు‌ను కన్ఫర్మ్ చేయలేకపోయాం. Support ను సంప్రదించేటప్పుడు payment ID ఇవ్వండి." : "Payment could not be verified. Contact support with your payment ID."));
             return;
           }
           setPayOrder(null);
@@ -336,7 +336,7 @@ export default function QuickUnlockModal({
       modal: {
         ondismiss: () => {
           setBusy(false);
-          setErrorMsg(te ? "పేమెంట్ విండో క్లోజ్ అయింది. మీరు మళ్లీ ప్రయత్నించవచ్చు." : "Payment window closed. You can retry.");
+          setErrorMsg(te ? "చెల్లింపు విండో క్లోజ్ అయింది. మీరు మళ్లీ ప్రయత్నించవచ్చు." : "Payment window closed. You can retry.");
         },
       },
       theme: { color: "#7A0C2E" },
@@ -472,7 +472,7 @@ export default function QuickUnlockModal({
               {payOrder.mode === "razorpay" ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
                   <p className="text-xs text-slate-700">
-                    {te ? "సురక్షిత పేమెంట్ చెక్అవుట్ తెరుచుకుంటుంది. పేమెంట్ తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
+                    {te ? "సురక్షిత చెల్లింపు చెక్అవుట్ తెరుచుకుంటుంది. చెల్లింపు తర్వాత సర్వర్ ధృవీకరిస్తుంది." : "Secure checkout will open. Payment is credited only after server-side verification."}
                   </p>
                   <button type="button" onClick={handleRazorpayPayment} disabled={busy}
                     className="w-full py-3 rounded-xl bg-[#7A0C2E] text-white font-bold text-sm disabled:opacity-50">
@@ -483,7 +483,7 @@ export default function QuickUnlockModal({
                 <>
                   <div className="bg-white rounded-xl p-3 border border-slate-200 text-center space-y-2">
                     <p className="text-xs text-slate-600 font-medium">
-                      {te ? "పేమెంట్ వివరాలు (UPI)" : "Manual UPI payment details"}
+                      {te ? "చెల్లింపు వివరాలు (UPI)" : "Manual UPI payment details"}
                     </p>
                     <p className="text-sm font-bold text-maroon break-all" aria-label="Merchant UPI ID">{payOrder.upi_id}</p>
                     <p className="text-[11px] text-slate-500">
@@ -501,7 +501,7 @@ export default function QuickUnlockModal({
                   </div>
                   {payOrder.status === "claimed" ? (
                     <div className="text-xs font-bold text-green-700 bg-green-50 p-3 rounded-xl border border-green-200" role="status">
-                      {te ? "మీ UTR పంపారు. పేమెంట్ నిర్వాహకుడి వెరిఫికేషన్ కోసం వేచి ఉంది." : "UTR submitted. Payment is waiting for administrator verification."}
+                      {te ? "మీ UTR పంపారు. చెల్లింపు నిర్వాహకుడి వెరిఫికేషన్ కోసం వేచి ఉంది." : "UTR submitted. Payment is waiting for administrator verification."}
                     </div>
                   ) : (
                     <div className="space-y-1.5 pt-1">
@@ -522,13 +522,13 @@ export default function QuickUnlockModal({
                 </>
               ) : (
                 <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950" role="alert">
-                  {te ? "పేమెంట్ provider అందుబాటులో లేదు. అఫీషియల్ పేమెంట్ వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "Payment is not configured. Do not send money unless an official checkout destination is shown."}
+                  {te ? "చెల్లింపు provider అందుబాటులో లేదు. అఫీషియల్ చెల్లింపు వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు." : "Payment is not configured. Do not send money unless an official checkout destination is shown."}
                 </div>
               )}
             </div>
           ) : paymentComplete ? (
             <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-center space-y-3" role="status">
-              <div className="text-lg font-black text-emerald-900">{te ? "పేమెంట్ వెరిఫై అయింది" : "Payment verified"}</div>
+              <div className="text-lg font-black text-emerald-900">{te ? "చెల్లింపు వెరిఫై అయింది" : "Payment verified"}</div>
               <p className="text-sm text-emerald-900">
                 {te
                   ? `${currentPkg.credits} ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు మీ ఖాతాకు జమ అయ్యాయి. ఆసక్తి రిక్వెస్ట్ పంపడానికి ఈ విండో మూసి కొనసాగండి.`
@@ -656,7 +656,7 @@ export default function QuickUnlockModal({
               {/* Direct WhatsApp Helpline & QR Assistance */}
               <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <div className="text-[11px] text-slate-600 font-medium text-center sm:text-left">
-                  {te ? "పేమెంట్‌లో సందేహమా? WhatsApp ద్వారా support ను కాంటాక్ట్ చేయండి:" : "Questions about payment? Contact support on WhatsApp:"}
+                  {te ? "చెల్లింపు‌లో సందేహమా? WhatsApp ద్వారా support ను కాంటాక్ట్ చేయండి:" : "Questions about payment? Contact support on WhatsApp:"}
                 </div>
                 {paymentHelpUrl ? (
                   <LocaleAnchor

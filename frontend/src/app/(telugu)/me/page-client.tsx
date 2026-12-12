@@ -195,9 +195,9 @@ export default function MePage() {
       <SceneStage
         base="hindu-1"
         step="05"
-        eyebrow={te ? "మన వివాహ · నా అకౌంట్" : "MANA VIVAHA · MY ACCOUNT"}
-        title={te ? "మీ అకౌంట్, మీ నిర్ణయాలు." : "Your account, your choices."}
-        lead={te ? "ప్రొఫైల్, అభిరుచులు, ప్రైవసీ ఒకేచోట." : "Profile, preferences and privacy, in one place."}
+        eyebrow={te ? "మన వివాహ · నా ఖాతా" : "MANA VIVAHA · MY ACCOUNT"}
+        title={te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}
+        lead={te ? "ప్రొఫైల్, అభిరుచులు, గోప్యత ఒకేచోట." : "Profile, preferences and privacy, in one place."}
       />
       {/* Account identity and existing account actions. */}
       <div className="mv-toolbar flex flex-col gap-2 border-b border-gold/30 pb-3 sm:flex-row sm:items-center sm:justify-between">
@@ -210,7 +210,7 @@ export default function MePage() {
             </p>
           ) : (
             <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8A6A1F]">
-              {te ? "నా అకౌంట్" : "My account"}
+              {te ? "నా ఖాతా" : "My account"}
             </p>
           )}
         </div>
@@ -268,8 +268,8 @@ export default function MePage() {
             <VisitDigest myId={myId} />
           </div>
           <ReferralHighlightStrip myId={myId} />
-          <section className="account-sections" aria-label={te ? "అకౌంట్ విభాగాలు" : "Account sections"}>
-            <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన అకౌంట్ ఎంపికలు" : "Main account controls"}>
+          <section className="account-sections" aria-label={te ? "ఖాతా విభాగాలు" : "Account sections"}>
+            <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన ఖాతా ఎంపికలు" : "Main account controls"}>
               {TABS.filter(([v]) => ["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (
                 <button type="button" key={v} onClick={() => setTab(v)} aria-current={tab === v ? "page" : undefined} aria-controls="account-task-panel" className={tab === v ? "account-section is-active" : "account-section"}>
                   <AccountTabLabel tab={v}>{te ? t : en}</AccountTabLabel>
@@ -277,8 +277,8 @@ export default function MePage() {
               ))}
             </nav>
             <details className="account-secondary-nav">
-              <summary>{te ? "మరిన్ని అకౌంట్ సాధనాలు" : "More account tools"}</summary>
-              <nav aria-label={te ? "ఇతర అకౌంట్ ఎంపికలు" : "Other account controls"}>
+              <summary>{te ? "మరిన్ని ఖాతా సాధనాలు" : "More account tools"}</summary>
+              <nav aria-label={te ? "ఇతర ఖాతా ఎంపికలు" : "Other account controls"}>
                 {TABS.filter(([v]) => !["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (
                   <button type="button" key={v} onClick={() => setTab(v)} aria-current={tab === v ? "page" : undefined} aria-controls="account-task-panel" className={tab === v ? "account-section is-active" : "account-section"}>
                     <AccountTabLabel tab={v}>{te ? t : en}</AccountTabLabel>
@@ -307,7 +307,7 @@ export default function MePage() {
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
 
           <details className="account-activity">
-            <summary>{te ? "మీ అకౌంట్ కార్యకలాపాలు, సజెషన్‌లు" : "Your account activity and suggestions"}</summary>
+            <summary>{te ? "మీ ఖాతా కార్యకలాపాలు, సజెషన్‌లు" : "Your account activity and suggestions"}</summary>
           {/*  Smart Match Assistant — daily personalized briefing (top of dashboard) */}
           <div className="mt-4">
             <MatchAssistant />
@@ -512,8 +512,8 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు సెర్చ్‌లో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ పర్మిషన్ రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, పేమెంట్స్ వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
-                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "ప్రైవసీ, ఫిర్యాదుల కాంటాక్ట్ వివరాలు" : "Privacy & grievance contact"}</Link>.
+                  {te ? "మీ వివరాలు ఇతరులకు సెర్చ్‌లో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన కాంటాక్ట్ అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
+                  <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల కాంటాక్ట్ వివరాలు" : "Privacy & grievance contact"}</Link>.
                 </p>
 
                 {/* Confirmation Checkbox */}
@@ -823,7 +823,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               {te ? "మీకు ఎలాంటి సంబంధం కావాలి?" : "What are you looking for in a match?"}
             </h2>
             <p className="mt-1 max-w-xl text-xs text-white/85 sm:text-sm">
-              {te ? "మీ వయస్సు, కమ్యూనిటీ, విద్య, జాబ్ మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను సెర్చ్‌లో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
+              {te ? "మీ వయస్సు, సమాజం, విద్య, ఉద్యోగం మరియు ప్రాంత ప్రాధాన్యతలను సేవ్ చేసుకోండి. సరిపోలే ప్రొఫైల్‌లను సెర్చ్‌లో చూడండి." : "Save your preferred age, community, education, occupation, and locations. Use them to filter member-submitted profiles."}
             </p>
           </div>
 
@@ -882,7 +882,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                 className="px-3 py-1.5 rounded-xl text-xs font-black bg-white border border-amber-300 text-maroon shadow-xs hover:bg-amber-100 transition flex items-center gap-1 min-h-11"
               >
                 <span><Heart aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span>
-                <span>{te ? `నా కమ్యూనిటీ (${myProfile.caste}) + హైదరాబాద్` : `My community (${myProfile.caste}) + Hyderabad`}</span>
+                <span>{te ? `నా సమాజం (${myProfile.caste}) + హైదరాబాద్` : `My community (${myProfile.caste}) + Hyderabad`}</span>
               </button>
             )}
 
@@ -1028,7 +1028,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
         <div className="space-y-3 border-t border-slate-100 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <h3 className="text-sm font-black text-maroon uppercase tracking-wider flex items-center gap-2">
-              <span><Landmark aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span> <span>{te ? "కోరుకునే కమ్యూనిటీలు (అనేకం ఎంచుకోవచ్చు)" : "Preferred communities (select any)"}</span>
+              <span><Landmark aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></span> <span>{te ? "కోరుకునే సమాజాలు (అనేకం ఎంచుకోవచ్చు)" : "Preferred communities (select any)"}</span>
             </h3>
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 cursor-pointer">
@@ -1041,7 +1041,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                   }}
                   className="rounded accent-maroon"
                 />
-                <span>{te ? "అన్ని కమ్యూనిటీలు పర్వాలేదు" : "Any community"}</span>
+                <span>{te ? "అన్ని సమాజాలు పర్వాలేదు" : "Any community"}</span>
               </label>
 
               {myProfile?.caste && (
@@ -1053,7 +1053,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                   }}
                   className="text-[11px] font-bold text-maroon underline hover:text-amber-800"
                 >
-                  {te ? `నా కమ్యూనిటీ (${myProfile.caste}) మాత్రమే` : `My community only (${myProfile.caste})`}
+                  {te ? `నా సమాజం (${myProfile.caste}) మాత్రమే` : `My community only (${myProfile.caste})`}
                 </button>
               )}
             </div>
@@ -1237,7 +1237,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                     }
                     className="text-[11px] font-black text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 hover:bg-emerald-100 min-h-11"
                   >
-                    {te ? "జాబ్ చేసే వధువులు" : "Working brides"}
+                    {te ? "ఉద్యోగం చేసే వధువులు" : "Working brides"}
                   </button>
                 </>
               ) : (
@@ -1560,8 +1560,8 @@ function EditProfilePanel({ myId }: { myId: string }) {
     : "";
   const fieldLabels: Record<string, string> = {
     full_name: T("పూర్తి పేరు", "Full name"), gender: T("లింగం", "Gender"), dob: T("పుట్టిన తేదీ", "Date of birth"),
-    height: T("ఎత్తు", "Height"), marital_status: T("వైవాహిక స్థితి", "Marital status"), caste: T("కమ్యూనిటీ", "Community"),
-    sub_caste: T("ఉప-కమ్యూనిటీ", "Sub-community"), gothram: T("గోత్రం", "Gothram"), star: T("నక్షత్రం", "Nakshatram"),
+    height: T("ఎత్తు", "Height"), marital_status: T("వైవాహిక స్థితి", "Marital status"), caste: T("సమాజం", "Community"),
+    sub_caste: T("ఉప-సమాజం", "Sub-community"), gothram: T("గోత్రం", "Gothram"), star: T("నక్షత్రం", "Nakshatram"),
     rasi: T("రాశి", "Rasi"), education: T("విద్య", "Education"), education_detail: T("విద్య వివరాలు", "Education details"),
     job: T("వృత్తి", "Occupation"), company: T("కంపెనీ", "Company"), salary: T("వార్షిక ఆదాయం", "Annual income"),
     work_type: T("పని రకం", "Work type"), work_location: T("పని ప్రదేశం", "Work location"), father_name: T("తండ్రి పేరు", "Father’s name"),
@@ -1656,7 +1656,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
     if (String(profile.caste || "") === OTHER_COMMUNITY_OPTION) {
       const customCaste = String(profile.caste_custom || "").trim();
       if (!customCaste) {
-        setMsg({ ok: false, text: T("కమ్యూనిటీ పేరును నమోదు చేయండి", "Enter your community name.") });
+        setMsg({ ok: false, text: T("సమాజం పేరును నమోదు చేయండి", "Enter your community name.") });
         setSaving(false);
         return;
       }
@@ -1881,7 +1881,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
-              <label className="font-bold text-slate-800 block mb-1">{T("కులం / కమ్యూనిటీ", "Community")}:</label>
+              <label className="font-bold text-slate-800 block mb-1">{T("కులం / సమాజం", "Community")}:</label>
               <select aria-label={te ? "సంఘం" : "Community"}
                 value={casteSelectValue}
                 onChange={(e) => {
@@ -1911,10 +1911,10 @@ function EditProfilePanel({ myId }: { myId: string }) {
                     setField("caste", OTHER_COMMUNITY_OPTION);
                     setField("caste_custom", e.target.value.slice(0, 100));
                   }}
-                  placeholder={T("కమ్యూనిటీ పేరు నమోదు చేయండి", "Enter your community name")}
+                  placeholder={T("సమాజం పేరు నమోదు చేయండి", "Enter your community name")}
                   maxLength={100}
                   className="mt-2 w-full p-2.5 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-maroon"
-                  aria-label={te ? "మీరు చెప్పే కమ్యూనిటీ పేరు" : "Self-described community name"}
+                  aria-label={te ? "మీరు చెప్పే సమాజం పేరు" : "Self-described community name"}
                 />
               )}
             </div>
@@ -2388,9 +2388,9 @@ function BoostPanel({ myId }: { myId: string }) {
   return (
     <section className="mv-surface mv-surface__body min-w-0 space-y-4 text-center sm:!p-5">
       <div className="text-4xl" aria-hidden="true"><Zap aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
-      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "ప్రొఫైల్ ప్రమోషన్" : "Profile promotion"}</h2>
+      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "ప్రొఫైల్ ప్రచారం" : "Profile promotion"}</h2>
       <p className="mx-auto max-w-xl text-xs leading-relaxed text-slate-600">
-        {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. పేమెంట్ వెరిఫై అయ్యాక మాత్రమే పని చేస్తుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
+        {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. చెల్లింపు వెరిఫై అయ్యాక మాత్రమే పని చేస్తుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
       </p>
       {loading ? <p className="text-sm text-slate-500" role="status">{te ? "ప్యాక్‌లను లోడ్ చేస్తున్నాం…" : "Loading packs…"}</p> : null}
       {loadError ? <p className="text-sm text-rose-700" role="alert">{te ? "ఇప్పుడు ప్యాక్‌లు లోడ్ కాలేదు." : "Promotion packs could not be loaded."}</p> : null}
@@ -2505,7 +2505,7 @@ function VoicePanel({ myId }: { myId: string }) {
           <button type="button" onClick={toggleVoicePrivacy} disabled={toggling}
             className="mt-2 w-full rounded-lg bg-[#7A0C2E] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
             {toggling ? (te ? "మారుతోంది…" : "Updating…") : voicePrivate
-              ? (te ? "Matches కి పర్మిషన్ ఇవ్వండి" : "Let matches hear it")
+              ? (te ? "Matches కి అనుమతి ఇవ్వండి" : "Let matches hear it")
               : (te ? "PRIVATE చేయండి" : "Make private")}
           </button>
         </div>
@@ -2589,7 +2589,7 @@ function JathakamPanel({ myId }: { myId: string }) {
     : state === "review_recorded"
       ? (te ? "Review స్టేటస్ మాత్రమే రిజిస్టర్ అయింది; ఇది authenticity certificate కాదు, పూర్తి chart ను automatic గా తయారు చేయదు." : "Only a review status is recorded; it is not an authenticity certificate and does not generate a complete chart automatically.")
       : state === "rejected"
-        ? (te ? "ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు. అవసరం ఉంటే పర్మిషన్‌తో స్పష్టమైన డాక్యుమెంట్‌ను మళ్లీ పంపండి." : "No astrology result was generated. Re-upload a clearer document only when authorised.")
+        ? (te ? "ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు. అవసరం ఉంటే అనుమతి‌తో స్పష్టమైన డాక్యుమెంట్‌ను మళ్లీ పంపండి." : "No astrology result was generated. Re-upload a clearer document only when authorised.")
         : (te ? "నిజమైన PDF లేదా ఫోటోను అప్‌లోడ్ చేసిన తర్వాతే review ప్రారంభమవుతుంది." : "Review starts only after you upload a real PDF or photo.");
 
   return (
@@ -2645,7 +2645,7 @@ function AlertsPanel() {
       <div className="text-4xl" aria-hidden="true"><Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
       <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "మ్యాచ్ అలర్ట్స్" : "Match alerts"}</h2>
       <p className="mx-auto max-w-lg text-xs leading-relaxed text-slate-600">
-        {te ? "ఈ అకౌంట్‌లో మ్యాచ్ అలర్ట్‌లను ఇంకా సెటప్ చేయలేదు. కొత్త ప్రొఫైల్‌లను మ్యాచెస్ పేజీలో చూడండి." : "Match alerts are not configured for this account yet. Browse available profiles on the Matches page."}
+        {te ? "ఈ ఖాతా‌లో మ్యాచ్ అలర్ట్‌లను ఇంకా సెటప్ చేయలేదు. కొత్త ప్రొఫైల్‌లను మ్యాచెస్ పేజీలో చూడండి." : "Match alerts are not configured for this account yet. Browse available profiles on the Matches page."}
       </p>
       <Link href="/matches" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#7A0C2E] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#7A0C2E]">
         {te ? "మ్యాచెస్ చూడండి" : "Browse matches"}

@@ -249,7 +249,7 @@ export async function apiFetch<T = unknown>(path: string, opts: Opts = {}): Prom
   if (!safePath) {
     const message = selectedLanguage() === "en"
       ? "Request blocked: service calls must use a safe same-origin path."
-      : "భద్రతా కారణాల వల్ల ఈ అభ్యర్థనను నిలిపివేశాం. మళ్లీ ప్రయత్నించండి.";
+      : "భద్రతా కారణాల వల్ల ఈ రిక్వెస్ట్ను నిలిపివేశాం. మళ్లీ ప్రయత్నించండి.";
     return { ok: false, status: 0, data: null, error: message, errorTelugu: message,
       needsLogin: false, needsAdminKey: false };
   }
@@ -316,7 +316,7 @@ export async function apiFetch<T = unknown>(path: string, opts: Opts = {}): Prom
           : res.status === 403
           ? "ఈ చర్యకు మీకు అనుమతి లేదు."
           : res.status === 429
-          ? "వరుసగా ఎక్కువ అభ్యర్థనలు పంపారు. కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి."
+          ? "వరుసగా ఎక్కువ రిక్వెస్ట్లు పంపారు. కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి."
           : "సేవలో సమస్య ఏర్పడింది. మళ్లీ ప్రయత్నించండి."));
       const isJson = data !== null && typeof data === "object";
       if (res.ok) {

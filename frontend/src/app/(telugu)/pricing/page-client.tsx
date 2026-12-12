@@ -112,7 +112,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         {/* okka clarity line — numbers policy */}
         <div className="mt-5 flex items-start justify-center gap-1.5 text-center text-xs text-gray-500 telugu">
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
-          {te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ అకౌంట్‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
+          {te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద కాంటాక్ట్ వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది." : "Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed • a decline returns one request credit once"}</span>
         </div>
       </section>
 
@@ -148,15 +148,15 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
               ? <>మీరు పరిచయం చేసిన వ్యక్తి మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్ కోసం కనీసం ₹99 చెల్లించినప్పుడే, మీకు ఒక్కసారి ₹{SITE_CONFIG.pricing.referralPerPay} బహుమతికి అర్హత ఉండవచ్చు. అదనపు సేవలు, మళ్లీ కొనుగోళ్లు, వ్యాపార ప్లాన్లు, ఇతర మినహాయింపులు వర్తిస్తాయి. పరిశీలన తర్వాతే బహుమతి చెల్లింపును నిర్ణయిస్తారు.</>
               : <>A referrer may qualify once for ₹{SITE_CONFIG.pricing.referralPerPay} only after the referred user&apos;s first qualifying paid consumer-plan payment of at least ₹99. Add-ons, renewals, B2B plans and other exclusions apply; payout is manually reviewed.</>}
           </div>
-          <Link href="/referral" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "ఎలిజిబిలిటీ రూల్స్ చూడండి →" : "See eligibility rules →"}</Link>
+          <Link href="/referral" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "అర్హత రూల్స్ చూడండి →" : "See eligibility rules →"}</Link>
         </div>
       </section>
 
       {/* PAYMENT + POLICIES — compact */}
       <section className="mt-10 grid md:grid-cols-2 gap-4">
         <div className="rounded-2xl bg-[#7A0C2E] text-white p-5">
-          <div className="font-bold text-sm"><CreditCard aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "పేమెంట్" : "Payments"}</div>
-          <div className="mt-2 text-xs opacity-90">{te ? "పేమెంట్ సమయంలో అందుబాటులో ఉన్న మార్గాలను చూపిస్తాం. ఏ మార్గాలు పనిచేస్తాయనేది అప్పటి పేమెంట్ సదుపాయంపై ఆధారపడుతుంది." : "Available payment methods are shown at checkout; options depend on current payment configuration."}</div>
+          <div className="font-bold text-sm"><CreditCard aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "చెల్లింపు" : "Payments"}</div>
+          <div className="mt-2 text-xs opacity-90">{te ? "చెల్లింపు సమయంలో అందుబాటులో ఉన్న మార్గాలను చూపిస్తాం. ఏ మార్గాలు పనిచేస్తాయనేది అప్పటి చెల్లింపు సదుపాయంపై ఆధారపడుతుంది." : "Available payment methods are shown at checkout; options depend on current payment configuration."}</div>
           <div className="mt-2 text-[11px] opacity-75">{te ? "స్వయంచాలక పునరుద్ధరణ ప్రారంభించలేదు." : "Auto-renewal is not enabled."}</div>
           {SITE_CONFIG.supportConfigured ? (
             <div className="mt-3 flex flex-wrap gap-x-2 text-[11px] opacity-75">
@@ -172,7 +172,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
             <Link href="/refund" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><Undo2 aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "రీఫండ్" : "Refund"}</Link>
             <Link href="/terms" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><FileText aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "నిబంధనలు" : "Terms"}</Link>
-            <Link href="/privacy" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><LockKeyhole aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ప్రైవసీ" : "Privacy"}</Link>
+            <Link href="/privacy" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><LockKeyhole aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "గోప్యత" : "Privacy"}</Link>
             <Link href="/safety" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><ShieldCheck aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "సెక్యూరిటీ" : "Safety"}</Link>
           </div>
           <div className="mt-3 text-[11px] text-gray-500 telugu">

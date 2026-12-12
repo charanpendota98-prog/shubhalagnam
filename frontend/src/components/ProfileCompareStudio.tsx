@@ -159,7 +159,7 @@ export default function ProfileCompareStudio() {
     { label: te ? "నక్షత్రం" : "Star", key: "star" },
     { label: te ? "రాశి" : "Rasi", key: "rasi" },
     { label: te ? "విద్య" : "Education", key: "education" },
-    { label: te ? "జాబ్" : "Profession", key: "job" },
+    { label: te ? "ఉద్యోగం" : "Profession", key: "job" },
     { label: te ? "జీతం" : "Income", key: "salary" },
     { label: te ? "వైవాహిక స్టేటస్" : "Marital status", key: "marital_status" },
     { label: te ? "ప్లేస్" : "Location", key: "district" },
@@ -188,7 +188,7 @@ export default function ProfileCompareStudio() {
       lines.push(`${index + 1}. ${valueOrLabel(profile.full_name, te ? "సభ్యుల వివరాలు" : "Member profile")} (${profile.tsap_id})`);
       const details = [
         [label("Age", "వయస్సు"), safeValue(profile.age)],
-        [label("Community / sub-community", "కమ్యూనిటీ / ఉప-కమ్యూనిటీ"), [profile.caste, profile.sub_caste].filter(Boolean).map(safeValue).filter((value) => !isMissingValue(value)).join(" · ")],
+        [label("Community / sub-community", "సమాజం / ఉప-సమాజం"), [profile.caste, profile.sub_caste].filter(Boolean).map(safeValue).filter((value) => !isMissingValue(value)).join(" · ")],
         [label("Gothram", "గోత్రం"), safeValue(profile.gothram)],
         [label("Star / Rasi", "నక్షత్రం / రాశి"), [profile.star, profile.rasi].filter(Boolean).map(safeValue).filter(Boolean).join(" / ")],
         [label("Education", "విద్య"), safeValue(profile.education)],
@@ -264,7 +264,7 @@ export default function ProfileCompareStudio() {
       await navigator.clipboard.writeText(shareText);
       setCopyMessage(te ? "సారాంశం కాపీ అయ్యింది." : "Comparison summary copied.");
     } catch {
-      setCopyMessage(te ? "కాపీ చేయడానికి పర్మిషన్ లేదు. వాట్సాప్ ద్వారా పంచుకోండి." : "Clipboard access is unavailable. Use WhatsApp share instead.");
+      setCopyMessage(te ? "కాపీ చేయడానికి అనుమతి లేదు. వాట్సాప్ ద్వారా పంచుకోండి." : "Clipboard access is unavailable. Use WhatsApp share instead.");
     }
   };
 

@@ -126,7 +126,7 @@ export default function VerifyPage() {
       </div>
 
       <div className="mt-4 rounded-xl border border-gold/30 bg-white p-3 text-[12px]" role="status">
-        {!sessionReady ? (te ? "అకౌంట్ చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ అకౌంట్ Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీరు వేరొకరి ప్రొఫైల్ చూడాలంటే login అవసరం లేదు — బ్యాడ్జ్ ఎలా చదవాలో కింద ఉంది. మీ స్వంత ప్రొఫైల్ ధృవీకరించుకోవాలంటే మాత్రం login అవ్వాలి." : "You do not need to sign in to read a badge on someone else's profile — how to read one is below. Signing in is only for verifying your own profile.")}
+        {!sessionReady ? (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking your account…") : tsapId ? <>{te ? "మీ ఖాతా Profile ID:" : "Your account Profile ID:"} <span className="font-mono font-bold">{tsapId}</span></> : (te ? "మీ ప్రొఫైల్ ధృవీకరించడానికి login అవ్వండి." : "Sign in to verify your own profile.")}
       </div>
 
       {/* 👪 Most arrivals are a family checking someone else's profile, not a member
@@ -253,7 +253,7 @@ export default function VerifyPage() {
             { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో రివ్యూ", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ సమీక్ష." },
             { icon: "selfie", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
             { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ పరిశీలన." },
-            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / వృత్తి బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
+            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / ఉద్యోగం బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల పరిశీలన." },
           ].map((item) => (
             <div key={item.en} className="rounded-xl border border-gold/25 bg-cream p-3">
               <div className="font-bold text-ink"><VerificationIcon name={item.icon} />{te ? item.te : item.en}</div>
@@ -284,7 +284,7 @@ export default function VerifyPage() {
                 className="input-mobile text-[13px]"
               >
                 <option value="education">{te ? "విద్య (Education)" : "Education Credential"}</option>
-                <option value="employment">{te ? "జాబ్ (Employment)" : "Employment / Profession"}</option>
+                <option value="employment">{te ? "ఉద్యోగం (Employment)" : "Employment / Profession"}</option>
                 <option value="government_id">{te ? "గవర్నమెంట్ ID (చివరి 4 అంకెలు మాత్రమే)" : "Government ID (last 4 digits only)"}</option>
               </select>
               <input

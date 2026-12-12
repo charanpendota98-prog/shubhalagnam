@@ -406,7 +406,7 @@ export default function BiodataPage() {
         field(data.baptismStatus) ? `⛪ *${te ? "బాప్టిజం స్టేటస్" : "Baptism status"}:* ${field(data.baptismStatus)}` : "",
       ].filter(Boolean).join("\n") : "",
       religion === "Other" && [field(data.caste), field(data.subCaste)].some(Boolean)
-        ? `*${te ? "కమ్యూనిటీ" : "Community"}:* ${[field(data.caste), field(data.subCaste)].filter(Boolean).join(" · ")}` : "",
+        ? `*${te ? "సమాజం" : "Community"}:* ${[field(data.caste), field(data.subCaste)].filter(Boolean).join(" · ")}` : "",
       religion === "Hindu" ? [
         [field(data.caste), field(data.subCaste), field(data.gothram)].some(Boolean)
           ? `💍 *${te ? "కులం / ఉపకులం / గోత్రం" : "Community / sub-community / gothram"}:* ${[field(data.caste), field(data.subCaste), field(data.gothram)].filter(Boolean).join(" · ")}` : "",
@@ -415,7 +415,7 @@ export default function BiodataPage() {
         field(data.dosham) ? `🪔 *${te ? "కుజ దోషం" : "Manglik status"}:* ${field(data.dosham)}` : "",
       ].filter(Boolean).join("\n") : "",
       field(data.education) || field(data.educationDetail) ? `🎓 *${te ? "విద్య" : "Education"}:* ${[field(data.education), field(data.educationDetail)].filter(Boolean).join(" · ")}` : "",
-      field(data.job) || field(data.company) ? `💼 *${te ? "జాబ్ / సంస్థ" : "Work / company"}:* ${[field(data.job), field(data.company)].filter(Boolean).join(" · ")}` : "",
+      field(data.job) || field(data.company) ? `💼 *${te ? "ఉద్యోగం / సంస్థ" : "Work / company"}:* ${[field(data.job), field(data.company)].filter(Boolean).join(" · ")}` : "",
       field(data.salary) ? `💰 *${te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}:* ${field(data.salary)}` : "",
       field(data.workLocation) ? `📍 *${te ? "పని ప్లేస్" : "Work location"}:* ${field(data.workLocation)}` : "",
       data.fatherName || field(data.fatherOccupation) || data.motherName || field(data.motherOccupation) || field(data.siblings) || field(data.nativePlace) || field(data.properties)
@@ -761,8 +761,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "జాబ్ / హోదా" : "Job / title"}</label>
-                <input aria-label={te ? "జాబ్ / హోదా" : "Job / title"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "ఉద్యోగం / హోదా" : "Job / title"}</label>
+                <input aria-label={te ? "ఉద్యోగం / హోదా" : "Job / title"}
                   type="text"
                   value={data.job}
                   onChange={(e) => setData({ ...data, job: e.target.value })}
@@ -779,8 +779,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "తండ్రి పేరు / జాబ్" : "Father's name / occupation"}</label>
-                <input aria-label={te ? "తండ్రి పేరు / జాబ్" : "Father's name / occupation"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "తండ్రి పేరు / ఉద్యోగం" : "Father's name / occupation"}</label>
+                <input aria-label={te ? "తండ్రి పేరు / ఉద్యోగం" : "Father's name / occupation"}
                   type="text"
                   value={data.fatherName}
                   onChange={(e) => setData({ ...data, fatherName: e.target.value })}
@@ -788,8 +788,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "తల్లి పేరు / జాబ్" : "Mother's name / occupation"}</label>
-                <input aria-label={te ? "తల్లి పేరు / జాబ్" : "Mother's name / occupation"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "తల్లి పేరు / ఉద్యోగం" : "Mother's name / occupation"}</label>
+                <input aria-label={te ? "తల్లి పేరు / ఉద్యోగం" : "Mother's name / occupation"}
                   type="text"
                   value={data.motherName}
                   onChange={(e) => setData({ ...data, motherName: e.target.value })}
@@ -889,7 +889,7 @@ export default function BiodataPage() {
               {religion === "Muslim" ? (
                 <>
                   <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
-                    <span>{te ? "ఇస్లామిక్ మరియు కమ్యూనిటీ వివరాలు" : "Islamic and community details"}</span>
+                    <span>{te ? "ఇస్లామిక్ మరియు సమాజం వివరాలు" : "Islamic and community details"}</span>
                   </h3>
                   <div className="grid grid-cols-3 gap-y-2 gap-x-4 text-xs bg-emerald-50/50 p-3 rounded-2xl border border-emerald-200">
                     <div>
@@ -929,7 +929,7 @@ export default function BiodataPage() {
               ) : religion === "Hindu" ? (
                 <>
                   <h3 className={`text-xs font-black ${selectedTheme.accent} uppercase tracking-wider flex items-center gap-1.5`}>
-                    <span>{te ? "కమ్యూనిటీ మరియు జ్యోతిష వివరాలు" : "Community and horoscope details"}</span>
+                    <span>{te ? "సమాజం మరియు జ్యోతిష వివరాలు" : "Community and horoscope details"}</span>
                   </h3>
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-950">
                     {te ? "క్రింది వివరాలు profile owner ఎంటర్ చేసిన references మాత్రమే; పూర్తి లేదా verify అయిన జాతకం కాదు. అసలైన డాక్యుమెంట్‌ను స్వతంత్రంగా చెక్ చేయండి." : "These are profile-owner-entered references only, not a complete or verified horoscope. Review any original document independently."}
@@ -963,7 +963,7 @@ export default function BiodataPage() {
                 </>
               ) : religion === "Other" ? (
                 <div className="text-xs">
-                  <h3 className={`font-bold ${selectedTheme.accent}`}>{te ? "కమ్యూనిటీ" : "Community"}</h3>
+                  <h3 className={`font-bold ${selectedTheme.accent}`}>{te ? "సమాజం" : "Community"}</h3>
                   <p>{joinedBiodataFields(displayBiodataField(data.caste), displayBiodataField(data.subCaste))}</p>
                 </div>
               ) : null}
@@ -976,11 +976,11 @@ export default function BiodataPage() {
               </h3>
               <div className="grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs">
                 <div className="flex justify-between border-b border-slate-100 pb-1">
-                  <span className="text-slate-500 font-medium">{te ? "తండ్రి పేరు / జాబ్" : "Father's name / occupation"}</span>
+                  <span className="text-slate-500 font-medium">{te ? "తండ్రి పేరు / ఉద్యోగం" : "Father's name / occupation"}</span>
                   <span className="font-bold text-slate-900">{joinedBiodataFields(data.fatherName, displayBiodataField(data.fatherOccupation))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">
-                  <span className="text-slate-500 font-medium">{te ? "తల్లి పేరు / జాబ్" : "Mother's name / occupation"}</span>
+                  <span className="text-slate-500 font-medium">{te ? "తల్లి పేరు / ఉద్యోగం" : "Mother's name / occupation"}</span>
                   <span className="font-bold text-slate-900">{joinedBiodataFields(data.motherName, displayBiodataField(data.motherOccupation))}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-100 pb-1">

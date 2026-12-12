@@ -6,7 +6,7 @@ type LocalizedCopy = Record<Lang, Copy>;
 
 const ROUTE_COPY: Record<string, LocalizedCopy> = {
   "/": {
-    te: { title: "తెలుగు మ్యాట్రిమోనీ", description: "తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం Mana Vivaha మ్యాట్రిమోనీ సేవలు, ప్రొఫైల్ నియంత్రణలు, కమ్యూనిటీ డైరెక్టరీ." },
+    te: { title: "తెలుగు మ్యాట్రిమోనీ", description: "తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం Mana Vivaha మ్యాట్రిమోనీ సేవలు, ప్రొఫైల్ నియంత్రణలు, సమాజం డైరెక్టరీ." },
     en: { title: "Telugu Matrimony & Matchmaking", description: "Explore member-submitted profiles, selected community directories, and privacy controls across Telangana and Andhra Pradesh. Verification status is shown individually; matches and delivery are not guaranteed." },
   },
   "/biodata": {
@@ -22,11 +22,11 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Marriage Bureau Services", description: "Business services and listing information for marriage bureaus and agents." },
   },
   "/castes": {
-    te: { title: "కమ్యూనిటీ మ్యాట్రిమోనీ డైరెక్టరీ", description: "ఎంపిక చేసిన తెలుగు కమ్యూనిటీ డైరెక్టరీలు, అందుబాటులో ఉన్న ప్రొఫైళ్లు మరియు లిస్టెడ్ ఛానళ్లు చూడండి." },
+    te: { title: "సమాజం మ్యాట్రిమోనీ డైరెక్టరీ", description: "ఎంపిక చేసిన తెలుగు సమాజం డైరెక్టరీలు, అందుబాటులో ఉన్న ప్రొఫైళ్లు మరియు లిస్టెడ్ ఛానళ్లు చూడండి." },
     en: { title: "Community Matrimony Directory", description: "Browse selected Telugu community directories, available profiles, and listed channels. Community names are not exhaustive and may be self-described." },
   },
   "/channels": {
-    te: { title: "ఛానల్ డైరెక్టరీ", description: "ప్రాంతీయ, మత, కమ్యూనిటీ విభాగాల వారీగా లిస్టెడ్ Telegram మరియు WhatsApp ఛానళ్లను చూడండి." },
+    te: { title: "ఛానల్ డైరెక్టరీ", description: "ప్రాంతీయ, మత, సమాజం విభాగాల వారీగా లిస్టెడ్ Telegram మరియు WhatsApp ఛానళ్లను చూడండి." },
     en: { title: "Channel Directory", description: "Browse listed Telegram and configured WhatsApp channels by region and community. External link availability and post delivery are not guaranteed." },
   },
   "/compare": {
@@ -58,7 +58,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Matrimony Matches", description: "Find available member-submitted profiles using your search preferences." },
   },
   "/me": {
-    te: { title: "నా ఖాతా", description: "మీ ప్రొఫైల్, ప్రాధాన్యతలు మరియు ఖాతా అభ్యర్థనలను నిర్వహించండి." },
+    te: { title: "నా ఖాతా", description: "మీ ప్రొఫైల్, ప్రాధాన్యతలు మరియు ఖాతా రిక్వెస్ట్లను నిర్వహించండి." },
     en: { title: "My Account", description: "Manage your profile, preferences, and account requests." },
   },
   "/muhurtham": {
@@ -78,7 +78,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Real Jathakam Evidence Review", description: "Upload an owner-authorised horoscope document and view its review state. No star-only score, fabricated chart, or marriage verdict is generated." },
   },
   "/pricing": {
-    te: { title: "ధరలు మరియు ప్లాన్లు", description: "₹99 నుండి ప్రారంభమయ్యే లిస్టింగ్ ఎంపికలు, క్రెడిట్‌లు మరియు ప్రస్తుత ప్లాన్ వివరాలు చూడండి." },
+    te: { title: "ధరలు మరియు ప్లాన్లు", description: "₹99 నుండి ప్రారంభమయ్యే జాబితా ఎంపికలు, క్రెడిట్‌లు మరియు ప్రస్తుత ప్లాన్ వివరాలు చూడండి." },
     en: { title: "Pricing & Plans", description: "Review listing options, credits, and current plans starting at ₹99. The one-day share-ready promo kit is separate from directory listings." },
   },
   "/privacy": {
@@ -98,7 +98,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Referral Account Registration", description: "Submit your details to create a referral account." },
   },
   "/refund": {
-    te: { title: "రీఫండ్ మరియు రద్దు విధానం", description: "చెల్లింపులు, రద్దులు, రీఫండ్ అభ్యర్థనలు మరియు అర్హత నిబంధనలను సమీక్షించండి." },
+    te: { title: "రీఫండ్ మరియు రద్దు విధానం", description: "చెల్లింపులు, రద్దులు, రీఫండ్ రిక్వెస్ట్లు మరియు అర్హత నిబంధనలను సమీక్షించండి." },
     en: { title: "Refund & Cancellation Policy", description: "Review payment, cancellation, refund-request, and eligibility terms." },
   },
   "/register": {
@@ -138,15 +138,15 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Wedding Services Directory", description: "Browse listed businesses offering wedding-related services." },
   },
   "/vendors/campaign": {
-    te: { title: "వెండర్ ప్రకటన ప్రచారం", description: "వెండర్ ప్రమోషన్ ప్రచార ఎంపికలను సమీక్షించండి." },
+    te: { title: "వెండర్ ప్రకటన ప్రచారం", description: "వెండర్ ప్రచారం ప్రచార ఎంపికలను సమీక్షించండి." },
     en: { title: "Vendor Advertising Campaign", description: "Review advertising campaign options for wedding-service vendors." },
   },
   "/vendors/kit": {
-    te: { title: "వెండర్ ప్రమోషన్ కిట్", description: "అధికారిక విక్రేతల కోసం ప్రమోషన్ సాధనాలు." },
+    te: { title: "వెండర్ ప్రచారం కిట్", description: "అధికారిక విక్రేతల కోసం ప్రచారం సాధనాలు." },
     en: { title: "Vendor Promotion Kit", description: "Promotion tools for authorized wedding-service vendors." },
   },
   "/vendors/register": {
-    te: { title: "వెండర్ నమోదు", description: "వెడ్డింగ్ సర్వీస్ వ్యాపార వివరాలు సమర్పించండి." },
+    te: { title: "వెండర్ నమోదు", description: "వెడ్డింగ్ సేవ వ్యాపార వివరాలు సమర్పించండి." },
     en: { title: "Vendor Registration", description: "Submit details about a wedding-service business for review." },
   },
   "/verify": {
@@ -174,13 +174,13 @@ export function getLocalizedPageMetadata(pathname: string, lang: Lang): { title:
   if (!copy && /^\/castes\/[^/]+$/.test(path)) {
     copy = lang === "en"
       ? { title: "Community Match Directory", description: "Browse available member-submitted profiles for a selected community and location. Community labels are not exhaustive; profile details are not independently verified." }
-      : { title: "కమ్యూనిటీ సంబంధాల డైరెక్టరీ", description: "ఎంపిక చేసిన కమ్యూనిటీ మరియు ప్రాంతానికి అందుబాటులో ఉన్న సభ్యుల ప్రొఫైళ్లను చూడండి. కమ్యూనిటీ పేర్లు పూర్తి జాబితా కావు." };
+      : { title: "సమాజం సంబంధాల డైరెక్టరీ", description: "ఎంపిక చేసిన సమాజం మరియు ప్రాంతానికి అందుబాటులో ఉన్న సభ్యుల ప్రొఫైళ్లను చూడండి. సమాజం పేర్లు పూర్తి జాబితా కావు." };
   }
 
   if (!copy && /^\/vendors\/[^/]+$/.test(path)) {
     copy = lang === "en"
       ? { title: "Wedding Service Listing", description: "Review a listed wedding-service business and its public contact options." }
-      : { title: "వివాహ సేవల లిస్టింగ్", description: "వివాహ సేవల వ్యాపార వివరాలు మరియు అందుబాటులో ఉన్న సంప్రదింపు ఎంపికలను చూడండి." };
+      : { title: "వివాహ సేవల జాబితా", description: "వివాహ సేవల వ్యాపార వివరాలు మరియు అందుబాటులో ఉన్న సంప్రదింపు ఎంపికలను చూడండి." };
   }
 
   if (!copy) return null;

@@ -110,7 +110,7 @@ export default function ProfilesOfTheDay() {
         <div className="mb-6 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading
             eyebrow={duo("⭐ Sponsored profiles", "⭐ ప్రమోట్ చేసిన ప్రొఫైళ్లు")}
-            title={duo("Sponsored profile placements", "స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్లు")}
+            title={duo("Sponsored profile placements", "స్పాన్సర్డ్ ప్రొఫైల్ ప్రచారంలు")}
             subtitle={duo(
               "Sponsored profiles appear after payment and media review. Profile details are member-submitted and are not independently verified.",
               "చెల్లింపు, మీడియా సమీక్ష తర్వాత ప్రమోట్ చేసిన ప్రొఫైళ్లు కనిపిస్తాయి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించినవి కావు."
@@ -203,7 +203,7 @@ export default function ProfilesOfTheDay() {
                       <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                         {(displayEducation || displayJob) && (
                           <div className="min-w-0 rounded-xl border border-slate-100 p-2.5">
-                            <dt className="text-[10px] text-slate-500">{te ? "విద్య / జాబ్" : "Education / work"}</dt>
+                            <dt className="text-[10px] text-slate-500">{te ? "విద్య / ఉద్యోగం" : "Education / work"}</dt>
                             <dd className="break-words font-semibold text-slate-800">{[displayEducation, displayJob].filter(Boolean).join(" · ")}</dd>
                           </div>
                         )}

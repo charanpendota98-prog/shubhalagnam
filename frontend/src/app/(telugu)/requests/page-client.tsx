@@ -298,7 +298,7 @@ export default function RequestsPage() {
           lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే కాంటాక్ట్ వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
         />
         <section className="requests-identity" aria-label={te ? "ఎలా పని చేస్తుంది" : "How this works"}>
-          <details className="requests-rules"><summary>{te ? "పర్మిషన్, క్రెడిట్లు, సమాచారం అందడం గురించి" : "Consent, credits and delivery rules"}</summary>
+          <details className="requests-rules"><summary>{te ? "అనుమతి, క్రెడిట్లు, సమాచారం అందడం గురించి" : "Consent, credits and delivery rules"}</summary>
             <div className="flex flex-wrap items-center gap-2">
               <span className="mv-chip">{te ? "ఇక్కడ చాట్ లేదు" : "No in-app chat"}</span>
               <span className="mv-chip">{te ? "ఆసక్తి రిక్వెస్ట్" : "Interest request"}</span>
@@ -546,7 +546,7 @@ export default function RequestsPage() {
                     rows={3}
                     placeholder={te ? "మీ ప్రొఫైల్ వివరాలను చూశాను. మరింత తెలుసుకోవాలని ఉంది." : "Your profile looks good — our family values match. Let\u2019s talk."}
                     className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gold/40 text-sm outline-none focus-brand" aria-label={te ? "మెసేజ్ రాయండి" : "Text area"} />
-                  <div className="text-[10px] text-gray-500 mt-1">{note.length}/280 • {te ? "ప్రైవసీ కోసం ఫోన్ నంబర్ లేదా ఇమెయిల్ ఇవ్వవద్దు" : "no number/email (privacy policy)"}</div>
+                  <div className="text-[10px] text-gray-500 mt-1">{note.length}/280 • {te ? "గోప్యత కోసం ఫోన్ నంబర్ లేదా ఇమెయిల్ ఇవ్వవద్దు" : "no number/email (privacy policy)"}</div>
                 </div>
                 <button type="button" onClick={sendInterest} disabled={busy} className="w-full maroon-gradient text-white font-bold py-3 rounded-xl hover-lift disabled:opacity-60">
                   {busy ? (te ? "పంపిస్తున్నాం…" : "Sending…") : te ? "ఆసక్తి తెలపండి" : "Send interest"}
@@ -583,7 +583,7 @@ export default function RequestsPage() {
                   <ol className="mt-2 text-[12px] text-gray-700 space-y-1 list-decimal list-inside">
                     <li>{te ? "మీ ప్రొఫైల్ ID, వారి ప్రొఫైల్ ID ఇవ్వండి. రిక్వెస్ట్‌కు 1 క్రెడిట్ ఖర్చవుతుంది." : "Enter your ID + their ID → we send request (1 credit)"}</li>
                     <li>{te ? "సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది." : "Notification availability depends on configured services"}</li>
-                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత అకౌంట్స్‌లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
+                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత ఖాతాలు‌లో కాంటాక్ట్ వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
                     <li>{te ? "డిక్లైన్ చేస్తే లేదా ఏడు రోజుల పాటు రిప్లై రాకపోతే ఎక్స్‌పైరీ అయితే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Decline or seven-day no-response expiry returns one request credit once (not a cash refund)"}</li>
                   </ol>
                   <div className="mt-3 text-[11px] text-gray-600">{te ? "ఇక్కడ చాట్ లేదు. అవాంఛిత ప్రవర్తనను ఫిర్యాదు చేయవచ్చు లేదా బ్లాక్ చేయవచ్చు. బయట జరిగే కాల్స్, సందేశాలను ఈ సేవ నియంత్రించదు." : "No in-site chat. Use report/block controls for unwanted behavior; the service cannot control external calls/messages."}</div>
@@ -610,7 +610,7 @@ export default function RequestsPage() {
                   )}
 
                   {(quality.photo_tip_telugu || quality.photo_tip_en) && (
-                    <div className="mt-1 text-[11px] text-gray-600"> {te ? "ఫోటో కనిపించడం మీ ప్రైవసీ ఎంపికలపై ఆధారపడి ఉంటుంది. ఫలితాలకు హామీ లేదు." : "Photo visibility depends on your privacy choices. Results are not guaranteed."}</div>
+                    <div className="mt-1 text-[11px] text-gray-600"> {te ? "ఫోటో కనిపించడం మీ గోప్యత ఎంపికలపై ఆధారపడి ఉంటుంది. ఫలితాలకు హామీ లేదు." : "Photo visibility depends on your privacy choices. Results are not guaranteed."}</div>
                   )}
                 </div>
               )}
@@ -626,7 +626,7 @@ export default function RequestsPage() {
                     <ul className="mt-2 space-y-1">
                       {consent.consents.slice(0, 5).map((e: any, i: number) => (
                         <li key={i} className="text-[11px] text-gray-700 border-l-2 border-emerald-300 pl-2">
-                          {e.with || (te ? "ప్రొఫైల్ వివరాలు లేవు" : "Profile not supplied")} · {e.contact_access_granted ? (te ? "పర్మిషన్ ఇచ్చారు" : "Access granted") : (te ? "పర్మిషన్ ఇవ్వలేదు" : "Access not granted")}{e.at && Number.isFinite(Date.parse(e.at)) ? ` · ${e.at.slice(0, 16)}` : ""}
+                          {e.with || (te ? "ప్రొఫైల్ వివరాలు లేవు" : "Profile not supplied")} · {e.contact_access_granted ? (te ? "అనుమతి ఇచ్చారు" : "Access granted") : (te ? "అనుమతి ఇవ్వలేదు" : "Access not granted")}{e.at && Number.isFinite(Date.parse(e.at)) ? ` · ${e.at.slice(0, 16)}` : ""}
                         </li>
                       ))}
                     </ul>
@@ -790,7 +790,7 @@ export default function RequestsPage() {
       {needsLogin ? (
         <div className="mt-6">
           <AuthGate title={` ${duo("Login for your inbox / credits / shortlist", "ఇన్‌బాక్స్ / క్రెడిట్లు / షార్ట్‌లిస్ట్‌కు లాగిన్ చేయండి")}`}
-            note={te ? "ఈ సమాచారం మీ అకౌంట్‌కు మాత్రమే. చూసేందుకు లాగిన్ చేయండి." : "This private data is kept secure (others can\u2019t see your inbox)."} />
+            note={te ? "ఈ సమాచారం మీ ఖాతా‌కు మాత్రమే. చూసేందుకు లాగిన్ చేయండి." : "This private data is kept secure (others can\u2019t see your inbox)."} />
         </div>
       ) : null}
     </div>

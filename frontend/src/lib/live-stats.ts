@@ -123,5 +123,5 @@ export function fmtNum(n: number): string {
  */
 export function profilesLabel(s: LiveStats, lang: "te" | "en" = "te"): string {
   if (s.profiles_count > 0) return fmtNum(s.profiles_count) + "+";
-  return lang === "te" ? "కమ్యూనిటీ ఎంపికలు" : "Community options";
+  return lang === "te" ? "సమాజం ఎంపికలు" : "Community options";
 }

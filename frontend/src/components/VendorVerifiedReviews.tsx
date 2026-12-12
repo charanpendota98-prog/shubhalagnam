@@ -203,7 +203,7 @@ export default function VendorVerifiedReviews({ vendorId }: { vendorId: string }
         </div>
       ) : (
         <p className="text-xs text-gray-500">
-          {te ? "కొటేషన్ అడగడానికి లేదా రివ్యూ రాయడానికి మీ సభ్య అకౌంట్‌లోకి లాగిన్ అవ్వండి." : "Sign in to your member account to request a structured quote or post a verified review."}
+          {te ? "కొటేషన్ అడగడానికి లేదా రివ్యూ రాయడానికి మీ సభ్య ఖాతా‌లోకి లాగిన్ అవ్వండి." : "Sign in to your member account to request a structured quote or post a verified review."}
         </p>
       )}
 

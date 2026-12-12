@@ -1750,7 +1750,7 @@ function Wizard() {
             {result.email_verify?.required && !result.email_verify?.verified && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 my-4">
                 <h3 className="text-sm font-bold text-blue-900 mb-2"><Mail aria-hidden="true" className="mv-registration-result-icon" /> {te ? "ఈమెయిల్ వెరిఫికేషన్" : "Email Verification"}</h3>
-                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించాం. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
+                <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే రిక్వెస్ట్ అంగీకరించాం. మీ ఈమెయిల్ చూడండి; ఇంకా ధృవీకరణ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
                   ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపాం." : "An 8-digit code has been sent to your email.")
                   : (te ? "కోడ్ పంపడం సాధ్యపడలేదు. మీ ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
                 {!emailVerified && <form onSubmit={verifyRegistrationEmail} className="space-y-2">
@@ -1776,8 +1776,8 @@ function Wizard() {
                   </button>
                   <p id="email-resend-feedback" role={emailResendFeedback === "password" || emailResendFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="text-xs leading-relaxed text-blue-900">
                     {emailResendFeedback === "password" ? T("మీ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.", "Enter your account password.")
-                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే అభ్యర్థన అంగీకరించాం. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
-                      : emailResendFeedback === "unconfirmed" ? T("కొత్త కోడ్ అభ్యర్థనను నిర్ధారించలేకపోయాం. పాస్‌వర్డ్ తనిఖీ చేసి, కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. పాత కోడ్ మారలేదు; ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "We could not confirm a new code request. Check your password and try again later. Your entered code is unchanged; your email is not verified yet.") : ""}
+                      : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే రిక్వెస్ట్ అంగీకరించాం. మీ ఈమెయిల్, స్పామ్ ఫోల్డర్ చూడండి. మళ్లీ కోరడానికి కనీసం ఒక నిమిషం ఆగండి. ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "A new code request was accepted. Check your email and spam folder. Wait at least one minute before requesting again. Your email is not verified yet.")
+                      : emailResendFeedback === "unconfirmed" ? T("కొత్త కోడ్ రిక్వెస్ట్ను నిర్ధారించలేకపోయాం. పాస్‌వర్డ్ తనిఖీ చేసి, కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. పాత కోడ్ మారలేదు; ఈమెయిల్ ఇంకా ధృవీకరించబడలేదు.", "We could not confirm a new code request. Check your password and try again later. Your entered code is unchanged; your email is not verified yet.") : ""}
                   </p>
                 </form>}
                 <p id="email-verification-feedback" role={emailVerifyFeedback === "invalid" || emailVerifyFeedback === "unconfirmed" ? "alert" : "status"} aria-live="polite" className="mt-2 text-xs leading-relaxed text-blue-900">
@@ -1848,7 +1848,7 @@ function Wizard() {
               </div>
               <p className="text-[11px] text-amber-100">
                 {T(
-                  "మీకు నచ్చిన కమ్యూనిటీలు, వయస్సు, విద్యార్హతలు మరియు జిల్లాలను ఎంచుకోండి. ఈ ప్రాధాన్యతలు మీ శోధనకు సహాయపడతాయి; సరిపోలికలకు హామీ కాదు.",
+                  "మీకు నచ్చిన సమాజాలు, వయస్సు, విద్యార్హతలు మరియు జిల్లాలను ఎంచుకోండి. ఈ ప్రాధాన్యతలు మీ శోధనకు సహాయపడతాయి; సరిపోలికలకు హామీ కాదు.",
                   "Choose preferred communities, age range, education, and districts. These preferences guide your search; matches are not guaranteed.",
                 )}
               </p>
@@ -1867,18 +1867,18 @@ function Wizard() {
                 <Users aria-hidden="true" className="mv-registration-result-icon" />
                 <span className="font-black text-sm text-maroon">
                   {hub.matched && communityName
-                    ? T(`${communityName} కమ్యూనిటీ గ్రూపులు`, `${communityName} community groups`)
-                    : T("మీ కమ్యూనిటీ గ్రూపులు", "Community groups")}
+                    ? T(`${communityName} సమాజం గ్రూపులు`, `${communityName} community groups`)
+                    : T("మీ సమాజం గ్రూపులు", "Community groups")}
                 </span>
               </div>
               <p className="text-[11px] leading-relaxed text-slate-600">
                 {hub.matched && communityName
                   ? T(
-                      `ఈ కమ్యూనిటీ ${hubRoleLabel ? hubRoleLabel + " " : ""}గ్రూపులు Telegram / WhatsApp లో ఉన్నాయి — చేరడం ఐచ్ఛికం. చేరినంత మాత్రాన మీ ప్రొఫైల్ లేదా సంప్రదింపు వివరాలు బయటకు వెళ్ళవు; గ్రూపు లభ్యత మరియు నిర్వహణకు మేము హామీ ఇవ్వము.`,
+                      `ఈ సమాజం ${hubRoleLabel ? hubRoleLabel + " " : ""}గ్రూపులు Telegram / WhatsApp లో ఉన్నాయి — చేరడం ఐచ్ఛికం. చేరినంత మాత్రాన మీ ప్రొఫైల్ లేదా సంప్రదింపు వివరాలు బయటకు వెళ్ళవు; గ్రూపు లభ్యత మరియు నిర్వహణకు మేము హామీ ఇవ్వము.`,
                       `This community runs optional Telegram / WhatsApp groups${hubRoleLabel ? " for " + hubRoleLabel : ""}. Joining does not publish your profile or contact details, and we do not guarantee a group is available or how it is run.`,
                     )
                   : T(
-                      "కమ్యూనిటీ గ్రూపులు Telegram / WhatsApp లో ఐచ్ఛికంగా ఉంటాయి. మీ కమ్యూనిటీకి గ్రూపు ఉంటే ఇక్కడ దొరుకుతుంది; లభ్యత మరియు నిర్వహణకు మేము హామీ ఇవ్వము.",
+                      "సమాజం గ్రూపులు Telegram / WhatsApp లో ఐచ్ఛికంగా ఉంటాయి. మీ సమాజంకి గ్రూపు ఉంటే ఇక్కడ దొరుకుతుంది; లభ్యత మరియు నిర్వహణకు మేము హామీ ఇవ్వము.",
                       "Community groups on Telegram / WhatsApp are optional. If your community has one, you will find it here; we do not guarantee availability or how a group is run.",
                     )}
               </p>
@@ -1889,8 +1889,8 @@ function Wizard() {
                 >
                   <Users aria-hidden="true" className="mv-registration-result-icon" />
                   <span>{hub.matched
-                    ? T("నా కమ్యూనిటీ గ్రూపుకు వెళ్లండి →", "Open my community group →")
-                    : T("కమ్యూనిటీ గ్రూపులు చూడండి →", "Browse community groups →")}</span>
+                    ? T("నా సమాజం గ్రూపుకు వెళ్లండి →", "Open my community group →")
+                    : T("సమాజం గ్రూపులు చూడండి →", "Browse community groups →")}</span>
                 </Link>
                 <Link
                   href="/channels"

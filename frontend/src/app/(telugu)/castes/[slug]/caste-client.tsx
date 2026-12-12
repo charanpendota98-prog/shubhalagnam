@@ -101,7 +101,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "OTP = ఫోన్ నంబర్ యాక్సెస్ మాత్రమే" : "Phone OTP (if completed) ≠ identity verification"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "పుట్టిన తేదీ సభ్యుడు ఇచ్చినది" : "DOB supplied by member"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోటో ప్రైవసీ నియంత్రణలు ఐచ్ఛికం" : "Optional photo privacy controls"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోటో గోప్యత నియంత్రణలు ఐచ్ఛికం" : "Optional photo privacy controls"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "₹99 → 5 ఆసక్తి రిక్వెస్ట్‌లు" : "₹99 → 5 requests"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "డిక్లైన్ చేసిన requests: refund policy" : "Declined requests: credit-refund policy"}</span>
           </div>
@@ -367,7 +367,7 @@ function RelatedCastes({ te, casteKey, role, districtSlug }: {
         ))}
       </div>
       <Link href="/castes" className="mt-3 block text-[12px] font-bold text-maroon underline">
-        {te ? "కమ్యూనిటీ డైరెక్టరీ చూడండి →" : "Browse community directory →"}
+        {te ? "సమాజం డైరెక్టరీ చూడండి →" : "Browse community directory →"}
       </Link>
     </div>
   );

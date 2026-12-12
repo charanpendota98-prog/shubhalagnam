@@ -135,7 +135,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. ఫీజులు & పేమెంట్స్" : "6. Fees & payments"}>
+      <Section title={te ? "6. ఫీజులు & చెల్లింపులు" : "6. Fees & payments"}>
         <ul>
           {te ? (
             <>
@@ -179,7 +179,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "8. అకౌంట్ నిలిపివేత / రద్దు" : "8. Account suspend / terminate"}>
+      <Section title={te ? "8. ఖాతా నిలిపివేత / రద్దు" : "8. Account suspend / terminate"}>
         <ul>
           {te ? (
             <>
@@ -270,7 +270,7 @@ export default function TermsPage() {
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
         <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
         <Link href="/refund" className="underline text-[#7A0C2E] font-bold">{te ? "రీఫండ్ పాలసీ" : "Refund Policy"}</Link>
-        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "ప్రైవసీ" : "Privacy"}</Link>
+        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "గోప్యత" : "Privacy"}</Link>
         <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
       </div>
     </div>
