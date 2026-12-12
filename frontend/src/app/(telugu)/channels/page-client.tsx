@@ -117,7 +117,7 @@ export default function ChannelsPage() {
           </div>
           <p className="mt-3 text-[10px] leading-relaxed text-white/75">
             {te
-              ? "ఇవి directory లో format-validated links మాత్రమే; Telegram/WhatsApp availability ఈ పేజీ చెక్ చేయదు."
+              ? "ఇవి జాబితాలో ఉన్న లింకులు మాత్రమే; అవి సరైన రూపంలో ఉన్నాయా అని చూస్తాం. Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని ఈ పేజీ చెక్ చేయదు."
               : "Counts show format-validated directory links only; this page does not check Telegram or WhatsApp availability."}
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function ChannelsPage() {
             {(["all", "Bride", "Groom"] as const).map((g) => (
               <button key={g} type="button" aria-pressed={gender === g} onClick={() => setGender(g)}
                 className={`min-h-9 px-3 py-1 rounded-full text-[11px] font-bold border ${gender === g ? "bg-[#7A0C2E] text-white" : "bg-white"}`}>
-                {g === "all" ? (te ? "అన్నీ" : "All") : g === "Bride" ? "Bride" : "Groom"}
+                {g === "all" ? (te ? "అన్నీ" : "All") : g === "Bride" ? (te ? "వధువు" : "Bride") : (te ? "వరుడు" : "Groom")}
               </button>
             ))}
             {(tier !== "ALL" || q || gender !== "all") && (
