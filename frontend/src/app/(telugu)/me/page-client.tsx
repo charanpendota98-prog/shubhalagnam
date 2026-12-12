@@ -14,9 +14,10 @@ import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Bell, BriefcaseBusiness, Cake, ChartNoAxesColumn, ClipboardList, CreditCard, EyeOff, Flame, Globe, GraduationCap, Handshake, Heart, House, KeyRound, Landmark, Laptop, LockKeyhole, MapPin, Mic, Orbit, Pencil, Share2, Target, Ticket, UserRound, Users, Zap } from "lucide-react";
+import { Bell, BriefcaseBusiness, Cake, ChartNoAxesColumn, ClipboardList, CreditCard, Eye, EyeOff, Flame, Globe, GraduationCap, Handshake, Heart, House, KeyRound, Landmark, Laptop, LockKeyhole, MapPin, Mic, Orbit, Pencil, Share2, Target, Ticket, UserRound, Users, Zap } from "lucide-react";
 
 import ReferralHighlightStrip from "@/components/ReferralHighlightStrip";
+import VisitDigest from "@/components/VisitDigest";
 const MemberEcosystemHub = dynamic(() => import("@/components/MemberEcosystemHub"), { ssr: false });
 const Phase2MemberWorkspace = dynamic(() => import("@/components/Phase2MemberWorkspace"), { ssr: false });
 import AuthGate from "@/components/AuthGate";
@@ -52,6 +53,8 @@ import {
   TS_DISTRICTS,
   AP_DISTRICTS,
   OTHER_LOCATIONS,
+  OTHER_INDIAN_STATES,
+  NRI_COUNTRIES,
   DISTRICTS_BY_STATE,
   DISTRICT_TELUGU,
   WORK_TYPES,
@@ -90,6 +93,11 @@ export default function MePage() {
   const te = lang === "te";
   const [myId, setMyId] = useState("");
   const [tab, setTab] = useState<Tab>("preferences");
+  // Public-search state of this account, so "Hide profile" is not the only
+  // visible fact and a member can undo it from the same page.
+  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden">("unknown");
+  const [restoring, setRestoring] = useState(false);
+  const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Account Deletion & Marriage Fixed State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -112,6 +120,40 @@ export default function MePage() {
       /* ignore */
     }
   }, []);
+
+  useEffect(() => {
+    if (!myId) return;
+    let active = true;
+    void apiGet<Row>(`/api/profile/${encodeURIComponent(myId)}`).then(({ ok, data }) => {
+      if (!active || !ok || !data?.profile) return;
+      const status = String(data.profile.status || "").toLowerCase();
+      const hidden = ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || data.profile.is_active === false;
+      setVisibility(hidden ? "hidden" : "visible");
+    });
+    return () => { active = false; };
+  }, [myId]);
+
+  const showProfileAgain = async () => {
+    if (!myId || restoring) return;
+    setRestoring(true);
+    setVisibilityMsg(null);
+    try {
+      const { ok, data } = await apiPost<Row>(`/api/profile/${encodeURIComponent(myId)}/restore`, { tsap_id: myId });
+      if (ok && data?.success) {
+        const pending = data.profile_visibility === "pending_review";
+        setVisibility(pending ? "hidden" : "visible");
+        setVisibilityMsg({ ok: true, text: apiDisplayMessage(data, te, pending
+          ? (te ? "మీ ప్రొఫైల్ మళ్లీ సమీక్ష క్యూలో ఉంది." : "Your profile is back in the review queue.")
+          : (te ? "మీ ప్రొఫైల్ మళ్లీ కనిపిస్తుంది." : "Your profile is visible again.")) });
+      } else {
+        setVisibilityMsg({ ok: false, text: apiDisplayMessage(data, te, te ? "ప్రొఫైల్‌ను మళ్లీ చూపించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The profile could not be shown again. Please retry.") });
+      }
+    } catch {
+      setVisibilityMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem. Please retry." });
+    } finally {
+      setRestoring(false);
+    }
+  };
 
   const handleDeleteAccount = async () => {
     if (!myId || !confirmDeleteCheck) return;
@@ -174,6 +216,30 @@ export default function MePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {visibility !== "unknown" && (
+            <span
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold ${
+                visibility === "hidden"
+                  ? "border-amber-300 bg-amber-50 text-amber-900"
+                  : "border-emerald-300 bg-emerald-50 text-emerald-900"
+              }`}
+            >
+              {visibility === "hidden" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              {visibility === "hidden"
+                ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile hidden from search")
+                : (te ? "ప్రొఫైల్ సెర్చ్‌లో కనిపిస్తోంది" : "Profile visible in search")}
+            </span>
+          )}
+          {visibility === "hidden" && (
+            <button type="button"
+              onClick={() => { void showProfileAgain(); }}
+              disabled={restoring}
+              className="pill min-h-11 whitespace-nowrap px-3.5 text-xs font-bold disabled:opacity-50"
+            >
+              <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>{restoring ? (te ? "మళ్లీ చూపిస్తోంది…" : "Showing again…") : (te ? "ప్రొఫైల్ మళ్లీ చూపించు" : "Show profile again")}</span>
+            </button>
+          )}
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
@@ -189,8 +255,18 @@ export default function MePage() {
         </div>
       </div>
 
+      {visibilityMsg && (
+        <p role={visibilityMsg.ok ? "status" : "alert"} className={`mt-2 rounded-xl border p-3 text-xs font-semibold ${visibilityMsg.ok ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"}`}>
+          {visibilityMsg.text}
+        </p>
+      )}
+
       {myId ? (
         <>
+          {/* What changed for this member since they last opened the page. */}
+          <div className="mt-4">
+            <VisitDigest myId={myId} />
+          </div>
           <ReferralHighlightStrip myId={myId} />
           <section className="account-sections" aria-label={te ? "అకౌంట్ విభాగాలు" : "Account sections"}>
             <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన అకౌంట్ ఎంపికలు" : "Main account controls"}>
@@ -583,12 +659,6 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   const isGroom = myProfile?.gender === "Groom" || myProfile?.gender === "Male" || myProfile?.gender === "అబ్బాయి";
   const displayJobs = isGroom ? BRIDE_PREFERRED_JOBS : GROOM_PREFERRED_JOBS;
 
-  const toggleCaste = (c: string) => {
-    setCastes((prev) =>
-      prev.includes(c) ? prev.filter((item) => item !== c) : [...prev, c]
-    );
-  };
-
   const toggleSubCaste = (s: string) => {
     setSubCastes((prev) =>
       prev.includes(s) ? prev.filter((item) => item !== s) : [...prev, s]
@@ -613,6 +683,16 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
     );
   };
 
+  // Picking a community is the member setting the criterion, so it always ends
+  // the "any community" state. Previously the chip list was hidden whenever the
+  // no-bar flag was on, which left "Any community" as the only control.
+  const toggleCaste = (c: string) => {
+    setCasteNoBar(false);
+    setCastes((prev) =>
+      prev.includes(c) ? prev.filter((item) => item !== c) : [...prev, c]
+    );
+  };
+
   const toggleMarital = (m: string) => {
     setMaritalStatuses((prev) =>
       prev.includes(m) ? prev.filter((item) => item !== m) : [...prev, m]
@@ -630,20 +710,33 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
     return c.en.toLowerCase().includes(q) || c.te.includes(q);
   });
 
-  const allDistricts = sortUniqueOptions([
-    ...TS_DISTRICTS,
-    ...AP_DISTRICTS,
-    ...OTHER_LOCATIONS.map((location) => location.en),
-    "USA / NRI",
-    "Other",
-  ]);
+  // Locations are grouped by what they actually are, so a district is never
+  // listed next to a country. The old flat list also carried two USA entries
+  // ("USA / NRI" and the country catalog's "USA / United States") and three
+  // catch-alls ("Other", "Other Country", "Other Indian State").
+  const locationGroups: { id: string; label: string; labelTe: string; items: string[] }[] = [
+    { id: "ts", label: "Telangana districts", labelTe: "తెలంగాణ జిల్లాలు", items: TS_DISTRICTS },
+    { id: "ap", label: "Andhra Pradesh districts", labelTe: "ఆంధ్రప్రదేశ్ జిల్లాలు", items: AP_DISTRICTS },
+    { id: "states", label: "Other Indian states and cities", labelTe: "ఇతర భారత రాష్ట్రాలు, నగరాలు", items: OTHER_INDIAN_STATES.map((location) => location.en) },
+    { id: "nri", label: "Other countries (NRI)", labelTe: "ఇతర దేశాలు (NRI)", items: NRI_COUNTRIES.map((country) => country.en) },
+  ];
+  // Values already saved on this account stay selectable even when they are a
+  // retired label such as "USA / NRI", so an old preference never disappears.
+  const legacyDistricts = districts.filter(
+    (value) => !locationGroups.some((group) => group.items.includes(value)),
+  );
 
-  const filteredDistricts = allDistricts.filter((d) => {
+  const matchesDistrictSearch = (value: string) => {
     if (!districtSearch.trim()) return true;
     const q = districtSearch.toLowerCase();
-    const teName = DISTRICT_TELUGU[d] || "";
-    return d.toLowerCase().includes(q) || teName.includes(q);
-  });
+    const teName = DISTRICT_TELUGU[value] || "";
+    return value.toLowerCase().includes(q) || teName.includes(q);
+  };
+
+  const visibleLocationGroups = locationGroups
+    .map((group) => ({ ...group, items: sortUniqueOptions(group.items).filter(matchesDistrictSearch) }))
+    .filter((group) => group.items.length > 0);
+  const visibleLegacyDistricts = legacyDistricts.filter(matchesDistrictSearch);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -966,7 +1059,11 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
             </div>
           </div>
 
-          {!casteNoBar && (
+          {/* The chip list stays available even while "Any community" is on:
+              a member whose profile has no caste used to see only that checkbox,
+              so no community criterion could be set at all. Picking a chip turns
+              the no-bar state off (see toggleCaste). */}
+          {(
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <input aria-label={te ? "సంఘం లేదా ఉపసంఘం పేరుతో వెతకండి" : "Search communities or sub-communities"}
@@ -1271,26 +1368,64 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
               className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-maroon"
             />
 
-            <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-2 border border-slate-100 rounded-2xl bg-slate-50/50">
-              {filteredDistricts.map((d) => {
-                const isSel = districts.includes(d);
-                const teName = DISTRICT_TELUGU[d] || "";
-                return (
-                  <button
-                    type="button"
-                    key={d}
-                    onClick={() => toggleDistrict(d)}
-                    className={`mv-btn min-h-11 px-3 py-1.5 text-xs font-bold ${
-                      isSel
-                        ? "bg-[#7A0C2E] text-white shadow-xs"
-                        : "bg-white border border-slate-200 text-slate-700 hover:border-gold hover:bg-amber-50"
-                    }`}
-                  >
-                    <span>{isSel ? "✓" : "+"}</span>
-                    <span>{te ? `${d} ${teName ? `(${teName})` : ""}` : d}</span>
-                  </button>
-                );
-              })}
+            <div className="max-h-56 overflow-y-auto space-y-2 p-2 border border-slate-100 rounded-2xl bg-slate-50/50">
+              {visibleLocationGroups.length === 0 && visibleLegacyDistricts.length === 0 && (
+                <p className="px-1 py-2 text-xs font-semibold text-slate-500">
+                  {te ? "ఈ పేరుతో ప్రాంతం లేదు. వేరే పేరుతో వెతకండి." : "No location matches that search. Try another name."}
+                </p>
+              )}
+              {visibleLocationGroups.map((group) => (
+                <div key={group.id} className="space-y-1">
+                  <p className="px-1 text-[10px] font-black uppercase tracking-wide text-slate-500">
+                    {te ? group.labelTe : group.label}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.items.map((d) => {
+                      const isSel = districts.includes(d);
+                      const teName = DISTRICT_TELUGU[d] || "";
+                      return (
+                        <button
+                          type="button"
+                          key={`${group.id}:${d}`}
+                          onClick={() => toggleDistrict(d)}
+                          className={`mv-btn min-h-11 px-3 py-1.5 text-xs font-bold ${
+                            isSel
+                              ? "bg-[#7A0C2E] text-white shadow-xs"
+                              : "bg-white border border-slate-200 text-slate-700 hover:border-gold hover:bg-amber-50"
+                          }`}
+                        >
+                          <span>{isSel ? "✓" : "+"}</span>
+                          <span>{te ? `${d} ${teName ? `(${teName})` : ""}` : d}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {visibleLegacyDistricts.length > 0 && (
+                <div className="space-y-1">
+                  <p className="px-1 text-[10px] font-black uppercase tracking-wide text-slate-500">
+                    {te ? "మీరు ఇంతకు ముందు ఎంచుకున్నవి" : "Saved on your account"}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {visibleLegacyDistricts.map((d) => (
+                      <button
+                        type="button"
+                        key={`legacy:${d}`}
+                        onClick={() => toggleDistrict(d)}
+                        className={`mv-btn min-h-11 px-3 py-1.5 text-xs font-bold ${
+                          districts.includes(d)
+                            ? "bg-[#7A0C2E] text-white shadow-xs"
+                            : "bg-white border border-slate-200 text-slate-700 hover:border-gold hover:bg-amber-50"
+                        }`}
+                      >
+                        <span>{districts.includes(d) ? "✓" : "+"}</span>
+                        <span>{d}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

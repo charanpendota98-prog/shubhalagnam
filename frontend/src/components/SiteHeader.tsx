@@ -422,12 +422,16 @@ export default function SiteHeader() {
               <span>{te ? "లాగిన్" : "Login"}</span>
             </Link>
           )}
-          <Link
-            href="/register"
-            className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
-          >
-            <span>{te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}</span>
-          </Link>
+          {/* A member who is already signed in is not a prospective registrant:
+              the register pill used to sit beside their own account chip. */}
+          {!(ready && tsapId && sessionOk) && (
+            <Link
+              href="/register"
+              className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
+            >
+              <span>{te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}</span>
+            </Link>
+          )}
           <button type="button"
             aria-label="Menu"
             aria-expanded={open}
@@ -468,6 +472,35 @@ export default function SiteHeader() {
         className="mobile-menu min-[1366px]:hidden"
       >
         <div className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
+          <div className="mb-2 grid grid-cols-2 gap-2 border-b border-gold/25 pb-3">
+            <Link
+              href={sessionOk ? "/me" : "/login"}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
+            >
+              {sessionOk ? <UserCircle2 className="h-4 w-4" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
+              {sessionOk ? (te ? "నా ఖాతా" : "My account") : (te ? "లాగిన్" : "Login")}
+            </Link>
+            {sessionOk ? (
+              // The desktop session chip that carries the logout button is
+              // hidden below 640px, so on a phone (a shared family phone in
+              // particular) this menu is the only place to sign out.
+              <button
+                type="button"
+                onClick={() => { void logout(); setLoggedOutToken(token); setOpen(false); router.replace("/"); }}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                {te ? "లాగ్ అవుట్" : "Sign out"}
+              </button>
+            ) : (
+              <Link
+                href="/register"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
+              >
+                {te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}
+              </Link>
+            )}
+          </div>
           {groupTitle("Menu", "మెనూ")}
           <div className="space-y-1">
             {NAV_MOBILE_MAIN.map(menuLink)}
@@ -489,21 +522,6 @@ export default function SiteHeader() {
               {NAV_MOBILE_MORE.map(menuLink)}
             </div>
           </details>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-gold/25 pt-3">
-            <Link
-              href={sessionOk ? "/me" : "/login"}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
-            >
-              {sessionOk ? <UserCircle2 className="h-4 w-4" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
-              {sessionOk ? (te ? "నా ఖాతా" : "My account") : (te ? "లాగిన్" : "Login")}
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
-            >
-              {te ? "ఉచితంగా నమోదు చేసుకోండి" : "Register free"}
-            </Link>
-          </div>
           <div className="flex justify-center pt-3">
             <LangToggle />
           </div>

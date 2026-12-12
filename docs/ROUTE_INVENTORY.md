@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 511 method+path registrations. Frontend: 112 page routes.
+Backend: 513 method+path registrations. Frontend: 112 page routes.
 
 ## Backend routes
 
@@ -372,6 +372,7 @@ Backend: 511 method+path registrations. Frontend: 112 page routes.
 | GET | `/api/profile/{tsap_id}` | `get_user_profile_for_edit` | `main` |
 | POST | `/api/profile/{tsap_id}/delete` | `delete_user_account` | `main` |
 | GET | `/api/profile/{tsap_id}/quality` | `profile_quality` | `main` |
+| POST | `/api/profile/{tsap_id}/restore` | `restore_profile_visibility` | `main` |
 | GET | `/api/profiles/{tsap_id}/similar` | `similar_profiles` | `main` |
 | GET | `/api/promo/apply` | `api_promo_apply` | `main` |
 | POST | `/api/publish/digest` | `publish_digest` | `main` |
@@ -472,6 +473,7 @@ Backend: 511 method+path registrations. Frontend: 112 page routes.
 | POST | `/api/unlock` | `api_unlock` | `main` |
 | GET | `/api/unlocks/{viewer_id}` | `api_my_unlocks` | `main` |
 | POST | `/api/user/delete-account` | `delete_user_account` | `main` |
+| POST | `/api/user/restore-visibility` | `restore_profile_visibility` | `main` |
 | GET | `/api/v2/bureaus/{bureau_id}/export` | `api_bureau_v2_export` | `routers.enterprise_router` |
 | POST | `/api/v2/bureaus/{bureau_id}/settings` | `api_bureau_v2_settings` | `routers.enterprise_router` |
 | GET | `/api/v2/search` | `api_search_v2` | `routers.enterprise_router` |

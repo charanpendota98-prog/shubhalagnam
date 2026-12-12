@@ -1,4 +1,5 @@
 import {localeHref} from "./locale-href";
+import {BOTTOM_NAV} from "../src/lib/bottom-nav";
 import { test, expect } from '@playwright/test';
 for(const lang of['en','te'])for(const width of[320,390,1280,1440])for(const route of['/register','/pricing'])test(`core navigation ${lang} ${width} ${route}`,async({page},testInfo)=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);await page.route('**/api/**',r=>r.abort());await page.goto(localeHref(route,lang),{waitUntil:'networkidle'});
@@ -7,7 +8,7 @@ for(const lang of['en','te'])for(const width of[320,390,1280,1440])for(const rou
  const L=(en:string,te:string)=>lang==='te'?te:en;for(const[href,enLabel,teLabel]of[['/','Home','హోమ్'],['/matches','Matches','సంబంధాలు'],['/pricing','Payments','చెల్లింపులు'],['/referral','Referral','రెఫరల్'],['/me','Account','ఖాతా']] as [string,string,string][]){const link=menu.getByRole('link',{name:L(enLabel,teLabel),exact:true});await expect(link).toHaveCount(1);await expect(link).toBeVisible();await expect(link).toHaveAttribute('href',localeHref(href,lang));}
  await page.screenshot({animations:'disabled',path:testInfo.outputPath(`${lang}-${width}-${route.slice(1)}-primary.png`)});
  if(width<1366){await menu.locator('summary').click();await expect(menu.locator(`a[href="${localeHref("/compare",lang)}"]`)).toBeVisible();for(const href of['/second-marriage','/spotlight','/channels','/castes','/safety','/referral/register','/bureau','/vendors/register','/districts','/compare','/pelli-choopulu','/lagna-patrika','/biodata','/muhurtham','/stories','/vendors','/verify'])await expect(menu.locator(`a[href="${localeHref(href,lang)}"]`)).toHaveCount(1);}
- const bottom=page.locator('nav.mobile-bottom-nav');if(route==='/register')await expect(bottom).toHaveCount(0);else{await expect(bottom).toBeVisible({visible:width<1024});if(width<1024)for(const label of[L('Home','హోమ్'),L('Matches','సంబంధాలు'),L('Payments','చెల్లింపులు'),L('Referral','రెఫరల్'),L('Account','నా ఖాతా')])await expect(bottom.getByRole('link',{name:label,exact:true})).toBeVisible();}
+ const bottom=page.locator('nav.mobile-bottom-nav');if(route==='/register')await expect(bottom).toHaveCount(0);else{await expect(bottom).toBeVisible({visible:width<1024});if(width<1024)for(const item of BOTTOM_NAV)await expect(bottom.getByRole('link',{name:L(item.en,item.te),exact:true})).toHaveAttribute('href',localeHref(item.href,lang));}
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)).toBe(false);await page.screenshot({animations:'disabled',path:testInfo.outputPath(`${lang}-${width}-${route.slice(1)}.png`)});await page.keyboard.press('Escape');await expect(button).toHaveAttribute('aria-expanded','false');await expect(button).toBeFocused();
 });
 
