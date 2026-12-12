@@ -180,8 +180,15 @@ check("E8 spotlight is live-data-only and hidden when no reviewed placement exis
 check("E9 homepage does not seed sample spotlight profiles",
       "setProfiles(items.filter" in spotlight_src and "demo" not in spotlight_src.lower())
 pv_src = src_page("frontend/src/app/(telugu)/search/[id]/ProfileView.tsx")
+# The consent gate is asserted through the code that implements it, not through a
+# sentence: the unlock call and the access flag are what gate contact details, and
+# copy in this file is translated often enough that pinning it here would fail the
+# guard on every language pass. "unlock_" is the legacy bot deep-link prefix and
+# must never appear in the profile view.
 check("E10 contact access remains owner-consent-gated; legacy bot unlock links stay absent",
-      'apiPost<Row>("/api/interest/send"' in pv_src and "Owner acceptance" in pv_src
+      'apiPost<Row>("/api/interest/send"' in pv_src
+      and 'apiPost<Row>("/api/unlock"' in pv_src
+      and 'setUnlocked("yes")' in pv_src
       and "unlock_" not in pv_src)
 
 print(f"\n{'=' * 76}\nRESULT: {PASS} pass / {FAIL} fail")
