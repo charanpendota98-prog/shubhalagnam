@@ -76,7 +76,8 @@ export default function MuhurthamPage() {
               <Crown aria-hidden="true" className="mr-1 inline h-5 w-5" />{te ? "ముహూర్తాల సూచిక క్యాలెండర్" : "Muhurtham calendar"}<span className="whitespace-nowrap"> • 2026-2027</span>
             </div>
 
-            <h1 className="mt-4 text-3xl md:text-5xl font-black tracking-tight telugu">
+            <h1 className="mt-4 text-3xl md:text-5xl font-black tracking-tight telugu"
+              style={te ? { lineHeight: 1.75, letterSpacing: 0 } : undefined}>
               {te ? <>వివాహ ముహూర్తాల సూచిక క్యాలెండర్ <span className="whitespace-nowrap">(2026-2027)</span></> : <>Vivaha Muhurtham Reference Calendar <span className="whitespace-nowrap">(2026-2027)</span></>}
             </h1>
 
@@ -91,7 +92,7 @@ export default function MuhurthamPage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <button type="button"
                 onClick={printDates}
-                className="gold-gradient text-maroon font-bold px-5 py-3 rounded-2xl text-xs hover-lift shadow-md flex items-center gap-2"
+                className="gold-gradient text-maroon font-bold px-5 py-3 rounded-2xl text-[15px] tracking-[0.02em] hover-lift shadow-md flex items-center gap-2"
               >
                 <span><Printer aria-hidden="true" className="h-4 w-4" /></span>
                 <span>{te ? "ముహూర్తాల డాక్యుమెంట్ ప్రింట్ / PDF" : "Print / Save PDF"}</span>

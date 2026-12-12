@@ -172,11 +172,17 @@ export default function HomeVendorsShowcase() {
                 <path d="M16 40c0 4 3.6 7 8 7s8-3 8-7M32 40c0 4 3.6 7 8 7s8-3 8-7M48 40c0 4 3.6 7 8 7s8-3 8-7M64 40c0 4 3.6 7 8 7s8-3 8-7" stroke="currentColor" strokeWidth="1.4" opacity="0.55" />
                 <circle cx="48" cy="18" r="2.6" fill="#D4AF37" />
               </svg>
-              <p className="ds-empty__title">{te ? "ఈ ఫిల్టర్‌కు ఇంకా జాబితా ఏదీ లేదు" : "No listings for this filter yet"}</p>
+              <p className="ds-empty__title">{vendors.length === 0
+                ? (te ? "ఇంకా ఎలాంటి జాబితా లేదు" : "No vendor listings yet")
+                : (te ? "ఈ ఎంపికకు ఇంకా జాబితా ఏదీ లేదు" : "No listings in this category yet")}</p>
               <p className="ds-empty__text">
-                {te
-                  ? "వెండర్లు పంపిన జాబితాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
-                  : "Only vendor-submitted listings appear here. View the whole directory, or add your own business."}
+                {vendors.length === 0
+                  ? (te
+                    ? "వెండర్లు పంపిన జాబితాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
+                    : "Only vendor-submitted listings appear here. View the whole directory, or add your own business.")
+                  : (te
+                    ? "ఈ విభాగంలో ఇంకా జాబితా లేదు. అన్ని విభాగాలు చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
+                    : "Nothing is listed in this category yet. See every category, or add your own business.")}
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <Button href="/vendors" variant="outline">{te ? "అన్ని సేవలు చూడండి" : "View all services"}</Button>
