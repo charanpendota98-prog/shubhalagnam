@@ -7,6 +7,7 @@
   "derivation": "Resized to960x720, WebP quality82",
   "subject": "Jasmine garland, red silk and brass lamp, no people or specific real event",
   "derivatives": {
-    "mana-neutral-still.webp": "Crop x 170-746, y 0-720: jasmine garland and gold-zari silk only. The brass oil lamp (x>=760) and the brass bowl (x<=160) are cropped out, so the still carries no ritual object and can serve every community. WebP quality 82, 576x720."
+    "mana-neutral-still.webp": "Crop x 170-746, y 0-720: jasmine garland and gold-zari silk only. The brass oil lamp (x>=760) and the brass bowl (x<=160) are cropped out, so the still carries no ritual object and can serve every community. WebP quality 82, 576x720.",
+    "mana-neutral-detail.webp": "Crop x 196-580, y 150-630: jasmine blooms on gold-zari silk, 4:5. Lamp and bowl excluded. Used as the second neutral collage scene."
   }
 }
