@@ -84,7 +84,7 @@ for(const lang of ['te','en'])test(`contact modal payment language never resets 
   if(p.startsWith('/api/pay/qr/'))return r.fulfill({status:404,body:''});
   return r.fulfill({json:{success:true,valid:true,tsap_id:'SYN-STATE',items:[],saved:[],searches:[],plans:[],mode:'manual_upi'}});
  });
- await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'సంప్రదించండి',exact:true}).click();
+ await page.goto(localeHref('/matches',lang));await page.locator('.matches-profile-card').getByRole('button',{name:lang==='en'?'Contact':'కాంటాక్ట్ చేయండి',exact:true}).click();
  await expect.poll(()=>unlocks).toBe(1);
  await page.locator('input[placeholder]').last().fill('SYNTHETIC');
  // The modal covers the header. Dispatch the same toggle click without closing the workflow.
