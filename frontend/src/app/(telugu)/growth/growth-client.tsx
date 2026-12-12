@@ -91,7 +91,7 @@ export default function GrowthPage() {
       const response = await fetch(`/api/leads/followup/${encodeURIComponent(id)}`, { method: "POST", headers: authHeaders(true) });
       const d = await readApiJson(response);
       if (!response.ok || d.success === false) throw new Error(apiDisplayMessage(d, te, te ? "Follow-up queue కాలేదు." : "Follow-up was not queued."));
-      setNote(apiDisplayMessage(d, te, te ? "Follow-up queue అయింది; delivery కన్ఫర్మేషన్ లేదు." : "Follow-up queued; delivery is not confirmed."));
+      setNote(apiDisplayMessage(d, te, te ? "తర్వాత సంప్రదించడానికి క్యూలో పెట్టాం; సందేశం చేరిందని నిర్ధారణ లేదు." : "Follow-up queued; delivery is not confirmed."));
       load();
     } catch (error: any) { setNote(error?.message || (te ? "Follow-up పంపలేదు" : "Follow-up not sent")); }
     setBusy("");
@@ -134,7 +134,7 @@ export default function GrowthPage() {
           <h1 className="mt-3 text-2xl md:text-3xl font-bold"><Duo en="Site traffic → Leads → Profiles" te="సందర్శకులు → లీడ్స్ → ప్రొఫైళ్లు" /></h1>
           <p className="mt-2 max-w-3xl text-[13px] opacity-90">
             {te
-              ? "ఈ డాష్‌బోర్డ్‌లో రిజిస్టర్ అయిన సందర్శకుల activity, leads మాత్రమే కనిపిస్తాయి. Contact consent ఉన్నప్పుడు మాత్రమే follow-up queue చేయండి; queue చేయడం delivery కన్ఫర్మేషన్ కాదు."
+              ? "ఈ పేజీలో నమోదైన సందర్శకుల కదలికలు, ఆసక్తి ఉన్నవారి వివరాలు మాత్రమే కనిపిస్తాయి. వారు అనుమతి ఇచ్చినప్పుడే తర్వాత సంప్రదించండి; క్యూలో పెట్టడం అంటే సందేశం చేరిందని నిర్ధారణ కాదు."
               : "This dashboard shows recorded visitor activity and leads. Queue follow-ups only when contact consent is recorded; queueing does not confirm delivery."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
@@ -146,7 +146,7 @@ export default function GrowthPage() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
-        {statsNetworkError && <div role="alert" className="text-sm text-rose-700">{te ? "API reach అవ్వలేదు — మళ్లీ ప్రయత్నించండి." : "API unreachable. Try again."}</div>}
+        {statsNetworkError && <div role="alert" className="text-sm text-rose-700">{te ? "సర్వర్‌కు కనెక్ట్ అవ్వలేదు — మళ్లీ ప్రయత్నించండి." : "API unreachable. Try again."}</div>}
         {note && <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-[13px]">{note}</div>}
 
         {!stats ? (
@@ -250,7 +250,7 @@ export default function GrowthPage() {
                               {busy === l.id ? "…" : te ? "📲 Opt-in follow-up" : "📲 Opt-in follow-up"}
                             </button>
                           ) : l.followup_queued_at ? (
-                            <span className="text-[10px] text-amber-800">{te ? "Queued; delivery కన్ఫర్మేషన్ లేదు" : "Queued; delivery not confirmed"}</span>
+                            <span className="text-[10px] text-amber-800">{te ? "క్యూలో ఉంది; చేరిందని నిర్ధారణ లేదు" : "Queued; delivery not confirmed"}</span>
                           ) : (
                             <span className="text-[10px] text-slate-500">{te ? "కాంటాక్ట్ consent లేదు" : "No contact opt-in"}</span>
                           )}
@@ -280,7 +280,7 @@ export default function GrowthPage() {
               </div>
               <div className="mt-2 text-[11px] text-gray-500">
                 {te
-                  ? "కాన్ఫిగర్ చేసిన delayలు, సమయ లిమిట్స్ sending controls మాత్రమే; ఇవి platform restrictionsను నివారించవు లేదా deliveryను హామీ ఇవ్వవు."
+                  ? "సెట్ చేసిన ఆలస్యం, సమయ పరిమితులు పంపడాన్ని నియంత్రిస్తాయి మాత్రమే; ఇవి ప్లాట్‌ఫారమ్ నిబంధనలను దాటవేయవు, సందేశం చేరుతుందని హామీ ఇవ్వవు."
                   : "Configured delays and time windows are sending controls only; they do not prevent platform restrictions or guarantee delivery."}
               </div>
             </div>

@@ -38,7 +38,7 @@ export default function BureauPage() {
   const T = {
     title: te ? "బ్యూరో / ఏజెంట్ ప్లాన్లు" : "Bureau / Agent plans",
     sub: te
-      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B request-credit ప్యాకేజీs. Partner link వేరుగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ bulk registration, monthly report లేదా channel posting ను అందించదు."
+      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్యాకేజీలు. భాగస్వామి లింక్ కోసం విడిగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ ఎక్కువ మందిని ఒకేసారి రిజిస్టర్ చేయడం, నెలవారీ నివేదిక లేదా ఛానెల్లో పోస్టింగ్ ఇవ్వదు."
       : "B2B request-credit packages for bureaus and agents. Register separately for a partner link; these packages do not provide bulk registration, monthly reports, or channel posting.",
     perMonth: te ? "ఒకసారి" : "one-time",
     profiles: te ? "interest requests" : "interest requests",

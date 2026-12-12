@@ -146,7 +146,7 @@ export default function SpotlightPromotionPage() {
           title={<Duo en="Paid Sponsored Profile Placement" te="చెల్లింపు స్పాన్సర్డ్ ప్రొఫైల్ ప్రమోషన్" />}
           lead={
             te
-              ? "పేమెంట్ సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored ప్రకటన చోటు కనిపిస్తుంది. ఇది గుర్తింపు వెరిఫై, reach, response లేదా match హామీ కాదు."
+              ? "పేమెంట్ సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ అప్రూవ్ చేసిన తర్వాతే ఎంచుకున్న కాలానికి సైట్‌లో sponsored ప్రకటన చోటు కనిపిస్తుంది. ఇది గుర్తింపు వెరిఫై, ఎంతమంది చూస్తారు, ఎంతమంది స్పందిస్తారు లేదా సరిపోలిక హామీ కాదు."
               : "An on-site sponsored placement may appear for the selected duration only after payment is matched and the profile/media review is approved. This is not identity verification and does not guarantee reach, responses, or a match."
           }
         />

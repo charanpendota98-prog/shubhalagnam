@@ -443,7 +443,7 @@ export default function CastesClient() {
                     <Link href={matchesHref} className="block min-h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs font-extrabold text-[#7A0C2E] transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
                       🔎 {te ? (c.matchQuery ? "ఈ కమ్యూనిటీ సంబంధాలు చూడండి" : "ప్రొఫైల్ మ్యాచ్‌లు చూడండి") : (c.matchQuery ? `Browse ${c.englishName} matches` : "Browse all matches")}
                     </Link>
-                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "లింకులు ఎంటర్ చేసిన destinations మాత్రమే; బయటి సేవ స్టేటస్ ధృవీకరించబడదు." : "Only configured destinations are shown; external service status is not verified."}</p>
+                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "మేము ఇచ్చిన లింకులు మాత్రమే; బయటి సేవ పనిచేస్తుందా అనేది మేము తనిఖీ చేయము." : "Only configured destinations are shown; external service status is not verified."}</p>
                   </div>
                 </div>
               </Reveal>
@@ -555,7 +555,7 @@ export default function CastesClient() {
               {te ? "మీ కులానికి సరిపోయే సంబంధాలు కావాలా?" : "Explore profiles by community"}
             </div>
             <div className={`text-xs text-white/80 mt-1 ${te ? "telugu" : ""}`}>
-              {te ? "ఫ్రీగా రిజిస్టర్ చేసుకోండి • మొదటి 3 interest requests ఫ్రీ" : "Register for free • First 3 interest requests are free"}
+              {te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి • మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం" : "Register for free • First 3 interest requests are free"}
             </div>
           </div>
 

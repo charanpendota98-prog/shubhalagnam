@@ -130,7 +130,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "మన వివాహ privacy model",
         paragraphs: [
-          "Phone number public profile/search లో ఉండదు. Profile owner Interest accept చేసిన తర్వాత సంప్రదింపు వివరాలు అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు. Profile pages లో అందుబాటులో ఉన్న report/block controls ను ఉపయోగించండి.",
+          "Phone number public profile/search లో ఉండదు. ప్రొఫైల్ యజమాని ఆసక్తి రిక్వెస్ట్ అంగీకరించాక సంప్రదింపు వివరాలు అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు. Profile pages లో అందుబాటులో ఉన్న report/block controls ను ఉపయోగించండి.",
         ],
       },
     ],

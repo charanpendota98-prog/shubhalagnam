@@ -99,12 +99,12 @@ export default function ChannelsPage() {
           <h1 className="font-bold text-xl"><Megaphone aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Mana Vivaha — Channel Directory" te="మన వివాహ — ఛానల్ డైరెక్టరీ" /></h1>
           <p className="text-xs sm:text-sm mt-2 opacity-90 leading-relaxed">
             {te
-              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, publishing configuration మరియు channel access అనుమతిస్తే సంబంధిత destination కు post queue కావచ్చు. Delivery హామీ కాదు. ఇక్కడి Telegram/WhatsApp links availability ను మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
+              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, ప్రచురణ సెటప్, ఛానెల్ అనుమతి ఉంటే సంబంధిత చోటుకు పోస్ట్ క్యూలో వెళ్లవచ్చు. సందేశం చేరుతుందని హామీ కాదు. ఇక్కడి Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
               : <>After profile approval, a post may be queued for relevant destinations if publishing is configured and the service has access. Delivery is not guaranteed. Telegram and WhatsApp link availability is not checked automatically.</>}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
             {[
-              { l: te ? "Directory listings" : "Channel listings", v: CHANNEL_STATS.total },
+              { l: te ? "జాబితాలు" : "Channel listings", v: CHANNEL_STATS.total },
               { l: te ? "Telegram URLs" : "Telegram links listed", v: directoryCounts.telegram },
               { l: te ? "WhatsApp ఛానల్ links" : "WhatsApp channel links", v: directoryCounts.whatsapp },
               { l: te ? "కమ్యూనిటీ-వారీ జాబితాలు" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },

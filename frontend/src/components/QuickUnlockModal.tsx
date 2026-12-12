@@ -531,7 +531,7 @@ export default function QuickUnlockModal({
               <div className="text-lg font-black text-emerald-900">{te ? "పేమెంట్ వెరిఫై అయింది" : "Payment verified"}</div>
               <p className="text-sm text-emerald-900">
                 {te
-                  ? `${currentPkg.credits} ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు మీ ఖాతాకు జమ అయ్యాయి. Interest పంపడానికి ఈ window మూసి కొనసాగండి.`
+                  ? `${currentPkg.credits} ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు మీ ఖాతాకు జమ అయ్యాయి. ఆసక్తి రిక్వెస్ట్ పంపడానికి ఈ విండో మూసి కొనసాగండి.`
                   : `${currentPkg.credits} interest-request credits were added to your account. Close this window to continue and send an interest.`}
               </p>
               <p className="text-xs text-emerald-800">{te ? "ప్రొఫైల్ యజమాని అంగీకరించాక సంప్రదింపు వివరాలు అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed."}</p>

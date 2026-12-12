@@ -29,7 +29,7 @@ export default function TermsPage() {
 
       <LegalSectionIndex te={te} />
 
-      <Section title={te ? "1. ఈ service ఏంటి" : "1. What this service is"}>
+      <Section title={te ? "1. ఈ సేవ ఏంటి" : "1. What this service is"}>
         <ul>
           {te ? (
             <>
@@ -264,7 +264,7 @@ export default function TermsPage() {
         {POLICY_SUPPORT_EMAIL ? <p className="mt-3">Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></p> : null}
         {SITE_CONFIG.owner.name ? <p className="mt-2">{te ? "వ్యాపార కాంటాక్ట్" : "Business contact"}: {SITE_CONFIG.owner.name}</p> : null}
         {SITE_CONFIG.owner.contactNumber ? <p className="mt-2"><LocaleAnchor className="underline" href={`tel:${SITE_CONFIG.owner.contactNumber}`}>{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></p> : null}
-        <p className="mt-3">{te ? "ఇవి కాంటాక్ట్ వివరాలు మాత్రమే. ఈ page digital signature లేదా service agreement acceptance కి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
+        <p className="mt-3">{te ? "ఇవి సంప్రదింపు వివరాలు మాత్రమే. ఈ పేజీ డిజిటల్ సంతకం లేదా సేవా ఒప్పందం అంగీకారానికి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">

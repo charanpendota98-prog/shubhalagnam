@@ -17,7 +17,7 @@ const COPY = {
     sub: "తెలంగాణ & ఆంధ్రప్రదేశ్ కుటుంబాల కోసం. నమోదైన review స్థితులు, సభ్యులు అందించిన profile వివరాలు మరియు contact-sharing controlsను స్పష్టంగా చూపిస్తాం. పరిచయాల వివరాలను స్వతంత్రంగా నిర్ధారించుకోండి.",
     features: [
       { icon: <IdCard className="h-5 w-5" aria-hidden="true" />, t: "నమోదైన review స్థితులు", d: "ఫోటో లేదా ప్రభుత్వ ID review నమోదు కావచ్చు; అవి వ్యక్తి గుర్తింపు లేదా ప్రొఫైల్ వివరాలకు హామీ కావు." },
-      { icon: <Lock className="h-5 w-5" aria-hidden="true" />, t: "ఫోటో గోప్యత", d: "Photo visibilityను మీరు ఎంచుకోండి; బయట share చేసిన కాపీలను service నియంత్రించలేదు." },
+      { icon: <Lock className="h-5 w-5" aria-hidden="true" />, t: "ఫోటో గోప్యత", d: "ఫోటో ఎవరికి కనిపిస్తుందో మీరే ఎంచుకోండి; బయట షేర్ చేసిన కాపీలను సేవ నియంత్రించలేదు." },
       { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "సమ్మతితో సంప్రదింపు వివరాలు", d: "యాప్‌లో చాట్ లేదు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు." },
       { icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />, t: "స్పష్టమైన ధరలు", d: "ఉచిత ప్లాన్‌లో 3 interest requests + profile card; paid plans ₹99 నుంచి. Add-ons వేరు కావచ్చు." },
     ],

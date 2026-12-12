@@ -666,7 +666,7 @@ export default function ProfileView() {
         </div>
       ) : null}
 
-      {needsLogin ? <div className="mt-4"><AuthGate note={te ? "Interest పంపడం, shortlist, block — ఈ actions కి login కావాలి (మీ privacy కోసం)." : "Interest, shortlist, block — these actions need login (for your privacy)."} /></div> : null}
+      {needsLogin ? <div className="mt-4"><AuthGate note={te ? "ఆసక్తి రిక్వెస్ట్ పంపడం, షార్ట్‌లిస్ట్, బ్లాక్ చేయడం — వీటికి లాగిన్ కావాలి (మీ గోప్యత కోసం)." : "Interest, shortlist, block — these actions need login (for your privacy)."} /></div> : null}
 
       {!loading && !err && data ? (
         <>
@@ -679,7 +679,7 @@ export default function ProfileView() {
             actions={
               <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
                 className="mv-btn mv-btn--gold min-h-12 px-5 py-2.5 text-sm font-extrabold disabled:opacity-60">
-                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "Interest పంపాం" : "Interest sent") : (
+                {sending ? (te ? "పంపిస్తున్నాం…" : "Sending…") : (sentRequestId || duplicateRequest) ? (te ? "ఆసక్తి రిక్వెస్ట్ పంపాం" : "Interest sent") : (
                   /* The free-request count used to sit inside the label, which pushed the
                      Telugu verb down to a size where పం and సం read alike on a phone. The
                      label now carries the action alone at full size and the count is a
@@ -814,7 +814,7 @@ export default function ProfileView() {
             </h2>
             <p className="mt-1 text-[13px] text-rose-900 leading-relaxed">
               {te
-                ? "Public profile/search లో phone number చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సెట్ చేసిన WhatsApp సందేశం లో కూడా ఉండవచ్చు. Queue/send status delivery/read confirmation కాదు."
+                ? "Public profile/search లో phone number చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సెట్ చేసిన WhatsApp సందేశం లో కూడా ఉండవచ్చు. క్యూలో ఉందా, పంపిందా అనేది సందేశం చేరిందా చదివారా అనే నిర్ధారణ కాదు."
                 : "Phone numbers are not shown in public profile/search. After owner acceptance, contact details appear in accepted-request account views and may also be included in a configured WhatsApp notification. Queue/send status does not confirm delivery or reading."}
             </p>
             {/* Three-step request flow — the same three facts the FAQ states,

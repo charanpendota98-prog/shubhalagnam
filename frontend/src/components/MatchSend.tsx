@@ -175,7 +175,7 @@ export default function MatchSend() {
       setCopyList(te
         ? d.copy_list || ""
         : apiDisplayMessage({ message_en: d.copy_list }, false, "An English shortlist copy is not available for some submitted profile details."));
-      setFlash(te ? `✅ ${d.shortlisted_count} shortlist profiles → ${d.buyer_id}; సంప్రదింపు వివరాలు owner acceptance తర్వాతే` : `✅ ${d.shortlisted_count} shortlist profiles prepared for ${d.buyer_id}; contact details stay consent-gated`);
+      setFlash(te ? `✅ ${d.shortlisted_count} shortlist profiles → ${d.buyer_id}; సంప్రదింపు వివరాలు యజమాని అంగీకరించాకే` : `✅ ${d.shortlisted_count} shortlist profiles prepared for ${d.buyer_id}; contact details stay consent-gated`);
       void loadOrders();
     } else setFlash(d.detail || "Deliver fail");
   };

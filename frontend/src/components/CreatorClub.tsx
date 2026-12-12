@@ -38,7 +38,7 @@ export function CreatorClubWelcome() {
    <ol className="space-y-3 rounded-3xl bg-[#F4ECE1] p-5 sm:p-7">{[
     ["01",te?"మీ creator link రెడీ":"Get your creator link",te?"సభ్యునిగా సైన్ ఇన్ చేయండి లేదా partner ID క్రియేట్ చేయండి.":"Sign in as a member or create a partner ID."],
     ["02",te?"ప్రతి content కు ఒక campaign":"One campaign per piece of content",te?"Video/channel కోసం link + QR; disclosure తో పంచుకోండి.":"Make a link and QR for your video or channel. Share with disclosure."],
-    ["03",te?"ఏది పనిచేస్తుందో చూడండి":"See what leads to action",te?"Clicks, registrations, eligible rewards వేర్వేరుగా చూడండి.":"Keep clicks, registrations and eligible rewards separate."],
+    ["03",te?"ఏది పనిచేస్తుందో చూడండి":"See what leads to action",te?"క్లిక్‌లు, రిజిస్ట్రేషన్లు, అర్హత ఉన్న రివార్డులు వేర్వేరుగా చూడండి.":"Keep clicks, registrations and eligible rewards separate."],
    ].map(([n,title,text])=><li key={n} className="flex gap-3 rounded-2xl bg-white p-4"><span className="shrink-0 text-sm font-extrabold text-[#7A0C2E]">{n}</span><div><h3 className="text-sm font-extrabold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{text}</p></div></li>)}</ol>
   </div>
   <CreatorClubPlaybook/>

@@ -3145,7 +3145,7 @@ export default function Dashboard() {
                 <select value={vendorStatus} onChange={(event) => setVendorStatus(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
                   <option value="pending">{te ? "పెండింగ్" : "Pending"}</option>
                   <option value="active">{te ? "యాక్టివ్" : "Active listings"}</option>
-                  <option value="kit_ready">{te ? "పూర్తయిన share kits" : "Ready share kits"}</option>
+                  <option value="kit_ready">{te ? "పూర్తయిన ప్రచార సామగ్రి" : "Ready share kits"}</option>
                   <option value="rejected">{te ? "డిక్లైన్ చేసినవి" : "Rejected"}</option>
                   <option value="expired">{te ? "ఎక్స్‌పైరీ ముగిసినవి" : "Expired"}</option>
                   <option value="all">{te ? "అన్నీ" : "All"}</option>
@@ -3974,7 +3974,7 @@ export default function Dashboard() {
                   aria-label={tr("అడ్మిన్ కారణం", "Admin reason")}
                   value={grantNotes}
                   onChange={(e) => setGrantNotes(e.target.value.slice(0, 300))}
-                  placeholder={tr("ఉదా: సభ్యుని outreach support కోసం complimentary grant", "Why is this activation being granted or recorded?")}
+                  placeholder={tr("ఉదా: సభ్యునికి సహాయంగా ఉచితంగా ఇచ్చే క్రెడిట్లు", "Why is this activation being granted or recorded?")}
                   rows={2}
                   className="w-full resize-y rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-maroon focus:outline-none focus:ring-2 focus:ring-[#7A0C2E]/40"
                 />

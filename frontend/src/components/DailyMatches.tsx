@@ -211,7 +211,7 @@ export default function DailyMatches() {
             {" · "}{te ? "విఫలమైనవి" : "Failed"}: <b>{result.failed?.length || 0}</b>
           </p>}
           {result.posting_attempted && <p className="text-gray-600">
-            {te ? "API acceptance బయటి delivery లేదా viewsకు హామీ కాదు." : "API acceptance does not confirm external delivery or views."}
+            {te ? "అంగీకారం బయటికి పంపడం లేదా ఎంతమంది చూస్తారనే హామీ కాదు." : "API acceptance does not confirm external delivery or views."}
           </p>}
         </div>
       )}
