@@ -388,7 +388,7 @@ export default function MatchesPage() {
     <div className="grid grid-cols-2 gap-2">
       {(["age_min", "age_max"] as const).map((key) => <label key={key} className="block min-w-0 space-y-1 text-xs font-bold text-slate-800">
         <span>{key === "age_min" ? (te ? "Min Age" : "Min Age") : (te ? "Max Age" : "Max Age")}</span>
-        <select aria-label={key === "age_min" ? (te ? "Min Age" : "Min Age") : (te ? "Max Age" : "Max Age")} value={filters[key]} onChange={(e) => setAgeRange(key, Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm">
+        <select aria-label={key === "age_min" ? (te ? "కనిష్ఠ వయస్సు" : "Min Age") : (te ? "గరిష్ఠ వయస్సు" : "Max Age")} value={filters[key]} onChange={(e) => setAgeRange(key, Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm">
           {Array.from({ length: 43 }, (_, i) => i + 18).map((age) => <option key={age} value={age}>{age}</option>)}
         </select>
       </label>)}
@@ -1585,14 +1585,14 @@ export default function MatchesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{te ? "Min Height" : "Min Height"}</span>
-                  <select aria-label={te ? "Min Height" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                  <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"} value={filters.height_min || ""} onChange={(e) => setRangeFilter("height_min", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{te ? "Max Height" : "Max Height"}</span>
-                  <select aria-label={te ? "Max Height" : "Max Height"} value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
+                  <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"} value={filters.height_max || ""} onChange={(e) => setRangeFilter("height_max", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="">{te ? "ఏదైనా" : "Any"}</option>
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
@@ -2370,7 +2370,7 @@ export default function MatchesPage() {
                   <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
                       <span>{te ? "Min Height" : "Min Height"}</span>
-                      <select aria-label={te ? "Min Height" : "Min Height"}
+                      <select aria-label={te ? "కనిష్ఠ ఎత్తు" : "Min Height"}
                         value={filters.height_min || ""}
                         onChange={(e) => setRangeFilter("height_min", e.target.value)}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
@@ -2381,7 +2381,7 @@ export default function MatchesPage() {
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
                       <span>{te ? "Max Height" : "Max Height"}</span>
-                      <select aria-label={te ? "Max Height" : "Max Height"}
+                      <select aria-label={te ? "గరిష్ఠ ఎత్తు" : "Max Height"}
                         value={filters.height_max || ""}
                         onChange={(e) => setRangeFilter("height_max", e.target.value)}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
