@@ -34,7 +34,7 @@ POLICY: Dict[str, str] = {
     "REFUND_CREDIT_MAX": "7",
     "DUP_REFUND_MIN": "3",         # /refund: duplicate payment refunded in 3-5 working days
     "DUP_REFUND_MAX": "5",
-    "TECH_FIX_HOURS": "24",        # /refund: credits missing after payment, fixed or refunded in 24h
+    "TECH_FIX_HOURS": "24",        # /refund: credits missing after payment, target fix or refund in 24h
     "GST_HOURS": "24",             # /refund: ask for a GST invoice within 24 hours
     "SUPPORT_REPLY_HOURS": "24",   # /refund footer: reply within 24h
     "ACK_HOURS": "48",             # /privacy: complaint acknowledged within 48h
@@ -330,8 +330,8 @@ CARDS: List[Dict] = [
     C("payment_failed", "payments", "/refund",
       ("Paid but credits missing", "Paid చేసాను కానీ credits రాలేదు"),
       ("Yes, this is covered. Send us the details and we will fix it or refund.", "అవును, దీనికి పరిష్కారం ఉంది. వివరాలు పంపండి, fix లేదా refund చేస్తాం."),
-      ("If your payment went through but credits were not added, write to {{SUPPORT_EMAIL}} with your Profile ID, payment date, amount, the payment reference or transaction ID, and a screenshot. If one order was paid twice, we verify and refund in {{DUP_REFUND_MIN}} to {{DUP_REFUND_MAX}} working days. A missing-credits problem is fixed or refunded within {{TECH_FIX_HOURS}} hours of your report. You can also tap Talk to a person to log it with our team.",
-       "Payment అయింది కానీ credits రాకపోతే, Profile ID, payment date, amount, payment reference లేదా transaction ID, screenshot తో {{SUPPORT_EMAIL}} కి రాయండి. ఒకే order రెండుసార్లు pay అయితే verify చేసి {{DUP_REFUND_MIN}} నుంచి {{DUP_REFUND_MAX}} working days లో refund చేస్తాం. Credits రాకపోతే, మీరు report చేసిన {{TECH_FIX_HOURS}} గంటల్లో fix లేదా refund చేస్తాం. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
+      ("If your payment went through but credits were not added, write to {{SUPPORT_EMAIL}} with your Profile ID, payment date, amount, the payment reference or transaction ID, and a screenshot. If one order was paid twice, we verify and refund in {{DUP_REFUND_MIN}} to {{DUP_REFUND_MAX}} working days. For a missing-credits problem we target a fix or refund within {{TECH_FIX_HOURS}} hours of your report. You can also tap Talk to a person to log it with our team.",
+       "Payment అయింది కానీ credits రాకపోతే, Profile ID, payment date, amount, payment reference లేదా transaction ID, screenshot తో {{SUPPORT_EMAIL}} కి రాయండి. ఒకే order రెండుసార్లు pay అయితే verify చేసి {{DUP_REFUND_MIN}} నుంచి {{DUP_REFUND_MAX}} working days లో refund చేస్తాం. Credits రాకపోతే, మీరు report చేసిన {{TECH_FIX_HOURS}} గంటల్లో fix లేదా refund చేయడం మా లక్ష్యం. మా team కి తెలియజేయడానికి Talk to a person కూడా నొక్కవచ్చు."),
       ["i paid two times by mistake", "paid twice by mistake", "money deducted plan not active", "payment done but credits not added", "money deducted credits not received", "paid twice", "double payment", "payment failed but money cut",
        "payment ayindi credits raaledu", "dabbulu cut ayyayi credits ledu", "rendu sarlu payment ayindi", "payment fail ayindi dabbulu poyayi",
        "డబ్బులు కట్ అయ్యాయి credits రాలేదు", "రెండుసార్లు payment అయింది", "payment అయింది కానీ credits రాలేదు"],

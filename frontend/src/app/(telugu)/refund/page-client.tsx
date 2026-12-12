@@ -32,7 +32,7 @@ export default function RefundPage() {
         )}
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ఇప్పుడు అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
+      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
       <LegalSectionIndex te={te} />
 
@@ -46,7 +46,7 @@ export default function RefundPage() {
                 <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది{" "}
                 (ఇది automatic గా జరుగుతుంది).</li>
               <li><b>Duplicate / wrong payment:</b> ఒకటే order రెండు సార్లు pay అయితే, verify చేసి 3–5 working days లో refund.</li>
-              <li><b>Technical failure:</b> మీ payment success అయింది కానీ credits add అవ్వకపోతే — screenshot పంపండి, 24h లో fix లేదా refund.</li>
+              <li><b>Technical failure:</b> మీ payment success అయింది కానీ credits add అవ్వకపోతే — screenshot పంపండి, 24 గంటల్లో fix లేదా refund లక్ష్యం. ఇది 24 గంటల లక్ష్యం ఉన్న ఒకే ఒక సందర్భం; మిగిలిన అన్ని refund requests కి §3 లో చెప్పిన 2 working days నిర్ణయ సమయం వర్తిస్తుంది.</li>
             </>
           ) : (
             <>
@@ -56,7 +56,7 @@ export default function RefundPage() {
                 respond within <b>7 days</b> — that <b>1 credit is refunded to your account</b>{" "}
                 (this happens automatically).</li>
               <li><b>Duplicate / wrong payment:</b> if one order gets paid twice, we verify and refund in 3–5 working days.</li>
-              <li><b>Technical failure:</b> payment succeeded but credits weren&apos;t added — send a screenshot, fixed or refunded in 24h.</li>
+              <li><b>Technical failure:</b> payment succeeded but credits weren&apos;t added — send a screenshot; we target a fix or refund within 24 hours. This is the one case with a 24-hour target; every other refund request follows the 2-working-day decision in section 3.</li>
             </>
           )}
         </ul>
@@ -93,6 +93,7 @@ export default function RefundPage() {
               <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
               <li>పంపాల్సినవి: Profile ID • payment date • amount • payment reference / transaction ID • reason (1 line)</li>
               <li>Verify చేసి <b>2 working days</b> లో approve/decline తెలియజేస్తాం.</li>
+              <li>మీ email అందిన <b>24 గంటల్లో</b> మేము స్పందించి, request అందిందని, ఏమైనా వివరాలు మిస్ అయ్యాయా అని చెబుతాం. Approve లేదా decline నిర్ణయం మాత్రం <b>2 working days</b> లోపు తెలియజేస్తాం.</li>
               <li>Approve అయితే <b>5–7 working days</b> లో మీ bank/UPI కి credited అవుతుంది (bank timing బట్టి).</li>
               <li>Refund confirmation email మీకు పంపిస్తాం.</li>
             </>
@@ -101,6 +102,7 @@ export default function RefundPage() {
               <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
               <li>Send: Profile ID • payment date • amount • payment reference / transaction ID • reason (1 line)</li>
               <li>We verify and inform approve/decline within <b>2 working days</b>.</li>
+              <li>Within <b>24 hours</b> of your email we reply to confirm the request arrived and to say if anything is missing; the approve or decline decision itself comes within <b>2 working days</b>.</li>
               <li>On approval, credited to your bank/UPI in <b>5–7 working days</b> (depends on bank timing).</li>
               <li>Refund confirmation email is sent to you.</li>
             </>
@@ -131,7 +133,7 @@ export default function RefundPage() {
           {te ? (
             <>
               <li>ప్రతి payment కి receipt email/WhatsApp లో వస్తుంది.</li>
-              <li><b>GST invoice</b> కావాలంటే payment తర్వాత 24 గంటల్లో అడగండి (GSTIN ఉంటే పంపండి) — మన team పంపిస్తుంది.</li>
+              <li><b>GST invoice</b> కావాలంటే payment తర్వాత 24 గంటల్లో అడగండి (GSTIN ఉంటే పంపండి) — మా team పంపిస్తుంది.</li>
               <li>Prices అన్నీ INR లో, taxes తో సహా (చూపించిన price final).</li>
             </>
           ) : (
@@ -148,8 +150,8 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>ముందు మన support కి చెప్పండి. మీ complaint కి వర్తించే response మరియు refund సమయాలు ఈ policy లో ఉన్నాయి.</li>
-              <li>Bank chargeback initiate చేస్తే, మన records (payment ID + service usage) పంపిస్తాం.</li>
+              <li>ముందు మా support కి చెప్పండి. మీ complaint కి వర్తించే response మరియు refund సమయాలు ఈ policy లో ఉన్నాయి.</li>
+              <li>Bank chargeback initiate చేస్తే, మా records (payment ID + service usage) పంపిస్తాం.</li>
               <li>Fraudulent chargebacks అయితే account temporary suspend అవ్వచ్చు.</li>
             </>
           ) : (
@@ -169,7 +171,7 @@ export default function RefundPage() {
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           <div>Website: <b>https://{SITE_CONFIG.domain}</b> • Telegram: {SITE_CONFIG.officialChannel}</div>
           {SITE_CONFIG.owner.location ? <div>Business: {SITE_CONFIG.legalName}, {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (response within 24h)"}</div>
+          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (refund requests కి 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
           {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ deployment లో verified support contact configure కాలేదు; sensitive payment వివరాలను guessed address కు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
         </div>
       </div>

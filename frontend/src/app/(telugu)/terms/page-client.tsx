@@ -25,7 +25,7 @@ export default function TermsPage() {
         {te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
       </div>
 
-      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "Paid checkout ఇప్పుడు అందుబాటులో లేదు. డబ్బు పంపవద్దు. ఇప్పటికే ఉన్న refund/credit హక్కులు, response deadlines ఈ factual update వల్ల మారవు." : "Paid checkout is currently unavailable. Do not send money. Existing refund/credit rights and response deadlines are unchanged by this factual update."}</p>
+      <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
       <LegalSectionIndex te={te} />
 
@@ -35,7 +35,7 @@ export default function TermsPage() {
             <>
               <li>మన వివాహ (Manavivaha) ఒక <b>Telugu matrimony platform</b> — Telangana, Andhra Pradesh &amp;
                 other-state/NRI Telugu families కి <b>profiles + channels + WhatsApp sharing</b> service.</li>
-              <li>మనం <b>broker కాదు, marriage guarantee ఇవ్వము</b> — మన పని: correct profiles ని correct families కి చేర్చడం,
+              <li>మేము <b>broker కాదు, marriage guarantee ఇవ్వము</b> — మా పని: correct profiles ని correct families కి చేర్చడం,
                 safe &amp; respect తో.</li>
               <li>Website: {SITE_CONFIG.domain} • Telegram channel directory • WhatsApp sharing • Telegram: {SITE_CONFIG.officialChannel}</li>
             </>
@@ -56,14 +56,18 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>Bride: <b>18+</b> మరియు Groom: <b>21+</b> (Indian marriage law ప్రకారం).</li>
-              <li>Profile ని <b>స్వ-ఇచ్ఛతో</b> (own will) create చెయ్యాలి — family తో చెప్పినా OK, కానీ <b>వాళ్ల permission తో</b>.</li>
+              <li>ఇది <b>వివాహ సంబంధాల కోసం</b> మాత్రమే — dating సేవ కాదు.</li>
+              <li>Profile ని <b>స్వ-ఇచ్ఛతో</b> (own will) సృష్టించాలి — కుటుంబం సహాయం చేయవచ్చు, కానీ <b>ఆ profile యజమాని సమ్మతితో</b> మాత్రమే. వేరొకరి పేరుతో, వాళ్ల అనుమతి లేకుండా profile సృష్టించకూడదు.</li>
+              <li>మీరు <b>చట్టబద్ధంగా వివాహం చేసుకోవడానికి అర్హులు</b> అయి ఉండాలి — ఇప్పుడు వివాహ బంధంలో ఉండకూడదు.</li>
               <li>ఒక్క వ్యక్తికి — ఒక్క <b>active profile మాత్రమే</b> (duplicate profiles ban అవుతాయి).</li>
               <li>Aadhaar/PAN/photo verification అడగొచ్చు (trust కోసం) — ఇవ్వకపోతే profile <b>limited reach</b> లో ఉంటుంది.</li>
             </>
           ) : (
             <>
               <li>Bride: <b>18+</b> and Groom: <b>21+</b> (as per Indian marriage law).</li>
-              <li>Profiles must be created of your <b>own free will</b> — family involvement is fine, but <b>with their permission</b>.</li>
+              <li>This service is for <b>marriage introductions only</b> — it is not a dating service.</li>
+              <li>Profiles must be created of your <b>own free will</b> — family can help, but only <b>with the consent of the person the profile belongs to</b>. Do not create a profile in someone else&apos;s name without their permission.</li>
+              <li>You must be <b>legally free to marry</b> — not currently married.</li>
               <li>One person — one <b>active profile only</b> (duplicates get banned).</li>
               <li>We may ask for Aadhaar/PAN/photo verification (for trust) — without it your profile stays in <b>limited reach</b>.</li>
             </>
@@ -77,7 +81,7 @@ export default function TermsPage() {
             <>
               <li>ఇచ్చే details <b>నిజం</b> గా ఉండాలి — age, marital status, job, income, caste, photo.</li>
               <li>Fake ఫోటోలు, ఇతరుల ఫోటోలు, edit చేసిన ఫోటోలు → <b>వెంటనే ban</b> + legal action.</li>
-              <li>మీ profile కి copyright మీదే. Profile post ని మన channels/WhatsApp లో promote చెయ్యడానికి <b>permission ఇస్తున్నారు</b> (name, photo, details తో — మీ privacy settings బట్టి).</li>
+              <li>మీ profile కి copyright మీదే. Profile post ని మా channels/WhatsApp లో promote చెయ్యడానికి <b>permission ఇస్తున్నారు</b> (name, photo, details తో — మీ privacy settings బట్టి).</li>
               <li>Photo private mode / watermark — ఈ options ఉన్నాయి, మీ ఇష్టం.</li>
             </>
           ) : (
@@ -157,15 +161,15 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "7. మన limits (liability)" : "7. Our limits (liability)"}>
+      <Section title={te ? "7. మా పరిమితులు (liability)" : "7. Our limits (liability)"}>
         <ul>
           {te ? (
             <>
-              <li>Profiles ని verify చెయ్యడానికి మనం best efforts పెడతాం (photo review, ID review) — కానీ <b>100% guarantee ఇవ్వలేము</b>.
+              <li>Profiles ని verify చెయ్యడానికి మేము best efforts పెడతాం (photo review, ID review) — కానీ <b>100% guarantee ఇవ్వలేము</b>.
                 మీరే కూడా verify చెయ్యాలి (meeting, documents, family background).</li>
-              <li>వ్యక్తి వేరే వ్యక్తి మధ్య జరిగే matter, meetings, money dealings కి మనం <b>party కాదు, responsible కాదు</b>.</li>
-              <li>మనం ఇచ్చే service maximum liability = <b>మీ last 3 months లో pay చేసిన amount</b> వరకే.</li>
-              <li>Fraud జరిగిన వెంటనే <Link href="/safety" className="underline font-bold">/safety</Link> లో report చెయ్యండి — మనం 24h లో action తీసుకుంటాం (hide/ban + help).</li>
+              <li>వ్యక్తి వేరే వ్యక్తి మధ్య జరిగే matter, meetings, money dealings కి మేము <b>party కాదు, responsible కాదు</b>.</li>
+              <li>మేము ఇచ్చే service maximum liability = <b>మీ last 3 months లో pay చేసిన amount</b> వరకే.</li>
+              <li>Fraud జరిగిన వెంటనే <Link href="/safety" className="underline font-bold">/safety</Link> లో report చెయ్యండి — మేము 24 గంటల్లో చర్య తీసుకుంటాం (hide/ban + help).</li>
             </>
           ) : (
             <>
@@ -185,12 +189,14 @@ export default function TermsPage() {
             <>
               <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
+              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">/safety</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>support channel</>} కి email చెయ్యవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
               <li>మీరు account delete చెయ్యాలంటే — /privacy లో process (data delete, credits forfeit).</li>
             </>
           ) : (
             <>
               <li>Terms violations, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits are not refunded (in fraud cases).</li>
+              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">/safety</Link>, or email {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>the support channel</>}. We review it again (response times are in section 11).</li>
               <li>To delete your account — process in /privacy (data delete, credits forfeit).</li>
             </>
           )}
@@ -222,7 +228,7 @@ export default function TermsPage() {
               <li><b>ప్రస్తుత స్థితి:</b> Paid checkout అందుబాటులోకి వచ్చే వరకు referrals ని <b>track మాత్రమే</b> చేస్తాం. ఏదీ wallet లో credit కాదు, ఏ payout జరగదు. Payouts ప్రారంభించే ముందు ఈ page లో తెలియజేస్తాం.</li>
               <li><b>ఎవరు పాల్గొనవచ్చు:</b> phone verify అయిన, 18+ వయస్సు ఉన్న సభ్యులు. ప్రతి వ్యక్తికి ఒక్క referral account మాత్రమే. మీరు invite చేసిన friend మొదటి qualifying paid plan కి ఒక్కసారి మాత్రమే commission వస్తుంది; అదే member మళ్ళీ కొన్నా రెండోసారి రాదు.</li>
               <li><b>ఎప్పుడు లెక్కలోకి వస్తుంది:</b> payment gateway లో capture అయ్యి, refund/dispute కాని, verification మరియు fraud checks దాటిన sale మాత్రమే. Refund లేదా chargeback అయితే ఆ commission (మరియు దాని వల్ల వచ్చిన bonus) రద్దు అవుతుంది.</li>
-              <li><b>Wallet:</b> commission మొదట <b>Pending</b> లో ఉంటుంది, waiting period తర్వాత Available అవుతుంది. కొంత భాగం holdback గా ఉంచవచ్చు. ప్రస్తుత amounts, bonus thresholds, తేదీలు మీ referral page లో చూపిస్తాం; కొత్త పరిమితులు తగ్గించవచ్చు, పెంచం, గతంలో నమోదైన entries మారవు.</li>
+              <li><b>Wallet:</b> commission మొదట <b>Pending</b> లో ఉంటుంది, waiting period తర్వాత Available అవుతుంది. కొంత భాగం holdback గా ఉంచవచ్చు. ప్రస్తుత amounts, bonus thresholds, తేదీలు మీ referral page లో చూపిస్తాం; పరిమితులను తగ్గించవచ్చు, కానీ ఎప్పటికీ పెంచము; ఇప్పటికే నమోదైన entries మార్చము.</li>
               <li><b>Withdrawal (ప్రారంభమైనప్పుడు):</b> minimum మొత్తం, user భరించే fee, KYC/PAN, మరియు మొదటి withdrawal కి ముందు కనీసం కొన్ని cleared sales వంటి షరతులు వర్తిస్తాయి. Payment gateway, tax (TDS/GST) నియమాలు మరియు చట్టపరమైన ఆమోదాలు పూర్తయ్యే వరకు payouts ఉండవు.</li>
               <li><b>Fraud నియంత్రణ:</b> ఒకే phone, device, email లేదా payment instrument తో ఉన్న self-referrals, duplicate accounts, test accounts కి commission రాదు. అనుమానాస్పద cluster ని review లో పెట్టవచ్చు; మీరు appeal చేయవచ్చు (క్రింది Grievance చూడండి). కుటుంబ సభ్యులు ఒకే device వాడితే వెంటనే రద్దు చేయకుండా review చేస్తాం.</li>
               <li><b>ఆదాయ హామీ లేదు:</b> ఇది ఉద్యోగం లేదా ఆదాయ మార్గం కాదు. Friends కి earnings గురించి వాగ్దానాలు చెయ్యకండి. Spam, తప్పుడు ప్రకటనలు, కొనుగోలు చేయించడానికి ఒత్తిడి చేయడం నిషేధం; అలా చేస్తే referral ఖాతా నిలిపివేయవచ్చు.</li>

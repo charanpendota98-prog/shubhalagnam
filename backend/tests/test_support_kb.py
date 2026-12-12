@@ -73,9 +73,22 @@ def test_policy_numbers_match_published_pages():
     assert "within %s working days" % P["REFUND_REPLY_DAYS"] in refund
     assert "%s–%s working days" % (P["REFUND_CREDIT_MIN"], P["REFUND_CREDIT_MAX"]) in refund
     assert "%s–%s working days" % (P["DUP_REFUND_MIN"], P["DUP_REFUND_MAX"]) in refund
-    assert "fixed or refunded in %sh" % P["TECH_FIX_HOURS"] in refund
+    # The missing-credits window is a target on both surfaces, because the published
+    # page is the policy: the bot must not promise more than the page does.
+    tech_target = "we target a fix or refund within %s hours" % P["TECH_FIX_HOURS"]
+    assert tech_target in refund
+    failed_card = KB.card_by_id("payment_failed")
+    failed_en = KB.render(failed_card["body"]["en"], "en")
+    failed_te = KB.render(failed_card["body"]["te"], "te")
+    assert tech_target in failed_en
+    assert "గంటల్లో fix లేదా refund చేయడం మా లక్ష్యం" in failed_te
+    # Drift either way fails: neither surface may state the window as a guarantee.
+    assert "fixed or refunded in %sh" % P["TECH_FIX_HOURS"] not in refund
+    assert "fixed or refunded within %s hours" % P["TECH_FIX_HOURS"] not in failed_en
+    assert "గంటల్లో fix లేదా refund చేస్తాం" not in failed_te
     assert "within %s hours of payment" % P["GST_HOURS"] in refund
-    assert "response within %sh" % P["SUPPORT_REPLY_HOURS"] in refund
+    # The reply window the refund footer states, from the same constant.
+    assert "we reply to refund requests within %s hours" % P["SUPPORT_REPLY_HOURS"] in refund
     assert "Mon–Sat, %s AM – %s PM IST" % (P["WORK_FROM"], P["WORK_TO"]) in refund
     assert "within %s days" % P["GRIEVANCE_DAYS"] in privacy
     assert "acknowledged within %sh" % P["ACK_HOURS"] in privacy
