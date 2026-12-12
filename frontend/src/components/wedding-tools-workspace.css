@@ -39,3 +39,15 @@
 .mv-wedding-workspace button:not(:disabled), .mv-wedding-workspace a[class*="rounded-"] { transition: transform .2s ease, box-shadow .2s ease; }
 .mv-wedding-workspace button:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 26px -12px rgba(101,19,46,.6); }
 @media (prefers-reduced-motion: reduce) { .mv-wedding-workspace button:not(:disabled), .mv-wedding-workspace a[class*="rounded-"] { transition: none; } .mv-wedding-workspace button:not(:disabled):hover { transform: none; } }
+
+/* ---------- Biodata preview fits the screen ----------
+   The biodata document is authored at a fixed 800px width because that is the
+   export target. On a phone that width is wider than the viewport, so the
+   preview is scaled to the width it has instead of pushing the page sideways.
+   The canvas keeps its 800px layout size, so the JPG export and the print
+   output are untouched. */
+.biodata-preview-host{width:100%;max-width:100%;overflow:hidden;padding-bottom:1rem}
+.biodata-preview-scaled{width:800px;transform-origin:top left;margin:0}
+@media (min-width:820px){.biodata-preview-scaled{transform:none!important;height:auto!important;margin:0 auto}}
+@media print{.biodata-preview-host{overflow:visible!important}
+  .biodata-preview-scaled{transform:none!important;width:auto!important;height:auto!important;margin:0 auto!important}}

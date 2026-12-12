@@ -188,11 +188,36 @@ export default function BiodataPage() {
   const qrDataUrl = qrData?.profileId === documentProfileId ? qrData.dataUrl : "";
 
   const canvasRef = useRef<HTMLDivElement>(null);
+  const previewHostRef = useRef<HTMLDivElement>(null);
+  const [previewFit, setPreviewFit] = useState({ scale: 1, height: 0 });
   const photoInputRef = useRef<HTMLInputElement>(null);
   const queryAutofillHandled = useRef(false);
 
   // Form Data
   const [data, setData] = useState(createEmptyBiodata);
+
+  // The document is authored at a fixed 800px width (the export target). On a
+  // phone that width does not fit, so the preview is scaled to the space it has
+  // instead of forcing the reader to scroll sideways. The canvas element keeps
+  // its 800px layout size, so the JPG export and print output are unchanged.
+  useEffect(() => {
+    const host = previewHostRef.current;
+    const canvas = canvasRef.current;
+    if (!host || !canvas) return;
+    const measure = () => {
+      const available = host.clientWidth;
+      const scale = available > 0 ? Math.min(1, available / 800) : 1;
+      const height = canvas.offsetHeight;
+      setPreviewFit((prev) => (Math.abs(prev.scale - scale) < 0.005 && Math.abs(prev.height - height * scale) < 1
+        ? prev
+        : { scale, height: Math.round(height * scale) }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   const biodataField = (value: unknown, fallback = "") => {
     const text = String(value ?? "").trim();
@@ -785,8 +810,9 @@ export default function BiodataPage() {
         )}
 
         {/* ================= BIODATA CANVAS (PIXEL-PERFECT HD JPG TARGET) ================= */}
-        <p id="biodata-preview-help" className="text-sm leading-6 text-slate-600">{te ? "పూర్తి సైజు document ప్రివ్యూ. చిన్న స్క్రీన్‌లో పక్కకు స్క్రోల్ చేసి మొత్తం చూడండి; వివరాలు చదవడానికి లేదా మార్చడానికి Edit details తెరవండి. డౌన్‌లోడ్‌లో పూర్తి డాక్యుమెంట్ ఉంటుంది." : "Full-size document preview. On small screens, scroll sideways to see the whole document, or open Edit details to read and change fields. The download contains the full document."}</p>
-        <div className="overflow-x-auto pb-4" role="region" aria-label={te ? "బయోడేటా డాక్యుమెంట్ ప్రివ్యూ" : "Biodata document preview"} aria-describedby="biodata-preview-help" tabIndex={0}>
+        <p id="biodata-preview-help" className="text-sm leading-6 text-slate-600">{te ? "పూర్తి document ప్రివ్యూ, మీ స్క్రీన్‌కు సరిపోయేలా చిన్నదిగా చూపించబడింది. వివరాలు చదవడానికి లేదా మార్చడానికి Edit details తెరవండి. డౌన్‌లోడ్‌లో పూర్తి సైజు డాక్యుమెంట్ ఉంటుంది." : "Full document preview, scaled down to fit your screen. Open Edit details to read or change fields. The download contains the full-size document."}</p>
+        <div ref={previewHostRef} className="biodata-preview-host" role="region" aria-label={te ? "బయోడేటా డాక్యుమెంట్ ప్రివ్యూ" : "Biodata document preview"} aria-describedby="biodata-preview-help" tabIndex={0}>
+          <div className="biodata-preview-scaled" style={{ transform: `scale(${previewFit.scale})`, width: 800, height: previewFit.height || undefined }}>
           <div
             ref={canvasRef}
             data-biodata-canvas="true"
@@ -1022,6 +1048,7 @@ export default function BiodataPage() {
                 <span className="text-[9px] font-extrabold text-maroon block mt-0.5">{qrDataUrl ? (te ? "చూడటానికి స్కాన్ చేయండి" : "SCAN TO VIEW") : (te ? "PROFILE ID యాడ్ చేయండి" : "ADD PROFILE ID")}</span>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>

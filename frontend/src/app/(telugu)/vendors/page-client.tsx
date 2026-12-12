@@ -15,7 +15,7 @@ import { apiDisplayMessage, readApiJson } from "@/lib/api";
  *  • Vendor enquiries, owner dashboard, and share-ready promo assets
  *  • External channel posting and WhatsApp delivery are not implied by a listing
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { Duo, useDuo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
@@ -25,31 +25,44 @@ type Cat = { key: string; en: string; te: string; icon: string; count?: number }
 type Vendor = any;
 const EMPTY_VENDOR_LIST: Vendor[] = [];
 
-export default function VendorsPage() {
+type InitialDirectory = {
+  directory?: any | null;
+  packages?: any | null;
+  categories?: Cat[] | null;
+};
+
+export default function VendorsPage({ initial }: { initial?: InitialDirectory }) {
   const duo = useDuo();
   const { lang } = useLang();
   const te = lang === "te";
   const englishText = (value: unknown, fallback = "") => typeof value === "number"
     ? String(value)
     : apiDisplayMessage({ message_en: value }, false, fallback);
-  const [data, setData] = useState<any>(null);
-  const [pkgs, setPkgs] = useState<any>(null);
-  const [cats, setCats] = useState<Cat[]>([]);
+  // Server-rendered first paint: the directory, packages and categories arrive as
+  // props, so the page is complete before any JavaScript runs. The fetches below
+  // still run for filters and for the retry button.
+  const [data, setData] = useState<any>(initial?.directory ?? null);
+  const [pkgs, setPkgs] = useState<any>(initial?.packages ?? null);
+  const [cats, setCats] = useState<Cat[]>(initial?.categories ?? []);
   const [cat, setCat] = useState("");
   const [district, setDistrict] = useState("");
   const [q, setQ] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initial?.directory);
   const [copied, setCopied] = useState("");
   const [listError, setListError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [packageState, setPackageState] = useState("loading");
+  const [packageState, setPackageState] = useState(initial?.packages ? "ready" : "loading");
+  const skipServerDirectoryFetch = useRef(Boolean(initial?.directory));
+  const skipServerPackagesFetch = useRef(Boolean(initial?.packages));
 
   useEffect(() => {
+    if (skipServerPackagesFetch.current) { skipServerPackagesFetch.current = false; return; }
     fetch("/api/vendors/categories").then((r) => readApiJson(r)).then((d) => setCats(d.categories || [])).catch(() => { });
     fetch("/api/vendors/packages").then((r) => readApiJson(r)).then(d => { if (!d?.success || !Array.isArray(d.packages)) throw new Error("Unavailable"); setPkgs(d); setPackageState("ready"); }).catch(() => { setPkgs(null); setPackageState("failed"); });
   }, []);
 
   useEffect(() => {
+    if (skipServerDirectoryFetch.current) { skipServerDirectoryFetch.current = false; setLoading(false); return; }
     let active = true; setLoading(true); setListError(false); setData(null);
     const params = new URLSearchParams();
     if (cat) params.set("category", cat);
