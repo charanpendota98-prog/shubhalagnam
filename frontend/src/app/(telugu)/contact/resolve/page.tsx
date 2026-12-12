@@ -11,6 +11,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import {useLang} from "@/lib/lang";
 import { apiPost } from "@/lib/api";
+import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 type ResolveOk = { ok: true; wa_link: string; phone_masked: string };
 type State =
@@ -25,7 +27,10 @@ function ResolveInner() {
   // and removed from the address bar.
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<State>({ phase: "working" });
-  const started = useRef(false);
+  // One redeem per attempt: the token is single-use, so a retry must re-issue
+  // the same request rather than being blocked by the first attempt.
+  const redeemed = useRef(-1);
+  const [attempt, setAttempt] = useState(0);
   const {lang}=useLang();
   const te = lang === "te";
 
@@ -47,8 +52,8 @@ function ResolveInner() {
 
   useEffect(() => {
     if (token === null) return;    // fragment not read yet
-    if (started.current) return;   // redeem exactly once: the token is single-use
-    started.current = true;
+    if (redeemed.current === attempt) return;   // redeem once per attempt: the token is single-use
+    redeemed.current = attempt;
     if (!token) {
       setState({ phase: "error", message: te ? "QR లింక్ పూర్తిగా లేదు — మళ్లీ QR క్రియేట్ చేయండి." : "The QR link is incomplete — please create a fresh QR." });
       return;
@@ -62,7 +67,7 @@ function ResolveInner() {
         setState({ phase: "error", message: errorTelugu || (te ? "ఈ QR ఇక చెల్లదు (ఎక్స్‌పైరీ అయింది లేదా ఇప్పటికే వాడారు)." : "This QR is no longer valid (expired or already used).") });
       }
     });
-  }, [token, te]);
+  }, [token, te, attempt]);
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 py-16 text-center">
@@ -80,6 +85,47 @@ function ResolveInner() {
         <div>
           <p className="text-base font-bold text-slate-800">{state.message}</p>
           <p className="mt-2 text-sm text-slate-600">{te ? "QR 5 నిమిషాలు మాత్రమే చెల్లుంది, ఒక్కసారే పని చేస్తుంది." : "A QR stays valid for 5 minutes and works only once."}</p>
+        </div>
+      ) : null}
+      {state.phase === "error" || state.phase === "login" ? (
+        <div className="mt-6 w-full rounded-2xl border border-slate-200 bg-white p-4 text-left">
+          <p className="text-sm font-bold text-slate-800">{te ? "మీకు సహాయం కావాలా?" : "Need help?"}</p>
+          <p className="mt-1 text-[13px] text-slate-600 telugu">
+            {te
+              ? "మళ్లీ ప్రయత్నించవచ్చు, లేదా మా సహాయ బృందానికి చెప్పండి. కొత్త QR కావాలంటే, మీకు పంపిన వ్యక్తిని వాళ్ల ప్రొఫైల్ నుంచి కొత్త QR తీయమని అడగండి."
+              : "Try again, or tell our support team. If you need a new QR, ask the member to create a fresh one from their profile."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2 text-[13px] font-bold">
+            <button
+              type="button"
+              onClick={() => { setState({ phase: "working" }); setAttempt((n) => n + 1); }}
+              className="rounded-xl bg-[#7A0C2E] px-4 py-2 text-white"
+            >
+              {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+            </button>
+            <LocaleAnchor
+              href={`mailto:${POLICY_SUPPORT_EMAIL}?subject=${encodeURIComponent("Contact QR problem")}`}
+              className="rounded-xl border border-[#7A0C2E]/30 px-4 py-2 text-[#7A0C2E]"
+            >
+              {te ? "ఇమెయిల్ చేయండి" : "Email support"}
+            </LocaleAnchor>
+            {SITE_CONFIG.supportLink ? (
+              <LocaleAnchor
+                href={SITE_CONFIG.supportLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-emerald-700/40 px-4 py-2 text-emerald-800"
+              >
+                {te ? "వాట్సాప్ సహాయం" : "WhatsApp support"}
+              </LocaleAnchor>
+            ) : null}
+            <Link href="/" className="rounded-xl border border-slate-300 px-4 py-2 text-slate-700">
+              {te ? "హోమ్‌కు" : "Go home"}
+            </Link>
+          </div>
+          <p className="mt-3 text-[12px] text-slate-500 break-all">
+            {te ? "సహాయ ఇమెయిల్" : "Support email"}: {POLICY_SUPPORT_EMAIL}
+          </p>
         </div>
       ) : null}
       {state.phase === "ready" ? (

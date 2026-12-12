@@ -4,6 +4,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import {
   RefreshCw, MapPin, Scale, Coffee, ScrollText, IdCard, CalendarDays,
   CheckCircle2, AlertTriangle, Heart, type LucideIcon,
@@ -17,6 +18,10 @@ export default function SiteFooter() {
   const { tsapId, ready } = useSession();
   const signedIn = ready && !!tsapId;
   const year = new Date().getFullYear();
+  /* The support address is the same one the legal pages publish, so the footer
+     always carries a human route: a deployment with no support env still shows
+     the grievance/support inbox rather than nothing. */
+  const supportEmail = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
   /* ADVANCED-PASS 1 — same href-keyed icon language as SiteHeader/StickyCTA
      (design-system consistency); emoji were baked straight into the link
      label strings here, which looked inconsistent once the header switched
@@ -90,11 +95,11 @@ export default function SiteFooter() {
             </div>
           </div>
           <div className="text-xs opacity-75 mt-3 telugu leading-relaxed">
-            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు ₹99 నుంచి. ప్రాంతం, మతం, సమాజాల వారీగా {CHANNEL_STATS.by_tier.L3_CASTE} ఛానళ్ల వివరాలు.</>
-                : <>TS + AP Telugu Matrimony. ₹99 Sambandham — first 3 interest requests are free. Region • Religion • {CHANNEL_STATS.by_tier.L3_CASTE} community channel listings.</>}
+            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు ₹99 నుంచి. ప్రాంతం, మతం, సమాజాల వారీగా విభజించిన {CHANNEL_STATS.total} ఛానళ్ల వివరాలు — అందులో {CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా.</>
+                : <>TS + AP Telugu Matrimony. ₹99 Sambandham — first 3 interest requests are free. {CHANNEL_STATS.total} channel directory listings, split by region, religion and community — {CHANNEL_STATS.by_tier.L3_CASTE} of them community-wise.</>}
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
-            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `మొత్తం ${CHANNEL_STATS.total} వివరాలు (${CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా)` : `${CHANNEL_STATS.total} total directory listings (${CHANNEL_STATS.by_tier.L3_CASTE} community)`}</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `మొత్తం ${CHANNEL_STATS.total} ఛానళ్లు (${CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా)` : `${CHANNEL_STATS.total} channel listings (${CHANNEL_STATS.by_tier.L3_CASTE} community-wise)`}</span>
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "Telegram, అమల్లో ఉన్న WhatsApp సేవలు" : "Telegram + configured WhatsApp"}</span>
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? "ఫోటో గోప్యత ఎంపికలు" : "Photo privacy settings"}</span>
           </div>
@@ -140,9 +145,9 @@ export default function SiteFooter() {
           </div>
           <div className="mt-4 text-xs opacity-75">
             <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Configured channel listings"}</Link></div>
-            <div>Telegram: {SITE_CONFIG.officialChannel}</div>
+            <div>Telegram: {SITE_CONFIG.officialChannel} <span className="opacity-80">({te ? "సమాజ ఛానెల్, సహాయం కోసం కాదు" : "community channel, not support"})</span></div>
             <div>{te ? "వెబ్‌సైట్" : "Site"}: {SITE_CONFIG.domain}</div>
-            {SITE_CONFIG.supportEmail ? <div>{te ? "సహాయ ఈమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${SITE_CONFIG.supportEmail}`} className="underline underline-offset-2">{SITE_CONFIG.supportEmail}</LocaleAnchor></div> : null}
+            <div>{te ? "సహాయ ఇమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor></div>
             {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో హెల్ప్" : "Configured WhatsApp support"}</LocaleAnchor></div> : null}
             {SITE_CONFIG.supportPhoneDisplay ? <div>{te ? "ఫోన్" : "Phone"}: <LocaleAnchor href={`tel:${SITE_CONFIG.supportPhoneDisplay.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2">{SITE_CONFIG.supportPhoneDisplay}</LocaleAnchor></div> : null}
           </div>

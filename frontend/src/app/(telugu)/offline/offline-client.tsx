@@ -5,9 +5,10 @@ import "@/components/private-fallback.css";
 import "../resilience.css";
 
 import Link from "@/components/LocaleLink";
-import { FileCheck, Heart, Home, WifiOff } from "lucide-react";
+import { FileCheck, Heart, Home, RefreshCw, WifiOff } from "lucide-react";
 import { useLang } from "@/lib/lang";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 
 export default function OfflinePage() {
   const { lang } = useLang();
@@ -27,7 +28,10 @@ export default function OfflinePage() {
           )}
         </p>
         <div className="mt-4 flex flex-col gap-2">
-          <Link href="/" className="py-3 rounded-2xl maroon-gradient text-white font-bold text-[13px]">
+          <button type="button" onClick={() => window.location.reload()} className="py-3 rounded-2xl maroon-gradient text-white font-bold text-[13px] inline-flex items-center justify-center">
+            <RefreshCw aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+          </button>
+          <Link href="/" className="py-3 rounded-2xl border border-maroon/25 text-maroon font-bold text-[13px] inline-flex items-center justify-center">
             <Home aria-hidden="true" className="mr-2 h-4 w-4 shrink-0" />{te ? "హోమ్‌కు వెళ్ళండి" : "Go home"}
           </Link>
           <Link href="/matches" className="py-3 rounded-2xl border border-maroon/25 text-maroon font-bold text-[13px]">
@@ -42,9 +46,9 @@ export default function OfflinePage() {
             {te ? "వాట్సాప్ హెల్ప్ తెరవండి" : "Open WhatsApp support (configured contact)"}
           </LocaleAnchor>
         ) : (
-          <p className="mt-4 text-[11px] text-gray-500">
-            {te ? "ఈ వెబ్‌సైట్‌లో వాట్సాప్ సహాయ సంప్రదింపు వివరాలు అందుబాటులో లేవు." : "WhatsApp support is not configured for this deployment."}
-          </p>
+          <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-[11px] font-bold text-white focus-brand break-words">
+            {te ? `సహాయ ఇమెయిల్: ${POLICY_SUPPORT_EMAIL}` : `Support email: ${POLICY_SUPPORT_EMAIL}`}
+          </LocaleAnchor>
         )}
       </div>
     </div>
