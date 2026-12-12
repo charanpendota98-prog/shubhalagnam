@@ -47,6 +47,31 @@ def key_pair() -> tuple[str, str]:
     return b64urlencode(public_raw), b64urlencode(private_raw)
 
 
+def footer_support_address(footer: str, policy_facts: str) -> str | None:
+    """The support address the footer prints, or None when it could print a blank one.
+
+    The invariant: the footer always shows a real support address, never an empty
+    string. That holds while the footer derives its address from the owner-supplied
+    SITE_CONFIG.supportEmail with the published policy address as the fallback, the
+    published address is itself a non-empty address literal, and the footer renders
+    that derived value as both the mailto target and the visible text. A footer that
+    prints the raw env value can print nothing, which is the state this catches.
+    """
+    published = re.search(r'POLICY_SUPPORT_EMAIL\s*=\s*"([^"]*)"', policy_facts)
+    if not published or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", published.group(1)):
+        return None
+    if not re.search(
+        r"const\s+supportEmail\s*=\s*SITE_CONFIG\.supportEmail\s*\|\|\s*POLICY_SUPPORT_EMAIL\s*;",
+        footer,
+    ):
+        return None
+    if "mailto:${supportEmail}" not in footer:
+        return None
+    if ">{supportEmail}<" not in footer:
+        return None
+    return published.group(1)
+
+
 class VapidContactConfigurationTests(unittest.TestCase):
     def test_blank_configuration_is_not_ready(self):
         with contact_env():
@@ -108,7 +133,19 @@ class FrontendContactConfigurationTests(unittest.TestCase):
         self.assertIn("SITE_CONFIG.owner.location ?", refund)
         self.assertIn("!POLICY_SUPPORT_EMAIL ?", refund)
         self.assertIn("POLICY_SUPPORT_EMAIL ?", terms)
-        self.assertIn("SITE_CONFIG.supportEmail ?", footer)
+        policy_facts = self.read("frontend/src/lib/policy-facts.ts")
+        # The footer must print a real address rather than suppress a blank row: it
+        # falls back to the published policy address, so it is never empty.
+        self.assertEqual(footer_support_address(footer, policy_facts), "manavivaha@gmail.com")
+        # Mutation cases: the check must fail if the footer goes back to the raw env
+        # value, if the published fallback is emptied, or if the derived value stops
+        # being what the link renders.
+        self.assertIsNone(footer_support_address(
+            footer.replace("SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL", "SITE_CONFIG.supportEmail"),
+            policy_facts,
+        ))
+        self.assertIsNone(footer_support_address(footer, 'export const POLICY_SUPPORT_EMAIL = "";'))
+        self.assertIsNone(footer_support_address(footer.replace(">{supportEmail}<", "><"), policy_facts))
         self.assertIn("...(SUPPORT_EMAIL ? { email: SUPPORT_EMAIL } : {})", layout)
         self.assertIn("...(CONTACT_POINT ? { contactPoint: CONTACT_POINT } : {})", layout)
         self.assertNotIn("email: SITE_CONFIG.supportEmail,", home)
