@@ -6,7 +6,7 @@ for(const lang of ['te','en'] as const)for(const width of [390,1280])test(`URL l
  await page.route('**/api/**',r=>r.fulfill({json:{valid:false,success:true,items:[],profiles:[],tips:[],report_categories:[],verify_levels:[]}}));
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(localeHref('/safety',lang));await expect(page.locator('html')).toHaveAttribute('lang',lang+'-IN');await expect(page.locator('main h1')).toHaveText(lang==='en'?'Your safety is our responsibility':'మీ భద్రత మా బాధ్యత');
- const hint=page.getByRole('link',{name:'View in English',exact:true});if(lang==='te'){await expect(hint).toHaveAttribute('href','/en/safety');const y=(await page.locator('main h1').boundingBox())!.y;await page.getByRole('button',{name:'భాష సూచనను మూసివేయండి'}).click();expect((await page.locator('main h1').boundingBox())!.y).toBe(y);await page.reload();await expect(hint).toHaveCount(0)}else await expect(hint).toHaveCount(0);
+ const hint=page.getByRole('link',{name:'View in English',exact:true});if(lang==='te'){await expect(hint).toHaveAttribute('href','/en/safety');const y=(await page.locator('main h1').boundingBox())!.y;await page.getByRole('button',{name:'భాష సజెషన్‌ను క్లోజ్ చేయండి'}).click();expect((await page.locator('main h1').boundingBox())!.y).toBe(y);await page.reload();await expect(hint).toHaveCount(0)}else await expect(hint).toHaveCount(0);
  await expect(page.locator('header a.header-home')).toHaveAttribute('href',localeHref('/',lang));// The home link navigates once the page is hydrated; a click that lands mid-hydration is
 // swallowed. Probed on this build at 390 te: clicking after networkidle + 1500ms took
 // /safety -> / , so the link works and the assertion is kept - the click is retried

@@ -16,7 +16,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])for(const religi
     expect(await canvas.innerText()).not.toMatch(/Gothram|గోత్రం|Nakshatra|నక్షత్రం/);
     if(religion==='Hindu')await page.screenshot({path:info.outputPath('choice.png')});
     await choice.selectOption('Hindu');
-    await page.getByRole('button',{name:te?'వివరాలను సవరించండి':'Edit details',exact:true}).click();
+    await page.getByRole('button',{name:te?'వివరాలను ఎడిట్ చేయండి':'Edit details',exact:true}).click();
     await page.getByLabel(te?'పూర్తి పేరు':'Full name',{exact:true}).fill('ISOLATED BIODATA ONLY');
     await page.getByLabel(te?'గోత్రం':'Gothram',{exact:true}).fill('ISOLATED_HINDU_GOTHRAM');
     await choice.selectOption(religion);

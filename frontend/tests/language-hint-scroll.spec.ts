@@ -9,7 +9,7 @@ for(const width of [390,1280])test(`language hint is compact and collapses on sc
  await expect(hint).toBeVisible();
  const box=(await hint.boundingBox())!;
  expect(box.height).toBeLessThanOrEqual(52);
- await expect(page.getByRole('button',{name:'భాష సూచనను మూసివేయండి'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'భాష సజెషన్‌ను క్లోజ్ చేయండి'})).toBeVisible();
  await page.evaluate(()=>window.scrollTo(0,40));await page.waitForTimeout(150);await expect(hint).toBeVisible();
  const nav=page.locator('.mobile-bottom-nav');
  if(width<1024){await expect(nav).toBeVisible();const nb=(await nav.boundingBox())!;const hb=(await hint.boundingBox())!;expect(hb.y+hb.height).toBeLessThanOrEqual(nb.y);}
