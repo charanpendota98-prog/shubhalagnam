@@ -145,7 +145,7 @@ export default function VisitDigest({ myId }: { myId: string }) {
   }
 
   const profileText = digest.profileState === "listed"
-    ? (te ? "ప్రొఫైల్ సెర్చ్‌లో కనిపిస్తోంది" : "Profile is in public search")
+    ? (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile is in public search")
     : digest.profileState === "hidden"
     ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile is hidden")
     : digest.profileState === "pending"
@@ -157,8 +157,8 @@ export default function VisitDigest({ myId }: { myId: string }) {
       icon: Heart,
       value: digest.newInterests,
       label: hasPrevious
-        ? (te ? "కొత్త ఆసక్తి అభ్యర్థనలు" : "New interests")
-        : (te ? "మీకు వచ్చిన ఆసక్తి అభ్యర్థనలు" : "Interests you have received"),
+        ? (te ? "కొత్త ఆసక్తి రిక్వెస్ట్‌లు" : "New interests")
+        : (te ? "మీకు వచ్చిన ఆసక్తి రిక్వెస్ట్‌లు" : "Interests you have received"),
       note: digest.pendingInterests > 0
         ? (te ? `${digest.pendingInterests} సమాధానం ఇవ్వాల్సినవి` : `${digest.pendingInterests} waiting for your answer`)
         : (te ? "సమాధానం ఇవ్వాల్సినవి లేవు" : "Nothing waiting for you"),
@@ -169,7 +169,7 @@ export default function VisitDigest({ myId }: { myId: string }) {
       value: digest.replies,
       label: hasPrevious
         ? (te ? "కొత్త సమాధానాలు" : "New replies")
-        : (te ? "మీ అభ్యర్థనలకు సమాధానాలు" : "Replies to your requests"),
+        : (te ? "మీ రిక్వెస్ట్‌లకు సమాధానాలు" : "Replies to your requests"),
       note: digest.acceptedReplies > 0
         ? (te ? `${digest.acceptedReplies} అంగీకారం` : `${digest.acceptedReplies} accepted in total`)
         : (te ? "ఇంకా అంగీకారాలు లేవు" : "No accepted requests yet"),
@@ -180,8 +180,8 @@ export default function VisitDigest({ myId }: { myId: string }) {
       value: digest.credits,
       label: te ? "మిగిలిన క్రెడిట్లు" : "Credits left",
       note: digest.credits > 0
-        ? (te ? "ఒక ఆసక్తి అభ్యర్థనకు 1 క్రెడిట్" : "One credit sends one interest")
-        : (te ? "అభ్యర్థన పంపాలంటే క్రెడిట్ కావాలి" : "A credit is needed to send an interest"),
+        ? (te ? "ఒక ఆసక్తి రిక్వెస్ట్‌కు 1 క్రెడిట్" : "One credit sends one interest")
+        : (te ? "రిక్వెస్ట్ పంపాలంటే క్రెడిట్ కావాలి" : "A credit is needed to send an interest"),
       href: "/pricing",
     },
   ];

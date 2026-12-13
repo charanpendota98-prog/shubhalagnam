@@ -67,7 +67,7 @@ export function communityFaq(options = {}) {
   items.push(
     {
       id: "verification",
-      q: te ? `${community} ప్రొఫైళ్లు ధృవీకరించబడ్డాయా?` : `Are the ${community} profiles verified?`,
+      q: te ? `${community} ప్రొఫైళ్లు వెరిఫై అయ్యాయా?` : `Are the ${community} profiles verified?`,
       a: fact("notVerified", te),
     },
     {
