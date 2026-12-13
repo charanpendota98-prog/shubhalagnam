@@ -36,7 +36,7 @@ class PricingTeluguTests(unittest.TestCase):
         for code in ('S_99', 'S_199', 'S_299', 'S_499'):
             text = ' '.join(plans[code]['perksTe'])
             self.assertIn('అంగీకరించాక', text)
-            self.assertIn('అంగీకరించిన అభ్యర్థన వద్ద', text)
+            self.assertIn('అంగీకరించిన రిక్వెస్ట్ వద్ద', text)
             self.assertIn('వాపసు నిబంధనలు', text)
         self.assertIn('హామీ లేదు', catalogue()['ADDONS']['VERIFY_199']['telugu'])
 
@@ -45,7 +45,7 @@ class PricingTeluguTests(unittest.TestCase):
         self.assertEqual([(x['price'], x['days']) for x in data['ADDONS'].values()], [(49, 1), (49, 30), (199, 0)])
         renewal = data['RENEWALS']['RENEW_99']
         self.assertEqual((renewal['price'], renewal['profiles'], renewal['validity_days']), (99, 8, 30))
-        self.assertIn('అభ్యర్థనలు', renewal['telugu'])
+        self.assertIn('రిక్వెస్ట్‌లు', renewal['telugu'])
 
 
 if __name__ == '__main__':

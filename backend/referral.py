@@ -982,7 +982,7 @@ def share_kit(user: Dict) -> Dict:
         "these credits are separate from any reward."
     )
     credit_rule_te = (
-        "చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు వస్తాయి; "
+        "చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి రిక్వెస్ట్ క్రెడిట్‌లు వస్తాయి; "
         "ఈ క్రెడిట్‌లు ఏదైనా బహుమతికి వేరు."
     )
     terms_note_en = f"Rewards, credits and eligibility are explained in the referral programme terms: {rules_link}"
@@ -1006,18 +1006,18 @@ def share_kit(user: Dict) -> Dict:
     ]
     variants_te = [
         f"నమస్కారం! {name_te} గారు మన వివాహ (Mana Vivaha) నమోదు లింక్‌ను మీతో పంచుకుంటున్నారు: {link}\n\n"
-        f"ఉచిత నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"ఉచిత నమోదుతో 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి.\n"
         f"{credit_rule_te}\n{terms_note_te}",
         f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో చేరండి.\n\n"
-        f"ఉచిత నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"ఉచిత నమోదుతో 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి.\n"
         f"నా referral code: {code}\nనా లింక్: {link}\n{terms_note_te}",
-        f"మన వివాహలో చేరండి.\nఉచిత నమోదు - 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"మన వివాహలో చేరండి.\nఉచిత నమోదు - 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి.\n"
         f"Referral code: {code}\nనా లింక్ తెరవండి: {link}\n{credit_rule_te}\nనిబంధనలు: {rules_link}",
         f"మీ కుటుంబంతో మన వివాహ నమోదు లింక్‌ను పంచుకోండి: {link}\n"
-        f"నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. Referral credits మరియు ఏదైనా బహుమతికి వేర్వేరు అర్హత నియమాలు ఉన్నాయి.\n"
+        f"నమోదు ఉచితం; 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. Referral credits మరియు ఏదైనా బహుమతికి వేర్వేరు అర్హత నియమాలు ఉన్నాయి.\n"
         f"వివరాలు: {rules_link}",
         f"మన వివాహ referral\nCode: {code}\nలింక్: {link}\n"
-        f"ఉచిత నమోదు - 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి.\n"
+        f"ఉచిత నమోదు - 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి.\n"
         f"ఏదైనా referral బహుమతి మొదటి చెల్లింపు అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}",
     ]
 
@@ -1037,26 +1037,26 @@ def share_kit(user: Dict) -> Dict:
     ]
     video_kit_te = [
         {"style": "15-second informational video", "script": (
-            f"మన వివాహలో ఉచితంగా నమోదు చేసుకోండి. నమోదుతో 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. "
+            f"మన వివాహలో ఉచితంగా నమోదు చేసుకోండి. నమోదుతో 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. "
             f"నా referral link: {link}. ఏదైనా బహుమతి అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}."
         )},
         {"style": "30-second informational video", "script": (
-            f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో మీ ప్రొఫైల్ నమోదు చేసుకోండి. నమోదు ఉచితం; 3 ఆసక్తి అభ్యర్థనలు లభిస్తాయి. "
+            f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో మీ ప్రొఫైల్ నమోదు చేసుకోండి. నమోదు ఉచితం; 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. "
             f"ప్లాన్ ధరలు, చెల్లుబాటు మరియు సంప్రదింపు అనుమతి నియమాలు ముందుగా పరిశీలించండి. నా లింక్ {link}. "
-            f"చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి అభ్యర్థన క్రెడిట్‌లు వస్తాయి; "
+            f"చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి రిక్వెస్ట్ క్రెడిట్‌లు వస్తాయి; "
             f"ఈ క్రెడిట్‌లు ఏదైనా ఒక్కసారి బహుమతికి వేరు. బహుమతి ఉంటే, అది మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపుపై మాత్రమే; "
             f"మినహాయింపులు మరియు మాన్యువల్ సమీక్ష వర్తిస్తాయి. నిబంధనలు: {rules_link}."
         )},
     ]
 
     telegram_text_en = f"Mana Vivaha referral code {code} — free registration and 3 interest requests. Terms: {rules_link}"
-    telegram_text_te = f"మన వివాహ referral code {code} — ఉచిత నమోదు మరియు 3 ఆసక్తి అభ్యర్థనలు. నిబంధనలు: {rules_link}"
+    telegram_text_te = f"మన వివాహ referral code {code} — ఉచిత నమోదు మరియు 3 ఆసక్తి రిక్వెస్ట్‌లు. నిబంధనలు: {rules_link}"
     sms_text_en = f"Mana Vivaha — free registration, 3 interest requests. My referral code: {code}. Link: {link}. Terms: {rules_link}"
-    sms_text_te = f"మన వివాహ — ఉచిత నమోదు, 3 ఆసక్తి అభ్యర్థనలు. నా referral code: {code}. లింక్: {link}. నిబంధనలు: {rules_link}"
+    sms_text_te = f"మన వివాహ — ఉచిత నమోదు, 3 ఆసక్తి రిక్వెస్ట్‌లు. నా referral code: {code}. లింక్: {link}. నిబంధనలు: {rules_link}"
     poster_text_en = f"MANA VIVAHA • మన వివాహ\nFree registration • 3 interest requests\nCode: {code}\nReferral terms: {rules_link}"
-    poster_text_te = f"మన వివాహ • Mana Vivaha\nఉచిత నమోదు • 3 ఆసక్తి అభ్యర్థనలు\nCode: {code}\nReferral నిబంధనలు: {rules_link}"
+    poster_text_te = f"మన వివాహ • Mana Vivaha\nఉచిత నమోదు • 3 ఆసక్తి రిక్వెస్ట్‌లు\nCode: {code}\nReferral నిబంధనలు: {rules_link}"
     status_text_en = f"Mana Vivaha — free registration and 3 interest requests. My referral code: {code}. Link: {link}. Terms: {rules_link}"
-    status_text_te = f"మన వివాహ — ఉచిత నమోదు మరియు 3 ఆసక్తి అభ్యర్థనలు. నా referral code: {code}. లింక్: {link}. నిబంధనలు: {rules_link}"
+    status_text_te = f"మన వివాహ — ఉచిత నమోదు మరియు 3 ఆసక్తి రిక్వెస్ట్‌లు. నా referral code: {code}. లింక్: {link}. నిబంధనలు: {rules_link}"
     telegram_share_en = "https://t.me/share/url?url=%s&text=%s" % (_urlenc(link), _urlenc(telegram_text_en))
     telegram_share_te = "https://t.me/share/url?url=%s&text=%s" % (_urlenc(link), _urlenc(telegram_text_te))
 
@@ -1346,7 +1346,7 @@ LEDGER_LABELS = {
     "commission":     ("First-plan referral reward", "మొదటి ప్లాన్ రిఫరల్ రివార్డ్"),
     "milestone":      ("Milestone reward", "మైల్‌స్టోన్ రివార్డ్"),
     "reversal":       ("Refund / chargeback clawback", "రిఫండ్ క్లాబ్యాక్"),
-    "payout_request": ("Payout requested (review)", "పేఅవుట్ అభ్యర్థన (సమీక్ష)"),
+    "payout_request": ("Payout requested (review)", "పేఅవుట్ రిక్వెస్ట్ (సమీక్ష)"),
     "payout_paid":    ("Payout paid", "పేఅవుట్ చెల్లించబడింది"),
     "payout_reject":  ("Payout returned to wallet", "పేఅవుట్ వాలెట్‌కు తిరిగి"),
 }
@@ -1737,7 +1737,7 @@ def wallet_statement(user: Dict, types: Optional[List[str]] = None,
             "formula_en": f"₹{_money(earned)} earned − ₹{_money(reversed_total)} reversed "
                           f"− ₹{_money(pending)} requested − ₹{_money(paid_out)} paid out = ₹{_money(expected)}",
             "formula_te": f"₹{_money(earned)} సంపాదన − ₹{_money(reversed_total)} రివర్స్ "
-                          f"− ₹{_money(pending)} అభ్యర్థన − ₹{_money(paid_out)} చెల్లింపు = ₹{_money(expected)}",
+                          f"− ₹{_money(pending)} రిక్వెస్ట్ − ₹{_money(paid_out)} చెల్లింపు = ₹{_money(expected)}",
             "expected_wallet": expected,
             "actual_wallet": wallet,
             "reconciles": abs(expected - wallet) <= 0.01,
@@ -1877,7 +1877,7 @@ def earnings_explainer(user: Dict, all_users: List[Dict]) -> Dict:
                        + f" · ₹{_money(pending)} payout requested · ₹{_money(paid_out)} paid out · wallet ₹{_money(wallet)}"),
         "formula_te": (f"₹{_money(gross)} నమోదైన సంపాదన"
                        + (f" · −₹{_money(reversed_total)} రివర్స్" if reversed_total else "")
-                       + f" · ₹{_money(pending)} పేఅవుట్ అభ్యర్థన · ₹{_money(paid_out)} చెల్లించారు · వాలెట్ ₹{_money(wallet)}"),
+                       + f" · ₹{_money(pending)} పేఅవుట్ రిక్వెస్ట్ · ₹{_money(paid_out)} చెల్లించారు · వాలెట్ ₹{_money(wallet)}"),
         "note_en": ("Only realised rewards are counted. Registrations alone are never shown as "
                     "money you will receive — a reward needs that person's first eligible paid plan."),
         "note_te": ("నిజంగా వచ్చిన రివార్డ్‌లే లెక్కలోకి వస్తాయి. నమోదులను రాబోయే డబ్బుగా చూపము — "

@@ -274,7 +274,7 @@ def pinned_welcome(key: str, ch: Dict | None = None) -> str:
         f"{('*%s*' % caste_or_type) if caste_or_type else 'Telugu Matrimony — TS + AP'}\n"
         f"{members_line}"
         "ఇక్కడ ఏం దొరుకుతుంది:\n"
-        "ℹ️ Members అందించిన profile వివరాలు — వ్యక్తిగత వివరాలను స్వయంగా ధృవీకరించుకోండి\n"
+        "ℹ️ Members అందించిన profile వివరాలు — వ్యక్తిగత వివరాలను స్వయంగా వెరిఫై చేసుకోండి\n"
         "🔒 ఫోటో visibility privacy settings మీద ఆధారపడి ఉంటుంది\n"
         "ℹ️ *వేద గుణమేళనం* ఒక జ్యోతిష్య గణన మాత్రమే; వివాహ నిర్ణయానికి హామీ కాదు\n"
         "✅ Owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; notification delivery హామీ లేదు\n\n"

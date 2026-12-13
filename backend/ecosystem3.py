@@ -242,9 +242,9 @@ BADGE_CATALOG: Dict[str, Dict[str, str]] = {
     },
     "phone": {
         "en": "Phone Access Confirmed",
-        "te": "ఫోన్ నంబర్ ధృవీకరించబడింది",
+        "te": "ఫోన్ నంబర్ వెరిఫై అయింది",
         "scope_en": "Phone number access was confirmed on this account.",
-        "scope_te": "ఈ ఖాతాలో ఫోన్ నంబర్ యాక్సెస్ ధృవీకరించబడింది.",
+        "scope_te": "ఈ ఖాతాలో ఫోన్ నంబర్ యాక్సెస్ వెరిఫై అయింది.",
     },
 }
 

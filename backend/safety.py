@@ -141,8 +141,8 @@ def block_list(owner_id: str, blocks: Optional[List[Dict]] = None) -> List[Dict]
 # --------------------------------------------------------------- verification
 VERIFY_LEVELS = ["none", "phone", "photo", "id"]
 VERIFY_TELUGU = {
-    "none": "ధృవీకరణ ఇంకా లేదు",
-    "phone": "📱 ఫోన్ OTP ద్వారా ధృవీకరించబడింది",
+    "none": "వెరిఫికేషన్ ఇంకా లేదు",
+    "phone": "📱 ఫోన్ OTP వెరిఫై అయింది",
     "photo": "📸 ఫోటోను బృందం సమీక్షించి ఆమోదించింది",
     "id": "🪪 ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా సమీక్షించింది",
 }
@@ -284,7 +284,7 @@ def resolve_report(report_id: str, action: str, note: str = "",
 def safety_tips() -> List[Dict]:
     """Bilingual safety tips for the public safety page and welcome message."""
     return [
-        {"icon": "💰", "title": "అత్యవసర డబ్బు అభ్యర్థనలపై జాగ్రత్త",
+        {"icon": "💰", "title": "అత్యవసర డబ్బు రిక్వెస్ట్‌లపై జాగ్రత్త",
          "title_en": "Be cautious of urgent requests for money",
          "telugu": "Registration fee / visa / hospital / train ticket అంటూ వెంటనే డబ్బు అడిగితే, చెల్లించే ముందు కుటుంబంతో స్వతంత్రంగా నిర్ధారించండి. అనుమానం ఉంటే report చేయండి; review సమయం, ఫలితం మారవచ్చు.",
          "en": "Registration fees, visas, hospital costs, or travel tickets can be used to pressure you. Verify any request independently with family before paying. Report concerns; review timing and outcomes may vary."},

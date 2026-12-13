@@ -15,8 +15,8 @@ from quality import _height_cm, diet_preference_match, income_range_comparison
 
 # Values shown as profile facts only. Similarity is not a compatibility claim.
 PROFILE_FIELDS: Tuple[Tuple[str, str, str], ...] = (
-    ("caste", "Community", "కమ్యూనిటీ"),
-    ("sub_caste", "Sub-community", "ఉప-కమ్యూనిటీ"),
+    ("caste", "Community", "సమాజం"),
+    ("sub_caste", "Sub-community", "ఉప-సమాజం"),
     ("district", "District", "జిల్లా"),
     ("state", "State", "రాష్ట్రం"),
     ("education", "Education", "విద్య"),
@@ -235,7 +235,7 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
     if age_a is not None and age_b is not None:
         gap = abs(age_a - age_b)
         note = f"Member-entered ages are {age_a} and {age_b}; the difference is {gap} year(s). Verify dates independently."
-        note_te = f"సభ్యులు నమోదు చేసిన వయస్సులు {age_a} మరియు {age_b}; తేడా {gap} సంవత్సరం(లు). తేదీలను స్వతంత్రంగా ధృవీకరించండి."
+        note_te = f"సభ్యులు నమోదు చేసిన వయస్సులు {age_a} మరియు {age_b}; తేడా {gap} సంవత్సరం(లు). తేదీలను స్వతంత్రంగా వెరిఫై చేయండి."
         observations.append(note)
         observations_te.append(note_te)
         breakdown.append({"key": "age", "label": "Age", "telugu": "వయస్సు", "status": "listed", "note": note, "note_te": note_te})
@@ -395,7 +395,7 @@ def categorize_matches_v3(
             },
             "similar_preferences": {
                 "title_en": "Shared Community & Background Details",
-                "title_te": "ఒకే కమ్యూనిటీ / నేపథ్య వివరాలు ఉన్నవి",
+                "title_te": "ఒకే సమాజం / నేపథ్య వివరాలు ఉన్నవి",
                 "count": len(similar_background[:cap]),
                 "items": similar_background[:cap],
             },

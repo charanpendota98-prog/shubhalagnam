@@ -77,45 +77,45 @@ def sanitize_public_payload(value):
 PLANS: Dict[str, Dict] = {
     "FREE": {
         "code": "FREE", "price": 0, "profiles": 3, "validity_days": 365,
-        "label": "Free Start", "telugu": "మొదటి 3 అభ్యర్థనలు ఉచితం", "badge": "No payment required",
+        "label": "Free Start", "telugu": "మొదటి 3 రిక్వెస్ట్‌లు ఉచితం", "badge": "No payment required",
         "per_profile": 0, "perks": ["3 interest requests", "Profile card generation", "No payment required"],
-        "perksTe": ["3 ఉచిత అభ్యర్థనలు", "ప్రొఫైల్ కార్డ్", "చెల్లింపు అవసరం లేదు"],
+        "perksTe": ["3 ఉచిత రిక్వెస్ట్‌లు", "ప్రొఫైల్ కార్డ్", "చెల్లింపు అవసరం లేదు"],
     },
     "S_99": {
         "code": "S_99", "price": 99, "profiles": 5, "validity_days": 30,
-        "label": "Sambandham", "telugu": "₹99కు 5 అభ్యర్థనలు", "badge": "Entry",
+        "label": "Sambandham", "telugu": "₹99కు 5 రిక్వెస్ట్‌లు", "badge": "Entry",
         "per_profile": 20, "perks": ["5 interest requests", "30-day credit validity", "Contact access in accepted-request account views after owner acceptance", "Refund policy as shown in your account"],
-        "perksTe": ["5 అభ్యర్థనలు", "క్రెడిట్ల గడువు 30 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
+        "perksTe": ["5 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 30 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
     },
     "S_199": {
         "code": "S_199", "price": 199, "profiles": 12, "validity_days": 45,
-        "label": "Family", "telugu": "₹199కు 12 అభ్యర్థనలు", "badge": "",
+        "label": "Family", "telugu": "₹199కు 12 రిక్వెస్ట్‌లు", "badge": "",
         "per_profile": 17, "perks": ["12 interest requests", "45-day credit validity", "Contact access in accepted-request account views after owner acceptance", "Refund policy as shown in your account"],
-        "perksTe": ["12 అభ్యర్థనలు", "క్రెడిట్ల గడువు 45 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
+        "perksTe": ["12 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 45 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
     },
     "S_299": {
         "code": "S_299", "price": 299, "profiles": 25, "validity_days": 60,
-        "label": "Premium", "telugu": "₹299కు 25 అభ్యర్థనలు", "badge": "",
+        "label": "Premium", "telugu": "₹299కు 25 రిక్వెస్ట్‌లు", "badge": "",
         "per_profile": 12, "perks": ["25 interest requests", "60-day credit validity", "Who-viewed names while this plan is active", "Contact details only after the profile owner accepts", "Refund policy as shown in your account"],
-        "perksTe": ["25 అభ్యర్థనలు", "క్రెడిట్ల గడువు 60 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
+        "perksTe": ["25 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 60 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
     },
     "S_499": {
         "code": "S_499", "price": 499, "profiles": 50, "validity_days": 90,
-        "label": "VIP", "telugu": "₹499కు 50 అభ్యర్థనలు", "badge": "VIP",
+        "label": "VIP", "telugu": "₹499కు 50 రిక్వెస్ట్‌లు", "badge": "VIP",
         "per_profile": 10, "perks": ["50 interest requests", "90-day credit validity", "Who-viewed names while this plan is active", "Contact details only after the profile owner accepts", "Refund policy as shown in your account"],
-        "perksTe": ["50 అభ్యర్థనలు", "క్రెడిట్ల గడువు 90 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన అభ్యర్థన వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
+        "perksTe": ["50 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 90 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"],
     },
     "BUREAU_999": {
         "code": "BUREAU_999", "price": 999, "profiles": 25, "validity_days": 30,
-        "label": "Bureau Starter", "telugu": "బ్యూరోల కోసం: ₹999కు 25 అభ్యర్థనలు", "badge": "Bureau/Agents",
+        "label": "Bureau Starter", "telugu": "బ్యూరోల కోసం: ₹999కు 25 రిక్వెస్ట్‌లు", "badge": "Bureau/Agents",
         "per_profile": 40, "perks": ["25 interest requests", "30-day credit validity"],
-        "perksTe": ["25 అభ్యర్థనలు", "క్రెడిట్ల గడువు 30 రోజులు"],
+        "perksTe": ["25 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 30 రోజులు"],
     },
     "BUREAU_2999": {
         "code": "BUREAU_2999", "price": 2999, "profiles": 100, "validity_days": 30,
-        "label": "Bureau Pro", "telugu": "బ్యూరోల కోసం: ₹2999కు 100 అభ్యర్థనలు", "badge": "Bureau Pro",
+        "label": "Bureau Pro", "telugu": "బ్యూరోల కోసం: ₹2999కు 100 రిక్వెస్ట్‌లు", "badge": "Bureau Pro",
         "per_profile": 30, "perks": ["100 interest requests", "30-day credit validity"],
-        "perksTe": ["100 అభ్యర్థనలు", "క్రెడిట్ల గడువు 30 రోజులు"],
+        "perksTe": ["100 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 30 రోజులు"],
     },
 }
 
@@ -132,7 +132,7 @@ ADDONS: Dict[str, Dict] = {
 # 🔁 RENEWAL OFFER — pata customer ki ekkuva value (loyalty + repeat revenue)
 RENEWALS: Dict[str, Dict] = {
     "RENEW_99": {"code": "RENEW_99", "price": 99, "profiles": 8, "validity_days": 30,
-                 "label": "Renewal Bonus", "telugu": "పాత సభ్యులకు: ₹99కు 8 అభ్యర్థనలు",
+                 "label": "Renewal Bonus", "telugu": "పాత సభ్యులకు: ₹99కు 8 రిక్వెస్ట్‌లు",
                  "badge": "Renewal", "per_profile": 12,
                  "perks": ["8 interest requests", "30-day credit validity"]},
 }
@@ -564,7 +564,7 @@ def interest_accepted_text(requester: Dict, owner: Dict, rec: Dict) -> str:
         f"━━━━━━━━━━━━━━━━\n"
         f"👤 *{o['full_name']}* ({o['tsap_id']}) మీ request ను accept చేశారు ✅\n\n"
         f"📞 *వారి contact:* {phone_line}\n"
-        f"📍 *ప్రాంతం:* {o['district']}, {o['state']}  |  💍 *కమ్యూనిటీ:* {o['caste']}\n"
+        f"📍 *ప్రాంతం:* {o['district']}, {o['state']}  |  💍 *సమాజం:* {o['caste']}\n"
         f"🎓 *విద్య:* {o['education']}  |  💼 *వృత్తి:* {o['job']}\n\n"
         f"Accepted request లో మీ account ద్వారా contact details చూడవచ్చు. ఈ WhatsApp message queue/notification మాత్రమే; delivery నిర్ధారించబడలేదు.\n"
         f"💐 *మన వివాహ బృందం తరఫున శుభాకాంక్షలు!*\n"

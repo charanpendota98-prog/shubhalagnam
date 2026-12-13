@@ -67,7 +67,7 @@ def ph_plan_line(lang: str) -> str:
     for code in ("S_99", "S_199", "S_299", "S_499"):
         p = plans[code]
         if lang == "te":
-            parts.append("%s: %d అభ్యర్థనలు (%d రోజులు)" % (_rs(p["price"]), p["profiles"], p["validity_days"]))
+            parts.append("%s: %d రిక్వెస్ట్‌లు (%d రోజులు)" % (_rs(p["price"]), p["profiles"], p["validity_days"]))
         else:
             parts.append("%s: %d requests (%d days)" % (_rs(p["price"]), p["profiles"], p["validity_days"]))
     return "; ".join(parts)
@@ -103,7 +103,7 @@ def ph_ref_status(lang: str) -> str:
         return ref.REWARDS_CLOSED_TE if lang == "te" else ref.REWARDS_CLOSED_EN
     if not ref.payouts_enabled():
         return ref.PAYOUTS_CLOSED_TE if lang == "te" else ref.PAYOUTS_CLOSED_EN
-    return ("చెల్లింపు అభ్యర్థనలు తెరిచి ఉన్నాయి; ప్రతి అభ్యర్థనను మేము చూసి ఆమోదిస్తాం."
+    return ("చెల్లింపు రిక్వెస్ట్‌లు తెరిచి ఉన్నాయి; ప్రతి రిక్వెస్ట్‌ను మేము చూసి ఆమోదిస్తాం."
             if lang == "te" else "Payout requests are open; each request is reviewed before it is approved.")
 
 

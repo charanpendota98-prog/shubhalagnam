@@ -233,7 +233,7 @@ SUPPORT_FAQS: List[Dict[str, Any]] = [
      "a": "Public profile/search లో numbers కనిపించవు. మీరు interest పంపి profile owner accept చేసిన తర్వాత accepted-request account views లో contact details అందుబాటులోకి వస్తాయి. Configured notification/WhatsApp delivery హామీ లేదు.",
      "keys": ["number", "phone", "contact", "mobile"]},
     {"id": "register", "q": "Register ఎలా? Entha time?",
-     "a": "/register లో profile వివరాలు నమోదు చేసి, అక్కడ చూపిన verification మరియు consent సూచనలు అనుసరించండి. Required fields మారవచ్చు. Phone OTP ఉంటే అది phone access check మాత్రమే; ప్రతి profile వివరాన్ని లేదా వ్యక్తి గుర్తింపును ధృవీకరించదు.",
+     "a": "/register లో profile వివరాలు నమోదు చేసి, అక్కడ చూపిన verification మరియు consent సూచనలు అనుసరించండి. Required fields మారవచ్చు. Phone OTP ఉంటే అది phone access check మాత్రమే; ప్రతి profile వివరాన్ని లేదా వ్యక్తి గుర్తింపును వెరిఫై చేయదు.",
      "keys": ["register", "join", "signup", "account", "create"]},
     {"id": "photo_private", "q": "Photo private గా pettukovacha (ammayilu)?",
      "a": "Photo-private setting తో public profile/card లో photo ప్రదర్శన నియంత్రించవచ్చు. ఈ setting screenshots లేదా ఇతరుల కాపీలను నిరోధించదు; share చేయకూడని చిత్రాలను upload చేయవద్దు.",
