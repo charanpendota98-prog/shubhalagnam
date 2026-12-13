@@ -39,6 +39,8 @@ const FAQ: { qTe: string; qEn: string; aTe: string; aEn: string }[] = [
 
 export type PricingSnapshot = {
   paymentMode?: "unconfigured" | "manual_upi" | "razorpay" | "unknown";
+  /** Cheapest published spotlight tier, or null when the tiers could not be read. */
+  spotlightFromPrice: number | null;
   plans: Plan[] | null;
   addons: Addon[];
   offers: import("@/components/OffersBanner").Offer[];
@@ -137,7 +139,9 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         <div className="rounded-2xl border border-gold/40 bg-white p-5">
           <div className="font-bold text-[#7A0C2E] telugu"><Sparkles aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "స్పాన్సర్డ్ స్పాట్‌లైట్" : "Sponsored Spotlight"}</div>
           <div className="mt-3 text-xs telugu text-gray-700">
-            {te ? <>హోమ్ పేజీలో ఫోటో, వీడియోతో స్పాన్సర్డ్ కార్డ్‌గా కనిపిస్తుంది. <b>₹99 నుంచి</b>. ఎక్స్‌ట్రా సేవల్లో ఉన్న ఒకరోజు ప్రొఫైల్ Boost వేరు — అది మ్యాచ్ లిస్ట్‌లలో మీ ప్రొఫైల్‌ను ముందు చూపిస్తుంది.</> : <>A sponsored card on the home page with your photo and video. <b>From ₹99</b>. The one-day profile Boost in Add-ons is a different thing: it moves your profile up the match lists.</>}
+            {te
+              ? <>హోమ్ పేజీలో ఫోటో, వీడియోతో స్పాన్సర్డ్ కార్డ్‌గా కనిపిస్తుంది.{snapshot.spotlightFromPrice ? <> <b>₹{snapshot.spotlightFromPrice} నుంచి</b>.</> : null} ఎక్స్‌ట్రా సేవల్లో ఉన్న ఒకరోజు ప్రొఫైల్ Boost వేరు — అది మ్యాచ్ లిస్ట్‌లలో మీ ప్రొఫైల్‌ను ముందు చూపిస్తుంది.</>
+              : <>A sponsored card on the home page with your photo and video.{snapshot.spotlightFromPrice ? <> <b>From ₹{snapshot.spotlightFromPrice}</b>.</> : null} The one-day profile Boost in Add-ons is a different thing: it moves your profile up the match lists.</>}
           </div>
           <Link href="/spotlight" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "ప్రచారం చేయండి →" : "Promote profile →"}</Link>
         </div>
