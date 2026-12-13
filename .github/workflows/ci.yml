@@ -43,15 +43,40 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements-test.txt
+      # Ubuntu 24.04 runner image: its readme (actions/runner-images,
+      # images/ubuntu/Ubuntu2404-Readme.md, image 20261129.29.1) lists mediainfo
+      # but not ffmpeg, so this step installs the runtime. The Microsoft apt source
+      # that returned 403 on 2026-12-11 is baked into the image rather than declared
+      # in this workflow, which is why no packages.microsoft.com line exists here to
+      # remove: pinning apt to the Ubuntu source is the fix, not deleting a repo.
       - name: Install bounded voice-validation runtime
         run: |
           set -euo pipefail
           if command -v ffmpeg >/dev/null 2>&1; then
-            ffmpeg -version | head -1
+            echo "ffmpeg is already on the runner image; installing nothing"
           else
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            # Ubuntu archive only: point apt at the Ubuntu sources file so no
+            # third-party mirror is consulted.
+            ubuntu_sources=/etc/apt/sources.list.d/ubuntu.sources
+            if [ ! -f "$ubuntu_sources" ]; then ubuntu_sources=/etc/apt/sources.list; fi
+            if [ ! -f "$ubuntu_sources" ]; then
+              echo "No Ubuntu apt source file on this image; refusing to fall back to a third-party mirror" >&2
+              exit 1
+            fi
+            echo "Installing ffmpeg from $ubuntu_sources only"
+            sudo apt-get update \
+              -o Dir::Etc::sourcelist="$ubuntu_sources" \
+              -o Dir::Etc::sourceparts="-" \
+              -o APT::Get::List-Cleanup="0"
+            sudo apt-get install -y --no-install-recommends \
+              -o Dir::Etc::sourcelist="$ubuntu_sources" \
+              -o Dir::Etc::sourceparts="-" \
+              ffmpeg
           fi
+          # Assert the runtime here rather than discovering it missing mid-suite:
+          # if a future image drops ffmpeg, this step fails with one clear message.
+          command -v ffmpeg
+          ffmpeg -version | head -1
       - name: Install pinned test dependencies
         run: python -m pip install -r backend/requirements-test.txt
       - name: Compile application and tests
