@@ -227,7 +227,7 @@ export default function MePage() {
               {visibility === "hidden" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
               {visibility === "hidden"
                 ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile hidden from search")
-                : (te ? "ప్రొఫైల్ సెర్చ్‌లో కనిపిస్తోంది" : "Profile visible in search")}
+                : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
           )}
           {visibility === "hidden" && (

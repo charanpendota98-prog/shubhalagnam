@@ -159,6 +159,14 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // The caste detail page is server-rendered from a /api/search query; an empty
+  // result lets it render its static copy instead of the not-found boundary.
+  if (path === "/api/search") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ success: true, results: [], profiles: [], total: 0, count: 0 }));
+    return;
+  }
+
   if (path.startsWith("/api/search/MISSING-")) {
     console.log(`[control-test-verifier] ${req.method} ${path} -> 404 (profile not found)`);
     res.writeHead(404, { "content-type": "application/json" });

@@ -117,9 +117,9 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <p className="mt-1 text-[13px] text-gray-700 telugu">
               {snapshot
                 ? snapshot.total > 0
-                  ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ కమ్యూనిటీలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
+                  ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
                           : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
-                  : (te ? "ఈ కమ్యూనిటీలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
+                  : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
                           : "No approved profile is recorded in this community right now. New profiles appear here once approved.")
                 : (te ? "ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు — కింది దశలు అలాగే ఉన్నాయి."
                        : "The current count is not available right now — the steps below still apply.")}
@@ -158,7 +158,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <ol className="mt-3 space-y-2 text-[13px] text-gray-700 list-decimal list-inside">
               {te ? (
                 <>
-                  <li><b>ఉచితంగా నమోదు చేయండి</b> — వ్యక్తిగత, కుటుంబ, కమ్యూనిటీ / జాతక, విద్య, ప్రాంత వివరాలు మరియు ఫోటో.</li>
+                  <li><b>ఉచితంగా నమోదు చేయండి</b> — వ్యక్తిగత, కుటుంబ, సమాజం / జాతక, విద్య, ప్రాంత వివరాలు మరియు ఫోటో.</li>
                   <li><b>సిబ్బంది ఆమోదం:</b> ప్రొఫైల్‌ను మా సిబ్బంది చూసి ఆమోదిస్తారు; ఆమోదం తర్వాతే అది ఇతరులకు కనిపిస్తుంది.</li>
                   <li><b>💌 Interest పంపండి:</b> ఆ వ్యక్తి ఏమన్నా స్పందించాలంటే ఆయన/ఆమె ఖాతా నుంచి చూడాలి; తెలియడం హామీ కాదు.</li>
                   <li><b>✅ ఆ వ్యక్తి అంగీకరిస్తే:</b> మీ Requests పేజీలో contact వివరాలు కనిపిస్తాయి. వాటిని మీరే స్వయంగా నిర్ధారించుకోండి.</li>
@@ -185,7 +185,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
 
           <section className="bg-white rounded-2xl p-5 card-shadow border border-gold/20">
             <h2 className="text-lg font-bold text-maroon">
-              {te ? <>ఈ కమ్యూనిటీ పేజీ ఎలా పనిచేస్తుంది?</> : <>How this community page works</>}
+              {te ? <>ఈ సమాజం పేజీ ఎలా పనిచేస్తుంది?</> : <>How this community page works</>}
             </h2>
             {caste.split ? (
               <div className="mt-2 bg-white border border-gold/30 rounded-2xl p-3 text-[12px] text-gray-700">
@@ -206,7 +206,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             ) : null}
             <p className="mt-2 text-[13px] text-gray-700 leading-relaxed telugu">
               {te ? (
-                <>మీ ప్రొఫైల్ ఏ కమ్యూనిటీ గ్రూప్‌కూ ఆటోమేటిక్‌గా పంపబడదు. కులం పేరుతో ఉన్న గ్రూప్‌కు పంపాలంటే <b>మీరు స్వయంగా అంగీకరించాలి</b> — అది డిఫాల్ట్ కాదు. మీరు అంగీకరించినా, బయటి గ్రూప్‌లో పోస్ట్ కనిపిస్తుందని లేదా ఎవరైనా చూస్తారని మేము హామీ ఇవ్వలేము. ఈ సైట్‌లో {CHANNEL_STATS.by_tier.L3_CASTE} కమ్యూనిటీ డైరెక్టరీ ఎంట్రీలు ఉన్నాయి; వాటి బయటి లింక్ అందుబాటును మేము ఆటోమేటిక్‌గా చెక్ చేయము.</>
+                <>మీ ప్రొఫైల్ ఏ సమాజం గ్రూప్‌కూ ఆటోమేటిక్‌గా పంపబడదు. కులం పేరుతో ఉన్న గ్రూప్‌కు పంపాలంటే <b>మీరు స్వయంగా అంగీకరించాలి</b> — అది డిఫాల్ట్ కాదు. మీరు అంగీకరించినా, బయటి గ్రూప్‌లో పోస్ట్ కనిపిస్తుందని లేదా ఎవరైనా చూస్తారని మేము హామీ ఇవ్వలేము. ఈ సైట్‌లో {CHANNEL_STATS.by_tier.L3_CASTE} సమాజం డైరెక్టరీ ఎంట్రీలు ఉన్నాయి; వాటి బయటి లింక్ అందుబాటును మేము ఆటోమేటిక్‌గా చెక్ చేయము.</>
               ) : (
                 <>Your profile is never sent to a community group automatically. A group named for a caste is used only if <b>you explicitly agree</b> — that is not a default. Even then we cannot promise a post reaches an outside group or that anyone sees it. This site lists {CHANNEL_STATS.by_tier.L3_CASTE} community directory entries; we do not check their external links automatically.</>
               )}

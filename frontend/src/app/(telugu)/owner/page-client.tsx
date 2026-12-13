@@ -126,7 +126,7 @@ export default function OwnerPage() {
 
   const restoreBackup = useCallback(async (f: File | undefined) => {
     if (!f) return;
-    if (!window.confirm(te ? "⚠️ ఈ ZIP core/state JSON మాత్రమే restore చేస్తుంది; photos/media, secrets restore కావు. ప్రస్తుత data మారుతుంది. Isolated stagingలో backup/restore ధృవీకరించారా?" : "⚠️ This ZIP restores JSON application state only; photos/media and secrets are not restored. Current data will change. Have you verified backup and restore in isolated staging?")) return;
+    if (!window.confirm(te ? "⚠️ ఈ ZIP core/state JSON మాత్రమే restore చేస్తుంది; photos/media, secrets restore కావు. ప్రస్తుత data మారుతుంది. Isolated stagingలో backup/restore వెరిఫై చేశారా?" : "⚠️ This ZIP restores JSON application state only; photos/media and secrets are not restored. Current data will change. Have you verified backup and restore in isolated staging?")) return;
     setBbusy(true); setBmsg("");
     const sendRestore = (confirmDestructive: boolean) => fetch("/api/admin/backup/import", {
       method: "POST",

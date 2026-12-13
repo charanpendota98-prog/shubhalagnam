@@ -650,7 +650,7 @@ export default function LoginPage() {
                     disabled={busy}
                     className="w-full py-3.5 rounded-2xl maroon-gradient text-white font-bold text-sm shadow-md hover-lift disabled:opacity-50"
                   >
-                    {busy ? (te ? "ధృవీకరిస్తున్నారు…" : "Verifying…") : (te ? "ధృవీకరించి లాగిన్ అవ్వండి" : "Verify & Login")}
+                    {busy ? (te ? "వెరిఫై చేస్తున్నాం…" : "Verifying…") : (te ? "వెరిఫై చేసి లాగిన్ అవ్వండి" : "Verify & Login")}
                   </button>
                 )}
               </div>

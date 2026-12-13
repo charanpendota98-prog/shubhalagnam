@@ -314,7 +314,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
         </section>
 
         <div className="mt-8 text-[11px] text-gray-500 text-center">
-          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review business identity, service quality లేదా safety ని ధృవీకరించదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక terms స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
+          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review business identity, service quality లేదా safety ని వెరిఫై చేయదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక terms స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
         </div>
       </div>
     </div>
