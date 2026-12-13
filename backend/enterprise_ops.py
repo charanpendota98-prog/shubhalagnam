@@ -353,7 +353,7 @@ def create_org_portal(
         "community_filter": _clean(community_filter, 60),
         "district_focus": _clean(district_focus, 60),
         "about_en": _clean(about_en, 400) or f"{name_en} community matrimony directory on Mana Vivaha.",
-        "about_te": _clean(about_te, 400) or f"మన వివాహలో {name_en} కమ్యూనిటీ వేదిక.",
+        "about_te": _clean(about_te, 400) or f"మన వివాహలో {name_en} సమాజ వేదిక.",
         "verified_contact_note": _clean(verified_contact_note, 160),
         "status": "active",
         "created_at": _utc_iso(),

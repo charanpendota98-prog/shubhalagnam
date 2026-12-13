@@ -20,7 +20,7 @@ test("strips every known leading icon, optional spacing and icon-only labels", (
 test("strips actual phone, photo and ID labels in both languages", () => {
   for (const [input, expected] of [
     ["📱 Phone number access confirmed by OTP", "Phone number access confirmed by OTP"],
-    ["📱 ఫోన్ OTP ద్వారా ధృవీకరించబడింది", "ఫోన్ OTP ద్వారా ధృవీకరించబడింది"],
+    ["📱 ఫోన్ OTP వెరిఫై అయింది", "ఫోన్ OTP వెరిఫై అయింది"],
     ["📸 Photo reviewed and approved by staff", "Photo reviewed and approved by staff"],
     ["📸 ఫోటోను బృందం సమీక్షించి ఆమోదించింది", "ఫోటోను బృందం సమీక్షించి ఆమోదించింది"],
     ["🪪 Government ID manually reviewed by staff", "Government ID manually reviewed by staff"],

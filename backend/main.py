@@ -3095,7 +3095,7 @@ async def _security_middleware(request: Request, call_next):
             "success": False,
             "error": "request_too_large",
             "request_id": request_id,
-            "message_telugu": "ఈ అభ్యర్థన చాలా పెద్దది — ఫోటో/వివరాలను పరిమితిలో ఉంచి మళ్లీ ప్రయత్నించండి.",
+            "message_telugu": "ఈ రిక్వెస్ట్ చాలా పెద్దది — ఫోటో/వివరాలను పరిమితిలో ఉంచి మళ్లీ ప్రయత్నించండి.",
             "message_en": "The request is too large. Reduce the upload or form data and try again.",
         })
         apply_security_headers(resp.headers)
@@ -7576,7 +7576,7 @@ def plans_endpoint():
         "renewal": renewal_offer(),
         "bureau": bureau_list(),  # WAVE 29: pricing B2B single-source (page fallback tho match)
         "value_ladder": [f"₹{p['price']} → {p['profiles']} interest requests" for p in plan_list()],
-        "note_telugu": "ఒక్క అభ్యర్థన పంపేందుకు 1 క్రెడిట్ ఖర్చవుతుంది. బహిరంగ శోధనలో సంప్రదింపు వివరాలు కనిపించవు. ఎదుటి వ్యక్తి అంగీకరించాక మీ ఖాతాలో ఆ అభ్యర్థన వద్ద కనిపిస్తాయి. WhatsApp సందేశం తప్పక చేరుతుందని హామీ లేదు. అభ్యర్థనను తిరస్కరిస్తే ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది; ఇది డబ్బు వాపసు కాదు. "
+        "note_telugu": "ఒక్క రిక్వెస్ట్ పంపేందుకు 1 క్రెడిట్ ఖర్చవుతుంది. బహిరంగ శోధనలో సంప్రదింపు వివరాలు కనిపించవు. ఎదుటి వ్యక్తి అంగీకరించాక మీ ఖాతాలో ఆ రిక్వెస్ట్ వద్ద కనిపిస్తాయి. WhatsApp సందేశం తప్పక చేరుతుందని హామీ లేదు. అభ్యర్థనను తిరస్కరిస్తే ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది; ఇది డబ్బు వాపసు కాదు. "
                        "₹299, ₹499 ప్లాన్ల గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు చూడవచ్చు. సంబంధం కుదురుతుందని లేదా స్పందన వస్తుందని హామీ లేదు.",
     }
 
@@ -9074,11 +9074,11 @@ def auth_login_password(payload: dict, response: Response = None):
     if len(phone) != 10 or not pw:
         raise HTTPException(400, "10-digit number + password ఇవ్వండి")
     if _pw_locked(phone):
-        raise HTTPException(429, "🔒 5 సార్లు తప్పు — 15 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి, లేదా ధృవీకరించిన ఈమెయిల్‌తో పాస్‌వర్డ్ రీసెట్ చేయండి. (ఫోన్ OTP అందుబాటులో లేదు.)")
+        raise HTTPException(429, "🔒 5 సార్లు తప్పు — 15 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి, లేదా వెరిఫై చేసిన ఈమెయిల్‌తో పాస్‌వర్డ్ రీసెట్ చేయండి. (ఫోన్ OTP అందుబాటులో లేదు.)")
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
     if not u or not u.get("password_hash") or not _check_password(pw, u["password_hash"]):
         left = 5 - _pw_fail(phone)
-        raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {max(left, 0)}). పాస్‌వర్డ్ మర్చిపోతే ధృవీకరించిన ఈమెయిల్‌తో రీసెట్ చేయండి; ఫోన్ OTP అందుబాటులో లేదు.")
+        raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {max(left, 0)}). పాస్‌వర్డ్ మర్చిపోతే వెరిఫై చేసిన ఈమెయిల్‌తో రీసెట్ చేయండి; ఫోన్ OTP అందుబాటులో లేదు.")
     with _PW_LOCK:
         PW_LOCKS.pop(phone, None)
     auth_token = sign_token(u["tsap_id"])
@@ -9496,7 +9496,7 @@ def forgot_email(payload: dict, request: Request):
     if u:
         _email_otp_issue(addr, "reset_email")
     return {"success": True,
-            "message_telugu": "రికవరీ అభ్యర్థన స్వీకరించాం. అర్హత ఉన్న ధృవీకరించిన ఖాతా ఉంటే ఈమెయిల్ కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
+            "message_telugu": "రికవరీ రిక్వెస్ట్ స్వీకరించాం. అర్హత ఉన్న వెరిఫై చేసిన ఖాతా ఉంటే ఈమెయిల్ కోడ్ కోసం ఇన్‌బాక్స్ చూడండి (10 min valid).",
             "message_en": "Recovery requested. If this email belongs to an eligible verified account, check your inbox for a code (valid for 10 minutes)."}
 
 
@@ -10363,7 +10363,7 @@ def api_lead_quick(payload: dict):
     return {"success": True, "lead_id": lead["id"], "kind": kind, "lead_status": lead.get("status"),
             "followup_queued": bool(queued.get("queued")), "wa_mode": cfg["wa_mode"],
             "message_en": "Your request is recorded. A registration-assistance follow-up may be attempted using the contact method you approved; timing is not guaranteed. Your number is not shown publicly.",
-            "message_telugu": "మీ అభ్యర్థన నమోదు అయింది. మీరు అంగీకరించిన contact method ద్వారా registration సహాయం కోసం ప్రయత్నించవచ్చు; సమయం హామీ కాదు. మీ number public లో చూపించము."}
+            "message_telugu": "మీ రిక్వెస్ట్ నమోదు అయింది. మీరు అంగీకరించిన contact method ద్వారా registration సహాయం కోసం ప్రయత్నించవచ్చు; సమయం హామీ కాదు. మీ number public లో చూపించము."}
 
 
 @app.get("/api/leads")
@@ -11452,7 +11452,7 @@ def channels_links(caste: str = "", gender: str = "", state: str = "", district:
     links = caste_channel_links(prof, limit=clamp_int(limit, "limit", 1, 10, 5),
                                 directory_links=public_directory_links)
     if not str(caste or "").strip():
-        note = "కమ్యూనిటీ, లింగం ఎంచుకుంటే registry లో configured URLs చూపిస్తాం; బయట availability తనిఖీ చేయలేదు."
+        note = "సమాజం, లింగం ఎంచుకుంటే registry లో configured URLs చూపిస్తాం; బయట availability తనిఖీ చేయలేదు."
     else:
         note = "ఇవి repository/admin configuration లోని URLs మాత్రమే; external channel availability లేదా posting frequency హామీ కాదు."
     return {"success": True, "channels": links, "stats": wa_links_stats(directory_links=public_directory_links),

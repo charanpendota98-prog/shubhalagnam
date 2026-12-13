@@ -235,9 +235,9 @@ def daily_briefing(user: Dict, profiles: List[Dict], interests: Optional[List[Di
             for i in received[-5:]
         ],
         "viewer_peeks": viewer_peeks,
-        "note_telugu": (f"ఇప్పటివరకు {len(received)} అభ్యర్థనలు సమాధానం కోసం వేచి ఉన్నాయి. మీ ప్రొఫైల్‌ను {len(my_views)} సార్లు చూశారు."
+        "note_telugu": (f"ఇప్పటివరకు {len(received)} రిక్వెస్ట్‌లు సమాధానం కోసం వేచి ఉన్నాయి. మీ ప్రొఫైల్‌ను {len(my_views)} సార్లు చూశారు."
                         if (received or my_views) else
-                        "ఇంకా అభ్యర్థనలు రాలేదు. మీ ప్రొఫైల్‌ను చూసినవారు కూడా నమోదు కాలేదు."),
+                        "ఇంకా రిక్వెస్ట్‌లు రాలేదు. మీ ప్రొఫైల్‌ను చూసినవారు కూడా నమోదు కాలేదు."),
     }
 
     # ---- profile nudge (completeness) ----
@@ -329,7 +329,7 @@ def assistant_tips(user: Dict, briefing: Dict) -> List[Dict[str, Any]]:
     # to issue codes, so a member is never given a next step they cannot finish.
     if not user.get("phone_verified") and _phone_otp_available():
         tips.append({"priority": 3, "kind": "verify",
-                     "telugu": "OTP తో మీ ఫోన్‌ను ధృవీకరించండి. ఇది వ్యక్తి గుర్తింపు ధృవీకరణ కాదు",
+                     "telugu": "OTP తో మీ ఫోన్‌ను వెరిఫై చేయండి. ఇది వ్యక్తి గుర్తింపు వెరిఫికేషన్ కాదు",
                      "en": "Verify your phone with OTP; this does not verify identity", "cta": "/login"})
     # fallback — everything good
     if not tips:

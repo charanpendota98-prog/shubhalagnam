@@ -48,9 +48,9 @@ VERIFICATION_CHECKS: List[Dict[str, str]] = [
         "records_en": "Records that this account completed a one-time-password check on the number it registered with.",
         "records_te": "ఈ ఖాతా నమోదు చేసుకున్న ఫోన్ నంబర్‌కు OTP తనిఖీ పూర్తి చేసిందని నమోదు చేస్తుంది.",
         "does_not_en": "It does not confirm a person's identity, name, family, community, income, or marital status.",
-        "does_not_te": "ఇది వ్యక్తి గుర్తింపు, పేరు, కుటుంబం, కమ్యూనిటీ, ఆదాయం లేదా వైవాహిక స్థితిని నిర్ధారించదు.",
+        "does_not_te": "ఇది వ్యక్తి గుర్తింపు, పేరు, కుటుంబం, సమాజం, ఆదాయం లేదా వైవాహిక స్థితిని నిర్ధారించదు.",
         "next_step_en": "Send an OTP from the verification page.",
-        "next_step_te": "ధృవీకరణ పేజీ నుండి OTP పంపండి.",
+        "next_step_te": "వెరిఫికేషన్ పేజీ నుండి OTP పంపండి.",
         "href": "/verify",
     },
     {
@@ -63,7 +63,7 @@ VERIFICATION_CHECKS: List[Dict[str, str]] = [
         "does_not_en": "It is not a liveness check and not an identity check — review cannot prove who the photo shows.",
         "does_not_te": "ఇది liveness తనిఖీ కాదు, గుర్తింపు తనిఖీ కాదు — సమీక్షతో ఫోటోలో ఎవరున్నారో నిర్ధారించలేము.",
         "next_step_en": "Upload a clear photo from the verification page for review.",
-        "next_step_te": "ధృవీకరణ పేజీ నుండి స్పష్టమైన ఫోటోను సమీక్ష కోసం అప్‌లోడ్ చేయండి.",
+        "next_step_te": "వెరిఫికేషన్ పేజీ నుండి స్పష్టమైన ఫోటోను సమీక్ష కోసం అప్‌లోడ్ చేయండి.",
         "href": "/verify",
     },
     {
@@ -74,9 +74,9 @@ VERIFICATION_CHECKS: List[Dict[str, str]] = [
         "records_en": "Records that a government ID submission was reviewed by staff.",
         "records_te": "ప్రభుత్వ ID సమర్పణను సిబ్బంది సమీక్షించారని నమోదు చేస్తుంది.",
         "does_not_en": "It does not verify any other profile detail, and no check makes a profile risk-free.",
-        "does_not_te": "ఇది ఇతర ప్రొఫైల్ వివరాలను ధృవీకరించదు; ఏ తనిఖీ కూడా ప్రొఫైల్‌ను పూర్తిగా ప్రమాదరహితం చేయదు.",
+        "does_not_te": "ఇది ఇతర ప్రొఫైల్ వివరాలను వెరిఫై చేయదు; ఏ తనిఖీ కూడా ప్రొఫైల్‌ను పూర్తిగా ప్రమాదరహితం చేయదు.",
         "next_step_en": "Contact support from the verification page to start an ID review.",
-        "next_step_te": "ID సమీక్ష కోసం ధృవీకరణ పేజీ నుండి support ను సంప్రదించండి.",
+        "next_step_te": "ID సమీక్ష కోసం వెరిఫికేషన్ పేజీ నుండి support ను సంప్రదించండి.",
         "href": "/verify",
     },
 ]

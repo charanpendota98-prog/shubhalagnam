@@ -1058,7 +1058,7 @@ def packages_public() -> Dict:
             "📣 కొన్ని packages కి configured website ad slots లో placement eligibility ఉంటుంది; fixed rank/reach హామీ కాదు",
             "📊 Site నమోదు చేసిన impressions, clicks, enquiries dashboard లో చూపుతాం",
             "📝 Promo text మరియు poster ను review చేసి మీరు స్వయంగా share చేసుకోవచ్చు",
-            "🔒 Payment/listing review business లేదా వ్యక్తి identity, service quality, safety ని ధృవీకరించదు",
+            "🔒 Payment/listing review business లేదా వ్యక్తి identity, service quality, safety ని వెరిఫై చేయదు",
         ],
         "why_en": [
             "🔎 Business listings appear in the site directory by category and location after activation.",
