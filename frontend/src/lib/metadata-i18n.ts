@@ -5,6 +5,10 @@ type Copy = { title: string; description: string };
 type LocalizedCopy = Record<Lang, Copy>;
 
 const ROUTE_COPY: Record<string, LocalizedCopy> = {
+  "/about": {
+    te: { title: "మన వివాహ గురించి", description: "మన వివాహ ఏమిటి, ఎవరి కోసం, వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మరియు ఇప్పుడు చెల్లింపులు ఎందుకు తెరవలేదు." },
+    en: { title: "About Mana Vivaha", description: "What Mana Vivaha is, who it serves, how verification actually works through manual review and badges, and why paid checkout is not open yet." },
+  },
   "/": {
     te: { title: "తెలుగు మ్యాట్రిమోనీ", description: "తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం Mana Vivaha మ్యాట్రిమోనీ సేవలు, ప్రొఫైల్ నియంత్రణలు, సమాజం డైరెక్టరీ." },
     en: { title: "Telugu Matrimony & Matchmaking", description: "Explore member-submitted profiles, selected community directories, and privacy controls across Telangana and Andhra Pradesh. Verification status is shown individually; matches and delivery are not guaranteed." },

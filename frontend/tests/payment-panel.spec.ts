@@ -49,3 +49,24 @@ test('payment availability states: unavailable shows no Pay button and loading/e
   await expect(page.getByRole('button', { name: /Pay ₹999/ })).toHaveCount(0);
   expect(orderCalls).toBe(0);
 });
+
+test('the honest payment notice is the default state, never a spinner', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.addInitScript(() => { localStorage.setItem('tsap_lang', 'en'); localStorage.setItem('tsap_id', 'SYNTHETIC-PAYMENT-TEST'); });
+  let releaseConfig!: () => void;
+  const configHeld = new Promise<void>((resolve) => { releaseConfig = resolve; });
+  await page.route('**/api/**', async (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname === '/api/pay/config') { await configHeld; return r.fulfill({ json: { success: true, mode: 'unconfigured' } }); }
+    return r.fulfill({ json: { success: true, items: [], bureau: [{ code: 'SYNTHETIC', price: 999, profiles: 25, validity_days: 30, label: 'Synthetic package', perks: [], perksTe: [] }] } });
+  });
+  await page.goto(localeHref('/bureau', 'en'));
+  // The server check is still in flight here: the card must already carry the honest notice,
+  // so no screenshot and no first paint can catch a "checking" line where a promise belongs.
+  await expect(page.getByText(/Payments are not open yet/)).toBeVisible();
+  await expect(page.getByText(/Checking whether payment is open/)).toHaveCount(0);
+  await page.locator('main').screenshot({ path: 'artifacts/payment-panel/default-notice-390.png', animations: 'disabled' });
+  releaseConfig();
+  await expect(page.getByText(/Payments are not open yet/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pay ₹999/ })).toHaveCount(0);
+});

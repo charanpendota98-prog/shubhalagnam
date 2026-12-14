@@ -10,7 +10,7 @@ export function localeHref(path:string,lang:RouteLocale){if(!path.startsWith("/"
  * No secret or photo serialization is needed. Keep both locale variants here.
  */
 const IN_PLACE_ROUTES = new Set([
-  "/", "/register", "/login", "/me", "/verify", "/bureau", "/pricing", "/matches",
+  "/", "/about", "/register", "/login", "/me", "/verify", "/bureau", "/pricing", "/matches",
   "/requests", "/referral", "/referral/register", "/vendors/register", "/vendors/campaign",
   "/vendors/kit", "/vendors", "/biodata", "/muhurtham", "/porutham", "/events",
   "/channels", "/castes", "/districts", "/search", "/second-marriage", "/spotlight",

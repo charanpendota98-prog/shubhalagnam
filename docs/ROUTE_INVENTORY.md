@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 513 method+path registrations. Frontend: 112 page routes.
+Backend: 513 method+path registrations. Frontend: 114 page routes.
 
 ## Backend routes
 
@@ -530,6 +530,7 @@ Backend: 513 method+path registrations. Frontend: 112 page routes.
 |---|
 | `/` |
 | `/[...missing]` |
+| `/about` |
 | `/admin` |
 | `/admin/photos` |
 | `/biodata` |
@@ -548,6 +549,7 @@ Backend: 513 method+path registrations. Frontend: 112 page routes.
 | `/districts` |
 | `/en` |
 | `/en/[...missing]` |
+| `/en/about` |
 | `/en/admin` |
 | `/en/admin/photos` |
 | `/en/biodata` |

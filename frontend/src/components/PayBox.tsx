@@ -28,17 +28,18 @@ function loadRazorpay(): Promise<boolean> {
  *  so a header language toggle re-renders it in the new language and nothing is dropped. */
 type Note = { f: (te: boolean) => string };
 
-type PayAvailability = "loading" | "available" | "unavailable" | "error";
+type PayAvailability = "available" | "unavailable" | "error";
 let payAvailabilityCache: PayAvailability | null = null;
 
-/** Reads the server's payment mode. Never guesses: loading and error are their own states. */
+/** Reads the server's payment mode. Never guesses and never shows a spinner in place of a
+ *  promise: the first paint is the honest "not open yet" notice, and a Pay button appears
+ *  only after the server confirms a configured mode. A failed check is its own state. */
 function usePayAvailability(): { state: PayAvailability; retry: () => void } {
-  const [state, setState] = useState<PayAvailability>(payAvailabilityCache || "loading");
+  const [state, setState] = useState<PayAvailability>(payAvailabilityCache || "unavailable");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (payAvailabilityCache) { setState(payAvailabilityCache); return; }
     let live = true;
-    setState("loading");
     fetch("/api/pay/config")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad status"))))
       .then((d) => {
@@ -220,11 +221,6 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
   if (done) return <div className="rounded-xl bg-green-50 border border-green-200 text-green-800 text-xs font-bold p-3"><StatusText text={done.f(te)} /></div>;
 
   if (availability.state !== "available" && !order) {
-    if (availability.state === "loading") return (
-      <div role="status" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-600">
-        {te ? "చెల్లింపు అందుబాటును చూస్తున్నాం…" : "Checking whether payment is open…"}
-      </div>
-    );
     if (availability.state === "error") return (
       <div role="status" className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
         <div className="font-semibold">{te ? "చెల్లింపు అందుబాటును చెక్ చేయలేకపోయాం." : "We could not check whether payment is open."}</div>
