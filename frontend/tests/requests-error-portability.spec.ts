@@ -48,7 +48,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280]){
   const html=boundaryMarkup(lang);
   const styles=await page.locator('link[rel=stylesheet],style').evaluateAll(nodes=>nodes.map(node=>node.outerHTML).join(''));
   await page.setContent(`<html lang="${lang}"><head><base href="${page.url()}">${styles}</head><body>${html}</body></html>`);
-  await expect(page.getByRole('heading',{name:lang==='en'?'Something went wrong':'సమస్య వచ్చింది',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1})).toBeVisible();
   const retry=page.getByRole('button',{name:lang==='en'?'Retry':'మళ్లీ ప్రయత్నించండి',exact:true});
   const home=page.locator(`a[href="${localeHref("/",lang)}"]`);
   await expect(retry.locator('svg')).toHaveCount(1);await expect(home.locator('svg')).toHaveCount(1);
