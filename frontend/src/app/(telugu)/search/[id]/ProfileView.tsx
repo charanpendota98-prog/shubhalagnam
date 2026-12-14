@@ -687,7 +687,11 @@ export default function ProfileView() {
                      on it. The wording itself is unchanged; the copy pass owns that. */
                   <span className="inline-flex items-center gap-2">
                     <span style={{fontSize: "17px", lineHeight: 1}} className="font-extrabold">{te ? "ఆసక్తి రిక్వెస్ట్ పంపండి" : "Send interest"}</span>
-                    <span style={{fontSize: "10.5px", lineHeight: 1.4}} className="rounded-full bg-black/12 px-2 py-0.5 font-black uppercase tracking-wider">{te ? "FREE 3" : "FREE 3"}</span>
+                    {/* The badge is decoration; the count is announced by the visually hidden
+                       sibling after it, so the accessible name reads "Send interest (FREE 3)"
+                       as real text rather than a label on a generic span. */}
+                    <span aria-hidden="true" style={{fontSize: "10.5px", lineHeight: 1.4}} className="rounded-full bg-black/12 px-2 py-0.5 font-black uppercase tracking-wider">{te ? "FREE 3" : "FREE 3"}</span>
+                    <span className="sr-only">{te ? "(FREE 3)" : "(FREE 3)"}</span>
                   </span>
                 )}
               </button>
