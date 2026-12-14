@@ -37,7 +37,7 @@ const DEFAULT_META: RouteMeta = {
   zone: "Mana Vivaha",
   zoneTe: "మన వివాహ",
   label: "Member workspace",
-  labelTe: "సభ్యుల workspace",
+  labelTe: "సభ్యుల పేజీ",
   icon: "✦",
   note: "Clear information, respectful connections, and owner-controlled privacy.",
   noteTe: "స్పష్టమైన సమాచారం, గౌరవమైన పరిచయాలు, owner-controlled privacy.",

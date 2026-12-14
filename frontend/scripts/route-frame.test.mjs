@@ -25,6 +25,15 @@ test("core workspaces have explicit bilingual context metadata", () => {
   assert.match(frame, /Star-only score, ఊహించిన chart లేదా వివాహ తీర్పు లేదు/);
 });
 
+test("the default Telugu breadcrumb carries no English word", () => {
+  // The fallback label lands on routes that declare no context of their own
+  // (/about, for one). "workspace" is not on the i18n allow-list, so the Telugu
+  // slot must not carry it.
+  const labelTe = (frame.match(/labelTe: "([^"]+)"/) || [])[1] || "";
+  assert.ok(labelTe, "the default labelTe must exist");
+  assert.doesNotMatch(labelTe, /[A-Za-z]/, `default labelTe must be Telugu, got: ${labelTe}`);
+});
+
 test("route chrome is responsive and keeps the page content in its own layer", () => {
   assert.match(css, /\.route-frame\s*\{/);
   assert.match(css, /\.route-context__note\s*\{[\s\S]*?white-space:\s*nowrap/);
