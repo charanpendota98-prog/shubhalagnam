@@ -8,7 +8,7 @@ for(const width of [320,390,1280])test(`Telugu campaign instructions and control
  await page.goto(localeHref('/referral?id=UI166',"te"));const region=page.getByRole('region',{name:'Creator campaigns'});await expect(region.getByRole('heading',{name:'మీ వీడియోలు మరియు ప్రచారాలు'})).toBeVisible();
  for(const name of ['తాజా వివరాలు చూడండి','ప్రచార లింక్ క్రియేట్ చేయండి','టెంపరరీగా ఆపండి','శాశ్వతంగా ఆపేయండి','ప్రకటన ఐడీ మరియు లింక్ కాపీ'])await expect(region.getByRole('button',{name,exact:true})).toBeVisible();
  await expect(region.getByLabel('ప్రచారం పేరు',{exact:true})).toBeVisible();await expect(region.getByRole('combobox',{name:/ప్రచార మాధ్యమం/})).toBeVisible();await expect(region.getByText('youtube · అమలులో ఉంది',{exact:true})).toBeVisible();
- await region.getByText('ప్రచార లింక్ క్యూఆర్ చూడండి',{exact:true}).click();await expect(region.getByRole('img',{name:'ఈ ప్రచార రిజిస్టర్ లింక్ కోసం క్యూఆర్'})).toBeVisible();await region.getByText('ప్రకటన ఐడీ సజెషన్ మరియు నమూనా',{exact:true}).click();
+ await region.getByTestId('campaign-qr-summary').click();await expect(region.getByRole('img',{name:'ఈ ప్రచార రిజిస్టర్ లింక్ కోసం క్యూఆర్'})).toBeVisible();await region.getByTestId('campaign-disclosure-summary').click();
  await expect(region).not.toContainText(/Refresh చేయండి|Campaign పేరు|అర్హమైన rewards|Disclosure నియమం|Pause చేయండి|unique వ్యక్తులు/);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(posts).toBe(0);
  await region.screenshot({path:`artifacts/campaign-telugu-clarity/full-${width}.png`});
 });

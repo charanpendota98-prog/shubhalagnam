@@ -92,7 +92,7 @@ export default function AdminPhotosPage() {
         </button>
       </div>
       <details className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-        <summary className="cursor-pointer text-sm text-slate-700">{te ? "పాత admin key తో ప్రవేశం" : "Legacy admin key access"}</summary>
+        <summary data-testid="legacy-admin-key-summary" className="cursor-pointer text-sm text-slate-700">{te ? "పాత admin key తో ప్రవేశం" : "Legacy admin key access"}</summary>
         <form className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); setAdminKey(key); void load(); }}>
           <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
             {te ? "అడ్మిన్ కీ" : "Admin key"}
