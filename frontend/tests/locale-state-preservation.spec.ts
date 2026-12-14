@@ -97,9 +97,15 @@ for(const lang of ['te','en'])test(`contact modal payment language never resets 
  await expect(page.locator('html')).toHaveAttribute('lang',lang+'-IN');await expect(page.getByPlaceholder(lang==='te'?'12 అంకెల UTR':'12-digit UTR',{exact:true})).toHaveValue('123456789012');await expect(page.getByText(/SYN-ORDER/)).toBeVisible();expect(orders).toBe(1);expect(unlocks).toBe(1);
 });
 
-test('legacy English hint preserves typed state instead of reloading a workflow',async({page})=>{
+test('the header language toggle preserves typed state instead of reloading a workflow',async({page})=>{
+ // The in-flow "View in English" strip is gone, so the header toggle is the only language
+ // control. The behaviour this guards is unchanged and is the reason the test exists: a
+ // visitor who switches language keeps what they had already typed, stays on the same
+ // document, and is never reloaded mid-workflow.
  await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));await page.route('**/api/**',r=>r.fulfill({json:{password_login:true,phone_otp:false,passkeys_configured:false}}));
- await page.goto('/login');await page.locator('#login-phone').fill('9000000001');await page.locator('#login-pw').fill('synthetic-test-only');const url=page.url();await page.evaluate(()=>{(window as any).__hintSame=true});await page.getByRole('link',{name:'View in English',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang','en-IN');await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');await expect(page.locator('#login-phone')).toHaveValue('9000000001');expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__hintSame)).toBe(true);
+ await page.goto('/login');await page.locator('#login-phone').fill('9000000001');await page.locator('#login-pw').fill('synthetic-test-only');const url=page.url();await page.evaluate(()=>{(window as any).__langSame=true});
+ await page.getByRole('button',{name:'Show in English',exact:true}).first().click();
+ await expect(page.locator('html')).toHaveAttribute('lang','en-IN');await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');await expect(page.locator('#login-phone')).toHaveValue('9000000001');expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__langSame)).toBe(true);
 });
 for(const lang of ['te','en'])test(`home search filters survive language ${lang}`,async({page})=>{
  // The control is relabelled when the language switches, so the locator has to be
