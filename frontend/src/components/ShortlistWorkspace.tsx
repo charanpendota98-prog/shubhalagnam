@@ -283,7 +283,7 @@ export default function ShortlistWorkspace() {
                           <p className="break-all font-mono text-[10px] text-slate-500">{id}</p>
                           {meta && <p className="mt-0.5 break-words text-[11px] font-semibold text-slate-600">{meta}</p>}
                           {item.saved_at && formatDate(item.saved_at, te) && (
-                            <p className="mt-0.5 text-[10px] text-slate-500">
+                            <p data-testid="saved-date" className="mt-0.5 text-[10px] text-slate-500">
                               {te ? "జత చేసిన తేదీ" : "Saved"}: {formatDate(item.saved_at, te)}
                             </p>
                           )}
