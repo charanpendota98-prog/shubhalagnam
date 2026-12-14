@@ -19,11 +19,11 @@ export default function HomePoruthamWidget() {
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
           {te
-            ? "మాత్రమే నక్షత్రం ఆధారంగా score లేదా fabricated chart చూపించం. మీ స్వంత profile లో నిజమైన జాతక PDF/ఫోటోను upload చేసి review స్టేటస్‌ను మాత్రమే చూడండి."
+            ? "మాత్రమే నక్షత్రం ఆధారంగా score లేదా fabricated chart చూపించం. మీ స్వంత profile లో నిజమైన జాతక PDF/ఫోటోను upload చేసి రివ్యూ స్టేటస్‌ను మాత్రమే చూడండి."
             : "We do not show a star-only score or fabricate a chart. Upload the real horoscope PDF/photo from your own profile and see only its review state."}
         </p>
         <Link href="/porutham" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#7a0c2e] px-4 py-2.5 text-sm font-bold text-white">
-          {te ? "జాతక review తెరవండి" : "Open Jathakam review"} →
+          {te ? "జాతక రివ్యూ తెరవండి" : "Open Jathakam review"} →
         </Link>
       </div>
     </section>

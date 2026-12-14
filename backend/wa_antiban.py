@@ -62,7 +62,7 @@ GREETING_VARIANTS = [
 CTA_VARIANTS = [
     "📝 Free profile registration: {site}/register",
     "📝 మీ profile FREE గా పెట్టండి: {site}/register",
-    "📝 మొదటి 3 interest requests ఉచితం: {site}/register",
+    "📝 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం: {site}/register",
     "📝 FREE గా join అవ్వండి: {site}/register",
     "📝 మీ details FREE గా ఇవ్వండి: {site}/register",
 ]

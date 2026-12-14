@@ -162,7 +162,7 @@ export default function SpotlightPromotionPage() {
             </h2>
             <p className="text-sm leading-relaxed text-gray-600 max-w-md mx-auto">
               {te
-                ? (result.message_telugu || "మీ దరఖాస్తు payment మరియు profile/media review కోసం వేచి ఉంది. ఆమోదం వచ్చే వరకు ఇది public లో కనిపించదు.")
+                ? (result.message_telugu || "మీ దరఖాస్తు payment మరియు profile/media రివ్యూ కోసం వేచి ఉంది. ఆమోదం వచ్చే వరకు ఇది public లో కనిపించదు.")
                 : apiDisplayMessage({ message_en: result.message_en }, false, "Your application is awaiting payment and profile/media review. It will not appear publicly until approved.")}
             </p>
             <div className="bg-amber-50 rounded-2xl p-4 max-w-sm mx-auto text-left text-xs text-maroon border border-amber-200 space-y-1">
@@ -267,7 +267,7 @@ export default function SpotlightPromotionPage() {
                 {/* Step 4: Media */}
                 <div className="space-y-3">
                   <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-                    {te ? "మీ existing profile photo approved మరియు public గా ఉంటే అదే వాడవచ్చు. Private లేదా review కాని photo చూపించం; కొత్త photo ఉంటే ముందుగా profile లో upload చేసి review చేయించండి." : "If your existing profile photo is approved and public, it may be used. Private or unreviewed photos are not shown; upload any new photo to your profile and have it reviewed first."}
+                    {te ? "మీ existing profile photo approved మరియు public గా ఉంటే అదే వాడవచ్చు. Private లేదా రివ్యూ కాని photo చూపించం; కొత్త photo ఉంటే ముందుగా profile లో upload చేసి రివ్యూ చేయించండి." : "If your existing profile photo is approved and public, it may be used. Private or unreviewed photos are not shown; upload any new photo to your profile and have it reviewed first."}
                   </p>
                   <div>
                     <label htmlFor="spotlight-video" className="block text-xs font-bold text-gray-700 mb-1">
@@ -284,7 +284,7 @@ export default function SpotlightPromotionPage() {
                       onChange={(event) => setConsentConfirmed(event.target.checked)}
                       className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
                     <label htmlFor="spotlight-public-consent">
-                      {te ? "నా profile ID, పేరు/వివరాలు, headline, పరిచయం మరియు పంపిన media ను payment, profile/media review అప్రూవ్ చేసిన తర్వాత ఎంచుకున్న కాలానికి public sponsored ప్రకటన చోటు లో చూపించడానికి నేను ఒప్పుకుంటున్నాను. Public content ను ఇతరులు copy చేయవచ్చని, ఇది గుర్తింపు వెరిఫై లేదా reach/match హామీ కాదని నాకు అర్థం అయింది." : "I consent to showing my profile ID, name/details, headline, introduction, and submitted media in a public sponsored placement for the selected period after payment and profile/media review are approved. I understand others may copy public content and that this is not identity verification or a reach/match guarantee."}
+                      {te ? "నా profile ID, పేరు/వివరాలు, headline, పరిచయం మరియు పంపిన media ను payment, profile/media రివ్యూ అప్రూవ్ చేసిన తర్వాత ఎంచుకున్న కాలానికి public sponsored ప్రకటన చోటు లో చూపించడానికి నేను ఒప్పుకుంటున్నాను. Public content ను ఇతరులు copy చేయవచ్చని, ఇది గుర్తింపు వెరిఫై లేదా reach/match హామీ కాదని నాకు అర్థం అయింది." : "I consent to showing my profile ID, name/details, headline, introduction, and submitted media in a public sponsored placement for the selected period after payment and profile/media review are approved. I understand others may copy public content and that this is not identity verification or a reach/match guarantee."}
                     </label>
                   </div>
                 </div>
@@ -343,7 +343,7 @@ export default function SpotlightPromotionPage() {
                 <div className="relative flex min-h-80 items-center justify-center overflow-hidden bg-gradient-to-br from-rose-100 via-amber-50 to-slate-100">
                   <div className="max-w-xs px-4 text-center text-maroon">
                     <div className="text-4xl" aria-hidden="true">💍</div>
-                    <div className="mt-1 text-xs font-semibold">{te ? "అనుమతి ఇచ్చిన profile photo ఉంటే review తర్వాత ఉపయోగిస్తాం" : "An approved public profile photo may be used after review"}</div>
+                    <div className="mt-1 text-xs font-semibold">{te ? "అనుమతి ఇచ్చిన profile photo ఉంటే రివ్యూ తర్వాత ఉపయోగిస్తాం" : "An approved public profile photo may be used after review"}</div>
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" aria-hidden="true" />
                   <div className="absolute left-3 right-3 top-3">

@@ -45,7 +45,7 @@ def check_photo_face(data: bytes) -> dict:
   count=json.loads(p.stdout).get('faces')
   if type(count) is not int or count<0 or count>5000:return _failure('FACE_CHECK_UNAVAILABLE')
   if count!=1:return _failure('NO_FACE' if count==0 else 'MULTIPLE_FACES')
-  return {'ok':True,'reason':'FACE_ELIGIBLE','en':'One face detected; staff review is still required.','te':'ఒక ముఖం గుర్తించబడింది; సిబ్బంది సమీక్ష ఇంకా అవసరం.','checks':{'face_eligibility':'one_face_detected','face_count':1,'face_model':'yunet-2023mar'}}
+  return {'ok':True,'reason':'FACE_ELIGIBLE','en':'One face detected; staff review is still required.','te':'ఒక ముఖం గుర్తించబడింది; సిబ్బంది రివ్యూ ఇంకా అవసరం.','checks':{'face_eligibility':'one_face_detected','face_count':1,'face_model':'yunet-2023mar'}}
  except (OSError,ValueError,TypeError,subprocess.TimeoutExpired):
   return _failure('FACE_CHECK_UNAVAILABLE')
  finally:

@@ -202,7 +202,7 @@ def build_welcome_pack(user: Dict[str, Any], tsap_id: str, matches: List[Dict[st
         "message_preview": message[:2600],   # channels block kooda preview lo kanipinchali
         "rules_telugu": [
             "🔒 Public profile లో contact details చూపించము; owner accept చేసిన తర్వాత accepted-request account views లో వస్తాయి. Paid credits consent‌ను దాటవేయవు.",
-            f"🆓 మొదటి {free_requests} interest requests free. {expiry_policy}",
+            f"🆓 మొదటి {free_requests} ఆసక్తి రిక్వెస్ట్లు free. {expiry_policy}",
             f"💰 Paid request packs ₹{entry_plan.get('price', 99)} నుంచి ప్రారంభమవుతాయి; features/terms కోసం /requests చూడండి.",
             "📢 Channel directory links మాత్రమే; external link availability లేదా delivery హామీ లేదు.",
         ],

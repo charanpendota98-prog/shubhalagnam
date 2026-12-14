@@ -143,8 +143,8 @@ VERIFY_LEVELS = ["none", "phone", "photo", "id"]
 VERIFY_TELUGU = {
     "none": "వెరిఫికేషన్ ఇంకా లేదు",
     "phone": "📱 ఫోన్ OTP వెరిఫై అయింది",
-    "photo": "📸 ఫోటోను బృందం సమీక్షించి ఆమోదించింది",
-    "id": "🪪 ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా సమీక్షించింది",
+    "photo": "📸 ఫోటోను బృందం రివ్యూ చేసి ఆమోదించింది",
+    "id": "🪪 ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా రివ్యూ చేసింది",
 }
 VERIFY_ENGLISH = {
     "none": "No check recorded",
@@ -188,7 +188,7 @@ def set_verification(user: Dict, kind: str) -> Tuple[bool, str, Dict]:
         "id": bool((user or {}).get("id_verified")),
     }[kind]
     if not evidence:
-        return False, "%s verification కి OTP లేదా మాన్యువల్ review evidence అవసరం" % kind, user or {}
+        return False, "%s verification కి OTP లేదా మాన్యువల్ రివ్యూ evidence అవసరం" % kind, user or {}
     level = _verified_level(user or {})
     (user or {})["verification_level"] = level
     return True, "level_%s" % level, user or {}
@@ -198,10 +198,10 @@ def verification_badge(user: Dict) -> Dict:
     """Describe the highest completed check without converting it to a trust score."""
     lvl = _verified_level(user or {})
     next_step = {
-        "none": "ఫోటో/సెల్ఫీ సమీక్ష కోసం /verify లో అప్‌లోడ్ చేయండి (ఫోన్ OTP లేకపోయినా నేరుగా /verify వాడవచ్చు)",
-        "phone": "ఫోటో/సెల్ఫీ సమీక్ష కోసం /verify లో అప్‌లోడ్ చేయండి",
-        "photo": "ప్రభుత్వ ID / విద్య / ఉద్యోగ సమీక్ష కోసం /verify చూడండి",
-        "id": "ID మాన్యువల్ సమీక్ష పూర్తయింది",
+        "none": "ఫోటో/సెల్ఫీ రివ్యూ కోసం /verify లో అప్‌లోడ్ చేయండి (ఫోన్ OTP లేకపోయినా నేరుగా /verify వాడవచ్చు)",
+        "phone": "ఫోటో/సెల్ఫీ రివ్యూ కోసం /verify లో అప్‌లోడ్ చేయండి",
+        "photo": "ప్రభుత్వ ID / విద్య / ఉద్యోగ రివ్యూ కోసం /verify చూడండి",
+        "id": "ID మాన్యువల్ రివ్యూ పూర్తయింది",
     }[lvl]
     return {
         "level": lvl,
@@ -286,7 +286,7 @@ def safety_tips() -> List[Dict]:
     return [
         {"icon": "💰", "title": "అత్యవసర డబ్బు రిక్వెస్ట్‌లపై జాగ్రత్త",
          "title_en": "Be cautious of urgent requests for money",
-         "telugu": "Registration fee / visa / hospital / train ticket అంటూ వెంటనే డబ్బు అడిగితే, చెల్లించే ముందు కుటుంబంతో స్వతంత్రంగా నిర్ధారించండి. అనుమానం ఉంటే report చేయండి; review సమయం, ఫలితం మారవచ్చు.",
+         "telugu": "Registration fee / visa / hospital / train ticket అంటూ వెంటనే డబ్బు అడిగితే, చెల్లించే ముందు కుటుంబంతో స్వతంత్రంగా నిర్ధారించండి. అనుమానం ఉంటే report చేయండి; రివ్యూ సమయం, ఫలితం మారవచ్చు.",
          "en": "Registration fees, visas, hospital costs, or travel tickets can be used to pressure you. Verify any request independently with family before paying. Report concerns; review timing and outcomes may vary."},
         {"icon": "📸", "title": "ఫోటోను స్వతంత్రంగా నిర్ధారించండి",
          "title_en": "Check profile photos independently",
@@ -313,6 +313,6 @@ def safety_tips() -> List[Dict]:
 
 def report_ack_text(target_name: str = "profile") -> str:
     return ("🙏 Report పంపినందుకు ధన్యవాదాలు.\n"
-            "ఈ report review కోసం నమోదు చేయబడింది; చర్య సమయం, ఫలితం మారవచ్చు.\n"
+            "ఈ report రివ్యూ కోసం నమోదు చేయబడింది; చర్య సమయం, ఫలితం మారవచ్చు.\n"
             "🔒 Report చేసిన వారి వివరాలు reported profile owner‌కు చూపించము.\n"
             "⚠️ డబ్బు అడిగినట్లయితే screenshots లేదా payment details‌ను భద్రపరచండి.")

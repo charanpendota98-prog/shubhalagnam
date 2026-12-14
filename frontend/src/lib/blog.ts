@@ -59,7 +59,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "4. నమ్మకం పెంచే verification",
         paragraphs: [
-          "Phone OTP, selfie/photo review మరియు admin manual ID review వేర్వేరు checks. Government ID review label ఉంటే ఆ document ను team పరిశీలించినట్లు మాత్రమే; ఇది ఇతర profile వివరాలను నిర్ధారించదు. ID number public గా store లేదా display చేయము.",
+          "Phone OTP, selfie/photo రివ్యూ మరియు admin manual ID రివ్యూ వేర్వేరు checks. Government ID రివ్యూ label ఉంటే ఆ document ను team పరిశీలించినట్లు మాత్రమే; ఇది ఇతర profile వివరాలను నిర్ధారించదు. ID number public గా store లేదా display చేయము.",
         ],
       },
     ],
@@ -195,7 +195,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
       {
         heading: "Final verification",
-        paragraphs: ["చిరునామా, ఉద్యోగం, విద్య మరియు కుటుంబ పరిచయాలను independently verify చేయండి. Government ID సమీక్ష నమోదు చేసిన profile అయితే ఆ నిర్దిష్ట తనిఖీని మాత్రమే గుర్తించండి; అయినా మీ స్వంత due diligence తప్పనిసరి."],
+        paragraphs: ["చిరునామా, ఉద్యోగం, విద్య మరియు కుటుంబ పరిచయాలను independently verify చేయండి. Government ID రివ్యూ నమోదు చేసిన profile అయితే ఆ నిర్దిష్ట తనిఖీని మాత్రమే గుర్తించండి; అయినా మీ స్వంత due diligence తప్పనిసరి."],
       },
     ],
     sectionsEn: [

@@ -401,7 +401,7 @@ def categorize_matches_v3(
             },
             "saved_search_matches": {
                 "title_en": "Matching Your Saved Searches",
-                "title_te": "మీ సేవ్డ్ సెర్చ్ ఫిల్టర్లకు సరిపోయేవి",
+                "title_te": "మీ సేవ్ చేసిన వెతుకుడు ఫిల్టర్లకు సరిపోయేవి",
                 "count": len(saved_search_matches[:cap]),
                 "items": saved_search_matches[:cap],
             },

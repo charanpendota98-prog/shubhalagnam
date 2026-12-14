@@ -76,7 +76,7 @@ export default function StoryNudge() {
         {(row.stories?.total ?? 0) > 0 && (
           <span className="rounded-full bg-white border border-gold/25 px-2.5 py-1">
             {te
-              ? `${row.stories?.pending ?? 0} review లో · ${row.stories?.approved ?? 0} ప్రచురితం`
+              ? `${row.stories?.pending ?? 0} రివ్యూలో · ${row.stories?.approved ?? 0} ప్రచురితం`
               : `${row.stories?.pending ?? 0} in review · ${row.stories?.approved ?? 0} published`}
           </span>
         )}
@@ -93,7 +93,7 @@ export default function StoryNudge() {
 
       <p className="mt-3 text-[11px] leading-relaxed text-[#8A6A1F]">
         {te
-          ? "Story పంపడం వల్ల ఎవరూ verified అవ్వరు; ఇది ఐడీ రుజువు కాదు. Review తర్వాతే పబ్లిషింగ్ — హామీ కాదు."
+          ? "Story పంపడం వల్ల ఎవరూ verified అవ్వరు; ఇది ఐడీ రుజువు కాదు. రివ్యూ తర్వాతే పబ్లిషింగ్ — హామీ కాదు."
           : "Sharing a story verifies nobody and is not proof of identity. Review comes first; publication is never guaranteed."}
       </p>
     </section>

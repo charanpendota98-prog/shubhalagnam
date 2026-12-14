@@ -136,8 +136,8 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-gray-600">
                       <span>{row.hasPhoto ? (te ? "ఫోటో ఉంది" : "Photo on file") : (te ? "ఫోటో లేదు" : "No photo")}</span>
-                      <span>· {row.selfieRecorded ? (te ? "సెల్ఫీ సమీక్ష నమోదైంది" : "Selfie review recorded") : (te ? "సెల్ఫీ సమీక్ష లేదు" : "No selfie review")}</span>
-                      <span>· {row.idRecorded ? (te ? "ID సమీక్ష నమోదైంది" : "ID review recorded") : (te ? "ID సమీక్ష లేదు" : "No ID review")}</span>
+                      <span>· {row.selfieRecorded ? (te ? "సెల్ఫీ రివ్యూ నమోదైంది" : "Selfie review recorded") : (te ? "సెల్ఫీ రివ్యూ లేదు" : "No selfie review")}</span>
+                      <span>· {row.idRecorded ? (te ? "ID రివ్యూ నమోదైంది" : "ID review recorded") : (te ? "ID రివ్యూ లేదు" : "No ID review")}</span>
                     </div>
                   </li>
                 ))}
@@ -145,7 +145,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             ) : null}
             <p className="mt-3 text-[11px] text-gray-500 telugu">
               {te
-                ? "ఇవి పేరు, ఫోటో, contact వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా నమోదు చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
+                ? "ఇవి పేరు, ఫోటో, contact వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
                 : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
             </p>
           </section>
@@ -158,7 +158,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <ol className="mt-3 space-y-2 text-[13px] text-gray-700 list-decimal list-inside">
               {te ? (
                 <>
-                  <li><b>ఉచితంగా నమోదు చేయండి</b> — వ్యక్తిగత, కుటుంబ, సమాజం / జాతక, విద్య, ప్రాంత వివరాలు మరియు ఫోటో.</li>
+                  <li><b>ఉచితంగా రిజిస్టర్ చేయండి</b> — వ్యక్తిగత, కుటుంబ, సమాజం / జాతక, విద్య, ప్రాంత వివరాలు మరియు ఫోటో.</li>
                   <li><b>సిబ్బంది ఆమోదం:</b> ప్రొఫైల్‌ను మా సిబ్బంది చూసి ఆమోదిస్తారు; ఆమోదం తర్వాతే అది ఇతరులకు కనిపిస్తుంది.</li>
                   <li><b>💌 Interest పంపండి:</b> ఆ వ్యక్తి ఏమన్నా స్పందించాలంటే ఆయన/ఆమె ఖాతా నుంచి చూడాలి; తెలియడం హామీ కాదు.</li>
                   <li><b>✅ ఆ వ్యక్తి అంగీకరిస్తే:</b> మీ Requests పేజీలో contact వివరాలు కనిపిస్తాయి. వాటిని మీరే స్వయంగా నిర్ధారించుకోండి.</li>

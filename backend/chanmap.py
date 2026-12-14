@@ -269,7 +269,7 @@ def import_bulk(text: str, auto_apply: bool = False, threshold: float = 0.45) ->
                 "message_telugu": "⚠️ Channel import could not be saved safely. Please try again.",
                 "message_en": "The channel import could not be saved safely. Please try again."}
     return {"success": True, "matched": matched, "unmatched": unmatched, "applied": applied,
-            "message_telugu": f"✅ {len(matched)} match • {len(unmatched)} manual కావాలి" + (f" • {len(applied)} save" + (f" • {held} review కోసం ఆపివేశాం" if held else "") if auto_apply else ""),
+            "message_telugu": f"✅ {len(matched)} match • {len(unmatched)} manual కావాలి" + (f" • {len(applied)} save" + (f" • {held} రివ్యూ కోసం ఆపివేశాం" if held else "") if auto_apply else ""),
             "message_en": f"{len(matched)} matched; {len(unmatched)} need manual review" + (f"; {len(applied)} saved" + (f"; {held} held for review (too close to call)" if held else "") + "." if auto_apply else ".")}
 
 

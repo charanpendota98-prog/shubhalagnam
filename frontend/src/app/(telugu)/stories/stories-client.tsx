@@ -98,7 +98,7 @@ export default function StoriesClient() {
       <div className="mt-4"><FeaturedStories limit={6} /></div>
       <h2 className="mt-8 text-xl font-extrabold text-rose-900"><MessageCircle aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Community stories" te="మీ కథలు" /></h2>
       <p className="mt-1 text-gray-600">
-        {te ? "సభ్యులు పంపిన కథలు చెక్ తర్వాత, అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. రిజిస్టర్ తర్వాత మొదటి 3 interest requests FREE." : "Member-submitted stories appear here after review, when available. The first 3 interest requests are free after registration."}
+        {te ? "సభ్యులు పంపిన కథలు చెక్ తర్వాత, అందుబాటులో ఉన్నప్పుడు ఇక్కడ కనిపిస్తాయి. రిజిస్టర్ తర్వాత మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE." : "Member-submitted stories appear here after review, when available. The first 3 interest requests are free after registration."}
       </p>
 
       {loading && <p role="status" className="mt-6 text-gray-500">{te ? "కథలు లోడ్ అవుతున్నాయి…" : "Stories loading…"}</p>}

@@ -185,7 +185,7 @@ export default function PartnerRegisterPage() {
       const requestId=partnerPayoutResult(status,data,id,amount,upi);
       setPayoutNeedsCheck(true);
       if(!requestId){setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");return;}
-      setPayoutAmount("");setPayoutMsg(te?`రిక్వెస్ట్ ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
+      setPayoutAmount("");setPayoutMsg(te?`రిక్వెస్ట్ ${requestId} (₹${amount}) రివ్యూ కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`);await loadPrivateDash(id,token,version);
     }catch{if(currentPrivate(version)){setPayoutNeedsCheck(true);setPayoutMsg(te?"రిక్వెస్ట్ కన్ఫర్మ్ అవ్వలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు స్టోరేజ్‌ను రిఫ్రెష్ చేసి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి.":"Request not confirmed. Your details are preserved. Refresh the wallet and check the amount under review before trying again.");}}
     finally{if(currentPrivate(version)){payoutLock.current=false;authLock.current=false;setAuthBusy(false);setPayoutBusy(false);}}
   };
@@ -208,7 +208,7 @@ export default function PartnerRegisterPage() {
       </p>
       <p className="mt-1 text-sm text-slate-600 telugu">
         {duo("Create your ID and link. A valid referral attachment grants +2 interest-request credits to you and +1 to the new user (not cash). You may qualify for ₹50 once only if the referred user's first paid consumer-plan payment is at least ₹99. Exclusions apply; payout requests receive manual review.",
-             "మీ ID మరియు link సృష్టించండి. Valid referral attach పై మీకు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు వస్తాయి (cash కాదు). Referred user మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే మీకు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు, manual payout review వర్తిస్తాయి.")}
+             "మీ ID మరియు link సృష్టించండి. Valid referral attach పై మీకు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు వస్తాయి (cash కాదు). Referred user మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే మీకు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు, manual payout రివ్యూ వర్తిస్తాయి.")}
       </p>
 
       <section className="mt-4 rounded-2xl border border-gold/40 bg-gradient-to-br from-cream to-white p-4 card-shadow">
@@ -296,7 +296,7 @@ export default function PartnerRegisterPage() {
           </div>
           <p className="mt-3 text-[12px] text-emerald-900 telugu">
             {duo("This link is for registration. A ₹50 reward is possible only once on a qualifying first consumer-plan payment (minimum ₹99); exclusions apply and payout requests are manually reviewed.",
-                 "ఈ link నమోదు కోసం. అర్హమైన మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే ఒక్కసారి ₹50 reward ఉండవచ్చు; మినహాయింపులు మరియు manual review వర్తిస్తాయి.")}
+                 "ఈ link నమోదు కోసం. అర్హమైన మొదటి consumer-plan payment కనీసం ₹99 అయితే మాత్రమే ఒక్కసారి ₹50 reward ఉండవచ్చు; మినహాయింపులు మరియు manual రివ్యూ వర్తిస్తాయి.")}
           </p>
         </section>
       )}
@@ -382,12 +382,12 @@ export default function PartnerRegisterPage() {
                 <h3 className="text-sm font-bold text-emerald-900">👛 {duo("Private wallet & payout request", "వ్యక్తిగత wallet మరియు payout రిక్వెస్ట్")}</h3>
                 <div className="grid grid-cols-1 gap-2 text-center text-[12px] sm:grid-cols-3">
                   <div className="rounded-xl bg-white p-3"><b>₹{privateDash.wallet ?? 0}</b><br />{duo("Available wallet", "అందుబాటులో ఉన్న wallet")}</div>
-                  <div className="rounded-xl bg-white p-3"><b>₹{privateDash.pending_payout ?? 0}</b><br />{duo("Under review", "Review లో ఉంది")}</div>
+                  <div className="rounded-xl bg-white p-3"><b>₹{privateDash.pending_payout ?? 0}</b><br />{duo("Under review", "రివ్యూలో ఉంది")}</div>
                   <div className="rounded-xl bg-white p-3"><b>₹{privateDash.qualifying_rewards_total ?? 0}</b><br />{duo("Recorded qualifying rewards", "నమోదైన అర్హమైన rewards")}</div>
                 </div>
                 <p className="text-[12px] leading-relaxed text-slate-600">
                   {duo("A payout request is not a transfer. Requests receive manual review; processing time is not guaranteed.",
-                       "Payout request పంపడం transfer కాదు. రిక్వెస్ట్లకు manual review ఉంటుంది; processing time హామీ లేదు.")}
+                       "Payout request పంపడం transfer కాదు. రిక్వెస్ట్లకు manual రివ్యూ ఉంటుంది; processing time హామీ లేదు.")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label className="text-[11px] font-semibold text-slate-700">{duo("Amount (₹50 minimum)", "మొత్తం (కనీసం ₹50)")}
@@ -406,7 +406,7 @@ export default function PartnerRegisterPage() {
                   {payoutBusy ? "…" : duo("Submit payout request", "Payout రిక్వెస్ట్ పంపండి")}
                 </button>
                 <button type="button" onClick={refreshPartnerWallet} disabled={payoutBusy} className="min-h-11 w-full rounded-xl border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-900 disabled:opacity-50">{duo("Refresh wallet", "నిల్వను రిఫ్రెష్ చేయండి")}</button>
-                {Number(privateDash.pending_payout)>0?<p className="text-xs text-emerald-900" role="status">{duo("A request amount is under review. Wait for its review before submitting another request.","ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.")}</p>:null}
+                {Number(privateDash.pending_payout)>0?<p className="text-xs text-emerald-900" role="status">{duo("A request amount is under review. Wait for its review before submitting another request.","ఒక రిక్వెస్ట్ మొత్తం రివ్యూలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని రివ్యూ పూర్తయ్యే వరకు వేచి ఉండండి.")}</p>:null}
                 {payoutMsg ? <p className="text-xs font-medium text-emerald-900" role="status">{payoutMsg}</p> : null}
                 {authMsg ? <p className="text-xs font-medium text-emerald-900" role="status">{authMsg}</p> : null}
               </div>

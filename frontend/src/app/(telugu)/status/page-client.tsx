@@ -28,7 +28,7 @@ const STATE_LABELS: Record<string, { en: string; te: string }> = {
   manual_or_sandbox_only: { en: "Not connected", te: "కనెక్ట్ కాలేదు" },
   not_configured_queue_only: { en: "Not connected", te: "కనెక్ట్ కాలేదు" },
   disabled_by_kill_switch: { en: "Off", te: "ఆఫ్" },
-  advisory_human_only: { en: "Human review only", te: "మనిషి పరిశీలన మాత్రమే" },
+  advisory_human_only: { en: "Human review only", te: "మనిషి రివ్యూ మాత్రమే" },
   unknown: { en: "Unknown", te: "తెలియదు" },
 };
 

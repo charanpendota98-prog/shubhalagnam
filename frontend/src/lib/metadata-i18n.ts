@@ -78,7 +78,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Pelli Choopulu Guide", description: "A practical guide to questions, boundaries, and safety before, during, and after a first family introduction." },
   },
   "/porutham": {
-    te: { title: "నిజమైన జాతక పత్రం సమీక్ష", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క review స్టేటస్‌ని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
+    te: { title: "నిజమైన జాతక పత్రం రివ్యూ", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క రివ్యూ స్టేటస్‌ని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
     en: { title: "Real Jathakam Evidence Review", description: "Upload an owner-authorised horoscope document and view its review state. No star-only score, fabricated chart, or marriage verdict is generated." },
   },
   "/pricing": {
@@ -102,7 +102,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Referral Account Registration", description: "Submit your details to create a referral account." },
   },
   "/refund": {
-    te: { title: "రీఫండ్ మరియు రద్దు విధానం", description: "చెల్లింపులు, రద్దులు, రీఫండ్ రిక్వెస్ట్లు మరియు అర్హత నిబంధనలను సమీక్షించండి." },
+    te: { title: "రీఫండ్ మరియు రద్దు విధానం", description: "చెల్లింపులు, రద్దులు, రీఫండ్ రిక్వెస్ట్లు మరియు అర్హత నిబంధనలను రివ్యూ చేయండి." },
     en: { title: "Refund & Cancellation Policy", description: "Review payment, cancellation, refund-request, and eligibility terms." },
   },
   "/register": {
@@ -118,7 +118,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Safety & Fraud Prevention", description: "Guidance on recognizing and reporting suspicious behavior and protecting your personal information." },
   },
   "/search": {
-    te: { title: "ప్రొఫైల్ ID శోధన", description: "మీకు తెలిసిన ప్రొఫైల్ IDతో సభ్యుల వివరాల కోసం వెతకండి." },
+    te: { title: "ప్రొఫైల్ ID వెతుకుడు", description: "మీకు తెలిసిన ప్రొఫైల్ IDతో సభ్యుల వివరాల కోసం వెతకండి." },
     en: { title: "Search by Profile ID", description: "Look up a member profile using a profile ID you already know." },
   },
   "/second-marriage": {
@@ -126,7 +126,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Second Marriage Matches", description: "Browse available member-submitted profiles for adults considering a second marriage." },
   },
   "/spotlight": {
-    te: { title: "పెయిడ్ స్పాన్సర్డ్ ప్రొఫైల్", description: "కాలపరిమితి గల స్పాన్సర్డ్ ప్రొఫైల్ ప్లేస్‌మెంట్‌కు దరఖాస్తు చేయండి. చెల్లింపు, ప్రొఫైల్ మరియు మీడియా సమీక్ష అవసరం." },
+    te: { title: "పెయిడ్ స్పాన్సర్డ్ ప్రొఫైల్", description: "కాలపరిమితి గల స్పాన్సర్డ్ ప్రొఫైల్ ప్లేస్‌మెంట్‌కు దరఖాస్తు చేయండి. చెల్లింపు, ప్రొఫైల్ మరియు మీడియా రివ్యూ అవసరం." },
     en: { title: "Sponsored Profile Placement", description: "Apply for a time-limited sponsored profile placement. Payment and profile or media review are required; reach, responses, and matches are not guaranteed." },
   },
   "/stories": {
@@ -142,7 +142,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Wedding Services Directory", description: "Browse listed businesses offering wedding-related services." },
   },
   "/vendors/campaign": {
-    te: { title: "వెండర్ ప్రకటన ప్రచారం", description: "వెండర్ ప్రచారం ప్రచార ఎంపికలను సమీక్షించండి." },
+    te: { title: "వెండర్ ప్రకటన ప్రచారం", description: "వెండర్ ప్రచారం ప్రచార ఎంపికలను రివ్యూ చేయండి." },
     en: { title: "Vendor Advertising Campaign", description: "Review advertising campaign options for wedding-service vendors." },
   },
   "/vendors/kit": {
@@ -154,7 +154,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Vendor Registration", description: "Submit details about a wedding-service business for review." },
   },
   "/verify": {
-    te: { title: "సెల్ఫీ సమీక్ష", description: "మీరు సమర్పించే సెల్ఫీ సమీక్ష కోసం పంపండి. ఇది గుర్తింపును లేదా ప్రొఫైల్‌లోని అన్ని వివరాలను నిర్ధారించదు." },
+    te: { title: "సెల్ఫీ రివ్యూ", description: "మీరు సమర్పించే సెల్ఫీ రివ్యూ కోసం పంపండి. ఇది గుర్తింపును లేదా ప్రొఫైల్‌లోని అన్ని వివరాలను నిర్ధారించదు." },
     en: { title: "Selfie Review", description: "Submit a selfie for review. This check does not establish identity or verify every profile detail." },
   },
 };

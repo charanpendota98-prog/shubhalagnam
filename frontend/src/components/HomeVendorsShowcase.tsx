@@ -219,7 +219,7 @@ export default function HomeVendorsShowcase() {
                   </div>
 
                   {v.listing_details_reviewed && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shrink-0" title={te ? "పంపిన జాబితా వివరాలపై staff review మాత్రమే; ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details only; this does not certify identity, licensing, or service quality."}>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold shrink-0" title={te ? "పంపిన జాబితా వివరాలపై staff రివ్యూ మాత్రమే; ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details only; this does not certify identity, licensing, or service quality."}>
                       {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}
                     </span>
                   )}

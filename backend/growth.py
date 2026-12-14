@@ -97,7 +97,7 @@ def lead_followup_text(lead: Dict) -> str:
         f"🙏 నమస్తే {l.get('name', 'గారు')} గారు!\n"
         f"మీరు Mana Vivaha registration assistance కోసం follow-up కోరారు.\n"
         f"మీకు అనుకూలమైనప్పుడు profile ప్రారంభించండి లేదా పూర్తి చేయండి: {SITE}/register\n"
-        f"మొదటి 3 interest requests ఉచితం. Profile details సభ్యులు అందించినవి; స్వతంత్రంగా పరిశీలించండి.\n"
+        f"మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం. Profile details సభ్యులు అందించినవి; స్వతంత్రంగా పరిశీలించండి.\n"
         f"🔒 Public profile లో contact details చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; notification delivery హామీ లేదు.\n"
         f"🚫 In-site chat లేదు. ఈ సందేశం మీ అభ్యర్థించిన registration సహాయం కోసం మాత్రమే."
     )

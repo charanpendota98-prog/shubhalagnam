@@ -6,7 +6,7 @@ for(const lang of ['en','te'])test(`jathakam upload survives blur status load ($
  await page.setViewportSize({width:1280,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  const uploads:string[]=[];let statusCalls=0;
  await page.route('**/api/**',async r=>{const u=new URL(r.request().url());const p=u.pathname;
-  if(p==='/api/astro/jathakam/upload'&&r.request().method()==='POST'){uploads.push(p);return r.fulfill({json:{success:true,state:'pending_review',message_en:'Queued for review',message_telugu:'Review కి పంపబడింది'}});}
+  if(p==='/api/astro/jathakam/upload'&&r.request().method()==='POST'){uploads.push(p);return r.fulfill({json:{success:true,state:'pending_review',message_en:'Queued for review',message_telugu:'రివ్యూ కి పంపబడింది'}});}
   if(p.startsWith('/api/astro/jathakam/')){statusCalls++;await new Promise(x=>setTimeout(x,1500));return r.fulfill({json:{success:true,state:'not_uploaded',tsap_id:'FICTIONAL1'}});}
   return r.fulfill({json:{success:true}});});
  await page.goto(localeHref('/porutham',lang));

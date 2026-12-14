@@ -86,7 +86,7 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
             "status": msg,
             "record": rec,
             "message_en": "Submitted for manual staff review. Badges are granted only after verification.",
-            "message_telugu": "✅ మాన్యువల్ సమీక్ష కోసం నమోదు అయింది — బృందం పరిశీలించిన తర్వాతే బ్యాడ్జ్ వస్తుంది.",
+            "message_telugu": "✅ మాన్యువల్ రివ్యూ కోసం నమోదు అయింది — బృందం రివ్యూ చేసిన తర్వాతే బ్యాడ్జ్ వస్తుంది.",
         }
 
     @router.get("/api/admin/verification/queue")
@@ -130,7 +130,7 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
             "kind": msg,
             "appeal": rec,
             "message_en": "Appeal recorded for human moderation review.",
-            "message_telugu": "✅ మీ అప్పీల్ మాన్యువల్ సమీక్ష కోసం నమోదు అయింది.",
+            "message_telugu": "✅ మీ అప్పీల్ మాన్యువల్ రివ్యూ కోసం నమోదు అయింది.",
         }
 
     @router.get("/api/safety/appeals/{tsap_id}")

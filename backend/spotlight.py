@@ -24,7 +24,7 @@ SPOTLIGHT_TIERS = {
         "name_en": "3-Day Sponsored Spotlight",
         "name_te": "⚡ 3 రోజుల స్పాట్‌లైట్ బూస్ట్",
         "perks_en": ["Sponsored card after payment and profile/media review", "On-site display for 3 days after approval", "Promotional badge only; no identity, reach, response, or match guarantee"],
-        "perks_te": ["చెల్లింపు, ప్రొఫైల్/మీడియా సమీక్ష తర్వాత స్పాన్సర్డ్ కార్డ్", "ఆమోదం తర్వాత 3 రోజుల పాటు సైట్‌లో ప్రదర్శన", "ప్రమోషన్ బ్యాడ్జ్ మాత్రమే; identity, reach, response లేదా match హామీ లేదు"],
+        "perks_te": ["చెల్లింపు, ప్రొఫైల్/మీడియా రివ్యూ తర్వాత స్పాన్సర్డ్ కార్డ్", "ఆమోదం తర్వాత 3 రోజుల పాటు సైట్‌లో ప్రదర్శన", "ప్రమోషన్ బ్యాడ్జ్ మాత్రమే; identity, reach, response లేదా match హామీ లేదు"],
         "badge": "⚡ SPONSORED PROFILE",
         "badge_te": "⚡ స్పాన్సర్డ్ ప్రొఫైల్"
     },

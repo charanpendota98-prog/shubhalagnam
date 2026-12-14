@@ -481,7 +481,7 @@ def register_vendor(form: Dict, all_vendors: Optional[List[Dict]] = None) -> Dic
                     or os.getenv("PAY_UPI_ID", "").strip())
     phonepe_link = ""
     is_share_kit = pkg in SHARE_KIT_CODES
-    steps = ["1️⃣ మీ vendor request review కోసం నమోదు అయింది (ID: %s)" % vendor["id"]]
+    steps = ["1️⃣ మీ vendor request రివ్యూ కోసం నమోదు అయింది (ID: %s)" % vendor["id"]]
     steps_en = ["1. Your business request is recorded for review (ID: %s)." % vendor["id"]]
     if merchant_upi:
         phonepe_link = "upi://pay?" + urlencode({
@@ -502,12 +502,12 @@ def register_vendor(form: Dict, all_vendors: Optional[List[Dict]] = None) -> Dic
         steps.extend([
             "2️⃣ అధికారిక UPI ID %s కి ₹%d చెల్లించి payment note లో %s ఇవ్వండి" %
             (merchant_upi, PACKAGE_MAP[pkg]["price"], vendor["id"]),
-            "3️⃣ UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చిన తర్వాతే review జరుగుతుంది",
-            ("4️⃣ Review ఆమోదమైతే ఒకరోజు private share-ready promo kit access లభిస్తుంది; ఇది directory listing కాదు, external post/reach హామీ లేదు."
+            "3️⃣ UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చిన తర్వాతే రివ్యూ జరుగుతుంది",
+            ("4️⃣ రివ్యూ ఆమోదమైతే ఒకరోజు private share-ready promo kit access లభిస్తుంది; ఇది directory listing కాదు, external post/reach హామీ లేదు."
              if pkg == "V_SINGLE_POST" else
-             "4️⃣ Review ఆమోదమైతే private share-ready kit లభిస్తుంది; ఇది directory listing కాదు, external post/reach హామీ లేదు."
+             "4️⃣ రివ్యూ ఆమోదమైతే private share-ready kit లభిస్తుంది; ఇది directory listing కాదు, external post/reach హామీ లేదు."
              if is_share_kit else
-             "4️⃣ Payment reference, business details review ఆమోదమైతే package term ప్రకారం directory listing ప్రచురించబడుతుంది."),
+             "4️⃣ Payment reference, business details రివ్యూ ఆమోదమైతే package term ప్రకారం directory listing ప్రచురించబడుతుంది."),
         ])
     else:
         steps.append("2️⃣ Payment checkout ఇంకా configure కాలేదు. అధికారిక వివరాలు కనిపించే వరకు డబ్బు పంపవద్దు.")
@@ -521,7 +521,7 @@ def register_vendor(form: Dict, all_vendors: Optional[List[Dict]] = None) -> Dic
             "package": PACKAGE_MAP[pkg], "amount": PACKAGE_MAP[pkg]["price"],
             "upi_id": merchant_upi, "checkout_available": bool(merchant_upi),
             "phonepe_link": phonepe_link, "steps_telugu": steps, "steps_en": steps_en,
-            "message_telugu": "%s — మీ request వచ్చింది. Package: %s (₹%d; %s; %s). Payment reference review తర్వాతే package activation నిర్ణయిస్తారు."
+            "message_telugu": "%s — మీ request వచ్చింది. Package: %s (₹%d; %s; %s). Payment reference రివ్యూ తర్వాతే package activation నిర్ణయిస్తారు."
                               % (vendor["business_name"], PACKAGE_MAP[pkg]["name"],
                                  PACKAGE_MAP[pkg]["price"], package_term, package_description),
             "message_en": "%s — your request was received. Package: %s (₹%d; %s; %s). Activation or listing publication is decided only after payment-reference and business-details review."
@@ -568,9 +568,9 @@ def activate_vendor(vendor_id: str, package: str = "", utr: str = "",
         return {"ok": False, "reason": "persistence_failed",
                 "message_telugu": "⚠️ Vendor activation could not be saved safely. Please try again."}
     if pkg_code == "V_SINGLE_POST":
-        message = "✅ %s ఒకరోజు private share-ready promo kit review అయింది. Materials approval తర్వాత 1 రోజు అందుబాటులో ఉంటాయి; directory listing లేదా external post ఇందులో లేదు." % v["business_name"]
+        message = "✅ %s ఒకరోజు private share-ready promo kit రివ్యూ అయింది. Materials approval తర్వాత 1 రోజు అందుబాటులో ఉంటాయి; directory listing లేదా external post ఇందులో లేదు." % v["business_name"]
     elif is_share_kit:
-        message = "✅ %s private share-ready promo kit review అయింది. Materials owner dashboard లో చూడండి; directory listing లేదా external post ఇందులో లేదు." % v["business_name"]
+        message = "✅ %s private share-ready promo kit రివ్యూ అయింది. Materials owner dashboard లో చూడండి; directory listing లేదా external post ఇందులో లేదు." % v["business_name"]
     else:
         message = "✅ %s ACTIVE (%s, %d days). Website listing placement eligibility package ప్రకారం ఉంటుంది; fixed rank/reach హామీ కాదు." % (v["business_name"], pkg["name"], days)
     return {"ok": True, "vendor": v, "package": pkg, "days": days,
@@ -961,7 +961,7 @@ def vendor_dashboard(vendor_id: str) -> Dict:
              % (days_left, PACKAGE_MAP.get(v.get("package"), PACKAGE_MAP["V_BASIC"])["price"],
                 PACKAGE_MAP.get(v.get("package"), PACKAGE_MAP["V_BASIC"])["days"]))
             if is_active_listing(v) else
-            "Request ఇంకా review లో ఉంది లేదా public listing active కాదు."),
+            "Request ఇంకా రివ్యూలో ఉంది లేదా public listing active కాదు."),
         "message_telugu": "📊 Impressions %s · Clicks %s · Enquiries %s — %s"
                           % (v.get("impressions", 0), v.get("clicks", 0), v.get("leads", 0),
                              "ఈ site లో నమోదు చేసిన గణాంకాలు" if int(v.get("leads", 0)) > 0 else "గణాంకాలు నమోదు అయినప్పుడు ఇక్కడ కనిపిస్తాయి"),
@@ -1042,7 +1042,7 @@ def packages_public() -> Dict:
         "how_it_works_telugu": [
             "1️⃣ Package ఎంచుకుని business వివరాలతో request submit చేయండి",
             "2️⃣ Checkout వివరాలు చూపితే వాటినే ఉపయోగించండి; వివరాలు లేకపోతే payment చేయవద్దు",
-            "3️⃣ Payment reference మరియు listing వివరాలు review చేసిన తర్వాతే activation నిర్ణయం",
+            "3️⃣ Payment reference మరియు listing వివరాలు రివ్యూ చేసిన తర్వాతే activation నిర్ణయం",
             "4️⃣ Promo text/poster tools share-ready material తయారు చేస్తాయి; external channel posting ఇందులో హామీ కాదు",
             "5️⃣ Enquiries dashboard లో నమోదు అవుతాయి; WhatsApp notification vendor number మరియు delivery setup ఉంటేనే ప్రయత్నిస్తాం",
         ],
@@ -1057,8 +1057,8 @@ def packages_public() -> Dict:
             "🔎 Category/location ఆధారంగా site directory లో business listing",
             "📣 కొన్ని packages కి configured website ad slots లో placement eligibility ఉంటుంది; fixed rank/reach హామీ కాదు",
             "📊 Site నమోదు చేసిన impressions, clicks, enquiries dashboard లో చూపుతాం",
-            "📝 Promo text మరియు poster ను review చేసి మీరు స్వయంగా share చేసుకోవచ్చు",
-            "🔒 Payment/listing review business లేదా వ్యక్తి identity, service quality, safety ని వెరిఫై చేయదు",
+            "📝 Promo text మరియు poster ను రివ్యూ చేసి మీరు స్వయంగా share చేసుకోవచ్చు",
+            "🔒 Payment/listing రివ్యూ business లేదా వ్యక్తి identity, service quality, safety ని వెరిఫై చేయదు",
         ],
         "why_en": [
             "🔎 Business listings appear in the site directory by category and location after activation.",

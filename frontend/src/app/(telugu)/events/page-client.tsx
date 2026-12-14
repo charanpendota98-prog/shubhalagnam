@@ -94,7 +94,7 @@ export default function EventsPageClient() {
       if (!res.ok) throw new Error(json?.detail || "RSVP could not be saved.");
       setToast(json?.status === "already_registered"
         ? (te ? "ఈ ఖాతా‌కు RSVP ఇప్పటికే రికార్డ్ అయింది. కొత్త RSVP సృష్టించలేదు." : "This account already has an RSVP. No new RSVP was created.")
-        : (te ? "✅ మీ RSVP రిజిస్టర్ అయింది." : "✅ Your consented RSVP has been recorded."));
+        : (te ? "✅ మీ RSVP నమోదు అయింది." : "✅ Your consented RSVP has been recorded."));
       updateRsvp(eventId, { consent: false });
       await loadAll();
     } catch (e: any) {
@@ -162,7 +162,7 @@ export default function EventsPageClient() {
       if (!res.ok) throw new Error(json?.detail || "Ambassador application failed.");
       setToast(
         te
-          ? `✅ అంబాసిడర్ దరఖాస్తు (${json.application?.application_id}) సమీక్షలో ఉంది.`
+          ? `✅ అంబాసిడర్ దరఖాస్తు (${json.application?.application_id}) రివ్యూలో ఉంది.`
           : `✅ Ambassador application (${json.application?.application_id}) submitted for staff review.`
       );
       setAmbStatement("");
@@ -238,7 +238,7 @@ export default function EventsPageClient() {
                   <label className="flex items-start gap-2 text-sm text-stone-700">
                     <input type="checkbox" className="mt-1 shrink-0" checked={rsvpReview[ev.event_id]?.consent || false}
                       onChange={e => updateRsvp(ev.event_id, { consent: e.target.checked })} />
-                    <span>{te ? "పై ప్లాట్‌ఫారమ్ మరియు నేను ఇచ్చిన హాజరు సంఖ్యను రివ్యూ చేశాను. ఈ ఖాతా నుండి ఈ RSVP రిజిస్టర్‌కు నా అనుమతి ఉంది." : "I reviewed this event and the attendee count I entered. I consent to recording this RSVP from my account."}</span>
+                    <span>{te ? "పై ప్లాట్‌ఫారమ్ మరియు నేను ఇచ్చిన హాజరు సంఖ్యను రివ్యూ చేశాను. ఈ ఖాతా నుండి ఈ RSVP నమోదుకు నా అనుమతి ఉంది." : "I reviewed this event and the attendee count I entered. I consent to recording this RSVP from my account."}</span>
                   </label>
                   <button type="button"
                     disabled={busy || !rsvpReview[ev.event_id]?.consent || !Number.isInteger(Number(rsvpReview[ev.event_id]?.count)) || Number(rsvpReview[ev.event_id]?.count) < 1 || Number(rsvpReview[ev.event_id]?.count) > 6}
@@ -360,7 +360,7 @@ export default function EventsPageClient() {
           {reads.portals !== "ready" ? readNotice("portals") : portals.length === 0 ? (
             <p className="text-sm text-stone-600 telugu">
               {te
-                ? "ఇంకా సంఘ పోర్టల్స్ రిజిస్టర్ అవ్వలేదు. అప్రూవల్ తీసుకున్న సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
+                ? "ఇంకా సంఘ పోర్టల్స్ నమోదు అవ్వలేదు. అప్రూవల్ తీసుకున్న సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
                 : "No verified association portals published yet. Approved community organizations appear here with strict owner-consent boundaries."}
             </p>
           ) : (

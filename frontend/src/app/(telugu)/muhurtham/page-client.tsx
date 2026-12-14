@@ -242,7 +242,7 @@ export default function MuhurthamPage() {
               href="/porutham"
               className="maroon-gradient text-white font-bold px-5 py-3 rounded-2xl text-xs hover-lift shadow-md"
             >
-              <ScrollText aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జాతక review workspace" : "Jathakam review workspace"}
+              <ScrollText aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జాతక రివ్యూ workspace" : "Jathakam review workspace"}
             </Link>
           </div>
         </div>

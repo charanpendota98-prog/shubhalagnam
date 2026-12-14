@@ -126,7 +126,7 @@ ADDONS: Dict[str, Dict] = {
     "WHOVIEWED_49": {"code": "WHOVIEWED_49", "price": 49, "label": "Who viewed me (30 days)",
                      "telugu": "30 రోజుల పాటు మీ ప్రొఫైల్ చూసిన వారి పేర్లు చూడండి", "kind": "whoviewed", "days": 30},
     "VERIFY_199": {"code": "VERIFY_199", "price": 199, "label": "Manual photo review request",
-                   "telugu": "ఫోటోను పరిశీలనకు పంపుతుంది; ఆమోదం లేదా గుర్తింపు చిహ్నం వస్తుందని హామీ లేదు", "kind": "photo_review", "days": 0},
+                   "telugu": "ఫోటోను రివ్యూకు పంపుతుంది; ఆమోదం లేదా గుర్తింపు చిహ్నం వస్తుందని హామీ లేదు", "kind": "photo_review", "days": 0},
 }
 
 # 🔁 RENEWAL OFFER — pata customer ki ekkuva value (loyalty + repeat revenue)
@@ -246,10 +246,10 @@ def apply_payment(user: Dict, amount: int, plan_code: str = "") -> Dict:
         user["photo_review_requested_at"] = datetime.utcnow().isoformat()
         if user.get("photo_url") or user.get("photo_urls") or user.get("selfie_url"):
             user["photo_status"] = "pending"
-            effect = "ఫోటో మాన్యువల్ review కోసం queue లో ఉంది; badge approval తర్వాత మాత్రమే"
+            effect = "ఫోటో మాన్యువల్ రివ్యూ కోసం queue లో ఉంది; badge approval తర్వాత మాత్రమే"
         else:
             user["photo_review_pending_upload"] = True
-            effect = "Review ప్రారంభించడానికి ముందుగా profile photo upload చేయండి"
+            effect = "రివ్యూ ప్రారంభించడానికి ముందుగా profile photo upload చేయండి"
 
     user["last_payment"] = {"amount": amount, "plan": plan["code"], "kind": kind,
                             "at": datetime.utcnow().isoformat()}
@@ -601,7 +601,7 @@ def interest_declined_text(requester: Dict, owner: Dict, rec: Dict) -> str:
     return (
         f"🙏 *మన వివాహ (MANA VIVAHA) — సంబంధం అప్‌డేట్*\n"
         f"━━━━━━━━━━━━━━━━\n"
-        f"👤 *{o['full_name']}* ({o['tsap_id']}) ఈ interest request ను accept చేయలేదు.\n\n"
+        f"👤 *{o['full_name']}* ({o['tsap_id']}) ఈ ఆసక్తి రిక్వెస్ట్ను accept చేయలేదు.\n\n"
         f"{refund_line}\n\n"
         f"💚 *ఇతర profiles ను పరిశీలించండి:*\n"
         f"జాబితాలోని వివరాలు సభ్యులు అందించినవి; మీకు అవసరమైన వివరాలను స్వతంత్రంగా నిర్ధారించండి 👇\n"
