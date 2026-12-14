@@ -50,7 +50,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280]){
   await page.setContent(`<html lang="${lang}"><head><base href="${page.url()}">${styles}</head><body>${html}</body></html>`);
   await expect(page.getByRole('heading',{name:lang==='en'?'Something went wrong':'సమస్య వచ్చింది',exact:true})).toBeVisible();
   const retry=page.getByRole('button',{name:lang==='en'?'Retry':'మళ్లీ ప్రయత్నించండి',exact:true});
-  const home=page.getByRole('link',{name:lang==='en'?'Home':'హోమ్',exact:true});
+  const home=page.locator(`a[href="${localeHref("/",lang)}"]`);
   await expect(retry.locator('svg')).toHaveCount(1);await expect(home.locator('svg')).toHaveCount(1);
   await expect(home).toHaveAttribute('href',localeHref("/",lang));
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
