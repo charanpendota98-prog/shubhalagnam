@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date("2026-11-13T00:00:00.000Z");
   const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
     { path: "/", priority: 1.0, freq: "daily" },
+    { path: "/about", priority: 0.7, freq: "monthly" },
     { path: "/register", priority: 0.95, freq: "weekly" },
     { path: "/pricing", priority: 0.95, freq: "weekly" },
     { path: "/channels", priority: 0.9, freq: "daily" },

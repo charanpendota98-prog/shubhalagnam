@@ -129,6 +129,21 @@ const nextConfig = {
     return [
       { source: '/(.*)', headers: base },
       {
+        // 📄 HTML documents: bound how long any shared cache may keep a prerendered page.
+        // Next serves a fully prerendered route with `s-maxage=31536000` (one year), so a
+        // copy of a superseded build - and any claim written into it - can keep reaching a
+        // link preview, a crawler or a search result long after the fix is live. Ten minutes
+        // of shared-cache freshness, with ten minutes of allowed stale-while-revalidate,
+        // keeps the served copy honest without adding origin work on every request.
+        source: '/',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
+      },
+      {
+        // Every extensionless path is a page (assets are matched by the rule below).
+        source: '/:path((?!.*\\..*).*)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
+      },
+      {
         source: '/:path*.:ext(png|jpg|jpeg|webp|avif|svg|ico|woff2|mp4)',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
