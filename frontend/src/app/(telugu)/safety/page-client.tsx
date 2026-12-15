@@ -29,7 +29,7 @@ function TipIcon({ icon }: { icon: string }) {
 }
 
 type Tip = { icon: string; title: string; telugu: string };
-type Cat = { key: string; te: string; severity: string; desc: string };
+type Cat = { key: string; en: string; te: string; severity: string; desc: string };
 
 export default function SafetyPage() {
   const { lang } = useLang();
@@ -277,7 +277,7 @@ export default function SafetyPage() {
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
               <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}>
-                {cats.map((c) => <option key={c.key} value={c.key}>{c.te} — {c.desc.slice(0, 40)}</option>)}
+                {cats.map((c) => <option key={c.key} value={c.key}>{te ? `${c.te} — ${c.desc.slice(0, 40)}` : c.en}</option>)}
               </select>
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function SafetyPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               {cats.map((c) => (
                 <span key={c.key} className={`text-[10px] font-bold px-2 py-1 rounded-full border ${sev(c.severity)}`}>
-                  {c.te} • {c.severity}
+                  {te ? c.te : c.en} • {c.severity}
                 </span>
               ))}
             </div>

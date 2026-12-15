@@ -15,6 +15,10 @@ import { apiDisplayMessage, authHeaders, readApiJson } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import VerificationProgress from "@/components/VerificationProgress";
 
+/** One explainer row per badge type. `availEn`/`availTe` is set only on a badge a
+ *  member cannot earn today, so the page never lists a check nobody can pass. */
+type BadgeRow = { en: string; te: string; recordsEn: string; recordsTe: string; notEn: string; notTe: string; availEn?: string; availTe?: string };
+
 export default function VerifyPage() {
   const { lang } = useLang();
   const te = lang === "te";
@@ -143,7 +147,7 @@ export default function VerifyPage() {
                "బ్యాడ్జ్ అంటే ఆ ఖాతాకు ఒక తనిఖీ నమోదు అయింది. ఇది స్కోర్ కాదు, హామీ కాదు. బ్యాడ్జ్ లేని ప్రొఫైల్‌కు ఏ తనిఖీ నమోదు కాలేదు — అది సాధారణం, దానిని ఏదో రుజువుగా తీసుకోవద్దు.")}
         </p>
         <dl className="mt-3 space-y-2 text-[12px]">
-          {[
+          {([
             { en: "Photo review", te: "ఫోటో రివ్యూ",
               recordsEn: "A photo was reviewed by staff and accepted for the profile.",
               recordsTe: "ఫోటోను సిబ్బంది రివ్యూ చేసి ప్రొఫైల్ కోసం అంగీకరించారు.",
@@ -168,12 +172,17 @@ export default function VerifyPage() {
               recordsEn: "A one-time code was completed on the registered number.",
               recordsTe: "నమోదు చేసిన నంబర్‌కు ఒకసారి వచ్చే కోడ్ పూర్తయింది.",
               notEn: "It does not show the number belongs to this person.",
-              notTe: "ఆ నంబర్ ఈ వ్యక్తిదే అని చూపదు." },
-          ].map((row) => (
+              notTe: "ఆ నంబర్ ఈ వ్యక్తిదే అని చూపదు.",
+              availEn: "Not available yet: phone OTP is not offered, so no profile has this badge.",
+              availTe: "ఇంకా అందుబాటులో లేదు: ఫోన్ OTP సేవ ప్రారంభం కాలేదు, కాబట్టి ఏ ప్రొఫైల్‌కూ ఈ బ్యాడ్జ్ ఉండదు." },
+          ] as BadgeRow[]).map((row) => (
             <div key={row.en} className="rounded-xl border border-gold/25 bg-cream px-3 py-2">
               <dt className="font-bold text-ink">{te ? row.te : row.en}</dt>
               <dd className="mt-0.5 text-gray-700 telugu">{te ? row.recordsTe : row.recordsEn}</dd>
               <dd className="text-[11px] text-gray-500 telugu">{te ? row.notTe : row.notEn}</dd>
+              {row.availEn || row.availTe ? (
+                <dd className={`mt-1 text-[11px] font-bold text-amber-900 ${te ? "telugu" : ""}`}>{te ? row.availTe : row.availEn}</dd>
+              ) : null}
             </div>
           ))}
         </dl>
