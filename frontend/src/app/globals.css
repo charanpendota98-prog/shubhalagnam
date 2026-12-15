@@ -3795,12 +3795,19 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 @media(max-width:767px){
  .wedding-editorial{padding:0 16px 24px;background:#24171d;}
  .wedding-editorial__intro{order:1;padding:24px 0 18px;}
- .wedding-editorial__edition,.wedding-editorial__intro>.wedding-eyebrow,.wedding-editorial__lead,.wedding-editorial__principles,.wedding-editorial__terms{display:none;}
- .wedding-editorial h1{font-size:34px;line-height:1.15;margin:0 0 14px;}
- html[data-lang="te"] .wedding-editorial h1{font-size:27px;line-height:1.5;margin:0 0 12px;}
- .wedding-editorial__actions{margin:0;gap:12px;}
- .wedding-editorial__actions>.wedding-text-link{display:none;}
- .wedding-editorial .wedding-primary{min-height:44px;padding:10px 14px;font-size:12px;}
+ .wedding-editorial__edition,.wedding-editorial__intro>.wedding-eyebrow{display:none;}
+ /* Phone visitors keep the sentence that says what the site is, the secondary
+    link, the free-registration line and both trust lines. Hiding them left a
+    first-time visitor with a headline, one button and a form, and no reason to
+    trust either; sizes are set for an older reader, not shrunk to fit. */
+ .wedding-editorial__lead{display:block;font-size:15px;line-height:1.8;margin:0 0 18px;max-width:none;color:#ecdfe0;}
+ .wedding-editorial h1{font-size:34px;line-height:1.2;margin:0 0 14px;}
+ html[data-lang="te"] .wedding-editorial h1{font-size:28px;line-height:1.55;margin:0 0 12px;}
+ .wedding-editorial__actions{margin:0;gap:14px;}
+ .wedding-editorial__actions>.wedding-text-link{display:inline-flex;font-size:14px;}
+ .wedding-editorial .wedding-primary{min-height:48px;padding:12px 16px;font-size:14px;}
+ .wedding-editorial__terms{display:block;margin-top:14px;font-size:12px;line-height:1.6;}
+ .wedding-editorial__principles{display:flex;flex-direction:column;gap:9px;margin-top:18px;padding-top:15px;font-size:12px;line-height:1.5;}
  .wedding-editorial__search{order:2;width:100%;padding:18px 15px;margin:0;gap:5px;}
  .wedding-editorial__search-number{display:none;}
  .wedding-editorial__search>div>p{font-size:20px;line-height:1.4;margin-top:2px;}
@@ -3934,16 +3941,26 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 .brand-header .brand-lockup { min-width: 0; overflow: hidden; }
 .brand-header .brand-name,
 .brand-header .brand-name-telugu { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-/* Below 768px the wordmark text steps aside and the logo carries the brand:
-   the login and register pills plus the member chip need that width, and the
-   non-wrapping wordmark would otherwise paint into the actions group. */
+/* Between 520px and 767px one row must hold the brand, the language switch, the
+   login and register pills and the menu button: measured in Telugu that row is
+   already full, so the logo carries the brand there and the wordmark stays off. */
 @media (max-width: 767px) {
   .brand-header .brand-name,
   .brand-header .brand-name-telugu { display: none; }
-  /* With the wordmark gone the logo is the whole brand, so the link must keep
-     the logo's width: the actions group does not shrink, and without this the
-     flex row squeezes the brand link to zero and the logo stops being tappable. */
+  /* The brand link keeps the logo's width: the actions group does not shrink,
+     and without this the flex row squeezes the brand link to zero. */
   .brand-header .header-home { flex: 0 0 auto; min-width: 40px; }
+}
+/* On a phone (520px and below) the actions group already sits on its own line, so
+   the brand line has room for the name: a visitor landing on the home page sees
+   "Mana Vivaha", not only a round mark. The English wordmark is used in both
+   locales, and below 360px the logo carries the brand again. */
+@media (max-width: 519px) {
+  .brand-header .brand-name { display: block; font-size: 15px; line-height: 1.2; }
+  .brand-header .brand-lockup { max-width: 46vw; }
+}
+@media (max-width: 359px) {
+  .brand-header .brand-name { display: none; }
 }
 /* At 320-519 one row cannot hold the brand, the compact language toggle, the
    login and register pills and the menu button: measured in Telugu the actions
@@ -3953,7 +3970,11 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
    only where even it is too narrow (Telugu at 320). Nothing is hidden, every
    label stays readable, and the menu button stays inside the viewport. */
 @media (max-width: 519px) {
-  .brand-header .header-row { height: auto; padding-block: .375rem; }
+  .brand-header .header-row { height: auto; padding-block: .375rem; align-items: flex-start; }
+  /* Language switch and menu share the brand line; the login and register pills
+     drop to their own line. The switch no longer sits alone above the pills. */
+  .brand-header .header-pills { order: 1; }
+  .brand-header .header-menu-button { order: 0; }
   /* The brand keeps its own width; the actions group takes the rest and wraps
      inside itself: the language choice stays on the brand line, right-aligned,
      and the auth pills plus the menu button drop to a second line under it.
@@ -4194,20 +4215,24 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .hero-bd__glow { position: absolute; right: 8%; top: 18%; width: 38vw; height: 38vw; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,90,.25), transparent 65%); animation: heroGlow 6s ease-in-out infinite; }
 @keyframes heroGlow { 0%,100% { opacity: .6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
 .wedding-editorial h1 { text-shadow: 0 6px 40px rgba(0,0,0,.6); }
-/* The gradient only paints inside this span's own box, so the box needs room for the whole
-   Telugu cluster. An inline span's box is the font's ascent+descent, and the hook under "ై"
-   in అందమైన sits below it, so that ink was never painted. inline-block gives the span a real
-   box, padding-block extends the paint area, and the negative block margins keep the outer
-   box the same height so the hero's line box does not reflow. */
+/* The gold second line is a solid colour, never a background-clip:text gradient.
+   A gradient only paints inside the span's own paint box, and a Telugu cluster is
+   taller than that box (the hook under "ై" in అందమైన, the ె on రెండు), so gradient
+   ink was sliced off at the box edge. Solid text paint follows the glyph outline
+   wherever it goes, so no mark can be cut at any size or line-height. */
 .wedding-editorial h1 > span {
   display: inline-block;
-  padding-block: .14em;
-  margin-block: -.14em;
-  background: linear-gradient(100deg, #f3d27a, #fff3c4 50%, #d4af37);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #e9c88a;
 }
+/* The CTA arrow is a vector icon, not the "↗" character: that character falls
+   back to the colour-emoji font and paints as a blue square on the primary
+   button. The icon inherits the button's ink and cannot change shape per OS. */
+.wedding-editorial .wedding-primary{gap:12px;}
+.wedding-primary__icon{flex-shrink:0;}
+/* One arrow style on the page: the vector set, never the → / ↗ characters,
+   which fall back to the colour-emoji font and paint as a blue square. */
+.wedding-text-link__icon{flex-shrink:0;}
+.wedding-editorial .wedding-text-link{gap:8px;}
 .wedding-editorial__intro > * { animation: heroRise .9s cubic-bezier(.2,.7,.2,1) both; }
 .wedding-editorial__intro > *:nth-child(2) { animation-delay: .08s; } .wedding-editorial__intro > *:nth-child(3) { animation-delay: .2s; } .wedding-editorial__intro > *:nth-child(4) { animation-delay: .32s; } .wedding-editorial__intro > *:nth-child(5) { animation-delay: .44s; } .wedding-editorial__intro > *:nth-child(6) { animation-delay: .56s; } .wedding-editorial__intro > *:nth-child(7) { animation-delay: .68s; }
 @keyframes heroRise { from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
