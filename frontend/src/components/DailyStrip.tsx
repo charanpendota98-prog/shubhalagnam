@@ -1,24 +1,13 @@
 "use client";
 
-import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { readApiJson } from "@/lib/api";
 /** Public strip for admin-curated featured profiles, not compatibility matches. */
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { CASTE_TELUGU, DISTRICT_TELUGU } from "@/lib/telugu-data";
+import PublicProfileTeaser, { type PublicTeaser } from "@/components/PublicProfileTeaser";
 
-type Row = {
-  tsap_id: string;
-  full_name?: string;
-  gender?: string;
-  age?: number | string;
-  caste?: string;
-  district?: string;
-  job?: string;
-  education?: string;
-  boosted?: boolean;
-  placement_label?: string;
-};
+type Row = PublicTeaser & { boosted?: boolean; placement_label?: string };
 
 export default function DailyStrip() {
   const { lang } = useLang();
@@ -48,38 +37,30 @@ export default function DailyStrip() {
             </h2>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-gray-600">
               {te
-                ? "ఇవి admin ఎంపిక చేసిన profiles మాత్రమే; compatibility లేదా గుర్తింపు verdict కాదు. Active paid boost ఉన్న profile కి sponsored ప్రకటన చోటు అని స్పష్టంగా చూపిస్తాం."
-                : "Admin-selected profiles—not compatibility matches or identity checks. An active paid boost is disclosed as sponsored placement."}
+                ? "ఇవి admin ఎంపిక చేసిన నిజమైన ప్రొఫైళ్లు; compatibility లేదా గుర్తింపు verdict కాదు. పేరు, కులం, సంప్రదింపు వివరాలు సభ్యులకే కనిపిస్తాయి. Active paid boost ఉన్న profile కి sponsored ప్రకటన చోటు అని స్పష్టంగా చూపిస్తాం."
+                : "Admin-selected real profiles—not compatibility matches or identity checks. Names, communities and contact details are shown to signed-in members only. An active paid boost is disclosed as sponsored placement."}
             </p>
           </div>
+          <Link href="/register" className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-[#7A0C2E]/25 bg-white px-4 py-2 text-xs font-bold text-[#7A0C2E]">
+            {te ? "ఉచిత రిజిస్టర్" : "Register free"}
+          </Link>
         </div>
         <div className="mt-4 flex gap-3 overflow-x-auto pb-2" role="list" aria-label={te ? "ఫీచర్డ్ ప్రొఫైల్స్" : "Featured profiles"}>
-          {rows.map((row) => {
-            const displayField = (value?: string) => te
-              ? String(value || "")
-              : apiDisplayMessage({ message_en: value }, false, "");
-            const caste = te ? (CASTE_TELUGU[row.caste || ""] || row.caste || "") : displayField(row.caste);
-            const district = te ? (DISTRICT_TELUGU[row.district || ""] || row.district || "") : displayField(row.district);
-            const work = displayField(row.job) || displayField(row.education);
-            return (
-              <Link key={row.tsap_id} href={`/search/${encodeURIComponent(row.tsap_id)}`} role="listitem"
-                className="group w-[168px] flex-shrink-0 rounded-2xl border border-[#7A0C2E]/10 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A0C2E]">
-                <div className="flex h-[86px] items-center justify-center rounded-xl bg-gradient-to-br from-[#7A0C2E]/10 to-[#B8860B]/10 text-3xl" aria-hidden="true">
-                  {row.gender === "Bride" ? "👰" : row.gender === "Groom" ? "🤵" : "👤"}
-                </div>
-                <div className="mt-2 break-words text-sm font-bold text-[#7A0C2E]">{row.full_name || row.tsap_id}</div>
-                <div className={`break-words text-[11px] text-gray-600 ${te ? "telugu" : ""}`}>
-                  {[row.age ? `${row.age} ${te ? "సం." : "years"}` : "", caste].filter(Boolean).join(" · ")}
-                </div>
-                <div className={`break-words text-[11px] text-gray-500 ${te ? "telugu" : ""}`}>
-                  {[district, work].filter(Boolean).join(" · ")}
-                </div>
-                <span className={`mt-2 inline-flex max-w-full rounded-full px-2 py-1 text-[10px] font-semibold ${row.boosted ? "bg-amber-100 text-amber-900" : "bg-rose-50 text-rose-800"}`}>
-                  {row.boosted ? (te ? "స్పాన్సర్డ్ ప్లేస్‌మెంట్" : "Sponsored placement") : (te ? "ఫీచర్డ్" : "Featured")}
-                </span>
-              </Link>
-            );
-          })}
+          {rows.map((row, index) => (
+            <div key={`${row.district || "p"}-${index}`} role="listitem" className="w-[168px] flex-shrink-0">
+              <PublicProfileTeaser
+                row={row}
+                te={te}
+                footer={(
+                  <span className={`mt-auto inline-flex max-w-full rounded-full px-2 py-1 text-[10px] font-semibold ${row.boosted ? "bg-amber-100 text-amber-900" : "bg-rose-50 text-rose-800"}`}>
+                    {row.boosted
+                      ? (te ? "స్పాన్సర్డ్ ప్లేస్‌మెంట్" : "Sponsored placement")
+                      : (te ? "ఫీచర్డ్" : "Featured")}
+                  </span>
+                )}
+              />
+            </div>
+          ))}
         </div>
       </div>
     </section>

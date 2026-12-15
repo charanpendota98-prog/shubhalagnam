@@ -83,7 +83,9 @@ class PublicProfileVisibilityTests(unittest.TestCase):
         card_path = cards_dir / f"{self.profile_id}.png"
         card_path.write_bytes(b"card-test-bytes")
         self.addCleanup(lambda: card_path.unlink(missing_ok=True))
-        self.assertEqual(self.client.get(f"/cards/{self.profile_id}.png").status_code, 200)
+        # A biodata card is member data: a signed-in member may load it, a stranger may not.
+        self.assertEqual(self.client.get(f"/cards/{self.profile_id}.png").status_code, 404)
+        self.assertEqual(self.client.get(f"/cards/{self.profile_id}.png", headers=self.member_headers).status_code, 200)
 
         self.profile["is_active"] = False
         self.profile["is_approved"] = False

@@ -2665,19 +2665,24 @@ def guarded_profile_card(filename: str, request: Request):
     if not profile or _is_synthetic_profile(profile):
         raise HTTPException(404, "Card not found")
     is_private = bool(profile.get("photo_private") or profile.get("privacy_mode") == "private")
-    has_public_card = _is_approved_profile(profile) and not is_private
+    # A biodata card renders the member's name, community, education and salary, so it is
+    # never an anonymous asset: a TSAP ID is guessable, and photo_private is a photo choice,
+    # not consent to publish a biodata card. Owner, any signed-in member, and staff only.
+    has_public_card = False
     identity = token_from_request(request)
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
     is_owner = bool(viewer_id and viewer_id == tsap_id)
     if viewer_id and not is_owner and safety.is_blocked(viewer_id, tsap_id, DB_BLOCKS):
         raise HTTPException(404, "Card not found")
-    if not has_public_card and not is_owner:
-        try:
-            require_admin(request, staff_ok=True)
-        except HTTPException:
-            raise HTTPException(404, "Card not found")
+    if not is_owner:
+        if _member_viewer(request) is None:
+            try:
+                require_admin(request, staff_ok=True)
+            except HTTPException:
+                # Same uniform 404 as a private card: do not confirm the record exists.
+                raise HTTPException(404, "Card not found")
     path = _media_file(CARD_MEDIA_DIR, filename)
-    cache = "public, max-age=300" if has_public_card else "private, no-store"
+    cache = "private, no-store"
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": cache,
                                                                  "X-Content-Type-Options": "nosniff"})
 
@@ -4390,8 +4395,25 @@ def _search_is_staff(request: Optional[Request]) -> bool:
         return False
 
 
-def _search_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
-    """The only fields a signed-out client may see for one profile."""
+def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
+    """The complete field set a signed-out client may see for one profile.
+
+    Name, community, education, occupation, salary, family and every contact field
+    are member data. No recorded consent covers showing them to a visitor who has
+    not signed in, so every anonymous surface (search, home teasers, featured and
+    showcase strips, remarriage list, similar profiles, alerts) builds its rows
+    through this one function. A new public endpoint must use it too.
+
+    Photos are not published to signed-out visitors: the member's photo setting
+    decides whether a signed-in member sees the photo, and showing it to a stranger
+    would need a server-side blur decision first (SECURITY_AUDIT.md, 2026-12-10).
+    Only whether an eligible photo exists is public.
+    """
+    private_photo = bool(record.get("photo_private") or record.get("privacy_mode") == "private")
+    has_photo = (str(record.get("photo_status") or "").strip().lower() == "approved"
+                 and not private_photo)
+    # Paid placement is disclosed to every viewer; it is not member identity data.
+    boosted = str(record.get("boost_until") or "") > datetime.utcnow().isoformat()
     return {
         "profile_for": record.get("profile_for") or record.get("gender") or "",
         "gender": record.get("gender") or "",
@@ -4399,11 +4421,19 @@ def _search_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "marital_status": record.get("marital_status") or "",
         "district": record.get("district") or "",
         "state": record.get("state") or "",
-        "has_photo": bool(record.get("has_photo")),
+        "has_photo": has_photo,
+        "photo_url": "",
         "selfie_verified": bool(record.get("selfie_verified", False)),
         "id_verified": bool(record.get("id_verified", False)),
+        "boosted": boosted,
+        "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
     }
+
+
+def _search_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Backwards-compatible name for the public teaser."""
+    return _public_teaser(record)
 
 
 def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[Dict[str, Any]]:
@@ -5605,7 +5635,9 @@ def smart_matches_alerts(tsap_id: Optional[str] = None, caste: Optional[str] = N
         except (TypeError, ValueError, OverflowError):
             continue
 
-    top_picks = [_daily_row(profile) for profile in candidates[:4]]
+    # Anonymous callers (no tsap_id) get teaser rows; a signed-in member gets full rows.
+    _row_builder = _daily_row if _member_viewer(request) else _public_teaser
+    top_picks = [_row_builder(profile) for profile in candidates[:4]]
     caste_label = target_caste or "All communities"
     digest_msg_te = f"🔔 మన వివాహ: పరిశీలించడానికి {len(top_picks)} ప్రొఫైళ్లు ఉన్నాయి. వివరాలు సభ్యులు అందించినవి; వాటిని స్వతంత్రంగా నిర్ధారించండి."
     digest_msg_en = f"🔔 Mana Vivaha: {len(top_picks)} profiles are available to review. Details are member-provided; please verify them independently."
@@ -5939,8 +5971,9 @@ def referral_earnings_card_public(
     # Use the same public eligibility boundary as the share/poster routes; the
     # old _user_or_404 path also accepted a member phone number.
     owner = _public_referral_target(code)
-    owner_id = str(owner.get("tsap_id") or code)
-    return referral_poster(owner_id, "status" if format.lower() in ("story", "status") else "square")
+    # A referral code is the member's own share token, so this route stays public;
+    # it renders through the shared helper instead of the owner-only route.
+    return _referral_poster_response(owner, "status" if format.lower() in ("story", "status") else "square")
 
 @app.get("/api/referral/terms")
 def referral_terms():
@@ -6145,31 +6178,44 @@ def referral_invite_create(tsap_id: str, payload: dict, request: Request = None)
 
 
 @app.get("/api/referral/{tsap_id}/share-kit")
-def referral_share(tsap_id: str):
-    """📲 Public share copy only for an approved, referral-enabled profile."""
+def referral_share(tsap_id: str, request: Request = None):
+    """📲 The member's own share copy for an approved, referral-enabled profile.
+
+    The kit carries the member's name, so it is owner-only: a TSAP ID is not a
+    share token and must not hand a stranger the member's name.
+    """
+    require_owner(request, tsap_id)
     user = _public_referral_target(tsap_id)
     kit = referral_share_kit(user)
     return {"success": True, **kit, "public_referral": True}
 
 
-@app.get("/api/referral/{tsap_id}/earnings-card.png")
-def referral_earnings_card_user(tsap_id: str, format: str = "story"):
-    """Legacy endpoint returns a public referral QR poster only when eligible."""
-    return referral_poster(tsap_id, "status" if format.lower() in ("story", "status") else "square")
-
-@app.get("/api/referral/{tsap_id}/poster.png")
-def referral_poster(tsap_id: str, style: str = "square"):
-    """🖼️ Referral poster (QR తో) for an approved public referral profile."""
-    user = _public_referral_target(tsap_id)
+def _referral_poster_response(user: dict, style: str):
+    """Render the referral poster for an already-authorized caller."""
     ensure_referrer_profile(user, DB_USERS)
     try:
         import referral_kit
         path = referral_kit.poster_card(user, style=("status" if style == "status" else "square"))
         return FileResponse(path, media_type="image/png",
                             filename="manavivaha-referral-%s-%s.png" % (user.get("referral_code", "mv"), style),
-                            headers={"Cache-Control": "public, max-age=3600, immutable"})
+                            headers={"Cache-Control": "private, no-store"})
     except Exception as e:
         raise HTTPException(500, "Poster generate avvaledu: %s" % str(e)[:120])
+
+
+@app.get("/api/referral/{tsap_id}/earnings-card.png")
+def referral_earnings_card_user(tsap_id: str, format: str = "story", request: Request = None):
+    """The member's own referral poster; it carries their name, so owner only."""
+    require_owner(request, tsap_id)
+    user = _public_referral_target(tsap_id)
+    return _referral_poster_response(user, "status" if format.lower() in ("story", "status") else "square")
+
+@app.get("/api/referral/{tsap_id}/poster.png")
+def referral_poster(tsap_id: str, style: str = "square", request: Request = None):
+    """🖼️ Referral poster (QR తో) for the profile owner."""
+    require_owner(request, tsap_id)
+    user = _public_referral_target(tsap_id)
+    return _referral_poster_response(user, style)
 
 
 @app.post("/api/referral/click/{code}")
@@ -6448,7 +6494,8 @@ def daily_matches_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            rows.append(_daily_row(u))
+            # Anonymous surface: teaser fields only (no name, community, education, salary).
+            rows.append(_public_teaser(u))
     return {"success": True, "date": today, "count": len(rows), "featured_profiles": rows,
             "curation": "Admin-selected featured profiles; not a compatibility ranking.",
             "identity_verification": "not_performed",
@@ -6591,7 +6638,8 @@ def showcase_public():
     for tid in ids:
         u = _find_user(tid)
         if _is_approved_profile(u):
-            rows.append(_daily_row(u))
+            # Anonymous surface: teaser fields only.
+            rows.append(_public_teaser(u))
     prev_wk = None
     return {"success": True, "week": wk, "caste": cur.get("caste", ""), "count": len(rows),
             "matches": rows, "next_rotation": cur.get("next_caste", ""),
@@ -9719,17 +9767,19 @@ def otp_verify(payload: dict, response: Response = None):
 
 @app.get("/api/home/teasers")
 def home_teasers(limit: int = 8):
-    """Homepage preview from approved, non-synthetic records; no identity claim."""
+    """Public window onto real approved profiles — teaser fields only, never a name.
+
+    This route used to return safe_user(), which carries the member's name, community,
+    education, occupation, salary and a masked phone to any anonymous caller.
+    """
     pool = [u for u in DB_USERS if _is_approved_profile(u)]
+    total_approved = len(pool)
     random.shuffle(pool)
-    rows = []
-    for u in pool[:max(1, min(int(limit or 8), 12))]:
-        r = safe_user(u)
-        r["blur"] = True
-        r["photo_url"] = ""          # teaser lo clear photo vaddu — attract kosam blur tile
-        rows.append(r)
-    return {"success": True, "count": len(rows), "teasers": rows,
-            "cta_telugu": "🔒 Full details + photo chudali అంటే REGISTER (FREE) చెయ్యండి."}
+    cap = max(1, min(int(limit or 8), 12))
+    rows = [_public_teaser(u) for u in pool[:cap]]
+    return {"success": True, "count": len(rows), "total_approved": total_approved,
+            "teasers": rows,
+            "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
 
 
 @app.get("/api/search")
@@ -10051,7 +10101,9 @@ def advanced_search(
         results_page = serialized
 
     if _list_viewer is None and not _search_is_staff(request):
-        teaser_page = [_search_teaser(row) for row in results_page]
+        # Build teasers from the raw records: a serialized row has already dropped
+        # photo_private/photo_status, so the public-photo rule could not be applied.
+        teaser_page = [_public_teaser(u) for u in target_slice]
         # Same envelope shape as the signed-in response, with the member-bearing
         # sections empty, so a page never has to know two shapes.
         return {
@@ -10117,7 +10169,7 @@ def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
 
 
 @app.get("/api/profiles/{tsap_id}/similar")
-def similar_profiles(tsap_id: str, limit: int = 8):
+def similar_profiles(tsap_id: str, limit: int = 8, request: Request = None):
     """Legacy route returning more approved profiles of the same gender, newest first."""
     target = _find_user(str(tsap_id or "").strip().upper())
     if not _is_approved_profile(target):
@@ -10133,7 +10185,12 @@ def similar_profiles(tsap_id: str, limit: int = 8):
     candidates.sort(key=lambda profile: (str(profile.get("created_at") or ""),
                                          str(profile.get("tsap_id") or "")), reverse=True)
     rows = []
+    _member = _member_viewer(request)
     for candidate in candidates[:limit]:
+        if not _member:
+            # Anonymous surface: teaser fields only.
+            rows.append(_public_teaser(candidate))
+            continue
         row = dict(safe_user(candidate))
         row.update({
             "id_verified": bool(candidate.get("id_verified")),
@@ -10778,10 +10835,20 @@ def api_verification(tsap_id: str, request: Request = None):
 #  SOCIAL PREVIEW IMAGES (WhatsApp/Telegram link preview — reach booster)
 # ============================================================================
 @app.get("/api/og/profile/{tsap_id}.png")
-def api_og_profile(tsap_id: str):
+def api_og_profile(tsap_id: str, request: Request = None):
     u = _find_user(tsap_id)
     if not _is_approved_profile(u):
         raise HTTPException(404, "Active approved profile not found")
+    if _member_viewer(request) is None:
+        # Link previews are fetched by anonymous crawlers. The profile image renders the
+        # member's name, community, education and profession, so a stranger gets the site
+        # image instead of member data keyed by a guessable TSAP ID.
+        generic = preview.og_generic_png("మన వివాహ — Telugu Matrimony",
+                                         "Telugu community options • TS + AP", name="site")
+        if not generic or not os.path.exists(generic):
+            raise HTTPException(404, "Preview image not available")
+        return FileResponse(generic, media_type="image/png",
+                            headers={"Cache-Control": "public, max-age=0, must-revalidate"})
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
         raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
@@ -14087,7 +14154,7 @@ def api_platform_stats():
 
 @app.get("/api/second-marriage/profiles")
 @app.get("/api/remarriage/profiles")
-def api_second_marriage_profiles(gender: str = "", limit: int = 20, offset: int = 0):
+def api_second_marriage_profiles(gender: str = "", limit: int = 20, offset: int = 0, request: Request = None):
     """Return only active, approved member-submitted remarriage-related profiles."""
     limit = clamp_int(limit, "limit", 1, 100, 20)
     offset = clamp_int(offset, "offset", 0, 100000, 0)
@@ -14096,7 +14163,9 @@ def api_second_marriage_profiles(gender: str = "", limit: int = 20, offset: int 
              and str(u.get("marital_status", "")).strip().lower() in non_unmarried]
     if gender:
         items = [u for u in items if str(u.get("gender", "")).lower() == gender.lower()]
-    safe = [safe_user(u) for u in items[offset:offset + limit]]
+    # Remarriage status is sensitive personal data; anonymous callers get teasers only.
+    _row_builder = safe_user if _member_viewer(request) else _public_teaser
+    safe = [_row_builder(u) for u in items[offset:offset + limit]]
     return {
         "success": True,
         "total": len(items),
@@ -14152,9 +14221,9 @@ def api_pay_qr_alias(order_id: str, token: str = ""):
 
 
 @app.get("/api/og/profile/{tsap_id}")
-def api_og_profile_alias(tsap_id: str):
+def api_og_profile_alias(tsap_id: str, request: Request = None):
     """Alias for /api/og/profile/{tsap_id}.png"""
-    return api_og_profile(tsap_id)
+    return api_og_profile(tsap_id, request=request)
 
 
 @app.get("/api/og/porutham/{pair_slug}")
@@ -14197,8 +14266,8 @@ def api_admin_referrals_partners_alias(request: Request):
 
 
 @app.get("/api/referral/{tsap_id}/poster")
-def api_referral_poster_alias(tsap_id: str, style: str = "square"):
-    return referral_poster(tsap_id, style)
+def api_referral_poster_alias(tsap_id: str, style: str = "square", request: Request = None):
+    return referral_poster(tsap_id, style, request=request)
 
 
 @app.get("/api/vendors/{vendor_id}/poster")

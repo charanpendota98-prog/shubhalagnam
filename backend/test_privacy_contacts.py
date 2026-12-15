@@ -292,10 +292,17 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     stats = endpoint_payloads.get("/api/stats", {})
     district_counts = endpoint_payloads.get("/api/districts/stats", {}).get("counts", {})
     caste_counts = endpoint_payloads.get("/api/castes", {}).get("counts", {})
-    check("homepage teasers exclude hidden and synthetic accounts",
-          {row.get("tsap_id") for row in teasers} <= {BRIDE_ID, GROOM_ID})
-    check("second-marriage list excludes deactivated profiles", BRIDE_ID in {row.get("tsap_id") for row in remarriage}
-          and HIDDEN_ID not in {row.get("tsap_id") for row in remarriage})
+    check("homepage teasers carry only approved real profiles, without identity fields",
+          len(teasers) == 2
+          and all(row.get("teaser") is True for row in teasers)
+          and all(not ({"tsap_id", "full_name", "caste", "education", "job", "salary", "phone_masked"}
+                       & set(row)) for row in teasers),
+          {"rows": len(teasers), "keys": sorted(teasers[0].keys()) if teasers else []})
+    check("second-marriage list excludes deactivated profiles",
+          len(remarriage) == 1
+          and all(row.get("teaser") is True for row in remarriage)
+          and all("full_name" not in row and "tsap_id" not in row for row in remarriage),
+          {"rows": len(remarriage), "keys": sorted(remarriage[0].keys()) if remarriage else []})
     check("platform stats count only active approved profiles", stats.get("profiles_count") == 2,
           stats.get("profiles_count"))
     check("inventory counts omit deactivated and synthetic profiles", inventory.get("total_profiles") == 2
