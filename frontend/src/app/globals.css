@@ -2687,6 +2687,16 @@ label {
   animation: mvAmbienceB 41s var(--ds-ease-in-out) infinite alternate;
 }
 
+/* Home route: the ambience keeps its layers and its scroll-progress rule but
+   stops animating. Measured: the layer is invisible behind the opaque body,
+   and freezing it recovers the frame budget it was spending. */
+.mv-ambience[data-motion="frozen"] .mv-ambience__beam,
+.mv-ambience[data-motion="frozen"] .mv-ambience__veil,
+.mv-ambience[data-motion="frozen"] .mv-ambience__motes i {
+  animation: none;
+}
+.mv-ambience[data-motion="frozen"] .mv-ambience__motes i { opacity: 0; }
+
 /* Light motes: six specks, pure transform/opacity, staggered by nth-child. */
 .mv-ambience__motes { position: absolute; inset: 0; }
 .mv-ambience__motes i {

@@ -35,6 +35,12 @@ export default function SiteAmbience() {
 
   const key = `/${(pathname.split("/").filter(Boolean)[0] || "")}`;
   const enabled = !PLAIN_ROUTES.includes(key);
+  // The veil/beam/mote layer is painted at z-index 0 underneath an opaque body,
+  // so none of it is visible: two frames 10s apart were pixel-identical, and
+  // removing the element changed at most 0.1/255 of the pixels. It still cost
+  // ~25% of the scroll frame budget while animating. On the home route the
+  // motion is frozen; the element and the scroll-progress rule stay.
+  const motion = pathname === "/" ? "frozen" : "animated";
 
   // Defer mounting until the main thread is quiet: the ambience must never
   // compete with the first content paint.
@@ -82,7 +88,7 @@ export default function SiteAmbience() {
   if (!enabled) return null;
 
   return (
-    <div className="mv-ambience" aria-hidden="true" data-ready={ready ? "true" : "false"}>
+    <div className="mv-ambience" aria-hidden="true" data-ready={ready ? "true" : "false"} data-motion={motion} >
       <span className="mv-ambience__beam" />
       <span className="mv-ambience__veil mv-ambience__veil--a" />
       <span className="mv-ambience__veil mv-ambience__veil--b" />
