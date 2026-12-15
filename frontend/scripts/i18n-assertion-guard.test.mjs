@@ -234,11 +234,25 @@ test("no test locates a control by Telugu copy the app no longer renders", () =>
 
 const ROMAN_SOURCE = path.join(ROOT, "src/lib/api.ts");
 
+/**
+ * Words that only turn up in copy, not in the payload strings api.ts screens.
+ * Kept here rather than in api.ts so the runtime fallback check does not change
+ * behaviour: "chusi", "appudu" and "vere" were romanised on the tree while
+ * api.ts's list passed them.
+ */
+const ROMAN_COPY_EXTRA = [
+  "appudu", "appude", "chusi", "chuddam", "chudandi", "chustunnam", "chustunnanu",
+  "cheddamani", "cheyyagalam", "matladi", "matladu", "matladaru", "matladukovachu",
+  "andaritho", "andarini", "pani", "prathi", "leda", "vere", "veru", "undochu",
+  "pampisthunnaru", "pampistunnaru", "ivvaledu", "chesukovachu", "telisindi",
+];
+
 function romanTelugu() {
   const source = read(ROMAN_SOURCE);
   const match = source.match(/const ROMAN_TELUGU = \/(.+)\/([a-z]*);/);
   assert.ok(match, "ROMAN_TELUGU is no longer declared in src/lib/api.ts");
-  return new RegExp(match[1], match[2]);
+  const extra = ROMAN_COPY_EXTRA.map((word) => `\\b${word}\\b`).join("|");
+  return new RegExp(`(?:${match[1]}|${extra})`, match[2]);
 }
 
 /** Telugu written in Latin letters, inside a string that also carries Telugu. */

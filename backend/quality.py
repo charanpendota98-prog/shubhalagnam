@@ -290,7 +290,7 @@ def save_search(tsap_id: str, name: str, filters: Dict[str, Any], alert: bool = 
 def _save_search(tsap_id: str, name: str, filters: Dict[str, Any], alert: bool = False, request_id: str = "") -> Dict[str, Any]:
     norm = normalize_filters(filters)
     if not norm:
-        validation_error("filters", "⚠️ కొన్ని filters పెట్టండి — appudu save cheyyagalam")
+        validation_error("filters", "⚠️ కొన్ని filters పెట్టండి — అప్పుడు save చేయగలం")
     name = req_text(name, "search name", 2, 40, required=False) or "My search"
     alert_enabled = _filter_bool(alert, "alert")
     request_id = str(request_id or "")
@@ -752,23 +752,23 @@ def consent_for(tsap_id: str) -> List[Dict[str, Any]]:
 # 5. INTEREST TEMPLATES (Telugu ready-made — spam takkuva, response ekkuva)
 # ---------------------------------------------------------------------------
 TEMPLATES: List[Dict[str, str]] = [
-    {"id": "traditional", "label": "🙏 Traditional / Family తో matladataniki",
-     "text": "నమస్తే, మీ profile chusam — మన kutumbaalu matladukovadam start cheddam. మా vaipu నుంచి full details pampistham."},
+    {"id": "traditional", "label": "🙏 పెద్దలతో / కుటుంబంతో మాట్లాడేందుకు",
+     "text": "నమస్తే, మీ profile చూశాం — మన కుటుంబాలు మాట్లాడుకోవడం మొదలుపెడదాం. మా వైపు నుంచి పూర్తి వివరాలు పంపిస్తాం."},
     {"id": "professional", "label": "💼 Job / City match",
-     "text": "Hello, మేము కూడా same city లో job చేస్తున్నాం — మన interests/lifestyle match avutunnayi. Matladataniki interest ఉంది."},
-    {"id": "horoscope", "label": "⭐ Jatakam / Porutham",
+     "text": "Hello, మేము కూడా same city లో job చేస్తున్నాం — మన interests/lifestyle match అవుతున్నాయి. మాట్లాడేందుకు ఆసక్తి ఉంది."},
+    {"id": "horoscope", "label": "⭐ జాతకం / పొంతన",
      "text": "నమస్తే, మీ జాతక వివరాలు చూసి గుణమేళనం & పొంతన బాగుంది అనిపించింది — మన ఇంట్లో పెద్దవాళ్లకు చెప్పడానికి ముందు మీరు ఆసక్తిగా ఉన్నారో లేదో తెలుపగలరు."},
-    {"id": "second_marriage", "label": "🔄 Second marriage / Vidakuulu",
-     "text": "నమస్తే, మేము కూడా life లో second innings start cheddamani chustunnam. మీ profile chusi hope వచ్చింది — matladocha?"},
-    {"id": "parents", "label": "👨‍👩‍👧 Parents tarvupuna (మీ ఇంట్లో వాళ్లకి చెప్పండి)",
-     "text": "నమస్తే, మేము మీ కోసం chustunnam (parents side నుంచి) — మీ ఇంట్లో andaritho matladi చెప్పండి, తర్వాత direct matladukovachu."},
+    {"id": "second_marriage", "label": "🔄 Second marriage / విడాకులు",
+     "text": "నమస్తే, మేము కూడా life లో second innings start చేద్దామని చూస్తున్నాం. మీ profile చూసి hope వచ్చింది — మాట్లాడతారా?"},
+    {"id": "parents", "label": "👨‍👩‍👧 పెద్దల ద్వారా (మీ ఇంట్లో వాళ్లకి చెప్పండి)",
+     "text": "నమస్తే, మేము మీ కోసం చూస్తున్నాం (parents side నుంచి) — మీ ఇంట్లో అందరితో మాట్లాడి చెప్పండి, తర్వాత direct మాట్లాడుకోవచ్చు."},
     {"id": "simple", "label": "✍️ Simple / straight forward",
      "text": "Hello, మీ profile నచ్చింది. Interest request పంపాను; మీరు accept చేస్తే contact details మీ accepted-request account view లో కనిపిస్తాయి. Message delivery నిర్ధారణ కాదు."},
 ]
 
 
 def templates() -> List[Dict[str, str]]:
-    return [dict(t, note_telugu="Copy చేసి edit cheskovachu — మీ style లో రాయండి") for t in TEMPLATES]
+    return [dict(t, note_telugu="Copy చేసి edit చేసుకోవచ్చు — మీ style లో రాయండి") for t in TEMPLATES]
 
 
 # ---------------------------------------------------------------------------

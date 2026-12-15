@@ -6384,7 +6384,7 @@ def admin_referrals_ledger(code: str = "", request: Request = None):
             "pending_payout": st.get("pending_payout", 0), "paid_out": st.get("paid_out", 0),
             "registrations": len(joins), "paid_count": sum(1 for j in joins if j["paid"]),
             "joins": joins,
-            "message_telugu": "📒 %s joins — chusi payout queue లో manual approve చెయ్యండి" % len(joins)}
+            "message_telugu": "📒 %s joins — చూసి payout queue లో manual approve చెయ్యండి" % len(joins)}
 
 @app.get("/api/admin/referrals/partners.csv")
 def admin_referrals_csv(request: Request):
@@ -6916,13 +6916,13 @@ def admin_payout_list(status: str = "requested", token: str = "", request: Reque
     res = payout_queue(status)
     res["guard"] = "token_required" if os.getenv("ADMIN_TOKEN", "").strip() else "open_dev_mode"
     if not os.getenv("ADMIN_TOKEN", "").strip():
-        res["warning_telugu"] = "⚠️ ADMIN_TOKEN env set చెయ్యండి — appudu admin endpoints lock అవుతాయి"
+        res["warning_telugu"] = "⚠️ ADMIN_TOKEN env set చెయ్యండి — అప్పుడు admin endpoints lock అవుతాయి"
     return {"success": True, **res}
 
 
 @app.post("/api/admin/payouts/{request_id}/action")
 def admin_payout_action(request_id: str, action: str, utr: str = "", reason: str = "", token: str = "", request: Request = None):
-    """✅ Approve (UTR required) leda ❌ Reject (wallet కి మళ్లీ credit)."""
+    """✅ Approve (UTR required) లేదా ❌ Reject (wallet కి మళ్లీ credit)."""
     require_admin(request)   # 🛡️ WAVE 9: admin key lekunda 403 (PII/money/)
     _g = _payout_token_guard(token)
     if _g:
@@ -7681,7 +7681,7 @@ async def interest_send(payload: dict, request: Request = None):
         abuse_count("blocked_interest")
         return JSONResponse(status_code=400, content={
             "success": False, "reason": "blocked_user", "blocked": True,
-            "message_telugu": "🚫 ఈ profile తో contact block అయ్యింది — vere profiles చూడండి (safety first)"})
+            "message_telugu": "🚫 ఈ profile తో contact block అయ్యింది — వేరే profiles చూడండి (safety first)"})
     if to.get("is_banned"):
         raise HTTPException(400, "ఈ profile moderation లో teesesaru — interest pampaleeru")
 
@@ -8592,7 +8592,7 @@ def toggle_save(payload: dict, request: Request = None):
     saved_id = clean(d.get("saved_id") or d.get("target_id"), 30, "saved_id")   # 🐞 FIX: target_id alias
     require_owner(request, tsap_id)   # 🛡️ IDOR: mee shortlist matrame
     if not tsap_id or not saved_id:
-        raise HTTPException(400, "tsap_id + saved_id (leda target_id) కావాలి")
+        raise HTTPException(400, "tsap_id + saved_id (లేదా target_id) కావాలి")
     if tsap_id == saved_id:
         raise HTTPException(400, "మీ profile ని మీరు save cheyyakkarledu 🙂")
     if not _find_user(saved_id):
@@ -10695,7 +10695,7 @@ def api_block(payload: dict, request: Request = None):
     you = clean(d.get("block_id") or d.get("blocked") or d.get("target_id"), 30, "block_id")
     require_owner(request, me)                     # 🛡️ WAVE 9: IDOR fix
     if not me or not you:
-        validation_error("block_id", "⚠️ tsap_id + block_id (leda owner + blocked) పంపండి")
+        validation_error("block_id", "⚠️ tsap_id + block_id (లేదా owner + blocked) పంపండి")
     if me == you:
         validation_error("block_id", "⚠️ మీరే మీకు block ఎందుకు 🙂")
     if not _find_user(me) or not _find_user(you):
@@ -11413,7 +11413,7 @@ def welcome_pack_resend(tsap_id: str, request: Request = None):
             res = enqueue_whatsapp([phone], pack["message_text"], priority=0, kind="welcome_pack_resend")
         else:
             res = {"queued": False, "reason": "whatsapp_mode_off" if phone else "phone_ledu",
-                   "message_telugu": "WHATSAPP_MODE=bridge చేసి bridge connect చెయ్యండి — appudu resend pani చేస్తుంది"}
+                   "message_telugu": "WHATSAPP_MODE=bridge చేసి bridge connect చెయ్యండి — అప్పుడు resend పని చేస్తుంది"}
     except Exception as e:
         res = {"queued": False, "error": str(e)[:140]}
     res = _mask_queue_result(res, phone)
@@ -12531,7 +12531,7 @@ async def api_jathakam_upload(file: UploadFile = File(...), tsap_id: str = Form(
     require_owner(request, u["tsap_id"])  # 🌊 WAVE 23 — vere vaalla jathakam vaddu
     ext = (file.filename or "").split(".")[-1].lower()
     if ext not in {"jpg", "jpeg", "png", "webp", "pdf"}:
-        raise HTTPException(400, "Jathakam photo (JPG/PNG) leda PDF మాత్రమే")
+        raise HTTPException(400, "Jathakam photo (JPG/PNG) లేదా PDF మాత్రమే")
     data = await file.read(8 * 1024 * 1024 + 1)
     if len(data) > 8 * 1024 * 1024:
         raise HTTPException(413, "File 8MB kanna ఎక్కువ — compress చేసి పంపండి")

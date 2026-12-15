@@ -309,7 +309,7 @@ def load_state() -> Dict:
 # ------------------------------------------------------------------ referrer profile
 def ensure_referrer_profile(user: Dict, all_users: Optional[List[Dict]] = None,
                             name_hint: str = "") -> Dict:
-    """Prathi user కి referral code + link (register appude set అవుతుంది, leda ఇక్కడ)."""
+    """ప్రతి user కి referral code + link (register అప్పుడే set అవుతుంది, లేదా ఇక్కడ)."""
     all_users = all_users if all_users is not None else []
     # ee user ni vadilisi, migilina vaalla codes (unique check ki)
     others = [_code_of(u) for u in all_users if u is not user and _code_of(u)]
@@ -370,7 +370,7 @@ def find_referrer(code: str, all_users: List[Dict]) -> Optional[Dict]:
 
 
 def validate_referral(code: str, all_users: List[Dict]) -> Dict:
-    """Landing page / register form లో validate — 'ee code pani chestunda?'"""
+    """Landing page / register form లో validate — 'ఈ code పని చేస్తుందా?'"""
     code = (code or "").strip()
     if not code:
         return {"ok": False, "valid_code": False, "reason": "code_missing", "message_telugu": "Referral code ఇవ్వలేదు"}

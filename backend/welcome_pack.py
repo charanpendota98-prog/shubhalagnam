@@ -29,7 +29,7 @@ from interest import EXPIRY_DAYS, PLANS, REFUND_ON_DECLINE
 # 1. PROFILE LINE (safe — phone/email lekunda)
 # --------------------------------------------------------------------------- #
 def safe_profile_summary(p: Dict[str, Any]) -> Dict[str, Any]:
-    """Match profile నుంచి WhatsApp/website కి pani చేసే safe fields మాత్రమే."""
+    """Match profile నుంచి WhatsApp/website కి పని చేసే safe fields మాత్రమే."""
     p = p or {}
     tsap_id = str(p.get("tsap_id", ""))
     verification = (

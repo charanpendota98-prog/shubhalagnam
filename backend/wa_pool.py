@@ -476,7 +476,7 @@ class WAPool:
         if not candidates:
             return {"ok": False, "instance": "", "attempts": attempts,
                     "error": "WhatsApp instances configure చెయ్యలేదు",
-                    "hint": "WA_INSTANCES (JSON) leda WHATSAPP_BRIDGE_URL set చెయ్యండి"}
+                    "hint": "WA_INSTANCES (JSON) లేదా WHATSAPP_BRIDGE_URL set చెయ్యండి"}
         if fn is None:
             return {"ok": False, "instance": "", "attempts": attempts,
                     "error": "deliverer లేదు (publisher _wa_send_via_instance pass చెయ్యాలి)"}
@@ -539,7 +539,7 @@ class WAPool:
             return {"success": False, "reason": "invalid_token", "message_telugu": "⚠️ Bridge token is too long."}
         if any(i.name == name for i in self.instances):
             return {"success": False, "reason": "duplicate",
-                    "message_telugu": f"⚠️ {name} already ఉంది — vere name ఇవ్వండి"}
+                    "message_telugu": f"⚠️ {name} already ఉంది — వేరే name ఇవ్వండి"}
         inst = WAInstance(name, base_url, lane, cap, token, raw_number)
         self.instances.append(inst)
         if not self.save_state():

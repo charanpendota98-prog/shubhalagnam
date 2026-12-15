@@ -468,7 +468,7 @@ def enqueue_whatsapp(targets: List[str], text: str, image_id: str = "", image_pa
 
 
 async def _sleep_checking(seconds: float) -> None:
-    """Chunked sleep — pause/kill-switch వెంటనే pani చెయ్యాలి."""
+    """Chunked sleep — pause/kill-switch వెంటనే పని చెయ్యాలి."""
     remaining = max(0.0, seconds)
     while remaining > 0:
         chunk = min(10.0, remaining)
