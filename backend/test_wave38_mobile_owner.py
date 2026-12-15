@@ -13,6 +13,7 @@ O3 wrong-method 405s + route guard.
 Run: WA_TEST_FAST=1 /home/user/venv/bin/python test_wave38_mobile_owner.py
 """
 import os
+import re
 import sys
 import uuid
 
@@ -67,7 +68,9 @@ check("M1 manifest shortcuts+maskable", '"shortcuts"' in mf and '"maskable"' in 
 sw = src_page("frontend/public/sw.js")
 check("M1 sw push+click handlers", 'addEventListener("push"' in sw
       and 'addEventListener("notificationclick"' in sw, sw[:80])
-check("M1 sw private-cache version bumped (v9)", 'mv-v9-2026-11-locale-shell' in sw)
+_sw_version = re.search(r"mv-v(\d+)-", sw)
+check("M1 sw private-cache version bumped (v10 or later)",
+      bool(_sw_version) and int(_sw_version.group(1)) >= 10, sw[:80])
 pb = src_page("frontend/src/components/PushBell.tsx")
 check("M1 PushBell wires 3 APIs", "/api/push/subscribe" in pb and "/api/push/unsubscribe" in pb
       and "/api/push/notify/" in pb and "pushManager" in pb)
