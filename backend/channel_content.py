@@ -232,7 +232,7 @@ def perfect_description(key: str, ch: Dict | None = None) -> str:
         body = ("%s — %s. Regional directory for member-submitted profiles. Personal details are not independently verified; "
                 "availability and posting frequency may vary." % (REGION_TITLE[key][0], REGION_TITLE[key][1]))
     elif key in RELIGION_TITLE:
-        body = ("%s — %s. వధువులు + వరులు, అన్ని జిల్లాలు. 3 FREE requests, ₹99లో 5."
+        body = ("%s — %s. వధువులు + వరులు, అన్ని జిల్లాలు. 3 FREE requests; plan prices on manavivaha.in/pricing."
                 % (RELIGION_TITLE[key][0], RELIGION_TITLE[key][1]))
     elif key in SPECIAL_TITLE:
         body = ("%s — %s. Directory for member-submitted profiles in this category. Personal details are not independently verified."
@@ -282,7 +282,7 @@ def pinned_welcome(key: str, ch: Dict | None = None) -> str:
         f"1️⃣ Profile details చూడడానికి {SITE}/search లో member ID వెతకండి.\n"
         f"2️⃣ Website లో sign in చేసి, profile page నుంచి ఆసక్తి రిక్వెస్ట్ పంపండి: {SITE}/matches\n"
         "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి; వివరాలను independently verify చేయండి.\n\n"
-        "🆓 *మొదటి 3 requests FREE* • తర్వాత ₹99లో 5, ₹199లో 12\n\n"
+        "🆓 *మొదటి 3 requests FREE* • ప్లాన్ ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు\n\n"
         "⚠️ *భద్రత:*\n"
         "🚫 In-site chatting లేదు; unsolicited money requests పట్ల జాగ్రత్తగా ఉండండి\n"
         "💰 Advance/visa డబ్బు అడిగితే independently verify చేసి అవసరమైతే report చేయండి\n"

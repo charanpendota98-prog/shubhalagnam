@@ -13,6 +13,112 @@ import interest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# ---------------------------------------------------------------------------
+# Offer copy: one rule, every surface a person reads.
+# ---------------------------------------------------------------------------
+# Paid checkout has not opened, so a plan price in copy is an offer the site
+# cannot honour; and once the membership switch flips, the ladder stops being the
+# paid product at all, so the same copy would be wrong again. A page shows a
+# price nobody can buy. A message to someone's phone promises it and leaves them
+# with nothing to click, which is worse.
+#
+# Two scopes, one list. Adding a surface means adding a line here, not a third
+# block that never sees the others.
+#
+# Deliberately not forbidden, because these are not offers: the ladder in the
+# catalogue (backend/interest.py and the /api/plans payload), the referral rule's
+# "at least ₹99" qualifying threshold, the refund policy's "paid ₹99 or more", and
+# the boost pack prices, which match BOOST_PACKS.
+PAGE_OFFER_FILES = {
+    "frontend/src/app/(telugu)/register/page-client.tsx": (),
+    "frontend/src/app/(telugu)/channels/page-client.tsx": (),
+    "frontend/src/app/(telugu)/castes/[slug]/caste-client.tsx": (),
+    "frontend/src/app/(telugu)/castes/[slug]/page.tsx": (),
+    "frontend/src/app/(telugu)/r/[code]/page.tsx": (),
+    "frontend/src/app/(telugu)/search/[id]/ProfileView.tsx": (),
+    "frontend/src/app/(telugu)/stories/page.tsx": (),
+    "frontend/src/app/(telugu)/pricing/page.tsx": (),
+    "frontend/src/components/CinematicHero.tsx": (),
+    "frontend/src/components/RouteFrame.tsx": (),
+    "frontend/src/components/SiteFooter.tsx": (),
+    "frontend/src/components/WhyChooseUs.tsx": (),
+    "frontend/src/components/StaticLocaleShell.tsx": (),
+    "frontend/src/lib/metadata-i18n.ts": (),
+    "frontend/src/lib/faq-facts.mjs": (),
+    "frontend/src/lib/page-faq.mjs": (),
+}
+# The strings a re-introduced ladder offer would print on a page.
+PAGE_FORBIDDEN = (
+    "₹99 →", "₹99 for a match", "₹99 Sambandham", "₹99 matrimony",
+    "From ₹99", "start at ₹99", "starts at ₹99", "starting at ₹99",
+    "₹99 నుంచి", "₹99 నుండి", "₹99 కు", "₹99 సంబంధం",
+)
+
+# Outbound: channel welcome, WhatsApp, in-app FAQ and the welcome pack. These
+# reach a person's phone, so the list is per file and tighter.
+OUTBOUND_FORBIDDEN = {
+    "backend/main.py": (
+        "₹99 pay", "₹99 plan లో", "₹99 తో 5", "₹99 నుంచి",
+        "₹99 ఎందుకు ఇవ్వాలి", "₹99 → 5 profiles", "₹99 స్వాగతం ప్లాన్",
+    ),
+    "backend/channel_content.py": ("₹99",),
+    "backend/channels_config.py": ("₹99 సం",),
+    "backend/advanced11.py": ("₹99 ఎందుకు", "₹99 → 5 ఆసక్తి"),
+    "backend/credits.py": ("₹99 plan",),
+    "backend/welcome_pack.py": ("₹99",),
+}
+
+# Every replacement, pinned, so a reword cannot quietly restore a price.
+PINNED_OFFER_COPY = {
+    "frontend/src/app/(telugu)/register/page-client.tsx": (
+        "the first 3 interest requests are free", "నమోదు ఉచితం"),
+    "frontend/src/app/(telugu)/channels/page-client.tsx": (
+        "First 3 interest requests free • external link availability",),
+    "frontend/src/app/(telugu)/castes/[slug]/caste-client.tsx": (
+        "Paid plan prices are on the pricing page", "First 3 requests free"),
+    "frontend/src/app/(telugu)/castes/[slug]/page.tsx": (
+        "plan prices are on the pricing page",),
+    "frontend/src/app/(telugu)/r/[code]/page.tsx": (
+        "plan prices are on the pricing page", "Start free"),
+    "frontend/src/app/(telugu)/search/[id]/ProfileView.tsx": (
+        "Plans and prices are on the pricing page", "ప్లాన్లు, ధరలు"),
+    "frontend/src/app/(telugu)/stories/page.tsx": (
+        "paid plans and their prices are on the pricing page",),
+    "frontend/src/app/(telugu)/pricing/page.tsx": ('title: "Pricing & plans"',),
+    "frontend/src/components/CinematicHero.tsx": (
+        'pricePill: "First 3 interest requests free"',),
+    "frontend/src/components/RouteFrame.tsx": (
+        "Paid plans are listed on this page",),
+    "frontend/src/components/SiteFooter.tsx": (
+        "plans and prices are on the pricing page",),
+    "frontend/src/components/WhyChooseUs.tsx": (
+        "Paid plans and their prices are listed on the pricing page",),
+    "frontend/src/components/StaticLocaleShell.tsx": (
+        "free matrimony registration",),
+    "frontend/src/lib/metadata-i18n.ts": ('title: "Pricing & plans"',),
+    "frontend/src/lib/faq-facts.mjs": (
+        "paid checkout has not opened yet", "చెల్లింపు ఇంకా తెరవలేదు"),
+    "frontend/src/lib/page-faq.mjs": (
+        "where the checkout is not open yet", "priced separately from plans"),
+    "backend/main.py": (
+        "ప్లాన్ ధరలు ఇక్కడ చూడవచ్చు",                    # WhatsApp nudge
+        "Paid plan ధరలు /pricing లో",                     # registration plan message
+        "పెయిడ్ ప్లాన్ ధరలు /pricing లో",                 # next steps
+        "Paid plan ధరలు ఎక్కడ ఉన్నాయి?",                  # in-app FAQ
+        "ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",      # credits messages
+    ),
+    "backend/channel_content.py": (
+        "plan prices on manavivaha.in/pricing", "ప్లాన్ ధరలు /pricing లో",
+    ),
+    "backend/channels_config.py": ("ప్లాన్ ధరలు manavivaha.in/pricing",),
+    "backend/advanced11.py": ("Paid plan ధరలు ఎక్కడ చూడాలి?",),
+    "backend/credits.py": ("పెయిడ్ ప్లాన్లు, ధరలు /pricing లో",),
+    "backend/welcome_pack.py": (
+        "Free registration includes the first 3 interest requests",
+        "the paid checkout has not opened yet",
+    ),
+}
+
 
 class CopyTruthTests(unittest.TestCase):
     def _interest_message(self, evidence: dict[str, bool]) -> str:
@@ -251,6 +357,59 @@ class CopyTruthTests(unittest.TestCase):
             with self.subTest(fake_value=fake_value):
                 self.assertNotIn(fake_value.casefold(), env.casefold())
 
+    def test_no_surface_offers_a_plan_price(self) -> None:
+        """Pages and outbound messages: neither may sell a plan price."""
+        for rel in PAGE_OFFER_FILES:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            for claim in PAGE_FORBIDDEN:
+                with self.subTest(scope="page", path=rel, claim=claim):
+                    self.assertNotIn(claim, text)
+        for rel, claims in OUTBOUND_FORBIDDEN.items():
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            for claim in claims:
+                with self.subTest(scope="outbound", path=rel, claim=claim):
+                    self.assertNotIn(claim, text)
+
+        for rel, phrases in PINNED_OFFER_COPY.items():
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            for phrase in phrases:
+                with self.subTest(scope="pinned", path=rel, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+    def test_reference_only_forms_and_qualifying_rules_are_kept(self) -> None:
+        """The honest forms stay: reference pricing on the credits page, and the
+        referral and refund rules that name which past payment qualifies."""
+        requests_page = (ROOT / "frontend/src/app/(telugu)/requests/page-client.tsx").read_text(encoding="utf-8")
+        self.assertIn("Paid checkout has not opened yet, so the price is shown for reference only", requests_page)
+        self.assertIn("at least ₹99", (
+            ROOT / "frontend/src/app/(telugu)/referral/referral-client.tsx").read_text(encoding="utf-8"))
+        self.assertIn("paid ₹99 or more", (
+            ROOT / "frontend/src/app/(telugu)/refund/page-client.tsx").read_text(encoding="utf-8"))
+
+    def test_outbound_prices_match_the_tier_table(self) -> None:
+        """A price quoted in outbound copy must be a price the catalogue holds.
+
+        The spotlight FAQ once said "starts from ₹99" against a ₹149 cheapest
+        tier, and no copy pin caught it because the number was never in the table
+        to compare against. This compares instead of trusting.
+        """
+        import re as _re
+
+        import advanced11
+        import channel_content
+        import channels_config
+        import interest
+
+        catalogue = {int(p["price"]) for p in interest.PLANS.values()}
+        catalogue |= {int(b["price"]) for b in advanced11.BOOST_PACKS.values()}
+        texts = {
+            "welcome": channel_content.pinned_welcome("c_reddy_bride", channels_config.CHANNELS["c_reddy_bride"]),
+            "rules": channel_content.rules_post("ts_bride"),
+        }
+        for name, text in texts.items():
+            for amount in _re.findall(r"₹\s?(\d+)", text):
+                with self.subTest(text=name, amount=amount):
+                    self.assertIn(int(amount), catalogue)
 
 if __name__ == "__main__":
     unittest.main()

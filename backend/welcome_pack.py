@@ -188,7 +188,7 @@ def build_welcome_pack(user: Dict[str, Any], tsap_id: str, matches: List[Dict[st
     else:
         body_parts.append(f"🔎 No approved candidate profiles are available right now. Open {SITE}/matches to search with filters.")
     body_parts.append(f"✅ Interest request: 1 credit each. The first {free_requests} requests are free. {expiry_policy}")
-    body_parts.append(f"💳 Paid request packs start at ₹{entry_plan.get('price', 99)} for {entry_plan.get('profiles', 5)} interest requests. Check /requests for current features and terms.")
+    body_parts.append("💳 Free registration includes the first 3 interest requests. Paid plan prices are listed on /pricing; the paid checkout has not opened yet. See /requests for your own credits.")
     if chans:
         body_parts.append(channels_text(chans, why))
     body_parts.append(support_note())

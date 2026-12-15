@@ -16,8 +16,8 @@ export const FAQ_FACTS = Object.freeze({
     te: "ఫోన్ నంబర్లు public గా గానీ search లో గానీ కనిపించవు. మీరు interest పంపి, profile owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి. WhatsApp notification delivery గ్యారంటీ లేదు.",
   },
   cost: {
-    en: "Registration is free and includes the first 3 interest requests. Paid plans start at ₹99 for 5 interest requests with 30-day credit validity. One credit is used per request; add-ons are priced separately.",
-    te: "రిజిస్టర్ ఉచితం, మొదటి 3 interest requests ఉచితం. ₹99 ప్లాన్‌లో 5 interest requests, 30 రోజుల credit validity ఉంటాయి. ఒక request కు ఒక credit; add-ons ధరలు విడిగా ఉంటాయి.",
+    en: "Registration is free and includes the first 3 interest requests. Paid plans and their prices are listed on the pricing page; paid checkout has not opened yet, so those prices are reference only. One credit is used per request; add-ons are priced separately.",
+    te: "రిజిస్టర్ ఉచితం, మొదటి 3 interest requests ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక request కు ఒక credit; add-ons ధరలు విడిగా ఉంటాయి.",
   },
   guarantee: {
     en: "No. This is an introduction platform: you review member-submitted details and send interest. Marriages are arranged by families, not by the site, and no match, score or listing guarantees an outcome.",

@@ -102,7 +102,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "OTP = ఫోన్ నంబర్ యాక్సెస్ మాత్రమే" : "Phone OTP (if completed) ≠ identity verification"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "పుట్టిన తేదీ సభ్యుడు ఇచ్చినది" : "DOB supplied by member"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోటో గోప్యత నియంత్రణలు ఐచ్ఛికం" : "Optional photo privacy controls"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "₹99 → 5 ఆసక్తి రిక్వెస్ట్‌లు" : "₹99 → 5 requests"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం" : "First 3 requests free"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "డిక్లైన్ చేసిన requests: refund policy" : "Declined requests: credit-refund policy"}</span>
           </div>
         </div>
@@ -280,10 +280,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             </div>
             <ul className="mt-2 text-[12px] text-gray-700 space-y-1">
               <li>{te ? <>🎁 మొదటి <b>3 interest requests FREE</b></> : <>🎁 First <b>3 interest requests FREE</b></>}</li>
-              <li>₹99 → <b>5 interest requests</b></li>
-              <li>₹199 → <b>12 interest requests</b></li>
-              <li>₹299 → <b>25 interest requests</b></li>
-              <li>₹499 → <b>50 interest requests</b></li>
+              <li>{te ? "పెయిడ్ ప్లాన్ ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు — ధరలు సూచన కోసం మాత్రమే." : "Paid plan prices are on the pricing page; paid checkout has not opened yet, so they are shown for reference only."}</li>
             </ul>
             <Link href="/pricing" className="mt-3 block text-center maroon-gradient text-white font-bold text-[12px] py-2.5 rounded-xl">
               {te ? "ప్లాన్లు చూడండి →" : "See plans →"}

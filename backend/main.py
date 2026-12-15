@@ -2077,7 +2077,7 @@ def control_high_intent_leads(request: Request, limit: int = 50):
         phone = u.get("phone", "")
         full_name = u.get("full_name", "")
         tsap_id = u.get("tsap_id", "")
-        wa_msg = f"💐 నమస్కారం {full_name} గారు!\n\nమన వివాహ లో మీ ప్రొఫైల్ ({tsap_id}) కి మ్యాచ్‌ల సంఖ్య పెరుగుతోంది. నేరుగా 5 కుటుంబాల ఫోన్ నంబర్లు అన్‌లాక్ చేసుకోవడానికి ఈరోజే మా *₹99 స్వాగతం ప్లాన్* తీసుకోండి (50% స్పెషల్ ఆఫర్):\nhttps://manavivaha.in/pricing\n\nమీరు UPI QR / PhonePe ద్వారా చెల్లించడానికి ఇక్కడే రిప్లై ఇవ్వగలరు."
+        wa_msg = f"💐 నమస్కారం {full_name} గారు!\n\nమన వివాహ లో మీ ప్రొఫైల్ ({tsap_id}) కి మ్యాచ్‌లు పెరుగుతున్నాయి. నమోదు ఉచితం — మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్ ధరలు ఇక్కడ చూడవచ్చు: https://manavivaha.in/pricing (చెల్లింపు ఇంకా తెరవలేదు). సంప్రదింపు వివరాలు ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే కనిపిస్తాయి."
         rows.append({
             "tsap_id": tsap_id,
             "full_name": full_name,
@@ -4260,13 +4260,13 @@ async def register(
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
-        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid: ₹99 → 5 requests"),
+        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
         message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
                         % (tsap_id, len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
         next_steps=["Profile review (timing may vary)", "Recent profiles with factual comparisons",
-                    "₹99 pay → 5 ఆసక్తి రిక్వెస్ట్లు (మొదటి 3 FREE)",
+                    "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం · పెయిడ్ ప్లాన్ ధరలు /pricing లో (చెల్లింపు ఇంకా తెరవలేదు)",
                     "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
         auto_post_queue=auto_queue,
         top_3_matches=top_matches,
@@ -4345,7 +4345,7 @@ def free_plan_clarity():
         "faq_telugu": [
             {"q": "3 profiles FREE అంటే ఏంటి?", "a": "Register అయ్యాక 3 ఆసక్తి రిక్వెస్ట్లు పంపొచ్చు — ఒక్క request కి ఒక profile. Public search లో numbers locked."},
             {"q": "Numbers ఎప్పుడు కనిపిస్తాయి?", "a": "మీరు interest పంపిన తర్వాత profile owner accept చేస్తే, accepted-request account flows లో contact details అందుబాటులోకి వస్తాయి. Paid plan acceptance ను bypass చేయదు."},
-            {"q": "₹99 ఎందుకు ఇవ్వాలి?", "a": "మొదటి 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు తర్వాత ₹99 plan 5 credits ఇస్తుంది. Validity 30 రోజులు; credit refund policy account లో చూపినట్లు వర్తిస్తుంది."},
+            {"q": "Paid plan ధరలు ఎక్కడ ఉన్నాయి?", "a": "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు /pricing లో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక request కు ఒక credit; credit refund policy account లో చూపినట్లు వర్తిస్తుంది."},
             {"q": "మీ number ఎవరికీ తెలుస్తుంది?", "a": "Public profile/search లో కాదు. Accepted request లో profile owner మరియు requester account flows లో contact details కనిపించవచ్చు; configured notification delivery guaranteed కాదు."},
         ],
         "cta": {"register": "/register", "pricing": "/pricing", "requests": "/requests", "demo": "/matches"},
@@ -4579,7 +4579,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "contact_locked": True,
         "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
-                          "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ₹99 నుంచి",
+                          "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
         "quality": profile_completeness(user),
         "consent_note_telugu": "🔒 Contact details are not public. They become available in accepted-request account views after profile-owner acceptance; notification delivery is not guaranteed. Independently verify member-provided details.",
@@ -7647,7 +7647,7 @@ def credits_endpoint(tsap_id: str, request: Request = None):
         "refunded": len([i for i in sent if i.get("credit_refunded")]),
         "plans": plan_list(),
         "message_telugu": ("✅ మీ దగ్గర %d interest-request credits ఉన్నాయి" % u.get("credits", 0)) if u.get("credits", 0) > 0
-                          else "⚠️ Credits అయిపోయాయి — ₹99 plan లో 5 ఆసక్తి రిక్వెస్ట్లు ఉన్నాయి",
+                          else "⚠️ Credits అయిపోయాయి. పెయిడ్ ప్లాన్లు, ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
     }
 
 
@@ -7746,7 +7746,7 @@ async def interest_send(payload: dict, request: Request = None):
                 return JSONResponse(status_code=402, content={
                     "success": False, "reason": "credits_ledu", "credits": frm.get("credits", 0),
                     "plans": plan_list(), "pay_url": "/requests#plans",
-                    "message_telugu": "⚠️ Credits అయిపోయాయి — ₹99 తో 5, ₹199 తో 12, ₹299 తో 25 ఆసక్తి రిక్వెస్ట్లు పొందండి",
+                    "message_telugu": "⚠️ Credits అయిపోయాయి. పెయిడ్ ప్లాన్లు, ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                     "message_en": "No request credits remain. Choose a plan to continue.",
                 })
             _en = ("You already sent a request to this profile. Please wait for their reply." if "already" in reason
@@ -10245,7 +10245,7 @@ def digest_preview(request: Request = None):
         f"🔥 Top castes: " + ", ".join(f"{c} ({n})" for c, n in top) + "\n"
         f"━━━━━━━━━━━━━━━━\n"
         f"💌 Interest pampu → WhatsApp లో మీ profile share\n"
-        f"🎁 మొదటి 3 requests FREE • ₹99 → 5 profiles\n"
+        f"🎁 మొదటి 3 requests FREE • ప్లాన్ ధరలు /pricing లో\n"
         f"📝 FREE register: {os.getenv('SITE_URL', 'https://manavivaha.in')}/register"
     )
     entry = {"at": datetime.utcnow().isoformat(), "brides": len(brides), "grooms": len(grooms)}
