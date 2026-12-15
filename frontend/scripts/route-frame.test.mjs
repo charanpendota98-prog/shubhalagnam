@@ -115,7 +115,7 @@ test("a page that opens with SceneStage never renders a second h1 of its own", (
   const EXCLUSIVE_STATE = new Map([
     ["src/components/ShortlistWorkspace.tsx", "the signed-out AuthGate card returns before the stage"],
     ["src/components/SavedSearchWorkspace.tsx", "the signed-out AuthGate card returns before the stage"],
-    ["src/app/(telugu)/register/page-client.tsx", "success-panel early return, plus RegisterFallback as a separate component"],
+    ["src/app/(telugu)/register/page-client.tsx", "the success-panel branch returns before the stage"],
     ["src/app/(telugu)/search/[id]/ProfileView.tsx", "error and sign-in-required states, which render only when the stage's !err && data branch does not"],
   ]);
   const walk = (dir, acc = []) => {

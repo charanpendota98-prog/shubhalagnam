@@ -574,6 +574,14 @@ button:not(:disabled):active { transform: scale(0.97); }
 .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 10px); }
 .safe-top { padding-top: env(safe-area-inset-top); }
 
+/* PWA install bar: a phone bar sits above the tab bar (bottom-36); from 768px
+   the bar moves to the corner, and the tab bar is still on screen until 1024px,
+   so the corner offset carries the measured bar height. bottom-4 put the bar's
+   own buttons underneath the tab bar between 768px and 1023px. */
+@media (min-width: 768px) {
+  .pwa-install-bar { bottom: calc(var(--bottom-nav-h, 0px) + 1rem); }
+}
+
 /* Premium brand shell: warm paper, restrained colour, and a ceremonial gold line. */
 .brand-header {
   background:
@@ -743,7 +751,9 @@ button:not(:disabled):active { transform: scale(0.97); }
 
 /* The mobile drawer overlays the page rather than pushing it down. The inner
    panel owns scrolling, remains within the visual viewport, and respects the
-   header height in both portrait and landscape layouts. */
+   header height in both portrait and landscape layouts. Its height stops where
+   the fixed tab bar starts: a panel that ran to the viewport bottom put its last
+   rows behind the bar, so the last menu entry could not be reached at all. */
 .mobile-menu {
   position: absolute;
   z-index: 40;
@@ -755,20 +765,30 @@ button:not(:disabled):active { transform: scale(0.97); }
   transition: max-height .24s ease, visibility 0s linear .24s;
 }
 .mobile-menu[data-open="true"] {
-  max-height: calc(100dvh - var(--header-h));
+  max-height: calc(100dvh - var(--header-h, 64px));
   visibility: visible;
   transition: max-height .24s ease;
 }
 .mobile-menu__panel {
-  max-height: calc(100dvh - var(--header-h));
+  max-height: calc(100dvh - var(--header-h, 64px));
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 1023px) {
-  /* Reserve space only on routes that actually render the fixed app nav. */
-  body:has(.mobile-bottom-nav) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* The drawer stops above the tab bar, but only where the bar exists: below
+     1024px and on a route that renders it. Subtracting a nav height that is not
+     on screen is how a drawer loses a strip of its own content. */
+  body:has(.mobile-bottom-nav) .mobile-menu[data-open="true"],
+  body:has(.mobile-bottom-nav) .mobile-menu__panel {
+    max-height: calc(100dvh - var(--header-h, 64px) - var(--bottom-nav-h, 0px));
+  }
+  /* Reserve space only on routes that actually render the fixed app nav, and
+     reserve exactly what the bar measured: --bottom-nav-h is published by the
+     bar itself (its 64px row plus its 1px top border plus the iOS home-indicator
+     inset). The fallback keeps pre-hydration paint sane. */
+  body:has(.mobile-bottom-nav) { padding-bottom: var(--bottom-nav-h, calc(65px + env(safe-area-inset-bottom))); }
 }
 @media (min-width: 1024px) {
   :root { --header-h: 56px; }
@@ -4061,8 +4081,8 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 .cs-stage { position: relative; display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.6rem; }
 @media (min-width: 1024px) { .cs-stage { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.5rem; } }
 
-.cs-rail { position: sticky; top: 4.2rem; z-index: 5; display: flex; justify-content: space-between; gap: .3rem; padding: .5rem .6rem; border-radius: 1rem; background: rgba(26,4,12,.82); border: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(10px); }
-@media (min-width: 1024px) { .cs-rail { top: 6rem; flex-direction: column; align-self: start; justify-content: flex-start; gap: 1.2rem; padding: 1.1rem .8rem; } }
+.cs-rail { position: sticky; top: calc(var(--header-h, 64px) + 0.6rem); z-index: 5; display: flex; justify-content: space-between; gap: .3rem; padding: .5rem .6rem; border-radius: 1rem; background: rgba(26,4,12,.82); border: 1px solid rgba(212,175,55,.35); backdrop-filter: blur(10px); }
+@media (min-width: 1024px) { .cs-rail { top: calc(var(--header-h, 56px) + 1rem); flex-direction: column; align-self: start; justify-content: flex-start; gap: 1.2rem; padding: 1.1rem .8rem; } }
 .cs-rail__line { display: none; }
 @media (min-width: 1024px) {
   .cs-rail__line { display: block; position: absolute; left: 1.55rem; top: 1.6rem; bottom: 1.6rem; width: 2px; background: rgba(255,246,220,.15); }
@@ -4496,8 +4516,8 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .mv-stage--photo.mv-stage {
     /* The band ends where the nav begins, so the gold frame is not swallowed
        by the nav either, and the padding inside it carries the gap. */
-    min-height: calc(min(74vh, 520px) - 64px);
-    padding: 0 0 calc(64px + env(safe-area-inset-bottom) + 16px); align-content: end;
+    min-height: calc(min(74vh, 520px) - var(--bottom-nav-h, 65px));
+    padding: 0 0 calc(var(--bottom-nav-h, 65px) + 16px); align-content: end;
   }
   .mv-stage--photo > .mv-stage__photo {
     position: absolute; inset: 0; z-index: -2;

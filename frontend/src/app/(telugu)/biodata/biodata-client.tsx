@@ -518,7 +518,7 @@ export default function BiodataPage() {
             {te ? "ముందుగా మతం ఎంచుకోండి; సాధారణ బయోడేటా కోసం Other ఎంచుకోండి. ప్రొఫైల్ నుంచి మతాన్ని ఊహించము. ప్రొఫైల్ లోడ్ చేస్తే ప్రస్తుత వివరాల స్థానంలో ఆ ప్రొఫైల్ వివరాలు వస్తాయి." : "Choose religion first, or Other for a general biodata. We do not guess religion. Loading a profile replaces the current details; its link is added only after a successful load."}
           </p>
           <p className="mt-1 text-xs font-semibold text-[#7A0C2E]" role="status" aria-live="polite"
-            aria-label={te ? "డౌన్‌లోడ్ స్థితి" : "Download status"}>
+            aria-label={te ? "డౌన్‌లోడ్ స్టేటస్" : "Download status"}>
             {!religion
               ? (te ? "డౌన్‌లోడ్ కోసం ముందు మతం ఎంచుకోండి." : "Choose a religion before downloading.")
               : downloadDone
@@ -570,7 +570,7 @@ export default function BiodataPage() {
                   {loading ? "…" : te ? "వివరాలు నింపండి" : "Load details"}
                 </button>
               </div>
-              {lookupMessage && <p role="status" aria-live="polite" aria-label={te ? "ప్రొఫైల్ శోధన స్థితి" : "Profile lookup status"} className={`mt-1 text-[11px] font-semibold ${lookupMessage.ok ? "text-emerald-700" : "text-rose-700"}`}>{lookupMessage.text}</p>}
+              {lookupMessage && <p role="status" aria-live="polite" aria-label={te ? "ప్రొఫైల్ వెతుకుడు స్టేటస్" : "Profile lookup status"} className={`mt-1 text-[11px] font-semibold ${lookupMessage.ok ? "text-emerald-700" : "text-rose-700"}`}>{lookupMessage.text}</p>}
             </div>
 
 
@@ -829,7 +829,36 @@ export default function BiodataPage() {
         {/* ================= BIODATA CANVAS (PIXEL-PERFECT HD JPG TARGET) ================= */}
         <p id="biodata-preview-help" className="text-sm leading-6 text-slate-600">{te ? "పూర్తి document ప్రివ్యూ, మీ స్క్రీన్‌కు సరిపోయేలా చిన్నదిగా చూపించబడింది. వివరాలు చదవడానికి లేదా మార్చడానికి Edit details తెరవండి. డౌన్‌లోడ్‌లో పూర్తి సైజు డాక్యుమెంట్ ఉంటుంది." : "Full document preview, scaled down to fit your screen. Open Edit details to read or change fields. The download contains the full-size document."}</p>
         <div ref={previewHostRef} className="biodata-preview-host" role="region" aria-label={te ? "బయోడేటా డాక్యుమెంట్ ప్రివ్యూ" : "Biodata document preview"} aria-describedby="biodata-preview-help" tabIndex={0}>
-          <div className="biodata-preview-scaled" style={{ transform: `scale(${previewFit.scale})`, width: 800, height: previewFit.height || undefined }}>
+          {/* Nothing is painted in the reserved space until the fit is measured.
+              Say so, in the same reserved box, so a slow or failed hydration is
+              not an unexplained blank band. Absolutely positioned: it adds no
+              height, so the page does not move when it is replaced. */}
+          {previewFit.height === 0 && (
+            <p className="biodata-preview-placeholder" role="status">
+              {te ? "ప్రివ్యూ సిద్ధమవుతోంది…" : "Preparing the preview…"}
+            </p>
+          )}
+          {/* With scripting off neither the fit nor the JPG export can run, so
+              "preparing" would be a promise that never lands and pointing at
+              the download would point at a disabled button. Say what is true. */}
+          <noscript>
+            <style>{`.biodata-preview-placeholder{display:none}`}</style>
+            <p className="biodata-preview-noscript">
+              {te
+                ? "ప్రివ్యూ మరియు JPG డౌన్‌లోడ్ కోసం JavaScript అవసరం. వాటిని ఉపయోగించడానికి బ్రౌజర్‌లో JavaScript ఆన్ చేయండి."
+                : "This preview and the JPG download need JavaScript. Turn it on in your browser to use them."}
+            </p>
+          </noscript>
+          <div
+            className="biodata-preview-scaled"
+            /* Before the fit is measured the wrapper holds the 800px canvas at
+               scale 1, which on a phone paints the top 46% of the document at
+               full size inside a 366px box and then snaps to fit. The server
+               HTML cannot know the host width, so it paints nothing until the
+               first measurement lands instead of painting the wrong size. */
+            data-preview-ready={previewFit.height > 0 ? "true" : "false"}
+            style={{ transform: `scale(${previewFit.scale})`, width: 800, height: previewFit.height || undefined }}
+          >
           <div
             ref={canvasRef}
             data-biodata-canvas="true"

@@ -150,7 +150,7 @@ export default function VisitDigest({ myId }: { myId: string }) {
     ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile is hidden")
     : digest.profileState === "pending"
     ? (te ? "ప్రొఫైల్ రివ్యూలో ఉంది" : "Profile is in review")
-    : (te ? "ప్రొఫైల్ స్థితి తెలియలేదు" : "Profile state unknown");
+    : (te ? "ప్రొఫైల్ స్టేటస్ తెలియలేదు" : "Profile state unknown");
 
   const tiles = [
     {

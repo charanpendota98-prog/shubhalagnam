@@ -19,7 +19,6 @@ import { Zap, Sparkles, Save, TriangleAlert, Camera, UserRound, Heart, Briefcase
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import Reveal from "@/components/Reveal";
-import { SITE_CONFIG } from "@/lib/site-config";
 import { CASTES as SEO_COMMUNITY_HUBS } from "@/lib/seo-pages";
 import { communityHubPath } from "@/lib/community-hub.mjs";
 import { useLang } from "@/lib/lang";
@@ -916,12 +915,18 @@ function RequiredProfilePhoto({
 }
 
 /* ---------------- Main Wizard Component ---------------- */
-function Wizard() {
+type RegistrationSearchParams = ReturnType<typeof useSearchParams>;
+
+function RegistrationQuery({ onChange }: { onChange: (params: RegistrationSearchParams) => void }) {
+  const params = useSearchParams();
+  useEffect(() => onChange(params), [onChange, params]);
+  return null;
+}
+
+function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const { lang } = useLang();
   const te = lang === "te";
   const T = <V,>(a: V, b: V): V => (te ? a : b);
-  const params = useSearchParams();
-
   // Quick Registration vs Detailed Registration mode
   const [regMode, setRegMode] = useState<"quick" | "full">("quick");
   const [step, setStep] = useState(1);
@@ -1290,6 +1295,7 @@ function Wizard() {
 
   // Referral param sync & locking
   useEffect(() => {
+    if (params === undefined) return; // Wait for the URL before consulting stored attribution.
     let ref = (params?.get("ref") || "").trim().toUpperCase();
     try {
       if (!ref) ref = (localStorage.getItem("tsap_ref_from_link") || localStorage.getItem("shubhalagnam_ref_from_link") || "").trim().toUpperCase();
@@ -3257,51 +3263,17 @@ function Wizard() {
   );
 }
 
-/* R14: Keep the loading shell honest. It does not promise verification, privacy
- * defaults, or a support destination that has not been configured. */
-function RegisterFallback() {
-  const { lang } = useLang();
-  return (
-    <div className="min-h-dvh bg-[#FAF7F2] px-4 py-10">
-      <div className="mx-auto max-w-lg text-center">
-        <h1 className="text-xl font-extrabold text-maroon">
-          {lang === "te" ? "మన వివాహలో ఉచిత రిజిస్ట్రేషన్" : "Free registration with Mana Vivaha"}
-        </h1>
-        <p className="mt-2 text-sm text-slate-700">
-          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఉచితంగా ప్రొఫైల్ సృష్టించండి. ఫోటో గోప్యతా ఎంపికలను రివ్యూ చేయండి; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
-        </p>
-        <ul className="mt-4 space-y-1.5 text-left text-[13px] text-slate-600 mx-auto max-w-sm">
-          {lang === "te" ? <>
-            <li>నమోదు ఉచితం</li>
-            <li>ప్రొఫైల్ వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించండి</li>
-            <li>వ్యక్తిగత వివరాలు పంచుకునే ముందు గోప్యతా నియంత్రణలను రివ్యూ చేయండి</li>
-          </> : <>
-            <li>Profile registration is free</li>
-            <li>Profile details are member-submitted; verify them independently</li>
-            <li>Review privacy controls before sharing personal information</li>
-          </>}
-        </ul>
-        <div className="mt-6 w-10 h-10 border-4 border-maroon border-t-transparent rounded-full animate-spin mx-auto" aria-hidden="true" />
-        <p className="mt-2 text-xs font-bold text-maroon">{lang === "te" ? "నమోదు ఫారమ్ లోడ్ అవుతోంది…" : "Loading the registration form…"}</p>
-        <p className="mt-4 text-xs text-slate-500">{lang === "te" ? "ఫారమ్ కనిపించకపోతే పేజీని మళ్లీ లోడ్ చేయండి." : "If the form does not appear, reload the page."}</p>
-        {SITE_CONFIG.supportLink ? (
-          <p className="mt-2 text-xs text-slate-500">
-            <LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="font-bold text-maroon underline">
-              {lang === "te" ? "WhatsApp సహాయం" : "WhatsApp support link"}
-            </LocaleAnchor>
-            <span>{lang === "te" ? " — బాహ్య సేవ లభ్యతను ఈ పేజీ నిర్ధారించదు." : " — External service availability is not checked by this page."}</span>
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 export default function RegisterPage() {
+  const [params, setParams] = useState<RegistrationSearchParams | undefined>(undefined);
+  // Only the URL reader can suspend on this static route. Keep the real wizard
+  // in the initial HTML so hydration cannot replace the whole first screen.
   return (
-    <Suspense fallback={<RegisterFallback />}>
-      <Wizard />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <RegistrationQuery onChange={setParams} />
+      </Suspense>
+      <Wizard params={params} />
+    </>
   );
 }
 

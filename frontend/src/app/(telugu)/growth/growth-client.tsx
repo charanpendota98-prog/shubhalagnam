@@ -101,7 +101,7 @@ export default function GrowthPage() {
 
   const waAction = async (path: string) => {
     const d = await fetch(path, { method: "POST" }).then((r) => readApiJson(r));
-    setNote(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "The action was completed."));
+    setNote(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "The action was completed."));
     load();
   };
 

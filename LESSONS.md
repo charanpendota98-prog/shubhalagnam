@@ -195,3 +195,31 @@ different defect.
 **Rule.** Every fix lands with the assertion that fails when the defect comes back,
 and the proof is a red run with the defect restored, not a green run without it.
 If you cannot make the guard go red, you have not finished the fix.
+
+### 16. An ETag that is not a fingerprint
+
+**Symptom.** A verifier saw the served chunk set change while the ETag stayed the same
+on three no-cache fetches, and raised it as an unauthorised deploy. Nothing had
+deployed: the comparison crossed a real cutover, and the ETag is identical across two
+different builds.
+**Cause.** The ETag was treated as proof of which build was live. It is not derived
+from the build, so it cannot answer that question, and an unchanged ETag reads as
+"nothing changed" when everything did.
+**Rule.** Fingerprint a deploy by something the build owns: `/healthz` returns the
+BUILD_ID and the release id. Chunk names, ETags and cache headers are not build
+identity, and a probe that uses them will one day report a deploy that never happened.
+
+### 17. The verdict, proven on a real red leg
+
+**Symptom.** For a day the gate could pass while its browser half never ran, and a red
+browser aggregate could sit next to a green verdict. Two rules fixed it: the verdict now
+requires all seven legs and treats an absent result as missing (#401), and each fix
+carries an assertion that fails when its defect returns (#403).
+**Cause.** A required check that GitHub counts as satisfied when it is skipped, plus a
+diff-based exemption that could excuse a failing leg. Neither is visible in a green run.
+**Rule.** The proof of a verdict is a red run, produced by a real defect, with the
+verdict naming the leg. Recorded here from the two negative proofs on 15 December:
+`##[error]these gate jobs did not pass: browser-visual=failure browser-qa=failure`
+for both the reinstated duplicate (shard 1 failing on "exactly one description meta after
+the page settles") and the dropped claim (shard 1 failing on the retrying
+`toHaveAttribute`). A rule with only local shell cases behind it is not proven.
