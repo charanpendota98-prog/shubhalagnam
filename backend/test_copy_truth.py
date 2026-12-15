@@ -85,7 +85,16 @@ class CopyTruthTests(unittest.TestCase):
         self.assertIn("సభ్యుల ప్రొఫైల్ ఫోటోలు కావు", hero)
         self.assertIn("member-submitted", spotlight)
         self.assertIn("does not independently verify", spotlight)
-        self.assertIn("Member-submitted previews", growth)
+        # The teaser grid must disclose that these profiles come from members and that
+        # we do not verify them. Assert the disclosure by meaning inside the teaser
+        # section, not by one exact sentence: a reworded but honest section still
+        # passes, a silently removed disclosure fails, and a claim of verification
+        # fails in either wording.
+        teaser = growth.split("export function TeaserStrip", 1)[1].split("export function ReligionsStrip", 1)[0]
+        self.assertRegex(teaser, r"(?i)member[\s-]*submitted")
+        self.assertRegex(teaser, r"(?i)not\s+independently\s+verified")
+        for claim in ("real profiles", "verified profiles", "genuine profiles", "real people. real families"):
+            self.assertNotIn(claim, teaser.casefold())
         self.assertNotIn("real, approved profiles", spotlight.casefold())
         self.assertNotIn("real people. real families", growth.casefold())
 
