@@ -44,7 +44,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const base = routes.map((r) => ({
-    url: `${SITE}${r.path}`,
+    // The canonical for the home page is https://manavivaha.in (no trailing
+    // slash); list the same form here so the sitemap and the canonical agree.
+    url: r.path === "/" ? SITE : `${SITE}${r.path}`,
     changeFrequency: r.freq,
     priority: r.priority,
   }));
@@ -73,6 +75,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const all=[...base,...seo,...districtSeo,...blog];
-  const languages=(url:string)=>({"te-IN":url,"en-IN":url===`${SITE}/`?`${SITE}/en`:url.replace(SITE,`${SITE}/en`),"x-default":url});
+  const languages=(url:string)=>({"te-IN":url,"en-IN":url===SITE?`${SITE}/en`:url.replace(SITE,`${SITE}/en`),"x-default":url});
   return all.flatMap(row=>[{...row,alternates:{languages:languages(row.url)}},{...row,url:languages(row.url)["en-IN"],alternates:{languages:languages(row.url)}}]);
 }
