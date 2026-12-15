@@ -44,9 +44,9 @@ whole file.
   away; fix the condition.
 
 This file does not replace a check that can fail. Every rule here that matters
-points at a lesson in `LESSONS.md`, once it is in the tree, or at the file that
-enforces it. A rule that points at neither is a preference, and preferences rot.
-When you add a rule, add its pointer in the same edit.
+points at a lesson in `LESSONS.md` or at the file that enforces it. A rule that
+points at neither is a preference, and preferences rot. When you add a rule, add
+its pointer in the same edit.
 
 ## 2. The flag rule
 
@@ -58,11 +58,11 @@ verified unless it has the evidence in hand.**
 - A test that did not run is not a pass. A gate reporting green while a suite
   never executed is a broken gate, not coverage (2026-12-15: twenty-one tests
   never executed and the gate called them green).
-- A green gate that skipped the browser is not browser-tested. The `qa-final` label
-  gates pull requests only: on a push to main the four responsive shards, the WCAG
-  job and the real-browser QA aggregator run with no label at all
-  (`.github/workflows/ci.yml`). That main run is what decides whether a release
-  ships, so "green on my PR" is not it.
+- A green gate that skipped the browser is not browser-tested. There is no label
+  any more: the four responsive shards, the WCAG job and the browser-qa aggregate
+  run on every pull request and every push, and `gate-completeness` fails when a
+  changed file is one a browser test covers and the browser half did not run
+  (`.github/workflows/ci.yml`, `frontend/scripts/gate-scope.json`).
 - Evidence is a screenshot, a real message, a log line with the request in it, or
   a reading with the page title quoted beside it. "I checked" is not evidence.
 - When you cannot show it, say what you did not verify. That sentence is allowed;
@@ -75,16 +75,14 @@ report and fails unless the shard ran exactly that many, with the failure
 diagnostics uploaded under the same condition. A shard that quietly runs fewer
 tests fails instead of passing quietly. When you write a suite that loops over
 files, derive the count in the run, assert it afterwards, and keep the evidence
-either way. The backend script loop in `ci.yml` has no equivalent yet: it runs
-each test file and counts them, but nothing asserts that a file executed the
-tests it contains.
+either way. The backend script loop in `.github/workflows/ci.yml` has no equivalent
+runner check yet: it runs each test file and counts them, but nothing asserts that
+a file executed the tests it contains.
 
 ## 3. Lessons
 
-Read `LESSONS.md` before you start work, once it is in the tree. It is one entry
-per defect someone has already paid for, always the same three lines: symptom,
-cause, rule. Until it lands, the dated incidents inline in this file are the
-ledger, and the first entry you add is the one that creates the file.
+Read `LESSONS.md` before you start work. It is one entry per defect someone has
+already paid for, always the same three lines: symptom, cause, rule.
 
 - If your work fails, or a check you trusted turns out to be lying, add an entry in
   the same three lines before you finish.
@@ -157,7 +155,7 @@ in one update and he could not tell what was actually on the site).
   stopped sending a field and a UI still rendered it, so every member would have
   read "0% profile complete" about every other member, with both patches green).
 - A string can also come from the fixture answering the API rather than from a
-  page: `frontend/tests/fixtures/`, where `control-verifier.mjs` answers
+  page: `frontend/tests/fixtures/control-verifier.mjs`, which answers
   `/api/plans`. Read the fixture before you hunt the app for a string that looks
   wrong.
 - Live-verified means live matches this commit. Read the live page, not the
@@ -325,8 +323,8 @@ while the reporter sent "waiting on you" pings; the work should have continued).
 - Deploy on a red gate, or deploy without a tested rollback.
 - Declare the site production ready: `PRODUCTION-DEPLOY.md` opens at NO-GO, and
   only recorded operator evidence changes that.
-- Work around a refusal in `scripts/update-vm.sh`, `backup-volume.sh` or
-  `restore-volume.sh`.
+- Work around a refusal in `scripts/update-vm.sh`, `scripts/backup-volume.sh` or
+  `scripts/restore-volume.sh`.
 
 ## 16. Handing work over
 
@@ -343,11 +341,10 @@ while the reporter sent "waiting on you" pings; the work should have continued).
   carries, and the pusher re-reads the remote ref before pushing.
 - Full browser results are required before merge. If the browser jobs did not run,
   or did not fully pass, do not merge: report the skip and wait, because reporting
-  it is not a substitute for it. GitHub counts a skipped required check as
-  satisfied, which is how a pull request can read green without a browser, and this
-  repo does not enforce a required check today, so nothing mechanical will stop
-  that merge. The workflow's trigger is not the policy either: today the browser
-  jobs run on a push to main, and on a pull request only with the `qa-final` label.
+  it is not a substitute for it. The jobs now run on every pull request and every
+  push, and `gate-completeness` turns a missing browser half into a failure, but a
+  check only blocks a merge when a ruleset requires it, and no ruleset is active
+  yet. The gate reports; the rule is yours to keep.
 
 ## 17. Checklists
 
@@ -357,7 +354,8 @@ CI runs, from `README.md` *Validation commands*. 3. Read `git diff --stat
 origin/main...HEAD` and confirm it is the change you meant. 4. Fast-forward only;
 no force-push. 5. Report the head SHA and what is still unverified.
 
-**A deploy.** 1. Gate green, and know whether browser QA ran (`qa-final`).
+**A deploy.** 1. Gate green, and know that the browser half ran and passed
+(`gate-completeness`).
 2. Archive and checksum taken; restore tested on a separate volume. 3. Previous
 release kept as the rollback point. 4. New release up beside the old one, health
 checked. 5. Traffic flipped, then the old one stopped. 6. Sweep 390 and 1280 with
