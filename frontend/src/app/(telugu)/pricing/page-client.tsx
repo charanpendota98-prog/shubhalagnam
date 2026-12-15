@@ -13,6 +13,7 @@ import Link from "@/components/LocaleLink";
 import { AlertTriangle, BadgeHelp, Check, CreditCard, FileText, Gift, Handshake, LockKeyhole, RefreshCw, ScrollText, ShieldCheck, Sparkles, Undo2 } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/site-config";
 import PayBox from "@/components/PayBox";
+import MembershipCheckout from "@/components/MembershipCheckout";
 import OffersBanner from "@/components/OffersBanner";
 import BannerSlot from "@/components/BannerSlot";
 import { useLang } from "@/lib/lang";
@@ -85,6 +86,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
           {te ? "1 ఆసక్తి రిక్వెస్ట్ = 1 క్రెడిట్. అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు." : "One interest request = one credit. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed; a decline returns one request credit once."}</span>
         </div>
+        <div className="mt-5 empty:hidden"><MembershipCheckout /></div>
         <div className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...(free ? [free] : []), ...paid].map((p) => (
               <div key={p.code} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">

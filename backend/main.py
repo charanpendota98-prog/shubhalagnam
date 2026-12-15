@@ -362,6 +362,8 @@ def _prof_label(u: Dict) -> str:
     """Return the member-entered profession without inferring a job category."""
     return str((u or {}).get("job") or "").strip()
 import paypro as PP        # 🌊 WAVE 14: safe-pay + festival offers
+import membership as MEMBERSHIP  # ₹200 paid membership tier (built, switched off)
+import membership_checkout as MCHECK  # provider-agnostic membership checkout (flag OFF)
 from device_fp import device_hash_from_headers  # v2.3 step 6b: store-only device signal
 import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
@@ -13070,6 +13072,110 @@ async def api_pay_webhook_ccavenue(request: Request):
     MAUD.audit("gateway_webhook", "ccavenue", {"order_id": res.get("order_id", ""),
                                                "order_status": res.get("order_status", "")})
     return {"success": bool(res.get("ok")), **res}
+
+
+# ---------------------------------------------------------------------------
+# PAID MEMBERSHIP CHECKOUT (₹200 tier) — BUILT, SWITCHED OFF
+# ---------------------------------------------------------------------------
+# Every route below 404s unless PAY_MEMBERSHIP_CHECKOUT_ENABLED is on, so a real
+# visitor cannot start a checkout and nothing can be granted. The checkout is
+# provider-agnostic (pay_providers.py); the amount is server-computed from
+# membership.TIER and is never read from the request. Switch and pre-flip
+# checklist: docs/paid-membership-checkout.md.
+@app.get("/api/pay/membership/config")
+def api_membership_config():
+    """Public: whether the paid membership checkout is open, and what it costs."""
+    if not MCHECK.enabled():
+        raise HTTPException(404, "Not found")
+    return {"success": True, **MCHECK.public_config()}
+
+
+@app.post("/api/pay/membership/order")
+def api_membership_order(payload: dict, request: Request):
+    """Create a ₹200 membership order. Server prices it; the provider starts the payment."""
+    if not MCHECK.enabled():
+        raise HTTPException(404, "Not found")
+    d = payload or {}
+    tsap = str(d.get("tsap_id", "")).upper()
+    require_owner(request, tsap)
+    user = _find_user(tsap)
+    if not user:
+        raise HTTPException(404, "⚠️ User దొరకలేదు — ముందు register చెయ్యండి")
+    _require_verified_email(user)
+    res = MCHECK.create_order(tsap, device_hash=device_hash_from_headers(request.headers))
+    if not res.get("success"):
+        raise HTTPException(400, res.get("message_telugu") or "Membership checkout is not available.")
+    MAUD.audit("membership_order", tsap, {"order_id": (res.get("order") or {}).get("id", "")})
+    return res
+
+
+@app.post("/api/pay/membership/verify")
+def api_membership_verify(payload: dict, request: Request):
+    """Gateway browser return. The provider signature, not the browser, decides."""
+    if not MCHECK.enabled():
+        raise HTTPException(404, "Not found")
+    d = payload or {}
+    order_id = str(d.get("order_id", "") or "")
+    po = MCHECK.get_order(order_id)
+    if not po:
+        raise HTTPException(404, "Order dorakaledu")
+    require_owner(request, po.get("tsap_id", ""))
+    res = MCHECK.confirm_return(order_id, d, tsap_id=po.get("tsap_id", ""))
+    if not res.get("success"):
+        raise HTTPException(400, res.get("message_telugu")
+                            or "The payment could not be verified. Nothing was granted.")
+    if not res.get("duplicate"):
+        MAUD.audit("membership_paid", po.get("tsap_id", ""),
+                   {"order_id": order_id, "payment_id": (res.get("receipt") or {}).get("payment_id", "")})
+        _persist_core_state()
+    return res
+
+
+@app.get("/api/pay/membership/status/{order_id}")
+def api_membership_status(order_id: str, request: Request):
+    if not MCHECK.enabled():
+        raise HTTPException(404, "Not found")
+    po = MCHECK.get_order(order_id)
+    if not po:
+        raise HTTPException(404, "Order dorakaledu")
+    require_owner(request, po.get("tsap_id", ""))
+    user = _find_user(po.get("tsap_id", ""))
+    return {"success": True, "order": MCHECK.order_view(po),
+            "membership": MEMBERSHIP.status(user)}
+
+
+@app.post("/api/pay/membership/webhook/{provider}", include_in_schema=False)
+async def api_membership_webhook(provider: str, request: Request):
+    """Gateway webhook: signature-verified, idempotent, one grant per payment."""
+    if not MCHECK.enabled():
+        raise HTTPException(404, "Not found")
+    raw = await request.body()
+    res = MCHECK.handle_webhook(provider, raw, dict(request.headers))
+    if res.get("reason") == "bad_signature":
+        raise HTTPException(401, "Bad webhook signature")
+    if res.get("reason") == "provider_not_configured":
+        raise HTTPException(404, "Not found")
+    if res.get("success") and res.get("granted"):
+        MAUD.audit("membership_webhook_paid", provider,
+                   {"order_id": res.get("order_id", "")})
+        _persist_core_state()
+    return res
+
+
+@app.post("/api/admin/membership/{order_id}/refund")
+def api_admin_membership_refund(order_id: str, payload: dict, request: Request):
+    """Admin: refund a paid membership and reverse exactly that grant."""
+    require_admin(request)
+    d = payload or {}
+    res = MCHECK.refund(order_id, reason=str(d.get("reason", "") or ""),
+                        admin_note=str(d.get("admin_note", "") or ""))
+    if not res.get("success"):
+        raise HTTPException(400, res.get("message_telugu") or res.get("reason") or "Refund failed")
+    if not res.get("duplicate"):
+        MAUD.audit("membership_refunded", "", {"order_id": order_id,
+                                               "refund_id": res.get("refund_id", "")})
+        _persist_core_state()
+    return res
 
 
 @app.get("/api/admin/payments")

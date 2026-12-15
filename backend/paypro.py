@@ -726,6 +726,23 @@ def fulfill_order(po: Dict, payment_id: str, via: str) -> Dict:
                     "message_telugu": "⚠️ Boost could not be saved safely. Please try again."}
         return {"ok": True,
                 "message_telugu": f"✅ Boost ON! {eff.get('message_telugu', '')} ⚡"}
+    if purpose == "membership":
+        # Paid membership (₹200 tier): the benefit is defined in membership.py.
+        # Credits go through the tracked bucket ledger so they expire and spend
+        # like every other paid credit.
+        before_refs = list(MAIN.DB_USERS)
+        before_users = copy.deepcopy(MAIN.DB_USERS)
+        import membership as MEMBERSHIP
+        granted = MEMBERSHIP.grant(user, str(po.get("id", "")), paid_at=str(po.get("paid_at", "")))
+        if not granted.get("ok"):
+            return {"ok": False, "reason": granted.get("reason", "membership_grant_failed"),
+                    "message_telugu": granted.get("message_telugu", "⚠️ Membership grant fail — admin chusthadu")}
+        _upsert_core_payment_record(po, payment_id=payment_id, via=via)
+        if not persist_core_or_restore(before_users, before_refs):
+            return {"ok": False, "reason": "persistence_failed",
+                    "message_telugu": "⚠️ Payment benefit could not be saved safely. Please contact support; no duplicate membership was issued."}
+        return {"ok": True, "membership": granted.get("membership"), "credits": user.get("credits", 0),
+                "message_telugu": "✅ ₹%s సభ్యత్వం యాక్టివ్ అయింది" % po.get("final_amount", 0)}
     return {"ok": False, "message_telugu": "⚠️ Unknown purpose"}
 
 
@@ -1318,6 +1335,16 @@ def _reverse_fulfillment(po: Dict) -> Dict:
             if MAIN is None or not MAIN._persist_core_state():
                 out["ok"] = False
                 out["notes"].append("core_persistence_failed")
+        elif purpose == "membership" and user is not None:
+            import membership as MEMBERSHIP
+            rev = MEMBERSHIP.revoke(user, str(po.get("id", "")), reason=str(po.get("refund_reason", "refund")))
+            out["reversed"].extend(rev.get("reversed") or [])
+            if not rev.get("ok"):
+                out["ok"] = False
+                out["notes"].append("membership_reversal_failed")
+            if MAIN is None or not MAIN._persist_core_state():
+                out["ok"] = False
+                out["notes"].append("core_persistence_failed")
         elif purpose == "boost" and user is not None:
             if user.get("boost_until"):
                 user["boost_until"] = ""
@@ -1621,3 +1648,58 @@ def handle_ccavenue_webhook(enc_resp: str) -> Dict:
     return {"ok": True, "recorded": True, "verified": verified, "order_id": order_ref,
             "order_status": status, "fulfilled": False,
             "note": "test-mode receiver: unverified unless status API confirms; no fulfillment"}
+
+
+# ---------------------------------------------------------------------------
+# PUBLIC LEDGER HELPERS
+# ---------------------------------------------------------------------------
+# The Razorpay checkout above owns the original money path. A provider-agnostic
+# checkout (membership_checkout.py) needs the same ledger, the same idempotency
+# index and the same reversal machinery without reaching into private names, so
+# these thin wrappers are the supported surface for it. They add no behaviour:
+# each one is the private helper it wraps.
+def allocate_order_id() -> str:
+    """Next order id, allocated under the same lock create_pay_order uses."""
+    global _SEQ
+    with _ORDER_CREATE_LOCK:
+        _SEQ += 1
+        return f"pay_ord_{_SEQ:05d}"
+
+
+def append_order(po: Dict) -> bool:
+    """Append an order and persist the ledger; roll back the append on failure."""
+    with _ORDER_CREATE_LOCK:
+        PAY_ORDERS.append(po)
+        saved = _persist()
+        if not saved:
+            PAY_ORDERS.remove(po)
+    return saved
+
+
+def save_ledger() -> bool:
+    return _persist()
+
+
+def ledger_lock(order_id: str):
+    """Per-order lock shared by every checkout path."""
+    return _ORDER_LOCKS[str(order_id or "")]
+
+
+def payment_id_owner(payment_id: str) -> str:
+    return _payment_id_owner(payment_id)
+
+
+def remember_payment_receipt(payment_id: str, receipt: Dict) -> None:
+    _remember_payment_receipt(payment_id, receipt)
+
+
+def snapshot_fulfillment_state(po: Dict) -> Dict:
+    return _snapshot_fulfillment_state(po)
+
+
+def restore_fulfillment_state(state: Dict) -> None:
+    _restore_fulfillment_state(state)
+
+
+def reverse_fulfillment(po: Dict) -> Dict:
+    return _reverse_fulfillment(po)
