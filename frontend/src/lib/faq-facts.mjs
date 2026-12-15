@@ -17,7 +17,7 @@ export const FAQ_FACTS = Object.freeze({
   },
   cost: {
     en: "Registration is free and includes the first 3 interest requests. Paid plans and their prices are listed on the pricing page; paid checkout has not opened yet, so those prices are reference only. One credit is used per request; add-ons are priced separately.",
-    te: "రిజిస్టర్ ఉచితం, మొదటి 3 interest requests ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక request కు ఒక credit; add-ons ధరలు విడిగా ఉంటాయి.",
+    te: "రిజిస్టర్ ఉచితం, మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక request కు ఒక credit; add-ons ధరలు విడిగా ఉంటాయి.",
   },
   guarantee: {
     en: "No. This is an introduction platform: you review member-submitted details and send interest. Marriages are arranged by families, not by the site, and no match, score or listing guarantees an outcome.",
