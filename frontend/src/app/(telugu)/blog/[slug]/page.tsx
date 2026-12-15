@@ -51,6 +51,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     dateModified: article.updated,
     inLanguage: ["te-IN", "en-IN"],
     mainEntityOfPage: `${SITE}/blog/${article.slug}`,
+    // Google's Article rich result needs an image; the OG card already exists.
+    image: [`${SITE}/og-image.png`],
     author: { "@type": "Organization", name: "మన వివాహ (Mana Vivaha)" },
     publisher: {
       "@type": "Organization",
