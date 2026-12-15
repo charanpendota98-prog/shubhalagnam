@@ -27,7 +27,8 @@ this file is the bug to fix.
 | 13 | Backup and recovery | `#13-backup-and-recovery` | archives and restores |
 | 14 | Never report being blocked | `#14-never-report-being-blocked` | what to do instead |
 | 15 | Never do these | `#15-never-do-these` | the hard lines |
-| 16 | Checklists | `#16-checklists` | release, deploy, copy, security, test |
+| 16 | Handing work over | `#16-handing-work-over` | heads, force-push, bundles, and what merge requires |
+| 17 | Checklists | `#17-checklists` | release, deploy, copy, security, test |
 
 The paths are stable. Point another agent at `SKILLS.md#6-copy`, not at the
 whole file.
@@ -43,9 +44,9 @@ whole file.
   away; fix the condition.
 
 This file does not replace a check that can fail. Every rule here that matters
-points at a lesson in `LESSONS.md` or at the file that enforces it; a rule that
-points at neither is a preference, and preferences rot. When you add a rule, add
-its pointer in the same edit.
+points at a lesson in `LESSONS.md`, once it is in the tree, or at the file that
+enforces it. A rule that points at neither is a preference, and preferences rot.
+When you add a rule, add its pointer in the same edit.
 
 ## 2. The flag rule
 
@@ -80,8 +81,10 @@ tests it contains.
 
 ## 3. Lessons
 
-Read `LESSONS.md` before you start work. It is one entry per defect someone has
-already paid for, always the same three lines: symptom, cause, rule.
+Read `LESSONS.md` before you start work, once it is in the tree. It is one entry
+per defect someone has already paid for, always the same three lines: symptom,
+cause, rule. Until it lands, the dated incidents inline in this file are the
+ledger, and the first entry you add is the one that creates the file.
 
 - If your work fails, or a check you trusted turns out to be lying, add an entry in
   the same three lines before you finish.
@@ -153,6 +156,10 @@ in one update and he could not tell what was actually on the site).
   the rendered page: a test only ever sees one half (2026-12-15: a security fix
   stopped sending a field and a UI still rendered it, so every member would have
   read "0% profile complete" about every other member, with both patches green).
+- A string can also come from the fixture answering the API rather than from a
+  page: `frontend/tests/fixtures/`, where `control-verifier.mjs` answers
+  `/api/plans`. Read the fixture before you hunt the app for a string that looks
+  wrong.
 - Live-verified means live matches this commit. Read the live page, not the
   build log (2026-11-11: the live deployment did not match the repo; the live
   health API exposed counts the repo code hides).
@@ -195,6 +202,11 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Never pin copy in a test. Assert the behavior, or find the control by role and
   test id (2026-12-15: a spec pinned the English phrase the copy used to carry
   and the gate broke four times in one night, one gate run each).
+- A pin belongs on a claim that must not drift: verification, safety, price,
+  contact. A label, heading, eyebrow, button or nav item is never pinned by its
+  sentence. `backend/test_copy_truth.py` is where the claim pins live, and it
+  asserts meaning rather than one exact sentence, so a reworded but honest
+  section still passes and a removed disclosure still fails.
 
 ## 7. Layout and design integrity
 
@@ -316,7 +328,28 @@ while the reporter sent "waiting on you" pings; the work should have continued).
 - Work around a refusal in `scripts/update-vm.sh`, `backup-volume.sh` or
   `restore-volume.sh`.
 
-## 16. Checklists
+## 16. Handing work over
+
+- Open the pull request on the head you verified, not on the branch name. Read the
+  head from the API immediately before creating the PR and again before merging,
+  and stop if it moved (#385 was opened on 61a0134d after the branch had moved to
+  3d8a3c7d, and needed a force-push and a relabel).
+- Force-push only when the person you report to says so, and only to correct a PR
+  head. Never rebase onto a sibling commit: a second commit cut from the same
+  parent as a pushed one is correctly rejected, and is rebuilt on the pushed head
+  instead (2026-12-15: that happened to this file).
+- A worker with no push credential hands over a thin bundle from the current main
+  (`git bundle create x.bundle main..branch`) with its sha256 and the head it
+  carries, and the pusher re-reads the remote ref before pushing.
+- Full browser results are required before merge. If the browser jobs did not run,
+  or did not fully pass, do not merge: report the skip and wait, because reporting
+  it is not a substitute for it. GitHub counts a skipped required check as
+  satisfied, which is how a pull request can read green without a browser, and this
+  repo does not enforce a required check today, so nothing mechanical will stop
+  that merge. The workflow's trigger is not the policy either: today the browser
+  jobs run on a push to main, and on a pull request only with the `qa-final` label.
+
+## 17. Checklists
 
 **A release, branch to main.** 1. `git fetch origin` and rebase onto current
 `origin/main`; a branch that is a sibling of main is not a release. 2. Run what
