@@ -25,5 +25,5 @@ module.exports = { apps: [
   { name: 'manavivaha-frontend', cwd: frontend,
     script: path.join(frontend, 'server.js'), interpreter: node,
     instances: 1, exec_mode: 'fork', watch: false, autorestart: true, max_restarts: 5, min_uptime: '10s',
-    env: { NODE_ENV: 'production', PORT: '3000', HOSTNAME: '127.0.0.1', NEXT_TELEMETRY_DISABLED: '1' } }
+    env: { NODE_ENV: 'production', PORT: '3000', HOSTNAME: '127.0.0.1', NEXT_TELEMETRY_DISABLED: '1', RELEASE_ID: process.env.RELEASE_ID || '' } }
 ] };
