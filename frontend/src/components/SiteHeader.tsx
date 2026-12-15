@@ -286,7 +286,7 @@ export default function SiteHeader() {
               className={`absolute left-0 top-full mt-1.5 w-64 max-h-[min(75vh,36rem)] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gold/30 p-2 transition-all duration-200 z-50 ${studiosOpen ? "visible opacity-100 translate-y-0" : "invisible pointer-events-none opacity-0 translate-y-2"}`}
             >
               <Link
-                href="/lagna-patrika"
+                prefetch={false} href="/lagna-patrika"
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gold/10 text-xs font-bold text-gray-800 hover:text-maroon transition"
               >
                 <ScrollText className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -296,7 +296,7 @@ export default function SiteHeader() {
                 </div>
               </Link>
               <Link
-                href="/compare"
+                prefetch={false} href="/compare"
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gold/10 text-xs font-bold text-gray-800 hover:text-maroon transition"
               >
                 <Scale className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -306,7 +306,7 @@ export default function SiteHeader() {
                 </div>
               </Link>
               <Link
-                href="/pelli-choopulu"
+                prefetch={false} href="/pelli-choopulu"
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gold/10 text-xs font-bold text-gray-800 hover:text-maroon transition"
               >
                 <Coffee className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -316,7 +316,7 @@ export default function SiteHeader() {
                 </div>
               </Link>
               <Link
-                href="/biodata"
+                prefetch={false} href="/biodata"
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gold/10 text-xs font-bold text-gray-800 hover:text-maroon transition"
               >
                 <IdCard className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -326,7 +326,7 @@ export default function SiteHeader() {
                 </div>
               </Link>
               <Link
-                href="/districts"
+                prefetch={false} href="/districts"
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gold/10 text-xs font-bold text-gray-800 hover:text-maroon transition"
               >
                 <MapPin className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -336,7 +336,7 @@ export default function SiteHeader() {
                 </div>
               </Link>
               <Link
-                href="/muhurtham"
+                prefetch={false} href="/muhurtham"
                 className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gold/10 text-xs font-bold text-gray-800 hover:text-maroon transition"
               >
                 <CalendarDays className="w-[18px] h-[18px] text-maroon/70 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -415,6 +415,7 @@ export default function SiteHeader() {
             </span>
           ) : (
             <Link
+              prefetch={false}
               href="/login"
               className="header-auth-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
             >
@@ -426,6 +427,7 @@ export default function SiteHeader() {
               the register pill used to sit beside their own account chip. */}
           {!(ready && tsapId && sessionOk) && (
             <Link
+              prefetch={false}
               href="/register"
               className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
             >
@@ -494,6 +496,7 @@ export default function SiteHeader() {
               </button>
             ) : (
               <Link
+                prefetch={false}
                 href="/register"
                 className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
               >

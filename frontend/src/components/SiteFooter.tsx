@@ -142,7 +142,7 @@ export default function SiteFooter() {
                 const Icon = linkIcon[l.href];
                 return (
                   <div key={l.href}>
-                    <Link href={l.href} className="inline-flex min-h-11 items-center gap-1.5 py-1 opacity-75 transition hover:text-gold hover:opacity-100">
+                    <Link prefetch={false} href={l.href} className="inline-flex min-h-11 items-center gap-1.5 py-1 opacity-75 transition hover:text-gold hover:opacity-100">
                       {Icon && <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />}
                       {te ? l.teL : l.enL}
                     </Link>
@@ -173,8 +173,8 @@ export default function SiteFooter() {
             ))}
           </div>
           <div className="mt-4 text-xs opacity-75">
-            <div><Link href="/about" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "మా గురించి" : "About Mana Vivaha"}</Link></div>
-            <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Channels we list"}</Link></div>
+            <div><Link prefetch={false} href="/about" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "మా గురించి" : "About Mana Vivaha"}</Link></div>
+            <div><Link prefetch={false} href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Channels we list"}</Link></div>
             <div>Telegram: {SITE_CONFIG.officialChannel} <span className="opacity-80">({te ? "సమాజ ఛానెల్, సహాయం కోసం కాదు" : "community channel, not support"})</span></div>
             <div>{te ? "వెబ్‌సైట్" : "Site"}: {SITE_CONFIG.domain}</div>
             <div>{te ? "సహాయ ఇమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor></div>
