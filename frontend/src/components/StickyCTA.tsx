@@ -1,7 +1,9 @@
 "use client";
 import Link from "@/components/LocaleLink";
 
+import { useEffect, useRef } from "react";
 import { useLang } from "@/lib/lang";
+import { useBasePathname } from "@/lib/locale-navigation";
 import { BOTTOM_NAV, type BottomNavIcon } from "@/lib/bottom-nav";
 import { Home, HeartHandshake, Wallet, UserCircle2, Mail, type LucideIcon } from "lucide-react";
 
@@ -24,12 +26,41 @@ const ICONS: Record<BottomNavIcon, LucideIcon> = {
 };
 
 export default function StickyCTA() {
+  const navRef = useRef<HTMLElement>(null);
   const pathname = useBasePathname();
   const { lang } = useLang();
+
+  /* The tab bar's real height is 65px plus the iOS home-indicator inset, and the
+     inset is only non-zero when the browser reports one. Publish the measured
+     height so the page can reserve exactly that much space: a guessed 64px left
+     the last pixel of every page under the bar's top border, and any future
+     change to the bar's own padding would silently reopen the gap. */
+  useEffect(() => {
+    const el = navRef.current;
+    const root = document.documentElement;
+    if (!el) return;
+    const apply = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) root.style.setProperty("--bottom-nav-h", `${h}px`);
+      else root.style.removeProperty("--bottom-nav-h");
+    };
+    apply();
+    /* Same rule as the header: no ResizeObserver, no observer. The resize
+       listener below still updates the measurement. */
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
+    observer?.observe(el);
+    window.addEventListener("resize", apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--bottom-nav-h");
+    };
+  }, [pathname]);
+
   if (pathname?.startsWith("/register")) return null;
 
   return (
-    <nav className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}>
+    <nav ref={navRef} className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}>
       <div className="mx-auto flex h-[64px] max-w-lg items-center justify-around px-1.5">
         {BOTTOM_NAV.map((item) => {
           const active = item.href === "/"
@@ -66,5 +97,3 @@ export default function StickyCTA() {
     </nav>
   );
 }
-
-import {useBasePathname} from "@/lib/locale-navigation";
