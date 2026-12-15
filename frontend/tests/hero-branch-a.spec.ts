@@ -30,6 +30,10 @@ for (const lang of ["te", "en"]) {
       const cta = hero.locator("a.wedding-primary");
       await expect(cta.locator("svg")).toHaveCount(1);
       expect(await cta.innerText()).not.toContain("↗");
+      // One arrow style: the secondary link uses the vector set too, not a text arrow.
+      const secondary = hero.locator("a.wedding-text-link");
+      await expect(secondary.locator("svg")).toHaveCount(1);
+      expect(await secondary.innerText()).not.toMatch(/[→↗]/);
 
       // 3. phone keeps the sentence that says what the site is + trust lines
       const lead = hero.locator(".wedding-editorial__lead");
