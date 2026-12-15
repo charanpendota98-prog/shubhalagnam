@@ -42,6 +42,11 @@ whole file.
 - A rule with a date is there because that incident happened. Do not argue it
   away; fix the condition.
 
+This file does not replace a check that can fail. Every rule here that matters
+points at a lesson in `LESSONS.md` or at the file that enforces it; a rule that
+points at neither is a preference, and preferences rot. When you add a rule, add
+its pointer in the same edit.
+
 ## 2. The flag rule
 
 **No agent may describe a branch as delivered, a test as passing, or a page as
@@ -143,6 +148,11 @@ in one update and he could not tell what was actually on the site).
   confirm the component is the one the route renders, then quote the page title
   beside the reading (2026-12-15: two agents reported a live string from a
   component the route never imports).
+- Two correct changes can compose into a wrong outcome. When a payload shape
+  changes, find every consumer of the field, not just the producer, then look at
+  the rendered page: a test only ever sees one half (2026-12-15: a security fix
+  stopped sending a field and a UI still rendered it, so every member would have
+  read "0% profile complete" about every other member, with both patches green).
 - Live-verified means live matches this commit. Read the live page, not the
   build log (2026-11-11: the live deployment did not match the repo; the live
   health API exposed counts the repo code hides).
