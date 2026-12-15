@@ -65,7 +65,7 @@ def bot_status() -> dict:
         "routing_eligible_channels": len(live_channels()),
         "external_channel_status_checked": False,
         "note_telugu": ("🤖 Bot ready — polling start చెయ్యొచ్చు" if bot
-                        else "⚠️ BOT_TOKEN పెట్టండి (.env) — appudu polling start అవుతుంది"),
+                        else "⚠️ BOT_TOKEN పెట్టండి (.env) — అప్పుడు polling start అవుతుంది"),
     }
 
 
@@ -133,7 +133,7 @@ def unlock_result_text(data: dict) -> str:
         return "🔒 " + str(d.get("message_telugu", "Interest పంపి profile owner acceptance కోసం వేచి ఉండండి."))
     if d.get("reason") == "no_credits":
         return ("⚠️ Credits ayipoyayi!\n" + str(d.get("message_telugu","")) + "\n\n/pay — interest-request plans చూడండి 🙏")
-    return "⚠️ " + str(d.get("message_telugu") or d.get("detail") or "unlock avvaledu — ID సరి చూడండి")
+    return "⚠️ " + str(d.get("message_telugu") or d.get("detail") or "unlock అవ్వలేదు — ID సరి చూడండి")
 
 
 def mylist_text(data: dict) -> str:
@@ -291,7 +291,7 @@ async def cmd_mylist(message: Message):
     sess = user_sessions.get(message.from_user.id, {})
     viewer = sess.get("tsap_id", "")
     if not viewer:
-        await message.answer("🙏 ముందు /link MEE-TSAP-ID చెయ్యండి — appudu మీ unlocked list చూపిస్తాం")
+        await message.answer("🙏 ముందు /link MEE-TSAP-ID చెయ్యండి — అప్పుడు మీ unlocked list చూపిస్తాం")
         return
     import aiohttp
     api_base = os.getenv("API_BASE", "http://localhost:8000")
@@ -301,7 +301,7 @@ async def cmd_mylist(message: Message):
                 data = await resp.json()
         await message.answer(mylist_text(data if isinstance(data, dict) else {}))
     except Exception as e:  # noqa: BLE001
-        await message.answer(f"⚠️ List load avvaledu ({str(e)[:60]}) — /help చూడండి")
+        await message.answer(f"⚠️ List load అవ్వలేదు ({str(e)[:60]}) — /help చూడండి")
 
 
 @dp.message(Command("balance"))
@@ -362,7 +362,7 @@ async def cmd_link(message: Message):
         else:
             await message.answer(f"⚠️ {(data or {}).get('message_telugu') or 'ID దొరకలేదు — సరి చూడండి'}")
     except Exception as e:  # noqa: BLE001
-        await message.answer(f"⚠️ Link avvaledu ({str(e)[:60]}) — website లో try చెయ్యండి")
+        await message.answer(f"⚠️ Link అవ్వలేదు ({str(e)[:60]}) — website లో try చెయ్యండి")
 
 
 @dp.message(F.text.in_(["👰 Bride", "🤵 Groom"]))

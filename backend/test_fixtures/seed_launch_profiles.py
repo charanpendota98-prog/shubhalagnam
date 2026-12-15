@@ -228,7 +228,7 @@ def build_profiles(count: int = 360, seed: int = 42, gender: str = "") -> List[D
         full_name = ("%s %s" % (first, surname)).strip() if rnd.random() > 0.25 else first
         star = rnd.choice(list(NAK_TO_RASI.keys()))
         marital = "పెళ్లి కాలేదు" if age < 30 or rnd.random() > 0.12 else rnd.choice(
-            ["పెళ్లి Ayyindi (Vidhava/Vidhurudu)", "Divorce Ayyindi"])
+            ["పెళ్లి అయ్యింది (విధవ/విధురుడు)", "Divorce Ayyindi"])
         tsap = "TSAP-%s-2025-%s" % ("F" if g == "Bride" else "M", 5000 + idx)
         out.append({
             "tsap_id": tsap, "gender": g, "full_name": full_name, "age": age,

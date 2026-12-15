@@ -2426,7 +2426,7 @@ async def _telugu_500_handler(request: Request, exc: Exception):
         ref = "ERR-?"
     return JSONResponse(status_code=500, content={
         "success": False, "error": "server_error", "ref": ref,
-        "message_telugu": "⚠️ Konchem technical problem (ref: %s) — మళ్లీ try చెయ్యండి, kakapothe support కి ref code పంపండి 🙏" % ref})
+        "message_telugu": "⚠️ కొంచెం technical problem (ref: %s) — మళ్లీ try చెయ్యండి, కాకపోతే support కి ref code పంపండి 🙏" % ref})
 
 # Generated cards, uploaded photos, and voice intros contain member data. Do not
 # mount their storage directories as public StaticFiles: every filename would
@@ -7395,7 +7395,7 @@ def publish_status_endpoint(request: Request = None):
 
 @app.get("/api/publish/log")
 def publish_log_endpoint(limit: int = 20, request: Request = None):
-    """ఈ varaku publish అయిన profiles log (audit). 🔒 WAVE 9: public కి PII mask."""
+    """ఇప్పటివరకు publish అయిన profiles log (audit). 🔒 WAVE 9: public కి PII mask."""
     limit = clamp_int(limit, "limit", 1, 200, 20)
     out = {"success": True, "count": limit, "log": read_log(limit)}
     if not is_admin(request):
@@ -7866,7 +7866,7 @@ def _interest_respond_locked(payload: dict, request: Request = None):
         owner = _find_user(rec["to_id"]) or {}
     else:
         if str(rec.get("to_id", "")).upper() != tsap_id:
-            raise HTTPException(403, "Ee request meeku కాదు")
+            raise HTTPException(403, "ఈ request మీకు కాదు")
         owner = caller
         requester = _find_user(rec["from_id"])
     if _interest_pair_blocked(rec):
@@ -9010,7 +9010,7 @@ def _password_policy_error(password: str, phone: str = "") -> str:
     if len(pw) > 72:
         return "🔑 Password maximum 72 characters"
     if phone and pw == phone:
-        return "🔑 Mee phone number నే password గా పెట్టకూడదు"
+        return "🔑 మీ phone number నే password గా పెట్టకూడదు"
     if pw.isdigit():
         return "🔑 Numbers మాత్రమే password గా వాడకూడదు — letters కూడా కలపండి"
     if pw.lower() in _COMMON_PASSWORDS:
@@ -10784,7 +10784,7 @@ def api_og_profile(tsap_id: str):
         raise HTTPException(404, "Active approved profile not found")
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
-        raise HTTPException(500, "Preview generate avvaledu (Pillow/font check చెయ్యండి)")
+        raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=0, must-revalidate"})
 
 
@@ -10798,7 +10798,7 @@ def api_og_porutham(bride: str, groom: str):
 def api_og_site(title: str = "మన వివాహ — Telugu Matrimony", subtitle: str = "Telugu community options • TS + AP"):
     path = preview.og_generic_png(title, subtitle, name="site")
     if not path or not os.path.exists(path):
-        raise HTTPException(500, "Preview generate avvaledu")
+        raise HTTPException(500, "Preview generate అవ్వలేదు")
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
 
 
@@ -11389,7 +11389,7 @@ def welcome_pack_get(tsap_id: str, request: Request = None):
             for row in topmatch.find_top_matches_v2(user, cands, limit=3)]
     pack = build_welcome_pack(user, tsap_id, rows, directory_links=_public_channel_links())
     pack["queue"] = user.get("welcome_pack_queue", {"queued": False,
-                                                    "note_telugu": "Register లో queue avvaledu — resend చెయ్యండి"})
+                                                    "note_telugu": "Register లో queue అవ్వలేదు — resend చెయ్యండి"})
     return {"success": True, **pack_public(pack)}
 
 
@@ -13949,7 +13949,7 @@ def api_admin_poster_gaps(payload: dict, request: Request):
     os.environ["WA_MAX_GAP"] = str(mx)
     CONTROL_AUTH.audit("wa_gap_configuration_changed", _wa_actor(request, owner), request, min_gap=mn, max_gap=mx)
     return {"success": True, "gaps": {"min_gap": mn, "max_gap": mx},
-            "message_telugu": f"✅ Random gap {mn}–{mx} sec set అయ్యింది (server restart varaku; permanent కి env లో పెట్టండి)",
+            "message_telugu": f"✅ Random gap {mn}–{mx} sec set అయ్యింది (server restart వరకు; permanent కి env లో పెట్టండి)",
             "message_en": f"Random posting gaps set to {mn}–{mx} seconds for this server process; configure environment values to persist across restarts."}
 
 

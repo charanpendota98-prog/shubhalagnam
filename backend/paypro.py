@@ -885,7 +885,7 @@ def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str
         return {"success": False, "message_telugu": "⚠️ Online verify off (manual-UPI mode) — admin confirm చేస్తాడు"}
     if po.get("rzp_order_id") and rzp_order_id != po["rzp_order_id"]:
         return {"success": False, "reason": "order_mismatch",
-                "message_telugu": "🚫 ఈ payment vere order di — మన order తో match avvaledu (support కి payment ID పంపండి)"}
+                "message_telugu": "🚫 ఈ payment వేరే order ది — మన order తో match అవ్వలేదు (support కి payment ID పంపండి)"}
     if not _hmac_ok(rzp_order_id, payment_id, signature):
         return {"success": False, "reason": "bad_signature",
                 "message_telugu": "🚫 Payment verify FAIL — signature mismatch (amount cut అయితే 5-7 days లో auto-refund, leda support కి payment ID పంపండి)"}
@@ -1061,7 +1061,7 @@ def handle_razorpay_webhook(event: Dict) -> Dict:
                     return {"ok": False, "reason": "persistence_failed",
                             "message_telugu": "⚠️ Payment authorization could not be saved safely."}
                 return {"ok": True, "pending_capture": True, "pay_order_id": po["id"],
-                        "message_telugu": "⏳ Payment authorized — capture webhook kosam wait (credits capture అయ్యాకే)"}
+                        "message_telugu": "⏳ Payment authorized — capture webhook కోసం wait (credits capture అయ్యాకే)"}
             if order_expired(po):
                 previous = copy.deepcopy(po)
                 po["status"] = "expired"

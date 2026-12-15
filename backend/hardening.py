@@ -587,7 +587,7 @@ def rate_limit_hit(request: Request, extra_key: str = "") -> Optional[Dict[str, 
             ABUSE["rate_limit_by_route"][rule_key] = ABUSE["rate_limit_by_route"].get(rule_key, 0) + 1
             abuse_log("rate_limit", f"{request.method} {safe_request_path(request)}", {"ip": identity, "retry_after": retry})
             return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"⚠️ చాలా fast గా try chestunnaru — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+                    "message_telugu": f"⚠️ చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
         bucket.append(now)
     return None
 
@@ -698,7 +698,7 @@ def viewer_rate_limit_hit(request: Request, viewer_id: str, max_hits: int, windo
             retry = int(window - (now - bucket[0])) + 1
             ABUSE["rate_limited"] += 1
             return {"limit": max_hits, "window_seconds": window, "retry_after": retry,
-                    "message_telugu": f"⚠️ చాలా fast గా try chestunnaru — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
+                    "message_telugu": f"⚠️ చాలా fast గా try చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"}
         bucket.append(now)
     return None
 
@@ -948,7 +948,7 @@ def apply_security_headers(headers) -> None:
 def too_many(limit_info: Dict[str, Any]) -> JSONResponse:
     return JSONResponse(status_code=429, content={
         "success": False, "error": "rate_limited", **limit_info,
-        "help_telugu": "Anti-spam protection — konchem aagi మళ్లీ try చెయ్యండి."},
+        "help_telugu": "Anti-spam protection — కొంచెం ఆగి మళ్లీ try చెయ్యండి."},
         headers={"Retry-After": str(limit_info.get("retry_after", 60))})
 
 

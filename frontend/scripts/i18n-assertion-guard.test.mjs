@@ -32,6 +32,13 @@ import { ALLOWED_ENGLISH } from "./i18n-audit.mjs";
  * scripts/fixtures/i18n-telugu-locator-baseline.json and can only shrink.
  * Locate a control by a stable handle (role plus a name, or a test id) instead.
  *
+ * The third guard covers Telugu written in Latin letters, which the /safety page
+ * shipped six of. src/lib/api.ts already knows the shape as ROMAN_TELUGU, but it
+ * only uses it to reject a payload string as a display message, so copy stored as
+ * data never passes through it. This test reads that same pattern out of api.ts
+ * and applies it to every Telugu-bearing string literal in src/ and backend/. No
+ * baseline: the set is small, and a baseline would freeze the defect.
+ *
  * Regenerate deliberately with: node scripts/i18n-assertion-guard.test.mjs --update
  */
 
@@ -222,5 +229,51 @@ test("no test locates a control by Telugu copy the app no longer renders", () =>
     fixed,
     [],
     "these baseline entries no longer reproduce: remove them with --update-locators so the list stays honest",
+  );
+});
+
+const ROMAN_SOURCE = path.join(ROOT, "src/lib/api.ts");
+
+function romanTelugu() {
+  const source = read(ROMAN_SOURCE);
+  const match = source.match(/const ROMAN_TELUGU = \/(.+)\/([a-z]*);/);
+  assert.ok(match, "ROMAN_TELUGU is no longer declared in src/lib/api.ts");
+  return new RegExp(match[1], match[2]);
+}
+
+/** Telugu written in Latin letters, inside a string that also carries Telugu. */
+function scanRomanised() {
+  const roman = romanTelugu();
+  const files = [
+    ...walk(path.join(ROOT, "src"), (n) => /\.(ts|tsx|mjs|js|jsx)$/.test(n)),
+    ...walk(path.join(REPO, "backend"), (n) => n.endsWith(".py")),
+  ];
+  const hits = [];
+  for (const file of files) {
+    const source = read(file);
+    const literal = /'([^'\\\n]{0,600})'|"([^"\\\n]{0,600})"|`([^`\\]{0,600})`/g;
+    let m;
+    while ((m = literal.exec(source))) {
+      const text = m[1] ?? m[2] ?? m[3];
+      if (!text || !TELUGU.test(text)) continue;
+      const word = text.match(roman);
+      if (!word) continue;
+      // A command or an identifier that happens to contain a Telugu word is not
+      // copy: /link MEE-TSAP-ID matched "mee" before this check existed.
+      const at = text.indexOf(word[0]);
+      if (text[at - 1] === "-" || text[at + word[0].length] === "-") continue;
+      const line = source.slice(0, m.index).split("\n").length;
+      hits.push({ file: path.relative(REPO, file), line, word: word[0], text: text.replace(/\s+/g, " ").slice(0, 110) });
+    }
+  }
+  return hits.sort((a, b) => `${a.file}:${a.line}`.localeCompare(`${b.file}:${b.line}`));
+}
+
+test("no copy mixes Telugu script with Telugu written in Latin letters", () => {
+  const hits = scanRomanised();
+  assert.deepEqual(
+    hits.map((h) => `${h.file}:${h.line} "${h.word}" in "${h.text}"`),
+    [],
+    "this string is part copy in Telugu and part Telugu spelled in Latin letters; write the whole sentence in Telugu",
   );
 });
