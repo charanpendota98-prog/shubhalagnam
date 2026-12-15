@@ -193,12 +193,17 @@ export default function SiteHeader() {
       if (gap < -1) window.scrollBy(0, gap - 12);
     };
     correctFragmentLanding();
-    const observer = new ResizeObserver(apply);
-    observer.observe(el);
+    /* ResizeObserver is optional: a browser without it (and the spec that forces
+       it undefined to prove the page works without it) must still get the
+       measurement and the fragment correction, just without live re-measuring.
+       Constructing it unconditionally threw inside this effect and took the whole
+       page's render with it. */
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : null;
+    observer?.observe(el);
     window.addEventListener("resize", apply);
     window.addEventListener("hashchange", correctFragmentLanding);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       window.removeEventListener("resize", apply);
       window.removeEventListener("hashchange", correctFragmentLanding);
       root.style.removeProperty("--header-h");
