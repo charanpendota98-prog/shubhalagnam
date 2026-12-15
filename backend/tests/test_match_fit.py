@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import match_fit as MF
+import models as MODELS
 
 REL = ("Hindu", "Muslim", "Christian")
 HINDU_ONLY_CHECKS = {"stars", "rasis", "gothram_exclude", "dosham"}
@@ -14,7 +15,7 @@ HINDU_ONLY_CHECKS = {"stars", "rasis", "gothram_exclude", "dosham"}
 
 def cand(**kw):
     base = {"religion": "Hindu", "age": 27, "caste": "Kamma", "marital_status": "Never Married",
-            "district": "Hyderabad", "state": "TS", "education": "B.Tech", "job": "Software",
+            "district": "Hyderabad", "state": "TS", "education": "B.Tech", "job": "Software Engineer",
             "diet": "Vegetarian", "height": "5'6\"", "created_at": "2026-12-01T00:00:00",
             "completeness": 80}
     base.update(kw)
@@ -22,7 +23,7 @@ def cand(**kw):
 
 
 PREFS = {"age_min": 24, "age_max": 30, "castes": ["Kamma"], "marital_statuses": ["Never Married"],
-         "districts": ["Hyderabad"], "educations": ["B.Tech"], "jobs": ["Software"],
+         "districts": ["Hyderabad"], "educations": ["B.Tech"], "jobs": ["Software / IT Professional"],
          "diet": "Vegetarian", "states": ["TS"]}
 ALL = ["districts", "educations", "jobs", "diet", "states"]
 
@@ -56,6 +57,20 @@ class TestFit(unittest.TestCase):
         self.assertEqual(st["districts"], "unknown")
         self.assertEqual(st["diet"], "differs")
         self.assertEqual((r["matched"], r["differs"], r["unknown"], r["checked"]), (3, 1, 1, 5))
+
+    def test_a_candidate_without_a_community_still_passes_a_community_filter(self):
+        """An unlisted field is unknown, not a mismatch, and this must stay that way.
+
+        Every member now records a community, so a strict rule would remove
+        nothing today. It would remove every NEW profile from every member who
+        picks a community, for as long as the new member takes to fill the form
+        in. A missing value is missing data, not a different answer, and hiding
+        people for it is how a small site ends up showing nobody.
+        """
+        r = self.ev(cand(caste=""))
+        self.assertTrue(r["eligible"])
+        # ...while a candidate who DOES list another community is filtered out.
+        self.assertFalse(self.ev(cand(caste="Reddy"))["eligible"])
 
     def test_hiding_details_cannot_raise_rank(self):
         full = cand(created_at="2026-11-01T00:00:00")
@@ -182,14 +197,24 @@ class TestFit(unittest.TestCase):
             r = self.ev(c, confirmed=conf)
             m = d = u = 0
             for key, field, want in (("districts", "district", ["Hyderabad"]),
-                                     ("educations", "education", ["B.Tech"]),
-                                     ("jobs", "job", ["Software"]), ("states", "state", ["TS"])):
+                                     ("jobs", "job", ["Software Engineer"]), ("states", "state", ["TS"])):
                 if key not in conf:
                     continue
                 v = c.get(field)
                 if not v:
                     u += 1
                 elif v in want:
+                    m += 1
+                else:
+                    d += 1
+            # Education is a ladder by design: a higher qualification meets a
+            # lower preference, so the reference states that rule rather than
+            # string equality.
+            if "educations" in conf:
+                v = c.get("education")
+                if not v:
+                    u += 1
+                elif MODELS.education_level(v) >= MODELS.education_level("B.Tech"):
                     m += 1
                 else:
                     d += 1

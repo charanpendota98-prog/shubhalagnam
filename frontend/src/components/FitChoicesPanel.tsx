@@ -24,6 +24,8 @@ import {
   choiceRows,
   choiceStateFrom,
   mustHaveAllowed,
+  mustHaveBlockedMessage,
+  mustHaveBlockedTitle,
   mustHaveStateFrom,
   progressLine,
   setCounted,
@@ -43,6 +45,7 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
   const [religion, setReligion] = useState("");
   const [state, setState] = useState<ChoiceState>({});
   const [mustHave, setMustHave] = useState<MustHave>({});
+  const [blocked, setBlocked] = useState("");
   const [status, setStatus] = useState<"idle" | "loadFailed" | "saving" | "saved" | "failed">("idle");
 
   useEffect(() => {
@@ -81,9 +84,24 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
     if (!stored) return;
     setStatus("saving");
     try {
-      const { ok } = await apiPost<Row>("/api/profile/preferences", buildSavePayload(myId, stored, state, mustHave));
-      setStatus(ok ? "saved" : "failed");
-      if (ok) onSaved?.();
+      const { ok, status: code, data } = await apiPost<Row>("/api/profile/preferences", buildSavePayload(myId, stored, state, mustHave));
+      if (ok) {
+        setBlocked("");
+        setStatus("saved");
+        onSaved?.();
+        return;
+      }
+      // The server refuses a must-have that no profile can satisfy, and names
+      // the field. Keep the switch off and say why under the row.
+      const detail = (data as any)?.detail;
+      if (code === 409 && typeof detail?.code === "string" && detail.code.startsWith("must_have_")) {
+        const field = typeof detail.field === "string" ? detail.field : detail.code.replace(/^must_have_/, "").replace(/_matches_nobody$/, "");
+        setMustHave((m) => toggleMustHave(m, field as any, false));
+        setBlocked(field);
+        setStatus("failed");
+        return;
+      }
+      setStatus("failed");
     } catch {
       setStatus("failed");
     }
@@ -136,10 +154,16 @@ export default function FitChoicesPanel({ myId, onSaved }: { myId: string; onSav
           {mustOptions.map((key) => (
             <label key={key} className="mt-1.5 flex items-center gap-2 text-[12px]">
               <input type="checkbox" checked={!!mustHave[key]}
-                onChange={(e) => setMustHave((m) => toggleMustHave(m, key, e.target.checked))} />
+                onChange={(e) => { setBlocked(""); setMustHave((m) => toggleMustHave(m, key, e.target.checked)); }} />
               {mustLabel[key]}
             </label>
           ))}
+          {blocked ? (
+            <div role="alert" className="mt-2 rounded-lg bg-rose-50 p-2 text-[12px] text-rose-900">
+              <p className="font-bold">{mustHaveBlockedTitle(l)}</p>
+              <p className="mt-0.5">{mustHaveBlockedMessage(blocked, l)}</p>
+            </div>
+          ) : null}
         </fieldset>
       ) : null}
 

@@ -119,6 +119,14 @@
         "వివాహ స్థితి"
       ],
       "note": "Backend carried the adjectival form in six places, the frontend the shorter one in five. The adjective wins."
+    },
+    {
+      "concept": "check-confirm",
+      "chosen": "సరిచూసుకోండి",
+      "rejected": [
+        "ధృవీకరించుకోండి"
+      ],
+      "note": "'Check it yourself', as in the scam warning's verify-your-details advice. Distinct from the reviewed-badge sense (వెరిఫై): bending one word to cover both would make the word that means a reviewed badge also mean glancing at a phone number. చెక్ stays in staff console copy, which is not member-facing."
     }
   ],
   "signup_split": {

@@ -444,6 +444,33 @@ _URL_RE = re.compile(r"\b(?:https?://|www\.)\S+")
 _LONG_DIGITS = re.compile(r"(?<!\d)(?:\d[\s-]?){10,13}(?!\d)")
 
 
+_INLINE_EMAIL = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}")
+
+
+def contact_details_in_text(text: str) -> bool:
+    """True when free text carries a way to reach the member off-platform.
+
+    One rule for every long free-text field. The registration About check and the
+    profile-edit path used to disagree, so a member could register clean and then
+    paste a number into the same fields. Detection only: the caller decides what
+    to do with the answer.
+    """
+    raw = str(text or "")
+    if not raw.strip():
+        return False
+    view = _contact_view(raw)
+    if _LONG_DIGITS.search(view):        # 10-13 digits, spaces and dashes allowed
+        return True
+    if _URL_RE.search(view) or _UPI_RE.search(view):
+        return True
+    if _INLINE_EMAIL.search(view):
+        return True
+    # "name at gmail dot com" folds to a plain address before the same test.
+    spelled = re.sub(r"\s+(?:at|@)\s+", "@", view)
+    spelled = re.sub(r"\s+dot\s+", ".", spelled)
+    return bool(_INLINE_EMAIL.search(spelled))
+
+
 def text_signals(text: str) -> dict:
     """Scam and spam wording score for a bio or a message.
 

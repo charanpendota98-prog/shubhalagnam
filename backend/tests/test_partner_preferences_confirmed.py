@@ -24,7 +24,9 @@ def _endpoint(religion="Hindu", prefs=None):
                                         snapshot=lambda *a: {}),
              "DB_USERS": [], "DB_INTERESTS": [], "DB_PAYMENTS": [], "DB_OTPS": {},
              "VERIFIED_PHONES": set(), "DB_VIEWS": [], "DB_SAVES": [], "DB_DIGEST": [],
-             "DB_REPORTS": [], "DB_BLOCKS": []}
+             "DB_REPORTS": [], "DB_BLOCKS": [],
+             # The must-have guard has its own tests; here it must stay quiet.
+             "_must_have_that_matches_nobody": lambda user, keys: ""}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), scope)
     return scope["save_partner_preferences"], user, saves
 

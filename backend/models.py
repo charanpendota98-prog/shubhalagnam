@@ -58,6 +58,254 @@ def marital_status_class(value: object) -> str:
     return ""
 
 
+# ---------------------------------------------------------------- vocabulary
+# The site writes the same fact in more than one vocabulary: the preference form
+# says "Software / IT Professional" and a profile says "Software Engineer", a
+# qualification is "B.Tech / B.E." on one screen and "B.Tech" on another, and a
+# state is "TS" in one place and "Telangana" in another. Comparing those as raw
+# strings is how a filter silently stops matching, so every comparison that
+# decides "does this profile match what the member asked for" goes through a
+# function here instead of through ==.
+
+_STATE_ALIASES = {
+    "TS": {"ts", "telangana", "telengana", "telangana state", "తెలంగాణ"},
+    "AP": {"ap", "andhra", "andhra pradesh", "ఆంధ్రప్రదేశ్", "ఆంధ్ర"},
+}
+
+
+def _vocab_text(value: object) -> str:
+    """Lower-cased, unpunctuated, single-spaced text for vocabulary lookup."""
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    text = re.sub(r"[.,/\\()\[\]{}\-_]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def state_code(value: object) -> str:
+    """The state a label means ("TS", "AP"), or "" when it is not one we know."""
+    text = _vocab_text(value)
+    if not text:
+        return ""
+    for code, aliases in _STATE_ALIASES.items():
+        if text in aliases:
+            return code
+    return ""
+
+
+def states_match(candidate_value: object, wanted: object) -> bool:
+    """True when the candidate's state means one of the member's chosen states."""
+    choices = [wanted] if isinstance(wanted, str) else list(wanted or [])
+    mine = state_code(candidate_value)
+    if not mine:
+        return False
+    return any(state_code(choice) == mine for choice in choices)
+
+
+_RELIGION_MARKERS = (
+    ("hindu", ("hindu", "hindhu", "హిందూ")),
+    ("muslim", ("muslim", "islam", "ఇస్లాం", "ముస్లిం", "ముస్లిమ్")),
+    ("christian", ("christian", "catholic", "protestant", "క్రైస్తవ", "క్రిస్టియన్")),
+)
+
+
+def religion_class(value: object) -> str:
+    """The religion a label means ("hindu" / "muslim" / "christian"), or ""."""
+    text = _vocab_text(value)
+    if not text:
+        return ""
+    for name, markers in _RELIGION_MARKERS:
+        if any(marker in text for marker in markers):
+            return name
+    return ""
+
+
+# Education ladder, lowest first. A higher qualification meets a lower
+# preference ("M.Tech / M.E." satisfies "B.Tech / B.E."), which is how a member
+# reads "graduate" on a preference form: the level they chose and above.
+_EDUCATION_TIERS = (
+    (1, ("10th", "12th", "intermediate", "ssc", "high school", "పదో తరగతి", "ఇంటర్")),
+    (2, ("diploma", "polytechnic", "iti", "డిప్లొమా", "పాలిటెక్నిక్")),
+    (3, ("b tech", "b e", "be", "b sc", "bsc", "bca", "b com", "bcom", "ba", "bba",
+         "b pharm", "bpharm", "mbbs", "bds", "bpt", "bams", "bhms", "llb", "bachelor",
+         "degree", "graduate", "బి టెక్", "బి.టెక్", "బి.ఇ", "డిగ్రీ")),
+    (4, ("m tech", "m e", "me", "m sc", "msc", "mca", "m com", "mcom", "ma", "mba",
+         "m pharm", "mpharm", "md", "ms in usa", "ms abroad", "mds", "mpt", "llm",
+         "master", "post graduate", "postgraduate", "ఎం టెక్", "ఎం.టెక్", "ఎం.ఎస్",
+         "ఎం.సి.ఎ", "పి.జి", "పీజీ")),
+    (5, ("dm", "m ch", "mch", "ph d", "phd", "doctorate", "super specialist", "సూపర్ స్పెషలిస్ట్")),
+)
+_EDUCATION_TIERS_NORM = tuple(
+    (tier, tuple(_vocab_text(marker) for marker in markers)) for tier, markers in _EDUCATION_TIERS
+)
+
+
+def education_level(value: object) -> int:
+    """Ladder position of a qualification label (0 when we cannot tell)."""
+    text = _vocab_text(value)
+    if not text:
+        return 0
+    # "Degree / Post Graduate" is one option meaning a degree and above, not a
+    # post-graduate qualification: the category label starts at the degree rung.
+    if "degree" in text and "post graduate" in text:
+        return 3
+    padded = f" {text} "
+    tiers = set()
+    for tier, markers in _EDUCATION_TIERS_NORM:
+        for marker in markers:
+            if marker and (text == marker or f" {marker} " in padded):
+                tiers.add(tier)
+    # One option may name two rungs ("BPT / MPT", "Degree / Post Graduate").
+    # What a member selects there is the lower one: the option is the floor they
+    # will accept, not the ceiling.
+    return min(tiers) if tiers else 0
+
+
+def educations_match(candidate_value: object, wanted: object, allow_higher: bool = True) -> str:
+    """"met" / "differs" / "unknown" for a qualification preference.
+
+    A label we cannot place is unknown, never differs: not recognising a degree
+    must never cost a member a match. allow_higher keeps the ladder reading a
+    member expects, where a post-graduate satisfies "graduate".
+    """
+    choices = [wanted] if isinstance(wanted, str) else list(wanted or [])
+    wanted_levels = [education_level(choice) for choice in choices]
+    wanted_levels = [level for level in wanted_levels if level]
+    if not wanted_levels:
+        return "unknown"
+    mine = education_level(candidate_value)
+    if not mine:
+        return "unknown"
+    if allow_higher:
+        return "met" if mine >= min(wanted_levels) else "differs"
+    return "met" if mine in wanted_levels else "differs"
+
+
+# ---------------------------------------------------------------- jobs
+# The occupation lists never agreed: the profile list says "Software Engineer"
+# while the preference list says "Software / IT Professional", so a correct
+# match read as a miss. Every job label the site ships maps to an internal
+# family identifier and the comparison is between families. Identifiers are the
+# vocabulary; labels are aliases into it, so a copy pass may rewrite a label
+# without changing a match.
+
+JOB_FAMILIES = frozenset({
+    "software", "data", "engineering_management", "medicine", "nursing",
+    "government", "civil_services", "banking", "finance", "accounting",
+    "teaching", "academia", "legal", "defence", "business", "self_employed",
+    "core_engineering", "design", "hr_sales", "support_ops", "agriculture",
+    "logistics", "homemaker", "student", "not_working",
+})
+
+# Preference labels that select nothing in particular. They are not families,
+# and a wildcard is never a reason to exclude anybody.
+_JOB_WILDCARDS = frozenset({
+    "any working professional", "any working or homemaker", "any working",
+    "nri working abroad", "nri working abroad usa uk canada gulf",
+})
+
+# "Private Firm" is the one default that means the whole private sector.
+_PRIVATE_SECTOR = frozenset({
+    "software", "data", "engineering_management", "banking", "finance",
+    "accounting", "design", "hr_sales", "support_ops", "teaching", "academia",
+    "core_engineering", "legal",
+})
+
+_JOB_LABELS = {
+    # profile occupation list
+    "software engineer": ("software",),
+    "software architect lead": ("software",),
+    "engineering manager": ("engineering_management",),
+    "data scientist ai engineer": ("data",),
+    "doctor physician": ("medicine",),
+    "surgeon medical specialist": ("medicine",),
+    "dentist": ("medicine",),
+    "pharmacist": ("medicine",),
+    "staff nurse healthcare": ("nursing",),
+    "govt employee central state": ("government",),
+    "ias ips group 1 officer": ("civil_services",),
+    "bank officer po manager": ("banking",),
+    "teacher school faculty": ("teaching",),
+    "lecturer assistant professor": ("academia",),
+    "professor dean": ("academia",),
+    "chartered accountant ca": ("accounting",),
+    "financial analyst auditor": ("finance",),
+    "business owner entrepreneur": ("business",),
+    "civil engineer builder": ("core_engineering",),
+    "mechanical electrical engineer": ("core_engineering",),
+    "lawyer legal advisor": ("legal",),
+    "police officer defence army": ("defence",),
+    "architect interior designer": ("design",),
+    "graphic ui ux designer": ("design",),
+    "hr marketing sales manager": ("hr_sales",),
+    "customer support operations": ("support_ops",),
+    "farmer farm owner": ("agriculture",),
+    "driver logistics": ("logistics",),
+    "self employed freelancer": ("self_employed",),
+    "housewife homemaker": ("homemaker",),
+    "not working student": ("student", "not_working"),
+    # preference labels, bride list
+    "not working looking for job": ("not_working",),
+    "software it professional": ("software", "data"),
+    "govt employee psu bank": ("government", "civil_services", "banking"),
+    "doctor medical healthcare": ("medicine",),
+    "teacher lecturer professor": ("teaching", "academia"),
+    "banking financial analyst": ("banking", "finance"),
+    "hr admin corporate": ("hr_sales", "support_ops"),
+    "business entrepreneur": ("business", "self_employed"),
+    "student higher studies": ("student",),
+    # preference labels, groom list
+    "govt employee psu central state": ("government", "civil_services"),
+    "doctor surgeon medical specialist": ("medicine",),
+    "ias ips civil services group 1": ("civil_services",),
+    "chartered accountant ca finance": ("accounting", "finance"),
+    "business owner industrialist builder": ("business",),
+    "core engineer civil mech electrical": ("core_engineering",),
+    "professor lecturer scientist": ("academia",),
+    "lawyer legal professional": ("legal",),
+    "defence police army officer": ("defence",),
+    # defaults the preference builder writes
+    "govt employee psu": ("government", "civil_services"),
+    "doctor medical": ("medicine",),
+    "banking finance": ("banking", "finance"),
+    "business self employed": ("business", "self_employed"),
+    "private firm": tuple(sorted(_PRIVATE_SECTOR)),
+}
+
+_JOB_LABELS_NORM = {_vocab_text(label): frozenset(families) for label, families in _JOB_LABELS.items()}
+
+
+def job_families(value: object) -> frozenset:
+    """The job families a label means; empty when we do not recognise it."""
+    text = _vocab_text(value)
+    if not text:
+        return frozenset()
+    return _JOB_LABELS_NORM.get(text, frozenset())
+
+
+def jobs_match(candidate_value: object, wanted: object) -> str:
+    """"met" / "differs" / "unknown" for a job preference, or "" when it cannot
+    be counted at all.
+
+    A title we do not recognise is unknown, never differs: not recognising a job
+    must never cost a member a match. Wildcards and preference labels we do not
+    recognise select nothing, so they are skipped rather than treated as a
+    reason to exclude; if every choice was one of those, the preference is not
+    counted.
+    """
+    choices = [wanted] if isinstance(wanted, str) else list(wanted or [])
+    wanted_families = set()
+    for choice in choices:
+        text = _vocab_text(choice)
+        if not text or text in _JOB_WILDCARDS:
+            continue
+        wanted_families |= _JOB_LABELS_NORM.get(text, frozenset())
+    if not wanted_families:
+        return ""
+    mine = job_families(candidate_value)
+    if not mine:
+        return "unknown"
+    return "met" if (mine & wanted_families) else "differs"
+
+
 def marital_status_matches(candidate_value: object, wanted: object) -> bool:
     """True when the candidate's own label means one of the member's chosen labels.
 

@@ -133,6 +133,12 @@ def _check(key: str, prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[st
         listed = _s(cand.get(field))
         if not listed:
             return "unknown"
+        if key == "jobs":
+            return MODELS.jobs_match(listed, want) or None
+        if key == "educations":
+            return MODELS.educations_match(listed, want) or None
+        if key == "states":
+            return "met" if MODELS.states_match(listed, want) else "differs"
         return "met" if _in(listed, want) else "differs"
     if key == "diet":
         want = _s(prefs.get("diet"))
@@ -185,7 +191,8 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
                            "matched": 0, "differs": 0, "unknown": 0, "checked": 0,
                            "pct": None, "show_count": False}
     # religion first: same religion only, both sides stated
-    if not _fold(viewer_religion) or _fold(viewer_religion) != _fold(candidate.get("religion")):
+    viewer_class = MODELS.religion_class(viewer_religion)
+    if not viewer_class or viewer_class != MODELS.religion_class(candidate.get("religion")):
         return out
     passes, missing = _gate(prefs, candidate, must_have)
     if not passes:

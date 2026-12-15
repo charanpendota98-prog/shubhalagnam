@@ -3822,8 +3822,10 @@ async def register(
         _about = about_myself
         if _about and len(_about) < 50:
             raise HTTPException(400, "⚠️ About yourself — minimum 50 characters")
-        if re.search(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)", _about) or ("@" in _about and "." in _about.split("@")[-1]):
-            raise HTTPException(400, "🔒 Do not add a phone number or email to About — keep contact details private")
+        if trust_signals.contact_details_in_text(_about):
+            raise HTTPException(400, _CONTACT_TEXT_MESSAGES["about_myself"])
+        if trust_signals.contact_details_in_text(expectations):
+            raise HTTPException(400, _CONTACT_TEXT_MESSAGES["expectations"])
 
         # 2. ID Gen
         # WAVE 27 — ID-gen + append atomic (double-submit → rendu veru IDs, duplicate ID never)
@@ -4697,6 +4699,62 @@ def _match_fit_enabled() -> bool:
     return str(os.getenv("MANA_VIVAHA_MATCH_FIT_ENABLED", "0")).strip().lower() in ("1", "true", "yes", "on")
 
 
+# Which stored field a must-have choice reads.
+_MUST_HAVE_FIELD = {"age": "age", "castes": "caste", "marital_statuses": "marital_status"}
+
+
+def _candidate_pool_for(user: dict) -> List[dict]:
+    """The profiles a member could ever be shown: opposite gender, same religion,
+    not banned, blocked or unapproved. Deliberately ignores the member's age band
+    and districts, because the question this answers is "can anyone satisfy this
+    at all", not "who satisfies it today"."""
+    user = user if isinstance(user, dict) else {}
+    gender = str(user.get("gender", "")).strip().lower()
+    opposite = {"groom", "male", "man"} if gender in {"bride", "female", "woman"} else {"bride", "female", "woman"}
+    religion = str(user.get("religion") or "").strip().casefold()
+    me = str(user.get("tsap_id", "")).strip().upper()
+    pool = []
+    for candidate in DB_USERS:
+        if not isinstance(candidate, dict):
+            continue
+        if str(candidate.get("tsap_id", "")).strip().upper() == me:
+            continue
+        if str(candidate.get("gender", "")).strip().lower() not in opposite:
+            continue
+        if religion and str(candidate.get("religion") or "").strip().casefold() != religion:
+            continue
+        if candidate.get("is_banned") or candidate.get("is_approved") is False:
+            continue
+        try:
+            if safety.is_blocked(me, str(candidate.get("tsap_id", "")), DB_BLOCKS):
+                continue
+        except Exception:
+            pass
+        pool.append(candidate)
+    return pool
+
+
+def _candidates_with_field(user: dict, field: str) -> int:
+    """How many profiles in the member's pool have actually listed one field."""
+    return sum(1 for candidate in _candidate_pool_for(user) if str(candidate.get(field) or "").strip())
+
+
+def _must_have_that_matches_nobody(user: dict, must_have) -> str:
+    """The first must-have choice that would empty the member's page, or "".
+
+    A must-have field that no candidate has listed hides every profile, and the
+    member cannot see that until after they save and reload. Refusing the save is
+    the only honest answer; one rule covers all three keys.
+    """
+    for key in must_have or []:
+        field = _MUST_HAVE_FIELD.get(str(key))
+        if not field:
+            continue
+        if _candidates_with_field(user, field) == 0:
+            return str(key)
+    return ""
+
+
 def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
     """Apply explicit hard filters and return factual preference checks, never a score."""
     user = user if isinstance(user, dict) else {}
@@ -4968,6 +5026,16 @@ def save_partner_preferences(payload: dict, request: Request):
 
     confirmed_choices = _choice_list("confirmed", _MF.NICE_KEYS)
     must_have_choices = _choice_list("must_have", _MF.MUST_HAVE_ALLOWED)
+    # A must-have that no candidate can satisfy would hide every match, and the
+    # member would only find out after saving and reloading. Refuse the save and
+    # say which field it was, so the panel can keep the switch off.
+    blocked_must_have = _must_have_that_matches_nobody(user, must_have_choices)
+    if blocked_must_have:
+        raise HTTPException(409, detail={
+            "code": f"must_have_{blocked_must_have}_matches_nobody",
+            "field": blocked_must_have,
+            "profiles_with_field": 0,
+        })
 
     prefs = {
         "age_min": age_min,
@@ -5226,6 +5294,8 @@ def _profile_update_error(detail: Any, status: int) -> dict:
         "Enter a valid date of birth": ("Enter a valid date of birth.", "సరైన పుట్టిన తేదీని నమోదు చేయండి."),
         "District does not match the selected state": ("District does not match the selected state.", "మీరు ఎంచుకున్న జిల్లాకు రాష్ట్రం సరిపోలడం లేదు. రాష్ట్రం, జిల్లాను సరిచూడండి."),
         "Privacy change could not be applied safely. Please try again.": ("Privacy change could not be applied safely. Please try again.", "ఫోటో గోప్యత మార్పును అమలు చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."),
+        "🔒 Do not add a phone number or email to About — keep contact details private": ("Do not add a phone number or email to About — keep contact details private.", "About లో ఫోన్ నంబర్ లేదా email పెట్టవద్దు — సంప్రదింపు వివరాలు private గా ఉంచండి."),
+        "🔒 Do not add a phone number or email to Expectations — keep contact details private": ("Do not add a phone number or email to Expectations — keep contact details private.", "Expectations లో ఫోన్ నంబర్ లేదా email పెట్టవద్దు — సంప్రదింపు వివరాలు private గా ఉంచండి."),
         "Profile changes could not be saved safely. Please try again.": ("Profile changes could not be saved safely. Please try again.", "ప్రొఫైల్ మార్పులను భద్రపరచలేకపోయాం. మళ్లీ ప్రయత్నించండి."),
     }
     if status == 401:
@@ -5354,6 +5424,9 @@ def _update_user_profile(payload: dict, request: Request):
         if str(payload[key]).strip() and not cleaned:
             raise HTTPException(400, "Profile text was empty after cleaning")
         cleaned_text[key] = cleaned
+    for _field, _message in _CONTACT_TEXT_MESSAGES.items():
+        if _field in cleaned_text and trust_signals.contact_details_in_text(cleaned_text[_field]):
+            raise HTTPException(400, _message)
     for k in updatable_fields:
         if k in payload and payload[k] is not None and k not in {"photo_private", "is_nri"}:
             user[k] = cleaned_text[k] if k in cleaned_text else payload[k]
@@ -7616,6 +7689,14 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=
             "te": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి."})
 
 _TRUST_MODES = ("shadow", "on", "1", "true")
+
+# One rule for every long free-text field a member can write. Registration and
+# profile edit must reject the same content with the same words; they used to
+# disagree, so a clean registration could be edited into a phone number.
+_CONTACT_TEXT_MESSAGES = {
+    "about_myself": "🔒 Do not add a phone number or email to About — keep contact details private",
+    "expectations": "🔒 Do not add a phone number or email to Expectations — keep contact details private",
+}
 
 
 def _photo_fp_of(u) -> dict | None:
