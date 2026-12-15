@@ -159,7 +159,7 @@ export default function VerifyPage() {
               recordsTe: "ID సమర్పణను సిబ్బంది రివ్యూ చేశారు. పూర్తి ID నంబర్లు తీసుకోము.",
               notEn: "It does not confirm name, family, income or marital status.",
               notTe: "పేరు, కుటుంబం, ఆదాయం లేదా వివాహ స్థితిని నిర్ధారించదు." },
-            { en: "Education / Employment", te: "విద్య / ఉద్యోగం",
+            { en: "Education / Employment", te: "విద్యార్హత / ఉద్యోగం",
               recordsEn: "A degree or employer summary was reviewed by staff.",
               recordsTe: "డిగ్రీ లేదా ఉద్యోగ వివరాల సారాంశాన్ని సిబ్బంది రివ్యూ చేశారు.",
               notEn: "It does not confirm salary or current employment.",
