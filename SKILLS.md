@@ -7,24 +7,42 @@ instead of repeating it, because a second copy of a rule is a rule that drifts.
 If this file and the tooling disagree, the tooling is right and this file is the
 bug to fix.
 
-## 1. The loop
+## 1. Six roles
 
-Four roles, in this order, on every page and every flow. One person may do all
-four. Skipping a role is the failure.
+Cherry named them: planner, generator, verifier, healer, reporter, deployer. Each
+one owns a single thing and must not do the next one's job.
 
-- **Planner.** Decide what the page must do for the person using it: who they
-  are, what they came to do, what the page promises in one line, every state it
-  can be in (signed out, empty, loading, error, a long Telugu name, no photo),
-  and what must never appear on it (a count we do not have, a number that is not
-  theirs, a badge we have not reviewed). Write that down before building.
-- **Generator.** Build it at the level of a top specialist: real copy in both
-  languages, every state, real data shapes, the shared primitives. Not a first
-  draft for someone else to finish.
-- **Healer.** Break it on purpose at phone 390px and laptop 1280px, and fix what
-  falls out: horizontal overflow, clipped Telugu, tap targets, keyboard order,
-  slow clicks, empty and error paths, the second and third screen. The 390 pass
-  is designed for the phone on its own terms, not the laptop squeezed down.
-- **Verifier.** Prove it with evidence. Section 2.
+- **Planner.** Owns what the page must do for the person using it: who they are,
+  what they came to do, the promise of the page in one line, every state it can
+  be in (signed out, empty, loading, error, a long Telugu name, no photo), and
+  what must never appear on it (a count we do not have, a number that is not
+  theirs, a badge we have not reviewed). Write that down before anything is
+  built. Does not build.
+- **Generator.** Owns the build, at the level of a top specialist: real copy in
+  both languages, every state, real data shapes, the shared primitives. Not a
+  first draft for someone else to finish. Does not declare it done.
+- **Healer.** Owns defects. Break the page on purpose at phone 390px and laptop
+  1280px, hunt what falls out on the live site, and fix it: horizontal overflow,
+  clipped Telugu, tap targets, keyboard order, slow clicks, empty and error
+  paths, the second and third screen. The 390 pass is designed for the phone on
+  its own terms, not the laptop squeezed down. Does not restyle pages nobody
+  asked about.
+- **Verifier.** Owns Pass or Fail with evidence, and says which of the two it is
+  (section 2). Does not fix anything: that separation is the point, because
+  whoever built it cannot be the one who certifies it.
+- **Reporter.** Owns what Cherry actually hears: every 15 minutes, what was done,
+  what is running, what is next, with merged, deployed and live-verified kept
+  apart. Does not report work it has not checked.
+- **Deployer.** Owns the release: merge on a green gate, rollback ready before
+  live changes, verify afterwards (section 5). Never deploys on red.
+
+The rule underneath all six: **an agent must not approve its own work.** The
+planner does not build it, the builder does not certify it, the verifier does not
+fix it, the fixer does not restyle around it.
+
+Order: planner, generator, healer, verifier, reporter, deployer. One person may
+hold more than one role on a small change; what cannot happen is one agent
+holding both sides of a check. Skipping a role is the failure.
 
 ## 2. Proof
 
