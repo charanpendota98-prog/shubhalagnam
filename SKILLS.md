@@ -165,8 +165,8 @@ in one update and he could not tell what was actually on the site).
 - Live-verified means live matches this commit. Read the live page, not the
   build log (2026-11-11: the live deployment did not match the repo; the live
   health API exposed counts the repo code hides).
-- Say what you did not cover. `DESIGN-SYSTEM.md` §9 states what the browser
-  suites do not test: no real devices, no screen readers, no 200% zoom.
+- Say what you did not cover. `DESIGN-SYSTEM.md` §9 is the list of what the
+  browser suites do not test; quote it, do not summarise it from memory.
 
 ## 6. Copy
 
@@ -201,7 +201,9 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   `frontend/tests/safety-factual-copy.spec.ts` pins the wording on purpose. Do not
   paraphrase safety text.
 - The audit is a report, not a gate: `npm run i18n:audit` exits 0 even with
-  findings, so green CI never proves the Telugu is right.
+  findings, so green CI never proves the Telugu is right. The copy checks that do
+  gate run in `npm run test:static`, and `frontend/package.json` is the only place
+  that says which ones are in that chain.
 - Never pin copy in a test. Assert the behavior, or find the control by role and
   test id (LESSONS.md 4).
 - A pin belongs on a claim that must not drift: verification, safety, price,
@@ -241,6 +243,10 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - What each local command really runs is `frontend/package.json` and the
   *Validation commands* section of `README.md`. Do not describe a suite from its
   name.
+- A green job is not a green step. Read the step list in
+  `.github/workflows/ci.yml`, because a step that chains lint, links and the guards
+  reports one result for all of them, and a red lint can hide whether the guards
+  ran.
 
 ## 9. Deploy and rollback
 
@@ -371,8 +377,8 @@ screenshots. 7. Report merged, deployed and live-verified separately.
 **A copy change.** 1. Follow the string to the component the route renders, and
 quote the page title. 2. Check every Latin word against `ALLOWED_ENGLISH`.
 3. Read it aloud as a sentence. 4. Change both languages, and update the pin's
-behavior rather than its phrase. 5. Run `npm run i18n:audit` (report) and the
-assertion guard (gate). 6. Screenshot both widths.
+behavior rather than its phrase. 5. Run `npm run i18n:audit` (report) and the copy
+checks in `npm run test:static` (gate). 6. Screenshot both widths.
 
 **A security change.** 1. State what it protects and who it affects. 2. Try to
 break it the way an attacker would, before shipping. 3. Check the diff for
