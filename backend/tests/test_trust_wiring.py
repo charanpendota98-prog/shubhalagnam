@@ -135,7 +135,11 @@ def test_a_clean_profile_is_not_flagged(M, client, monkeypatch):
 
 
 def test_profile_edit_is_rescored_and_still_saves(M, client, monkeypatch):
-    """A bio that was clean at registration can be edited into a money request."""
+    """A bio that was clean at registration can be edited into a money request.
+
+    The edit carries no phone number on purpose: contact details in free text are
+    refused on both paths now, so the scorer is exercised with the wording alone.
+    """
     monkeypatch.setenv("TRUST_SIGNALS", "shadow")
     reg = _register(client, "9848068024", "Edited Bio Fixture", _photo(113))
     assert reg.status_code == 200, reg.text
@@ -143,7 +147,7 @@ def test_profile_edit_is_rescored_and_still_saves(M, client, monkeypatch):
     token = (reg.json().get("auth_token") or u.get("auth_token") or "")
     r = client.post("/api/profile/update",
                     json={"tsap_id": u["tsap_id"],
-                          "about_myself": "Please send money for my visa fee by UPI, whatsapp me on 9848013579"},
+                          "about_myself": "Please send money for my visa fee by UPI. I need help urgently."},
                     headers={"X-Tsap-Token": token,
                              "X-CSRF-Token": client.cookies.get("mv_member_csrf", "")})
     assert r.status_code == 200, r.text

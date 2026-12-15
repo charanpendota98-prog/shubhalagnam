@@ -3822,8 +3822,10 @@ async def register(
         _about = about_myself
         if _about and len(_about) < 50:
             raise HTTPException(400, "⚠️ About yourself — minimum 50 characters")
-        if re.search(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{9}(?!\d)", _about) or ("@" in _about and "." in _about.split("@")[-1]):
-            raise HTTPException(400, "🔒 Do not add a phone number or email to About — keep contact details private")
+        if trust_signals.contact_details_in_text(_about):
+            raise HTTPException(400, _CONTACT_TEXT_MESSAGES["about_myself"])
+        if trust_signals.contact_details_in_text(expectations):
+            raise HTTPException(400, _CONTACT_TEXT_MESSAGES["expectations"])
 
         # 2. ID Gen
         # WAVE 27 — ID-gen + append atomic (double-submit → rendu veru IDs, duplicate ID never)
@@ -5226,6 +5228,8 @@ def _profile_update_error(detail: Any, status: int) -> dict:
         "Enter a valid date of birth": ("Enter a valid date of birth.", "సరైన పుట్టిన తేదీని నమోదు చేయండి."),
         "District does not match the selected state": ("District does not match the selected state.", "మీరు ఎంచుకున్న జిల్లాకు రాష్ట్రం సరిపోలడం లేదు. రాష్ట్రం, జిల్లాను సరిచూడండి."),
         "Privacy change could not be applied safely. Please try again.": ("Privacy change could not be applied safely. Please try again.", "ఫోటో గోప్యత మార్పును అమలు చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."),
+        "🔒 Do not add a phone number or email to About — keep contact details private": ("Do not add a phone number or email to About — keep contact details private.", "About లో ఫోన్ నంబర్ లేదా email పెట్టవద్దు — సంప్రదింపు వివరాలు private గా ఉంచండి."),
+        "🔒 Do not add a phone number or email to Expectations — keep contact details private": ("Do not add a phone number or email to Expectations — keep contact details private.", "Expectations లో ఫోన్ నంబర్ లేదా email పెట్టవద్దు — సంప్రదింపు వివరాలు private గా ఉంచండి."),
         "Profile changes could not be saved safely. Please try again.": ("Profile changes could not be saved safely. Please try again.", "ప్రొఫైల్ మార్పులను భద్రపరచలేకపోయాం. మళ్లీ ప్రయత్నించండి."),
     }
     if status == 401:
@@ -5354,6 +5358,9 @@ def _update_user_profile(payload: dict, request: Request):
         if str(payload[key]).strip() and not cleaned:
             raise HTTPException(400, "Profile text was empty after cleaning")
         cleaned_text[key] = cleaned
+    for _field, _message in _CONTACT_TEXT_MESSAGES.items():
+        if _field in cleaned_text and trust_signals.contact_details_in_text(cleaned_text[_field]):
+            raise HTTPException(400, _message)
     for k in updatable_fields:
         if k in payload and payload[k] is not None and k not in {"photo_private", "is_nri"}:
             user[k] = cleaned_text[k] if k in cleaned_text else payload[k]
@@ -7616,6 +7623,14 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=
             "te": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి."})
 
 _TRUST_MODES = ("shadow", "on", "1", "true")
+
+# One rule for every long free-text field a member can write. Registration and
+# profile edit must reject the same content with the same words; they used to
+# disagree, so a clean registration could be edited into a phone number.
+_CONTACT_TEXT_MESSAGES = {
+    "about_myself": "🔒 Do not add a phone number or email to About — keep contact details private",
+    "expectations": "🔒 Do not add a phone number or email to Expectations — keep contact details private",
+}
 
 
 def _photo_fp_of(u) -> dict | None:
