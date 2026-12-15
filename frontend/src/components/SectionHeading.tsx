@@ -21,8 +21,10 @@ export default function SectionHeading({
   return (
     <div className={`flex flex-col ${centered ? "items-center text-center" : "md:flex-row md:items-end md:justify-between"} gap-3`}>
       <div className={centered ? "max-w-2xl" : ""}>
+        {/* Telugu must not be letter-spaced: tracking pulls matras off their
+            consonants and makes the word look broken. Same rule site-wide. */}
         {eyebrow && (
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-deep">
+          <div className={`inline-flex items-center gap-2 text-[11px] font-bold text-gold-deep ${telugu ? "tracking-normal" : "uppercase tracking-[0.14em]"}`}>
             <span className="w-6 h-px bg-gold" />
             {eyebrow}
           </div>
