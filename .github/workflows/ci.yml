@@ -93,6 +93,13 @@ jobs:
             passed=$((passed + 1))
           done
           echo "${passed} backend test scripts passed"
+      # Every tests/test_*.py runs here, one process each, so this loop is the gate
+      # for the member-endpoint guard suite (tests/test_member_endpoint_guards.py):
+      # it fails the PR if any member-scoped route answers a stranger, or if a
+      # public route returns a field nobody approved. Its failure messages say what
+      # to change and where the allowlists live, so a log is enough to act on.
+      # The browser spec for the same work (frontend/tests/request-safety-actions.spec.ts)
+      # is in the frontend `test:visual` list, which the browser-visual job runs.
       - name: Run pytest suites in isolated processes
         working-directory: backend
         shell: bash

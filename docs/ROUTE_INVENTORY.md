@@ -404,7 +404,6 @@ Backend: 513 method+path registrations. Frontend: 114 page routes.
 | POST | `/api/referral/{identity}/campaigns/{campaign_id}/status` | `creator_campaign_status` | `main` |
 | GET | `/api/referral/{tsap_id}` | `referral_home` | `main` |
 | GET | `/api/referral/{tsap_id}/earnings` | `referral_earnings` | `main` |
-| GET | `/api/referral/{tsap_id}/earnings-card.png` | `referral_earnings_card_user` | `main` |
 | GET | `/api/referral/{tsap_id}/fraud-check` | `referral_fraud_check` | `main` |
 | GET | `/api/referral/{tsap_id}/insights` | `referral_insights_api` | `main` |
 | POST | `/api/referral/{tsap_id}/invite` | `referral_invite_create` | `main` |

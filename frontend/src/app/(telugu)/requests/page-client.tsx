@@ -21,8 +21,10 @@ import "./workspace.css";
 import { validRequestSecondary, type SecondaryPanel } from "@/lib/requests-secondary";
 import PayBox from "@/components/PayBox";
 import AcceptedNextSteps from "@/components/AcceptedNextSteps";
+import SafetyActions from "@/components/SafetyActions";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
+import { useSession } from "@/lib/auth";
 import { stateFullName } from "@/lib/telugu-data";
 
 type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; per_profile: number; perks?: string[] };
@@ -91,7 +93,12 @@ export default function RequestsPage() {
     return te ? text : apiDisplayMessage({ message_en: text }, false, "");
   };
   const [needsLogin, setNeedsLogin] = useState(false);
+  const { tsapId: sessionId, authenticated, ready: sessionReady } = useSession();
   const [myId, setMyId] = useState("");
+  // The typed-ID field always starts empty: it is never seeded from storage. A
+  // member who has no session can still type their own ID and load their
+  // dashboard, which is the only reason the field exists.
+  const [idDraft, setIdDraft] = useState("");
   const [tab, setTab] = useState<"inbox" | "sent" | "send" | "plans" | "saved" | "viewers">("inbox");
   const [credits, setCredits] = useState<number | null>(null);
   const [plans, setPlans] = useState<Plan[]>(PLANS_FALLBACK);
@@ -120,16 +127,20 @@ export default function RequestsPage() {
   const [quality, setQuality] = useState<any>(null);
   const [views, setViews] = useState<any>(null);
 
-  // ---- load my ID (localStorage / ?id=) + plans -------------------------
+  // ---- load my ID (session → localStorage / ?id=) + plans ----------------
+  // A signed-in member's own ID comes from the session cookie. The typed field is
+  // only a pre-session convenience (a member who has just registered and has no
+  // cookie yet); it is never an account switcher, and every request it triggers is
+  // owner-gated on the server.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Identity comes from what this browser already holds or from the member
-    // typing it, never from the query string: ?id=XXXX used to write a stranger's
-    // ID into localStorage, and every page that reads that key then showed a
-    // signed-in state for an account nobody had logged into.
-    const stored = window.localStorage.getItem("tsap_id") || "";
-    const id = stored.toUpperCase();
-    if (id) setMyId(id);
+    // Identity is never read back out of localStorage. That key survives on a
+    // shared phone, and a matrimony profile ID is the one string that ties a
+    // person to their profile: the next person to open this page must not see the
+    // previous member's ID sitting in a field, even though the API would refuse
+    // them. Signed in, the ID comes from the session; signed out, the page offers
+    // sign-in and nothing else unless the member deliberately asks to look up
+    // their own dashboard by ID.
     fetch("/api/plans")
       .then((r) => readApiJson(r))
       .then((d) => {
@@ -196,9 +207,29 @@ export default function RequestsPage() {
     return () => { readEpoch.current++; };
   }, [myId, refresh]);
 
+  // Precedence, once the session resolves: the session, then an explicit ?id= in
+  // the URL, then whatever the member types. Storage is not in the list. The URL
+  // value is used for this page load only and is never written back, so a link
+  // somebody sends cannot leave an ID behind on a shared device.
+  const urlIdApplied = useRef(false);
+  useEffect(() => {
+    if (!sessionReady) return;
+    if (authenticated && sessionId) {
+      const own = sessionId.toUpperCase();
+      setMyId((current) => (current === own ? current : own));
+      return;
+    }
+    if (urlIdApplied.current) return;
+    urlIdApplied.current = true;
+    let fromUrl = "";
+    try { fromUrl = (new URLSearchParams(window.location.search).get("id") || "").trim().toUpperCase(); } catch { /* no URL */ }
+    if (fromUrl) setMyId((current) => (current || fromUrl));
+  }, [sessionReady, authenticated, sessionId]);
+
   const saveId = (v: string) => {
     const id = v.trim().toUpperCase();
     setMyId(id);
+    setIdDraft(id);
     if (typeof window !== "undefined" && id) window.localStorage.setItem("tsap_id", id);
     if (id) refresh(id);
   };
@@ -316,19 +347,50 @@ export default function RequestsPage() {
           </details>
 
           <div className="mt-4 flex flex-wrap items-end gap-3">
-            <div className="min-w-0">
-              <label htmlFor="requests-profile-id" className="text-[11px] font-bold text-slate-600">{te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"}</label>
-              <input
-                id="requests-profile-id"
-                value={myId}
-                onChange={(e) => setMyId(e.target.value.toUpperCase())}
-                onBlur={(e) => saveId(e.target.value)}
-                placeholder={te ? "రిజిస్టర్ చేసుకున్న మీ ప్రొఫైల్ ID" : "Your registered Profile ID"}
-                className="mt-1 min-h-11 w-full max-w-[224px] rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-[#1a1a1a] outline-none focus-brand sm:w-56" aria-label={te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"} />
-            </div>
-            <button type="button" onClick={() => saveId(myId)} className="mv-btn mv-btn--primary">
-              {te ? "నా రిక్వెస్ట్‌లు చూడండి" : "Load my dashboard"}
-            </button>
+            {authenticated && myId ? (
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold text-slate-600">{te ? "మీ ప్రొఫైల్" : "Signed in as"}</div>
+                <div className="mt-1 flex min-h-11 items-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 font-mono text-sm font-bold text-emerald-900">
+                  {myId}
+                </div>
+              </div>
+            ) : myId ? (
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold text-slate-600">{te ? "ఈ ప్రొఫైల్ ID తో చూస్తున్నారు" : "Viewing as"}</div>
+                <div className="mt-1 flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm font-bold text-[#1a1a1a]">
+                  {myId}
+                </div>
+                <button type="button" onClick={() => { setMyId(""); setIdDraft(""); }}
+                  className="mt-1 text-[12px] font-bold text-maroon underline">
+                  {te ? "వేరే ప్రొఫైల్ ID వాడండి" : "Use a different profile ID"}
+                </button>
+              </div>
+            ) : (
+              <>
+                {sessionReady ? (
+                  <Link href="/login" className="mv-btn mv-btn--primary">
+                    {te ? "సైన్ ఇన్ చేయండి" : "Sign in"}
+                  </Link>
+                ) : null}
+                <p className="max-w-[280px] text-[12px] leading-snug text-slate-600">
+                  {te ? "మీ డాష్‌బోర్డ్, రిక్వెస్ట్‌లు, క్రెడిట్లు చూడాలంటే సైన్ ఇన్ చేయండి."
+                      : "Sign in to see your dashboard, requests and credits."}
+                </p>
+                <div className="min-w-0">
+                  <label htmlFor="requests-profile-id" className="text-[11px] font-bold text-slate-600">{te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"}</label>
+                  <input
+                    id="requests-profile-id"
+                    value={idDraft}
+                    onChange={(e) => setIdDraft(e.target.value.toUpperCase())}
+                    placeholder={te ? "రిజిస్టర్ చేసుకున్న మీ ప్రొఫైల్ ID" : "Your registered Profile ID"}
+                    autoComplete="off"
+                    className="mt-1 min-h-11 w-full max-w-[224px] rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-[#1a1a1a] outline-none focus-brand sm:w-56" aria-label={te ? "మీ ప్రొఫైల్ ID" : "Your Profile ID"} />
+                </div>
+                <button type="button" onClick={() => saveId(idDraft)} className="mv-btn mv-btn--primary">
+                  {te ? "నా రిక్వెస్ట్‌లు చూడండి" : "Load my dashboard"}
+                </button>
+              </>
+            )}
             <div className="ml-auto rounded-xl border border-gold/40 bg-[#fffaf3] px-4 py-2">
               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{te ? "క్రెడిట్లు" : "Credits"}</div>
               <div className="text-lg font-bold leading-none text-maroon">{secondaryReady("credits") && credits !== null ? credits : "—"}</div>
@@ -404,6 +466,7 @@ export default function RequestsPage() {
                       <div className="font-bold text-[15px] text-maroon">{it.requester?.full_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.requester?.age ? ` (${it.requester.age}y)` : ""}</div>
                       <p className="mt-1 font-mono text-[11px] text-slate-600">{it.from_id}</p>
                       <RequestProfileFacts profile={it.requester} te={te} />
+                      <SafetyActions targetId={it.from_id} compact />
                       {(te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")) ? <div className="mt-2 text-[12px] bg-cream border border-gold/30 rounded-xl p-2"> &ldquo;{te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")}&rdquo;</div> : null}
                     </div>
                     <div>
@@ -497,6 +560,7 @@ export default function RequestsPage() {
                         ↩ {te ? "రద్దు చేయి (1 క్రెడిట్ రీఫండ్)" : "Withdraw (Refund 1 Credit)"}
                       </button>
                     )}
+                    <SafetyActions targetId={it.to_id} compact />
                     <TrackRequest requestId={it.request_id} />
                   </div>
                 </div>

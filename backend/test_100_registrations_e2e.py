@@ -276,8 +276,8 @@ def run_e2e_stress_test():
     assert res_gothram.status_code == 200
 
     # 5. Dynamic Referral QR & HD Poster Assets (Standee, Story, Banner)
-    res_story = client.get(f"/api/referral/{sample_bride['tsap_id']}/earnings-card.png?format=story", headers=member_headers(sample_bride))
-    res_banner = client.get(f"/api/referral/{sample_bride['tsap_id']}/earnings-card.png?format=banner", headers=member_headers(sample_bride))
+    res_story = client.get(f"/api/referral/{sample_bride['tsap_id']}/poster.png?style=status", headers=member_headers(sample_bride))
+    res_banner = client.get(f"/api/referral/{sample_bride['tsap_id']}/poster.png", headers=member_headers(sample_bride))
     res_standee = client.get(f"/api/referral/{sample_bride['tsap_id']}/poster.png", headers=member_headers(sample_bride))
     assert res_story.status_code == 200 and len(res_story.content) > 5000
     assert res_banner.status_code == 200 and len(res_banner.content) > 5000
