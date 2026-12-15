@@ -122,7 +122,7 @@ export default function VerifyPage() {
     <div className="mv-trust-workspace mx-auto max-w-2xl px-4 py-8 pb-36">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl sm:text-2xl font-extrabold text-maroon min-w-0"><Camera className="mr-1 inline-block h-6 w-6 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Verify Profile" te="ప్రొఫైల్ వెరిఫికేషన్" /></h1>
-        <Link href="/matches" className="text-[13px] font-bold text-maroon shrink-0"><Duo en="Skip for now ›" te="ప్రస్తుతానికి దాటవేయి ›" /></Link>
+        <Link href="/matches" className="text-[13px] font-bold text-maroon shrink-0"><Duo en="Skip for now ›" te="ప్రస్తుతానికి దాటవేయండి ›" /></Link>
       </div>
 
       <div className="mt-4 rounded-xl border border-gold/30 bg-white p-3 text-[12px]" role="status">
@@ -253,7 +253,7 @@ export default function VerifyPage() {
             { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో రివ్యూ", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ రివ్యూ." },
             { icon: "selfie", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
             { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ రివ్యూ." },
-            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / ఉద్యోగం బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల రివ్యూ." },
+            { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగం / వృత్తి బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల రివ్యూ." },
           ].map((item) => (
             <div key={item.en} className="rounded-xl border border-gold/25 bg-cream p-3">
               <div className="font-bold text-ink"><VerificationIcon name={item.icon} />{te ? item.te : item.en}</div>
