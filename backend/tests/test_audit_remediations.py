@@ -107,8 +107,18 @@ def test_referral_lookup_and_assets_do_not_expose_pending_profiles() -> None:
     # Phone fragments are owner-authenticated only.
     assert CLIENT.get("/api/referral/lookup", params={"q": pending["phone"]}).status_code == 401
     assert CLIENT.get("/api/referral/lookup", params={"q": pending["referral_code"]}).status_code == 404
-    assert CLIENT.get(f"/api/referral/{pending['tsap_id']}/share-kit").status_code == 404
-    assert CLIENT.get(f"/api/referral/{pending['tsap_id']}/poster.png").status_code == 404
+    # These two carry the member's name, so the route refuses an anonymous caller
+    # before it looks the profile up. A 401 says nothing about whether the ID exists,
+    # which is the property this test protects, so pin the refusal and the absence of
+    # the member's data rather than which refusal code came back.
+    for path in (f"/api/referral/{pending['tsap_id']}/share-kit",
+                 f"/api/referral/{pending['tsap_id']}/poster.png"):
+        refused = CLIENT.get(path)
+        assert refused.status_code in (401, 403, 404), f"{path} answered {refused.status_code}"
+        name = str(pending.get("full_name") or "")
+        if name:
+            assert name not in refused.text, f"{path} leaked the member's name"
+        assert pending["phone"] not in refused.text, f"{path} leaked the member's phone"
     # Legacy public wrappers must not turn a phone or TSAP ID into a directory
     # lookup either.
     assert CLIENT.get("/api/referral/lookup", params={"q": pending["tsap_id"]}).status_code == 404
@@ -138,7 +148,12 @@ def test_referral_lookup_and_assets_do_not_expose_pending_profiles() -> None:
     public = CLIENT.get("/api/referral/lookup", params={"q": approved["referral_code"]})
     assert public.status_code == 200
     assert public.json()["tsap_id"] == approved["tsap_id"]
-    assert CLIENT.get(f"/api/referral/{approved['tsap_id']}/share-kit").status_code == 200
+    # The share kit carries the member's name, so it is owner-only: the owner still
+    # gets it, an anonymous caller does not. Pin both halves, not the old public 200.
+    assert CLIENT.get(f"/api/referral/{approved['tsap_id']}/share-kit").status_code in (401, 403)
+    owner_headers = {"x-tsap-token": H.sign_token(approved["tsap_id"])}
+    assert CLIENT.get(f"/api/referral/{approved['tsap_id']}/share-kit",
+                      headers=owner_headers).status_code == 200
 
 
 def test_verification_refresh_requires_the_profile_owner() -> None:
