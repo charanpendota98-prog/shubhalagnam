@@ -468,6 +468,7 @@ Backend: 513 method+path registrations. Frontend: 114 page routes.
 | GET | `/api/top-matches/{tsap_id}` | `api_top_matches` | `main` |
 | POST | `/api/track` | `api_track` | `main` |
 | GET | `/api/trust/board` | `trust_board` | `main` |
+| GET | `/api/trust/queue` | `api_trust_queue` | `main` |
 | POST | `/api/unblock` | `api_unblock` | `main` |
 | POST | `/api/unlock` | `api_unlock` | `main` |
 | GET | `/api/unlocks/{viewer_id}` | `api_my_unlocks` | `main` |
