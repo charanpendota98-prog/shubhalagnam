@@ -76,7 +76,8 @@ if (only) {
 
 const binary = path.join(frontendRoot, "node_modules", ".bin", "playwright");
 const runner = fs.existsSync(binary) ? binary : "npx";
-const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=json"] : [];
+// Keep named test progress in CI logs while the JSON reporter writes the artifact.
+const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=list,json"] : [];
 const argv = fs.existsSync(binary)
   ? ["test", ...effectiveArgs, ...reporterArgs]
   : ["playwright", "test", ...effectiveArgs, ...reporterArgs];
