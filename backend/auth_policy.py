@@ -34,8 +34,32 @@ def capabilities(env):
             'email_optional_at_registration': True}
 
 
-def auth_enforced(env):
+PRODUCTION_ENV_NAMES = {'production', 'prod', 'live'}
+
+
+def is_production(env) -> bool:
+    return str(env.get('APP_ENV', '')).strip().lower() in PRODUCTION_ENV_NAMES
+
+
+def dev_switches(env):
+    """Which development switches are set, whether or not they are honoured."""
     def flag(key): return str(env.get(key, '')).strip().lower()
-    return not (flag('TSAP_AUTH_MODE') in {'off','dev','test'}
-                or flag('TSAP_AUTH_ENFORCE') in {'0','false','no'}
-                or flag('WA_TEST_FAST') in {'1','true','yes','on'})
+    found = []
+    if flag('TSAP_AUTH_MODE') in {'off', 'dev', 'test'}:
+        found.append('TSAP_AUTH_MODE')
+    if flag('TSAP_AUTH_ENFORCE') in {'0', 'false', 'no'}:
+        found.append('TSAP_AUTH_ENFORCE')
+    if flag('WA_TEST_FAST') in {'1', 'true', 'yes', 'on'}:
+        found.append('WA_TEST_FAST')
+    return found
+
+
+def auth_enforced(env):
+    """Enforcement is off only outside production.
+
+    A development switch left in a production environment is ignored, not
+    honoured: an env var copied into a pm2 config must not open the live site.
+    """
+    if is_production(env):
+        return True
+    return not dev_switches(env)
