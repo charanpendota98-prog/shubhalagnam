@@ -1,5 +1,15 @@
-import Page from "@/app/(telugu)/castes/[slug]/page";
-import {generateMetadata as originalMetadata} from "@/app/(telugu)/castes/[slug]/page";
-import {translateMetadata} from "@/lib/locale-metadata";
-export async function generateMetadata(props:Parameters<typeof originalMetadata>[0]) {const p=await props.params;const original=await originalMetadata(props);const localized=translateMetadata(original,"/castes/[slug]".replace(/\[([^\]]+)\]/g,(_,k)=>encodeURIComponent(String(p[k as keyof typeof p]))),"en");return {...localized,title:original.title,description:original.description,openGraph:{...localized.openGraph,...original.openGraph,url:localized.openGraph?.url},twitter:original.twitter};}
+import Page, { buildCasteMetadata } from "@/app/(telugu)/castes/[slug]/page";
+import { translateMetadata } from "@/lib/locale-metadata";
+
+/**
+ * The English route builds its own English copy instead of copying the Telugu
+ * route's title and description. Canonical, hreflang and the OG card come from
+ * translateMetadata, the same helper every other translated route uses.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const base = await buildCasteMetadata(String(slug || ""), "en");
+  return translateMetadata(base, `/castes/${encodeURIComponent(String(slug || ""))}`, "en");
+}
+
 export default Page;

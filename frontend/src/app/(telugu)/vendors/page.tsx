@@ -1,6 +1,17 @@
 import {translateMetadata} from "@/lib/locale-metadata";
 import type { Metadata } from "next";
 import VendorsPageClient from "./page-client";
+import { directorySchema } from "@/lib/directory-schema";
+
+const SCHEMA = directorySchema({
+  path: "/vendors",
+  name: "Wedding Services Directory",
+  description: "Listed wedding businesses on Mana Vivaha: catering, photography, venues, decor and more across Telangana and Andhra Pradesh.",
+  trail: [
+    { name: "Home", item: "https://manavivaha.in/" },
+    { name: "Wedding vendors", item: "https://manavivaha.in/vendors" },
+  ],
+});
 
 export const metadata: Metadata = translateMetadata({
   title: "Wedding Vendor Directory",
@@ -42,12 +53,15 @@ export default async function VendorsPage() {
     readDirectory("/api/vendors/categories"),
   ]);
   return (
-    <VendorsPageClient
-      initial={{
-        directory,
-        packages,
-        categories: Array.isArray(categories?.categories) ? categories.categories : null,
-      }}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SCHEMA }} />
+      <VendorsPageClient
+        initial={{
+          directory,
+          packages,
+          categories: Array.isArray(categories?.categories) ? categories.categories : null,
+        }}
+      />
+    </>
   );
 }

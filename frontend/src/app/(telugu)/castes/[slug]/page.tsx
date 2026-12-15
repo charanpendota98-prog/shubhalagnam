@@ -64,20 +64,39 @@ async function loadCommunitySnapshot(casteName: string, role: "bride" | "groom",
   }
 }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug } = await params;
+type MetadataLang = "te" | "en";
+
+/**
+ * Copy for one community landing page in one language.
+ *
+ * Both routes call this. Before, the English route copied the Telugu route's
+ * title and description verbatim, so all 460 landing pages shipped a duplicate
+ * title pair, and the description ran past 200 characters — Google cut it at
+ * "…consent-based contact options". The Telugu route now carries Telugu copy
+ * and the description stays under 160 characters in both languages.
+ */
+export async function buildCasteMetadata(slug: string, lang: MetadataLang): Promise<Metadata> {
   const parsed = parseSlug(slug);
   if (!parsed) return { title: "Caste Matrimony Channels" };
   const { caste, role, district } = parsed;
-  const chan = channelForCaste(caste.key, role);
-  const where = district ? `${district.name} (${district.state})` : "Telangana & Andhra Pradesh";
-  const title = `${caste.name} ${role === "bride" ? "Bride" : "Groom"} ${district ? district.name : "TS/AP"} Matrimony`;
+  const placeEn = district
+    ? `${district.name}, ${district.state === "TS" ? "Telangana" : "Andhra Pradesh"}`
+    : "Telangana & Andhra Pradesh";
+  const placeTe = district ? district.name : "తెలంగాణ & ఆంధ్రప్రదేశ్";
+  const roleEn = role === "bride" ? "Bride" : "Groom";
+  const roleTe = role === "bride" ? "వధువు" : "వరుడు";
+  const title = lang === "te"
+    ? `${caste.name} ${roleTe} మ్యాట్రిమోనీ — ${placeTe}`
+    : `${caste.name} ${roleEn} Matrimony — ${placeEn}`;
+  const description = lang === "te"
+    ? `${caste.name} ${roleTe} ప్రొఫైల్స్ — ${placeTe}. సభ్యులే సమర్పించిన జాబితాలు, మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం.`
+    : `${caste.name} ${role} profiles in ${placeEn}. Member-submitted listings, first 3 interest requests free. Details are not independently verified.`;
   return {
     title,
-    description: `${caste.name} ${role} profiles ${where} — మన వివాహ (Manavivaha). Member-submitted జాబితాలు, consent-based contact options, ₹99 → 5 interest requests; first 3 requests are free. Profile details are not independently verified.`,
+    description,
     keywords: [
-      `${caste.name.toLowerCase()} matrimony`, `${caste.name.toLowerCase()} bride ${district?.name || "hyderabad"}`,
-      `${caste.name.toLowerCase()} groom`, `${caste.name.toLowerCase()} sambandham`,
+      `${caste.name.toLowerCase()} matrimony`, `${caste.name.toLowerCase()} ${role} ${district?.name || "hyderabad"}`,
+      `${caste.name.toLowerCase()} sambandham`,
       `telugu matrimony ${district?.name || "telangana"}`, "Telugu matrimony", "manavivaha",
     ],
     alternates: { canonical: `${SITE_CONFIG.siteUrl}/castes/${slug}`,languages:{"te-IN":`/castes/${slug}`,"en-IN":`/en/castes/${slug}`,"x-default":`/castes/${slug}`} },
@@ -85,15 +104,23 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       type: "website",
       url: `${SITE_CONFIG.siteUrl}/castes/${slug}`,
       siteName: "Mana Vivaha (మన వివాహ)",
+      locale: lang === "te" ? "te_IN" : "en_IN",
       title,
-      description: `${caste.name} ${role} profiles ${where} — member-submitted listings, consent-based contact options, first 3 interest requests free. Profile details are not independently verified.`,
+      description,
+      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description: `${caste.name} ${role} profiles ${where} — member-submitted listings on Mana Vivaha. Details are not independently verified.`,
+      description,
+      images: ["/og-image.png"],
     },
   };
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { slug } = await params;
+  return buildCasteMetadata(slug, "te");
 }
 
 export default async function CasteLandingPage({ params }: Params) {
