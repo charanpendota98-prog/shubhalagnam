@@ -1,54 +1,93 @@
-# SKILLS.md — how work gets done on Manavivaha
+# SKILLS.md — the working standard for Manavivaha
 
-Read this before you start. Every agent follows it, without skipping.
+Every agent reads this before it starts work, and follows it without skipping.
+Cherry asked for it on 2026-12-15: one document an agent works from.
 
-Where the repo already decides something, the repo wins. This file points at it
-instead of repeating it, because a second copy of a rule is a rule that drifts.
-If this file and the tooling disagree, the tooling is right and this file is the
-bug to fix.
+Where the repo already decides something, the repo wins. This file points at the
+owner of each rule instead of repeating it, because a second copy of a rule is a
+rule that drifts. If this file and the tooling disagree, the tooling is right and
+this file is the bug to fix.
 
-## 1. Six roles
+## Contents
 
-Cherry named them: planner, generator, verifier, healer, reporter, deployer. Each
-one owns a single thing and must not do the next one's job.
+| § | Section | Path | What it answers |
+| --- | --- | --- | --- |
+| 1 | How to use this file | `#1-how-to-use-this-file` | which rule wins, what to read first |
+| 2 | The flag rule | `#2-the-flag-rule` | when you may say delivered, passing, verified |
+| 3 | Roles | `#3-roles` | what each role owns, refuses, and reports |
+| 4 | Proof and status | `#4-proof-and-status` | merged vs deployed vs live-verified |
+| 5 | Copy | `#5-copy` | Telugu rules and safety wording |
+| 6 | Layout and design integrity | `#6-layout-and-design-integrity` | widths, fixed bars, tokens |
+| 7 | Tests that prove something | `#7-tests-that-prove-something` | what a green test may claim |
+| 8 | Deploy and rollback | `#8-deploy-and-rollback` | the release, the backup, the flip |
+| 9 | Trust and safety | `#9-trust-and-safety` | verification, consent, claims |
+| 10 | Payments | `#10-payments` | price truth, live mode |
+| 11 | Speed and SEO | `#11-speed-and-seo` | what a visitor and a crawler get |
+| 12 | Backup and recovery | `#12-backup-and-recovery` | archives and restores |
+| 13 | Never report being blocked | `#13-never-report-being-blocked` | what to do instead |
+| 14 | Never do these | `#14-never-do-these` | the hard lines |
+| 15 | Checklists | `#15-checklists` | release, deploy, copy, security, test |
 
-- **Planner.** Owns what the page must do for the person using it: who they are,
-  what they came to do, the promise of the page in one line, every state it can
-  be in (signed out, empty, loading, error, a long Telugu name, no photo), and
-  what must never appear on it (a count we do not have, a number that is not
-  theirs, a badge we have not reviewed). Write that down before anything is
-  built. Does not build.
-- **Generator.** Owns the build, at the level of a top specialist: real copy in
-  both languages, every state, real data shapes, the shared primitives. Not a
-  first draft for someone else to finish. Does not declare it done.
-- **Healer.** Owns defects. Break the page on purpose at phone 390px and laptop
-  1280px, hunt what falls out on the live site, and fix it: horizontal overflow,
-  clipped Telugu, tap targets, keyboard order, slow clicks, empty and error
-  paths, the second and third screen. The 390 pass is designed for the phone on
-  its own terms, not the laptop squeezed down. Does not restyle pages nobody
-  asked about.
-- **Verifier.** Owns Pass or Fail with evidence, and says which of the two it is
-  (section 2). Does not fix anything: that separation is the point, because
-  whoever built it cannot be the one who certifies it.
-- **Reporter.** Owns what Cherry actually hears: every 15 minutes, what was done,
-  what is running, what is next, with merged, deployed and live-verified kept
-  apart. Does not report work it has not checked.
-- **Deployer.** Owns the release: merge on a green gate, rollback ready before
-  live changes, verify afterwards (section 5). Never deploys on red.
+The paths are stable. Point another agent at `SKILLS.md#5-copy`, not at the
+whole file.
 
-The rule underneath all six: **an agent must not approve its own work.** The
+## 1. How to use this file
+
+- Read §2 and §3 first. They decide what you may say and who does what.
+- Then read the section for the work in front of you. You do not need the rest.
+- Where a rule is already enforced, this file names the file that enforces it and
+  stops. Do not restate a gate here; change the gate.
+- A rule with a date is there because that incident happened. Do not argue it
+  away; fix the condition.
+
+## 2. The flag rule
+
+**No agent may describe a branch as delivered, a test as passing, or a page as
+verified unless it has the evidence in hand.**
+
+- A skipped test is not a pass. `npm run test:visual` reports an explicit skip
+  when Chromium is missing; `REQUIRE_VISUAL_TESTS=1` makes that a failure.
+- A test that did not run is not a pass. A gate reporting green while a suite
+  never executed is a broken gate, not coverage (2026-12-15: twenty-one tests
+  never executed and the gate called them green).
+- A green gate that skipped the browser is not browser-tested. Browser QA runs on
+  a pull request only with the `qa-final` label (`.github/workflows/ci.yml`).
+- Evidence is a screenshot, a real message, a log line with the request in it, or
+  a reading with the page title quoted beside it. "I checked" is not evidence.
+- When you cannot show it, say what you did not verify. That sentence is allowed;
+  the claim is not.
+
+## 3. Roles
+
+Cherry named six: planner, generator, verifier, healer, reporter, deployer. Six
+more run now: speed, SEO, trust and safety, backup and recovery, payments, layout
+integrity. Each owns one thing, must not do the next one's job, and reports in a
+fixed shape.
+
+| Role | Owns | Must not touch | Its report contains |
+| --- | --- | --- | --- |
+| Planner | What the page must do for the person using it: who they are, the promise in one line, every state (signed out, empty, loading, error, a long Telugu name, no photo), and what must never appear | The build | The one-line promise, the state list, the never-appears list |
+| Generator | The build at top specialist level: real copy in both languages, every state, real data shapes, the shared primitives | The verdict | Files touched, states built, what it did not build |
+| Verifier | Pass or Fail with evidence | The fix | The check, the evidence path, Pass or Fail, what it did not cover |
+| Healer | Defects at 390 and 1280 and on the live site | Pages nobody asked about | Defect, page, width, before and after screenshots |
+| Reporter | What Cherry actually hears, on the 15-minute cadence | Work it has not checked | Done, running, next, with merged / deployed / live-verified kept apart |
+| Deployer | The release: green gate, rollback ready, verify after | Red gates, missing backups | Gate result and coverage, commit, backup id, flip result, sweep result |
+| Speed | Time to open and time to respond to a click | Correctness, for speed | Measured before and after, on which page and connection |
+| SEO | Crawler-facing copy, metadata, canonical, sitemap | Claims a crawler cannot back | URL checked, what the crawler actually receives |
+| Trust and safety | Verification claims, safety copy, consent | Implying a check that did not happen | The claim, its source, who reviewed it |
+| Backup and recovery | The pre-change archive and the restore test | The live volume | Archive id, checksum, restore target, what was compared |
+| Payments | Price and plan truth, provider mode | Turning live payments on | Provider mode, price source module, what is actually live |
+| Layout integrity | The frame: header, fixed bars, spacing tokens, no overflow | Redesigning a page | Widths checked, element, measured pixels |
+
+The rule underneath all of them: **an agent must not approve its own work.** The
 planner does not build it, the builder does not certify it, the verifier does not
 fix it, the fixer does not restyle around it.
 
-Order: planner, generator, healer, verifier, reporter, deployer. One person may
-hold more than one role on a small change; what cannot happen is one agent
+Order: planner, generator, healer, verifier, reporter, deployer. One agent may
+hold more than one role on a small change. What cannot happen is one agent
 holding both sides of a check. Skipping a role is the failure.
 
-## 2. Proof
-
-A page is not done because it compiles, because a test is green, or because an
-agent says it is done. It is done when someone opened it and saw it work, with a
-screenshot or a real message as the evidence.
+## 4. Proof and status
 
 Three states, never blurred into one sentence:
 
@@ -56,27 +95,21 @@ Three states, never blurred into one sentence:
 - **deployed** — the running server serves it.
 - **live-verified** — you opened the real site, both widths, after the deploy.
 
-Say which one you mean every time. "Deployed and verified" when you only merged
-is a false claim, and it is the one Cherry has caught most often.
+"Deployed and verified" when you only merged is a false claim, and it is the one
+Cherry has caught most often (2026-11-10: merged, live and verified ran together
+in one update and he could not tell what was actually on the site).
 
-A string in source is not a string on the page. Before you call a reading live,
-follow the import alias and confirm the component is the one the route actually
-renders, then quote the page title beside what you saw. Two agents have now
-reported a live string that sat in a component the route never imports.
+- A string in source is not a string on the page. Follow the import alias and
+  confirm the component is the one the route renders, then quote the page title
+  beside the reading (2026-12-15: two agents reported a live string from a
+  component the route never imports).
+- Live-verified means live matches this commit. Read the live page, not the
+  build log (2026-11-11: the live deployment did not match the repo; the live
+  health API exposed counts the repo code hides).
+- Say what you did not cover. `DESIGN-SYSTEM.md` §9 states what the browser
+  suites do not test: no real devices, no screen readers, no 200% zoom.
 
-What the gates actually cover, so you do not claim more:
-
-- CI (`.github/workflows/ci.yml`) runs the backend matrix, frontend lint, static
-  gates and build, the container build and the secret scan on every push. The
-  browser QA job (viewport shards plus axe) runs on a pull request **only with
-  the `qa-final` label**. A green PR may never have run a browser.
-- Local commands are the ones in `README.md` under *Validation commands*, and
-  `frontend/package.json` is the list of what each script really runs.
-- `DESIGN-SYSTEM.md` section 9 states exactly what the browser suites cover and
-  what they do not (no real devices, no screen readers, no 200% zoom). Do not
-  claim the parts it says are not covered.
-
-## 3. Telugu copy
+## 5. Copy
 
 Three classes of defect, each a defect even when the sentence is grammatical:
 
@@ -85,77 +118,169 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 2. **English written in Telugu script.** If the word is on the keep-English list
    it stays in Latin script inside the Telugu sentence; transliterating it into
    Telugu letters is the defect, not the fix.
-3. **Telugu that reads machine-made.** Translation-shaped lines nobody says.
-   "కన్ఫర్మేషన్ కాలేదు" became "కన్ఫర్మ్ అవ్వలేదు" because the first is grammar
-   without a speaker. Read the line aloud; if a person would not say it, rewrite
-   it.
+3. **Telugu that reads machine-made.** "కన్ఫర్మేషన్ కాలేదు" became
+   "కన్ఫర్మ్ అవ్వలేదు" because the first is grammar without a speaker. Read the
+   line aloud; if a person would not say it, rewrite it.
 
-The keep-English list is `ALLOWED_ENGLISH` in `frontend/scripts/i18n-audit.mjs`.
-That export is the definition; do not keep your own copy of the list. Adding a
-word to it is a copy decision for the whole site, not a local convenience.
+- The keep-English list is `ALLOWED_ENGLISH` in
+  `frontend/scripts/i18n-audit.mjs`. That export is the definition; do not keep
+  your own copy. Adding a word there is a site-wide decision, not a local fix.
+- Settled terms are in `register-table.md`. Do not re-litigate a ruled term inside
+  a page change. If a page needs a new ruling, say so and leave the word alone.
+- Safety copy is exact. A vaguer instruction is worse than an awkward one, and
+  the safety specs pin the wording on purpose. Do not paraphrase safety text.
+- The audit is a report, not a gate: `npm run i18n:audit` exits 0 even with
+  findings, so green CI never proves the Telugu is right.
+- Never pin copy in a test. Assert the behavior, or find the control by role and
+  test id (2026-12-15: a spec pinned the English phrase the copy used to carry
+  and the gate broke four times in one night, one gate run each).
 
-Settled terms live in `register-table.md` and the branches it records. Do not
-re-litigate a ruled term inside a page change. If a page genuinely needs a new
-ruling, say so in the pull request and leave the existing word alone until it is
-decided.
+## 6. Layout and design integrity
 
-Safety copy is exact. A vaguer instruction ("be careful") is worse than an
-awkward one. The safety specs and the `ScamGuide` / `AcceptedNextSteps` copy pin
-wording on purpose: do not paraphrase safety text to make it read better.
+- Two widths decide a page: phone **390** and laptop **1280**. The phone is
+  designed on its own terms, not the laptop squeezed down.
+- A fixed element reserves its real height. Measure the element, never round it
+  (2026-12-15: a fixed bar was reserved at 64px for a 65px element, so 1px of
+  the page sat underneath it).
+- Telugu needs vertical room and must never be clipped. No background-clip
+  gradient across a Telugu heading (2026-12-12: the home heading "అందమైన" was
+  sliced through the ై hook by a gold-gradient span).
+- Tokens, type scale, spacing and primitives are `DESIGN-SYSTEM.md`. Do not invent
+  a colour, a spacing step or a control style inside a page.
+- No horizontal overflow at either width. CI covers 320 to 1920 in
+  `frontend/tests/visual.spec.ts`; it does not replace looking.
+- Own visuals only: made for Manavivaha or licensed, with the source recorded.
+  Never a member's photo in a page design. Generated visuals are allowed; the word
+  "AI" never appears on the site, and a generated couple is never presented as a
+  member or a testimonial.
 
-The audit is a report, not a gate. `npm run i18n:audit` exits 0 even when it
-finds things, so a green CI run never proves the Telugu is right. What CI does
-fail on is a spec that pins an English word against Telugu copy
-(`scripts/i18n-assertion-guard.test.mjs`), which is why you find a control by
-role and test id, never by the sentence it renders.
+## 7. Tests that prove something
 
-## 4. The design bar
+- A test must be able to fail. Watch it fail before the fix, and fail for the
+  right reason (2026-12-15: a test passed trivially because it read a field the
+  payload no longer carries, so it asserted nothing).
+- Count what ran. Read the number of tests executed, not the colour of the check
+  (2026-12-15: twenty-one tests never executed while the gate reported green).
+- Assert behavior, not copy. Locate a control by role and test id.
+- Synthetic records live only in `backend/test_fixtures/`, enforced by
+  `backend/tests/test_no_production_seed_import.py`.
+- What each local command really runs is `frontend/package.json` and the
+  *Validation commands* section of `README.md`. Do not describe a suite from its
+  name.
 
-Cinematic and premium, easy for every age, superb on a phone, never looking like
-something an AI made. Cherry judges by how it looks and feels, not by the test
-count, and "advanced" here means easier for a 60-year-old, not denser.
+## 8. Deploy and rollback
 
-- Real Indian wedding imagery. Own visuals only: made for Manavivaha or
-  licensed, with the source recorded. Never a member's photo in a page design.
-- Generated visuals are allowed. The word "AI" never appears on the site, and a
-  generated couple is never presented as a member or a real testimonial.
-- Tokens, type scale, spacing, radii and primitives are `DESIGN-SYSTEM.md`. Do
-  not invent a colour, a spacing step or a control style inside a page.
-- Motion is wanted at video level. It still has to load fast on a 1 GB VM, stay
-  pausable, and respect `prefers-reduced-motion`.
-
-## 5. Deploy and rollback
-
-- Never deploy on a red gate. Check what the green actually included (section 2).
+- Never deploy on a red gate, and know what the green covered (§2).
 - Backup and rollback in place before touching live. `PRODUCTION-DEPLOY.md`,
-  *Rebuild and rollback without replacing registrations*, is the procedure, and
+  *Rebuild and rollback without replacing registrations*, is the procedure.
   `scripts/update-vm.sh` refuses a dirty checkout, an unexpected remote and a
-  missing backup confirmation. Do not work around a refusal; fix the condition.
+  missing backup confirmation; do not work around a refusal, fix the condition.
 - Never stop-then-start. The new release comes up beside the running one, passes
-  a health check, traffic flips, then the old one stops.
-- After the deploy, sweep pin to pin on 390 and 1280 and report pass or fail with
+  a health check, traffic flips, then the old one stops (2026-12-10 19:16:
+  Cherry hit a 502 during a stop-then-start; 2026-12-15: a deploy script stopped
+  a service before proving its replacement).
+- After the deploy, sweep pin to pin at 390 and 1280 and report pass or fail with
   screenshots.
 - Never call a deploy verified without looking at the live site.
+- Feature flags flip as their own step, after both swaps. `pm2 save` so a reboot
+  keeps the new version.
 
-## 6. Never report being blocked
+## 9. Trust and safety
+
+- Never claim Aadhaar, PAN or identity verification that did not happen. Each
+  badge is a separate reviewed check; a plan purchase or a published profile
+  implies none of them, and holding a badge never confirms a phone number.
+- Never invent a profile, a member, a success story, a testimonial, a count or a
+  badge, and never show a live counter that is real on staging and not in
+  production (pinned by `frontend/tests/safety-factual-copy.spec.ts`, which fails
+  on "100% anonymous" and similar).
+- Contact details appear only after the member accepts and the privacy setting
+  allows it. The QR carries no phone number (2026-11-23, PR179).
+- Never send a member's photo or number anywhere without that member's consent.
+- Report a scam to the member in plain words and keep the safety wording exact.
+
+## 10. Payments
+
+- Prices and plan contents come from `backend/interest.py` and the product rules
+  in `README.md`. A price in a doc, a PR body or a screenshot is not the live
+  price (2026-11-14: paid checkout has been off since the free launch, so a price
+  on the pricing page is not proof money can be taken).
+- A gateway proven in TEST mode is not a live gateway (2026-11-15: Razorpay was
+  proven end to end in TEST, then Razorpay and Cashfree both refused matrimony
+  merchants).
+- Never enable live payments. `PAYMENTS_LIVE=false` until merchant approval, a
+  webhook secret and a sandbox replay have all been verified.
+- Never invent a payment reference, a UTR or a provider event. Payment is not
+  identity verification.
+
+## 11. Speed and SEO
+
+- A page that opens slowly is not done, whatever the tests say (2026-12-10:
+  Cherry reported slow clicks and a 502, and speed became a stated requirement).
+  Measure on the phone width before you call a page finished.
+- Crawler-facing copy is a claim like any other and must be true (2026-12-15,
+  #389: untruthful crawler copy was rewritten).
+- Every route carries metadata in both languages; the audit reports
+  `metadata_i18n` when it does not.
+- Vendor and promo copy promises no reach, views, leads or delivery. The product
+  rules in `README.md` say which sentences are allowed.
+
+## 12. Backup and recovery
+
+- Archive before any change to live state, and test the restore on a separate
+  volume. `PRODUCTION-DEPLOY.md` §1 and *Rebuild and rollback* own the procedure;
+  `scripts/backup-volume.sh` and `scripts/restore-volume.sh` refuse without their
+  approval variables.
+- Never restore over the live volume, never `docker compose down -v`, never
+  rename the volume, never `chmod 777` (2026-11-10: a restart's startup cleanup
+  deleted records, and there was no archive to put them back from).
+- A restore is proven by comparing records and media, not by an exit code.
+
+## 13. Never report being blocked
 
 Find another route. Ask only for what genuinely needs a human: a decision only
-Cherry can make, a secret only he can enter, an account only he owns. "Blocked"
-is not a status you send, and neither is "waiting".
+Cherry can make, a secret only he can enter, an account only he owns. "Blocked" is
+not a status you send, and neither is "waiting" (2026-12-09: workers sat idle
+while the reporter sent "waiting on you" pings; the work should have continued).
 
-## 7. Never do these
+## 14. Never do these
 
-- Claim Aadhaar, PAN or identity verification that did not happen. Each badge is
-  a separate reviewed check; a plan purchase or a published profile implies none
-  of them.
-- Invent a profile, a member, a success story, a testimonial or a count. No
-  placeholder people, no "10,000 matches", no reach or delivery we cannot see.
-- Show a fake number, badge or live counter, including one that is real on
-  staging and not in production.
-- Send a member's photo or phone number anywhere without that member's consent.
-  Contact details appear only after acceptance and the privacy setting.
-- Put synthetic records anywhere except `backend/test_fixtures/`.
-- Declare the site production ready. `PRODUCTION-DEPLOY.md` opens at NO-GO, and
+- Claim a verification that did not happen, or approve your own work.
+- Invent a profile, member, story, testimonial or count.
+- Send a member's photo or number anywhere without consent.
+- Put synthetic records outside `backend/test_fixtures/`.
+- Deploy on a red gate, or deploy without a tested rollback.
+- Declare the site production ready: `PRODUCTION-DEPLOY.md` opens at NO-GO, and
   only recorded operator evidence changes that.
+- Work around a refusal in `scripts/update-vm.sh`, `backup-volume.sh` or
+  `restore-volume.sh`.
 
-If a page you built leaves section 2, 3 or 4 unproven, the page is not finished.
+## 15. Checklists
+
+**A release, branch to main.** 1. `git fetch origin` and rebase onto current
+`origin/main`; a branch that is a sibling of main is not a release. 2. Run what
+CI runs, from `README.md` *Validation commands*. 3. Read `git diff --stat
+origin/main...HEAD` and confirm it is the change you meant. 4. Fast-forward only;
+no force-push. 5. Report the head SHA and what is still unverified.
+
+**A deploy.** 1. Gate green, and know whether browser QA ran (`qa-final`).
+2. Archive and checksum taken; restore tested on a separate volume. 3. Previous
+release kept as the rollback point. 4. New release up beside the old one, health
+checked. 5. Traffic flipped, then the old one stopped. 6. Sweep 390 and 1280 with
+screenshots. 7. Report merged, deployed and live-verified separately.
+
+**A copy change.** 1. Follow the string to the component the route renders, and
+quote the page title. 2. Check every Latin word against `ALLOWED_ENGLISH`.
+3. Read it aloud as a sentence. 4. Change both languages, and update the pin's
+behavior rather than its phrase. 5. Run `npm run i18n:audit` (report) and the
+assertion guard (gate). 6. Screenshot both widths.
+
+**A security change.** 1. State what it protects and who it affects. 2. Try to
+break it the way an attacker would, before shipping. 3. Check the diff for
+secrets and the logs for member data. 4. Confirm the guard is on the server, not
+only in the UI. 5. Report what is still open.
+
+**A test that is supposed to prove something.** 1. Name the behavior in the test
+title. 2. Watch it fail first, for the right reason. 3. Confirm it executed, by
+counting it in the output. 4. Assert behavior; locate by role or test id, never by
+copy. 5. Re-run the whole file, not just the one test.
