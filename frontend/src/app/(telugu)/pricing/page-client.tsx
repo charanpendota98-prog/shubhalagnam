@@ -27,14 +27,29 @@ export type Plan = {
 };
 export type Addon = { code: string; price: number; label: string; telugu: string };
 
+/** Every paid card carries the same plain link to the published Refund &
+ *  Cancellation Policy. No summary: the policy's eligibility, 7-day request
+ *  deadline and exclusions are not something one card line can state without
+ *  changing what the policy says. */
+const REFUND_POLICY_LINK = { te: "రీఫండ్ విధానం", en: "Refund policy" };
+const REFUND_PERK_RE = /refund policy|వాపసు/i;
+/** The free plan has the same contact rule as a paid one: a paid credit buys
+ *  requests, not consent. The line belongs on the free card as well, or the
+ *  page reads as if contact access is something only paying unlocks. */
+const CONTACT_ON_ACCEPT = {
+  te: "ఎదుటి వ్యక్తి అంగీకరించిన తర్వాతే, మీరు పంపిన ఆసక్తి రిక్వెస్ట్‌లో సంప్రదింపు వివరాలు మీ ఖాతాలో కనిపిస్తాయి.",
+  en: "After the other person accepts, contact details appear in your account on the interest request you sent.",
+};
+const CONTACT_PERK_RE = /contact/i;
+
 const PLAN_NAMES_TE: Record<string, string> = { FREE: "ఉచిత ప్రారంభం", S_99: "సంబంధం", S_199: "ఫ్యామిలీ", S_299: "ప్రీమియం", S_499: "వీఐపీ", BUREAU_999: "బ్యూరో స్టార్టర్", BUREAU_2999: "బ్యూరో ప్రో" };
 
 const FAQ: { qTe: string; qEn: string; aTe: string; aEn: string }[] = [
   { qTe: "ఉచిత సభ్యత్వంలో ఏయే సేవలు అందుతాయి?", qEn: "What is included in the free plan?", aTe: "ఆసక్తి తెలిపేందుకు 3 ఉచిత రిక్వెస్ట్‌లు, ఒక ప్రొఫైల్ కార్డు లభిస్తాయి. సందేశాలు రావడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది; అవి తప్పక చేరుతాయని హామీ లేదు. చెల్లింపు వివరాలు ఇవ్వాల్సిన అవసరం లేదు.", aEn: "The free plan includes 3 interest requests and a profile card. Notification availability depends on configured services; delivery is not guaranteed. No payment details are required." },
-  { qTe: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", qEn: "When are contact details shared?", aTe: "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. WhatsApp సందేశ సేవ అమల్లో ఉంటే ఆ సందేశంలోనూ ఉండవచ్చు; సందేశం చేరిందని లేదా చదివారని నిర్ధారించలేం. క్రెడిట్లు ఉన్నా ఎదుటి వ్యక్తి అంగీకారం తప్పనిసరి.", aEn: "After the profile owner accepts, contact details appear in accepted-request account views and may be included in a configured WhatsApp notification; delivery/read status is not confirmed. Credits do not bypass consent." },
+  { qTe: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", qEn: "When are contact details shared?", aTe: "ఎదుటి వ్యక్తి అంగీకరించిన తర్వాతే, మీరు పంపిన ఆసక్తి రిక్వెస్ట్‌లో సంప్రదింపు వివరాలు మీ ఖాతాలో కనిపిస్తాయి. WhatsApp సందేశం పంపే సేవ ఉంటే ఆ సందేశంలోనూ ఉండవచ్చు; సందేశం చేరిందని లేదా చదివారని నిర్ధారించలేం. క్రెడిట్లు ఉన్నా ఆ వ్యక్తి అంగీకారం తప్పనిసరి.", aEn: "After the other person accepts, contact details appear in your account on the interest request you sent, and may be included in a configured WhatsApp notification; delivery/read status is not confirmed. Credits do not bypass consent." },
   { qTe: "తిరస్కరిస్తే లేదా స్పందించకపోతే క్రెడిట్ ఏమవుతుంది?", qEn: "What happens to a credit after a decline or no response?", aTe: "రిక్వెస్ట్‌ను తిరస్కరిస్తే, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. 7 రోజుల్లో స్పందన రాక రిక్వెస్ట్ గడువు ముగిసినా, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. ఇది డబ్బు వాపసు కాదు.", aEn: "A declined request returns the spent request credit once. If a request expires after 7 days without a response, one request credit is returned once. Neither is a cash refund." },
   { qTe: "ప్లాన్ క్రెడిట్ల గడువు ఎంత?", qEn: "How long are plan credits valid?", aTe: "₹99 ప్లాన్ → 30 రోజులు · ₹199 → 45 రోజులు · ₹299 → 60 రోజులు · ₹499 వీఐపీ → 90 రోజులు.", aEn: "₹99 plan: 30 days · ₹199: 45 days · ₹299: 60 days · ₹499 VIP: 90 days." },
-  { qTe: "ప్లాన్ ఆటో-రెన్యూ అవుతుందా?", qEn: "Does a plan auto-renew?", aTe: "ప్లాన్ కొనాలా వద్దా అనేది మీ నిర్ణయం. అదనపు సేవల ధరలను చెల్లింపుకు ముందు విడిగా చూపిస్తాం.", aEn: "Plans are purchased by your choice; add-ons have separate prices shown before checkout." },
+  { qTe: "ప్లాన్ ఆటో-రెన్యూ అవుతుందా?", qEn: "Does a plan auto-renew?", aTe: "లేదు. మేము ఎప్పుడూ ఆటోమేటిక్‌గా డబ్బు వసూలు చేయము. ప్లాన్ కొనాలా వద్దా అనేది మీ నిర్ణయం. అదనుపు సేవల ధరలను చెల్లింపుకు ముందు విడిగా చూపిస్తాం. పెయిడ్ చెల్లింపు ఇంకా తెరవలేదు; తెరిచాక ధరలు చెల్లింపుకు ముందే కనిపిస్తాయి.", aEn: "No. We never charge you automatically, and buying a plan is your own choice. Add-ons have separate prices, shown before any payment. Paid checkout has not opened yet; when it does, prices are shown before you pay." },
 ];
 
 export type PricingSnapshot = {
@@ -78,16 +93,19 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
             contact appears and what a decline returns. Both sat far from the cards before. */}
         <p id="pricing-payment-notice" data-testid="pricing-payment-notice" role="status" className="rounded-2xl border border-gold/30 bg-[#FFF8E1] p-4 text-sm text-[#4A0518]">
           {te
-            ? <>ప్లాన్లు క్రింద చూపించాం. పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు.</>
-            : <>Plans are listed below. Paid checkout has not opened yet, so start with free registration and your first 3 requests.</>}
+            ? <>ప్లాన్లు క్రింద చూపించాం. చెల్లింపు ఇంకా తెరవలేదు — ఇప్పుడు ఏ ప్లాన్ కొనలేరు. ఇవి ఇప్పుడు వర్తించే ధరలు కావు; చెల్లింపు తెరిచాక ఇవి వర్తిస్తాయి. ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు.</>
+            : <>Plans are listed below. Payment is not open yet, so no plan can be bought today; these prices do not apply yet and will apply once payment opens. Start with free registration and your 3 interest requests.</>}
         </p>
-        <div className="mt-3 flex items-start justify-center gap-1.5 text-center text-xs text-gray-500 telugu">
+        <div className="mt-3 flex items-start justify-center gap-1.5 text-center text-xs text-gray-600 telugu">
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
           {te ? "1 ఆసక్తి రిక్వెస్ట్ = 1 క్రెడిట్. అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు." : "One interest request = one credit. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed; a decline returns one request credit once."}</span>
         </div>
-        <div className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* data-testid is a rendering contract, not a styling hook: the browser
+            harness waits on this and on each card's data-plan-code instead of on
+            copy, so a copy edit cannot look like an infrastructure failure. */}
+        <div data-testid="pricing-catalogue" className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...(free ? [free] : []), ...paid].map((p) => (
-              <div key={p.code} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
+              <div key={p.code} data-plan-code={p.code} data-plan-price={p.price} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
                 <div className="flex items-baseline justify-between">
                   <div className="font-bold text-[#7A0C2E] text-lg">{te ? (PLAN_NAMES_TE[p.code] || p.label) : apiDisplayMessage({ message_en: p.label }, false, "Plan")}</div>
                   <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఉచితం" : "FREE") : `₹${p.price}`}</div>
@@ -97,15 +115,27 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                     ? p.telugu || `${p.profiles} రిక్వెస్ట్‌లు`
                     : `${p.price === 0 ? "First " : `₹${p.price} · `}${p.profiles} interest request${p.profiles === 1 ? "" : "s"}${p.price === 0 ? " are free" : ""}`}
                 </div>
-                {p.validity_days && (
-                  <div className="mt-1 text-[11px] text-gray-500">{te ? `${p.validity_days} రోజులపాటు చెల్లుబాటు` : `${p.validity_days}-day validity`}</div>
+                {p.validity_days && p.price > 0 && (
+                  <div className="mt-1 text-[11px] text-gray-600">{te ? `${p.validity_days} రోజులపాటు చెల్లుబాటు` : `${p.validity_days}-day validity`}</div>
                 )}
                 <ul className="mt-3 space-y-1.5 text-xs text-gray-700">
                   {(te ? p.perksTe || [] : (p.perks || []).map((perk) => apiDisplayMessage({ message_en: perk }, false, "")).filter(Boolean))
                     .map((perk) => withoutLeadingEmoji(perk)).filter(Boolean)
+                    .filter((perk) => !REFUND_PERK_RE.test(perk))
+                    .filter((perk) => !CONTACT_PERK_RE.test(perk))
                     .slice(0, 4).map((perk) => <li key={perk} className={`flex items-start gap-1.5 ${te ? "telugu" : ""}`}><Check aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{perk}</span></li>)}
                   {te && !p.perksTe?.length ? <li className="text-gray-500">ప్లాన్ వివరాలు అందుబాటులో లేవు</li> : null}
                 </ul>
+                <div className="mt-3 flex items-start gap-1.5 text-[11px] text-gray-700" data-testid="plan-contact-note">
+                  <LockKeyhole aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span className={te ? "telugu" : ""} lang={te ? "te-IN" : "en-IN"}>{te ? CONTACT_ON_ACCEPT.te : CONTACT_ON_ACCEPT.en}</span>
+                </div>
+                {p.price > 0 ? (
+                  <div className="mt-3 text-[11px]" data-testid="plan-refund-link">
+                    <Undo2 aria-hidden="true" className="mr-1 inline-block h-3.5 w-3.5 shrink-0 align-middle" />
+                    <Link href="/refund" className={`font-semibold text-[#7A0C2E] underline ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>{te ? REFUND_POLICY_LINK.te : REFUND_POLICY_LINK.en}</Link>
+                  </div>
+                ) : null}
                 {p.price === 0 ? (
                   <Link href="/register" className="mt-4 block text-center rounded-xl py-2.5 font-bold text-sm bg-[#7A0C2E] text-white hover:bg-[#5f0923]">
                     {te ? "ఉచితంగా మొదలుపెట్టండి" : "Start free"}
@@ -134,7 +164,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         <div className="rounded-2xl border border-[#B8860B]/40 bg-[#FFF8E1] p-5">
           <div className="font-bold text-[#7A0C2E] telugu"><RefreshCw aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "పునరుద్ధరణ (పాత సభ్యులకు)" : "Renewal"}</div>
           <div className="mt-3 text-sm telugu">₹{SITE_CONFIG.pricing.renewal.price} → <b>{SITE_CONFIG.pricing.renewal.profiles} {te ? "రిక్వెస్ట్‌లు" : "requests"}</b></div>
-          <Link href="/requests#renew" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "మళ్లీ కొనుగోలు చేయండి →" : "Get renewal →"}</Link>
+          <Link href="/refund" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "పునరుద్ధరణ నిబంధనలు →" : "Renewal terms →"}</Link>
         </div>
         <div className="rounded-2xl border border-gold/40 bg-white p-5">
           <div className="font-bold text-[#7A0C2E] telugu"><Sparkles aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "స్పాన్సర్డ్ స్పాట్‌లైట్" : "Sponsored Spotlight"}</div>
@@ -143,7 +173,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
               ? <>హోమ్ పేజీలో ఫోటో, వీడియోతో స్పాన్సర్డ్ కార్డ్‌గా కనిపిస్తుంది.{snapshot.spotlightFromPrice ? <> <b>₹{snapshot.spotlightFromPrice} నుంచి</b>.</> : null} ఎక్స్‌ట్రా సేవల్లో ఉన్న ఒకరోజు ప్రొఫైల్ Boost వేరు — అది మ్యాచ్ లిస్ట్‌లలో మీ ప్రొఫైల్‌ను ముందు చూపిస్తుంది.</>
               : <>A sponsored card on the home page with your photo and video.{snapshot.spotlightFromPrice ? <> <b>From ₹{snapshot.spotlightFromPrice}</b>.</> : null} The one-day profile Boost in Add-ons is a different thing: it moves your profile up the match lists.</>}
           </div>
-          <Link href="/spotlight" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "ప్రచారం చేయండి →" : "Promote profile →"}</Link>
+          <Link href="/spotlight" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "స్పాట్‌లైట్ వివరాలు →" : "Spotlight details →"}</Link>
         </div>
         <div className="rounded-2xl border border-gray-200 bg-white p-5">
           <div className="font-bold text-[#7A0C2E] telugu"><Handshake aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "స్నేహితులను పరిచయం చేయండి" : "Referral"} · ₹{SITE_CONFIG.pricing.referralPerPay}</div>
@@ -161,7 +191,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         <div className="rounded-2xl bg-[#7A0C2E] text-white p-5">
           <div className="font-bold text-sm"><CreditCard aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "చెల్లింపు" : "Payments"}</div>
           <div className="mt-2 text-xs opacity-90">{te ? "చెల్లింపు సమయంలో అందుబాటులో ఉన్న మార్గాలను చూపిస్తాం. ఏ మార్గాలు పనిచేస్తాయనేది అప్పటి చెల్లింపు సదుపాయంపై ఆధారపడుతుంది." : "Available payment methods are shown at checkout; options depend on current payment configuration."}</div>
-          <div className="mt-2 text-[11px] opacity-75">{te ? "స్వయంచాలక పునరుద్ధరణ ప్రారంభించలేదు." : "Auto-renewal is not enabled."}</div>
+          <div className="mt-2 text-[11px] opacity-75">{te ? "మేము ఎప్పుడూ ఆటోమేటిక్‌గా డబ్బు వసూలు చేయము." : "We never charge you automatically."}</div>
           {SITE_CONFIG.supportConfigured ? (
             <div className="mt-3 flex flex-wrap gap-x-2 text-[11px] opacity-75">
               <span>{te ? "హెల్ప్:" : "Support:"}</span>
@@ -180,7 +210,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
             <Link href="/safety" className="rounded-xl border border-gray-200 p-2.5 hover:border-[#7A0C2E]"><ShieldCheck aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "సెక్యూరిటీ" : "Safety"}</Link>
           </div>
           <div className="mt-3 text-[11px] text-gray-500 telugu">
-            <AlertTriangle aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయండి. అనుమానంగా ఉంటే ఫిర్యాదు చేయండి." : "Be cautious about requests for advance money. Verify details independently and report suspicious requests."}
+            <AlertTriangle aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? <>ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలను స్వతంత్రంగా కన్ఫర్మ్ చేయండి. అనుమానంగా ఉంటే <Link href="/safety" className="font-semibold text-[#7A0C2E] underline">ఫిర్యాదు చేయండి</Link>.</> : <>Be cautious about requests for advance money. Verify details independently and <Link href="/safety" className="font-semibold text-[#7A0C2E] underline">report anything suspicious</Link>.</>}
           </div>
         </div>
       </section>

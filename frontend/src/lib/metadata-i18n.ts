@@ -6,7 +6,7 @@ type LocalizedCopy = Record<Lang, Copy>;
 
 const ROUTE_COPY: Record<string, LocalizedCopy> = {
   "/about": {
-    te: { title: "మన వివాహ గురించి", description: "మన వివాహ ఏమిటి, ఎవరి కోసం, వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మరియు ఇప్పుడు చెల్లింపులు ఎందుకు తెరవలేదు." },
+    te: { title: "మా గురించి", description: "మన వివాహ ఏమిటి, ఎవరి కోసం, వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మరియు ఇప్పుడు చెల్లింపులు ఎందుకు తెరవలేదు." },
     en: { title: "About Mana Vivaha", description: "What Mana Vivaha is, who it serves, how verification actually works through manual review and badges, and why paid checkout is not open yet." },
   },
   "/": {
@@ -78,7 +78,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Pelli Choopulu Guide", description: "A practical guide to questions, boundaries, and safety before, during, and after a first family introduction." },
   },
   "/porutham": {
-    te: { title: "నిజమైన జాతక పత్రం రివ్యూ", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క రివ్యూ స్టేటస్‌ని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
+    te: { title: "జాతక పత్రం రివ్యూ", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క రివ్యూ స్టేటస్‌ని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
     en: { title: "Real Jathakam Evidence Review", description: "Upload an owner-authorised horoscope document and view its review state. No star-only score, fabricated chart, or marriage verdict is generated." },
   },
   "/pricing": {
@@ -126,7 +126,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Second Marriage Matches", description: "Browse available member-submitted profiles for adults considering a second marriage." },
   },
   "/spotlight": {
-    te: { title: "పెయిడ్ స్పాన్సర్డ్ ప్రొఫైల్", description: "కాలపరిమితి గల స్పాన్సర్డ్ ప్రొఫైల్ ప్లేస్‌మెంట్‌కు దరఖాస్తు చేయండి. చెల్లింపు, ప్రొఫైల్ మరియు మీడియా రివ్యూ అవసరం." },
+    te: { title: "స్పాన్సర్డ్ ప్రొఫైల్", description: "కాలపరిమితి గల స్పాన్సర్డ్ ప్రొఫైల్ ప్లేస్‌మెంట్‌కు దరఖాస్తు చేయండి. చెల్లింపు, ప్రొఫైల్ మరియు మీడియా రివ్యూ అవసరం." },
     en: { title: "Sponsored Profile Placement", description: "Apply for a time-limited sponsored profile placement. Payment and profile or media review are required; reach, responses, and matches are not guaranteed." },
   },
   "/stories": {
@@ -152,6 +152,22 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
   "/vendors/register": {
     te: { title: "వెండర్ నమోదు", description: "వెడ్డింగ్ సేవ వ్యాపార వివరాలు సమర్పించండి." },
     en: { title: "Vendor Registration", description: "Submit details about a wedding-service business for review." },
+  },
+  "/events": {
+    te: { title: "సమాజ కార్యక్రమాలు & వివాహ బండిల్స్", description: "వెరిఫై చేసిన సమాజ కార్యక్రమాలు, వివాహ సేవల బండిల్స్ మరియు సంఘ పోర్టల్స్." },
+    en: { title: "Community Events & Wedding Bundles", description: "Verified community events, wedding service bundles and association portals." },
+  },
+  "/saved-searches": {
+    te: { title: "సేవ్ చేసిన వెతుకుడులు & అలర్ట్స్", description: "మీరు సేవ్ చేసిన వెతుకుడులు; సరిపోయే కొత్త ప్రొఫైల్ వచ్చినప్పుడు అలర్ట్." },
+    en: { title: "Saved searches & alerts", description: "Your saved searches, with an alert when a matching profile arrives." },
+  },
+  "/shortlist": {
+    te: { title: "నా షార్ట్‌లిస్ట్", description: "మీరు షార్ట్‌లిస్ట్ చేసిన ప్రొఫైళ్లు ఒకే చోట." },
+    en: { title: "My shortlist", description: "The profiles you shortlisted, in one place." },
+  },
+  "/status": {
+    te: { title: "సైట్ స్టేటస్", description: "ఏ సేవలు అందుబాటులో ఉన్నాయో, ఏవి నిలిచాయో చూపిస్తుంది." },
+    en: { title: "Site status", description: "Which services are up, and which are paused." },
   },
   "/verify": {
     te: { title: "సెల్ఫీ రివ్యూ", description: "మీరు సమర్పించే సెల్ఫీ రివ్యూ కోసం పంపండి. ఇది గుర్తింపును లేదా ప్రొఫైల్‌లోని అన్ని వివరాలను నిర్ధారించదు." },

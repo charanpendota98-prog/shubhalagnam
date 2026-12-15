@@ -215,10 +215,17 @@ export default function BiodataPage() {
         : { scale, height: Math.round(height * scale) }));
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(host);
-    observer.observe(canvas);
-    return () => observer.disconnect();
+    /* A page that cannot construct a ResizeObserver must still render its
+       document: older browsers lack it, and the first-paint spec removes it on
+       purpose. Measure once here and let the resize listener keep it current. */
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(host);
+    observer?.observe(canvas);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   const biodataField = (value: unknown, fallback = "") => {

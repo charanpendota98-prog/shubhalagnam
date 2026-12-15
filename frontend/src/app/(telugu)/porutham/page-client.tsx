@@ -342,7 +342,7 @@ export default function PoruthamPageClient() {
 
       <div className="mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
         <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="jathakam-pair-title">
-          <p className="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#8b5364]">No shortcut</p>
+          <p lang="en" className="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#8b5364]">No shortcut</p>
           <h2 id="jathakam-pair-title" className="mt-2 text-xl font-extrabold text-[#5c0822]">{copy.pairTitle}</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">{copy.pairCopy}</p>
           <Link href="#jathakam-upload-title" className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-[#7a0c2e]/25 px-4 py-2.5 text-sm font-bold text-[#7a0c2e]">{copy.pairCta} →</Link>
