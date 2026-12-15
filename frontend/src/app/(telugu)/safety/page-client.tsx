@@ -407,9 +407,9 @@ export default function SafetyPage() {
         </div>
 
         <div className="text-[11px] text-gray-500 text-center">
-{te ? <>Emergency / police case అయితే వెంటనే 100 కి call చెయ్యండి • మన support: మన WhatsApp (profile లో) •
-          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />Chatting లేదు — అందుకే మనం middle లో ఉండం, direct మీరు మాట్లాడుకోవచ్చు (consent తో).</> : <>In emergency / police case call 100 immediately • Our support: our WhatsApp (in profile) •
-          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />No chatting — so we stay out of the middle, you talk directly (with consent).</>}
+{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా support: మా WhatsApp (profile లో) •
+          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Our support: our WhatsApp (in profile) •
+          <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />We stay out of your conversations: after consent you talk directly.</>}
         </div>
       </div>
     </div>

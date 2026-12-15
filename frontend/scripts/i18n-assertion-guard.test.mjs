@@ -39,6 +39,12 @@ import { ALLOWED_ENGLISH } from "./i18n-audit.mjs";
  * and applies it to every Telugu-bearing string literal in src/ and backend/. No
  * baseline: the set is small, and a baseline would freeze the defect.
  *
+ * The last check is a report, not a guard: member-facing Telugu strings that
+ * carry three or more Latin words the site does not keep, and a real share of
+ * the sentence in Latin. It warns and never fails, because which words stay
+ * English is a copy decision. Run `node scripts/i18n-assertion-guard.test.mjs
+ * --english-report` for the list.
+ *
  * Regenerate deliberately with: node scripts/i18n-assertion-guard.test.mjs --update
  */
 
@@ -289,5 +295,72 @@ test("no copy mixes Telugu script with Telugu written in Latin letters", () => {
     hits.map((h) => `${h.file}:${h.line} "${h.word}" in "${h.text}"`),
     [],
     "this string is part copy in Telugu and part Telugu spelled in Latin letters; write the whole sentence in Telugu",
+  );
+});
+
+/** Brands, identifiers and units a Telugu reader expects to stay in Latin. */
+const LATIN_ALSO_FINE = new Set([
+  "tsap", "manavivaha", "mana", "vivaha", "whatsapp", "telegram", "instagram",
+  "razorpay", "google", "android", "ios", "pwa", "kyc", "pan", "gst", "utr", "qr",
+  "api", "sms", "hd", "jpg", "jpeg", "png", "webp", "pdf", "upi", "inr", "ref",
+  "env", "http", "https", "www", "com", "in", "otp", "id", "ifsc", "cvv", "seo",
+  "cms", "ttl", "utc", "ist", "url", "csv", "json", "html", "cdn", "vip",
+]);
+
+/** Staff consoles are not member copy; a Latin-heavy control screen is fine. */
+const STAFF_ONLY = [
+  "components/control", "components/AdminOps", "components/AdsConsole",
+  "components/AstroConsole", "components/BureauWorkspaceConsole",
+  "components/ChannelsConsole", "components/ContentConsole", "components/DataTools",
+  "components/WANumbersConsole", "/admin/", "/control/", "/owner/",
+];
+
+const LATIN_WORD = /[A-Za-z]{3,}/g;
+
+/** Telugu copy with a sentence's worth of English sitting inside it. */
+function scanEnglishInTelugu() {
+  const files = walk(path.join(ROOT, "src"), (n) => /\.(ts|tsx)$/.test(n))
+    .filter((file) => !STAFF_ONLY.some((part) => file.includes(part)));
+  const hits = [];
+  for (const file of files) {
+    const source = read(file);
+    const literal = /'([^'\\\n]{0,600})'|"([^"\\\n]{0,600})"|`([^`\\]{0,600})`/g;
+    let m;
+    while ((m = literal.exec(source))) {
+      const text = m[1] ?? m[2] ?? m[3];
+      if (!text || !TELUGU.test(text)) continue;
+      // Code inside ${...} is not prose: interpolations were most of the noise.
+      const prose = text.replace(/\$\{[^}]*\}/g, " ");
+      const latin = (prose.match(LATIN_WORD) || []).map((word) => word.toLowerCase());
+      const extra = [...new Set(latin)].filter(
+        (word) => !ALLOWED_ENGLISH.has(word) && !LATIN_ALSO_FINE.has(word),
+      );
+      const words = Math.max(1, prose.split(/\s+/).length);
+      const share = latin.length / words;
+      // A Telugu sentence with English in it is the problem. An English
+      // paragraph that happens to quote one Telugu word is not.
+      if (extra.length < 3 || share < 0.25 || share > 0.6) continue;
+      const line = source.slice(0, m.index).split("\n").length;
+      hits.push({ file: path.relative(REPO, file), line, extra, text: text.replace(/\s+/g, " ").slice(0, 110) });
+    }
+  }
+  return hits.sort((a, b) => `${a.file}:${a.line}`.localeCompare(`${b.file}:${b.line}`));
+}
+
+if (process.argv.includes("--english-report")) {
+  const report = scanEnglishInTelugu();
+  console.log(`${report.length} member-facing Telugu string(s) carry Latin words the site does not keep`);
+  for (const hit of report) console.log(`${hit.file}:${hit.line}  [${hit.extra.slice(0, 6).join(", ")}]  ${hit.text}`);
+  process.exit(0);
+}
+
+test("English sitting inside Telugu copy is reported, never failed", () => {
+  const hits = scanEnglishInTelugu();
+  if (!hits.length) return;
+  const sample = hits.slice(0, 8).map((h) => `${h.file}:${h.line} [${h.extra.slice(0, 4).join(", ")}]`);
+  console.warn(
+    `${hits.length} member-facing Telugu string(s) carry Latin words outside ALLOWED_ENGLISH. ` +
+      `This is a copy decision, not a failure. Sample: ${sample.join("; ")}. ` +
+      `Full list: node scripts/i18n-assertion-guard.test.mjs --english-report`,
   );
 });
