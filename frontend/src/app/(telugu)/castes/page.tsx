@@ -1,11 +1,12 @@
+import DirectoryPage from "./directory";
 import {translateMetadata} from "@/lib/locale-metadata";
 /**
  * /castes — selected community hubs with links to available channels and matches.
  * The directory is not an exhaustive or official community classification.
  */
 import type { Metadata } from "next";
-import CastesClient from "./castes-client";
-import { FinalCta } from "@/components/HomeGrowth";
+
+
 
 export const metadata: Metadata = translateMetadata({
   title: "Telugu Community Matrimony Directory | Mana Vivaha",
@@ -16,11 +17,6 @@ export const metadata: Metadata = translateMetadata({
   alternates: { canonical: "https://manavivaha.in/castes" },
 },"/castes","te");
 
-export default function CastesHub() {
-  return (
-    <>
-      <CastesClient />
-      <FinalCta />
-    </>
-  );
+export default function CastesHubPage() {
+  return <DirectoryPage lang="te" />;
 }
