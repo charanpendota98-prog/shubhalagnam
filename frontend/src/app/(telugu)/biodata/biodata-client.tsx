@@ -183,6 +183,8 @@ export default function BiodataPage() {
   const [lookupMessage, setLookupMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  // A download that succeeds silently looks identical to a button that did nothing.
+  const [downloadDone, setDownloadDone] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [qrData, setQrData] = useState<{ profileId: string; dataUrl: string } | null>(null);
   const qrDataUrl = qrData?.profileId === documentProfileId ? qrData.dataUrl : "";
@@ -359,6 +361,12 @@ export default function BiodataPage() {
   };
 
   // 1-Click High Definition JPG Generator
+  useEffect(() => {
+    if (!downloadDone) return;
+    const timer = setTimeout(() => setDownloadDone(false), 6000);
+    return () => clearTimeout(timer);
+  }, [downloadDone]);
+
   const downloadHDJpg = async () => {
     if (!canvasRef.current || !religion || loading) return;
     setDownloading(true);
@@ -376,6 +384,7 @@ export default function BiodataPage() {
       link.download = `${data.fullName.replace(/\s+/g, "_")}_ManaVivaha_Biodata.jpg`;
       link.href = dataUrl;
       link.click();
+      setDownloadDone(true);
     } catch (err) {
       console.error("Error generating JPG biodata:", err);
       alert(te ? "బయోడేటా JPG డౌన్‌లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "The biodata JPG could not be downloaded. Please try again.");
@@ -507,6 +516,13 @@ export default function BiodataPage() {
 
           <p id="biodata-religion-help" className="text-xs leading-5 text-slate-600">
             {te ? "ముందుగా మతం ఎంచుకోండి; సాధారణ బయోడేటా కోసం Other ఎంచుకోండి. ప్రొఫైల్ నుంచి మతాన్ని ఊహించము. ప్రొఫైల్ లోడ్ చేస్తే ప్రస్తుత వివరాల స్థానంలో ఆ ప్రొఫైల్ వివరాలు వస్తాయి." : "Choose religion first, or Other for a general biodata. We do not guess religion. Loading a profile replaces the current details; its link is added only after a successful load."}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-[#7A0C2E]" role="status" aria-live="polite">
+            {!religion
+              ? (te ? "డౌన్‌లోడ్ కోసం ముందు మతం ఎంచుకోండి." : "Choose a religion before downloading.")
+              : downloadDone
+                ? (te ? "JPG డౌన్‌లోడ్ అయింది." : "JPG downloaded.")
+                : ""}
           </p>
 
           {/* Quick Toolbar */}

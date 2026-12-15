@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "Privacy Policy (గోప్యత పాలసీ)" : "Privacy Policy"}
+        {te ? "గోప్యతా విధానం (Privacy Policy)" : "Privacy Policy"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
 
       <LegalSectionIndex te={te} />
 
-      <Section title={te ? "1. ఏమి data collect చేస్తాం" : "1. What data we collect"}>
+      <Section title={te ? "1. ఏమి డేటా సేకరిస్తాం" : "1. What data we collect"}>
         <ul>
           {te ? (
             <>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఎందుకు వాడుతాం (purpose)" : "2. Why we use it (purpose)"}>
+      <Section title={te ? "2. ఎందుకు వాడుతాం" : "2. Why we use it (purpose)"}>
         <ul>
           {te ? (
             <>
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. ఎవరితో share చేస్తాం" : "3. Who we share with"}>
+      <Section title={te ? "3. ఎవరితో పంచుకుంటాం" : "3. Who we share with"}>
         <ul>
           {te ? (
             <>
@@ -162,7 +162,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "7. ఎంత time store చేస్తాం (retention)" : "7. How long we store (retention)"}>
+      <Section title={te ? "7. ఎంత కాలం store చేస్తాం" : "7. How long we store (retention)"}>
         <ul>
           {te ? (
             <>
@@ -182,7 +182,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "8. మీ rights (మీ హక్కులు)" : "8. Your rights"}>
+      <Section title={te ? "8. మీ హక్కులు" : "8. Your rights"}>
         <ul>
           {te ? (
             <>
