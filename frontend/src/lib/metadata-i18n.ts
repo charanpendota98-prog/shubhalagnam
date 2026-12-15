@@ -14,16 +14,16 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Telugu Matrimony & Matchmaking", description: "Explore member-submitted profiles, selected community directories, and privacy controls across Telangana and Andhra Pradesh. Verification status is shown individually; matches and delivery are not guaranteed." },
   },
   "/biodata": {
-    te: { title: "వివాహ బయోడేటా", description: "మీరు అందించిన వివరాలతో వివాహ బయోడేటా రూపొందించండి." },
-    en: { title: "Marriage Biodata Maker", description: "Create a shareable marriage biodata using the details you provide." },
+    te: { title: "వివాహ బయోడేటా", description: "మీరు ఇచ్చిన వివరాలతో సంప్రదాయ తెలుగు వివాహ బయోడేటా రూపొందించి, HD JPGగా డౌన్‌లోడ్ చేసి WhatsAppలో పంచుకోండి." },
+    en: { title: "Marriage Biodata Maker", description: "Create a traditional Telugu marriage biodata from the details you enter, then download it as an HD JPG and share it on WhatsApp." },
   },
   "/blog": {
     te: { title: "వివాహ సూచనలు మరియు గైడ్స్", description: "ప్రొఫైల్ తయారీ, ఆన్‌లైన్ భద్రత, వివాహ పరిచయాల కోసం ఆచరణాత్మక మార్గదర్శకాలు." },
     en: { title: "Matrimony Advice & Guides", description: "Practical guides to profile writing, online safety, and thoughtful marriage introductions." },
   },
   "/bureau": {
-    te: { title: "మ్యారేజ్ బ్యూరో సేవలు", description: "మ్యారేజ్ బ్యూరోలు మరియు ఏజెంట్ల కోసం వ్యాపార సేవల సమాచారం." },
-    en: { title: "Marriage Bureau Services", description: "Business services and listing information for marriage bureaus and agents." },
+    te: { title: "మ్యారేజ్ బ్యూరో సేవలు", description: "మ్యారేజ్ బ్యూరోలు మరియు ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్లాన్లు; బల్క్ నమోదు, నెలవారీ రిపోర్ట్ లేదా ఛానెల్ పోస్టింగ్ ఇవి ఇవ్వవు." },
+    en: { title: "Marriage Bureau Services", description: "B2B request-credit plans for marriage bureaus and agents. The package does not include bulk registration, monthly reports or channel posting." },
   },
   "/castes": {
     te: { title: "సమాజం మ్యాట్రిమోనీ డైరెక్టరీ", description: "ఎంపిక చేసిన తెలుగు సమాజం డైరెక్టరీలు, అందుబాటులో ఉన్న ప్రొఫైళ్లు మరియు లిస్టెడ్ ఛానళ్లు చూడండి." },
@@ -34,8 +34,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Channel Directory", description: "Browse listed Telegram and configured WhatsApp channels by region and community. External link availability and post delivery are not guaranteed." },
   },
   "/compare": {
-    te: { title: "సంబంధాల పోలిక", description: "మీరు ఎంచుకున్న ప్రొఫైళ్ల వివరాలను పక్కపక్కన పోల్చండి." },
-    en: { title: "Profile Comparison", description: "Compare selected profile details side by side." },
+    te: { title: "సంబంధాల పోలిక", description: "రెండు లేదా మూడు సభ్యుల ప్రొఫైళ్లను పక్కపక్కన పోల్చండి — నిజమైన సభ్యత్వ సంఖ్యలతో; కల్పిత సభ్యులు లేదా ఊహించిన స్కోర్లు లేవు." },
+    en: { title: "Profile Comparison", description: "Compare two or three member profiles side by side using real membership numbers. No invented members or guessed compatibility scores." },
   },
   "/control": {
     te: { title: "కంట్రోల్ ప్యానెల్", description: "అధికారిక నిర్వహణ సాధనాలు." },
@@ -58,8 +58,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Lagna Patrika Studio", description: "Create a traditional Telugu wedding invitation using the details you provide." },
   },
   "/login": {
-    te: { title: "సభ్యుల లాగిన్", description: "మీ ఖాతాలోకి OTP లేదా పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి." },
-    en: { title: "Member Sign In", description: "Sign in to your account using a one-time password or password." },
+    te: { title: "సభ్యుల లాగిన్", description: "మీ ఇన్‌బాక్స్, రిక్వెస్ట్‌లు, సేవ్ చేసిన సంబంధాలను చూడటానికి ఫోన్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి." },
+    en: { title: "Member Sign In", description: "Sign in with your phone number and password to see your inbox, interest requests and saved matches." },
   },
   "/matches": {
     te: { title: "వివాహ సంబంధాలు", description: "మీ ఎంపికల ప్రకారం అందుబాటులో ఉన్న సభ్యుల ప్రొఫైళ్లను వెతకండి." },
@@ -142,8 +142,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Terms of Use", description: "Review service terms, member responsibilities, platform limitations, and dispute-resolution information." },
   },
   "/vendors": {
-    te: { title: "వివాహ సేవల డైరెక్టరీ", description: "వివాహ సేవలను అందించే వ్యాపారాల లిస్టెడ్ వివరాలను చూడండి." },
-    en: { title: "Wedding Services Directory", description: "Browse listed businesses offering wedding-related services." },
+    te: { title: "వివాహ సేవల డైరెక్టరీ", description: "కేటరింగ్, ఫోటోగ్రఫీ, ఫంక్షన్ హాల్, డెకరేషన్, పండిత్, జ్యుయలరీ సహా 18 వివాహ సేవల విభాగాలు — తెలంగాణ మరియు ఆంధ్రప్రదేశ్." },
+    en: { title: "Wedding Services Directory", description: "Browse 18 wedding service categories across Telangana and Andhra Pradesh: catering, photography, halls, decor, pandit, jewellery and more." },
   },
   "/vendors/campaign": {
     te: { title: "వెండర్ ప్రకటన ప్రచారం", description: "వెండర్ ప్రచారం ప్రచార ఎంపికలను రివ్యూ చేయండి." },
@@ -154,8 +154,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Vendor Promotion Kit", description: "Promotion tools for authorized wedding-service vendors." },
   },
   "/vendors/register": {
-    te: { title: "వెండర్ నమోదు", description: "వెడ్డింగ్ సేవ వ్యాపార వివరాలు సమర్పించండి." },
-    en: { title: "Vendor Registration", description: "Submit details about a wedding-service business for review." },
+    te: { title: "వెండర్ నమోదు", description: "మీ వివాహ సేవల వ్యాపారం, సేవల విభాగం, ప్రాంతం వివరాలు పంపండి. వివరాలను రివ్యూ చేసిన తర్వాత లిస్టింగ్ గురించి తెలుసుకోండి." },
+    en: { title: "Vendor Registration", description: "Submit your wedding business, service category and location for review and learn how to list it in the Mana Vivaha directory." },
   },
   "/events": {
     te: { title: "సమాజ కార్యక్రమాలు & వివాహ బండిల్స్", description: "వెరిఫై చేసిన సమాజ కార్యక్రమాలు, వివాహ సేవల బండిల్స్ మరియు సంఘ పోర్టల్స్." },

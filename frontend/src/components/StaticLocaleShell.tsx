@@ -58,11 +58,9 @@ const SITE_JSON_LD = {
       alternateName: "మన వివాహ — తెలుగు మ్యాట్రిమోనీ",
       inLanguage: ["te-IN", "en-IN"],
       publisher: { "@id": `${SITE}/#org` },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: { "@type": "EntryPoint", urlTemplate: `${SITE}/search/{search_term_string}` },
-        "query-input": "required name=search_term_string",
-      },
+      // No SearchAction: its template pointed at /search/{term}, which answers
+      // 404 — /search is a profile-ID lookup, not a query endpoint. Google also
+      // retired the sitelinks search box that read it.
     },
   ],
 };

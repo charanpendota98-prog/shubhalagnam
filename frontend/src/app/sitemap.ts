@@ -5,8 +5,9 @@ import { BLOG_ARTICLES } from "@/lib/blog";
 const SITE = process.env.SITE_URL || "https://manavivaha.in";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  // Deterministic content revision timestamp so crawlers are not misled by per-request Date() churn (MV-017).
-  const now = new Date("2026-11-13T00:00:00.000Z");
+  // No lastModified on the static and landing routes: the app has no per-page
+  // content timestamp, and one hard-coded date for every URL is a claim the
+  // crawler learns to ignore. Blog rows keep the article's real update date.
   const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
     { path: "/", priority: 1.0, freq: "daily" },
     { path: "/about", priority: 0.7, freq: "monthly" },
@@ -38,11 +39,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/second-marriage", priority: 0.8, freq: "weekly" },
     { path: "/spotlight", priority: 0.6, freq: "weekly" },
     { path: "/stories", priority: 0.7, freq: "weekly" },
+    { path: "/events", priority: 0.7, freq: "weekly" },
+    { path: "/status", priority: 0.4, freq: "daily" },
   ];
 
   const base = routes.map((r) => ({
-    url: `${SITE}${r.path}`,
-    lastModified: now,
+    // The canonical for the home page is https://manavivaha.in (no trailing
+    // slash); list the same form here so the sitemap and the canonical agree.
+    url: r.path === "/" ? SITE : `${SITE}${r.path}`,
     changeFrequency: r.freq,
     priority: r.priority,
   }));
@@ -50,7 +54,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // 🔎 Programmatic SEO — caste × role × district landing pages (Google free traffic engine)
   const seo = allSeoSlugs().map((slug) => ({
     url: `${SITE}/castes/${slug}`,
-    lastModified: now,
     changeFrequency: "weekly" as const,
     priority: 0.7,
   }));
@@ -60,7 +63,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // communities with the most demand so crawling starts where it pays off.
   const districtSeo = districtSeoSlugs(8).map((slug) => ({
     url: `${SITE}/castes/${slug}`,
-    lastModified: now,
     changeFrequency: "weekly" as const,
     priority: 0.55,
   }));
@@ -73,6 +75,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const all=[...base,...seo,...districtSeo,...blog];
-  const languages=(url:string)=>({"te-IN":url,"en-IN":url===`${SITE}/`?`${SITE}/en`:url.replace(SITE,`${SITE}/en`),"x-default":url});
+  const languages=(url:string)=>({"te-IN":url,"en-IN":url===SITE?`${SITE}/en`:url.replace(SITE,`${SITE}/en`),"x-default":url});
   return all.flatMap(row=>[{...row,alternates:{languages:languages(row.url)}},{...row,url:languages(row.url)["en-IN"],alternates:{languages:languages(row.url)}}]);
 }

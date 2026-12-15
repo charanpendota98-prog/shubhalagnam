@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       modifiedTime: article.updated,
       images: [{ url: "/og-image.png", width: 1200, height: 630 }],
     },
+    twitter: { card: "summary_large_image", title: article.title, description: article.description, images: ["/og-image.png"] },
   };
 }
 
@@ -49,8 +50,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     description: article.description,
     datePublished: article.published,
     dateModified: article.updated,
-    inLanguage: ["te-IN", "en-IN"],
+    inLanguage: "te-IN",
     mainEntityOfPage: `${SITE}/blog/${article.slug}`,
+    image: [`${SITE}/og-image.png`],
     author: { "@type": "Organization", name: "మన వివాహ (Mana Vivaha)" },
     publisher: {
       "@type": "Organization",
