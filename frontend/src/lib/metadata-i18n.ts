@@ -175,12 +175,6 @@ export function getLocalizedPageMetadata(pathname: string, lang: Lang): { title:
 
   if (!copy && /^\/r\/[^/]+$/.test(path)) copy = ROUTE_COPY["/r"][lang];
 
-  if (!copy && /^\/vendors\/[^/]+$/.test(path)) {
-    copy = lang === "en"
-      ? { title: "Wedding Service Listing", description: "Review a listed wedding-service business and its public contact options." }
-      : { title: "వివాహ సేవల జాబితా", description: "వివాహ సేవల వ్యాపార వివరాలు మరియు అందుబాటులో ఉన్న సంప్రదింపు ఎంపికలను చూడండి." };
-  }
-
   if (!copy) return null;
   const brand = lang === "en" ? "Mana Vivaha (మన వివాహ)" : "మన వివాహ (Mana Vivaha)";
   return { title: `${copy.title} | ${brand}`, description: copy.description };
