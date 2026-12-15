@@ -9,7 +9,7 @@ async function setup(page:Page,lang:string){
  const profile={tsap_id:'SYN-EDITOR',full_name:'Synthetic Editor',gender:'Bride',dob:'1998-01-01',height:`5'4"`,marital_status:'Pelli Kaledu',caste:'Kapu',education:'B.Tech / B.E.',job:'Engineer',state:'TS',district:'Hyderabad',photo_url:''};
  await page.addInitScript(language=>{localStorage.setItem('tsap_lang',language);localStorage.setItem('tsap_id','SYN-EDITOR')},lang);
  await page.route('**/api/**',async route=>{
-  const path=new URL(route.request().url()).pathname;
+  const path=new URL(route.request().url()).pathname;if(path==='/api/auth/verify')return route.fulfill({json:{valid:true,tsap_id:'SYN-EDITOR'}});
   if(route.request().method()!=='GET'){writes.push(path);return route.fulfill({status:405,json:{success:false}})}
   if(path==='/api/profile/SYN-EDITOR')return route.fulfill({json:{success:true,profile,completeness_score:84,missing_fields:['education_detail','work_type','father_occupation','photo_url']}});
   if(path==='/api/photo/status/SYN-EDITOR')return route.fulfill({json:{photo_url:'',photo_status:'none',photo_reason:'',photo_reason_te:''}});
