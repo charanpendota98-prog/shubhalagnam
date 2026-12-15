@@ -19,7 +19,7 @@
  * language as the hero without any media weight.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { ArrowRight } from "lucide-react";
 import { useLang } from "@/lib/lang";
@@ -379,7 +379,7 @@ const PALETTE: Record<Faith, [string, string]> = {
   christian: ["#120a26", "#4a2a6e"],
 };
 
-function SceneArt({ faith, step, active }: { faith: Faith; step: number; active: boolean }) {
+const SceneArt = memo(function SceneArt({ faith, step, active }: { faith: Faith; step: number; active: boolean }) {
   const [a, b] = PALETTE[faith];
   const gid = `cs-bg-${faith}-${step}`;
   return (
@@ -426,7 +426,7 @@ function SceneArt({ faith, step, active }: { faith: Faith; step: number; active:
       <rect y="420" width="800" height="80" fill={a} fillOpacity="0.55" />
     </svg>
   );
-}
+});
 
 /** Character-level reveal. Splits by grapheme so Telugu clusters stay intact; screen readers get the aria-label. */
 function RevealText({ text }: { text: string }) {
@@ -486,11 +486,28 @@ export default function WeddingStorySection() {
     const update = () => {
       raf = 0;
       const vh = window.innerHeight || 800;
+      // Two passes on purpose: every measurement is read before any style is
+      // written. Interleaving them (measure, write, measure, write …) forces a
+      // synchronous layout per scene on every scroll frame, which is what made
+      // scrolling on a phone stutter.
+      const rects: (DOMRect | null)[] = [];
+      let nearViewport = false;
+      sceneRefs.current.forEach((el) => {
+        if (!el) {
+          rects.push(null);
+          return;
+        }
+        const r = el.getBoundingClientRect();
+        rects.push(r);
+        if (r.bottom > -vh && r.top < vh * 2) nearViewport = true;
+      });
+      // Nothing to drive while the whole story is off screen.
+      if (!nearViewport) return;
       let best = 0;
       let bestDist = Infinity;
-      sceneRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
+      rects.forEach((r, i) => {
+        const el = sceneRefs.current[i];
+        if (!el || !r) return;
         const centre = r.top + r.height / 2;
         const p = Math.max(-1, Math.min(1, (centre - vh / 2) / vh));
         el.style.setProperty("--p", p.toFixed(3));

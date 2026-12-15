@@ -116,7 +116,7 @@ export default function SiteFooter() {
         <div>
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={SITE_CONFIG.logoImage} alt={te ? "మన వివాహ చిహ్నం" : "Mana Vivaha logo"} width={40} height={40}
+            <img src={SITE_CONFIG.logoMark} alt={te ? "మన వివాహ చిహ్నం" : "Mana Vivaha logo"} width={40} height={40}
               className="w-10 h-10 rounded-xl object-cover" />
             <div>
               <div className="brand-wordmark brand-wordmark-dark font-bold leading-none telugu text-[18px]">మన వివాహ</div>

@@ -44,6 +44,9 @@ export const SITE_CONFIG = {
   legalName: LEGAL_NAME,
   logoText: "MV",
   logoImage: "/logo.png",             // 💍 R13: kotha marriage logo (rings + lotus) — MV text kaadu
+  // Header/footer render the mark at 32-40 CSS px; the 256px PNG above is 63 KB
+  // and was preloaded on every page. This 96px WebP is 1.7 KB.
+  logoMark: "/logo-header.webp",
   tagline: "Telugu Matrimony",
   taglineTelugu: "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం",
   domain: "manavivaha.in",

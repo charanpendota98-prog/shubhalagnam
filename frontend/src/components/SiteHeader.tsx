@@ -223,7 +223,7 @@ export default function SiteHeader() {
         {/* One clean wordmark: the selected language controls every visible label. */}
         <Link href="/" className="flex items-center gap-2.5 min-w-0 flex-1 focus-brand rounded-xl header-home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SITE_CONFIG.logoImage} alt="" width={44} height={44}
+          <img src={SITE_CONFIG.logoMark} alt="" width={44} height={44}
             className="w-10 h-10 lg:w-8 lg:h-8 rounded-xl lg:rounded-lg object-cover shadow-[0_5px_14px_rgba(122,12,46,.18)] ring-1 ring-maroon/10 shrink-0" />
           <span className="sr-only">{te ? "హోమ్: " : "Home: "}</span>
           <div className="brand-lockup min-w-0">
