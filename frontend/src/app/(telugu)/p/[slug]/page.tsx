@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCmsTitle } from "@/lib/cms-title";
+
 import "@/components/editorial-workspace.css";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
@@ -54,8 +56,7 @@ export default function CmsPage() {
 
   useEffect(() => {
     if (!p) return;
-    const brand = te ? "మన వివాహ (Mana Vivaha)" : "Mana Vivaha (మన వివాహ)";
-    document.title = `${displayTitle} | ${brand}`;
+    document.title = formatCmsTitle(displayTitle, te ? "te" : "en");
     const descriptionText = localizedBody.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
     let meta = document.head.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (!meta) {
