@@ -4097,7 +4097,10 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
      scroll frame from 75ms to 34ms. content-visibility skips the work while
      a scene is off screen and keeps the motion when it is in view. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 520px;
+  /* 470px is the measured mobile scene height; a wrong guess here makes the
+     document height change as scenes render, which moves the content under
+     the reader. Desktop overrides it below. */
+  contain-intrinsic-size: auto 470px;
 }
 .cs-frame { --tx: 0; --ty: 0; position: relative; overflow: hidden; isolation: isolate; border-radius: 1.6rem; min-height: clamp(26rem, 68vw, 34rem); border: 1px solid rgba(212,175,55,.5); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,246,220,.06); transform: rotateY(calc(var(--tx) * 3deg)) rotateX(calc(var(--ty) * -3deg)); transition: transform .25s ease-out; transform-style: preserve-3d; background: #1a040c; }
 .cs-art { position: absolute; inset: -6% -4%; width: 108%; height: 112%; }
@@ -4110,7 +4113,7 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 
 .cs-num { position: absolute; right: 1rem; top: .3rem; font-size: clamp(4rem, 14vw, 8rem); font-weight: 900; line-height: 1; color: rgba(255,246,220,.12); -webkit-text-stroke: 1px rgba(212,175,55,.35); pointer-events: none; transform: translate3d(0, calc(var(--p) * -24px), 40px); }
 .cs-card { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.1rem 1.15rem 1.2rem; background: linear-gradient(180deg, transparent, rgba(20,3,9,.88) 38%); color: #fff6dc; transform: translateZ(24px); }
-@media (min-width: 800px) { .cs-card { right: auto; left: 1.4rem; bottom: 1.4rem; width: min(25rem, 46%); border-radius: 1.2rem; padding: 1.3rem; background: rgba(20,3,9,.72); border: 1px solid rgba(212,175,55,.45); backdrop-filter: blur(14px); } }
+@media (min-width: 800px) { .cs-scene { contain-intrinsic-size: auto 544px; } .cs-card { right: auto; left: 1.4rem; bottom: 1.4rem; width: min(25rem, 46%); border-radius: 1.2rem; padding: 1.3rem; background: rgba(20,3,9,.72); border: 1px solid rgba(212,175,55,.45); backdrop-filter: blur(14px); } }
 .cs-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: .9rem; background: rgba(212,175,55,.16); border: 1px solid rgba(212,175,55,.5); color: #f3d27a; }
 .cs-card__title { margin-top: .6rem; font-size: clamp(1.25rem, 3.4vw, 1.6rem); font-weight: 800; color: #fff6dc; }
 .cs-card__body { margin-top: .4rem; font-size: .9rem; line-height: 1.65; color: #ead9c6; }
