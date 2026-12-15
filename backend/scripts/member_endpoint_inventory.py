@@ -96,7 +96,11 @@ PUBLIC_FIELDS = {
     "/api/search/{tsap_id}": {
         "can_view_number", "can_view_number_reason", "can_view_profile", "consent_note_telugu",
         "contact_locked", "credits_needed", "differences", "differences_te", "is_photo_blur", "observations",
-        "observations_te", "phone_masked", "preference_checks", "preference_checks.key", "preference_checks.status", "preference_checks.note", "preference_checks.note_te", "preference_checks.label", "profile", "profile.about_myself",
+        "observations_te", "phone_masked", "preference_checks", "preference_checks.key", "preference_checks.status", "preference_checks.note", "preference_checks.note_te", "preference_checks.label",
+        # Completeness is a percentage a viewer may see; the breakdown behind it stays
+        # owner-only (main.py search_profile). Only these two keys are declared, so a
+        # breakdown key reappearing on this route fails the guard.
+        "quality", "quality.percent", "profile", "profile.about_myself",
         "profile.age", "profile.caste", "profile.children", "profile.company", "profile.contact_locked",
         "profile.contact_note_telugu", "profile.country", "profile.diet", "profile.district",
         "profile.education", "profile.education_detail", "profile.family_details", "profile.family_type",
