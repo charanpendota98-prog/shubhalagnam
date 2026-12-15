@@ -3167,6 +3167,7 @@ function Wizard() {
                     ) : (
                       <button
                         type="button"
+                        data-testid="register-submit"
                         onClick={() => executeSubmit(false)}
                         disabled={busy || photoPreparing}
                         aria-busy={busy}

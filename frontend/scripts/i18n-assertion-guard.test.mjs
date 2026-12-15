@@ -23,6 +23,15 @@ import { ALLOWED_ENGLISH } from "./i18n-audit.mjs";
  * scripts/fixtures/i18n-assertion-baseline.json: new hits fail, and a baseline
  * entry that has disappeared also fails, so the list can only shrink.
  *
+ * The second guard covers the same class from the other side: a locator that
+ * finds a control by a Telugu sentence the app no longer renders. The sweep
+ * reworded the register submit button and three specs kept the old sentence, so
+ * the gate spent a run on it. Every Telugu literal passed to a locator must
+ * appear in frontend/src or backend, ignoring `${...}` segments and \uXXXX
+ * escapes; the entries that do not are baselined in
+ * scripts/fixtures/i18n-telugu-locator-baseline.json and can only shrink.
+ * Locate a control by a stable handle (role plus a name, or a test id) instead.
+ *
  * Regenerate deliberately with: node scripts/i18n-assertion-guard.test.mjs --update
  */
 
@@ -137,5 +146,81 @@ test("no new test pins an English word against Telugu copy", () => {
     fixed,
     [],
     "these baseline entries no longer reproduce: remove them with --update so the list stays honest",
+  );
+});
+
+const TELUGU_LOCATOR_BASELINE = path.join(ROOT, "scripts/fixtures/i18n-telugu-locator-baseline.json");
+
+function decodeEscapes(text) {
+  return text.replace(/\\u\{?([0-9a-fA-F]{4})\}?/g, (m, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+const flatten = (text) => text.replace(/\s+/g, " ");
+
+function appCopy() {
+  const files = [
+    ...walk(path.join(ROOT, "src"), (n) => /\.(ts|tsx|mjs|js|jsx)$/.test(n)),
+    ...walk(path.join(REPO, "backend"), (n) => n.endsWith(".py")),
+  ];
+  const raw = files.map(read).join("\n");
+  return flatten(raw) + "\n" + flatten(decodeEscapes(raw));
+}
+
+/** A Telugu literal handed to a locator that the app no longer renders. */
+function scanTeluguLocators() {
+  const hay = appCopy();
+  const call = /\b(?:toContainText|toHaveText|getByText|getByLabel|getByPlaceholder|getByTitle|getByAltText|getByRole|locator|filter)\(([\s\S]{0,240}?)\)/g;
+  const hits = [];
+  for (const file of walk(path.join(ROOT, "tests"), (n) => /\.(ts|mjs)$/.test(n))) {
+    const source = decodeEscapes(read(file));
+    let m;
+    while ((m = call.exec(source))) {
+      const literals = m[1].match(/'[^']*'|"[^"]*"|`[^`]*`/g) || [];
+      for (const literal of literals) {
+        const text = literal.slice(1, -1);
+        if (!TELUGU.test(text)) continue;
+        // A count, a platform name or a label assembled at runtime is not a
+        // stale sentence: judge each piece the app does supply.
+        const pieces = text.split(/\$\{[^}]*\}/).map(flatten).filter((piece) => TELUGU.test(piece) && piece.trim());
+        if (!pieces.length || pieces.every((piece) => hay.includes(piece))) continue;
+        const line = source.slice(0, m.index).split("\n").length;
+        hits.push({ file: path.relative(REPO, file), line, literal: text.slice(0, 120) });
+      }
+    }
+  }
+  const seen = new Map();
+  for (const hit of hits) {
+    const k = `${hit.file}|${hit.literal}`;
+    if (!seen.has(k)) seen.set(k, hit);
+  }
+  return [...seen.values()].sort((a, b) => `${a.file}|${a.literal}`.localeCompare(`${b.file}|${b.literal}`));
+}
+
+if (process.argv.includes("--update-locators")) {
+  fs.mkdirSync(path.dirname(TELUGU_LOCATOR_BASELINE), { recursive: true });
+  const entries = scanTeluguLocators().map(({ file, literal }) => ({ file, literal }));
+  fs.writeFileSync(TELUGU_LOCATOR_BASELINE, JSON.stringify(entries, null, 2) + "\n");
+  console.log(`baseline written: ${entries.length} entries -> ${path.relative(ROOT, TELUGU_LOCATOR_BASELINE)}`);
+  process.exit(0);
+}
+
+test("no test locates a control by Telugu copy the app no longer renders", () => {
+  const baseline = new Map(
+    JSON.parse(read(TELUGU_LOCATOR_BASELINE)).map((entry) => [`${entry.file}|${entry.literal}`, entry]),
+  );
+  const hits = scanTeluguLocators();
+  const k = (h) => `${h.file}|${h.literal}`;
+  const added = hits.filter((h) => !baseline.has(k(h)));
+  const fixed = [...baseline.keys()].filter((entry) => !hits.some((h) => k(h) === entry));
+
+  assert.deepEqual(
+    added.map((h) => `${h.file}:${h.line} locator literal "${h.literal}"`),
+    [],
+    "a locator pins Telugu copy the app does not render; find the control by a stable handle instead",
+  );
+  assert.deepEqual(
+    fixed,
+    [],
+    "these baseline entries no longer reproduce: remove them with --update-locators so the list stays honest",
   );
 });
