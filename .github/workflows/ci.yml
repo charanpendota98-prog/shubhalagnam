@@ -617,31 +617,26 @@ jobs:
 
   gate-completeness:
     name: Gate completeness (no silent skips)
-    # Always runs, no label condition, and is the check that makes an absent gate
-    # visible. The browser jobs are skipped on a PR without the qa-final label,
-    # and GitHub counts a skipped required check as satisfied, so a PR can merge
-    # green with the browser half never run. This job turns that into a failure
-    # when the diff touches frontend code.
+    # All seven legs are required for the workflows that run this verdict.
+    # A changed-file exemption must never turn an unsuccessful leg into a pass.
     if: ${{ always() }}
     needs: [backend, frontend, browser-visual, browser-axe, browser-qa, containers, supply-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - name: Every gate job must have run and passed
-        # This job is the one verdict. A leg that failed, or that never ran, is
-        # named here rather than leaving the run to be read job by job.
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
+          VISUAL: ${{ needs.browser-visual.result }}
+          AXE: ${{ needs.browser-axe.result }}
+          AGGREGATE: ${{ needs.browser-qa.result }}
           CONTAINERS: ${{ needs.containers.result }}
           SUPPLY: ${{ needs['supply-chain'].result }}
         run: |
           set -euo pipefail
           failed=""
-          for pair in "backend=${BACKEND}" "frontend=${FRONTEND}" "containers=${CONTAINERS}" "supply-chain=${SUPPLY}"; do
+          for pair in "backend=${BACKEND:-missing}" "frontend=${FRONTEND:-missing}" "browser-visual=${VISUAL:-missing}" "browser-axe=${AXE:-missing}" "browser-qa=${AGGREGATE:-missing}" "containers=${CONTAINERS:-missing}" "supply-chain=${SUPPLY:-missing}"; do
             name=${pair%%=*}
             result=${pair#*=}
             if [ "${result}" != "success" ]; then
@@ -653,44 +648,3 @@ jobs:
             exit 1
           fi
           echo "every gate job ran and passed"
-
-      - name: The browser gate must have run when the diff touches frontend code
-        env:
-          VISUAL: ${{ needs.browser-visual.result }}
-          AXE: ${{ needs.browser-axe.result }}
-          AGGREGATE: ${{ needs.browser-qa.result }}
-          EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REQUIRED_LABEL: qa-final
-        run: |
-          set -euo pipefail
-          if [ "${EVENT}" != "pull_request" ]; then
-            echo "event ${EVENT}: the browser jobs carry no label condition here, nothing to check"
-            exit 0
-          fi
-          if [ "${VISUAL}" = "success" ] && [ "${AXE}" = "success" ] && [ "${AGGREGATE}" = "success" ]; then
-            echo "browser gate ran and passed"
-            exit 0
-          fi
-          git fetch --no-tags --quiet origin "${BASE_SHA}" "${HEAD_SHA}" || true
-          git diff --name-only "${BASE_SHA}"..."${HEAD_SHA}" > "${RUNNER_TEMP}/changed.txt"
-          # Which changed files a browser test can actually cover is declared in
-          # frontend/scripts/gate-scope.json, with a reason per exemption, so a
-          # build script is not demanded to have a rendering test and a new
-          # frontend directory cannot slip through undeclared.
-          set +e
-          ( cd frontend && node scripts/gate-scope.mjs --stdin < "${RUNNER_TEMP}/changed.txt" )
-          scope=$?
-          set -e
-          if [ "${scope}" = "0" ]; then
-            echo "browser gate did not run (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE}), and no changed file is one a browser test covers"
-            exit 0
-          fi
-          if [ "${scope}" = "1" ]; then
-            echo "::error title=Gate completeness::The browser gate did not run on a change a browser test covers (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE})."
-            echo "::error title=Gate completeness::This PR is missing the ${REQUIRED_LABEL} label, the only thing that starts the browser jobs. Until that label can be applied here, the browser half must run on a main push before this change counts as verified."
-            exit 1
-          fi
-          echo "::error title=Gate completeness::The gate scope declaration could not classify this diff; fix frontend/scripts/gate-scope.json"
-          exit 1
