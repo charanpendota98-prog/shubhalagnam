@@ -4699,6 +4699,62 @@ def _match_fit_enabled() -> bool:
     return str(os.getenv("MANA_VIVAHA_MATCH_FIT_ENABLED", "0")).strip().lower() in ("1", "true", "yes", "on")
 
 
+# Which stored field a must-have choice reads.
+_MUST_HAVE_FIELD = {"age": "age", "castes": "caste", "marital_statuses": "marital_status"}
+
+
+def _candidate_pool_for(user: dict) -> List[dict]:
+    """The profiles a member could ever be shown: opposite gender, same religion,
+    not banned, blocked or unapproved. Deliberately ignores the member's age band
+    and districts, because the question this answers is "can anyone satisfy this
+    at all", not "who satisfies it today"."""
+    user = user if isinstance(user, dict) else {}
+    gender = str(user.get("gender", "")).strip().lower()
+    opposite = {"groom", "male", "man"} if gender in {"bride", "female", "woman"} else {"bride", "female", "woman"}
+    religion = str(user.get("religion") or "").strip().casefold()
+    me = str(user.get("tsap_id", "")).strip().upper()
+    pool = []
+    for candidate in DB_USERS:
+        if not isinstance(candidate, dict):
+            continue
+        if str(candidate.get("tsap_id", "")).strip().upper() == me:
+            continue
+        if str(candidate.get("gender", "")).strip().lower() not in opposite:
+            continue
+        if religion and str(candidate.get("religion") or "").strip().casefold() != religion:
+            continue
+        if candidate.get("is_banned") or candidate.get("is_approved") is False:
+            continue
+        try:
+            if safety.is_blocked(me, str(candidate.get("tsap_id", "")), DB_BLOCKS):
+                continue
+        except Exception:
+            pass
+        pool.append(candidate)
+    return pool
+
+
+def _candidates_with_field(user: dict, field: str) -> int:
+    """How many profiles in the member's pool have actually listed one field."""
+    return sum(1 for candidate in _candidate_pool_for(user) if str(candidate.get(field) or "").strip())
+
+
+def _must_have_that_matches_nobody(user: dict, must_have) -> str:
+    """The first must-have choice that would empty the member's page, or "".
+
+    A must-have field that no candidate has listed hides every profile, and the
+    member cannot see that until after they save and reload. Refusing the save is
+    the only honest answer; one rule covers all three keys.
+    """
+    for key in must_have or []:
+        field = _MUST_HAVE_FIELD.get(str(key))
+        if not field:
+            continue
+        if _candidates_with_field(user, field) == 0:
+            return str(key)
+    return ""
+
+
 def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
     """Apply explicit hard filters and return factual preference checks, never a score."""
     user = user if isinstance(user, dict) else {}
@@ -4970,6 +5026,16 @@ def save_partner_preferences(payload: dict, request: Request):
 
     confirmed_choices = _choice_list("confirmed", _MF.NICE_KEYS)
     must_have_choices = _choice_list("must_have", _MF.MUST_HAVE_ALLOWED)
+    # A must-have that no candidate can satisfy would hide every match, and the
+    # member would only find out after saving and reloading. Refuse the save and
+    # say which field it was, so the panel can keep the switch off.
+    blocked_must_have = _must_have_that_matches_nobody(user, must_have_choices)
+    if blocked_must_have:
+        raise HTTPException(409, detail={
+            "code": f"must_have_{blocked_must_have}_matches_nobody",
+            "field": blocked_must_have,
+            "profiles_with_field": 0,
+        })
 
     prefs = {
         "age_min": age_min,

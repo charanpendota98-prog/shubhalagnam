@@ -58,6 +58,20 @@ class TestFit(unittest.TestCase):
         self.assertEqual(st["diet"], "differs")
         self.assertEqual((r["matched"], r["differs"], r["unknown"], r["checked"]), (3, 1, 1, 5))
 
+    def test_a_candidate_without_a_community_still_passes_a_community_filter(self):
+        """An unlisted field is unknown, not a mismatch, and this must stay that way.
+
+        Every member now records a community, so a strict rule would remove
+        nothing today. It would remove every NEW profile from every member who
+        picks a community, for as long as the new member takes to fill the form
+        in. A missing value is missing data, not a different answer, and hiding
+        people for it is how a small site ends up showing nobody.
+        """
+        r = self.ev(cand(caste=""))
+        self.assertTrue(r["eligible"])
+        # ...while a candidate who DOES list another community is filtered out.
+        self.assertFalse(self.ev(cand(caste="Reddy"))["eligible"])
+
     def test_hiding_details_cannot_raise_rank(self):
         full = cand(created_at="2026-11-01T00:00:00")
         hider = cand(district="", education="", job="", diet="", state="",

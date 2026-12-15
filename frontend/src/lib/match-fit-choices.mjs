@@ -33,6 +33,44 @@ export const CHOICE_KIND = Object.freeze({
   min_salary: "single", stars: "list", rasis: "list", gothram_exclude: "bool", dosham: "single",
 });
 
+/**
+ * A must-have that no profile can satisfy is refused by the save route, because
+ * the member would otherwise save it, reload, and find every match gone. The
+ * panel keeps the switch off and says why, in the same words as the row.
+ * Telugu is a draft: NEEDS_TELUGU_REVIEW, and it uses the row's own word for the
+ * field so the message reads as being about that switch.
+ */
+export const MUST_BLOCKED_COPY = {
+  te: {
+    title: "ఇది ఇప్పుడు సాధ్యం కాదు",
+    castes: "ఇంకా ఏ ప్రొఫైల్‌లోనూ కులం ఇవ్వలేదు. కులాన్ని తప్పనిసరి చేస్తే ఏ ప్రొఫైల్ కనిపించదు.",
+    age: "ఇంకా ఏ ప్రొఫైల్‌లోనూ వయస్సు ఇవ్వలేదు. వయస్సును తప్పనిసరి చేస్తే ఏ ప్రొఫైల్ కనిపించదు.",
+    marital_statuses: "ఇంకా ఏ ప్రొఫైల్‌లోనూ వైవాహిక స్టేటస్ ఇవ్వలేదు. దాన్ని తప్పనిసరి చేస్తే ఏ ప్రొఫైల్ కనిపించదు.",
+    hint: "ఇప్పుడు ఆఫ్‌లో ఉంచండి. ప్రొఫైల్‌లో ఆ వివరం ఉంటే అది మీ జతల లెక్కలోకి వస్తుంది.",
+    other: "ఈ వివరం ఇంకా ఏ ప్రొఫైల్‌లోనూ లేదు. దాన్ని తప్పనిసరి చేస్తే ఏ ప్రొఫైల్ కనిపించదు.",
+  },
+  en: {
+    title: "This cannot be a must-have yet",
+    castes: "No profile has listed a community yet, so making community a must-have would hide every match.",
+    age: "No profile has listed an age yet, so making age a must-have would hide every match.",
+    marital_statuses: "No profile has listed a marital status yet, so making it a must-have would hide every match.",
+    hint: "Leave it off for now. It still counts toward your matches when a profile lists it.",
+    other: "No profile has listed this yet, so making it a must-have would hide every match.",
+  },
+};
+
+/** The sentence to show under the switch, for the field the server refused. */
+export function mustHaveBlockedMessage(field, lang = "te") {
+  const copy = MUST_BLOCKED_COPY[lang === "en" ? "en" : "te"];
+  const key = typeof field === "string" && Object.prototype.hasOwnProperty.call(copy, field) ? field : "other";
+  return `${copy[key]} ${copy.hint}`;
+}
+
+/** The heading above that sentence. */
+export function mustHaveBlockedTitle(lang = "te") {
+  return MUST_BLOCKED_COPY[lang === "en" ? "en" : "te"].title;
+}
+
 export const CHOICE_COPY = {
   te: {
     title: "మీ ఎంపికలు నిర్ధారించండి",
