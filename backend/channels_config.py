@@ -190,7 +190,7 @@ CHANNELS = {
     "doctors_teachers": {"tier": "L4_SPECIAL", "name": "🩺 Doctors & Teachers Matches",
                          "username": "",
                          "desc": ("MBBS • MD • MS • BDS • Nursing • Pharma • School Teacher • Lecturer • Professor\n"
-                                  "Medical + education professionals — ఒకటే chota. manavivaha.in/register"),
+                                  "Medical + education professionals — ఒకటే చోట. manavivaha.in/register"),
                          "hashtags": ["#Doctors", "#Teachers", "#Healthcare"], "wave": 3, "live": True,
                          "route": {"flag": "doctor_teacher"}},
     "success_stories": {"tier": "L4_SPECIAL", "name": "🎉 Success Stories & Reviews",

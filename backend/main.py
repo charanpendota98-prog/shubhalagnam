@@ -11104,7 +11104,7 @@ def trust_board():
 def vendor_categories():
     """18 vendor categories (Telugu names తో) + active counts."""
     return {"success": True, "count": len(VENDOR_CATEGORIES), "categories": VENDOR_CATEGORIES,
-            "headline": "పెళ్లి సంబంధం related అన్నీ services — ఒకటే chota"}
+            "headline": "పెళ్లి సంబంధం related అన్నీ services — ఒకటే చోట"}
 
 
 @app.get("/api/vendors/stats")
