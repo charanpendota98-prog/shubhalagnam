@@ -14,26 +14,28 @@ this file is the bug to fix.
 | --- | --- | --- | --- |
 | 1 | How to use this file | `#1-how-to-use-this-file` | which rule wins, what to read first |
 | 2 | The flag rule | `#2-the-flag-rule` | when you may say delivered, passing, verified |
-| 3 | Roles | `#3-roles` | what each role owns, refuses, and reports |
-| 4 | Proof and status | `#4-proof-and-status` | merged vs deployed vs live-verified |
-| 5 | Copy | `#5-copy` | Telugu rules and safety wording |
-| 6 | Layout and design integrity | `#6-layout-and-design-integrity` | widths, fixed bars, tokens |
-| 7 | Tests that prove something | `#7-tests-that-prove-something` | what a green test may claim |
-| 8 | Deploy and rollback | `#8-deploy-and-rollback` | the release, the backup, the flip |
-| 9 | Trust and safety | `#9-trust-and-safety` | verification, consent, claims |
-| 10 | Payments | `#10-payments` | price truth, live mode |
-| 11 | Speed and SEO | `#11-speed-and-seo` | what a visitor and a crawler get |
-| 12 | Backup and recovery | `#12-backup-and-recovery` | archives and restores |
-| 13 | Never report being blocked | `#13-never-report-being-blocked` | what to do instead |
-| 14 | Never do these | `#14-never-do-these` | the hard lines |
-| 15 | Checklists | `#15-checklists` | release, deploy, copy, security, test |
+| 3 | Lessons | `#3-lessons` | the defect log you read first, and how to add to it |
+| 4 | Roles | `#4-roles` | what each role owns, refuses, and reports |
+| 5 | Proof and status | `#5-proof-and-status` | merged vs deployed vs live-verified |
+| 6 | Copy | `#6-copy` | Telugu rules and safety wording |
+| 7 | Layout and design integrity | `#7-layout-and-design-integrity` | widths, fixed bars, tokens |
+| 8 | Tests that prove something | `#8-tests-that-prove-something` | what a green test may claim |
+| 9 | Deploy and rollback | `#9-deploy-and-rollback` | the release, the backup, the flip |
+| 10 | Trust and safety | `#10-trust-and-safety` | verification, consent, claims |
+| 11 | Payments | `#11-payments` | price truth, live mode |
+| 12 | Speed and SEO | `#12-speed-and-seo` | what a visitor and a crawler get |
+| 13 | Backup and recovery | `#13-backup-and-recovery` | archives and restores |
+| 14 | Never report being blocked | `#14-never-report-being-blocked` | what to do instead |
+| 15 | Never do these | `#15-never-do-these` | the hard lines |
+| 16 | Checklists | `#16-checklists` | release, deploy, copy, security, test |
 
-The paths are stable. Point another agent at `SKILLS.md#5-copy`, not at the
+The paths are stable. Point another agent at `SKILLS.md#6-copy`, not at the
 whole file.
 
 ## 1. How to use this file
 
-- Read §2 and §3 first. They decide what you may say and who does what.
+- Read §2, §3 and §4 first. They decide what you may claim, what you must read,
+  and who does what.
 - Then read the section for the work in front of you. You do not need the rest.
 - Where a rule is already enforced, this file names the file that enforces it and
   stops. Do not restate a gate here; change the gate.
@@ -71,7 +73,31 @@ either way. The backend script loop in `ci.yml` has no equivalent yet: it runs
 each test file and counts them, but nothing asserts that a file executed the
 tests it contains.
 
-## 3. Roles
+## 3. Lessons
+
+Read `LESSONS.md` before you start work. It is one entry per defect someone has
+already paid for, always the same three lines: symptom, cause, rule.
+
+- If your work fails, or a check you trusted turns out to be lying, add an entry in
+  the same three lines before you finish.
+- Do not delete or soften another agent's entry.
+- The entry worth most is a check that was green and wrong, so log those even when
+  nothing shipped.
+
+The format, with the pytest one:
+
+```
+Symptom: twenty-one backend tests reported green and never ran.
+Cause: the gate invokes them as `python test_x.py`; they are pytest files with no
+runner block, so each exits 0 without collecting a test.
+Rule: a test you have not watched fail is not evidence.
+```
+
+The standard underneath: rendering beats assertions, and a passing check you have
+not seen fail is not proof. Two agents today caught their own regressions only by
+opening the page after every assertion was green.
+
+## 4. Roles
 
 Cherry named six: planner, generator, verifier, healer, reporter, deployer. Six
 more run now: speed, SEO, trust and safety, backup and recovery, payments, layout
@@ -101,7 +127,7 @@ Order: planner, generator, healer, verifier, reporter, deployer. One agent may
 hold more than one role on a small change. What cannot happen is one agent
 holding both sides of a check. Skipping a role is the failure.
 
-## 4. Proof and status
+## 5. Proof and status
 
 Three states, never blurred into one sentence:
 
@@ -123,7 +149,7 @@ in one update and he could not tell what was actually on the site).
 - Say what you did not cover. `DESIGN-SYSTEM.md` §9 states what the browser
   suites do not test: no real devices, no screen readers, no 200% zoom.
 
-## 5. Copy
+## 6. Copy
 
 Three classes of defect, each a defect even when the sentence is grammatical:
 
@@ -149,7 +175,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   test id (2026-12-15: a spec pinned the English phrase the copy used to carry
   and the gate broke four times in one night, one gate run each).
 
-## 6. Layout and design integrity
+## 7. Layout and design integrity
 
 - Two widths decide a page: phone **390** and laptop **1280**. The phone is
   designed on its own terms, not the laptop squeezed down.
@@ -168,7 +194,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   "AI" never appears on the site, and a generated couple is never presented as a
   member or a testimonial.
 
-## 7. Tests that prove something
+## 8. Tests that prove something
 
 - A test must be able to fail. Watch it fail before the fix, and fail for the
   right reason (2026-12-15: a test passed trivially because it read a field the
@@ -182,7 +208,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   *Validation commands* section of `README.md`. Do not describe a suite from its
   name.
 
-## 8. Deploy and rollback
+## 9. Deploy and rollback
 
 - Never deploy on a red gate, and know what the green covered (§2).
 - Backup and rollback in place before touching live. `PRODUCTION-DEPLOY.md`,
@@ -199,7 +225,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Feature flags flip as their own step, after both swaps. `pm2 save` so a reboot
   keeps the new version.
 
-## 9. Trust and safety
+## 10. Trust and safety
 
 - Never claim Aadhaar, PAN or identity verification that did not happen. Each
   badge is a separate reviewed check; a plan purchase or a published profile
@@ -213,7 +239,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Never send a member's photo or number anywhere without that member's consent.
 - Report a scam to the member in plain words and keep the safety wording exact.
 
-## 10. Payments
+## 11. Payments
 
 - Prices and plan contents come from `backend/interest.py` and the product rules
   in `README.md`. A price in a doc, a PR body or a screenshot is not the live
@@ -227,7 +253,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Never invent a payment reference, a UTR or a provider event. Payment is not
   identity verification.
 
-## 11. Speed and SEO
+## 12. Speed and SEO
 
 - A page that opens slowly is not done, whatever the tests say (2026-12-10:
   Cherry reported slow clicks and a 502, and speed became a stated requirement).
@@ -239,7 +265,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Vendor and promo copy promises no reach, views, leads or delivery. The product
   rules in `README.md` say which sentences are allowed.
 
-## 12. Backup and recovery
+## 13. Backup and recovery
 
 - Archive before any change to live state, and test the restore on a separate
   volume. `PRODUCTION-DEPLOY.md` §1 and *Rebuild and rollback* own the procedure;
@@ -250,14 +276,14 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   deleted records, and there was no archive to put them back from).
 - A restore is proven by comparing records and media, not by an exit code.
 
-## 13. Never report being blocked
+## 14. Never report being blocked
 
 Find another route. Ask only for what genuinely needs a human: a decision only
 Cherry can make, a secret only he can enter, an account only he owns. "Blocked" is
 not a status you send, and neither is "waiting" (2026-12-09: workers sat idle
 while the reporter sent "waiting on you" pings; the work should have continued).
 
-## 14. Never do these
+## 15. Never do these
 
 - Claim a verification that did not happen, or approve your own work.
 - Invent a profile, member, story, testimonial or count.
@@ -269,7 +295,7 @@ while the reporter sent "waiting on you" pings; the work should have continued).
 - Work around a refusal in `scripts/update-vm.sh`, `backup-volume.sh` or
   `restore-volume.sh`.
 
-## 15. Checklists
+## 16. Checklists
 
 **A release, branch to main.** 1. `git fetch origin` and rebase onto current
 `origin/main`; a branch that is a sibling of main is not a release. 2. Run what
