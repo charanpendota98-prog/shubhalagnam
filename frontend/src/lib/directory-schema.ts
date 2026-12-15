@@ -1,66 +1,28 @@
 import { serializeJsonLd } from "./safe-json-ld";
 
-/**
- * Structured data for a directory hub (/castes, /vendors, /bureau).
- *
- * These pages carried only the layout's Organization + WebSite graph, so a
- * crawler saw no trail and no list on a page whose whole job is to be a list.
- * The trail names mirror the visible breadcrumbs the page renders.
- */
-const SITE = "https://manavivaha.in";
-
-type Crumb = { name: string; item: string };
 type ListItem = { name: string; url: string };
 
-export function directorySchema({
-  path,
-  name,
-  description,
-  trail,
-  items,
-}: {
-  path: string;
+export function directorySchema({ site, url, language, name, description, items }: {
+  site: string;
+  url: string;
+  language: "te-IN" | "en-IN";
   name: string;
   description: string;
-  trail: Crumb[];
   items?: ListItem[];
 }): string {
-  const url = `${SITE}${path}`;
-  const graph: Record<string, unknown>[] = [
-    {
-      "@type": "CollectionPage",
-      "@id": `${url}#page`,
-      url,
-      name,
-      description,
-      inLanguage: ["te-IN", "en-IN"],
-      isPartOf: { "@id": `${SITE}/#site` },
-      breadcrumb: { "@id": `${url}#breadcrumb` },
-    },
-    {
-      "@type": "BreadcrumbList",
-      "@id": `${url}#breadcrumb`,
-      itemListElement: trail.map((crumb, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: crumb.name,
-        item: crumb.item,
-      })),
-    },
-  ];
-  if (items && items.length) {
-    graph.push({
-      "@type": "ItemList",
-      "@id": `${url}#list`,
-      name,
-      numberOfItems: items.length,
-      itemListElement: items.map((item, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        name: item.name,
-        url: item.url,
-      })),
-    });
-  }
-  return serializeJsonLd({ "@context": "https://schema.org", "@graph": graph });
+  // Do not invent vendor listings or breadcrumb trails that neither locale displays.
+  const list = items?.length ? {
+    "@type": "ItemList",
+    "@id": `${url}#list`,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem", position: index + 1, name: item.name, url: item.url,
+    })),
+  } : undefined;
+  const page = {
+    "@type": "CollectionPage", "@id": `${url}#page`, url, name, description,
+    inLanguage: language, isPartOf: { "@id": `${site}/#site` },
+    ...(list ? { mainEntity: { "@id": list["@id"] } } : {}),
+  };
+  return serializeJsonLd({ "@context": "https://schema.org", "@graph": list ? [page, list] : [page] });
 }

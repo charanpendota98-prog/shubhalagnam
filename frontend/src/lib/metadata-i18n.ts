@@ -150,8 +150,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Vendor Promotion Kit", description: "Promotion tools for authorized wedding-service vendors." },
   },
   "/vendors/register": {
-    te: { title: "వెండర్ నమోదు", description: "రెండు నిమిషాల ఫారంలో మీ వ్యాపారాన్ని వివాహ సేవల డైరెక్టరీలో చేర్చండి; లిస్టింగ్ ప్యాకేజీలు ₹499 నుంచి, రివ్యూ తర్వాత ప్రచురణ." },
-    en: { title: "Vendor Registration", description: "Add your business to the wedding vendor directory with a two-minute form. Listing packages start at ₹499 and go live after review." },
+    te: { title: "వెండర్ నమోదు", description: "మీ వివాహ సేవల వ్యాపారం, సేవల విభాగం, ప్రాంతం వివరాలు పంపండి. వివరాలను రివ్యూ చేసిన తర్వాత లిస్టింగ్ గురించి తెలుసుకోండి." },
+    en: { title: "Vendor Registration", description: "Submit your wedding business, service category and location for review and learn how to list it in the Mana Vivaha directory." },
   },
   "/verify": {
     te: { title: "సెల్ఫీ రివ్యూ", description: "మీరు సమర్పించే సెల్ఫీ రివ్యూ కోసం పంపండి. ఇది గుర్తింపును లేదా ప్రొఫైల్‌లోని అన్ని వివరాలను నిర్ధారించదు." },

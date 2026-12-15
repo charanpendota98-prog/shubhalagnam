@@ -1,3 +1,4 @@
+import { buildCasteMetadata } from "@/lib/caste-metadata";
 /**
  * SEO landing page — /castes/reddy-bride-hyderabad
  * =================================================
@@ -62,60 +63,6 @@ async function loadCommunitySnapshot(casteName: string, role: "bride" | "groom",
   } catch {
     return null;
   }
-}
-
-type MetadataLang = "te" | "en";
-
-/**
- * Copy for one community landing page in one language.
- *
- * Both routes call this. Before, the English route copied the Telugu route's
- * title and description verbatim, so all 460 landing pages shipped a duplicate
- * title pair, and the description ran past 200 characters — Google cut it at
- * "…consent-based contact options". The Telugu route now carries Telugu copy
- * and the description stays under 160 characters in both languages.
- */
-export async function buildCasteMetadata(slug: string, lang: MetadataLang): Promise<Metadata> {
-  const parsed = parseSlug(slug);
-  if (!parsed) return { title: "Caste Matrimony Channels" };
-  const { caste, role, district } = parsed;
-  const placeEn = district
-    ? `${district.name}, ${district.state === "TS" ? "Telangana" : "Andhra Pradesh"}`
-    : "Telangana & Andhra Pradesh";
-  const placeTe = district ? district.name : "తెలంగాణ & ఆంధ్రప్రదేశ్";
-  const roleEn = role === "bride" ? "Bride" : "Groom";
-  const roleTe = role === "bride" ? "వధువు" : "వరుడు";
-  const title = lang === "te"
-    ? `${caste.name} ${roleTe} మ్యాట్రిమోనీ — ${placeTe}`
-    : `${caste.name} ${roleEn} Matrimony — ${placeEn}`;
-  const description = lang === "te"
-    ? `${caste.name} ${roleTe} ప్రొఫైల్స్ — ${placeTe}. సభ్యులే సమర్పించిన జాబితాలు, మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం.`
-    : `${caste.name} ${role} profiles in ${placeEn}. Member-submitted listings, first 3 interest requests free. Details are not independently verified.`;
-  return {
-    title,
-    description,
-    keywords: [
-      `${caste.name.toLowerCase()} matrimony`, `${caste.name.toLowerCase()} ${role} ${district?.name || "hyderabad"}`,
-      `${caste.name.toLowerCase()} sambandham`,
-      `telugu matrimony ${district?.name || "telangana"}`, "Telugu matrimony", "manavivaha",
-    ],
-    alternates: { canonical: `${SITE_CONFIG.siteUrl}/castes/${slug}`,languages:{"te-IN":`/castes/${slug}`,"en-IN":`/en/castes/${slug}`,"x-default":`/castes/${slug}`} },
-    openGraph: {
-      type: "website",
-      url: `${SITE_CONFIG.siteUrl}/castes/${slug}`,
-      siteName: "Mana Vivaha (మన వివాహ)",
-      locale: lang === "te" ? "te_IN" : "en_IN",
-      title,
-      description,
-      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ["/og-image.png"],
-    },
-  };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
