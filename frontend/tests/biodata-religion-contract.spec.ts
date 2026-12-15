@@ -74,7 +74,10 @@ for(const lang of ['en','te']){
     await page.locator('#biodata-religion').selectOption('Christian');
     await expect(page.getByLabel(te?'చర్చి పేరు':'Church / parish',{exact:true})).toHaveValue('');
     await page.locator('#biodata-profile-id').fill('FAIL');await page.getByRole('button',{name:te?'వివరాలు నింపండి':'Load details',exact:true}).click();
-    await expect(page.getByRole('status')).toContainText(te?'ప్రొఫైల్ లేదు':'No profile');
+    // Two status regions can be on this page (download status and lookup message),
+    // so scope to the one carrying the lookup text instead of the bare role.
+    await expect(page.getByRole('status').filter({hasText: te?'ప్రొఫైల్ లేదు':'No profile'}))
+      .toContainText(te?'ప్రొఫైల్ లేదు':'No profile');
     await expect(canvas).toContainText('ISOLATED B');await expect(canvas).toContainText('ID: PROFILE_B');
     await expect(canvas).not.toContainText('ISOLATED_A_');await expect(canvas).not.toContainText('/search/FAIL');
     await page.screenshot({path:info.outputPath('provenance.png')});
