@@ -311,7 +311,21 @@ IDENTITY_FIELDS = {"full_name", "name", "phone", "phone_encrypted", "email",
                    "caste", "sub_caste", "education", "occupation", "salary",
                    "annual_income", "family_details", "address", "dob",
                    "date_of_birth", "about_myself", "photo_urls"}
-check("G2 profile completeness only; no trust score", member_profile_response.status_code == 200 and "quality" in pm and "trust" not in pm and "trust_score" not in pm, pm.get("signin_required"))
+# Completeness is two things: a percentage a viewer may see, and a breakdown of which
+# fields the member left blank, which is the owner's business. G2 pins the viewer side to
+# the percent alone; G2c is the counterpart that would catch the field being dropped for
+# everyone, which a "no quality" assertion cannot tell apart from a correct gate.
+check("G2 non-owner view carries completeness percent and nothing else",
+      member_profile_response.status_code == 200
+      and set((pm.get("quality") or {})) == {"percent"}
+      and isinstance((pm.get("quality") or {}).get("percent"), int)
+      and "trust" not in pm and "trust_score" not in pm,
+      pm.get("quality"))
+_own = client.get(f"/api/search/{U1}", headers=member_hdr).json()
+_oq = _own.get("quality") or {}
+check("G2c owner view carries the full completeness object",
+      {"percent", "sections", "missing", "important_en", "important_telugu"} <= set(_oq),
+      sorted(_oq))
 check("G2b signed-out profile is a teaser: signin_required, no completeness",
       profile_response.status_code == 200 and p.get("signin_required") is True and "quality" not in p and "trust" not in p)
 check("G3 search/{id} lo phone key ledu", "phone" not in pm["profile"] and "phone_encrypted" not in pm["profile"])

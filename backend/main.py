@@ -4585,6 +4585,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
+    _completeness = profile_completeness(user)
     return {
         "profile": pub,
         "can_view_profile": True,
@@ -4595,10 +4596,13 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
                           "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
-        # Completeness names the fields a member has not filled in, so it belongs to
-        # the owner only, the same rule as GET /api/profile/{id}/quality
-        # (found 2026-12-15 riding on the public ID-search payload).
-        **({"quality": profile_completeness(user)} if is_owner else {}),
+        # Completeness as a percentage is a member-facing feature: it tells a viewer how
+        # much there is to read before they spend an interest request. The breakdown - which
+        # fields are blank, the missing list, the tips - is the owner's business only, the
+        # same rule as GET /api/profile/{id}/quality (found 2026-12-15 riding on the public
+        # ID-search payload). A viewer therefore gets the percent and nothing else; the chip
+        # on the profile page reads it, and it must never be absent or the chip shows 0%.
+        **({"quality": _completeness} if is_owner else {"quality": {"percent": _completeness.get("percent", 0)}}),
         "consent_note_telugu": "🔒 Contact details are not public. They become available in accepted-request account views after profile-owner acceptance; notification delivery is not guaranteed. Independently verify member-provided details.",
         "is_photo_blur": bool(private_photo and not is_owner),
         "observations": observations,
