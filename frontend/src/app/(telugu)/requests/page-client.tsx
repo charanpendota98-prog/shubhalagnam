@@ -123,14 +123,13 @@ export default function RequestsPage() {
   // ---- load my ID (localStorage / ?id=) + plans -------------------------
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const fromUrl = sp.get("id") || "";
+    // Identity comes from what this browser already holds or from the member
+    // typing it, never from the query string: ?id=XXXX used to write a stranger's
+    // ID into localStorage, and every page that reads that key then showed a
+    // signed-in state for an account nobody had logged into.
     const stored = window.localStorage.getItem("tsap_id") || "";
-    const id = (fromUrl || stored || "").toUpperCase();
-    if (id) {
-      setMyId(id);
-      window.localStorage.setItem("tsap_id", id);
-    }
+    const id = stored.toUpperCase();
+    if (id) setMyId(id);
     fetch("/api/plans")
       .then((r) => readApiJson(r))
       .then((d) => {

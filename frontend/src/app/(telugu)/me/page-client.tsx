@@ -21,6 +21,7 @@ import VisitDigest from "@/components/VisitDigest";
 const MemberEcosystemHub = dynamic(() => import("@/components/MemberEcosystemHub"), { ssr: false });
 const Phase2MemberWorkspace = dynamic(() => import("@/components/Phase2MemberWorkspace"), { ssr: false });
 import AuthGate from "@/components/AuthGate";
+import { useSession } from "@/lib/auth";
 import PushBell from "@/components/PushBell";
 import AccountEmailPanel from "@/components/AccountEmailPanel";
 import PayBox from "@/components/PayBox";
@@ -89,6 +90,9 @@ const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: Cr
 function AccountTabLabel({ tab, children }: { tab: Tab; children: React.ReactNode }) { const Icon = TAB_ICONS[tab]; return <span className="flex items-center gap-2"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{children}</span></span>; }
 
 export default function MePage() {
+  // A stored profile ID is a convenience, not a session: only a verified one
+  // may be presented as this visitor's account.
+  const { authenticated: sessionAuthenticated, ready: sessionReady } = useSession();
   const { lang } = useLang();
   const te = lang === "te";
   const [myId, setMyId] = useState("");
@@ -189,6 +193,20 @@ export default function MePage() {
     }
   };
 
+  // A stored profile ID is not a session. Before this, a stale ID in the browser
+  // made the account page render its signed-in header and an error about "your
+  // latest changes", which reads as somebody's account. Ask for the login instead.
+  if (sessionReady && !sessionAuthenticated) return (
+    <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
+      <AuthGate
+        title={te ? "మీ ప్రొఫైల్ చూడటానికి లాగిన్ అవ్వండి" : "Login to view your profile"}
+        note={te
+          ? "మీ ప్రొఫైల్ వివరాలు చూడటానికి లేదా ఎడిట్ చేయడానికి ఫోన్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి — ఈ లాగిన్‌కు SMS/WhatsApp OTP ఉపయోగించబడదు."
+          : "Sign in with your phone number and password to view or edit your profile. This login does not use SMS/WhatsApp OTP."}
+      />
+    </div>
+  );
+
   return (
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
       <Tilt3D />
@@ -204,7 +222,7 @@ export default function MePage() {
         <div className="min-w-0">
           {/* The section name already lives in the intro band above, so the
               toolbar only carries the account's own identifier. */}
-          {myId ? (
+          {myId && sessionAuthenticated ? (
             <p className="font-mono text-xs font-bold text-slate-500">
               {te ? "మీ ID" : "Your ID"}: {myId}
             </p>
