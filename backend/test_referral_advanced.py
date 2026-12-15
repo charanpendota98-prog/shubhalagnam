@@ -99,9 +99,9 @@ check("3+ same-phone joins → multi_account_review flag (block ledu)", _r3["ok"
 _telugu_terms = R.referral_terms_telugu()
 check("Terms lo 'no fixed referral-count cap' line (kani eligibility/review untayi)",
       "cap లేదు" in _telugu_terms["no_conditions_telugu"]
-      and "review" in _telugu_terms["no_conditions_telugu"], _telugu_terms["no_conditions_telugu"][:60])
+      and "రివ్యూ" in _telugu_terms["no_conditions_telugu"], _telugu_terms["no_conditions_telugu"][:60])
 check("Terms: duplicate/self-referral block kaadu — review matrame (soft rule)",
-      any("duplicate" in r and "review" in r and "బ్లాక్" not in r
+      any("duplicate" in r and "రివ్యూ" in r and "బ్లాక్" not in r
           for r in _telugu_terms["rules_telugu"]))
 check("v2.3: daily/lifetime SOFT caps removed (hard gates in referral_attribute)",
       not hasattr(R, "DAILY_PAYING_SOFT_CAP") and not hasattr(R, "LIFETIME_SOFT_CAP"))
