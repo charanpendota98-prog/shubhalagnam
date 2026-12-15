@@ -44,7 +44,7 @@ const joinedEn = en.map((row) => row.a).join(" ");
 check("says profiles are not verified", /not independently verified/i.test(joinedEn));
 check("never claims verification", !/\bverified profiles\b/i.test(joinedEn));
 check("states registration is free with 3 requests", /free/i.test(joinedEn) && /3 interest requests/.test(joinedEn));
-check("states the ₹99 / 5 requests plan", /₹99/.test(joinedEn) && /5 interest requests/.test(joinedEn));
+check("states paid plan prices are reference-only on the pricing page", /pricing page/i.test(joinedEn) && /reference only/i.test(joinedEn));
 check("contact details follow acceptance", /accept/i.test(joinedEn));
 check("WhatsApp delivery is not guaranteed", /not guaranteed/i.test(joinedEn));
 check("denies being an official body", /not an official|independent listing platform/i.test(joinedEn));

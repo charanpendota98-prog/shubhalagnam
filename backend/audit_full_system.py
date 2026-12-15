@@ -219,11 +219,11 @@ def run_deep_audit():
     res_ref_validate = client.get("/api/referral/validate/SUR0001")
     report("Referral Code Validation Endpoint (/api/referral/validate/{code})", res_ref_validate.status_code == 200)
 
-    res_card_story = client.get(f"/api/referral/{tsap_g}/earnings-card.png?format=story")
+    res_card_story = client.get(f"/api/referral/{tsap_g}/poster.png?style=status")
     report("Referral Story Poster (1080x1920)", res_card_story.status_code == 200 and len(res_card_story.content) > 5000,
            f"Byte length: {len(res_card_story.content)}")
 
-    res_card_banner = client.get(f"/api/referral/{tsap_g}/earnings-card.png?format=banner")
+    res_card_banner = client.get(f"/api/referral/{tsap_g}/poster.png")
     report("Referral Banner Poster (1200x630)", res_card_banner.status_code == 200 and len(res_card_banner.content) > 5000,
            f"Byte length: {len(res_card_banner.content)}")
 

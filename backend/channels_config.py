@@ -77,7 +77,7 @@ CHANNELS = {
         "name": "📢 మన వివాహ Official — TS-AP",
         "username": "TSAP_MATRIMONY",
         "desc": ("మన వివాహ — TS & AP Telugu Matrimony 🇮🇳\n"
-                 "₹99 సంబంధం • మొదటి 3 FREE\n"
+                 "మొదటి 3 FREE • ప్లాన్ ధరలు manavivaha.in/pricing\n"
                  "Matrimony updates, approved stories when available, and safety information.\n"
                  "Website: manavivaha.in"),
         "hashtags": ["#ManaVivaha", "#TSAPMatrimony", "#99keSambandham"],

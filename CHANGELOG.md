@@ -4,6 +4,17 @@ Entries below are preserved as historical notes from earlier branches and work s
 
 For current repository scope and safe validation, see [`FINAL-TOP-MATRIMONY-SUMMARY.md`](docs/archive/FINAL-TOP-MATRIMONY-SUMMARY.md), [`README.md`](README.md), and [`LOCAL-TEST-VS-ORACLE-DEPLOY.md`](LOCAL-TEST-VS-ORACLE-DEPLOY.md).
 
+## 2026-12-15 — Trust and safety: fake profiles, duplicate photos, spam
+
+**Domain:** Trust & Safety. **Flag:** `TRUST_SIGNALS` (default unset = off; `shadow` records only). No paid service, no member data touched, tests use synthetic fixtures.
+
+- **Duplicate / near-duplicate photos** — `backend/photo_dup.py`: file digest plus three gradient hashes and a 16x16 thumbnail of the face region, aligned to the box `photo_face` now returns (`face_box`, additive). Measured on `scripts/calibrate_photo_dup.py`: recall 0.907, false-positive rate 0.57% (7 of 1225 different-person pairs, worst-case same-studio corpus). Staff-review signal only, never an auto-reject. Known false negative: mirrored copies.
+- **Same-person clusters and contact quality** — `backend/trust_signals.py`: phone/mailbox/device/name+DOB/reused-photo overlap, disposable and role mailboxes, provider typos, mailbox aliasing, phone pattern checks. A family registering two children from one browser stays in `clear`/`watch`.
+- **Scam and spam wording** — English and Telugu money/visa/army/off-platform/advertising patterns with leet, spaced-letter and zero-width folding, plus repeat-message detection on interest notes. Legitimate H1B/Dubai-salary bios stay clear.
+- **Wiring** — `backend/main.py`: signals recorded at registration, profile edit and interest send; `GET /api/trust/queue` for staff; staff-only fields excluded from the owner profile response and from `safe_user`.
+- **Report / block where the member is** — `frontend/src/components/SafetyActions.tsx` on every request row (category + detail report, block with the consequence spelled out). `tsc --noEmit` and `next build` pass.
+- **Design, cost and open items** — `docs/TRUST-SAFETY-DESIGN.md`. Not deployed.
+
 ## 2026-10-01 — Phase 14: token revocation ("logout everywhere" + incident-response remediation)
 
 ### P1 — Fixed: no way to invalidate an auth token before its natural 30-day expiry

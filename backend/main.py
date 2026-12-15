@@ -23,7 +23,9 @@ if _backend_dir not in sys.path:
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form, Body
 from starlette.concurrency import run_in_threadpool
 from photo_face import check_photo_face
+import photo_dup
 import photo_quality
+import trust_signals
 from photo_text import check_photo_text
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -2077,7 +2079,7 @@ def control_high_intent_leads(request: Request, limit: int = 50):
         phone = u.get("phone", "")
         full_name = u.get("full_name", "")
         tsap_id = u.get("tsap_id", "")
-        wa_msg = f"💐 నమస్కారం {full_name} గారు!\n\nమన వివాహ లో మీ ప్రొఫైల్ ({tsap_id}) కి మ్యాచ్‌ల సంఖ్య పెరుగుతోంది. నేరుగా 5 కుటుంబాల ఫోన్ నంబర్లు అన్‌లాక్ చేసుకోవడానికి ఈరోజే మా *₹99 స్వాగతం ప్లాన్* తీసుకోండి (50% స్పెషల్ ఆఫర్):\nhttps://manavivaha.in/pricing\n\nమీరు UPI QR / PhonePe ద్వారా చెల్లించడానికి ఇక్కడే రిప్లై ఇవ్వగలరు."
+        wa_msg = f"💐 నమస్కారం {full_name} గారు!\n\nమన వివాహ లో మీ ప్రొఫైల్ ({tsap_id}) కి మ్యాచ్‌లు పెరుగుతున్నాయి. నమోదు ఉచితం — మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్ ధరలు ఇక్కడ చూడవచ్చు: https://manavivaha.in/pricing (చెల్లింపు ఇంకా తెరవలేదు). సంప్రదింపు వివరాలు ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే కనిపిస్తాయి."
         rows.append({
             "tsap_id": tsap_id,
             "full_name": full_name,
@@ -3644,7 +3646,13 @@ async def register(
             })
         photo_verdict["checks"].update(face_verdict["checks"])
         await _photo_quality_gate(photo_data, photo_verdict["checks"], _staff_hints)
-        _photo_dup_check(photo_data, photo_verdict["checks"])
+        _photo_dup_check(photo_data, photo_verdict["checks"],
+                         face_box=(face_verdict.get("checks") or {}).get("face_box"))
+        # A duplicate match is staff evidence: keep it with the other staff-only
+        # photo hints instead of the checks the member can read back.
+        _dup = photo_verdict["checks"].pop("photo_dup_match", None)
+        if _dup:
+            _staff_hints["photo_duplicate"] = _dup
         try:
             photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
             photo_verdict["checks"]["sanitized_bytes"] = len(photo_data)
@@ -4001,6 +4009,12 @@ async def register(
                 "expectations": expectations,
                 "exp_filters": {"ageMin": exp_age_min, "ageMax": exp_age_max, "job": exp_job, "location": exp_location, "caste": exp_caste},
             }
+            # 🛡️ Trust signals: duplicate-account, contact-quality and scam-wording
+            # evidence for staff review. TRUST_SIGNALS unset means off (no field
+            # written, nothing changes); it never rejects or hides a profile.
+            _trust = _trust_signals_for(user, request)
+            if _trust is not None:
+                user["trust"] = _trust
             # Generate the pending/monogram card before the first durable checkpoint
             # so a lost response cannot leave the profile committed without its
             # advertised card metadata.
@@ -4260,13 +4274,13 @@ async def register(
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
-        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid: ₹99 → 5 requests"),
+        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
         message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
                         % (tsap_id, len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
         next_steps=["Profile review (timing may vary)", "Recent profiles with factual comparisons",
-                    "₹99 pay → 5 ఆసక్తి రిక్వెస్ట్లు (మొదటి 3 FREE)",
+                    "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం · పెయిడ్ ప్లాన్ ధరలు /pricing లో (చెల్లింపు ఇంకా తెరవలేదు)",
                     "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
         auto_post_queue=auto_queue,
         top_3_matches=top_matches,
@@ -4345,7 +4359,7 @@ def free_plan_clarity():
         "faq_telugu": [
             {"q": "3 profiles FREE అంటే ఏంటి?", "a": "Register అయ్యాక 3 ఆసక్తి రిక్వెస్ట్లు పంపొచ్చు — ఒక్క request కి ఒక profile. Public search లో numbers locked."},
             {"q": "Numbers ఎప్పుడు కనిపిస్తాయి?", "a": "మీరు interest పంపిన తర్వాత profile owner accept చేస్తే, accepted-request account flows లో contact details అందుబాటులోకి వస్తాయి. Paid plan acceptance ను bypass చేయదు."},
-            {"q": "₹99 ఎందుకు ఇవ్వాలి?", "a": "మొదటి 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు తర్వాత ₹99 plan 5 credits ఇస్తుంది. Validity 30 రోజులు; credit refund policy account లో చూపినట్లు వర్తిస్తుంది."},
+            {"q": "Paid plan ధరలు ఎక్కడ ఉన్నాయి?", "a": "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం. పెయిడ్ ప్లాన్లు, వాటి ధరలు /pricing లో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక request కు ఒక credit; credit refund policy account లో చూపినట్లు వర్తిస్తుంది."},
             {"q": "మీ number ఎవరికీ తెలుస్తుంది?", "a": "Public profile/search లో కాదు. Accepted request లో profile owner మరియు requester account flows లో contact details కనిపించవచ్చు; configured notification delivery guaranteed కాదు."},
         ],
         "cta": {"register": "/register", "pricing": "/pricing", "requests": "/requests", "demo": "/matches"},
@@ -4571,6 +4585,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
+    _completeness = profile_completeness(user)
     return {
         "profile": pub,
         "can_view_profile": True,
@@ -4579,9 +4594,15 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "contact_locked": True,
         "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
-                          "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ₹99 నుంచి",
+                          "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
-        "quality": profile_completeness(user),
+        # Completeness as a percentage is a member-facing feature: it tells a viewer how
+        # much there is to read before they spend an interest request. The breakdown - which
+        # fields are blank, the missing list, the tips - is the owner's business only, the
+        # same rule as GET /api/profile/{id}/quality (found 2026-12-15 riding on the public
+        # ID-search payload). A viewer therefore gets the percent and nothing else; the chip
+        # on the profile page reads it, and it must never be absent or the chip shows 0%.
+        **({"quality": _completeness} if is_owner else {"quality": {"percent": _completeness.get("percent", 0)}}),
         "consent_note_telugu": "🔒 Contact details are not public. They become available in accepted-request account views after profile-owner acceptance; notification delivery is not guaranteed. Independently verify member-provided details.",
         "is_photo_blur": bool(private_photo and not is_owner),
         "observations": observations,
@@ -5135,7 +5156,8 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # 🛡️ Defense-in-depth: even for the verified owner, never echo the
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
-                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints")}
+                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints",
+                                 "trust", "text_checks", "message_checks")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
     # Same privacy field the search route returns; this route is owner-only, so
@@ -5384,6 +5406,10 @@ def _update_user_profile(payload: dict, request: Request):
             user.update(user_before)
             _regenerate_profile_card(user)
             raise HTTPException(503, "Privacy change could not be applied safely. Please try again.")
+
+    # Scam wording is re-scored on every edit; a bio that was clean at
+    # registration can be edited into a money request later.
+    _record_text_signals(user)
 
     # Profile edits are durable state transitions.  Do not report success after
     # an in-memory-only mutation that would disappear on restart.
@@ -6202,13 +6228,6 @@ def _referral_poster_response(user: dict, style: str):
     except Exception as e:
         raise HTTPException(500, "Poster generate avvaledu: %s" % str(e)[:120])
 
-
-@app.get("/api/referral/{tsap_id}/earnings-card.png")
-def referral_earnings_card_user(tsap_id: str, format: str = "story", request: Request = None):
-    """The member's own referral poster; it carries their name, so owner only."""
-    require_owner(request, tsap_id)
-    user = _public_referral_target(tsap_id)
-    return _referral_poster_response(user, "status" if format.lower() in ("story", "status") else "square")
 
 @app.get("/api/referral/{tsap_id}/poster.png")
 def referral_poster(tsap_id: str, style: str = "square", request: Request = None):
@@ -7533,7 +7552,7 @@ async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[d
     checks.update(_qv["checks"])
 
 
-def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = ""):
+def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=None):
     """Record the photo's perceptual hash; with PHOTO_DUP_GATE on, reject a near-identical
     photo already on another profile. The hash is a similarity key, not a recognition feature.
 
@@ -7545,10 +7564,40 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = ""):
     not atomic; concurrent identical uploads can both pass."""
     try:
         h = photo_quality.phash(data)
+        checks["phash"] = format(h, "016x")
     except Exception:
-        return
-    checks["phash"] = format(h, "016x")
-    if os.environ.get("PHOTO_DUP_GATE", "").lower() not in ("1", "true", "on"):
+        h = None
+    # Second fingerprint, aligned to the detected face box: it survives a recrop or
+    # a re-encode where a whole-frame hash does not (scripts/calibrate_photo_dup.py).
+    fp = None
+    try:
+        fp = photo_dup.fingerprint(data, face_box)
+        checks["photo_fp"] = fp
+    except Exception:
+        fp = None
+    # Shadow duplicate match: recorded for a staff reviewer, never a rejection. A
+    # genuine member may be re-registering, and a wrong auto-reject turns away a
+    # real person, so a match only puts both photos in front of a human.
+    if fp is not None and os.environ.get("TRUST_SIGNALS", "").strip().lower() in _TRUST_MODES:
+        known = {}
+        for _u in DB_USERS:
+            if not isinstance(_u, dict) or not _u.get("tsap_id"):
+                continue
+            if exclude_tid and str(_u.get("tsap_id")) == exclude_tid:
+                continue
+            _fp = _photo_fp_of(_u)
+            if isinstance(_fp, dict):
+                known[str(_u["tsap_id"])] = _fp
+        _dup_owner, _dup_match = photo_dup.best_match(fp, known)
+        if _dup_owner and _dup_match and photo_dup.rank(_dup_match["verdict"]) >= 1:
+            checks["photo_dup_match"] = {
+                "tsap_id": _dup_owner,
+                "verdict": _dup_match["verdict"],
+                "dhash": _dup_match["dhash"],
+                "corr": _dup_match["corr"],
+                "label": photo_dup.verdict_label(_dup_match["verdict"]),
+            }
+    if h is None or os.environ.get("PHOTO_DUP_GATE", "").lower() not in ("1", "true", "on"):
         return
     known = {}
     for _u in DB_USERS:
@@ -7565,6 +7614,137 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = ""):
             "message_telugu": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి.",
             "en": "This photo is already used on another profile. Upload your own recent photo.",
             "te": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి."})
+
+_TRUST_MODES = ("shadow", "on", "1", "true")
+
+
+def _photo_fp_of(u) -> dict | None:
+    """Stored duplicate-detection fingerprint for one profile, if any."""
+    checks = u.get("photo_checks") if isinstance(u, dict) else None
+    fp = checks.get("photo_fp") if isinstance(checks, dict) else None
+    return fp if isinstance(fp, dict) else None
+
+
+def _trust_signals_for(user: dict, request=None) -> dict | None:
+    """Registration trust signals: duplicate-account, contact quality and bio wording.
+
+    Returns None when TRUST_SIGNALS is unset, so an unflagged deploy writes nothing
+    and behaves exactly as before. Never rejects or hides: the result is stored for
+    the staff review queue and is not part of any member-facing serializer."""
+    if os.environ.get("TRUST_SIGNALS", "").strip().lower() not in _TRUST_MODES:
+        return None
+    try:
+        accounts = []
+        for other in DB_USERS:
+            if not isinstance(other, dict) or not other.get("tsap_id"):
+                continue
+            if str(other.get("tsap_id")) == str(user.get("tsap_id")):
+                continue
+            accounts.append({"tsap_id": other.get("tsap_id"), "phone": other.get("phone"),
+                             "email": other.get("email"), "name": other.get("full_name"),
+                             "dob": other.get("dob"), "device_hash": other.get("device_hash"),
+                             "photo_fp": _photo_fp_of(other)})
+        device = str(user.get("device_hash") or "")
+        if not device and request is not None:
+            try:
+                device = device_hash_from_headers(request.headers)
+            except Exception:
+                device = ""
+        return trust_signals.registration_signals(
+            phone=str(user.get("phone") or ""),
+            email=str(user.get("email") or ""),
+            name=str(user.get("full_name") or ""),
+            dob=str(user.get("dob") or ""),
+            device_hash=device,
+            photo=_photo_fp_of(user),
+            existing_accounts=accounts,
+            is_nri=bool(user.get("is_nri")),
+            country=str(user.get("country") or "India"),
+            bio=" ".join(str(user.get(k) or "") for k in ("about_myself", "about_family", "expectations")))
+    except Exception:
+        return None
+
+
+def _record_text_signals(user: dict) -> None:
+    """Re-score the member's own prose after a profile edit. Staff-only field."""
+    if os.environ.get("TRUST_SIGNALS", "").strip().lower() not in _TRUST_MODES:
+        return
+    try:
+        text = " ".join(str(user.get(k) or "") for k in ("about_myself", "about_family", "expectations"))
+        if not text.strip():
+            user.pop("text_checks", None)
+            return
+        user["text_checks"] = trust_signals.text_signals(text)
+    except Exception:
+        pass
+
+
+def _attach_message_signals(rec: dict, note: str, from_id: str) -> None:
+    """Record scam wording and copy-paste repetition on an interest message.
+
+    Record-only: the request is still delivered. One member asking many others for
+    money or an off-site number is the pattern worth showing a reviewer."""
+    if os.environ.get("TRUST_SIGNALS", "").strip().lower() not in _TRUST_MODES or not note:
+        return
+    try:
+        text = trust_signals.text_signals(note)
+        previous = [str(i.get("note") or "") for i in DB_INTERESTS
+                    if isinstance(i, dict) and str(i.get("from_id")) == str(from_id)]
+        repeat = trust_signals.repetition_signals(note, previous)
+        if text["score"] or repeat["score"]:
+            rec["message_checks"] = {
+                "text": text,
+                "repetition": repeat,
+                "band": trust_signals.worse_band(text["band"], repeat["band"]),
+            }
+    except Exception:
+        pass
+
+
+def _trust_queue(limit: int = 100) -> dict:
+    """Staff review queue built from stored signals. Read-only: no mutation, no action."""
+    items = []
+    for u in DB_USERS:
+        if not isinstance(u, dict) or not u.get("tsap_id"):
+            continue
+        tsap_id = str(u.get("tsap_id"))
+        trust = u.get("trust") if isinstance(u.get("trust"), dict) else None
+        if trust and trust.get("band") in ("review", "high"):
+            items.append(trust_signals.review_item(
+                tsap_id=tsap_id, kind="registration", signals=trust,
+                detail="; ".join(str(r.get("detail") or r.get("code")) for r in trust.get("reasons", [])[:6])))
+        dup = (u.get("photo_staff_hints") or {}).get("photo_duplicate")
+        if isinstance(dup, dict) and dup.get("verdict") in ("near_duplicate", "same_file"):
+            items.append({"tsap_id": tsap_id, "kind": "photo_duplicate",
+                          "score": 50 if dup.get("verdict") == "same_file" else 40,
+                          "band": "review", "reasons": ["PHOTO_ALREADY_USED"], "categories": [],
+                          "detail": "%s (%s) — dHash %s, corr %s" % (
+                              dup.get("label", ""), dup.get("tsap_id", ""), dup.get("dhash"), dup.get("corr"))})
+        text = u.get("text_checks") if isinstance(u.get("text_checks"), dict) else None
+        if text and text.get("band") in ("review", "high"):
+            items.append(trust_signals.review_item(
+                tsap_id=tsap_id, kind="profile_text", signals=text,
+                detail=", ".join(str(h.get("phrase")) for h in text.get("hits", [])[:4])))
+    for rec in DB_INTERESTS:
+        if not isinstance(rec, dict):
+            continue
+        checks = rec.get("message_checks") if isinstance(rec.get("message_checks"), dict) else None
+        if not checks or checks.get("band") not in ("review", "high"):
+            continue
+        text = checks.get("text") or {}
+        repeat = checks.get("repetition") or {}
+        items.append(trust_signals.review_item(
+            tsap_id=str(rec.get("from_id") or ""), kind="interest_message",
+            signals={"score": max(int(text.get("score") or 0), int(repeat.get("score") or 0)),
+                     "band": checks.get("band"), "categories": text.get("categories", []),
+                     "reasons": [{"code": c} for c in repeat.get("reasons", [])]},
+            detail="to %s: %s" % (rec.get("to_id", ""),
+                                   ", ".join(str(h.get("phrase")) for h in text.get("hits", [])[:4]))))
+    items.sort(key=lambda r: (-int(r.get("score") or 0), str(r.get("tsap_id"))))
+    cap = max(1, min(int(limit or 100), 500))
+    return {"count": len(items), "items": items[:cap],
+            "note": "Signals for a human reviewer. Nothing here has been actioned."}
+
 
 def _reindex_users():
     global _USERS_ID_MAP, _USERS_PHONE_MAP
@@ -7647,7 +7827,7 @@ def credits_endpoint(tsap_id: str, request: Request = None):
         "refunded": len([i for i in sent if i.get("credit_refunded")]),
         "plans": plan_list(),
         "message_telugu": ("✅ మీ దగ్గర %d interest-request credits ఉన్నాయి" % u.get("credits", 0)) if u.get("credits", 0) > 0
-                          else "⚠️ Credits అయిపోయాయి — ₹99 plan లో 5 ఆసక్తి రిక్వెస్ట్లు ఉన్నాయి",
+                          else "⚠️ Credits అయిపోయాయి. పెయిడ్ ప్లాన్లు, ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
     }
 
 
@@ -7746,7 +7926,7 @@ async def interest_send(payload: dict, request: Request = None):
                 return JSONResponse(status_code=402, content={
                     "success": False, "reason": "credits_ledu", "credits": frm.get("credits", 0),
                     "plans": plan_list(), "pay_url": "/requests#plans",
-                    "message_telugu": "⚠️ Credits అయిపోయాయి — ₹99 తో 5, ₹199 తో 12, ₹299 తో 25 ఆసక్తి రిక్వెస్ట్లు పొందండి",
+                    "message_telugu": "⚠️ Credits అయిపోయాయి. పెయిడ్ ప్లాన్లు, ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                     "message_en": "No request credits remain. Choose a plan to continue.",
                 })
             _en = ("You already sent a request to this profile. Please wait for their reply." if "already" in reason
@@ -7776,6 +7956,7 @@ async def interest_send(payload: dict, request: Request = None):
             return JSONResponse(status_code=402, content={"success": False, "plans": plan_list(),
                                                           "message_telugu": deduct.get("message_telugu", "Credits లేదు")})
         DB_INTERESTS.append(rec)
+        _attach_message_signals(rec, note, from_id)
         if not _persist_core_state():
             if rec in DB_INTERESTS:
                 DB_INTERESTS.remove(rec)
@@ -8782,7 +8963,11 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
             })
         verdict["checks"].update(face_verdict["checks"])
         await _photo_quality_gate(data, verdict["checks"], _staff_hints)
-        _photo_dup_check(data, verdict["checks"], exclude_tid=_tid)
+        _photo_dup_check(data, verdict["checks"], exclude_tid=_tid,
+                         face_box=(face_verdict.get("checks") or {}).get("face_box"))
+        _dup = verdict["checks"].pop("photo_dup_match", None)
+        if _dup:
+            _staff_hints["photo_duplicate"] = _dup
     try:
         data = sanitize_photo(data, verdict["checks"]["format"])
         verdict["checks"]["sanitized_bytes"] = len(data)
@@ -10245,7 +10430,7 @@ def digest_preview(request: Request = None):
         f"🔥 Top castes: " + ", ".join(f"{c} ({n})" for c, n in top) + "\n"
         f"━━━━━━━━━━━━━━━━\n"
         f"💌 Interest pampu → WhatsApp లో మీ profile share\n"
-        f"🎁 మొదటి 3 requests FREE • ₹99 → 5 profiles\n"
+        f"🎁 మొదటి 3 requests FREE • ప్లాన్ ధరలు /pricing లో\n"
         f"📝 FREE register: {os.getenv('SITE_URL', 'https://manavivaha.in')}/register"
     )
     entry = {"at": datetime.utcnow().isoformat(), "brides": len(brides), "grooms": len(grooms)}
@@ -10701,6 +10886,16 @@ def api_report(payload: dict, request: Request = None):
             "stats": safety.report_stats(DB_REPORTS)}
 
 
+@app.get("/api/trust/queue")
+def api_trust_queue(limit: int = 100, request: Request = None):
+    """Staff-only trust review queue: account clusters, reused photos, scam wording.
+
+    Read-only. Every row is evidence for a human: the site's rule is that a
+    signal never hides, bans or rejects a profile on its own."""
+    require_admin(request, staff_ok=True)
+    return _trust_queue(limit)
+
+
 @app.get("/api/moderation/queue")
 def api_moderation_queue(limit: int = 50, request: Request = None):
     require_admin(request, staff_ok=True)
@@ -10961,8 +11156,13 @@ def admin_force_logout(tsap_id: str, request: Request):
 
 
 @app.get("/api/profile/{tsap_id}/quality")
-def profile_quality(tsap_id: str):
-    """Return profile-completeness guidance only; it is not an identity or match score."""
+def profile_quality(tsap_id: str, request: Request = None):
+    """Return profile-completeness guidance only; it is not an identity or match score.
+
+    Owner-only: completeness names the fields a member has not filled in, which is
+    their private business. Every sibling endpoint on the requests page was already
+    owner-gated; this one was not (found 2026-12-15 by a cross-member read test)."""
+    require_owner(request, tsap_id)
     u = _find_user(tsap_id)
     if not u:
         raise HTTPException(404, "Profile dorakaledu")

@@ -103,9 +103,13 @@ def _register(c, phone, photo=PORTRAIT):
 
 
 def _upload(c, tsap_id, token, photo=PORTRAIT):
+    # A client that also carries a session cookie must send the CSRF token, exactly
+    # like a browser. Without this the result depended on whether an earlier test
+    # module had switched the global MEMBER_COOKIE_SESSIONS mode on.
     return c.post("/api/photo/upload", data={"tsap_id": tsap_id},
                   files={"file": ("fixture.jpg", photo, "image/jpeg")},
-                  headers={"X-Tsap-Token": token})
+                  headers={"X-Tsap-Token": token,
+                           "X-CSRF-Token": c.cookies.get("mv_member_csrf", "")})
 
 
 def _different_photo():

@@ -78,7 +78,7 @@ export const metadata: Metadata = {
   keywords: [
     "మన వివాహ", "Mana Vivaha", "Telugu matrimony", "TS matrimony", "AP matrimony", "Reddy matrimony", "Kamma matrimony",
     "Kapu matrimony", "Brahmin matrimony", "Vysya matrimony", "Madiga matrimony", "Lambada matrimony", "Muslim matrimony Telugu",
-    "Christian matrimony Telugu", "second marriage Telugu", "₹99 matrimony", "manavivaha",
+    "Christian matrimony Telugu", "second marriage Telugu", "free matrimony registration", "manavivaha",
     "Telangana brides", "Telangana grooms", "Andhra brides", "NRI Telugu matrimony",
   ],
   authors: [{ name: "మన వివాహ (Mana Vivaha)" }],

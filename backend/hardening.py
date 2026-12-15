@@ -62,7 +62,14 @@ def _flag(name: str, default: str = "") -> str:
 
 
 def dev_mode() -> bool:
-    """Tests / local harness — enforcement skip (ఒక chota decide అవుతుంది)."""
+    """Tests / local harness — enforcement skip (ఒక chota decide అవుతుంది).
+
+    Never in production: a development switch left in a live environment is
+    ignored here as well as in auth_policy, so one stale env var cannot open the
+    site from either direction.
+    """
+    if PRODUCTION:
+        return False
     return _flag("WA_TEST_FAST") in ("1", "true", "yes", "on") or _flag("TSAP_AUTH_MODE") in ("off", "dev", "test")
 
 

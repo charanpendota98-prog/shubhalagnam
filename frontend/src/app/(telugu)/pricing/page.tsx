@@ -6,8 +6,11 @@ import PricingPageClient, { type PricingSnapshot } from "./page-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = translateMetadata({
-  title: "Pricing & Plans — From ₹99",
-  description: "Review current plans starting at ₹99. Free registration includes the first three interest requests; add-ons and sponsored services are separate. Contact access follows profile-owner acceptance.",
+  // No price in the title or description: the page's own cards carry the
+  // numbers, and a tab title that quotes a price goes stale the moment a price
+  // moves or a plan stops being sold.
+  title: "Pricing & plans",
+  description: "What each plan includes. Free registration includes the first 3 interest requests; add-ons and sponsored services are separate. Contact access follows profile-owner acceptance.",
   alternates: { canonical: "https://manavivaha.in/pricing" },
 },"/pricing","te");
 

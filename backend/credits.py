@@ -35,11 +35,11 @@ def deduct_credit(user: Dict) -> Dict:
         import ecosystem3 as ECOSYSTEM3
         res = ECOSYSTEM3.consume_credit_fifo(user, reason="interest_request")
         if not res.get("ok"):
-            return {"success": False, "message_telugu": "⚠️ Credits అయిపోయాయి. Interest requests కోసం ₹99 plan లో 5 credits ఉన్నాయి.", "credits": 0}
+            return {"success": False, "message_telugu": "⚠️ Credits అయిపోయాయి. పెయిడ్ ప్లాన్లు, ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు.", "credits": 0}
         return {"success": True, "credits": user["credits"], "message_telugu": f"✅ Interest request credit వాడబడింది. మిగిలిన credits: {user['credits']}"}
     except Exception:
         if user.get("credits", 0) <= 0:
-            return {"success": False, "message_telugu": "⚠️ Credits అయిపోయాయి. Interest requests కోసం ₹99 plan లో 5 credits ఉన్నాయి.", "credits": 0}
+            return {"success": False, "message_telugu": "⚠️ Credits అయిపోయాయి. పెయిడ్ ప్లాన్లు, ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు.", "credits": 0}
         user["credits"] -= 1
         return {"success": True, "credits": user["credits"], "message_telugu": f"✅ Interest request credit వాడబడింది. మిగిలిన credits: {user['credits']}"}
 
