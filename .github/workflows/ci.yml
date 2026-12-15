@@ -127,6 +127,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npx tsc --noEmit
+      # A single hung test is invisible from outside a running job: GitHub will not
+      # serve a running log. This keeps the per-test ceiling explicit and low.
+      - name: Per-test timeout budget
+        run: node scripts/timeout-budget.mjs
       # The build guard fails a production build with no BACKEND_URL, because the
       # fallback would be baked into the artifact. CI has no backend, so state one.
       - run: npm run build
@@ -480,6 +484,40 @@ jobs:
               raise SystemExit(f"the shards covered {total} tests but the suite lists {expected}")
           PY
 
+      - name: The shards must be balanced
+        # Count-based sharding balances by test count, not by time, and a shard
+        # handed twice the work of another is how a 22-minute stall stays hidden.
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+
+          counts = {}
+          for path in glob.glob(os.path.join("shard-reports", "**", "visual-results.json"), recursive=True):
+              artifact = path.split(os.sep)[1]
+              stats = json.load(open(path)).get("stats", {})
+              counts[artifact] = sum(
+                  int(stats.get(key, 0) or 0)
+                  for key in ("expected", "unexpected", "flaky", "skipped")
+              )
+          if len(counts) < 2:
+              raise SystemExit(f"cannot judge balance from {len(counts)} shard report(s)")
+          biggest = max(counts.values())
+          smallest = min(counts.values())
+          print(counts)
+          if smallest < 1:
+              raise SystemExit("a shard reported no tests, so balance cannot be judged")
+          ratio = biggest / smallest
+          print(f"largest {biggest} / smallest {smallest} = {ratio:.2f}")
+          if ratio > 2:
+              raise SystemExit(
+                  f"one shard carries {ratio:.1f}x the tests of another; "
+                  "re-split by measured duration, not by test count"
+              )
+          PY
+
   containers:
     name: Hardened OCI container build and Compose contract
     # A label change other than qa-final must not re-run the fast jobs (saves minutes).
@@ -540,3 +578,48 @@ jobs:
         run: |
           set -euo pipefail
           ! git grep -n -I -E 'rzp_live_[A-Za-z0-9]{6,}|AKIA[0-9A-Z]{10,}|-----BEGIN [A-Z ]+PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}' -- ':!frontend/package-lock.json'
+
+  gate-completeness:
+    name: Gate completeness (no silent skips)
+    # Always runs, no label condition, and is the check that makes an absent gate
+    # visible. The browser jobs are skipped on a PR without the qa-final label,
+    # and GitHub counts a skipped required check as satisfied, so a PR can merge
+    # green with the browser half never run. This job turns that into a failure
+    # when the diff touches frontend code.
+    if: always()
+    needs: [backend, frontend, browser-visual, browser-axe, browser-qa]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The browser gate must have run when the diff touches frontend code
+        env:
+          VISUAL: ${{ needs.browser-visual.result }}
+          AXE: ${{ needs.browser-axe.result }}
+          AGGREGATE: ${{ needs.browser-qa.result }}
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REQUIRED_LABEL: qa-final
+        run: |
+          set -euo pipefail
+          if [ "${EVENT}" != "pull_request" ]; then
+            echo "event ${EVENT}: the browser jobs carry no label condition here, nothing to check"
+            exit 0
+          fi
+          if [ "${VISUAL}" = "success" ] && [ "${AXE}" = "success" ] && [ "${AGGREGATE}" = "success" ]; then
+            echo "browser gate ran and passed"
+            exit 0
+          fi
+          git fetch --no-tags --quiet origin "${BASE_SHA}" "${HEAD_SHA}" || true
+          changed=$(git diff --name-only "${BASE_SHA}"..."${HEAD_SHA}" | grep -E '^frontend/' || true)
+          if [ -z "${changed}" ]; then
+            echo "browser gate did not run (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE}), but this diff touches no frontend path"
+            exit 0
+          fi
+          echo "::error title=Gate completeness::The browser gate did not run on a change to frontend code (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE})."
+          echo "::error title=Gate completeness::This PR is missing the ${REQUIRED_LABEL} label, the only thing that starts the browser jobs. Until that label can be applied here, the browser half must run on a main push before this change counts as verified."
+          git diff --name-only "${BASE_SHA}"..."${HEAD_SHA}" | grep -E '^frontend/' | head -20
+          exit 1

@@ -530,3 +530,14 @@ if FAIL:
         print("   ❌ " + f)
     sys.exit(1)
 print("🏆 VENDOR ADS — ANNI TESTS PASS (18 categories, ₹149→₹3999, leads, posters, dashboard)")
+
+
+# The gate runs this file as `python test_vendors_ads.py`. Without this block the module is
+# imported, its test functions are defined, and nothing executes: a green run that
+# reports on nothing. pytest is the runner the rest of the suite already uses.
+if __name__ == "__main__":
+    import sys
+
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

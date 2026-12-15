@@ -27,10 +27,27 @@ def setup_function():
     main.DB_VIEWS[:] = [{"tsap_id": "RED001", "viewer_id": "GRO001", "at": "2026-09-19T10:00:00"}]
 
 
-def test_similar_profiles_rank_closest_first():
+def test_similar_profiles_are_same_gender_newest_first_and_score_nothing():
+    """The route ranked by a similarity score until 1079dca4 (2026-10-04,
+    "Harden matchmaking, trust, and registration UX") removed that scoring on
+    purpose: it deleted similarity() and the per-row similarity_score and
+    similarity_reasons fields and made the route return same-gender approved
+    profiles newest first. Do not re-add a similarity assertion; the field is
+    deliberately gone. The signed-out row is _public_teaser, which carries no
+    identity at all, so order is proven through a field it does publish (age).
+    """
     data = TestClient(main.app).get("/api/profiles/RED001/similar").json()
-    assert data["profiles"][0]["tsap_id"] == "RED002"
-    assert data["profiles"][0]["similarity_score"] > data["profiles"][1]["similarity_score"]
+    assert data["ranking_basis"] == "creation_time_descending"
+    assert data["similarity_calculated"] is False
+    rows = data["profiles"]
+    # Same gender only: the groom in the fixture must not appear.
+    assert [row["gender"] for row in rows] == ["Bride", "Bride"]
+    # created_at is equal in the fixture, so the tiebreak is tsap_id descending:
+    # RED002 (age 26) before KAM001 (age 31).
+    assert [row["age"] for row in rows] == [26, 31]
+    for row in rows:
+        assert "similarity_score" not in row and "similarity_reasons" not in row
+        assert row["teaser"] is True and "tsap_id" not in row
 
 
 def test_recently_viewed_is_private_and_deduplicated():
@@ -53,3 +70,14 @@ def test_admin_can_set_and_revoke_id_badge(monkeypatch):
     disabled = client.post("/api/admin/profiles/RED001/id-verification", headers=headers,
                            json={"verified": False, "method": "manual_review"})
     assert disabled.status_code == 200 and disabled.json()["id_verified"] is False
+
+
+# The gate runs this file as `python test_wave42_priority1.py`. Without this block the module is
+# imported, its test functions are defined, and nothing executes: a green run that
+# reports on nothing. pytest is the runner the rest of the suite already uses.
+if __name__ == "__main__":
+    import sys
+
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

@@ -56,3 +56,14 @@ def test_valid_cookie_alone_is_200_valid_true(monkeypatch):
     body = r.json()
     assert body.get("valid") is True
     assert body.get("tsap_id") == "MV000001"
+
+
+# The gate runs this file as `python test_auth_verify_status.py`. Without this block the module is
+# imported, its test functions are defined, and nothing executes: a green run that
+# reports on nothing. pytest is the runner the rest of the suite already uses.
+if __name__ == "__main__":
+    import sys
+
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

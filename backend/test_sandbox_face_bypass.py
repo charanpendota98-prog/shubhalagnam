@@ -63,3 +63,14 @@ def test_refused_when_app_env_is_production():
 def test_production_marker_wins_over_the_bypass_flag():
     with env(MANA_VIVAHA_SANDBOX_FACE_BYPASS="1", MANA_VIVAHA_SANDBOX="1", NODE_ENV="production", SITE_URL="https://www.manavivaha.in"):
         assert sandbox_gates.face_bypass_allowed()[0] is False
+
+
+# The gate runs this file as `python test_sandbox_face_bypass.py`. Without this block the module is
+# imported, its test functions are defined, and nothing executes: a green run that
+# reports on nothing. pytest is the runner the rest of the suite already uses.
+if __name__ == "__main__":
+    import sys
+
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

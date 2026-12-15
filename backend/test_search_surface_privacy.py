@@ -179,3 +179,14 @@ def test_signed_in_member_still_gets_full_profile(client):
     rows = listing.json().get("results") or []
     assert rows, "member listing returned no rows"
     assert any("full_name" in row for row in rows), "member rows lost their full projection"
+
+
+# The gate runs this file as `python test_search_surface_privacy.py`. Without this block the module is
+# imported, its test functions are defined, and nothing executes: a green run that
+# reports on nothing. pytest is the runner the rest of the suite already uses.
+if __name__ == "__main__":
+    import sys
+
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
