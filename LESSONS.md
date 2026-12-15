@@ -180,3 +180,18 @@ mind, and each answer was confident.
 given. A truncated list, a setting inside a shorter deadline, and a count over a
 partial tree are the same shape: the answer is true of something smaller than what
 you asked about. Entries 11, 12 and 13 are this one three times.
+
+### 15. A fix whose defect can return unnoticed
+
+**Symptom.** #400 removed a duplicate `<meta name="description">` node from the
+caste routes and its guard went green. Putting the duplicate back left the guard
+green too: it asserted the route's own description was present, and that stayed
+true with a second node beside it. The regression was invisible to the whole
+suite until a negative proof tried to produce a red leg and could not.
+**Cause.** The guard was written against the symptom the fix removed (a wrong
+description was being read) and not against the fix itself (there is exactly one
+description). A guard that stays green when the defect returns is a guard for a
+different defect.
+**Rule.** Every fix lands with the assertion that fails when the defect comes back,
+and the proof is a red run with the defect restored, not a green run without it.
+If you cannot make the guard go red, you have not finished the fix.
