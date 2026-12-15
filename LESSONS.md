@@ -85,3 +85,40 @@ is in the list. Neither belief was ever checked against an execution count.
 **Rule.** Ask both questions of every test at once: does it run, and can it fail.
 A file that runs nothing reports nothing, and an assertion that cannot fail
 reports nothing either; the first hides the second.
+
+### 8. A test that can hang is worse than a test that fails
+
+**Symptom.** Shard 2 of 4 ran 25 minutes, went silent for 15.5, and was cancelled by
+the 40-minute job ceiling. The JSON artifact that would have named the running spec
+never uploaded, because a cancelled job does not upload.
+**Cause.** The last traffic was a request through the Next proxy to a backend that
+was not listening (ECONNREFUSED on 127.0.0.1:8000). A request with no timeout
+waits, and Playwright's per-test timeout cannot interrupt a wait inside a socket
+call that never returns, so nothing failed and nothing named itself. Both specs
+pass in 32s and 49s when the backend is up.
+**Rule.** Every outbound request in a test carries a short timeout, so a dead
+backend fails in seconds and names the spec. A failure names itself; a hang burns
+the whole job and names nothing.
+
+### 9. A harness that behaves unlike a person produces defects that do not exist
+
+**Symptom.** A layout harness reported a submit button overlapping the fixed tab
+bar: the validation message rendered 51px behind the bar.
+**Cause.** Playwright's auto-scroll parked the button at the bottom edge of the
+viewport, exactly where the fixed bar sits, so the page was measured in a state a
+person never sees. Driven the way a person does it - scroll until the button is on
+screen, then back off so it sits mid-viewport - the message landed where the button
+was and hit-tested to itself. Two more artifacts of the same kind: a smooth scroll
+measured before it settled, and a selector that matched a different button.
+**Rule.** Rendering beats assertions, but a render produced by a robot behaving
+unlike a person is its own kind of lie. Drive the page the way a person would
+before believing a defect it shows you. This is the mirror of entry 8: a check that
+cannot fail is not evidence, and a check that fails may be evidence of the harness.
+
+### 10. Aim a break-proof at the function, not at the pattern
+
+**Symptom.** A deliberate break meant to redden one test left it green.
+**Cause.** The pattern being broken (`candidates.sort(...)`, five occurrences) was
+edited at its first occurrence in the file, which belonged to a different route.
+**Rule.** Break the code inside the function the test exercises. A pattern that
+appears more than once is not a target; the function name is.
