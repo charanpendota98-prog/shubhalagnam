@@ -180,3 +180,16 @@ mind, and each answer was confident.
 given. A truncated list, a setting inside a shorter deadline, and a count over a
 partial tree are the same shape: the answer is true of something smaller than what
 you asked about. Entries 11, 12 and 13 are this one three times.
+
+### 16. An ETag that is not a fingerprint
+
+**Symptom.** A verifier saw the served chunk set change while the ETag stayed the same
+on three no-cache fetches, and raised it as an unauthorised deploy. Nothing had
+deployed: the comparison crossed a real cutover, and the ETag is identical across two
+different builds.
+**Cause.** The ETag was treated as proof of which build was live. It is not derived
+from the build, so it cannot answer that question, and an unchanged ETag reads as
+"nothing changed" when everything did.
+**Rule.** Fingerprint a deploy by something the build owns: `/healthz` returns the
+BUILD_ID and the release id. Chunk names, ETags and cache headers are not build
+identity, and a probe that uses them will one day report a deploy that never happened.
