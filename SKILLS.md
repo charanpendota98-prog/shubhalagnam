@@ -50,12 +50,26 @@ verified unless it has the evidence in hand.**
 - A test that did not run is not a pass. A gate reporting green while a suite
   never executed is a broken gate, not coverage (2026-12-15: twenty-one tests
   never executed and the gate called them green).
-- A green gate that skipped the browser is not browser-tested. Browser QA runs on
-  a pull request only with the `qa-final` label (`.github/workflows/ci.yml`).
+- A green gate that skipped the browser is not browser-tested. The `qa-final` label
+  gates pull requests only: on a push to main the four responsive shards, the WCAG
+  job and the real-browser QA aggregator run with no label at all
+  (`.github/workflows/ci.yml`). That main run is what decides whether a release
+  ships, so "green on my PR" is not it.
 - Evidence is a screenshot, a real message, a log line with the request in it, or
   a reading with the page title quoted beside it. "I checked" is not evidence.
 - When you cannot show it, say what you did not verify. That sentence is allowed;
   the claim is not.
+
+This rule is already enforced by machinery in one place, and that is the pattern
+to copy. Each responsive shard counts the tests it is responsible for with
+`--list`, then a step that runs under `if: always()` reads the Playwright JSON
+report and fails unless the shard ran exactly that many, with the failure
+diagnostics uploaded under the same condition. A shard that quietly runs fewer
+tests fails instead of passing quietly. When you write a suite that loops over
+files, derive the count in the run, assert it afterwards, and keep the evidence
+either way. The backend script loop in `ci.yml` has no equivalent yet: it runs
+each test file and counts them, but nothing asserts that a file executed the
+tests it contains.
 
 ## 3. Roles
 
