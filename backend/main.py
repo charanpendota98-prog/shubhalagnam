@@ -9950,6 +9950,158 @@ def otp_verify(payload: dict, response: Response = None):
         }
 
 
+# ---------------------------------------------------------------------------
+# PUBLIC PROFILE WINDOW - gated, consent-only.
+#
+# A logged-out visitor may see a profile only when the record is BOTH approved
+# and carries the member's own public_preview_consent flag. The flag is a
+# nullable boolean on the member record, absent or false on every existing row,
+# so nothing can appear until someone sets it true for that member.
+#
+# The endpoint is off unless PUBLIC_WINDOW_ENABLED is on. With the flag off it
+# answers an empty list and no profile field is computed at all.
+# ---------------------------------------------------------------------------
+PUBLIC_WINDOW_LIMIT_MAX = 12
+
+
+def _public_window_enabled() -> bool:
+    return os.getenv("PUBLIC_WINDOW_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _public_window_row(record: Dict[str, Any]) -> Dict[str, Any]:
+    """The allow-list for the window. It is _public_teaser's fixed field set.
+
+    Every field here is already served to a signed-out caller by /api/search on
+    this same server: profile_for, gender, age, marital_status, district, state,
+    has_photo and the selfie/id review flags. Nothing else may be added without a
+    member consent that names the field, and _public_teaser is the one place that
+    decides it.
+    """
+    return _public_teaser(record)
+
+
+@app.get("/api/public/window")
+def public_window(limit: int = 8):
+    """Real approved profiles a signed-out visitor may see, consent first."""
+    if not _public_window_enabled():
+        return {"success": True, "enabled": False, "count": 0, "profiles": [],
+                "total_eligible": 0,
+                "note": "The public window is switched off on this server."}
+    cap = max(1, min(int(limit or 8), PUBLIC_WINDOW_LIMIT_MAX))
+    # Approval is not consent. Both must hold, and the consent value must be the
+    # boolean true itself - a missing key, null, 0 or "true" all fail closed.
+    eligible = [u for u in DB_USERS
+                if _is_approved_profile(u) and u.get("public_preview_consent") is True]
+    rows = [_public_window_row(u) for u in eligible[:cap]]
+    return {"success": True, "enabled": True, "count": len(rows), "profiles": rows,
+            "total_eligible": len(eligible),
+            "note": "Age, marital status and district are public; contact, name, community and photo stay members-only."}
+
+
+# ---------------------------------------------------------------------------
+# MEMBER CONSENT - the member sets and clears the window flag themselves.
+#
+# The only writer is the profile owner's own authenticated request. No operator
+# route, migration or fixture sets it on a real record, and there is no bulk path.
+# ---------------------------------------------------------------------------
+PUBLIC_PREVIEW_SHOWN = ["age", "gender", "marital_status", "district", "state",
+                        "review_badges", "whether_a_photo_exists"]
+PUBLIC_PREVIEW_HIDDEN = ["full_name", "community", "education", "occupation", "salary",
+                         "photo", "phone", "email", "any_contact_or_message"]
+
+
+def _public_preview_state(user: Dict[str, Any]) -> Dict[str, Any]:
+    consent = user.get("public_preview_consent") is True
+    approved = _is_approved_profile(user)
+    return {
+        "success": True,
+        "consent": consent,
+        "approved": approved,
+        "visible_now": bool(consent and approved),
+        "shown_fields": PUBLIC_PREVIEW_SHOWN,
+        "hidden_fields": PUBLIC_PREVIEW_HIDDEN,
+        "note": "On: a visitor who is not signed in can see the shown fields. Off: the profile leaves that window on the next request.",
+    }
+
+
+@app.get("/api/me/{tsap_id}/public-preview-consent")
+def get_public_preview_consent(tsap_id: str, request: Request = None):
+    """The owner's current choice and what it does and does not show."""
+    require_owner(request, tsap_id)
+    user = _user_or_404(tsap_id)
+    return _public_preview_state(user)
+
+
+def _record_consent_reconciliation(actor_id: str, action: str, exc: Exception) -> None:
+    """A withdrawal we honoured but could not audit.
+
+    Turning the preview off is a request to stop being exposed, so the hide stands
+    whether or not the ledger can be written. This line is the record of the gap:
+    the member id, the action, the time and the reason, so the missing entry can be
+    reconciled later. It is a log line on purpose; when the ledger moves to its own
+    store this becomes a real retry.
+    """
+    try:
+        print("[CONSENT-RECONCILE] withdrawal honoured without a ledger entry "
+              f"actor={actor_id} action={action} at={datetime.utcnow().isoformat()} "
+              f"reason={type(exc).__name__}: {str(exc)[:120]}")
+    except Exception:
+        pass
+
+
+@app.post("/api/me/{tsap_id}/public-preview-consent")
+def set_public_preview_consent(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """Record the member's own decision. Explicit true or false only.
+
+    The two directions do not carry the same harm, so they are not symmetric.
+
+    ON is an act of exposure: the ledger entry is written first, and a consent that
+    cannot be recorded is never stored and never acted on. A member who gets an
+    error and retries has lost nothing; a member who got a silent success with an
+    empty audit trail would have been failed invisibly.
+
+    OFF is a request to stop being exposed: the flag is stored first so the profile
+    leaves the window on the next request whatever the ledger does, and a ledger
+    failure is recorded as a reconciliation line instead of being shown to the
+    member as a failed change. Keeping someone visible because an audit write failed
+    is the one outcome a privacy control must never produce.
+    """
+    require_owner(request, tsap_id)
+    user = _user_or_404(tsap_id)
+    consent = req_bool_strict((payload or {}).get("consent"), "consent")
+    had_key = "public_preview_consent" in user
+    before = user.get("public_preview_consent")
+    action = "public_preview_" + ("on" if consent else "off")
+    actor = str(user.get("tsap_id") or tsap_id)
+
+    def _restore_previous_choice() -> None:
+        if had_key:
+            user["public_preview_consent"] = before
+        else:
+            user.pop("public_preview_consent", None)
+
+    if consent:
+        try:
+            log_consent(action, actor, "", note="member set public preview consent")
+        except Exception:
+            raise HTTPException(503, "Your choice was not saved, because it could not be recorded. Please try again.")
+        user["public_preview_consent"] = True
+        if not _persist_core_state():
+            _restore_previous_choice()
+            raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+        return _public_preview_state(user)
+
+    user["public_preview_consent"] = False
+    if not _persist_core_state():
+        _restore_previous_choice()
+        raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+    try:
+        log_consent(action, actor, "", note="member set public preview consent")
+    except Exception as exc:
+        _record_consent_reconciliation(actor, action, exc)
+    return _public_preview_state(user)
+
+
 @app.get("/api/home/teasers")
 def home_teasers(limit: int = 8):
     """Public window onto real approved profiles — teaser fields only, never a name.

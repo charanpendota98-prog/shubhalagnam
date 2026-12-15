@@ -23,6 +23,7 @@ import DailyStrip from "@/components/DailyStrip";
 import ShowcaseStrip from "@/components/ShowcaseStrip";
 import AdSlot from "@/components/AdSlot";
 import { TeaserStrip, ReligionsStrip } from "@/components/HomeGrowth";
+import PublicProfilesWindow from "@/components/PublicProfilesWindow";
 
 type PlanStat = { code: string; price: number; profiles: number };
 type HomeStats = { free_first: number; plans: PlanStat[] };
@@ -211,6 +212,10 @@ export default function Home() {
       {/* 🎬 Search-first cinematic hero. The profile search card is the brightest
           element on the page; the staged artwork behind it is pure CSS/SVG. */}
       <CinematicHero />
+
+      {/* Consent-gated window: renders nothing unless the server flag is on and at
+          least one member has consented, so the live page is unchanged until then. */}
+      <PublicProfilesWindow />
 
       {/* One compact trust band: photo privacy first, the three steps, the free
           allowance, a reachable human (rendered only when configured), a clearly

@@ -4,7 +4,7 @@ Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: ru
 `cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
-Backend: 513 method+path registrations. Frontend: 114 page routes.
+Backend: 516 method+path registrations. Frontend: 116 page routes.
 
 ## Backend routes
 
@@ -315,6 +315,8 @@ Backend: 513 method+path registrations. Frontend: 114 page routes.
 | GET | `/api/me/{tsap_id}/alert-preferences` | `api_get_alert_preferences` | `routers.phase2_router` |
 | POST | `/api/me/{tsap_id}/alert-preferences` | `api_update_alert_preferences` | `routers.phase2_router` |
 | GET | `/api/me/{tsap_id}/data-export` | `api_member_data_export` | `routers.ecosystem_router` |
+| GET | `/api/me/{tsap_id}/public-preview-consent` | `get_public_preview_consent` | `main` |
+| POST | `/api/me/{tsap_id}/public-preview-consent` | `set_public_preview_consent` | `main` |
 | POST | `/api/me/{tsap_id}/referral-leaderboard-opt-in` | `referral_leaderboard_opt_in` | `main` |
 | GET | `/api/me/{tsap_id}/review-links` | `api_list_review_links` | `routers.phase2_router` |
 | POST | `/api/me/{tsap_id}/review-links` | `api_create_review_link` | `routers.phase2_router` |
@@ -375,6 +377,7 @@ Backend: 513 method+path registrations. Frontend: 114 page routes.
 | POST | `/api/profile/{tsap_id}/restore` | `restore_profile_visibility` | `main` |
 | GET | `/api/profiles/{tsap_id}/similar` | `similar_profiles` | `main` |
 | GET | `/api/promo/apply` | `api_promo_apply` | `main` |
+| GET | `/api/public/window` | `public_window` | `main` |
 | POST | `/api/publish/digest` | `publish_digest` | `main` |
 | GET | `/api/publish/log` | `publish_log_endpoint` | `main` |
 | POST | `/api/publish/now/{tsap_id}` | `publish_now` | `main` |
@@ -581,6 +584,7 @@ Backend: 513 method+path registrations. Frontend: 114 page routes.
 | `/en/porutham` |
 | `/en/pricing` |
 | `/en/privacy` |
+| `/en/public-preview` |
 | `/en/r/[code]` |
 | `/en/referral` |
 | `/en/referral/register` |
@@ -619,6 +623,7 @@ Backend: 513 method+path registrations. Frontend: 114 page routes.
 | `/porutham` |
 | `/pricing` |
 | `/privacy` |
+| `/public-preview` |
 | `/r/[code]` |
 | `/referral` |
 | `/referral/register` |
