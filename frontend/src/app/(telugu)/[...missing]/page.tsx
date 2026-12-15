@@ -8,4 +8,4 @@ export default async function MissingRoute({params}:{params:Promise<{missing:str
  if(isReservedResourceSegment(missing[0]||""))notFound();
  return <MissingPage/>;
 }
-export const metadata={title:"Page not found",robots:{index:false,follow:false},alternates:{canonical:null}};
+export const metadata={title:"పేజీ కనబడలేదు",robots:{index:false,follow:false},alternates:{canonical:null}};

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import OrgPortalClient from "./page-client";
 
 const originalMetadata: Metadata = translateMetadata({
-  title: "Verified Community Association Portal",
+  title: "సంఘ పోర్టల్",
   description:
     "Curated community organization portal displaying approved public profile summaries while keeping contact details strictly owner-controlled.",
 },"/org/[slug]","te");
