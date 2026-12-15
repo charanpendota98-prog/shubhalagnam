@@ -36,7 +36,7 @@ export default function OffersConsole() {
   const seed = async () => {
     const r = await fetch("/api/admin/offers/seed", { method: "POST", headers: H(), body: JSON.stringify({}) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
     void load();
   };
   const create = async () => {
@@ -46,7 +46,7 @@ export default function OffersConsole() {
       max_uses: Number(f.max_uses || 100), min_amount: Number(f.min_amount || 0), festival: f.festival,
     }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
     if (r.ok) { setF({ ...f, code: "", title: "" }); void load(); }
   };
   const startEdit = (o: Row) => {
@@ -65,20 +65,20 @@ export default function OffersConsole() {
       max_uses: Number(f.max_uses || 100), min_amount: Number(f.min_amount || 0), festival: f.festival,
     }) });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
     if (r.ok) { cancelEdit(); void load(); }
   };
   const del = async (code: string) => {
     if (!confirm(te ? `${code} — ప్రచార code ని permanent గా తీసెయ్యాలా?` : `${code} — permanently delete this promo code?`)) return;
     const r = await fetch(`/api/admin/offers/${encodeURIComponent(code)}`, { method: "DELETE", headers: H() });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
     void load();
   };
   const toggle = async (code: string) => {
     const r = await fetch(`/api/admin/offers/${code}/toggle`, { method: "POST", headers: H() });
     const d = await readApiJson(r);
-    setFlash(apiDisplayMessage(d, te, te ? "యాక్షన్ పూర్తయింది." : "Action completed."));
+    setFlash(apiDisplayMessage(d, te, te ? "చర్య పూర్తయింది." : "Action completed."));
     void load();
   };
 

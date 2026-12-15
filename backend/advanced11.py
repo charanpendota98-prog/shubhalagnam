@@ -242,7 +242,7 @@ SUPPORT_FAQS: List[Dict[str, Any]] = [
      "a": "సైట్‌లో నమోదు చేసిన గోత్ర వచనాన్ని పోల్చే సమాచారం మాత్రమే చూపవచ్చు. ఇది interest eligibility rule లేదా వివాహ నిర్ణయం కాదు; మీ కుటుంబ సంప్రదాయం ప్రకారం స్వతంత్రంగా తెలుసుకోండి.",
      "keys": ["gothram", "gotram"]},
     {"id": "porutham", "q": "వేద గుణమేళనం / జాతక పొంతన చూస్తారా?",
-     "a": "/porutham లో owner-upload చేసిన నిజమైన జాతక పత్రం యొక్క evidence రివ్యూ స్థితి మాత్రమే చూపిస్తాము. కేవలం నక్షత్రం/రాశి వివరాల నుంచి calculation, score, పూర్తి chart లేదా వివాహ తీర్పు తయారు చేయము; అసలైన పత్రాన్ని qualified astrologer తో స్వతంత్రంగా పరిశీలించండి.",
+     "a": "/porutham లో owner-upload చేసిన నిజమైన జాతక పత్రం యొక్క evidence రివ్యూ స్టేటస్ మాత్రమే చూపిస్తాము. కేవలం నక్షత్రం/రాశి వివరాల నుంచి calculation, score, పూర్తి chart లేదా వివాహ తీర్పు తయారు చేయము; అసలైన పత్రాన్ని qualified astrologer తో స్వతంత్రంగా పరిశీలించండి.",
      "keys": ["porutham", "jathakam", "jatakam", "star", "rasi", "nakshatra", "horoscope", "gunamelanam", "ponthana"]},
     {"id": "refund", "q": "Refund policy ఏంటి?",
      "a": "ప్రస్తుత eligibility, timing మరియు credit-return నియమాలు /refund పేజీ, మీ account లో చూపిన terms లో చూడండి. Decline లేదా 7-day no-response expiry పై ఒక request credit ఒకసారి తిరిగి వస్తుంది; credit return అనేది cash refund కాదు.",

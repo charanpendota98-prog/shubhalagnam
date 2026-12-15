@@ -51,14 +51,14 @@ export function ModerationQueue() {
     const r = await fetch(`/api/moderation/resolve/${id}`,
       { method: "POST", headers: H(), body: JSON.stringify({ action, note: note[id] || "" }) });
     const d = await readApiJson(r);
-    setFlash(d.success ? (te ? `✅ ${id} → ${actionLabel(action, true)}` : `✅ ${id} → ${actionLabel(action, false)}`) : apiDisplayMessage(d, te, te ? "యాక్షన్‌ను పూర్తి చేయలేకపోయాం." : "Could not complete the action."));
+    setFlash(d.success ? (te ? `✅ ${id} → ${actionLabel(action, true)}` : `✅ ${id} → ${actionLabel(action, false)}`) : apiDisplayMessage(d, te, te ? "చర్యను పూర్తి చేయలేకపోయాం." : "Could not complete the action."));
     void load();
   };
 
   return (
     <div>
       <p className="telugu mt-2 text-xs text-gray-500">
-        {te ? "చాలా తీవ్రమైన నిప్లాట్‌ఫారమ్‌లను ముందుగా చెక్ చేసి, సజెస్ట్ చేసిన యాక్షన్‌ను అనుసరించండి. నిషేధం శాశ్వతం." : "Review high-severity reports first and follow the suggested action. A ban is permanent."}
+        {te ? "చాలా తీవ్రమైన నిప్లాట్‌ఫారమ్‌లను ముందుగా చెక్ చేసి, సూచించిన చర్యను అనుసరించండి. నిషేధం శాశ్వతం." : "Review high-severity reports first and follow the suggested action. A ban is permanent."}
         {" "}({open} {te ? "తెరిచి ఉన్నాయి" : "open"})
       </p>
       {flash && <div className="my-2 rounded-xl bg-[#0F1F3C] p-2 text-xs text-white"><StatusText text={flash} /></div>}
@@ -76,7 +76,7 @@ export function ModerationQueue() {
             </div>
             <div className="mt-1 text-gray-600">{r.reporter_id} → <b>{r.target_id}</b>{r.target ? ` (${r.target.full_name || ""} • ${r.target.district || ""} • ${r.target.phone_last4 ? "••" + r.target.phone_last4 : ""})` : ""}</div>
             {r.detail && <div className="mt-1 rounded-lg bg-gray-50 p-2 text-gray-700">{r.detail}</div>}
-            <div className="mt-1 text-[11px] font-bold text-[#7A0C2E]">💡 {te ? "సజెస్ట్ చేసిన యాక్షన్:" : "Suggested action:"} {actionLabel(r.suggested_action, te)}</div>
+            <div className="mt-1 text-[11px] font-bold text-[#7A0C2E]">💡 {te ? "సూచించిన చర్య:" : "Suggested action:"} {actionLabel(r.suggested_action, te)}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <input value={note[r.report_id] || ""} onChange={(e) => setNote({ ...note, [r.report_id]: e.target.value })}
                 placeholder={te ? "నిర్వాహక గమనిక (ఆడిట్ కోసం)" : "Admin note (for audit)"} className="min-w-[140px] flex-1 rounded-lg border px-2 py-2 text-base sm:text-sm" aria-label={te ? "నిర్వాహక గమనిక" : "Admin note"} />
@@ -120,7 +120,7 @@ export function StoriesQueue() {
       { method: "POST", headers: H(), body: JSON.stringify({ action, note: note[id] || "" }) });
     const d = await readApiJson(r);
     const statusLabel = d.story?.status === "approved" ? (te ? "అప్రూవ్ అయింది" : "approved") : d.story?.status === "rejected" ? (te ? "డిక్లైన్ అయింది" : "rejected") : d.story?.status;
-    setFlash(d.story ? `✅ ${id} → ${statusLabel}` : apiDisplayMessage(d, te, te ? "యాక్షన్‌ను పూర్తి చేయలేకపోయాం." : "Could not complete the action."));
+    setFlash(d.story ? `✅ ${id} → ${statusLabel}` : apiDisplayMessage(d, te, te ? "చర్యను పూర్తి చేయలేకపోయాం." : "Could not complete the action."));
     if (d.share_text) setShare(d.share_text);
     void load();
   };

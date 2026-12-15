@@ -162,7 +162,7 @@ export default function VerifyPage() {
               recordsEn: "An ID submission was reviewed by staff. Full ID numbers are not collected.",
               recordsTe: "ID సమర్పణను సిబ్బంది రివ్యూ చేశారు. పూర్తి ID నంబర్లు తీసుకోము.",
               notEn: "It does not confirm name, family, income or marital status.",
-              notTe: "పేరు, కుటుంబం, ఆదాయం లేదా వివాహ స్థితిని నిర్ధారించదు." },
+              notTe: "పేరు, కుటుంబం, ఆదాయం లేదా వైవాహిక స్థితిని నిర్ధారించదు." },
             { en: "Education / Employment", te: "విద్యార్హత / ఉద్యోగం",
               recordsEn: "A degree or employer summary was reviewed by staff.",
               recordsTe: "డిగ్రీ లేదా ఉద్యోగ వివరాల సారాంశాన్ని సిబ్బంది రివ్యూ చేశారు.",
@@ -188,7 +188,7 @@ export default function VerifyPage() {
         </dl>
         <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-900 telugu">
           {duo("Still unchecked on every profile: everything the member typed — name, date of birth, income, family details, marital status, horoscope — and any photo that was never sent for review. Badges show on the profile page beside those details and as a small mark on match cards.",
-               "ప్రతి ప్రొఫైల్‌లో ఇంకా తనిఖీ కానివి: సభ్యుడు తానే టైప్ చేసినవి — పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వివాహ స్థితి, జాతకం — మరియు రివ్యూకు పంపని ఏ ఫోటో అయినా. బ్యాడ్జ్‌లు ప్రొఫైల్ పేజీలో ఆ వివరాల పక్కన, match cards లో చిన్న గుర్తుగా కనిపిస్తాయి.")}
+               "ప్రతి ప్రొఫైల్‌లో ఇంకా తనిఖీ కానివి: సభ్యుడు తానే టైప్ చేసినవి — పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వైవాహిక స్థితి, జాతకం — మరియు రివ్యూకు పంపని ఏ ఫోటో అయినా. బ్యాడ్జ్‌లు ప్రొఫైల్ పేజీలో ఆ వివరాల పక్కన, match cards లో చిన్న గుర్తుగా కనిపిస్తాయి.")}
         </p>
       </section>
 

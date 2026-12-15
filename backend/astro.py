@@ -302,7 +302,7 @@ def jathakam_status(tsap_id: str) -> Dict:
     elif latest.get("status") == "verified":
         state = "review_recorded"
         message_en = "A document review status is recorded. It is not an authenticity certificate and does not generate a complete chart."
-        message_telugu = "పత్రం రివ్యూ స్థితి నమోదు అయింది. ఇది authenticity certificate కాదు; పూర్తి chart ను తయారు చేయదు."
+        message_telugu = "పత్రం రివ్యూ స్టేటస్ నమోదు అయింది. ఇది authenticity certificate కాదు; పూర్తి chart ను తయారు చేయదు."
     else:
         state = "rejected"
         message_en = "The submitted horoscope document was rejected for review; no astrology result was generated."

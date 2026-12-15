@@ -174,8 +174,8 @@ const T = {
     tabReferrals: "🤝 రెఫరల్స్ & పేఅవుట్స్", tabReports: "🚩 రిపోర్ట్‌లు",
     tabRevenue: "💰 రాబడి", tabAudit: "📝 ఆడిట్ లాగ్",
     tabChannels: "📡 టెలిగ్రామ్ & వాట్సాప్ ఛానెల్స్", tabNumbers: "📱 వాట్సాప్ & ఫోన్ నంబర్లు",
-    photoQueue: "ఫోటో సమీక్ష", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "రివ్యూలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
-    recordedChecksTot: "ఫోన్ OTP / ఫోటో / ID సమీక్ష", withPhotoTot: "ఫోటో ఉన్నవి", malesTot: "పురుషులు (వరులు)",
+    photoQueue: "ఫోటో రివ్యూ", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "రివ్యూలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
+    recordedChecksTot: "ఫోన్ OTP / ఫోటో / ID రివ్యూ", withPhotoTot: "ఫోటో ఉన్నవి", malesTot: "పురుషులు (వరులు)",
     femalesTot: "స్త్రీలు (వధువులు)", reportsTot: "ఓపెన్ రిపోర్ట్‌లు", interestsTot: "పంపిన సంబంధాలు",
     postsTot: "ఛానల్ పోస్ట్‌లు", signupsToday: "నేటి రిజిస్ట్రేషన్లు", signups7d: "గత 7 రోజుల రిజిస్ట్రేషన్లు",
     topCastes: "అగ్ర కులాలు", topStates: "రాష్ట్రాలు", topDistricts: "అగ్ర జిల్లాలు",
@@ -2342,7 +2342,7 @@ export default function Dashboard() {
                       <th className="p-3.5">{tr("ఉద్యోగం / విద్య", "Occupation / education")}</th>
                       <th className="p-3.5">{tr("జిల్లా / ఊరు", "District / city")}</th>
                       <th className="p-3.5"><StatusText text="📞" /> {tr("ఫోన్ నంబర్", "Phone number")}</th>
-                      <th className="p-3.5 text-right">{tr("యాక్షన్‌లు & ప్లాన్", "Actions & plan")}</th>
+                      <th className="p-3.5 text-right">{tr("చర్యలు & ప్లాన్", "Actions & plan")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2452,7 +2452,7 @@ export default function Dashboard() {
                                 <LocaleAnchor
                                   href={whatsappPhoneLink(p.phone, isPaid
                                     ? tr(`నమస్కారం ${p.full_name} గారు! మన వివాహ నుంచి సంప్రదిస్తున్నాం. మీ ప్రొఫైల్ (${p.tsap_id}) గురించి సహాయం కావాలంటే తెలియజేయండి.`, `Hello ${p.full_name}, this is Mana Vivaha. Let us know if you need assistance with your profile (${p.tsap_id}).`)
-                                    : tr(`నమస్కారం ${p.full_name} గారు! మన వివాహలో మీ ప్రొఫైల్ (${p.tsap_id}) నమోదు అయింది. ప్రస్తుత సేవలు, ధరల వివరాలకు https://manavivaha.in/pricing చూడండి. ప్రొఫైల్ ఆమోదం లేదా వెరిఫికేషన్‌కు హామీ లేదు; చెల్లింపులు అధికారిక వెబ్‌సైట్ ద్వారా మాత్రమే చేయండి.`, `Hello ${p.full_name}, your profile (${p.tsap_id}) is registered with Mana Vivaha. Current services and prices: https://manavivaha.in/pricing. Profile approval or verification is not guaranteed. Please pay only through the official website.`)) || undefined}
+                                    : tr(`నమస్కారం ${p.full_name} గారు! మన వివాహలో మీ ప్రొఫైల్ (${p.tsap_id}) నమోదు అయింది. ప్రస్తుత సేవలు, ధరల వివరాలకు https://manavivaha.in/pricing చూడండి. ప్రొఫైల్ ఆమోదం లేదా వెరిఫికేషన్‌కు హామీ లేదు; చెల్లింపులు అధికారిక సైట్ ద్వారా మాత్రమే చేయండి.`, `Hello ${p.full_name}, your profile (${p.tsap_id}) is registered with Mana Vivaha. Current services and prices: https://manavivaha.in/pricing. Profile approval or verification is not guaranteed. Please pay only through the official website.`)) || undefined}
                                   target="_blank"
                                   rel="noreferrer"
                                   className="inline-block p-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition font-bold"
@@ -4495,11 +4495,11 @@ export default function Dashboard() {
             <div className="space-y-2">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">2. {tr("కన్వర్సేషన్ గమనికలు:", "Conversation notes:")}</label>
-                <textarea aria-label={tr("కన్వర్సేషన్‌లో జరిగినదాన్ని, సభ్యుడు తెలిపిన ప్రాధాన్యతలను మరియు నెక్స్ట్ యాక్షన్‌ను ఎంటర్ చేయండి…", "Record what was discussed, the member’s stated preferences, and the next action…")}
+                <textarea aria-label={tr("కన్వర్సేషన్‌లో జరిగినదాన్ని, సభ్యుడు తెలిపిన ప్రాధాన్యతలను మరియు నెక్స్ట్ చర్యను ఎంటర్ చేయండి…", "Record what was discussed, the member’s stated preferences, and the next action…")}
                   rows={3}
                   value={counselorModal.newNote}
                   onChange={(e) => setCounselorModal({ ...counselorModal, newNote: e.target.value })}
-                  placeholder={tr("కన్వర్సేషన్‌లో జరిగినదాన్ని, సభ్యుడు తెలిపిన ప్రాధాన్యతలను మరియు నెక్స్ట్ యాక్షన్‌ను ఎంటర్ చేయండి…", "Record what was discussed, the member’s stated preferences, and the next action…")}
+                  placeholder={tr("కన్వర్సేషన్‌లో జరిగినదాన్ని, సభ్యుడు తెలిపిన ప్రాధాన్యతలను మరియు నెక్స్ట్ చర్యను ఎంటర్ చేయండి…", "Record what was discussed, the member’s stated preferences, and the next action…")}
                   className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-[#7A0C2E]/40"
                 />
               </div>

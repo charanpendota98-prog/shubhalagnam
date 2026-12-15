@@ -1021,7 +1021,7 @@ export default function MatchesPage() {
         saved: !savedIds.includes(id),
       });
       if (status === 0) {
-        setSaveNotice({ tone: "error", text: te ? "Shortlist మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే యాక్షన్‌ను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
+        setSaveNotice({ tone: "error", text: te ? "Shortlist మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
         return;
       }
       if (needsLogin) {
