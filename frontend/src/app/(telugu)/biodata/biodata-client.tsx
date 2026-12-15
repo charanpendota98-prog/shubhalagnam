@@ -829,7 +829,16 @@ export default function BiodataPage() {
         {/* ================= BIODATA CANVAS (PIXEL-PERFECT HD JPG TARGET) ================= */}
         <p id="biodata-preview-help" className="text-sm leading-6 text-slate-600">{te ? "పూర్తి document ప్రివ్యూ, మీ స్క్రీన్‌కు సరిపోయేలా చిన్నదిగా చూపించబడింది. వివరాలు చదవడానికి లేదా మార్చడానికి Edit details తెరవండి. డౌన్‌లోడ్‌లో పూర్తి సైజు డాక్యుమెంట్ ఉంటుంది." : "Full document preview, scaled down to fit your screen. Open Edit details to read or change fields. The download contains the full-size document."}</p>
         <div ref={previewHostRef} className="biodata-preview-host" role="region" aria-label={te ? "బయోడేటా డాక్యుమెంట్ ప్రివ్యూ" : "Biodata document preview"} aria-describedby="biodata-preview-help" tabIndex={0}>
-          <div className="biodata-preview-scaled" style={{ transform: `scale(${previewFit.scale})`, width: 800, height: previewFit.height || undefined }}>
+          <div
+            className="biodata-preview-scaled"
+            /* Before the fit is measured the wrapper holds the 800px canvas at
+               scale 1, which on a phone paints the top 46% of the document at
+               full size inside a 366px box and then snaps to fit. The server
+               HTML cannot know the host width, so it paints nothing until the
+               first measurement lands instead of painting the wrong size. */
+            data-preview-ready={previewFit.height > 0 ? "true" : "false"}
+            style={{ transform: `scale(${previewFit.scale})`, width: 800, height: previewFit.height || undefined }}
+          >
           <div
             ref={canvasRef}
             data-biodata-canvas="true"

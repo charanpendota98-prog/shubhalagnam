@@ -48,6 +48,10 @@
    output are untouched. */
 .biodata-preview-host{width:100%;max-width:100%;overflow:hidden;padding-bottom:1rem}
 .biodata-preview-scaled{width:800px;transform-origin:top left;margin:0}
+/* Paint nothing until the scale is measured: the 800px canvas at scale 1 inside
+   a phone-width host is the wrong size, and it used to be painted for the whole
+   hydration window before the fit effect ran. */
+.biodata-preview-scaled[data-preview-ready="false"]{visibility:hidden}
 @media (min-width:820px){.biodata-preview-scaled{transform:none!important;height:auto!important;margin:0 auto}}
 @media print{.biodata-preview-host{overflow:visible!important}
   .biodata-preview-scaled{transform:none!important;width:auto!important;height:auto!important;margin:0 auto!important}}

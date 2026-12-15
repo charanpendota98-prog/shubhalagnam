@@ -180,15 +180,26 @@ export default function SupportBot() {
     setNote(te ? "ఈ chat డిలీట్ అయింది" : "This chat was deleted");
   };
 
-  if (!enabled) return null;
-
   const title = te ? "సహాయం" : "Help";
   // The launcher lives in the page flow above the footer, not in a floating
   // layer: a fixed pill sat over the వధువు/వరుడు toggle on the home page, over a
   // textarea on /lagna-patrika and over the advance-money warning on /porutham.
   // Nothing that opens help may cover the page it is helping with.
-  if (!open) return (
-    <div className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6" data-support-bot>
+  //
+  // Whether the bot is on is only known after a config round trip, so the slot
+  // is in the first paint either way and the button fills it when the answer
+  // arrives. Before this, the whole block mounted late and pushed the footer
+  // down by its own height (136px on phones, 80px from 1024) on every page.
+  // The reserved slot also keeps the footer clear of the fixed bottom nav when
+  // the bot is off, which the launcher's own bottom padding used to do only
+  // when the bot was on.
+  if (!open || !enabled) return (
+    <div
+      className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
+      data-support-bot-slot
+      {...(enabled ? { "data-support-bot": "" } : {})}
+    >
+      {enabled ? (
       <button
         type="button"
         ref={launcherRef}
@@ -199,6 +210,9 @@ export default function SupportBot() {
         <span aria-hidden="true">?</span>
         {title}
       </button>
+      ) : (
+        <span aria-hidden="true" className="focus-brand invisible inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold">?</span>
+      )}
     </div>
   );
 
