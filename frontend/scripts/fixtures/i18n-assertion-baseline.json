@@ -131,11 +131,6 @@
   },
   {
     "file": "backend/test_safety_preview.py",
-    "word": "chatting",
-    "keyword": "chatting"
-  },
-  {
-    "file": "backend/test_safety_preview.py",
     "word": "fee",
     "keyword": "Registration fee"
   },
