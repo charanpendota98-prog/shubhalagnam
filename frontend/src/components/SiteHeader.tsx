@@ -129,6 +129,7 @@ export default function SiteHeader() {
   const [studiosOpen, setStudiosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const studiosRef = useRef<HTMLDivElement>(null);
   const studiosButtonRef = useRef<HTMLButtonElement>(null);
@@ -160,6 +161,48 @@ export default function SiteHeader() {
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  /* The sticky header is not one height: it is 94px on a 320px phone (the row
+     wraps to two lines), 65px on a tablet and 57px on a desktop. Everything that
+     has to clear it reads --header-h — scroll-padding-top for anchor landings,
+     the mobile drawer's max-height, the sticky story rail — so publish the
+     measured height instead of leaving them on a guessed 64/56px constant. */
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const apply = () => {
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h > 0) root.style.setProperty("--header-h", `${h}px`);
+    };
+    apply();
+    /* Before this measurement lands, scroll-padding-top is still the CSS
+       fallback, so a page opened straight into a fragment (#main-content from
+       the skip link, or any in-page anchor) lands with its target hidden under
+       the header — 18px under it on a 320px phone, where the header is 94px and
+       the fallback says 64px. The browser does not re-scroll when the padding
+       changes, so correct the landing here once the real height is known. */
+    const correctFragmentLanding = () => {
+      const id = location.hash.replace(/^#/, "");
+      if (!id) return;
+      const target = document.getElementById(decodeURIComponent(id));
+      if (!target) return;
+      const headerBottom = el.getBoundingClientRect().bottom;
+      const gap = target.getBoundingClientRect().top - headerBottom;
+      if (gap < -1) window.scrollBy(0, gap - 12);
+    };
+    correctFragmentLanding();
+    const observer = new ResizeObserver(apply);
+    observer.observe(el);
+    window.addEventListener("resize", apply);
+    window.addEventListener("hashchange", correctFragmentLanding);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", apply);
+      window.removeEventListener("hashchange", correctFragmentLanding);
+      root.style.removeProperty("--header-h");
+    };
   }, []);
 
   useEffect(() => {
@@ -215,6 +258,7 @@ export default function SiteHeader() {
 
   return (
     <header
+      ref={headerRef}
       className={`brand-header sticky top-0 ${open ? "z-[70]" : "z-50"} no-print border-b transition-shadow duration-300 ${
         scrolled ? "is-scrolled border-gold/35 shadow-[0_8px_26px_rgba(74,12,34,.1)]" : "border-gold/20"
       }`}
