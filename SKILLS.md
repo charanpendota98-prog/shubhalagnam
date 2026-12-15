@@ -48,6 +48,9 @@ points at a lesson in `LESSONS.md` or at the file that enforces it. A rule that
 points at neither is a preference, and preferences rot. When you add a rule, add
 its pointer in the same edit.
 
+A rule tagged (preference) has no incident and no gate behind it. It is still the
+house way, and it is the first thing to re-examine when someone disagrees with it.
+
 ## 2. The flag rule
 
 **No agent may describe a branch as delivered, a test as passing, or a page as
@@ -56,13 +59,13 @@ verified unless it has the evidence in hand.**
 - A skipped test is not a pass. `npm run test:visual` reports an explicit skip
   when Chromium is missing; `REQUIRE_VISUAL_TESTS=1` makes that a failure.
 - A test that did not run is not a pass. A gate reporting green while a suite
-  never executed is a broken gate, not coverage (2026-12-15: twenty-one tests
-  never executed and the gate called them green).
+  never executed is a broken gate, not coverage (LESSONS.md 1).
 - A green gate that skipped the browser is not browser-tested. There is no label
   any more: the four responsive shards, the WCAG job and the browser-qa aggregate
-  run on every pull request and every push, and `gate-completeness` fails when a
-  changed file is one a browser test covers and the browser half did not run
-  (`.github/workflows/ci.yml`, `frontend/scripts/gate-scope.json`).
+  run on every pull request to main and every push to main, and
+  `gate-completeness` fails when a changed file is one a browser test covers and
+  the browser half did not run (`.github/workflows/ci.yml`,
+  `frontend/scripts/gate-scope.json`; LESSONS.md 6).
 - Evidence is a screenshot, a real message, a log line with the request in it, or
   a reading with the page title quoted beside it. "I checked" is not evidence.
 - When you cannot show it, say what you did not verify. That sentence is allowed;
@@ -77,7 +80,8 @@ tests fails instead of passing quietly. When you write a suite that loops over
 files, derive the count in the run, assert it afterwards, and keep the evidence
 either way. The backend script loop in `.github/workflows/ci.yml` has no equivalent
 runner check yet: it runs each test file and counts them, but nothing asserts that
-a file executed the tests it contains.
+a file executed the tests it contains. The rule is LESSONS.md 1; this is the shape
+that enforces it.
 
 ## 3. Lessons
 
@@ -194,12 +198,12 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Settled terms are in `register-table.md`. Do not re-litigate a ruled term inside
   a page change. If a page needs a new ruling, say so and leave the word alone.
 - Safety copy is exact. A vaguer instruction is worse than an awkward one, and
-  the safety specs pin the wording on purpose. Do not paraphrase safety text.
+  `frontend/tests/safety-factual-copy.spec.ts` pins the wording on purpose. Do not
+  paraphrase safety text.
 - The audit is a report, not a gate: `npm run i18n:audit` exits 0 even with
   findings, so green CI never proves the Telugu is right.
 - Never pin copy in a test. Assert the behavior, or find the control by role and
-  test id (2026-12-15: a spec pinned the English phrase the copy used to carry
-  and the gate broke four times in one night, one gate run each).
+  test id (LESSONS.md 4).
 - A pin belongs on a claim that must not drift: verification, safety, price,
   contact. A label, heading, eyebrow, button or nav item is never pinned by its
   sentence. `backend/test_copy_truth.py` is where the claim pins live, and it
@@ -209,7 +213,7 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 ## 7. Layout and design integrity
 
 - Two widths decide a page: phone **390** and laptop **1280**. The phone is
-  designed on its own terms, not the laptop squeezed down.
+  designed on its own terms, not the laptop squeezed down. (preference)
 - A fixed element reserves its real height. Measure the element, never round it
   (2026-12-15: a fixed bar was reserved at 64px for a 65px element, so 1px of
   the page sat underneath it).
@@ -223,16 +227,15 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Own visuals only: made for Manavivaha or licensed, with the source recorded.
   Never a member's photo in a page design. Generated visuals are allowed; the word
   "AI" never appears on the site, and a generated couple is never presented as a
-  member or a testimonial.
+  member or a testimonial. (preference)
 
 ## 8. Tests that prove something
 
 - A test must be able to fail. Watch it fail before the fix, and fail for the
-  right reason (2026-12-15: a test passed trivially because it read a field the
-  payload no longer carries, so it asserted nothing).
+  right reason (LESSONS.md 3).
 - Count what ran. Read the number of tests executed, not the colour of the check
-  (2026-12-15: twenty-one tests never executed while the gate reported green).
-- Assert behavior, not copy. Locate a control by role and test id.
+  (LESSONS.md 1).
+- Assert behavior, not copy. Locate a control by role and test id (LESSONS.md 4).
 - Synthetic records live only in `backend/test_fixtures/`, enforced by
   `backend/tests/test_no_production_seed_import.py`.
 - What each local command really runs is `frontend/package.json` and the
@@ -254,13 +257,14 @@ Three classes of defect, each a defect even when the sentence is grammatical:
   screenshots.
 - Never call a deploy verified without looking at the live site.
 - Feature flags flip as their own step, after both swaps. `pm2 save` so a reboot
-  keeps the new version.
+  keeps the new version. (preference)
 
 ## 10. Trust and safety
 
 - Never claim Aadhaar, PAN or identity verification that did not happen. Each
   badge is a separate reviewed check; a plan purchase or a published profile
   implies none of them, and holding a badge never confirms a phone number.
+  (preference, and a hard line in §15)
 - Never invent a profile, a member, a success story, a testimonial, a count or a
   badge, and never show a live counter that is real on staging and not in
   production (pinned by `frontend/tests/safety-factual-copy.spec.ts`, which fails
@@ -292,9 +296,10 @@ Three classes of defect, each a defect even when the sentence is grammatical:
 - Crawler-facing copy is a claim like any other and must be true (2026-12-15,
   #389: untruthful crawler copy was rewritten).
 - Every route carries metadata in both languages; the audit reports
-  `metadata_i18n` when it does not.
+  `metadata_i18n` when it does not. (preference: the audit reports it, it does not
+  gate)
 - Vendor and promo copy promises no reach, views, leads or delivery. The product
-  rules in `README.md` say which sentences are allowed.
+  rules in `README.md` say which sentences are allowed. (preference)
 
 ## 13. Backup and recovery
 
@@ -341,10 +346,12 @@ while the reporter sent "waiting on you" pings; the work should have continued).
   carries, and the pusher re-reads the remote ref before pushing.
 - Full browser results are required before merge. If the browser jobs did not run,
   or did not fully pass, do not merge: report the skip and wait, because reporting
-  it is not a substitute for it. The jobs now run on every pull request and every
-  push, and `gate-completeness` turns a missing browser half into a failure, but a
-  check only blocks a merge when a ruleset requires it, and no ruleset is active
-  yet. The gate reports; the rule is yours to keep.
+  it is not a substitute for it. The browser jobs run on every pull request to
+  main and every push to main; a label change starts nothing, and a manual dispatch
+  is diagnosis only, never a merge gate. `gate-completeness` turns a missing
+  browser half into a failure, but a check only blocks a merge when a ruleset
+  requires it, and no ruleset is active yet. The gate reports; the rule is yours to
+  keep.
 
 ## 17. Checklists
 
