@@ -175,12 +175,6 @@ export function getLocalizedPageMetadata(pathname: string, lang: Lang): { title:
 
   if (!copy && /^\/r\/[^/]+$/.test(path)) copy = ROUTE_COPY["/r"][lang];
 
-  if (!copy && /^\/castes\/[^/]+$/.test(path)) {
-    copy = lang === "en"
-      ? { title: "Community Match Directory", description: "Browse available member-submitted profiles for a selected community and location. Community labels are not exhaustive; profile details are not independently verified." }
-      : { title: "సమాజం సంబంధాల డైరెక్టరీ", description: "ఎంపిక చేసిన సమాజం మరియు ప్రాంతానికి అందుబాటులో ఉన్న సభ్యుల ప్రొఫైళ్లను చూడండి. సమాజం పేర్లు పూర్తి జాబితా కావు." };
-  }
-
   if (!copy && /^\/vendors\/[^/]+$/.test(path)) {
     copy = lang === "en"
       ? { title: "Wedding Service Listing", description: "Review a listed wedding-service business and its public contact options." }
