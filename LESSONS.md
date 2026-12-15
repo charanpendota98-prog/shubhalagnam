@@ -195,3 +195,21 @@ different defect.
 **Rule.** Every fix lands with the assertion that fails when the defect comes back,
 and the proof is a red run with the defect restored, not a green run without it.
 If you cannot make the guard go red, you have not finished the fix.
+
+### 18. A browser API the specs remove, constructed unconditionally
+
+**Symptom.** `profile-photo-completion-refresh` timed out at 90 s waiting for the Edit Profile
+button on /me at 320, in a batch where shard 3 had been green on main. The CI log had no
+"intercepts pointer events" line at all, so the button was not covered, it was never there.
+**Cause.** The header's new effect did `new ResizeObserver(apply)` unconditionally. The spec
+forces `window.ResizeObserver` to undefined on its first line, precisely because the page must
+work without it. Constructing it threw inside the effect, the render went with it, and the
+button never mounted.
+**Rule.** Any effect that constructs a browser API the specs deliberately remove must be
+optional, with the fallback path still doing the work once. And when a click times out, check
+for the absence of the element before inventing a covering one: zero intercept lines is
+evidence, not silence.
+**Method that found it.** Seven builds, one spec, one variable at a time: the full batch, then
+each branch's files reverted to main, then components one at a time. The two plausible guesses
+- the registration first-paint change and an overlay - were both wrong. Bisect the tree, not
+the theory.
