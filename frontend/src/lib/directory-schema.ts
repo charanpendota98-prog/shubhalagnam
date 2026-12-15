@@ -1,5 +1,3 @@
-import { serializeJsonLd } from "./safe-json-ld";
-
 type ListItem = { name: string; url: string };
 
 export function directorySchema({ site, url, language, name, description, items }: {
@@ -9,7 +7,7 @@ export function directorySchema({ site, url, language, name, description, items 
   name: string;
   description: string;
   items?: ListItem[];
-}): string {
+}) {
   // Do not invent vendor listings or breadcrumb trails that neither locale displays.
   const list = items?.length ? {
     "@type": "ItemList",
@@ -24,5 +22,5 @@ export function directorySchema({ site, url, language, name, description, items 
     inLanguage: language, isPartOf: { "@id": `${site}/#site` },
     ...(list ? { mainEntity: { "@id": list["@id"] } } : {}),
   };
-  return serializeJsonLd({ "@context": "https://schema.org", "@graph": list ? [page, list] : [page] });
+  return { "@context": "https://schema.org", "@graph": list ? [page, list] : [page] };
 }

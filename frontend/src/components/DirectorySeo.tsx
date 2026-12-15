@@ -1,4 +1,5 @@
 import { directorySchema } from "@/lib/directory-schema";
+import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { localeHref, type RouteLocale } from "@/lib/locale-path";
 import { getLocalizedPageMetadata } from "@/lib/metadata-i18n";
 import { buildSlug, CASTES } from "@/lib/seo-pages";
@@ -14,9 +15,9 @@ export default function DirectorySeo({ path, lang }: { path: DirectoryPath; lang
     { name: `${name} ${lang === "te" ? "వధువులు" : "Brides"}`, url: href(`/castes/${buildSlug(key, "bride")}`) },
     { name: `${name} ${lang === "te" ? "వరులు" : "Grooms"}`, url: href(`/castes/${buildSlug(key, "groom")}`) },
   ]) : undefined;
-  const json = directorySchema({
+  const schema = directorySchema({
     site: SITE, url: href(path), language: lang === "te" ? "te-IN" : "en-IN",
     name: copy.title, description: copy.description, items,
   });
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />;
 }
