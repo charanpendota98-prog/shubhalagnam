@@ -28,7 +28,7 @@ export default function AboutPage() {
       <p className="mt-3 text-sm leading-relaxed text-gray-700 telugu">
         {t(
           "Mana Vivaha (మన వివాహ) is a Telugu matrimony website for families in Telangana and Andhra Pradesh. This page explains what the site does, how verification here actually works, and what it does not claim.",
-          "మన వివాహ తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం ఒక తెలుగు మ్యాట్రిమోనీ వెబ్‌సైట్. ఈ సైట్ ఏమి చేస్తుంది, ఇక్కడ వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మేము ఏమి చెప్పుకోము అనేది ఈ పేజీలో వివరంగా ఉంది."
+          "మన వివాహ తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం ఒక తెలుగు మ్యాట్రిమోనీ సైట్. ఈ సైట్ ఏమి చేస్తుంది, ఇక్కడ వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మేము ఏమి చెప్పుకోము అనేది ఈ పేజీలో వివరంగా ఉంది."
         )}
       </p>
 
@@ -79,7 +79,7 @@ export default function AboutPage() {
           <li>
             {t(
               "Everything a member types is member-submitted and is not independently verified: name, date of birth, income, family details, marital status and horoscope, and any photo that was never sent for review.",
-              "సభ్యులు టైప్ చేసేది అంతా వాళ్లే ఇచ్చినది, విడిగా వెరిఫై చేయము: పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వివాహ స్థితి, జాతకం, మరియు రివ్యూకి పంపని ఏ ఫోటో అయినా."
+              "సభ్యులు టైప్ చేసేది అంతా వాళ్లే ఇచ్చినది, విడిగా వెరిఫై చేయము: పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వైవాహిక స్థితి, జాతకం, మరియు రివ్యూకి పంపని ఏ ఫోటో అయినా."
             )}
           </li>
         </ul>

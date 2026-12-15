@@ -518,7 +518,7 @@ export default function BiodataPage() {
             {te ? "ముందుగా మతం ఎంచుకోండి; సాధారణ బయోడేటా కోసం Other ఎంచుకోండి. ప్రొఫైల్ నుంచి మతాన్ని ఊహించము. ప్రొఫైల్ లోడ్ చేస్తే ప్రస్తుత వివరాల స్థానంలో ఆ ప్రొఫైల్ వివరాలు వస్తాయి." : "Choose religion first, or Other for a general biodata. We do not guess religion. Loading a profile replaces the current details; its link is added only after a successful load."}
           </p>
           <p className="mt-1 text-xs font-semibold text-[#7A0C2E]" role="status" aria-live="polite"
-            aria-label={te ? "డౌన్‌లోడ్ స్థితి" : "Download status"}>
+            aria-label={te ? "డౌన్‌లోడ్ స్టేటస్" : "Download status"}>
             {!religion
               ? (te ? "డౌన్‌లోడ్ కోసం ముందు మతం ఎంచుకోండి." : "Choose a religion before downloading.")
               : downloadDone
@@ -570,7 +570,7 @@ export default function BiodataPage() {
                   {loading ? "…" : te ? "వివరాలు నింపండి" : "Load details"}
                 </button>
               </div>
-              {lookupMessage && <p role="status" aria-live="polite" aria-label={te ? "ప్రొఫైల్ శోధన స్థితి" : "Profile lookup status"} className={`mt-1 text-[11px] font-semibold ${lookupMessage.ok ? "text-emerald-700" : "text-rose-700"}`}>{lookupMessage.text}</p>}
+              {lookupMessage && <p role="status" aria-live="polite" aria-label={te ? "ప్రొఫైల్ వెతుకుడు స్టేటస్" : "Profile lookup status"} className={`mt-1 text-[11px] font-semibold ${lookupMessage.ok ? "text-emerald-700" : "text-rose-700"}`}>{lookupMessage.text}</p>}
             </div>
 
 

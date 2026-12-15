@@ -142,7 +142,7 @@ export default function MatchSend() {
   };
 
   const createOrder = async () => {
-    if (data?.role !== "owner") { setFlash(te ? "ఈ యాక్షన్ owner access మాత్రమే" : "Only the owner can create a payment order"); return; }
+    if (data?.role !== "owner") { setFlash(te ? "ఈ చర్య owner access మాత్రమే" : "Only the owner can create a payment order"); return; }
     const r = await fetch("/api/admin/assist-orders",
       { method: "POST", headers: { ...authHeaders(true), "Content-Type": "application/json" },
         body: JSON.stringify({ buyer_id: data?.buyer?.tsap_id, amount: 500, note: "match-send console" }) });

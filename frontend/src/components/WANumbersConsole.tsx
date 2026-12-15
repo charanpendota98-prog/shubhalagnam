@@ -115,7 +115,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
       if (d?.success && url === "/api/admin/wa/numbers") setF((current) => ({ ...current, token: "" }));
       setFlash(apiDisplayMessage(d, te, d.success
         ? (te ? "✅ పని పూర్తయింది." : "✅ Action completed.")
-        : (te ? "⚠️ యాక్షన్ ఫెయిల్ అయింది." : "⚠️ The action failed.")));
+        : (te ? "⚠️ చర్య విఫలమైంది." : "⚠️ The action failed.")));
       await load();
     } catch { setFlash(te ? "API లోపం. మళ్లీ ప్రయత్నించండి." : "API error. Please try again."); }
     setBusy(false);

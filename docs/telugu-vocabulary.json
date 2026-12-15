@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "decided": "2026-12-15",
+  "owner": "Cherry Pendota",
+  "rule": "Common English words that people say in everyday speech stay English, written in Telugu script. Verbs, negations and policy actions are Telugu. One form per word, applied everywhere, shipped strings only.",
+  "how_to_use": "Copy and specs read this file. A rejected form must not appear in frontend/src or backend; scripts/telugu-vocabulary.test.mjs enforces it. Add a word here when it is decided, never in a chat message. A word may carry allowed_paths for input-matching lists, where the old form is what a user types rather than copy we render; a stale allowance fails the test.",
+  "words": [
+    {
+      "concept": "review",
+      "chosen": "రివ్యూ",
+      "rejected": [
+        "సమీక్ష"
+      ],
+      "note": "Applies to photo, ID, staff and manual review. సమీక్ష read as the moderation queue noun and is retired."
+    },
+    {
+      "concept": "search",
+      "chosen": "వెతుకుడు",
+      "rejected": [
+        "శోధన"
+      ],
+      "note": "పరిశోధన (research) is a different word and stays; only the search noun is settled."
+    },
+    {
+      "concept": "site",
+      "chosen": "సైట్",
+      "rejected": [
+        "వెబ్‌సైట్"
+      ],
+      "note": "Includes the footer label, the terms description, the vendor package copy and the WhatsApp template."
+    },
+    {
+      "concept": "action",
+      "chosen": "చర్య",
+      "rejected": [
+        "యాక్షన్"
+      ],
+      "note": "Console flash messages and table headers. Failed action reads చర్య విఫలమైంది, suggested action reads సూచించిన చర్య."
+    },
+    {
+      "concept": "mobile",
+      "chosen": "ఫోన్",
+      "rejected": [],
+      "note": "No shipped string carries the old form. మొబైల్ survives in two code comments in components/StickyCTA.tsx, which are not copy and are left alone."
+    },
+    {
+      "concept": "free",
+      "chosen": "ఉచితం",
+      "rejected": [
+        "ఫ్రీ"
+      ],
+      "note": "ఉచిత is the attributive form before a noun and is the same word."
+    },
+    {
+      "concept": "verify",
+      "chosen": "వెరిఫై",
+      "rejected": [
+        "ధృవీకరణ",
+        "ధృవీకరించు"
+      ]
+    },
+    {
+      "concept": "porutham",
+      "chosen": "జాతకం",
+      "rejected": [
+        "పోరుతం",
+        "పొరుతం"
+      ],
+      "allowed_paths": [
+        {
+          "path": "backend/support_bot.py",
+          "why": "synonym map for what a user types into the support bot, not copy that renders"
+        },
+        {
+          "path": "backend/support_kb.py",
+          "why": "sample questions users type, matched as input, not shown as our own sentence"
+        }
+      ]
+    },
+    {
+      "concept": "shortlist",
+      "chosen": "షార్ట్‌లిస్ట్",
+      "rejected": [
+        "చిన్నజాబితా"
+      ]
+    },
+    {
+      "concept": "alerts",
+      "chosen": "అలర్ట్స్",
+      "rejected": [
+        "హెచ్చరికలు"
+      ],
+      "note": "అలర్ట్ singular is the same word for one alert."
+    },
+    {
+      "concept": "portal",
+      "chosen": "పోర్టల్",
+      "rejected": []
+    },
+    {
+      "concept": "community",
+      "chosen": "సంఘ",
+      "rejected": [
+        "కమ్యూనిటీ"
+      ]
+    },
+    {
+      "concept": "interest",
+      "chosen": "ఆసక్తి",
+      "rejected": [
+        "ఇంట్రెస్ట్"
+      ],
+      "note": "ఇంట్రెస్ట్ also appears in backend/tests/fixtures/support_bot_golden.txt, a fixture of user input; the guard reads code and copy, not that fixture."
+    },
+    {
+      "concept": "marital-status",
+      "chosen": "వైవాహిక స్థితి",
+      "rejected": [
+        "వివాహ స్థితి"
+      ],
+      "note": "Backend carried the adjectival form in six places, the frontend the shorter one in five. The adjective wins."
+    }
+  ],
+  "signup_split": {
+    "noun": "నమోదు",
+    "verb": "రిజిస్టర్",
+    "note": "Both correct by design: నమోదు is the registration record or the act, రిజిస్టర్ is what a person does at a button."
+  },
+  "sense_split": {
+    "concept": "status",
+    "forms": [
+      {
+        "form": "స్టేటస్",
+        "use": "a status label or field value: request, review, download, lookup, profile completion, bank or payment status."
+      },
+      {
+        "form": "స్థితి",
+        "use": "a state described in a sentence: a queue's state, the state as of now, a profile attribute such as marital status."
+      }
+    ],
+    "kept_after_review": [
+      {
+        "where": "frontend/src/components/VisitDigest.tsx",
+        "why": "the first-visit note about the state as of this moment, not a label"
+      },
+      {
+        "where": "frontend/src/app/(telugu)/terms/page-client.tsx",
+        "why": "current state of referrals, a described situation"
+      },
+      {
+        "where": "frontend/src/app/(telugu)/privacy/page-client.tsx",
+        "why": "WhatsApp queue state, an operational state"
+      },
+      {
+        "where": "backend/main.py",
+        "why": "owner notification queue state and the WhatsApp queue note"
+      },
+      {
+        "where": "backend/member_intel.py",
+        "why": "delivery note: queue state only, no delivery claim"
+      },
+      {
+        "where": "backend/main.py, backend/member_intel.py, backend/support_kb.py, backend/topmatch.py",
+        "why": "marital status and overseas residence status are profile attributes, kept with స్థితి under the settled వైవాహిక స్థితి"
+      }
+    ]
+  }
+}
