@@ -24,6 +24,18 @@ def _failure(reason):
  en,te = _MESSAGES[reason]
  return {'ok':False,'reason':reason,'en':en,'te':te,'checks':{'face_eligibility':'unconfirmed' if reason=='FACE_CHECK_UNAVAILABLE' else 'not_eligible'}}
 
+def _clean_box(raw):
+ """Detector box in original-frame pixels: four non-negative ints with a real size.
+ A malformed box is dropped and the photo check still passes; the duplicate
+ fingerprint then falls back to a centre crop instead of failing the upload."""
+ if not isinstance(raw,list) or len(raw)!=4:return None
+ if any(type(v) is not int for v in raw):return None
+ x,y,w,h=raw
+ if w<=0 or h<=0 or x<0 or y<0:return None
+ if x+w>20000 or y+h>20000:return None
+ return [x,y,w,h]
+
+
 def check_photo_face(data: bytes) -> dict:
  """One child at a time, no queue, five-second wall limit, no silent bypass."""
  _bypass, _why = sandbox_gates.face_bypass_allowed()
@@ -45,7 +57,10 @@ def check_photo_face(data: bytes) -> dict:
   count=json.loads(p.stdout).get('faces')
   if type(count) is not int or count<0 or count>5000:return _failure('FACE_CHECK_UNAVAILABLE')
   if count!=1:return _failure('NO_FACE' if count==0 else 'MULTIPLE_FACES')
-  return {'ok':True,'reason':'FACE_ELIGIBLE','en':'One face detected; staff review is still required.','te':'ఒక ముఖం గుర్తించబడింది; సిబ్బంది రివ్యూ ఇంకా అవసరం.','checks':{'face_eligibility':'one_face_detected','face_count':1,'face_model':'yunet-2023mar'}}
+  checks={'face_eligibility':'one_face_detected','face_count':1,'face_model':'yunet-2023mar'}
+  box=_clean_box(json.loads(p.stdout).get('box'))
+  if box:checks['face_box']=box
+  return {'ok':True,'reason':'FACE_ELIGIBLE','en':'One face detected; staff review is still required.','te':'ఒక ముఖం గుర్తించబడింది; సిబ్బంది రివ్యూ ఇంకా అవసరం.','checks':checks}
  except (OSError,ValueError,TypeError,subprocess.TimeoutExpired):
   return _failure('FACE_CHECK_UNAVAILABLE')
  finally:
@@ -76,6 +91,11 @@ def _worker():
  rh,rw=resized.shape[:2];canvas[:rh,:rw]=resized
  detector=cv2.FaceDetectorYN.create(str(_MODEL),'',(320,320),0.8,0.3,5000)
  _,faces=detector.detect(canvas)
- print(json.dumps({'faces':0 if faces is None else len(faces)}))
+ out={'faces':0 if faces is None else len(faces)}
+ if faces is not None and len(faces)==1:
+  # Face box in original-frame pixels, for the duplicate-photo fingerprint.
+  x,y,fw,fh=[float(v)/scale for v in faces[0][:4]]
+  out['box']=[max(0,int(x)),max(0,int(y)),max(0,int(fw)),max(0,int(fh))]
+ print(json.dumps(out))
 
 if __name__=='__main__' and sys.argv[1:]==['--worker']:_worker()

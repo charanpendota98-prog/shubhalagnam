@@ -21,6 +21,7 @@ import "./workspace.css";
 import { validRequestSecondary, type SecondaryPanel } from "@/lib/requests-secondary";
 import PayBox from "@/components/PayBox";
 import AcceptedNextSteps from "@/components/AcceptedNextSteps";
+import SafetyActions from "@/components/SafetyActions";
 import { Duo, duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import { stateFullName } from "@/lib/telugu-data";
@@ -405,6 +406,7 @@ export default function RequestsPage() {
                       <div className="font-bold text-[15px] text-maroon">{it.requester?.full_name || (te ? "ప్రొఫైల్ పేరు ఇవ్వలేదు" : "Profile name not supplied")}{it.requester?.age ? ` (${it.requester.age}y)` : ""}</div>
                       <p className="mt-1 font-mono text-[11px] text-slate-600">{it.from_id}</p>
                       <RequestProfileFacts profile={it.requester} te={te} />
+                      <SafetyActions targetId={it.from_id} compact />
                       {(te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")) ? <div className="mt-2 text-[12px] bg-cream border border-gold/30 rounded-xl p-2"> &ldquo;{te ? it.note : apiDisplayMessage({ message_en: it.note_en, message: it.note }, false, "")}&rdquo;</div> : null}
                     </div>
                     <div>
@@ -498,6 +500,7 @@ export default function RequestsPage() {
                         ↩ {te ? "రద్దు చేయి (1 క్రెడిట్ రీఫండ్)" : "Withdraw (Refund 1 Credit)"}
                       </button>
                     )}
+                    <SafetyActions targetId={it.to_id} compact />
                     <TrackRequest requestId={it.request_id} />
                   </div>
                 </div>
