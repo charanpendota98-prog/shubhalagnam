@@ -8,6 +8,12 @@ for(const lang of ['en','te'])for(const width of [320,1280])for(const role of ['
 // the absence of a price figure, and the pricing disclosure.
 const pageDescription=page.locator('meta[name="description"][content*="interest"]');
 await expect(pageDescription.first()).toHaveAttribute('content',/(first\s+(3|three)|\b3\b|\bthree\b)[^.;]*interest\s+request/i);
+// Exactly one description meta, counted after the page has settled. A retrying count would
+// pass on the first poll, before the hydration write lands, so this reads once after the same
+// two-second settle the before/after measurement used: two nodes is the duplicate that #400
+// removed, and its return has to fail here rather than ride along as an extra node.
+await page.waitForTimeout(2000);
+expect(await page.locator('meta[name="description"]').count(),'exactly one description meta after the page settles').toBe(1);
 const descriptions=await page.locator('meta[name="description"]').evaluateAll(ns=>ns.map(n=>n.getAttribute('content')||''));
 expect(descriptions.some(d=>/₹\s?\d|\bRs\.?\s?\d/i.test(d))).toBe(false);
 expect(descriptions.some(d=>/pricing\s+page|\/pricing/i.test(d))).toBe(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();await page.screenshot({path:`${out}/${lang}-${width}-${role}.png`});await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();await expect(page.locator('h1')).toContainText(lang==='en'?'సంబంధాలు':'Matrimony');expect(errors).toEqual([]);});
