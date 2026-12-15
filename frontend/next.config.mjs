@@ -27,6 +27,12 @@ if (process.env.NODE_ENV === "production" && !backendUrl) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Metadata for a route that awaits data (the vendor detail layout) was flushed after the
+  // shell: on the raw response the head closed at 1,739 and the description appeared at
+  // 85,472 for Chrome and Googlebot, so a crawler could read a page with no description in
+  // its head. Blocking metadata for every user agent puts it in the head for all of them,
+  // and keeps the per-vendor title and description that a static fallback would have lost.
+  htmlLimitedBots: /.*/,
   // Emit a minimal standalone server for the OCI Free Tier runtime image;
   // build dependencies and the full source tree stay out of production.
   output: "standalone",
