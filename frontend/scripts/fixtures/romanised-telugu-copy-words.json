@@ -1,0 +1,32 @@
+{
+  "why": "Telugu written in Latin letters, used in copy and in backend message strings. One list, read by scripts/i18n-assertion-guard.test.mjs; do not copy it elsewhere. Words that only appear in comments or admin messages are deliberately NOT here yet: adding them surfaces 20 mixed strings in comments, docstrings and admin text, which is a separate cleanup with its own 'copy vs comment' filter.",
+  "words": [
+    "andarini",
+    "andaritho",
+    "appude",
+    "appudu",
+    "bane",
+    "cheddamani",
+    "chesukovachu",
+    "cheyyagalam",
+    "chudandi",
+    "chuddam",
+    "chusi",
+    "chustunnam",
+    "chustunnanu",
+    "ivvaledu",
+    "leda",
+    "matladaru",
+    "matladi",
+    "matladu",
+    "matladukovachu",
+    "pampisthunnaru",
+    "pampistunnaru",
+    "pani",
+    "prathi",
+    "telisindi",
+    "undochu",
+    "vere",
+    "veru"
+  ]
+}

@@ -4,11 +4,16 @@ import { apiDisplayMessage, readApiJson } from "@/lib/api";
 /**
  * 🎊 WEEKLY SHOWCASE STRIP (WAVE 41) — వారానికి ఒక కులం
  * Public homepage strip: ఈ వారం caste + ఆ caste best profiles. Empty → render avvadu.
+ *
+ * Rows come from /api/showcase, which answers an anonymous caller with teaser
+ * fields only: no name, no community per profile, no contact.
  */
 import { useEffect, useState } from "react";
+import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
+import PublicProfileTeaser, { type PublicTeaser } from "@/components/PublicProfileTeaser";
 
-type Row = Record<string, any>;
+type Row = PublicTeaser;
 
 export default function ShowcaseStrip() {
   const { lang } = useLang();
@@ -37,25 +42,20 @@ export default function ShowcaseStrip() {
           </span>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-          {rows.slice(0, 6).map((x) => {
-            const district = te ? x.district : apiDisplayMessage({ message_en: x.district }, false, "");
-            const work = te ? (x.job || x.education || "") : apiDisplayMessage({ message_en: x.job || x.education }, false, "");
-            return (
-            <LocaleAnchor key={x.tsap_id} href={`/search/${x.tsap_id}`}
-              className="group rounded-2xl border border-[#7A0C2E]/10 bg-gradient-to-br from-white to-[#FFF8E7] p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="mx-auto flex h-[70px] w-[70px] items-center justify-center rounded-full bg-gradient-to-br from-[#7A0C2E]/12 to-[#B8860B]/15 text-3xl">
-                {x.gender === "Bride" ? "👰" : "🤵"}
-              </div>
-              <div className="mt-2 truncate text-[13px] font-bold text-[#7A0C2E]">{x.full_name}</div>
-              <div className={`truncate text-[11px] text-gray-600 ${te ? "telugu" : ""}`}>{x.age}y · {district}</div>
-              <div className={`truncate text-[11px] text-gray-500 ${te ? "telugu" : ""}`}>{work}</div>
-            </LocaleAnchor>
-            );
-          })}
+          {rows.slice(0, 6).map((row, index) => (
+            <PublicProfileTeaser
+              key={`${row.district || "p"}-${index}`}
+              row={row}
+              te={te}
+              footer={(
+                <Link href="/register" className="mt-auto inline-flex min-h-9 items-center justify-center rounded-full bg-[#7A0C2E] px-3 py-1 text-[11px] font-bold text-white">
+                  {te ? "పూర్తి వివరాలు" : "See full profile"}
+                </Link>
+              )}
+            />
+          ))}
         </div>
       </div>
     </section>
   );
 }
-
-import LocaleAnchor from "@/components/LocaleAnchor";

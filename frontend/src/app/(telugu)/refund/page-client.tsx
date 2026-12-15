@@ -16,7 +16,7 @@ export default function RefundPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "Refund & Cancellation Policy (రీఫండ్ పాలసీ)" : "Refund & Cancellation Policy"}
+        {te ? "రీఫండ్ & రద్దు విధానం (Refund & Cancellation Policy)" : "Refund & Cancellation Policy"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">{te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})</div>
 
@@ -86,7 +86,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. Refund ఎలా అడగాలి (process)" : "3. How to ask for a refund (process)"}>
+      <Section title={te ? "3. Refund ఎలా అడగాలి" : "3. How to ask for a refund (process)"}>
         <ol>
           {te ? (
             <>

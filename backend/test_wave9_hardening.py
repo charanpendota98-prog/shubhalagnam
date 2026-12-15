@@ -301,13 +301,27 @@ profile_response = client.get(f"/api/search/{U2}")
 p = profile_response.json()
 member_profile_response = client.get(f"/api/search/{U2}", headers=member_hdr)
 pm = member_profile_response.json()
-TEASER_KEYS = {"profile_for", "gender", "age", "marital_status", "district", "state",
-               "has_photo", "selfie_verified", "id_verified", "teaser"}
+TEASER_KEYS = set(main._public_teaser({}))
+# The signed-out body is built by the one public projection in this app
+# (main._public_teaser). Pin two properties rather than a hand-copied key list:
+# no member identity field comes back, and the key set is exactly what the
+# projection emits, so a new public field cannot slip in through a second
+# serializer, and a field added to the projection is covered in one place.
+IDENTITY_FIELDS = {"full_name", "name", "phone", "phone_encrypted", "email",
+                   "caste", "sub_caste", "education", "occupation", "salary",
+                   "annual_income", "family_details", "address", "dob",
+                   "date_of_birth", "about_myself", "photo_urls"}
 check("G2 profile completeness only; no trust score", member_profile_response.status_code == 200 and "quality" in pm and "trust" not in pm and "trust_score" not in pm, pm.get("signin_required"))
 check("G2b signed-out profile is a teaser: signin_required, no completeness",
       profile_response.status_code == 200 and p.get("signin_required") is True and "quality" not in p and "trust" not in p)
 check("G3 search/{id} lo phone key ledu", "phone" not in pm["profile"] and "phone_encrypted" not in pm["profile"])
-check("G3b signed-out profile carries teaser keys only", set(p.get("profile") or {}) <= TEASER_KEYS, sorted(set(p.get("profile") or {}) - TEASER_KEYS))
+_pub = p.get("profile") or {}
+_leaked = sorted(set(_pub) & IDENTITY_FIELDS)
+check("G3b signed-out profile carries no member identity field", not _leaked, _leaked)
+check("G3b signed-out profile is exactly the public teaser projection",
+      set(_pub) == TEASER_KEYS, sorted(set(_pub) ^ TEASER_KEYS))
+check("G3b signed-out profile publishes no photo",
+      _pub.get("photo_url", "") == "" and "photo_urls" not in _pub, _pub.get("photo_url"))
 check("G4 can_view_number False", pm.get("can_view_number") is False)
 check("G4b signed-out cannot view number, contact stays locked",
       p.get("can_view_number") is False and p.get("contact_locked") is True,

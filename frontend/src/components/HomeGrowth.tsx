@@ -8,37 +8,33 @@ import FaithMark from "@/components/FaithMark";
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { Duo, useDuo } from "@/lib/duo";
-import { apiDisplayMessage } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 import { apiGet } from "@/lib/api";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
-import { Gem, Lock, LogIn, User, UserPlus } from "lucide-react";
+import { Gem, LogIn, UserPlus } from "lucide-react";
+import PublicProfileTeaser, { type PublicTeaser } from "@/components/PublicProfileTeaser";
 
-type Teaser = {
-  tsap_id?: string; full_name?: string; age?: number | string; gender?: string;
-  caste?: string; education?: string; job?: string; district?: string; state?: string;
-};
+type Teaser = PublicTeaser;
+
 type Story = {
   story_id?: string; couple_names?: string; text?: string; story_en?: string; story_te?: string;
   photo_url?: string; district?: string;
 };
 
-function firstName(n?: string) {
-  return String(n || "").split(" ")[0] || "Member";
-}
-
 export function TeaserStrip() {
   const duo = useDuo();
   const { lang } = useLang();
   const te = lang === "te";
-  const displayField = (value?: string) => te
-    ? String(value || "")
-    : apiDisplayMessage({ message_en: value }, false, "");
   const [rows, setRows] = useState<Teaser[]>([]);
+  const [total, setTotal] = useState(0);
   useEffect(() => {
-    void apiGet<{ teasers?: Teaser[] }>("/api/home/teasers?limit=8")
-      .then(({ ok, data }) => { if (ok && data?.teasers) setRows(data.teasers); });
+    void apiGet<{ teasers?: Teaser[]; total_approved?: number }>("/api/home/teasers?limit=8")
+      .then(({ ok, data }) => {
+        if (!ok || !Array.isArray(data?.teasers)) return;
+        setRows(data.teasers);
+        setTotal(Number(data?.total_approved ?? data.teasers.length) || 0);
+      });
   }, []);
   if (!rows.length) return null;
   return (
@@ -46,50 +42,30 @@ export function TeaserStrip() {
       <Reveal>
         <SectionHeading
           eyebrow={duo("Member-submitted previews", "సభ్యులు సమర్పించిన ప్రివ్యూలు")}
-          title={duo("Explore profile previews at your pace.", "మీ వేగంతో ప్రొఫైల్ ప్రివ్యూలను చూడండి.")}
-          subtitle={duo("Profile details are member-provided and are not independently verified. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed.", "ప్రొఫైల్ వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించినవి కావు. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.")}
+          title={duo("See who is already here.", "ఇప్పటికే ఉన్న ప్రొఫైళ్లను చూడండి.")}
+          subtitle={duo(
+            total > 0
+              ? `${total} approved member ${total === 1 ? "profile is" : "profiles are"} listed. Age, marital status and district are shown to everyone; a photo appears only when the member chose to show it. Name, community, education and contact open after free registration.`
+              : "Age, marital status and district are shown to everyone; a photo appears only when the member chose to show it. Name, community, education and contact open after free registration. These previews are member-provided and are not independently verified.",
+            "ఇప్పటికే ఆమోదించిన ప్రొఫైళ్లు ఇక్కడ కనిపిస్తాయి. వయస్సు, వివాహ స్థితి, జిల్లా అందరికీ కనిపిస్తాయి; సభ్యుడు అనుమతిస్తేనే ఫోటో కనిపిస్తుంది. పేరు, కులం, చదువు, సంప్రదింపు వివరాలు ఉచిత నమోదు తర్వాత మాత్రమే. ఈ ప్రివ్యూలు సభ్యులు అందించినవి; స్వతంత్రంగా ధ్రువీకరించినవి కావు.",
+          )}
           telugu
         />
       </Reveal>
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {rows.map((t, i) => {
-          const caste = displayField(t.caste);
-          const education = displayField(t.education);
-          const district = displayField(t.district);
-          const job = displayField(t.job);
-          const details = [caste, education, district].filter(Boolean);
-          return (
-            <Reveal key={String(t.tsap_id || i)} delay={i * 60}>
-              <div className="relative overflow-hidden rounded-2xl border border-gold/25 bg-white card-shadow">
-                <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-maroon via-[#5c0822] to-gold-deep">
-                  <span aria-hidden className="pointer-events-none absolute inset-0 opacity-25"
-                    style={{ backgroundImage: "radial-gradient(circle at 20% 25%, rgba(255,255,255,.35) 0, transparent 42%), radial-gradient(circle at 82% 75%, rgba(212,175,55,.5) 0, transparent 45%)" }} />
-                  <span className="select-none text-6xl opacity-80 blur-[6px]" aria-hidden>
-                    <User className="h-16 w-16 text-white/70" aria-hidden="true" />
-                  </span>
-                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5" title={te ? "ప్రొఫైల్ ప్రివ్యూ" : "Profile preview"}>
-                    <Lock className="h-6 w-6 text-white" aria-hidden="true" />
-                    <span className="max-w-[90%] break-words rounded-full bg-black/45 px-3 py-1 text-center text-[10px] font-bold text-white backdrop-blur-sm">
-                      {district || (te ? "ప్రొఫైల్ వివరాలు రక్షించబడ్డాయి" : "Profile details protected")}
-                    </span>
-                  </span>
-                </div>
-                <div className="min-w-0 p-3">
-                  <div className="break-words text-[14px] font-bold text-ink">
-                    {firstName(t.full_name)}{t.age !== undefined && t.age !== null && String(t.age).trim() ? ` • ${t.age} ${te ? "సం." : "years"}` : ""}
-                  </div>
-                  <div className={`break-words text-[11px] text-gray-600 ${te ? "telugu" : ""}`}>
-                    {details.join(" · ") || (te ? "వివరాలు ఇవ్వలేదు" : "No profile details are available in English.")}
-                  </div>
-                  {job ? <div className={`break-words text-[11px] text-gray-500 ${te ? "telugu" : ""}`}>{job}</div> : null}
-                  <Link href="/register" className="mt-2 block rounded-xl maroon-gradient py-2 text-center text-[12px] font-bold text-white">
-                    <Duo en="Create a profile" te="ప్రొఫైల్ సృష్టించండి" />
-                  </Link>
-                </div>
-              </div>
-            </Reveal>
-          );
-        })}
+        {rows.map((t, i) => (
+          <Reveal key={`${t.district || "p"}-${i}`} delay={i * 60}>
+            <PublicProfileTeaser
+              row={t}
+              te={te}
+              footer={(
+                <Link href="/register" className="mt-auto block rounded-xl maroon-gradient py-2 text-center text-[12px] font-bold text-white">
+                  <Duo en="Create a profile" te="ప్రొఫైల్ సృష్టించండి" />
+                </Link>
+              )}
+            />
+          </Reveal>
+        ))}
       </div>
     </section>
   );

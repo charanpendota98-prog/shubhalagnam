@@ -89,8 +89,8 @@ export default function SiteFooter() {
       titleTe: "ధరలు, విధానాలు", titleEn: "Pricing & Policies",
       links: [
         { href: "/pricing", teL: "ధరలు (₹99 → ₹499)", enL: "Pricing (₹99 → ₹499)" },
-        { href: "/refund", teL: "వాపసు, రద్దు నిబంధనలు", enL: "Refund & Cancellation" },
-        { href: "/terms", teL: "సేవా నియమాలు", enL: "Terms of Use" },
+        { href: "/refund", teL: "రీఫండ్ & రద్దు విధానం", enL: "Refund & Cancellation" },
+        { href: "/terms", teL: "నిబంధనలు & షరతులు", enL: "Terms of Use" },
         { href: "/privacy", teL: "గోప్యతా విధానం", enL: "Privacy Policy" },
         { href: "/status", teL: "సేవల ప్రస్తుత స్టేటస్", enL: "System Status" },
       ],

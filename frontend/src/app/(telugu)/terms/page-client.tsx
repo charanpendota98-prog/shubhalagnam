@@ -19,7 +19,7 @@ export default function TermsPage() {
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
-        {te ? "Terms of Use (సేవా రూల్స్)" : "Terms of Use"}
+        {te ? "నిబంధనలు & షరతులు (Terms of Use)" : "Terms of Use"}
       </h1>
       <div className="text-xs text-gray-500 mt-1">
         {te ? "చివరిగా అప్‌డేట్ చేసినది" : "Last updated"}: {LAST_UPDATED} • {SITE_CONFIG.legalName} ({SITE_CONFIG.domain})
@@ -51,7 +51,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. Eligibility (ఎవరు join అవ్వచ్చు)" : "2. Eligibility (who can join)"}>
+      <Section title={te ? "2. ఎవరు join అవ్వచ్చు (Eligibility)" : "2. Eligibility (who can join)"}>
         <ul>
           {te ? (
             <>
@@ -75,7 +75,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. మీ responsibility (profile & content)" : "3. Your responsibility (profile & content)"}>
+      <Section title={te ? "3. మీ బాధ్యత (profile & content)" : "3. Your responsibility (profile & content)"}>
         <ul>
           {te ? (
             <>
@@ -95,7 +95,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. అఫీషియల్ సంప్రదింపుస్ పాలసీ (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
+      <Section title={te ? "4. అధికారిక సంప్రదింపుల పాలసీ (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
         <ul>
           {te ? (
             <>
@@ -117,7 +117,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. Prohibited conduct (వీటి వల్ల ban అవుతారు)" : "5. Prohibited conduct (these get you banned)"}>
+      <Section title={te ? "5. వీటిని చేస్తే ban అవుతారు (Prohibited conduct)" : "5. Prohibited conduct (these get you banned)"}>
         <ul>
           {te ? (
             <>
@@ -221,7 +221,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "10. Referral programme (రెఫరల్ ప్రోగ్రామ్)" : "10. Referral programme"}>
+      <Section title={te ? "10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)" : "10. Referral programme"}>
         <ul data-testid="terms-referral-section">
           {te ? (
             <>

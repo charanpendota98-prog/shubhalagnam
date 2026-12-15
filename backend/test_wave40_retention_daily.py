@@ -147,8 +147,16 @@ check("external posting requires explicit opt-in",
       and set_result.get("queued") == [])
 r = client.get("/api/daily-matches")
 d = r.json()
-check("public shows today's picks", d.get("count") == len(pick)
-      and [m["tsap_id"] for m in d["featured_profiles"]] == pick)
+# The public rows are the anonymous teaser projection, which deliberately carries no
+# tsap_id: an identity key in a signed-out payload is the leak the security commit closed.
+# Prove the right two profiles are featured by their non-identifying facts instead, and
+# assert separately that no identity field comes back at all.
+rows_pub = d.get("featured_profiles") or []
+shown = {(row.get("gender"), row.get("age"), row.get("district")) for row in rows_pub}
+expected = {("Bride", 26, "Nalgonda"), ("Groom", 29, "Warangal")}
+check("public shows today's picks", d.get("count") == len(pick) and shown == expected, shown)
+check("public rows carry no identity fields",
+      all(not row.get("tsap_id") and not row.get("full_name") and not row.get("phone") for row in rows_pub))
 row = (d.get("featured_profiles") or [{}])[0]
 check("public row: NO phone leak", "phone" not in row)
 

@@ -408,11 +408,11 @@ function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (che
           className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]"
         />
         <span>{lang === "te"
-          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. సేవా నిబంధనలు మరియు గోప్యతా విధానం ప్రకారం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
+          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. నిబంధనలు & షరతులు మరియు గోప్యతా విధానం ప్రకారం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
           : "I confirm that this profile is mine or that I have permission to submit it. I consent to processing under the Terms and Privacy Policy."}</span>
       </label>
       <div className="pl-6 text-[11px]">
-        {lang === "te" ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-maroon underline">{lang === "te" ? "సేవా నిబంధనలు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-maroon underline">{lang === "te" ? "గోప్యతా విధానం" : "Privacy Policy"}</Link>
+        {lang === "te" ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-maroon underline">{lang === "te" ? "నిబంధనలు & షరతులు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-maroon underline">{lang === "te" ? "గోప్యతా విధానం" : "Privacy Policy"}</Link>
       </div>
     </div>
   );

@@ -21,8 +21,30 @@ function channelDisplayName(channel: Channel, telugu: boolean): string {
   return channel.name.split("|")[0]?.trim() || "Channel listing";
 }
 
+// The registry keeps one mixed description per channel: Telugu for the label and
+// the audience, English for the verification caveat. The English page drops the
+// Telugu sentences, so the Telugu page must drop the English ones - but it must
+// not lose the caveat with them, because the English page keeps it. The tier
+// caveat below says the same thing as the English caveat for that tier and is
+// always appended, so a Telugu reader is told exactly what an English reader is.
+const TELUGU_CAVEAT: Record<string, string> = {
+  L1_REGION:
+    "ప్రాంతీయ జాబితా, సభ్యులు ఇచ్చిన ప్రొఫైల్స్ ఆధారంగా. వ్యక్తిగత వివరాలు స్వతంత్రంగా ధ్రువీకరించబడలేదు; లభ్యత, పోస్టింగ్ ఫ్రీక్వెన్సీ మారవచ్చు.",
+  L2_RELIGION:
+    "మతం, సమాజం వారీగా జాబితా. వ్యక్తిగత వివరాలు స్వతంత్రంగా ధ్రువీకరించబడలేదు; లభ్యత, పోస్టింగ్ ఫ్రీక్వెన్సీ మారవచ్చు.",
+  L3_CASTE:
+    "ఎంచుకున్న సమాజం వారీగా జాబితా. సమాజాల పేర్లు పూర్తి జాబితా కాదు; ప్రొఫైల్ వివరాలు, బయటి ఛానెల్ లభ్యత స్వతంత్రంగా ధ్రువీకరించబడలేదు.",
+};
+
 function channelDisplayDescription(channel: Channel, telugu: boolean): string {
-  if (telugu) return channel.desc;
+  if (telugu) {
+    const teluguSentences = channel.desc
+      .split(/(?<=[.!?])\s+/)
+      .filter((sentence) => TELUGU_SCRIPT.test(sentence.trim()));
+    const body = teluguSentences.join(" ").trim();
+    const caveat = TELUGU_CAVEAT[channel.tier] || TELUGU_CAVEAT.L3_CASTE;
+    return `${body} ${caveat}`.trim();
+  }
   const englishSentences = channel.desc
     .split(/(?<=[.!?])\s+/)
     .filter((sentence) => !TELUGU_SCRIPT.test(sentence.trim()));

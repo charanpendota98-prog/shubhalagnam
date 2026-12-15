@@ -198,8 +198,12 @@ check("set: selected ids", d.get("selected") == ids[:2])
 r = client.get("/api/showcase")
 d = r.json()
 check("public: caste reflected", d.get("caste") == SC_CASTE)
-got = [m["tsap_id"] for m in d.get("matches", [])]
-check("public: both profiles shown", all(i in got for i in ids[:2]))
+got = d.get("matches", [])
+check("public: both profiles shown as anonymous teasers",
+      len(got) == 2 and all(m.get("teaser") is True for m in got), len(got))
+check("public: rows carry no member identity",
+      all(not ({"tsap_id", "full_name", "education", "job", "salary", "phone", "phone_masked"} & set(m))
+          for m in got))
 check("public: NO phone leak", all("phone" not in m for m in d.get("matches", [])))
 
 r = client.post("/api/admin/showcase", headers={**H_OWNER, "Content-Type": "application/json"},

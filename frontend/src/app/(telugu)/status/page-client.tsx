@@ -269,7 +269,7 @@ export default function StatusPageClient() {
             {te ? "నమ్మకం, భద్రత సెంటర్" : "Trust & Safety Center"}
           </Link>
           <Link href="/privacy" className="text-[#7a162e] font-semibold underline">
-            {te ? "గోప్యత పాలసీ" : "Privacy Policy"}
+            {te ? "గోప్యతా విధానం" : "Privacy Policy"}
           </Link>
           <a href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="text-[#7a162e] font-semibold underline break-all">
             {te ? "సహాయ ఇమెయిల్" : "Support email"}: {POLICY_SUPPORT_EMAIL}

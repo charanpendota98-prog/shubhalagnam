@@ -36,7 +36,10 @@ const referralBlock = sectionBetween(terms, 'data-testid="terms-referral-section
 const grievanceBlock = sectionBetween(terms, 'data-testid="terms-grievance-section"', "</Section>");
 
 test("terms has referral programme and grievance sections in both languages", () => {
-  assert.match(terms, /<Section title=\{te \? "10\. Referral programme[^"]*" : "10\. Referral programme"\}>/);
+  // The Telugu label is Telugu-first now ("10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)"),
+  // so match the section by its number and its English term rather than by the
+  // order the two languages appear in.
+  assert.match(terms, /<Section title=\{te \? "10\. [^"]*Referral programme\)" : "10\. Referral programme"\}>/);
   assert.match(terms, /<Section title=\{te \? "11\. [^"]*Grievances\)" : "11\. Grievances"\}>/);
 });
 

@@ -320,7 +320,7 @@ async def cmd_balance(message: Message):
         await message.answer(balance_text(int(data.get("credits", 0)), str(data.get("plan", "FREE"))),
                              parse_mode="Markdown")
     except Exception as e:  # noqa: BLE001
-        await message.answer(f"⚠️ Balance load avvaledu ({str(e)[:60]})")
+        await message.answer(f"⚠️ Balance load అవ్వలేదు ({str(e)[:60]})")
 
 
 @dp.message(Command("pay"))

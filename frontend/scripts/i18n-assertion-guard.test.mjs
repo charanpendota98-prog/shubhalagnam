@@ -246,12 +246,9 @@ const ROMAN_SOURCE = path.join(ROOT, "src/lib/api.ts");
  * behaviour: "chusi", "appudu" and "vere" were romanised on the tree while
  * api.ts's list passed them.
  */
-const ROMAN_COPY_EXTRA = [
-  "appudu", "appude", "chusi", "chuddam", "chudandi", "chustunnam", "chustunnanu",
-  "cheddamani", "cheyyagalam", "matladi", "matladu", "matladaru", "matladukovachu",
-  "andaritho", "andarini", "pani", "prathi", "leda", "vere", "veru", "undochu",
-  "pampisthunnaru", "pampistunnaru", "ivvaledu", "chesukovachu", "telisindi",
-];
+const ROMAN_COPY_EXTRA = JSON.parse(
+  read(path.join(ROOT, "scripts/fixtures/romanised-telugu-copy-words.json")),
+).words;
 
 function romanTelugu() {
   const source = read(ROMAN_SOURCE);
@@ -282,6 +279,18 @@ function scanRomanised() {
       // copy: /link MEE-TSAP-ID matched "mee" before this check existed.
       const at = text.indexOf(word[0]);
       if (text[at - 1] === "-" || text[at + word[0].length] === "-") continue;
+      // A comment or a docstring is developer text, not copy a member reads.
+      // Skip a literal that sits on a comment line or inside a triple-quoted
+      // block: rewriting comments into Telugu would make the code worse, not
+      // the site better.
+      const lineStart = source.lastIndexOf("\n", m.index) + 1;
+      const lineEnd = source.indexOf("\n", m.index);
+      const lineText = source.slice(lineStart, lineEnd === -1 ? source.length : lineEnd);
+      if (lineText.trimStart().startsWith("#")) continue;
+      const before = source.slice(0, m.index);
+      const inTripleDouble = (before.match(/"""/g) || []).length % 2 === 1;
+      const inTripleSingle = (before.match(/'''/g) || []).length % 2 === 1;
+      if (inTripleDouble || inTripleSingle) continue;
       const line = source.slice(0, m.index).split("\n").length;
       hits.push({ file: path.relative(REPO, file), line, word: word[0], text: text.replace(/\s+/g, " ").slice(0, 110) });
     }
