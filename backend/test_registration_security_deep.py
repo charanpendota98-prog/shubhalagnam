@@ -172,7 +172,9 @@ final_card = card_path.read_bytes() if card_path.is_file() else b""
 third_user = next((u for u in M.DB_USERS if u.get("tsap_id") == third_id), {})
 check("profile approval regenerates the reviewed-photo card",
       approved.status_code == 200 and final_card and final_card != pre_profile_approval
-      and client.get(f"/cards/{third_id}.png").status_code == 200, approved.text[:300])
+      # A biodata card is member data: the owner (or a signed-in member) gets it, a stranger never does.
+      and client.get(f"/cards/{third_id}.png", headers={"X-Tsap-Token": H.sign_token(third_id)}).status_code == 200
+      and client.get(f"/cards/{third_id}.png").status_code == 404, approved.text[:300])
 check("card generation never persists an internal photo path",
       "photo_path" not in third_user and not any(str(root) in str(v) for root in (M.PHOTO_MEDIA_DIR, M.CARD_MEDIA_DIR) for v in third_user.values() if isinstance(v, str)),
       third_user)

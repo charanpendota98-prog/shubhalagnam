@@ -596,9 +596,11 @@ check(83, "Referred Candidate Registration Handled Cleanly", r_ref_reg.status_co
 r_share_kit = client.get(f"/api/referral/{bride_id}/share-kit", headers=bride_headers)
 check(84, "Referral Share Kit API Returns Links and Texts", r_share_kit.status_code in [200, 404])
 
-# Referral Poster PNG Generator
-r_poster_png = client.get(f"/api/referral/{bride_id}/poster.png")
+# Referral Poster PNG Generator (owner-only: the poster carries the member's name)
+r_poster_png = client.get(f"/api/referral/{bride_id}/poster.png", headers=bride_headers)
 check(85, "Referral Poster PNG Graphic Generator Operational", r_poster_png.status_code in [200, 404])
+r_poster_anon = client.get(f"/api/referral/{bride_id}/poster.png")
+check(85, "Referral Poster PNG requires the profile owner", r_poster_anon.status_code in [401, 403])
 
 # Referral Profile Direct Info API
 r_ref_info = client.get(f"/api/referral/{bride_id}", headers=bride_headers)

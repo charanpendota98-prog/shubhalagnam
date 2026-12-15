@@ -617,3 +617,53 @@ salary. So if members start arriving before the redesign is approved, deploy
 the backend subset immediately and ship the frontend half when it is ready,
 rather than holding the fix behind a design review. The decision is made here
 so it does not have to be worked out under pressure.
+
+## 2026-12-15 — anonymous profile surfaces (found by probing every public GET)
+
+**Found by:** our own probe on 15 December 2026, before any external audit.
+We seeded sentinel members in an isolated store, called every GET route with no
+member session, and scanned the bodies for the sentinel values. The probe is now
+a test (`backend/test_anon_profile_surface.py`), so this class of exposure cannot
+come back silently: a new public route that builds its own row instead of using
+`_public_teaser()` fails that suite.
+
+**The bug:** `/api/search` and `/api/search/{id}` had been fixed on 2026-12-10,
+but the same member fields were still served anonymously by nine other routes,
+because each built its own row instead of going through the teaser projection:
+
+| route | was returning |
+|---|---|
+| `/api/home/teasers` | `safe_user()`: name, caste, education, job, salary, `phone_masked` |
+| `/api/daily-matches`, `/api/showcase`, `/api/showcase/caste`, `/api/featured/caste-showcase` | `_daily_row()`: name, caste, education, job, salary, star, card URL |
+| `/api/smart-alerts`, `/api/matches/smart-alerts` | `_daily_row()` when called without `tsap_id` |
+| `/api/profiles/{tsap_id}/similar` | `safe_user()` rows |
+| `/api/second-marriage/profiles`, `/api/remarriage/profiles` | `safe_user()` rows, including remarriage status |
+| `/api/referral/{tsap_id}/share-kit`, `/poster.png`, `/earnings-card.png` | the member's name, to any caller holding a TSAP ID |
+| `/cards/{tsap_id}.png` | a rendered biodata card (name, community, education, salary) to anyone who guessed an ID |
+| `/api/og/profile/{tsap_id}.png` | a link-preview image drawing name, community, education, profession, location, family |
+
+**The fix:** one projection, `_public_teaser()`, is now the only way an
+anonymous surface builds a profile row: `profile_for`, `gender`, `age`,
+`marital_status`, `district`, `state`, `has_photo`, the selfie/id review flags,
+and the paid-placement label. `photo_url` is always empty for a signed-out
+caller: the member's photo setting governs what a signed-in member sees, and
+showing photos to visitors still needs the server-side blur decision recorded
+above. `tsap_id` is not published either, so the teaser cannot be used to walk
+`/search/{id}`, `/cards/` or the OG route.
+
+Referral share kits, posters and earnings cards are owner-only now. A biodata
+card needs a member session or staff. An anonymous OG request gets the generic
+site image. `/api/spotlight/active` keeps its full fields on purpose: a paid
+placement cannot be created without an explicit consent checkbox covering the
+profile details shown in it (`spotlight.create_spotlight_submission`).
+
+**Not changed, recorded deliberately:** `/api/castes`, `/api/districts/stats`
+and `/api/facets` publish label+count aggregates derived from member data. They
+carry no identity and back public catalog pages, so they stay.
+
+Proof: `backend/test_anon_profile_surface.py` (11 tests) covers every route in
+the table plus the photo setting and the OG branch; `test_privacy_contacts.py`
+was extended to assert the teaser shape; `test_public_profile_visibility.py`,
+`test_registration_security_deep.py`, `test_100_developer_checks.py` and
+`test_wave41_staff_showcase.py` were updated where they asserted the old public
+behaviour.
