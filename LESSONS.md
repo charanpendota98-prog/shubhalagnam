@@ -1,0 +1,171 @@
+# LESSONS
+
+Every agent reads this before starting work, and adds an entry when a check fails
+to catch what it was built to catch. One form only: **symptom, cause, rule**.
+Short enough that an agent actually reads it.
+
+---
+
+### 1. Twenty-one tests that never ran
+
+**Symptom.** Five files in `backend/` defined pytest-style `test_*` functions. The
+gate ran them as `python test_x.py`. They exited 0 and printed nothing. Nobody
+noticed for months.
+**Cause.** A file with no `if __name__ == "__main__"` runner executes its imports
+and its function definitions and nothing else. `python file.py` is not a test
+runner; it is a program, and that program did nothing.
+**Rule.** A test file must fail loudly when it runs zero tests. Every file the gate
+executes asserts its own test count, and the gate fails on a file that reports 0.
+
+### 2. `set(x) <= KEYS` can only fail one way
+
+**Symptom.** A serializer that got stricter (dropped a key) went unnoticed for four
+gate runs.
+**Cause.** A subset check fails on an extra key and passes on a missing one, so it
+proves "no leaks" and says nothing about "nothing lost".
+**Rule.** Pin the key set both ways: `assert set(row) == EXPECTED_KEYS`. If a test
+means "no extra keys", say so in the assertion and add the reverse check for the
+keys the caller depends on.
+
+### 3. An assertion that reads a key the payload no longer has
+
+**Symptom.** wave18 C3 read `tsap_id` from a payload that stopped carrying it. Every
+value was `None`, and `None == None` passes.
+**Cause.** `.get()` returns `None` for a missing key, so the assertion compares two
+absences and is green forever.
+**Rule.** Assert the key is present before asserting its value. A test that passes
+when its input is missing is worse than one that fails: it reports on nothing.
+
+### 4. A copy pin is a tripwire, not a contract
+
+**Symptom.** Four gate failures in one day were stale pins (HomeGrowth eyebrow,
+wave18 C1 and C4, wave40 `tsap_id`, wave9 `TEASER_KEYS`), not regressions. Each one
+held a finished release.
+**Cause.** Tests that pin exact user-facing strings break whenever the copy is
+deliberately improved, so the gate reports the change as a defect.
+**Rule.** Pin behaviour, or pin the copy in exactly one place per string. When copy
+changes on purpose, the pin changes in the same commit as the copy, and the
+reviewer sees both in the diff.
+
+### 5. A shard that stalls with retries 0 and workers 1
+
+**Symptom.** Shard 2 of 4 sat in one step for 22 minutes against a 13.8-minute
+budget. The job ceiling killed it at 40 minutes, and GitHub will not serve a
+running job's log, so the reason was invisible from outside.
+**Cause.** `playwright.config.ts` sets `timeout: 90_000` per test with `retries: 0`
+and `workers: 1` (not 30s: 30s is the control-verifier webServer). Fourteen
+hung tests at the ceiling is 21 minutes. A single hung test cannot hold the step
+that long, so the stall is either many timeouts in a row or a test blocking where
+the timeout cannot interrupt it.
+**Rule.** A shard reports progress as it goes, so a stall is visible from outside.
+Any step that can exceed its budget must emit per-test start and finish lines.
+
+### 6. A missing label skips half the gate and still reads green
+
+**Symptom.** PR #391 merged with the responsive shards, the WCAG job and the
+aggregate all skipped, on a branch that changed canonical, metadata and JSON-LD.
+Three of the last twenty merged PRs were in this state.
+**Cause.** `ci.yml` gates the three browser jobs on the `qa-final` label for
+`pull_request` events. When the label is absent all three jobs are skipped,
+including the aggregate `browser-qa`, and GitHub counts a skipped required check
+as satisfied.
+**Rule.** A skipped gate is a failed gate. Any job that can be skipped reports a
+visible non-pass, and a required check that did not run must never read as green.
+Until the label can be applied in this environment, the browser half runs on a
+main push only: a PR can therefore merge red on anything a browser would catch.
+
+### 7. The assertion that could not fail was in a file that never ran
+
+**Symptom.** `backend/test_search_surface_privacy.py` held two `set(row) <= KEYS`
+assertions, the exact pattern from entry 2, that could not have caught a missing
+key. It was also one of the five files with no runner, so nothing in it had ever
+executed. Two failures, each of which hid the other, and the file looked green.
+**Cause.** A test is believed because it exists, and a file is believed because it
+is in the list. Neither belief was ever checked against an execution count.
+**Rule.** Ask both questions of every test at once: does it run, and can it fail.
+A file that runs nothing reports nothing, and an assertion that cannot fail
+reports nothing either; the first hides the second.
+
+### 8. A test that can hang is worse than a test that fails
+
+**Symptom.** Shard 2 of 4 ran 25 minutes, went silent for 15.5, and was cancelled by
+the 40-minute job ceiling. The JSON artifact that would have named the running spec
+never uploaded, because a cancelled job does not upload.
+**Cause.** The last traffic was a request through the Next proxy to a backend that
+was not listening (ECONNREFUSED on 127.0.0.1:8000). A request with no timeout
+waits, and Playwright's per-test timeout cannot interrupt a wait inside a socket
+call that never returns, so nothing failed and nothing named itself. Both specs
+pass in 32s and 49s when the backend is up.
+**Rule.** Every outbound request in a test carries a short timeout, so a dead
+backend fails in seconds and names the spec. A failure names itself; a hang burns
+the whole job and names nothing.
+
+### 9. A harness that behaves unlike a person produces defects that do not exist
+
+**Symptom.** A layout harness reported a submit button overlapping the fixed tab
+bar: the validation message rendered 51px behind the bar.
+**Cause.** Playwright's auto-scroll parked the button at the bottom edge of the
+viewport, exactly where the fixed bar sits, so the page was measured in a state a
+person never sees. Driven the way a person does it - scroll until the button is on
+screen, then back off so it sits mid-viewport - the message landed where the button
+was and hit-tested to itself. Two more artifacts of the same kind: a smooth scroll
+measured before it settled, and a selector that matched a different button.
+**Rule.** Rendering beats assertions, but a render produced by a robot behaving
+unlike a person is its own kind of lie. Drive the page the way a person would
+before believing a defect it shows you. This is the mirror of entry 8: a check that
+cannot fail is not evidence, and a check that fails may be evidence of the harness.
+
+### 10. Aim a break-proof at the function, not at the pattern
+
+**Symptom.** A deliberate break meant to redden one test left it green.
+**Cause.** The pattern being broken (`candidates.sort(...)`, five occurrences) was
+edited at its first occurrence in the file, which belonged to a different route.
+**Rule.** Break the code inside the function the test exercises. A pattern that
+appears more than once is not a target; the function name is.
+
+### 11. A negative from a paginated endpoint is not evidence
+
+**Symptom.** A branch that had existed for twenty minutes was reported as missing,
+because the branches API was called with `per_page=100`, the repo has more than a
+hundred branches, and the filter ran over page one.
+**Cause.** The endpoint answered a smaller question than the one asked, and the
+empty list looked like an answer. Same shape as a gate that counts files instead of
+tests, and a timeout that cannot fire.
+**Rule.** A negative from a paginated endpoint is not evidence. Ask for the object
+directly, or check that the page you read was the last one.
+
+### 12. A change written against a job that no longer exists
+
+**Symptom.** An open PR added `timeout-minutes: 80` to the browser QA step. It
+cannot fire: the job it lives in is capped at 40 minutes, and the job was sharded
+into four after that PR's base commit, when the cap was 90.
+**Cause.** The patch was written against a workflow that has since been replaced.
+It applies, it parses, and it reads as a fix, so nobody sees that it does nothing.
+**Rule.** Before believing a workflow change, check it against the current job's
+limits, not the limits in the diff's context. A step timeout longer than its job
+timeout is dead code with a comment that lies.
+
+### 13. A generated artifact produced from a partial tree
+
+**Symptom.** The route-inventory generator ran on a scratch tree that had `backend/`
+and `docs/` but not `frontend/`. It produced a document that said "Frontend: 0 page
+routes", was internally consistent, passed its own `--check`, and would have
+deleted 115 real route lines.
+**Cause.** The artifact was generated from a tree, and the tree was not the repo.
+Consistency with the wrong input reads exactly like correctness.
+**Rule.** A generated artifact is valid only for the tree it was generated from.
+Put the tree identity in the command and in the report, and treat a diff that
+removes lines nobody expected to remove as a stop, not a review item.
+
+### 14. A tool answers the question you actually asked it
+
+**Symptom.** Three separate failures in one day: a branch reported missing from a
+truncated list, a timeout that cannot fire inside a shorter job, and a route
+inventory that counted zero frontend routes because it was handed a tree with no
+frontend.
+**Cause.** Each tool answered a smaller question than the one the asker had in
+mind, and each answer was confident.
+**Rule.** Before believing an answer, ask what question the tool was actually
+given. A truncated list, a setting inside a shorter deadline, and a count over a
+partial tree are the same shape: the answer is true of something smaller than what
+you asked about. Entries 11, 12 and 13 are this one three times.

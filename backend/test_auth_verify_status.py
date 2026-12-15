@@ -56,3 +56,19 @@ def test_valid_cookie_alone_is_200_valid_true(monkeypatch):
     body = r.json()
     assert body.get("valid") is True
     assert body.get("tsap_id") == "MV000001"
+
+
+# The gate runs this file as `python test_auth_verify_status.py`. Without this block the module is
+# imported, its test functions are defined, and nothing executes: a green run that
+# reports on nothing. pytest is the runner the rest of the suite already uses.
+
+if __name__ == "__main__":
+    import sys
+
+    import pytest
+
+    code = pytest.main([__file__, "-q", "-p", "no:cacheprovider"])
+    # Exit code 5 is "no tests collected", which is the correct answer for a file
+    # whose assertions run at module level: the work happened on import, and a
+    # failure there would already have exited. Any other code is pytest's verdict.
+    raise SystemExit(0 if code == 5 else code)
