@@ -4229,6 +4229,10 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
    button. The icon inherits the button's ink and cannot change shape per OS. */
 .wedding-editorial .wedding-primary{gap:12px;}
 .wedding-primary__icon{flex-shrink:0;}
+/* One arrow style on the page: the vector set, never the → / ↗ characters,
+   which fall back to the colour-emoji font and paint as a blue square. */
+.wedding-text-link__icon{flex-shrink:0;}
+.wedding-editorial .wedding-text-link{gap:8px;}
 .wedding-editorial__intro > * { animation: heroRise .9s cubic-bezier(.2,.7,.2,1) both; }
 .wedding-editorial__intro > *:nth-child(2) { animation-delay: .08s; } .wedding-editorial__intro > *:nth-child(3) { animation-delay: .2s; } .wedding-editorial__intro > *:nth-child(4) { animation-delay: .32s; } .wedding-editorial__intro > *:nth-child(5) { animation-delay: .44s; } .wedding-editorial__intro > *:nth-child(6) { animation-delay: .56s; } .wedding-editorial__intro > *:nth-child(7) { animation-delay: .68s; }
 @keyframes heroRise { from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
