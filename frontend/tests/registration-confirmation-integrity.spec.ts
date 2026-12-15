@@ -3,8 +3,8 @@ import {test,expect,type Page} from '@playwright/test';
 import fs from 'node:fs';
 import {registrationConfirmation} from '../src/lib/registration-response';
 fs.mkdirSync('artifacts/registration-confirmation',{recursive:true});
-async function fill(page:Page){
- await page.goto(localeHref('/register','en'));await page.getByRole('button',{name:/Bride/}).click();await page.getByLabel('Full Name',{exact:false}).fill('Synthetic Capability Test');await page.getByLabel('Day',{exact:true}).selectOption('1');await page.getByLabel('Month',{exact:true}).selectOption('1');await page.getByLabel('Year',{exact:true}).selectOption('1998');await page.locator('#quick-religion').selectOption('Hindu');
+async function fill(page:Page, route = "/register"){
+ await page.goto(localeHref(route,'en'));await page.getByRole('button',{name:/Bride/}).click();await page.getByLabel('Full Name',{exact:false}).fill('Synthetic Capability Test');await page.getByLabel('Day',{exact:true}).selectOption('1');await page.getByLabel('Month',{exact:true}).selectOption('1');await page.getByLabel('Year',{exact:true}).selectOption('1998');await page.locator('#quick-religion').selectOption('Hindu');
  await page.getByRole('button',{name:/Select a caste|Select a community/}).click();await page.getByRole('button',{name:'Kapu',exact:true}).click();await page.getByLabel('State',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district/}).click();await page.getByRole('button',{name:'Hyderabad',exact:true}).click();
  await page.getByLabel('Mobile number (10 digits)',{exact:false}).fill('9000000001');await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');
  await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();await page.locator('#registration-consent').check();
@@ -51,3 +51,31 @@ for(const bonus of [0,1,2])test(`registration response preserves exact bonus ${b
 test('response permits the backend recovery contract without a fabricated success flag or bonus',()=>{expect(registrationConfirmation({...confirmed,referral:{joined_with:{ok:true,reason:'recovered_registration'}}})).not.toBeNull()});
 
 test('actual backend response model defaults satisfy confirmation',()=>{const value=JSON.parse(fs.readFileSync('tests/fixtures/registration-model-response.json','utf8'));expect(registrationConfirmation(value)).toEqual(value)});
+
+test('signup first step keeps the referral, invite, and campaign from a direct URL', async ({ page }) => {
+  const ref = 'REFTEST01', inv = 'INVITE01', campaign = 'A'.repeat(24);
+  let clickUrl: URL | undefined;
+  let fields: Record<string, string> = {};
+  await page.route('**/api/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname === `/api/referral/click/${ref}`) {
+      clickUrl = url;
+      return route.fulfill({ json: { success: true, ok: true, valid_code: true, code: ref, referrer_name: 'Fixture Referrer', bonus_credits: 1 } });
+    }
+    if (url.pathname === '/api/register') {
+      const raw = request.postDataBuffer()?.toString() ?? '';
+      fields = Object.fromEntries([...raw.matchAll(/name="(referral_code|referral_invite|referral_campaign)"\r\n\r\n([^\r]+)/g)].map(([, name, value]) => [name, value]));
+      return route.fulfill({ status: 201, json: confirmed });
+    }
+    return route.fulfill({ json: { success: true, castes: ['Kapu'], districts: ['Hyderabad'], items: [], passkeys_configured: false } });
+  });
+  await fill(page, `/register?ref=${ref}&inv=${inv}&campaign=${campaign}`);
+  await expect(page.locator('main h1')).toHaveText('Create your free profile');
+  await expect(page.getByTestId('registration-referral-banner')).toContainText('Fixture Referrer');
+  expect(clickUrl?.searchParams.get('source')).toBe('register_direct');
+  expect(clickUrl?.searchParams.get('inv')).toBe(inv);
+  await page.getByRole('button', { name: 'Create my profile' }).click();
+  await expect(page.getByRole('heading', { name: 'Registration Successful!', exact: true })).toBeVisible();
+  expect(fields).toEqual({ referral_code: ref, referral_invite: inv, referral_campaign: campaign });
+});

@@ -15,3 +15,17 @@ for(const lang of ['te','en'])test(`shortlist without saved ID shows guest gate 
  await page.route('**/api/**',r=>{if(new URL(r.request().url()).pathname.startsWith('/api/saved/'))savedReads++;return r.fulfill({json:{valid:false,success:true,items:[],profiles:[]}})});
  await page.goto(localeHref('/shortlist',lang));await expect(page.locator(`.mv-discovery-workspace a[href="${localeHref("/login",lang)}"]`)).toBeVisible();await expect(page.locator('main')).not.toContainText('Loading profiles');expect(savedReads).toBe(0);expect(await page.locator('main a[href^="/search/"]').count()).toBe(0)
 });
+
+for (const [route, title] of [['/register','మీ ఉచిత ప్రొఫైల్ సృష్టించండి'], ['/en/register','Create your free profile']]) {
+  test(`registration first paint is the real wizard ${route}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${baseURL}${route}`);
+      await expect(page.locator('main h1')).toHaveText(title, { timeout: 2500 });
+      await expect(page.locator('main .mv-register-workspace')).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
