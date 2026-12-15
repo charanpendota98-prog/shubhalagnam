@@ -126,7 +126,9 @@ check("Anni titles ≤128 chars", not bad_title, bad_title)
 check("Anni descriptions 60–255 chars", not bad_desc, bad_desc)
 check("Descriptions include the site and no guessed bot username",
       all("manavivaha.in" in v["desc"] and not re.search(r"(?:@|t\.me/)[A-Za-z0-9_]*_bot", v["desc"]) for v in C.CHANNELS.values()))
-check("Prathi description lo pricing (3 FREE / ₹99)", all("FREE" in v["desc"] for v in C.CHANNELS.values()))
+check("Prathi description lo free start, no ladder price",
+      all("FREE" in v["desc"] for v in C.CHANNELS.values())
+      and not any("₹99" in v["desc"] for v in C.CHANNELS.values()))
 check("Config health report khali (anni perfect)", C.channel_health_report() == [], C.channel_health_report()[:3])
 
 welcome = CC.pinned_welcome("c_reddy_bride", C.CHANNELS["c_reddy_bride"])
@@ -134,8 +136,8 @@ check("Pinned welcome lo rules (chatting ledu)", "chatting లేదు" in welc
 check("Pinned welcome uses website lookup and owner-consent steps, not sample IDs",
       all(step in welcome for step in ("1️⃣", "2️⃣", "3️⃣", "/search", "/matches"))
       and "TSAP-F-2025-1042" not in welcome)
-check("Pinned welcome includes pricing + site without a guessed bot",
-      "₹99" in welcome and "manavivaha.in" in welcome
+check("Pinned welcome points at plan prices + site, no ladder price, no guessed bot",
+      "/pricing" in welcome and "manavivaha.in" in welcome and "₹99" not in welcome
       and not re.search(r"(?:@|t\.me/)[A-Za-z0-9_]*_bot", welcome))
 check("Pinned welcome < 4096 chars (Telegram limit)", len(welcome) < CC.POST_LIMIT, len(welcome))
 check("Pinned welcome lo caste Telugu (Reddy → రెడ్డి)", "రెడ్డి" in welcome)

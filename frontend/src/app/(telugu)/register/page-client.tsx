@@ -2440,9 +2440,9 @@ function Wizard() {
                 </div>
               </div>
 
-              {/* ₹99 Sambandham Nudge */}
+              {/* Free-start nudge: registration and the first 3 requests are free */}
               <div className="text-xs text-slate-600 bg-amber-50/50 border border-gold/20 rounded-xl p-2.5 flex items-center justify-between">
-                <span>{T(<><b>₹99 Sambandham</b> ప్లాన్ కోసం ఆఫర్లు అందుబాటులో ఉన్నాయి</>, <>Offers are available for the <b>₹99 Sambandham</b> plan</>)}</span>
+                <span>{T(<><b>నమోదు ఉచితం</b> — మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం</>, <><b>Registration is free</b> — the first 3 interest requests are free</>)}</span>
                 <Link href="/pricing" className="text-maroon font-bold underline text-xs shrink-0">
                   {T("ప్లాన్లు →", "Plans →")}
                 </Link>

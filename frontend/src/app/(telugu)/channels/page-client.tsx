@@ -242,7 +242,7 @@ export default function ChannelsPage() {
         {/* Footer CTA */}
         <div className="mt-4 bg-white rounded-[1.5rem] p-6 card-shadow text-center">
           <div className="font-bold text-[#7A0C2E]">{te ? <>మన వివాహ — {CHANNEL_STATS.total} ఛానల్ listings</> : <>మన వివాహ — {CHANNEL_STATS.total} channel listings</>}</div>
-          <div className="text-xs text-gray-500 mt-1">{te ? <>₹99 సంబంధం • మొదటి 3 ఉచితం • బయటి లింకులు పనిచేస్తున్నాయా అని ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>₹99 Sambandham • First 3 FREE • external link availability is not checked automatically</>}</div>
+          <div className="text-xs text-gray-500 mt-1">{te ? <>మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం • బయటి లింకులు పనిచేస్తున్నాయా అని ఆటోమేటిక్‌గా తనిఖీ చేయబడదు</> : <>First 3 interest requests free • external link availability is not checked automatically</>}</div>
           <div className="flex justify-center gap-3 mt-3">
             <Link href="/register" className="px-4 py-2 maroon-gradient text-white rounded-full text-xs font-bold">{te ? "FREE గా రిజిస్టర్ చెయ్యండి" : "Register FREE"}</Link>
             <Link href="/matches" className="px-4 py-2 border border-[#D4AF37] text-[#7A0C2E] rounded-full text-xs font-bold">{te ? "సంబంధాలు చూడండి" : "Browse matches"}</Link>

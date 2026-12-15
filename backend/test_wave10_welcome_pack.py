@@ -149,10 +149,11 @@ check("B2 profiles link to their website pages without scoring fields",
 check("B3 summary excludes raw phone numbers and surnames",
       not PHONE_RE.findall(json.dumps(pack))
       and all(row["name"] == "Fixture" for row in pack["profiles"]), pack["profiles"])
-check("B4 copy states owner-consent/privacy controls and ₹99 interest-request pricing",
+check("B4 copy states owner-consent/privacy controls and where paid plan prices live",
       "owner acceptance" in pack["message_text"].lower()
-      and "₹99" in pack["message_text"]
-      and "interest requests" in pack["message_text"].lower(), pack["message_text"][-700:])
+      and "/pricing" in pack["message_text"]
+      and "interest requests" in pack["message_text"].lower()
+      and "₹99" not in pack["message_text"], pack["message_text"][-700:])
 check("B5 delivery limits are explicit; no popularity or synthetic-score claim",
       ("హామీ కాదు" in pack["message_text"] or "not guaranteed" in pack["message_text"].lower())
       and not any(token in pack["message_text"].lower() for token in ("compatibility score", "trust score", "52 channels")),

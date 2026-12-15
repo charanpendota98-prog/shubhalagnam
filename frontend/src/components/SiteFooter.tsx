@@ -88,9 +88,9 @@ export default function SiteFooter() {
     {
       titleTe: "ధరలు, విధానాలు", titleEn: "Pricing & Policies",
       links: [
-        { href: "/pricing", teL: "ధరలు (₹99 → ₹499)", enL: "Pricing (₹99 → ₹499)" },
-        { href: "/refund", teL: "రీఫండ్ & రద్దు విధానం", enL: "Refund & Cancellation" },
-        { href: "/terms", teL: "నిబంధనలు & షరతులు", enL: "Terms of Use" },
+        { href: "/pricing", teL: "ధరలు, ప్లాన్లు", enL: "Pricing & plans" },
+        { href: "/refund", teL: "వాపసు, రద్దు నిబంధనలు", enL: "Refund & Cancellation" },
+        { href: "/terms", teL: "సేవా నియమాలు", enL: "Terms of Use" },
         { href: "/privacy", teL: "గోప్యతా విధానం", enL: "Privacy Policy" },
         { href: "/status", teL: "సేవల ప్రస్తుత స్టేటస్", enL: "System Status" },
       ],
@@ -124,8 +124,8 @@ export default function SiteFooter() {
             </div>
           </div>
           <div className="text-xs opacity-75 mt-3 telugu leading-relaxed">
-            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు ₹99 నుంచి. ప్రాంతం, మతం, సమాజాల వారీగా విభజించిన {CHANNEL_STATS.total} ఛానళ్ల వివరాలు — అందులో {CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా.</>
-                : <>TS + AP Telugu Matrimony. ₹99 Sambandham — first 3 interest requests are free. {CHANNEL_STATS.total} channel directory listings, split by region, religion and community — {CHANNEL_STATS.by_tier.L3_CASTE} of them community-wise.</>}
+            {te ? <>తెలంగాణ, ఆంధ్రప్రదేశ్ తెలుగు వివాహ పరిచయ వేదిక. మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం. ప్లాన్లు, ధరలు ధరల పేజీలో. ప్రాంతం, మతం, సమాజాల వారీగా విభజించిన {CHANNEL_STATS.total} ఛానళ్ల వివరాలు — అందులో {CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా.</>
+                : <>TS + AP Telugu Matrimony. First 3 interest requests are free; plans and prices are on the pricing page. {CHANNEL_STATS.total} channel directory listings, split by region, religion and community — {CHANNEL_STATS.by_tier.L3_CASTE} of them community-wise.</>}
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
             <span className="px-2.5 py-1 rounded-full bg-white/10">{te ? `మొత్తం ${CHANNEL_STATS.total} ఛానళ్లు (${CHANNEL_STATS.by_tier.L3_CASTE} సమాజాల వారీగా)` : `${CHANNEL_STATS.total} channel listings (${CHANNEL_STATS.by_tier.L3_CASTE} community-wise)`}</span>

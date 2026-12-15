@@ -226,8 +226,8 @@ def story_share_text(story: Dict[str, Any]) -> str:
 # 3. 💬 SUPPORT FAQ — Telugu bot answers (widget + Telegram bot common)
 # ---------------------------------------------------------------------------
 SUPPORT_FAQS: List[Dict[str, Any]] = [
-    {"id": "price", "q": "₹99 ఎందుకు? Free లో ఏం వస్తుంది?",
-     "a": "Free లో 3 ఆసక్తి రిక్వెస్ట్లు + profile card వస్తాయి. ₹99 → 5 ఆసక్తి రిక్వెస్ట్లు (30 రోజులు). ఒక్క request‌కు ఒక credit; owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి. Notification delivery హామీ లేదు. Decline లేదా 7-day no-response expiry పై ఒక request credit ఒకసారి తిరిగి వస్తుంది, cash refund కాదు.",
+    {"id": "price", "q": "Paid plan ధరలు ఎక్కడ చూడాలి? Free లో ఏం వస్తుంది?",
+     "a": "Free లో 3 ఆసక్తి రిక్వెస్ట్లు + profile card వస్తాయి. పెయిడ్ ప్లాన్లు, వాటి ధరలు /pricing లో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు కాబట్టి ఆ ధరలు సూచన కోసం మాత్రమే. ఒక్క request‌కు ఒక credit; owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి. Notification delivery హామీ లేదు. Decline లేదా 7-day no-response expiry పై ఒక request credit ఒకసారి తిరిగి వస్తుంది, cash refund కాదు.",
      "keys": ["price", "99", "free", "cost", "dabbulu", "rate", "plan"]},
     {"id": "numbers", "q": "Phone numbers ఎప్పుడు vastayi?",
      "a": "Public profile/search లో numbers కనిపించవు. మీరు interest పంపి profile owner accept చేసిన తర్వాత accepted-request account views లో contact details అందుబాటులోకి వస్తాయి. Configured notification/WhatsApp delivery హామీ లేదు.",

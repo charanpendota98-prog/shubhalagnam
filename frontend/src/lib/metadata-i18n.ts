@@ -82,8 +82,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Real Jathakam Evidence Review", description: "Upload an owner-authorised horoscope document and view its review state. No star-only score, fabricated chart, or marriage verdict is generated." },
   },
   "/pricing": {
-    te: { title: "ధరలు మరియు ప్లాన్లు", description: "₹99 నుండి ప్రారంభమయ్యే జాబితా ఎంపికలు, క్రెడిట్‌లు మరియు ప్రస్తుత ప్లాన్ వివరాలు చూడండి." },
-    en: { title: "Pricing & Plans", description: "Review listing options, credits, and current plans starting at ₹99. The one-day share-ready promo kit is separate from directory listings." },
+    te: { title: "ధరలు మరియు ప్లాన్లు", description: "ప్లాన్లు, అందులో ఏమి ఉంటుందో చూడండి. ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం; అదనపు సేవలు, స్పాన్సర్డ్ సేవలు వేరు." },
+    en: { title: "Pricing & plans", description: "What each plan includes. Free registration includes the first 3 interest requests; add-ons and sponsored services are separate." },
   },
   "/privacy": {
     te: { title: "గోప్యతా విధానం", description: "మీరు అందించే వ్యక్తిగత సమాచారం, గోప్యతా ఎంపికలు మరియు డేటా నిర్వహణ గురించి చదవండి." },

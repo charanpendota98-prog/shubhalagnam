@@ -289,7 +289,7 @@ export default function ProfileView() {
       setInterestNote("");
       setMsg({ ok: true, text: localizedApiMessage(d, "ఆసక్తి రిక్వెస్ట్ పంపించారు. Owner అంగీకారం తర్వాత ఖాతా పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
         }
-    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి — ₹99 కి 5 ఆసక్తి రిక్వెస్ట్‌లు. సంప్రదింపు వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted — ₹99 → 5 interest requests. Contact sharing follows acceptance." });
+    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి. ప్లాన్లు, ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు. సంప్రదింపు వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted. Plans and prices are on the pricing page; paid checkout has not opened yet. Contact sharing follows acceptance." });
     else if (status === 404) setMsg({ ok: false, text: te ? "మీ Profile ID register చెయ్యలేదు — ముందు FREE register చెయ్యండి." : "Your Profile ID is not registered — FREE register first." });
     else setMsg({ ok: false, text: status === 0
       ? (te ? "ఆసక్తి రిక్వెస్ట్ నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")
@@ -880,7 +880,7 @@ export default function ProfileView() {
                 </>
               )}
               <Link href="/pricing" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700">
-                💳 {te ? "పెయిడ్ ప్లాన్‌లు (₹99 → 5 ఆసక్తి రిక్వెస్ట్లు)" : "Paid plans (₹99 → 5 interest requests)"}
+                💳 {te ? "ప్లాన్లు, ధరలు" : "Plans and prices"}
               </Link>
             </div>
           {msg ? (

@@ -8,7 +8,7 @@ import { buildPageSeo } from "@/lib/page-seo";
 export const metadata: Metadata = translateMetadata({
   title: "Member Stories",
   description:
-    "Members may submit a story about their Mana Vivaha experience. Stories appear after review when available. Registration includes three free interest requests; paid plans start at ₹99.",
+    "Members may submit a story about their Mana Vivaha experience. Stories appear after review when available. Registration includes three free interest requests; paid plans and their prices are on the pricing page.",
   alternates: { canonical: "https://manavivaha.in/stories" },
 },"/stories","te");
 

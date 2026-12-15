@@ -84,7 +84,7 @@ export default function ReferralLandingPage() {
             <ul className="mt-4 rounded-2xl bg-[#FFF8E7] border border-[#D4AF37]/40 p-3 text-left text-xs text-[#7A0C2E] space-y-2">
               {[
                 te ? <>మొదటి <b>3 పరిచయ రిక్వెస్ట్‌లు ఉచితం</b> ({bonus} అదనపు పరిచయాలు)</> : <>First <b>3 requests FREE</b> ({bonus} bonus {bonus === 1 ? "credit" : "credits"} from your friend)</>,
-                te ? "₹99 కు 5 రిక్వెస్ట్‌లు · ₹199 కు 12 · ₹299 కు 25 · ₹499 కు 50" : "₹99 → 5 requests · ₹199 → 12 · ₹299 → 25 · ₹499 → 50",
+                te ? "నమోదు ఉచితం — మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం; ప్లాన్ ధరలు ధరల పేజీలో" : "Registration is free with the first 3 interest requests; plan prices are on the pricing page",
                 te ? "అప్రూవల్ తర్వాత, ముందుగా ఎంచుకున్న గమ్యస్థానానికి పబ్లిషింగ్ కోసం రిక్వెస్ట్ వేచి ఉండవచ్చు. చేరుతుందని హామీ లేదు." : "After approval, a post may be queued for a configured destination; delivery is not guaranteed",
                 te ? "పర్సనల్ ఫోటో గోప్యతను పాటించే ఫలితాల్లో మాత్రమే ఫోటో దాచుతాం. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల విభాగంలో సంప్రదింపు వివరాలు చూడవచ్చు. సందేశం చేరుతుందని హామీ లేదు." : "The private-photo setting suppresses photos only in outputs that honor it; owner acceptance grants contact access in accepted-request account views. Notification delivery is not guaranteed."
               ].map((text, index) => <li key={index} className="flex items-start gap-2"><Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{text}</span></li>)}
@@ -112,7 +112,7 @@ export default function ReferralLandingPage() {
         )}
 
         <div className="mt-4 text-[11px] text-gray-400">
-          {te ? "మన వివాహ · manavivaha.in · ₹99 సంబంధం" : "Mana Vivaha · manavivaha.in · ₹99 for a match"}
+          {te ? "మన వివాహ · manavivaha.in · ఉచితంగా ప్రారంభించండి" : "Mana Vivaha · manavivaha.in · Start free"}
         </div>
       </div>
     </div>
