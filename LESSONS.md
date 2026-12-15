@@ -122,3 +122,50 @@ cannot fail is not evidence, and a check that fails may be evidence of the harne
 edited at its first occurrence in the file, which belonged to a different route.
 **Rule.** Break the code inside the function the test exercises. A pattern that
 appears more than once is not a target; the function name is.
+
+### 11. A negative from a paginated endpoint is not evidence
+
+**Symptom.** A branch that had existed for twenty minutes was reported as missing,
+because the branches API was called with `per_page=100`, the repo has more than a
+hundred branches, and the filter ran over page one.
+**Cause.** The endpoint answered a smaller question than the one asked, and the
+empty list looked like an answer. Same shape as a gate that counts files instead of
+tests, and a timeout that cannot fire.
+**Rule.** A negative from a paginated endpoint is not evidence. Ask for the object
+directly, or check that the page you read was the last one.
+
+### 12. A change written against a job that no longer exists
+
+**Symptom.** An open PR added `timeout-minutes: 80` to the browser QA step. It
+cannot fire: the job it lives in is capped at 40 minutes, and the job was sharded
+into four after that PR's base commit, when the cap was 90.
+**Cause.** The patch was written against a workflow that has since been replaced.
+It applies, it parses, and it reads as a fix, so nobody sees that it does nothing.
+**Rule.** Before believing a workflow change, check it against the current job's
+limits, not the limits in the diff's context. A step timeout longer than its job
+timeout is dead code with a comment that lies.
+
+### 13. A generated artifact produced from a partial tree
+
+**Symptom.** The route-inventory generator ran on a scratch tree that had `backend/`
+and `docs/` but not `frontend/`. It produced a document that said "Frontend: 0 page
+routes", was internally consistent, passed its own `--check`, and would have
+deleted 115 real route lines.
+**Cause.** The artifact was generated from a tree, and the tree was not the repo.
+Consistency with the wrong input reads exactly like correctness.
+**Rule.** A generated artifact is valid only for the tree it was generated from.
+Put the tree identity in the command and in the report, and treat a diff that
+removes lines nobody expected to remove as a stop, not a review item.
+
+### 14. A tool answers the question you actually asked it
+
+**Symptom.** Three separate failures in one day: a branch reported missing from a
+truncated list, a timeout that cannot fire inside a shorter job, and a route
+inventory that counted zero frontend routes because it was handed a tree with no
+frontend.
+**Cause.** Each tool answered a smaller question than the one the asker had in
+mind, and each answer was confident.
+**Rule.** Before believing an answer, ask what question the tool was actually
+given. A truncated list, a setting inside a shorter deadline, and a count over a
+partial tree are the same shape: the answer is true of something smaller than what
+you asked about. Entries 11, 12 and 13 are this one three times.

@@ -1,0 +1,50 @@
+{
+  "_comment": "What a browser test can cover. covered = a change here must be exercised by the responsive shards before it merges. exempt = a change here cannot be covered by a browser test, with the reason. A frontend file that appears in neither list fails the check, so this file has to be kept honest.",
+  "covered": [
+    "frontend/src/app/",
+    "frontend/src/components/",
+    "frontend/src/lib/"
+  ],
+  "exempt": [
+    {
+      "pattern": "frontend/scripts/",
+      "reason": "Build-time and CI helper scripts. They run before or around the browser, never inside it."
+    },
+    {
+      "pattern": "frontend/tests/",
+      "reason": "The browser tests themselves. A change here is proven by running them, which the shards do."
+    },
+    {
+      "pattern": "frontend/public/",
+      "reason": "Static assets served as-is. A broken one shows up in the shard that loads the page using it, not as a file to cover."
+    },
+    {
+      "pattern": "frontend/next.config.mjs",
+      "reason": "Next build configuration. Covered by the frontend build job, not by a rendered page."
+    },
+    {
+      "pattern": "frontend/package.json",
+      "reason": "Dependency and script manifest. Covered by npm ci and the build."
+    },
+    {
+      "pattern": "frontend/package-lock.json",
+      "reason": "Lockfile. Covered by npm ci."
+    },
+    {
+      "pattern": "frontend/*.mjs",
+      "reason": "Root-level build and test tooling (playwright config helpers, reporters). Runs outside the browser."
+    },
+    {
+      "pattern": "frontend/*.ts",
+      "reason": "Root-level TypeScript tooling and config. Not rendered."
+    },
+    {
+      "pattern": "frontend/audit/",
+      "reason": "Offline audit scripts that render pages to files. They are tooling, and their output is reviewed by a person."
+    },
+    {
+      "pattern": "frontend/Dockerfile",
+      "reason": "Container build. Covered by the container job."
+    }
+  ]
+}

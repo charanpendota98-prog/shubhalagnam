@@ -614,12 +614,23 @@ jobs:
             exit 0
           fi
           git fetch --no-tags --quiet origin "${BASE_SHA}" "${HEAD_SHA}" || true
-          changed=$(git diff --name-only "${BASE_SHA}"..."${HEAD_SHA}" | grep -E '^frontend/' || true)
-          if [ -z "${changed}" ]; then
-            echo "browser gate did not run (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE}), but this diff touches no frontend path"
+          git diff --name-only "${BASE_SHA}"..."${HEAD_SHA}" > "${RUNNER_TEMP}/changed.txt"
+          # Which changed files a browser test can actually cover is declared in
+          # frontend/scripts/gate-scope.json, with a reason per exemption, so a
+          # build script is not demanded to have a rendering test and a new
+          # frontend directory cannot slip through undeclared.
+          set +e
+          ( cd frontend && node scripts/gate-scope.mjs --stdin < "${RUNNER_TEMP}/changed.txt" )
+          scope=$?
+          set -e
+          if [ "${scope}" = "0" ]; then
+            echo "browser gate did not run (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE}), and no changed file is one a browser test covers"
             exit 0
           fi
-          echo "::error title=Gate completeness::The browser gate did not run on a change to frontend code (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE})."
-          echo "::error title=Gate completeness::This PR is missing the ${REQUIRED_LABEL} label, the only thing that starts the browser jobs. Until that label can be applied here, the browser half must run on a main push before this change counts as verified."
-          git diff --name-only "${BASE_SHA}"..."${HEAD_SHA}" | grep -E '^frontend/' | head -20
+          if [ "${scope}" = "1" ]; then
+            echo "::error title=Gate completeness::The browser gate did not run on a change a browser test covers (shards=${VISUAL} axe=${AXE} aggregate=${AGGREGATE})."
+            echo "::error title=Gate completeness::This PR is missing the ${REQUIRED_LABEL} label, the only thing that starts the browser jobs. Until that label can be applied here, the browser half must run on a main push before this change counts as verified."
+            exit 1
+          fi
+          echo "::error title=Gate completeness::The gate scope declaration could not classify this diff; fix frontend/scripts/gate-scope.json"
           exit 1
