@@ -247,7 +247,7 @@ def create_offer(code: str, title: str, pct_off: int = 0, flat_off: int = 0,
     if flat < 0 or minimum < 0:
         return {"success": False, "message_telugu": "⚠️ Flat discount/minimum negative గా ఉండకూడదు"}
     if not pct and not flat:
-        return {"success": False, "message_telugu": "⚠️ % leda flat discount ఇవ్వండి"}
+        return {"success": False, "message_telugu": "⚠️ % లేదా flat discount ఇవ్వండి"}
     if uses < 1 or uses > 1_000_000:
         return {"success": False, "message_telugu": "⚠️ Max uses 1–1,000,000 మధ్య ఉండాలి"}
     allowed_purposes = {"credits", "assisted", "ads", "boost"}
@@ -327,7 +327,7 @@ def update_offer(code: str, changes: Dict) -> Dict:
     if int(merged.get("flat_off", 0)) < 0 or int(merged.get("min_amount", 0)) < 0:
         return {"success": False, "message_telugu": "⚠️ Flat discount/minimum negative గా ఉండకూడదు"}
     if not int(merged.get("pct_off", 0)) and not int(merged.get("flat_off", 0)):
-        return {"success": False, "message_telugu": "⚠️ % leda flat discount ఇవ్వండి"}
+        return {"success": False, "message_telugu": "⚠️ % లేదా flat discount ఇవ్వండి"}
     if not (1 <= int(merged.get("max_uses", 0)) <= 1_000_000):
         return {"success": False, "message_telugu": "⚠️ Max uses 1–1,000,000 మధ్య ఉండాలి"}
     previous = dict(o)
@@ -885,10 +885,10 @@ def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str
         return {"success": False, "message_telugu": "⚠️ Online verify off (manual-UPI mode) — admin confirm చేస్తాడు"}
     if po.get("rzp_order_id") and rzp_order_id != po["rzp_order_id"]:
         return {"success": False, "reason": "order_mismatch",
-                "message_telugu": "🚫 ఈ payment vere order di — మన order తో match avvaledu (support కి payment ID పంపండి)"}
+                "message_telugu": "🚫 ఈ payment వేరే order ది — మన order తో match అవ్వలేదు (support కి payment ID పంపండి)"}
     if not _hmac_ok(rzp_order_id, payment_id, signature):
         return {"success": False, "reason": "bad_signature",
-                "message_telugu": "🚫 Payment verify FAIL — signature mismatch (amount cut అయితే 5-7 days లో auto-refund, leda support కి payment ID పంపండి)"}
+                "message_telugu": "🚫 Payment verify FAIL — signature mismatch (amount cut అయితే 5-7 days లో auto-refund, లేదా support కి payment ID పంపండి)"}
     if _capture_check_enabled():
         # WAVE 34: uncaptured (authorized/failed) payment ki credits NEVER
         cap = _rzp_payment_status(payment_id)
@@ -1061,7 +1061,7 @@ def handle_razorpay_webhook(event: Dict) -> Dict:
                     return {"ok": False, "reason": "persistence_failed",
                             "message_telugu": "⚠️ Payment authorization could not be saved safely."}
                 return {"ok": True, "pending_capture": True, "pay_order_id": po["id"],
-                        "message_telugu": "⏳ Payment authorized — capture webhook kosam wait (credits capture అయ్యాకే)"}
+                        "message_telugu": "⏳ Payment authorized — capture webhook కోసం wait (credits capture అయ్యాకే)"}
             if order_expired(po):
                 previous = copy.deepcopy(po)
                 po["status"] = "expired"
@@ -1151,7 +1151,7 @@ def claim_utr(pay_order_id: str, tsap_id: str, utr: str) -> Dict:
     dup = utr_used_elsewhere(utr, exclude_order_id=po["id"])
     if dup:
         return {"success": False, "reason": "utr_reused",
-                "message_telugu": "🚫 ఈ UTR already vere order (%s) లో use అయ్యింది" % dup}
+                "message_telugu": "🚫 ఈ UTR already వేరే order (%s) లో use అయ్యింది" % dup}
     previous = copy.deepcopy(po)
     po["claim_utr"] = utr.strip()
     po["claimed_at"] = _now()

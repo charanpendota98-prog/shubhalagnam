@@ -2426,7 +2426,7 @@ async def _telugu_500_handler(request: Request, exc: Exception):
         ref = "ERR-?"
     return JSONResponse(status_code=500, content={
         "success": False, "error": "server_error", "ref": ref,
-        "message_telugu": "⚠️ Konchem technical problem (ref: %s) — మళ్లీ try చెయ్యండి, kakapothe support కి ref code పంపండి 🙏" % ref})
+        "message_telugu": "⚠️ కొంచెం technical problem (ref: %s) — మళ్లీ try చెయ్యండి, కాకపోతే support కి ref code పంపండి 🙏" % ref})
 
 # Generated cards, uploaded photos, and voice intros contain member data. Do not
 # mount their storage directories as public StaticFiles: every filename would
@@ -6384,7 +6384,7 @@ def admin_referrals_ledger(code: str = "", request: Request = None):
             "pending_payout": st.get("pending_payout", 0), "paid_out": st.get("paid_out", 0),
             "registrations": len(joins), "paid_count": sum(1 for j in joins if j["paid"]),
             "joins": joins,
-            "message_telugu": "📒 %s joins — chusi payout queue లో manual approve చెయ్యండి" % len(joins)}
+            "message_telugu": "📒 %s joins — చూసి payout queue లో manual approve చెయ్యండి" % len(joins)}
 
 @app.get("/api/admin/referrals/partners.csv")
 def admin_referrals_csv(request: Request):
@@ -6916,13 +6916,13 @@ def admin_payout_list(status: str = "requested", token: str = "", request: Reque
     res = payout_queue(status)
     res["guard"] = "token_required" if os.getenv("ADMIN_TOKEN", "").strip() else "open_dev_mode"
     if not os.getenv("ADMIN_TOKEN", "").strip():
-        res["warning_telugu"] = "⚠️ ADMIN_TOKEN env set చెయ్యండి — appudu admin endpoints lock అవుతాయి"
+        res["warning_telugu"] = "⚠️ ADMIN_TOKEN env set చెయ్యండి — అప్పుడు admin endpoints lock అవుతాయి"
     return {"success": True, **res}
 
 
 @app.post("/api/admin/payouts/{request_id}/action")
 def admin_payout_action(request_id: str, action: str, utr: str = "", reason: str = "", token: str = "", request: Request = None):
-    """✅ Approve (UTR required) leda ❌ Reject (wallet కి మళ్లీ credit)."""
+    """✅ Approve (UTR required) లేదా ❌ Reject (wallet కి మళ్లీ credit)."""
     require_admin(request)   # 🛡️ WAVE 9: admin key lekunda 403 (PII/money/)
     _g = _payout_token_guard(token)
     if _g:
@@ -7395,7 +7395,7 @@ def publish_status_endpoint(request: Request = None):
 
 @app.get("/api/publish/log")
 def publish_log_endpoint(limit: int = 20, request: Request = None):
-    """ఈ varaku publish అయిన profiles log (audit). 🔒 WAVE 9: public కి PII mask."""
+    """ఇప్పటివరకు publish అయిన profiles log (audit). 🔒 WAVE 9: public కి PII mask."""
     limit = clamp_int(limit, "limit", 1, 200, 20)
     out = {"success": True, "count": limit, "log": read_log(limit)}
     if not is_admin(request):
@@ -7681,7 +7681,7 @@ async def interest_send(payload: dict, request: Request = None):
         abuse_count("blocked_interest")
         return JSONResponse(status_code=400, content={
             "success": False, "reason": "blocked_user", "blocked": True,
-            "message_telugu": "🚫 ఈ profile తో contact block అయ్యింది — vere profiles చూడండి (safety first)"})
+            "message_telugu": "🚫 ఈ profile తో contact block అయ్యింది — వేరే profiles చూడండి (safety first)"})
     if to.get("is_banned"):
         raise HTTPException(400, "ఈ profile moderation లో teesesaru — interest pampaleeru")
 
@@ -7866,7 +7866,7 @@ def _interest_respond_locked(payload: dict, request: Request = None):
         owner = _find_user(rec["to_id"]) or {}
     else:
         if str(rec.get("to_id", "")).upper() != tsap_id:
-            raise HTTPException(403, "Ee request meeku కాదు")
+            raise HTTPException(403, "ఈ request మీకు కాదు")
         owner = caller
         requester = _find_user(rec["from_id"])
     if _interest_pair_blocked(rec):
@@ -8592,7 +8592,7 @@ def toggle_save(payload: dict, request: Request = None):
     saved_id = clean(d.get("saved_id") or d.get("target_id"), 30, "saved_id")   # 🐞 FIX: target_id alias
     require_owner(request, tsap_id)   # 🛡️ IDOR: mee shortlist matrame
     if not tsap_id or not saved_id:
-        raise HTTPException(400, "tsap_id + saved_id (leda target_id) కావాలి")
+        raise HTTPException(400, "tsap_id + saved_id (లేదా target_id) కావాలి")
     if tsap_id == saved_id:
         raise HTTPException(400, "మీ profile ని మీరు save cheyyakkarledu 🙂")
     if not _find_user(saved_id):
@@ -9010,7 +9010,7 @@ def _password_policy_error(password: str, phone: str = "") -> str:
     if len(pw) > 72:
         return "🔑 Password maximum 72 characters"
     if phone and pw == phone:
-        return "🔑 Mee phone number నే password గా పెట్టకూడదు"
+        return "🔑 మీ phone number నే password గా పెట్టకూడదు"
     if pw.isdigit():
         return "🔑 Numbers మాత్రమే password గా వాడకూడదు — letters కూడా కలపండి"
     if pw.lower() in _COMMON_PASSWORDS:
@@ -10695,7 +10695,7 @@ def api_block(payload: dict, request: Request = None):
     you = clean(d.get("block_id") or d.get("blocked") or d.get("target_id"), 30, "block_id")
     require_owner(request, me)                     # 🛡️ WAVE 9: IDOR fix
     if not me or not you:
-        validation_error("block_id", "⚠️ tsap_id + block_id (leda owner + blocked) పంపండి")
+        validation_error("block_id", "⚠️ tsap_id + block_id (లేదా owner + blocked) పంపండి")
     if me == you:
         validation_error("block_id", "⚠️ మీరే మీకు block ఎందుకు 🙂")
     if not _find_user(me) or not _find_user(you):
@@ -10784,7 +10784,7 @@ def api_og_profile(tsap_id: str):
         raise HTTPException(404, "Active approved profile not found")
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
-        raise HTTPException(500, "Preview generate avvaledu (Pillow/font check చెయ్యండి)")
+        raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=0, must-revalidate"})
 
 
@@ -10798,7 +10798,7 @@ def api_og_porutham(bride: str, groom: str):
 def api_og_site(title: str = "మన వివాహ — Telugu Matrimony", subtitle: str = "Telugu community options • TS + AP"):
     path = preview.og_generic_png(title, subtitle, name="site")
     if not path or not os.path.exists(path):
-        raise HTTPException(500, "Preview generate avvaledu")
+        raise HTTPException(500, "Preview generate అవ్వలేదు")
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
 
 
@@ -11389,7 +11389,7 @@ def welcome_pack_get(tsap_id: str, request: Request = None):
             for row in topmatch.find_top_matches_v2(user, cands, limit=3)]
     pack = build_welcome_pack(user, tsap_id, rows, directory_links=_public_channel_links())
     pack["queue"] = user.get("welcome_pack_queue", {"queued": False,
-                                                    "note_telugu": "Register లో queue avvaledu — resend చెయ్యండి"})
+                                                    "note_telugu": "Register లో queue అవ్వలేదు — resend చెయ్యండి"})
     return {"success": True, **pack_public(pack)}
 
 
@@ -11413,7 +11413,7 @@ def welcome_pack_resend(tsap_id: str, request: Request = None):
             res = enqueue_whatsapp([phone], pack["message_text"], priority=0, kind="welcome_pack_resend")
         else:
             res = {"queued": False, "reason": "whatsapp_mode_off" if phone else "phone_ledu",
-                   "message_telugu": "WHATSAPP_MODE=bridge చేసి bridge connect చెయ్యండి — appudu resend pani చేస్తుంది"}
+                   "message_telugu": "WHATSAPP_MODE=bridge చేసి bridge connect చెయ్యండి — అప్పుడు resend పని చేస్తుంది"}
     except Exception as e:
         res = {"queued": False, "error": str(e)[:140]}
     res = _mask_queue_result(res, phone)
@@ -12531,7 +12531,7 @@ async def api_jathakam_upload(file: UploadFile = File(...), tsap_id: str = Form(
     require_owner(request, u["tsap_id"])  # 🌊 WAVE 23 — vere vaalla jathakam vaddu
     ext = (file.filename or "").split(".")[-1].lower()
     if ext not in {"jpg", "jpeg", "png", "webp", "pdf"}:
-        raise HTTPException(400, "Jathakam photo (JPG/PNG) leda PDF మాత్రమే")
+        raise HTTPException(400, "Jathakam photo (JPG/PNG) లేదా PDF మాత్రమే")
     data = await file.read(8 * 1024 * 1024 + 1)
     if len(data) > 8 * 1024 * 1024:
         raise HTTPException(413, "File 8MB kanna ఎక్కువ — compress చేసి పంపండి")
@@ -13949,7 +13949,7 @@ def api_admin_poster_gaps(payload: dict, request: Request):
     os.environ["WA_MAX_GAP"] = str(mx)
     CONTROL_AUTH.audit("wa_gap_configuration_changed", _wa_actor(request, owner), request, min_gap=mn, max_gap=mx)
     return {"success": True, "gaps": {"min_gap": mn, "max_gap": mx},
-            "message_telugu": f"✅ Random gap {mn}–{mx} sec set అయ్యింది (server restart varaku; permanent కి env లో పెట్టండి)",
+            "message_telugu": f"✅ Random gap {mn}–{mx} sec set అయ్యింది (server restart వరకు; permanent కి env లో పెట్టండి)",
             "message_en": f"Random posting gaps set to {mn}–{mx} seconds for this server process; configure environment values to persist across restarts."}
 
 

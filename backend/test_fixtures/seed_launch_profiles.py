@@ -170,7 +170,7 @@ WEIGHTS = {"Bride": ["45kg", "48kg", "50kg", "52kg", "54kg", "56kg", "58kg"],
            "Groom": ["60kg", "65kg", "68kg", "72kg", "75kg", "78kg", "82kg"]}
 BLOOD = ["A+", "B+", "O+", "AB+", "A-", "O-"]
 ABOUT = [
-    "Simple Telugu family. పెళ్లి తర్వాత కుటుంబం తో కలిసి ఉండడం ఇష్టం. Godu భక్తి + pani మీద నమ్మకం.",
+    "Simple Telugu family. పెళ్లి తర్వాత కుటుంబం తో కలిసి ఉండడం ఇష్టం. Godu భక్తి + పని మీద నమ్మకం.",
     "Software job చేస్తున్నాను, weekends లో ఇంట్లో family తో time. చదువు కి ఎక్కువ importance ఇస్తాను.",
     "Traditional values + modern thinking. Photography and cooking ఇష్టం. Family తో bond బాగుంటుంది.",
     "Godu భక్తి, శ్రద్ధ, మంచి మనస్తత్వం — ఇవి నా strength. Job stable, ఇప్పుడు పెళ్లి చేసుకోవాలని ఉంది.",
@@ -180,7 +180,7 @@ ABOUT = [
     "Govt job లో ఉన్నాను. Simple life, godu భక్తి, మంచి సంబంధం కోరుకుంటున్నాం.",
 ]
 EXPECT = [
-    "మంచి కుటుంబం నుంచి వచ్చిన, pani మీద నమ్మకం ఉన్న సంబంధం కావాలి.",
+    "మంచి కుటుంబం నుంచి వచ్చిన, పని మీద నమ్మకం ఉన్న సంబంధం కావాలి.",
     "Education + stable job ఉన్న partner కావాలి. Family values important.",
     "పెళ్లికి ready గా ఉన్న మంచి మనస్తత్వం ఉన్న partner కావాలి. గోత్రం match అవ్వాలి.",
     "Job చేసే partner కావాలి — Hyderabad/Bangalore లో work చేస్తే better.",
@@ -228,7 +228,7 @@ def build_profiles(count: int = 360, seed: int = 42, gender: str = "") -> List[D
         full_name = ("%s %s" % (first, surname)).strip() if rnd.random() > 0.25 else first
         star = rnd.choice(list(NAK_TO_RASI.keys()))
         marital = "పెళ్లి కాలేదు" if age < 30 or rnd.random() > 0.12 else rnd.choice(
-            ["పెళ్లి Ayyindi (Vidhava/Vidhurudu)", "Divorce Ayyindi"])
+            ["పెళ్లి అయ్యింది (విధవ/విధురుడు)", "Divorce Ayyindi"])
         tsap = "TSAP-%s-2025-%s" % ("F" if g == "Bride" else "M", 5000 + idx)
         out.append({
             "tsap_id": tsap, "gender": g, "full_name": full_name, "age": age,

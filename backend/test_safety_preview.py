@@ -150,7 +150,7 @@ check("prathi tip ki icon + Telugu", all(t["icon"] and len(t["telugu"]) > 30 for
 check("advance-money tip asks families to verify and report suspicious requests",
       any("Registration fee" in t["telugu"] and "report" in t["telugu"].lower()
           for t in tips))
-check("chatting-ledu line kooda undi", any("chatting" in t["title"].lower() or "chatting" in t["telugu"].lower() for t in tips))
+check("no-chat line kooda undi", any("చాట్" in t["title"] or "చాట్" in t["telugu"] for t in tips))
 
 print("=== 8. OG PREVIEW IMAGES (Pillow) ===")
 prof = dict(tsap_id="TSAP-F-7777", full_name="Sri Lakshmi Reddy", age=24, gender="Bride", caste="Reddy",

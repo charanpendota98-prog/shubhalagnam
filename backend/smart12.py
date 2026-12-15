@@ -423,7 +423,7 @@ def attach_order_profiles(order_id: str, profile_ids: List[str]) -> Dict:
         return {"success": False, "message_telugu": "⚠️ Order దొరకలేదు"}
     if o["status"] not in ("paid", "delivered"):
         return {"success": False,
-                "message_telugu": "⚠️ Mundhu payment (UTR) confirm చెయ్యండి — appude shortlist attach"}
+                "message_telugu": "⚠️ ముందు payment (UTR) confirm చెయ్యండి — అప్పుడే shortlist attach"}
     clean = [p for p in dict.fromkeys(profile_ids or []) if p]
     if not clean or len(clean) > ASSISTED_DEFAULT_COUNT:
         return {"success": False, "reason": "shortlist_limit",

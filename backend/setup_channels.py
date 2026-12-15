@@ -309,7 +309,7 @@ def write_plan_md(path: str | None = None, wave: int | None = None) -> str:
 
 
 def write_kits(keys: list | None = None, wave: int | None = None) -> list:
-    """Prathi channel కి separate kit file — copy-paste చెయ్యడానికి."""
+    """ప్రతి channel కి separate kit file — copy-paste చెయ్యడానికి."""
     out_dir = os.path.join(ROOT, "channel-kits")
     os.makedirs(out_dir, exist_ok=True)
     written = []
@@ -815,7 +815,7 @@ def env_token(cli_token: str | None) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description="మన వివాహ channel setup automation")
     ap.add_argument("--plan", action="store_true", help="creation plan print + CHANNELS-SETUP-CHECKLIST.md")
-    ap.add_argument("--kit", action="store_true", help="prathi channel కి kit file (channel-kits/)")
+    ap.add_argument("--kit", action="store_true", help="ప్రతి channel కి kit file (channel-kits/)")
     ap.add_argument("--create-list", action="store_true", help="📱 Telugu copy-paste create list (phone కి)")
     ap.add_argument("--photos", action="store_true", help="channel DP images generate")
     ap.add_argument("--check", action="store_true", help="Explicit read-only Telegram lookup; requires an operator token; does not prove future availability")

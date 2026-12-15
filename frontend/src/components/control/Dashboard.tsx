@@ -3041,7 +3041,7 @@ export default function Dashboard() {
                   )}
                   <label className="text-sm font-semibold text-slate-700">
                     Offer (optional)
-                    <input maxLength={160} value={adDraft.offer} onChange={(e) => updateAdDraft({ offer: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder={te ? "Offer text (ఆప్షనల్)" : "Optional offer text"} />
+                    <input maxLength={160} value={adDraft.offer} onChange={(e) => updateAdDraft({ offer: e.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm" placeholder={te ? "Offer text (ఐచ్ఛికం)" : "Optional offer text"} />
                   </label>
                   <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
                     Image URL (optional)
