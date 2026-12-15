@@ -11,4 +11,51 @@ test('secondary locked viewers stay masked',async({page})=>{const d=data('views'
 test('secondary sibling network failure does not hide saved',async({page})=>{const {panel,writes}=await setup(page,'saved',data('saved'),'sibling');await expect(panel.getByText('Fictional saved candidate (28y)',{exact:false})).toBeVisible();expect(writes()).toBe(0)});
 
 for(const part of ['saved','views','consent','quality'] as Part[])test(`secondary delayed state ${part}`,async({page})=>{const{panel,recover,writes}=await setup(page,part,data(part),'delay');await expect(panel.getByRole('status').filter({hasText:part==='saved'?'Loading saved profiles':part==='views'?'Loading profile viewers':part==='consent'?'Loading contact-access history':'Loading profile completeness'})).toBeVisible();recover();await expect(panel.getByRole('status')).toHaveCount(0);await expect(panel.getByRole('alert')).toHaveCount(0);expect(writes()).toBe(0)});
-test('secondary earlier-account data is cleared and late response ignored',async({page})=>{let release!:()=>void;const waiting=new Promise<void>(r=>release=r);let started=false;await page.addInitScript(()=>{localStorage.setItem('tsap_id','TEST-SECONDARY');localStorage.setItem('tsap_lang','en')});await page.route('**/api/**',async r=>{const p=new URL(r.request().url()).pathname;let d:any={success:true,plans:[],templates:[]};if(p==='/api/auth/verify')d={valid:true,tsap_id:owner};if(p.includes('/saved/')){if(p.endsWith(owner)){started=true;await waiting;d=data('saved')}else d={tsap_id:'NEXT-OWNER',count:0,saved:[]}}return r.fulfill({json:d})});await page.goto(localeHref('/requests','en'));await page.locator('.requests-nav').getByRole('button',{name:/^Saved/}).click();await expect.poll(()=>started).toBe(true);await page.getByLabel('Your Profile ID',{exact:true}).fill('NEXT-OWNER');await page.getByRole('button',{name:'Load my dashboard',exact:true}).click();await expect(page.getByText('No saved profiles yet. You can save profiles from Matches.',{exact:true})).toBeVisible();release();await page.waitForTimeout(250);await expect(page.getByText('Fictional saved candidate',{exact:false})).toHaveCount(0);await expect(page.locator('.requests-nav').getByRole('button',{name:/^Saved/})).toHaveText('Saved')});
+// A behaviour change needs its guard updated in the same commit. The /requests page used
+// to let a signed-in member type another account's ID into "Your Profile ID" and load that
+// account's dashboard; the stale-ID fix removed that on purpose, so the old test was
+// asserting the hole. These two tests keep what the original was built to prove (an earlier
+// account's data does not survive into this one) on the path that still exists, and add the
+// positive assertion for the new contract, because absence alone would also pass on a page
+// that failed to render at all.
+test('a stale stored id renders no account data on a signed-out requests page',async({page})=>{
+  const STALE='TEST-STALE';
+  await page.addInitScript(({STALE}:any)=>{localStorage.setItem('tsap_id',STALE);localStorage.setItem('tsap_lang','en')},{STALE});
+  await page.route('**/api/**',async r=>{
+    const p=new URL(r.request().url()).pathname;
+    let d:any={success:true,plans:[],templates:[]};
+    // The stored id is stale: the session does not verify.
+    if(p==='/api/auth/verify')d={valid:false};
+    if(p.includes('/saved/'))d=data('saved');
+    return r.fulfill({json:d});
+  });
+  await page.goto(localeHref('/requests','en'));
+  const idField=page.getByLabel('Your Profile ID',{exact:true});
+  await expect(idField).toBeVisible();
+  // The field is empty, so nothing is loaded on the stale id's behalf.
+  await expect(idField).toHaveValue('');
+  await expect(page.getByText('Fictional saved candidate',{exact:false})).toHaveCount(0);
+  // The stale id itself is not echoed into the page.
+  await expect(page.locator('body')).not.toContainText(STALE);
+});
+
+test('signed in there is no id field and no way to load another account',async({page})=>{
+  const asked:string[]=[];
+  await page.addInitScript(({owner}:any)=>{localStorage.setItem('tsap_id',owner);localStorage.setItem('tsap_lang','en')},{owner});
+  await page.route('**/api/**',async r=>{
+    const p=new URL(r.request().url()).pathname;
+    asked.push(p);
+    let d:any={success:true,plans:[],templates:[]};
+    if(p==='/api/auth/verify')d={valid:true,tsap_id:owner};
+    if(p.includes('/saved/'))d=data('saved');
+    return r.fulfill({json:d});
+  });
+  await page.goto(localeHref('/requests','en'));
+  // The positive half: the signed-in dashboard renders and shows this account's data.
+  await page.locator('.requests-nav').getByRole('button',{name:/^Saved/}).click();
+  await expect(page.getByText('Fictional saved candidate',{exact:false})).toBeVisible();
+  // The negative half: no field to type another account into, and no such request was made.
+  await expect(page.getByLabel('Your Profile ID',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Load my dashboard',exact:true})).toHaveCount(0);
+  expect(asked.filter(u=>u.includes('NEXT-OWNER'))).toEqual([]);
+});

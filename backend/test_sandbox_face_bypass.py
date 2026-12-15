@@ -63,3 +63,9 @@ def test_refused_when_app_env_is_production():
 def test_production_marker_wins_over_the_bypass_flag():
     with env(MANA_VIVAHA_SANDBOX_FACE_BYPASS="1", MANA_VIVAHA_SANDBOX="1", NODE_ENV="production", SITE_URL="https://www.manavivaha.in"):
         assert sandbox_gates.face_bypass_allowed()[0] is False
+
+
+if __name__ == "__main__":
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

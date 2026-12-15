@@ -44,15 +44,25 @@ MEMBER = {
     "is_banned": False,
 }
 
+# The exact field set _public_teaser() returns for a signed-out visitor, read from
+# its own docstring: photos are never published to strangers (photo_url is always
+# empty), and paid placement is disclosed to every viewer because it is not member
+# identity. Compared with == so a key that disappears fails too: <= could only
+# catch an extra key and let a serializer that got stricter through unnoticed.
 TEASER_ALLOWED = {
     "profile_for", "gender", "age", "marital_status", "district", "state",
-    "has_photo", "selfie_verified", "id_verified", "teaser",
+    "has_photo", "photo_url", "selfie_verified", "id_verified", "boosted",
+    "placement_label", "teaser",
 }
 FORBIDDEN = (
     "full_name", "tsap_id", "caste", "sub_caste", "education", "job", "company",
     "salary", "height", "gothram", "star", "rasi", "family_type",
-    "about_myself", "family_details", "phone_masked", "photo_url",
+    "about_myself", "family_details", "phone_masked",
 )
+# photo_url is a separate case: _public_teaser() always carries the key and always
+# leaves it empty for a signed-out visitor (its docstring: photos are never
+# published to strangers). What must never happen is a photo URL appearing, so the
+# assertion below is about the value, not the key's presence.
 
 
 @pytest.fixture()
@@ -85,9 +95,10 @@ def test_signed_out_list_returns_teaser_rows_only(client):
     assert body.get("signin_required") is True
     assert body.get("results"), "expected at least one teaser row"
     for row in body["results"]:
-        assert set(row) <= TEASER_ALLOWED, f"leaked keys: {set(row) - TEASER_ALLOWED}"
+        assert set(row) == TEASER_ALLOWED, f"unexpected keys: {set(row) ^ TEASER_ALLOWED}"
         for key in FORBIDDEN:
             assert key not in row
+        assert not row.get("photo_url"), "a signed-out row carried a photo URL"
 
 
 def test_signed_out_profile_returns_teaser_without_identity(client):
@@ -96,7 +107,7 @@ def test_signed_out_profile_returns_teaser_without_identity(client):
     body = r.json()
     assert body.get("signin_required") is True
     profile = body["profile"]
-    assert set(profile) <= TEASER_ALLOWED, f"leaked keys: {set(profile) - TEASER_ALLOWED}"
+    assert set(profile) == TEASER_ALLOWED, f"unexpected keys: {set(profile) ^ TEASER_ALLOWED}"
     text = r.text
     for secret in ("Test Member Name", "MV000001", "TestCaste", "MEMBER-ABOUT-SECRET",
                    "MEMBER-FAMILY-SECRET", "900000", "******1234"):
@@ -179,3 +190,9 @@ def test_signed_in_member_still_gets_full_profile(client):
     rows = listing.json().get("results") or []
     assert rows, "member listing returned no rows"
     assert any("full_name" in row for row in rows), "member rows lost their full projection"
+
+
+if __name__ == "__main__":
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
