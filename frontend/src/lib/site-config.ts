@@ -45,7 +45,7 @@ export const SITE_CONFIG = {
   logoText: "MV",
   logoImage: "/logo.png",             // 💍 R13: kotha marriage logo (rings + lotus) — MV text kaadu
   tagline: "Telugu Matrimony",
-  taglineTelugu: "₹99 ke Sambandham • Modati 3 FREE • Chatting ledu",
+  taglineTelugu: "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం",
   domain: "manavivaha.in",
   siteUrl: process.env.SITE_URL || "https://manavivaha.in",
   established: 2025,
