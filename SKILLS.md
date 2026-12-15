@@ -172,6 +172,17 @@ Three classes of defect, each a defect even when the sentence is grammatical:
    "కన్ఫర్మ్ అవ్వలేదు" because the first is grammar without a speaker. Read the
    line aloud; if a person would not say it, rewrite it.
 
+- In a Telugu heading, a Latin word may stay only if it is a noun the site already
+  keeps, meaning a word on the `ALLOWED_ENGLISH` list. Verbs, negations and policy
+  actions are Telugu. No English parenthetical gloss inside a Telugu heading: the
+  gloss belongs on the English page. Body text follows the same rule, and a Latin
+  technical term is allowed once, defined in Telugu the first time it is used.
+  (Preference: a judgement, not a defect anyone filed.)
+- Name the finding you have. "This reads oddly" is a register judgement, "this is
+  not Telugu" is a defect, and only the second blocks a release. Check the shipped
+  string before calling it ungrammatical (2026-12-15: a heading was objected to as
+  not Telugu on a spelling the page does not carry; the text on the page was
+  correct).
 - The keep-English list is `ALLOWED_ENGLISH` in
   `frontend/scripts/i18n-audit.mjs`. That export is the definition; do not keep
   your own copy. Adding a word there is a site-wide decision, not a local fix.
