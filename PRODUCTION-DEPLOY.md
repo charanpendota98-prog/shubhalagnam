@@ -135,3 +135,30 @@ On staging, with real provider sandbox credentials (never fake production values
 - Responsive layout, keyboard flows, screen-reader labels, and production performance are reviewed on real mobile and desktop browsers.
 
 Only after an operator records these results, confirms data migration and rollback, and verifies external destinations should the site be announced or paid promotion enabled. A passing build or local test suite is not production sign-off.
+
+## 6. Verifying a defect and flipping a release
+
+Four rules, each learned the hard way on this site.
+
+**Read the BUILD_ID from the release directory, not the process name.** Before any
+Caddy flip, read `BUILD_ID` from the target's release directory and state it in the
+report. List every parked pm2 process with the release directory it actually runs
+from, and name both in the flip report. Two releases were rolled back once because
+the target was identified by its pm2 process name instead of its build.
+
+**Prove a defect on the current live build with a real user action before rolling
+back.** A failing test is evidence that the test disagrees with the site, not
+evidence that the site is wrong. On 2026-12-15 a red browser test on `/me` was
+treated as a member-facing regression and live was moved three times; the test's
+fixture was answering a session probe in a shape from before that probe existed,
+and the site was correct throughout.
+
+**Name the control's BUILD_ID when a comparison attributes a defect.** An A/B that
+concludes "the new build did it" is only worth its control: state the control's
+BUILD_ID read from its release directory, and say which directory each parked
+process runs from.
+
+**A fixture that mocks an API response is a claim about that API's shape.** When a
+response shape changes, every fixture mocking it becomes a stale guard, and nothing
+fails until the browser suite runs. When you change a payload, grep the test suite
+for fixtures that answer that endpoint and update them in the same change.
