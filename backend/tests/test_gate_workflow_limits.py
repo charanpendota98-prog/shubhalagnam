@@ -9,6 +9,9 @@ relying on a reviewer noticing.
 from __future__ import annotations
 
 import pathlib
+import subprocess
+
+import pytest
 
 import yaml
 
@@ -108,3 +111,49 @@ def test_the_browser_jobs_carry_a_bounded_timeout():
             assert limit <= 40, (
                 f"{path.name}:{job_name} allows {limit}m; a stalled shard should be visible in well under that"
             )
+
+
+_VERDICT_ENV = {
+    "backend": "BACKEND",
+    "frontend": "FRONTEND",
+    "containers": "CONTAINERS",
+    "supply-chain": "SUPPLY",
+    "browser-visual": "VISUAL",
+    "browser-axe": "AXE",
+    "browser-qa": "AGGREGATE",
+}
+
+
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+@pytest.mark.parametrize(
+    ("leg", "conclusion"),
+    [(None, "success")] + [
+        (leg, result)
+        for leg in _VERDICT_ENV
+        for result in ("failure", "cancelled", "skipped", "")
+    ],
+)
+def test_gate_completeness_verdict_requires_every_leg(tmp_path, event, leg, conclusion):
+    """Run the actual verdict script with no checkout or changed-file list."""
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["gate-completeness"]
+    assert set(job["needs"]) == set(_VERDICT_ENV)
+    step = next(s for s in job["steps"] if s.get("name") == "Every gate job must have run and passed")
+    env = {key: "success" for key in _VERDICT_ENV.values()}
+    env["EVENT"] = event
+    if leg:
+        key = _VERDICT_ENV[leg]
+        if conclusion:
+            env[key] = conclusion
+        else:
+            del env[key]
+    run = subprocess.run(["bash", "-c", step["run"]], cwd=tmp_path, env=env,
+                         capture_output=True, text=True, timeout=5)
+    if leg is None:
+        assert run.returncode == 0, run.stdout + run.stderr
+    else:
+        assert run.returncode == 1, run.stdout + run.stderr
+        assert f"{leg}={conclusion or 'missing'}" in run.stdout
+    for name, key in _VERDICT_ENV.items():
+        expression = step["env"].get(key, "").replace(f"['{name}']", f".{name}")
+        assert expression == f"${{{{ needs.{name}.result }}}}"
