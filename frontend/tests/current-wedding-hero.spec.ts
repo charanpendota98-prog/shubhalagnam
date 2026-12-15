@@ -12,13 +12,14 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`current we
   const hero=page.locator('.wedding-editorial'),title=hero.locator('h1');await expect(hero).toHaveCount(1);await expect(title).toHaveCount(1);await expect(title).toHaveText(lang==='en'?'Two hearts.One beautiful beginning.':'రెండు మనసులు.ఒక అందమైన ఆరంభం.');await expect(title).toBeVisible();await page.evaluate(()=>document.fonts.ready);
   for(const time of [0,200,600,1000]){
    await hero.evaluate((el,t)=>{for(const a of el.getAnimations({subtree:true})){a.pause();a.currentTime=t}},time);
-   const geometry=await hero.evaluate(el=>{const title=el.querySelector('h1')!.getBoundingClientRect(),photo=el.querySelector('.wedding-motion__caption')!.getBoundingClientRect();return {overlap:Math.max(0,Math.min(title.right,photo.right)-Math.max(title.left,photo.left))*Math.max(0,Math.min(title.bottom,photo.bottom)-Math.max(title.top,photo.top)),overflow:document.documentElement.scrollWidth>innerWidth+1}});
+   const geometry=await hero.evaluate(el=>{const title=el.querySelector('h1')!.getBoundingClientRect(),photo=el.querySelector('.hero-preview__phone')!.getBoundingClientRect();return {overlap:Math.max(0,Math.min(title.right,photo.right)-Math.max(title.left,photo.left))*Math.max(0,Math.min(title.bottom,photo.bottom)-Math.max(title.top,photo.top)),overflow:document.documentElement.scrollWidth>innerWidth+1}});
    expect(geometry.overflow).toBe(false);if(geometry.overlap)await page.screenshot({path:`${out}/${lang}-${width}-overlap-${time}.png`,animations:'disabled'});expect(geometry.overlap).toBe(0);
   }
   await expect(hero.locator(`a[href="${localeHref("/register",lang)}"]`)).toBeVisible();if(width>=768)await expect(hero.locator(`a[href="${localeHref("/matches",lang)}"]`)).toBeVisible();else await expect(hero.locator('.home-search-card__submit')).toBeVisible();
-  const scenes=hero.locator('.wedding-motion');await expect(scenes.locator('img')).toHaveCount(2);
-  for(const img of await scenes.locator('img').all())expect(await img.getAttribute('alt')).toBeTruthy();
-  if(reduced)await expect(scenes.locator('video')).toHaveCount(0);
+  const preview=hero.locator('.hero-preview');await expect(preview).toHaveCount(1);
+  await expect(preview.locator('img')).toHaveCount(1);
+  await expect(preview.locator('.hero-preview__phone')).toHaveAttribute('aria-label',/\S/);
+  if(reduced)await expect(preview.locator('video')).toHaveCount(0);
   if(reduced)expect(await hero.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.effect&&getComputedStyle((a.effect as KeyframeEffect).target as Element).animationName!=='none').length)).toBe(0);
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/${lang}-${width}-${reduced?'reduced':'motion'}.png`,animations:'disabled'});
  }
