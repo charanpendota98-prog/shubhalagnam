@@ -76,7 +76,7 @@ export default function PublicPreviewConsentPage() {
   };
 
   const shell = (children: React.ReactNode) => (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-3xl px-4 py-8">
       <Link href="/me" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#7A0C2E]">
         <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         {te ? "ఖాతాకు తిరిగి" : "Back to account"}
@@ -85,7 +85,7 @@ export default function PublicPreviewConsentPage() {
         {te ? "పబ్లిక్ ప్రివ్యూ" : "Public preview"}
       </h1>
       {children}
-    </main>
+    </div>
   );
 
   if (!ready) return shell(<p className="mt-4 text-sm text-slate-600">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p>);
