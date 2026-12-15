@@ -62,10 +62,10 @@ verified unless it has the evidence in hand.**
   never executed is a broken gate, not coverage (LESSONS.md 1).
 - A green gate that skipped the browser is not browser-tested. There is no label
   any more: the four responsive shards, the WCAG job and the browser-qa aggregate
-  run on every pull request to main and every push to main, and
-  `gate-completeness` fails when a changed file is one a browser test covers and
-  the browser half did not run (`.github/workflows/ci.yml`,
-  `frontend/scripts/gate-scope.json`; LESSONS.md 6).
+  run on every pull request to main and every push to main, and `gate-completeness`
+  fails unless all seven legs ran and passed - backend, frontend, the two browser
+  jobs, the browser-qa aggregate, containers and supply-chain - with no diff-based
+  exemption (`.github/workflows/ci.yml`; LESSONS.md 6).
 - Evidence is a screenshot, a real message, a log line with the request in it, or
   a reading with the page title quoted beside it. "I checked" is not evidence.
 - When you cannot show it, say what you did not verify. That sentence is allowed;
@@ -348,10 +348,10 @@ while the reporter sent "waiting on you" pings; the work should have continued).
   or did not fully pass, do not merge: report the skip and wait, because reporting
   it is not a substitute for it. The browser jobs run on every pull request to
   main and every push to main; a label change starts nothing, and a manual dispatch
-  is diagnosis only, never a merge gate. `gate-completeness` turns a missing
-  browser half into a failure, but a check only blocks a merge when a ruleset
-  requires it, and no ruleset is active yet. The gate reports; the rule is yours to
-  keep.
+  is diagnosis only, never a merge gate. `gate-completeness` fails unless every leg
+  passed, so no diff can excuse a red or absent browser result, but a check only
+  blocks a merge when a ruleset requires it, and no ruleset is active yet. The gate
+  reports; the rule is yours to keep.
 
 ## 17. Checklists
 
@@ -361,8 +361,8 @@ CI runs, from `README.md` *Validation commands*. 3. Read `git diff --stat
 origin/main...HEAD` and confirm it is the change you meant. 4. Fast-forward only;
 no force-push. 5. Report the head SHA and what is still unverified.
 
-**A deploy.** 1. Gate green, and know that the browser half ran and passed
-(`gate-completeness`).
+**A deploy.** 1. Gate green, and know that all seven legs ran and passed
+(`gate-completeness`), the browser legs included.
 2. Archive and checksum taken; restore tested on a separate volume. 3. Previous
 release kept as the rollback point. 4. New release up beside the old one, health
 checked. 5. Traffic flipped, then the old one stopped. 6. Sweep 390 and 1280 with
