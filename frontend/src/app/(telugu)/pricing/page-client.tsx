@@ -37,7 +37,7 @@ const REFUND_PERK_RE = /refund policy|వాపసు/i;
  *  requests, not consent. The line belongs on the free card as well, or the
  *  page reads as if contact access is something only paying unlocks. */
 const CONTACT_ON_ACCEPT = {
-  te: "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి.",
+  te: "ఎదుటి వ్యక్తి అంగీకరించిన తర్వాతే, మీరు పంపిన ఆసక్తి రిక్వెస్ట్‌లో సంప్రదింపు వివరాలు మీ ఖాతాలో కనిపిస్తాయి.",
   en: "After the other person accepts, contact details appear in your account on the interest request you sent.",
 };
 const CONTACT_PERK_RE = /contact/i;
@@ -46,10 +46,10 @@ const PLAN_NAMES_TE: Record<string, string> = { FREE: "ఉచిత ప్రా
 
 const FAQ: { qTe: string; qEn: string; aTe: string; aEn: string }[] = [
   { qTe: "ఉచిత సభ్యత్వంలో ఏయే సేవలు అందుతాయి?", qEn: "What is included in the free plan?", aTe: "ఆసక్తి తెలిపేందుకు 3 ఉచిత రిక్వెస్ట్‌లు, ఒక ప్రొఫైల్ కార్డు లభిస్తాయి. సందేశాలు రావడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది; అవి తప్పక చేరుతాయని హామీ లేదు. చెల్లింపు వివరాలు ఇవ్వాల్సిన అవసరం లేదు.", aEn: "The free plan includes 3 interest requests and a profile card. Notification availability depends on configured services; delivery is not guaranteed. No payment details are required." },
-  { qTe: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", qEn: "When are contact details shared?", aTe: "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. WhatsApp సందేశ సేవ అమల్లో ఉంటే ఆ సందేశంలోనూ ఉండవచ్చు; సందేశం చేరిందని లేదా చదివారని నిర్ధారించలేం. క్రెడిట్లు ఉన్నా ఎదుటి వ్యక్తి అంగీకారం తప్పనిసరి.", aEn: "After the other person accepts, contact details appear in your account on the interest request you sent, and may be included in a configured WhatsApp notification; delivery/read status is not confirmed. Credits do not bypass consent." },
+  { qTe: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", qEn: "When are contact details shared?", aTe: "ఎదుటి వ్యక్తి అంగీకరించిన తర్వాతే, మీరు పంపిన ఆసక్తి రిక్వెస్ట్‌లో సంప్రదింపు వివరాలు మీ ఖాతాలో కనిపిస్తాయి. WhatsApp సందేశం పంపే సేవ ఉంటే ఆ సందేశంలోనూ ఉండవచ్చు; సందేశం చేరిందని లేదా చదివారని నిర్ధారించలేం. క్రెడిట్లు ఉన్నా ఆ వ్యక్తి అంగీకారం తప్పనిసరి.", aEn: "After the other person accepts, contact details appear in your account on the interest request you sent, and may be included in a configured WhatsApp notification; delivery/read status is not confirmed. Credits do not bypass consent." },
   { qTe: "తిరస్కరిస్తే లేదా స్పందించకపోతే క్రెడిట్ ఏమవుతుంది?", qEn: "What happens to a credit after a decline or no response?", aTe: "రిక్వెస్ట్‌ను తిరస్కరిస్తే, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. 7 రోజుల్లో స్పందన రాక రిక్వెస్ట్ గడువు ముగిసినా, దానికి ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. ఇది డబ్బు వాపసు కాదు.", aEn: "A declined request returns the spent request credit once. If a request expires after 7 days without a response, one request credit is returned once. Neither is a cash refund." },
   { qTe: "ప్లాన్ క్రెడిట్ల గడువు ఎంత?", qEn: "How long are plan credits valid?", aTe: "₹99 ప్లాన్ → 30 రోజులు · ₹199 → 45 రోజులు · ₹299 → 60 రోజులు · ₹499 వీఐపీ → 90 రోజులు.", aEn: "₹99 plan: 30 days · ₹199: 45 days · ₹299: 60 days · ₹499 VIP: 90 days." },
-  { qTe: "ప్లాన్ ఆటో-రెన్యూ అవుతుందా?", qEn: "Does a plan auto-renew?", aTe: "ప్లాన్ కొనాలా వద్దా అనేది మీ నిర్ణయం. మేము ఎప్పుడూ స్వయంచాలకంగా డబ్బు వసూలు చేయము. పెయిడ్ చెల్లింపు ఇంకా తెరవలేదు; తెరిచాక ధరలు చెల్లింపుకు ముందే కనిపిస్తాయి.", aEn: "No. We never charge you automatically, and buying a plan is your own choice. Add-ons have separate prices, shown before any payment. Paid checkout has not opened yet; when it does, prices are shown before you pay." },
+  { qTe: "ప్లాన్ ఆటో-రెన్యూ అవుతుందా?", qEn: "Does a plan auto-renew?", aTe: "లేదు. మేము ఎప్పుడూ ఆటోమేటిక్‌గా డబ్బు వసూలు చేయము. ప్లాన్ కొనాలా వద్దా అనేది మీ నిర్ణయం. అదనుపు సేవల ధరలను చెల్లింపుకు ముందు విడిగా చూపిస్తాం. పెయిడ్ చెల్లింపు ఇంకా తెరవలేదు; తెరిచాక ధరలు చెల్లింపుకు ముందే కనిపిస్తాయి.", aEn: "No. We never charge you automatically, and buying a plan is your own choice. Add-ons have separate prices, shown before any payment. Paid checkout has not opened yet; when it does, prices are shown before you pay." },
 ];
 
 export type PricingSnapshot = {
@@ -188,7 +188,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         <div className="rounded-2xl bg-[#7A0C2E] text-white p-5">
           <div className="font-bold text-sm"><CreditCard aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "చెల్లింపు" : "Payments"}</div>
           <div className="mt-2 text-xs opacity-90">{te ? "చెల్లింపు సమయంలో అందుబాటులో ఉన్న మార్గాలను చూపిస్తాం. ఏ మార్గాలు పనిచేస్తాయనేది అప్పటి చెల్లింపు సదుపాయంపై ఆధారపడుతుంది." : "Available payment methods are shown at checkout; options depend on current payment configuration."}</div>
-          <div className="mt-2 text-[11px] opacity-75">{te ? "మేము ఎప్పుడూ స్వయంచాలకంగా డబ్బు వసూలు చేయము." : "We never charge you automatically."}</div>
+          <div className="mt-2 text-[11px] opacity-75">{te ? "మేము ఎప్పుడూ ఆటోమేటిక్‌గా డబ్బు వసూలు చేయము." : "We never charge you automatically."}</div>
           {SITE_CONFIG.supportConfigured ? (
             <div className="mt-3 flex flex-wrap gap-x-2 text-[11px] opacity-75">
               <span>{te ? "హెల్ప్:" : "Support:"}</span>
