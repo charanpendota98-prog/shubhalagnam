@@ -23,7 +23,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`payout con
  await toggle.click();
  const form=page.getByRole('region',{name:lang==='en'?'Request Payout via UPI':'UPI ద్వారా చెల్లింపు రిక్వెస్ట్',exact:true});
  await expect(form).toBeVisible();expect(await form.innerText()).not.toMatch(/\p{Extended_Pictographic}|బ్యాంక్|admin review|processing time కు/u);
- await expect(form.getByText(lang==='en'?'Submitting a request is not a transfer. Staff review is required; no processing time is guaranteed.':'రిక్వెస్ట్ పంపడం డబ్బు బదిలీ కాదు. నిర్వాహకుల సమీక్ష అవసరం. పూర్తి చేయడానికి పట్టే సమయానికి హామీ లేదు.',{exact:true})).toBeVisible();
+ await expect(form.getByText(lang==='en'?'Submitting a request is not a transfer. Staff review is required; no processing time is guaranteed.':'రిక్వెస్ట్ పంపడం డబ్బు బదిలీ కాదు. నిర్వాహకుల రివ్యూ అవసరం. పూర్తి చేయడానికి పట్టే సమయానికి హామీ లేదు.',{exact:true})).toBeVisible();
  const amount=form.getByLabel(lang==='en'?'Amount (₹)':'మొత్తం (₹)',{exact:true});await expect(amount).toHaveAttribute('min','50');await expect(amount).toHaveAttribute('max','150');
  await amount.fill('50');const upi=form.getByLabel(lang==='en'?'Enter your UPI ID':'UPI ID నమోదు చేయండి',{exact:true});await upi.fill('fictional@invalid');
  const submit=form.getByRole('button',{name:lang==='en'?'Submit Request':'రిక్వెస్ట్ పంపండి',exact:true});

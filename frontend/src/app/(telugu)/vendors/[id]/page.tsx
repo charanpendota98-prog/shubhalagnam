@@ -153,7 +153,7 @@ export default function VendorDetailPage() {
       setLeadRes({
         ...d,
         message_display: apiDisplayMessage(d, te, d.success
-          ? (te ? "మీ విచారణ రిజిస్టర్ అయింది." : "Your enquiry was recorded.")
+          ? (te ? "మీ విచారణ నమోదు అయింది." : "Your enquiry was recorded.")
           : (te ? "విచారణను పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Your enquiry could not be sent. Please try again.")),
       });
     } catch {
@@ -245,7 +245,7 @@ export default function VendorDetailPage() {
                     ✅ {leadRes.message_display}
                     <div className="mt-1 text-[11px]">{leadRes.vendor_notification_queued
                       ? (te ? "WhatsApp notification queue లో యాడ్ చేశాం; delivery నిర్ధారణ కాదు." : "WhatsApp notification was queued; this does not confirm delivery.")
-                      : (te ? "Enquiry dashboard లో రిజిస్టర్ అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
+                      : (te ? "Enquiry dashboard లో నమోదు అయింది; WhatsApp notification queue కాలేదు." : "The enquiry was recorded in the dashboard; no WhatsApp notification was queued.")}</div>
                     {leadCompareMessage && <div className="mt-1">{leadCompareMessage}</div>}
                     {(leadRes.more_options || []).length > 0 && (
                       <div className="mt-2 space-y-1">

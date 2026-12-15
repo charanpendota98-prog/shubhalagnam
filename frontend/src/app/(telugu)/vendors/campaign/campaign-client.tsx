@@ -65,7 +65,7 @@ export default function VendorCampaignPage() {
       const r = await fetch(`/api/vendors/${encodeURIComponent(vendorId.trim())}/campaigns`, { method: "POST", headers: vHeaders(), body: JSON.stringify({ ...f, vendor_id: undefined }) });
       const d = await readApiJson(r);
       if (!r.ok || !d.success || !d.campaign) throw new Error("Unavailable");
-      setMsg(apiDisplayMessage(d, te, te ? "ప్రచార రిక్వెస్ట్ రిజిస్టర్ అయింది." : "Campaign request recorded.") + ` (ID: ${d.campaign.id} - ₹${d.campaign.amount})`);
+      setMsg(apiDisplayMessage(d, te, te ? "ప్రచార రిక్వెస్ట్ నమోదు అయింది." : "Campaign request recorded.") + ` (ID: ${d.campaign.id} - ₹${d.campaign.amount})`);
       try { localStorage.setItem("tsap_vendor_id", vendorId.trim()); } catch {}
       if (vToken.trim()) setVendorToken(vToken.trim());
       void loadMine();

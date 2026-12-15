@@ -20,7 +20,7 @@ const stubs = (page: any) => page.route('**/api/**', (r: any) => {
   return r.fulfill({json: {success: true, items: [], rows: [], total: 0}});
 });
 
-const GONE = [/కమ్యూనిటీ/, /సెర్చ్/, /అభ్యర్థన/, /ధృవీకర/];
+const GONE = [/కమ్యూనిటీ/, /సెర్చ్/, /అభ్యర్థన/, /ధృవీకర/, /సమీక్ష/, /శోధన/, /మొబైల్/];
 
 for (const lang of ['te', 'en'] as const) {
   test(`caste page carries the chosen words ${lang} 390`, async ({page}) => {
@@ -71,3 +71,46 @@ for (const lang of ['te', 'en'] as const) {
     }
   });
 }
+
+test('pricing page names the free requests and the sign-up in one word 390', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(() => localStorage.setItem('tsap_lang', 'te'));
+  await stubs(page);
+  await page.goto(localeHref('/pricing', 'te'));
+  const body = page.locator('body');
+  // The two sentences the 14 Dec deploy flagged: the noun is the settled term, not Latin.
+  await expect(body).toContainText('ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు పంపవచ్చు');
+  await expect(body).toContainText('మొదటి 3 రిక్వెస్ట్‌లు ఉచితం');
+  // The plan cards come from the catalogue response, so the fixture that answers it
+  // must carry the same word as backend/interest.py.
+  await expect(body).toContainText('₹99కు 5 రిక్వెస్ట్‌లు');
+  await expect(body).not.toContainText('interest requests');
+  for (const gone of GONE) await expect(body).not.toContainText(gone);
+});
+
+test('register page states the review gate and the request count in one word 390', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(() => localStorage.setItem('tsap_lang', 'te'));
+  await stubs(page);
+  await page.goto(localeHref('/register', 'te'));
+  const body = page.locator('body');
+  await expect(body).toContainText('రివ్యూ చేసే వరకు ఏదీ publish కాదు');
+  await expect(body).toContainText('మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం');
+  await expect(body).not.toContainText('interest requests');
+  for (const gone of GONE) await expect(body).not.toContainText(gone);
+});
+
+test('verification page names the review in one word 390', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(() => {
+    localStorage.setItem('tsap_lang', 'te');
+    localStorage.setItem('tsap_id', 'SURFACE-OWNER');
+  });
+  await stubs(page);
+  await page.goto(localeHref('/verify', 'te'));
+  const body = page.locator('body');
+  await expect(body).toContainText('ఫోటో రివ్యూ');
+  await expect(body).toContainText('ప్రభుత్వ ID రివ్యూ');
+  await expect(body).toContainText('సిబ్బంది రివ్యూ చేశారు');
+  for (const gone of GONE) await expect(body).not.toContainText(gone);
+});

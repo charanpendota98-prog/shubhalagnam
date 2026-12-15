@@ -359,7 +359,7 @@ export default function ProfileView() {
         setSafetyPrompt("");
         setMsg({ ok: true, text: action === "block"
           ? localizedApiMessage(d, "ప్రొఫైల్ బ్లాక్ చేయబడింది.", "Profile blocked.")
-          : localizedApiMessage(d, "రిపోర్ట్ సమర్పించబడింది. సమీక్షకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
+          : localizedApiMessage(d, "రిపోర్ట్ సమర్పించబడింది. రివ్యూకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
       } else setMsg({ ok: false, text: eTel || (te ? "చర్యను నిర్ధారించలేకపోయాం. మళ్లీ చూడండి." : "Could not confirm the action. Please check again.") });
     } finally { safetyBusy.current = false; setSafetyPending(false); }
   };
@@ -733,8 +733,8 @@ export default function ProfileView() {
                   {profile.phone_verified
                     ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "OTP ఈ phone number వినియోగాన్ని మాత్రమే నిర్ధారిస్తుంది; గుర్తింపు లేదా profile వివరాలను కాదు." : "OTP confirms access to this phone number only, not identity or other profile details."}>{te ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded"}</span>
                     : <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-900" title={te ? "ఈ phone number కు OTP check నమోదు కాలేదు" : "No phone OTP check is recorded for this number"}>{te ? "ఫోన్ OTP నమోదు కాలేదు" : "Phone OTP not recorded"}</span>}
-                  {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను వెరిఫై చేయదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రభుత్వ ID సమీక్ష" : "Government ID reviewed"}</span> : null}
-                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff review లో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ సమీక్ష" : "Selfie reviewed"}</span> : null}
+                  {profile.id_verified ? <span className="rounded-full border border-blue-300 bg-blue-50 px-2 py-0.5 font-extrabold text-blue-800" title={te ? "ప్రభుత్వ ID ను staff manual గా పరిశీలించారు; ఇది ఇతర వివరాలను వెరిఫై చేయదు" : "Government ID manually reviewed by staff; this does not verify other profile details"}><IdCard aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "ప్రభుత్వ ID రివ్యూ" : "Government ID reviewed"}</span> : null}
+                  {profile.selfie_verified ? <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800" title={te ? "సెల్ఫీ చిత్రం staff రివ్యూలో ఆమోదించబడింది; ఇది liveness check కాదు" : "Selfie image approved in staff review; this is not a liveness check"}><ScanFace aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "సెల్ఫీ రివ్యూ" : "Selfie reviewed"}</span> : null}
                   {profile.boosted ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"><Zap aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "బూస్ట్ చేయబడింది" : "Boosted"}</span> : null}
                   {isExplicitTrue(profile.is_nri) ? <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 font-semibold text-sky-800"><Plane aria-hidden="true" className="mr-1 inline h-3 w-3" />NRI{profile.country && profileText(profile.country, "") !== "India" ? ` • ${profileText(profile.country, "")}` : ""}</span> : null}
                   {profile.profession_label && profileText(profile.profession_label, "") ? <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{profileText(profile.profession_label, "")}</span> : null}
@@ -826,7 +826,7 @@ export default function ProfileView() {
             <ol className="mv-flow mt-4">
               {[
                 te ? "ఆసక్తి రిక్వెస్ట్ పంపండి — మొదటి 3 రిక్వెస్ట్‌లు ఉచితం" : "Send an interest — the first 3 requests are free",
-                te ? "Profile owner సమీక్షించి accept లేదా decline చేస్తారు" : "The profile owner reviews and accepts or declines",
+                te ? "Profile owner రివ్యూ చేసి accept లేదా decline చేస్తారు" : "The profile owner reviews and accepts or declines",
                 te ? "Accept తర్వాతే contact వివరాలు మీ ఖాతా పేజీలో" : "Contact details appear in your account only after acceptance",
               ].map((line, index) => (
                 <li key={line} className="mv-flow__step" data-on={index === 0 ? "true" : undefined}>
@@ -880,7 +880,7 @@ export default function ProfileView() {
                 </>
               )}
               <Link href="/pricing" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700">
-                💳 {te ? "పెయిడ్ ప్లాన్‌లు (₹99 → 5 interest requests)" : "Paid plans (₹99 → 5 interest requests)"}
+                💳 {te ? "పెయిడ్ ప్లాన్‌లు (₹99 → 5 ఆసక్తి రిక్వెస్ట్లు)" : "Paid plans (₹99 → 5 interest requests)"}
               </Link>
             </div>
           {msg ? (
@@ -939,7 +939,7 @@ export default function ProfileView() {
                   </select>
                   <label htmlFor="report-detail" className="mt-3 block font-semibold">{te ? "వివరాలు (ఐచ్ఛికం)" : "Details (optional)"}</label>
                   <textarea id="report-detail" value={reportDetail} onChange={(e) => setReportDetail(e.target.value.slice(0, 300))} rows={3} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" />
-                  <p className="mt-1 text-xs text-slate-600">{te ? "రిపోర్ట్ సమీక్ష కోసం మాత్రమే. ఇది నిర్ధారణ కాదు." : "Reports go to review. A report is not a finding."}</p>
+                  <p className="mt-1 text-xs text-slate-600">{te ? "రిపోర్ట్ రివ్యూ కోసం మాత్రమే. ఇది నిర్ధారణ కాదు." : "Reports go to review. A report is not a finding."}</p>
                 </>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
@@ -958,11 +958,11 @@ export default function ProfileView() {
             </h2>
             <p className="mt-2 text-[12px] leading-6 text-slate-700">
               {te
-                ? "సభ్యులు నమోదు చేసిన star/rasi వివరాలను పూర్తి లేదా verify అయిన జాతకంగా చూపించము. నిజమైన పత్రం owner ఖాతాలో review కోసం మాత్రమే అప్‌లోడ్ చేయాలి."
+                ? "సభ్యులు నమోదు చేసిన star/rasi వివరాలను పూర్తి లేదా verify అయిన జాతకంగా చూపించము. నిజమైన పత్రం owner ఖాతాలో రివ్యూ కోసం మాత్రమే అప్‌లోడ్ చేయాలి."
                 : "Member-entered star/rasi fields are not shown as a complete or verified horoscope. A real document can be submitted for review only from its owner account."}
             </p>
             <Link href="/porutham" className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-[#7A0C2E]/25 px-3 py-2 text-xs font-bold text-[#7A0C2E]">
-              {te ? "జాతక review గురించి తెలుసుకోండి" : "Learn about Jathakam review"} →
+              {te ? "జాతక రివ్యూ గురించి తెలుసుకోండి" : "Learn about Jathakam review"} →
             </Link>
           </section>
 

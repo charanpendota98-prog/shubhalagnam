@@ -375,7 +375,7 @@ export default function SafetyPage() {
           </div>
           <p className="mt-1 text-[12px] text-gray-600">
             {te
-              ? "మీ ప్రొఫైల్ పొరపాటున review కోసం దాచబడిందని భావిస్తే, ఇక్కడ వివరాలు పంపండి. మా బృందం మాన్యువల్‌గా పరిశీలిస్తుంది."
+              ? "మీ ప్రొఫైల్ పొరపాటున రివ్యూ కోసం దాచబడిందని భావిస్తే, ఇక్కడ వివరాలు పంపండి. మా బృందం మాన్యువల్‌గా పరిశీలిస్తుంది."
               : "If your profile was placed under review and you want a human moderator to re-check your account, submit an appeal below."}
           </p>
           <div className="mt-3 flex flex-col sm:flex-row gap-2">

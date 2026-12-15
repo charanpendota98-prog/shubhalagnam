@@ -48,7 +48,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
       });
       const d = await readApiJson(r);
       if (r.ok && d.success) {
-        setMsg({ ok: true, text: (te ? d.message_telugu : d.message_en) || (te ? "మీ రిక్వెస్ట్ రిజిస్టర్ అయింది." : "Your request was recorded.") });
+        setMsg({ ok: true, text: (te ? d.message_telugu : d.message_en) || (te ? "మీ రిక్వెస్ట్ నమోదు అయింది." : "Your request was recorded.") });
         setDone(true);
         localStorage.setItem(HIDE_KEY, "1");
       } else {

@@ -144,9 +144,9 @@ export default function VerifyPage() {
         </p>
         <dl className="mt-3 space-y-2 text-[12px]">
           {[
-            { en: "Photo review", te: "ఫోటో సమీక్ష",
+            { en: "Photo review", te: "ఫోటో రివ్యూ",
               recordsEn: "A photo was reviewed by staff and accepted for the profile.",
-              recordsTe: "ఫోటోను సిబ్బంది సమీక్షించి ప్రొఫైల్ కోసం అంగీకరించారు.",
+              recordsTe: "ఫోటోను సిబ్బంది రివ్యూ చేసి ప్రొఫైల్ కోసం అంగీకరించారు.",
               notEn: "It does not prove who is in the photo.",
               notTe: "ఫోటోలో ఎవరున్నారో నిర్ధారించదు." },
             { en: "Live selfie", te: "లైవ్ సెల్ఫీ",
@@ -154,14 +154,14 @@ export default function VerifyPage() {
               recordsTe: "సెల్ఫీని ప్రొఫైల్ ఫోటోతో సిబ్బంది పోల్చారు.",
               notEn: "It is not a liveness check and not an identity check.",
               notTe: "ఇది liveness తనిఖీ కాదు, గుర్తింపు తనిఖీ కాదు." },
-            { en: "Government ID review", te: "ప్రభుత్వ ID సమీక్ష",
+            { en: "Government ID review", te: "ప్రభుత్వ ID రివ్యూ",
               recordsEn: "An ID submission was reviewed by staff. Full ID numbers are not collected.",
-              recordsTe: "ID సమర్పణను సిబ్బంది సమీక్షించారు. పూర్తి ID నంబర్లు తీసుకోము.",
+              recordsTe: "ID సమర్పణను సిబ్బంది రివ్యూ చేశారు. పూర్తి ID నంబర్లు తీసుకోము.",
               notEn: "It does not confirm name, family, income or marital status.",
               notTe: "పేరు, కుటుంబం, ఆదాయం లేదా వివాహ స్థితిని నిర్ధారించదు." },
             { en: "Education / Employment", te: "విద్య / ఉద్యోగం",
               recordsEn: "A degree or employer summary was reviewed by staff.",
-              recordsTe: "డిగ్రీ లేదా ఉద్యోగ వివరాల సారాంశాన్ని సిబ్బంది సమీక్షించారు.",
+              recordsTe: "డిగ్రీ లేదా ఉద్యోగ వివరాల సారాంశాన్ని సిబ్బంది రివ్యూ చేశారు.",
               notEn: "It does not confirm salary or current employment.",
               notTe: "జీతం లేదా ప్రస్తుత ఉద్యోగాన్ని నిర్ధారించదు." },
             { en: "Phone OTP", te: "ఫోన్ OTP",
@@ -179,7 +179,7 @@ export default function VerifyPage() {
         </dl>
         <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-900 telugu">
           {duo("Still unchecked on every profile: everything the member typed — name, date of birth, income, family details, marital status, horoscope — and any photo that was never sent for review. Badges show on the profile page beside those details and as a small mark on match cards.",
-               "ప్రతి ప్రొఫైల్‌లో ఇంకా తనిఖీ కానివి: సభ్యుడు తానే టైప్ చేసినవి — పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వివాహ స్థితి, జాతకం — మరియు సమీక్షకు పంపని ఏ ఫోటో అయినా. బ్యాడ్జ్‌లు ప్రొఫైల్ పేజీలో ఆ వివరాల పక్కన, match cards లో చిన్న గుర్తుగా కనిపిస్తాయి.")}
+               "ప్రతి ప్రొఫైల్‌లో ఇంకా తనిఖీ కానివి: సభ్యుడు తానే టైప్ చేసినవి — పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వివాహ స్థితి, జాతకం — మరియు రివ్యూకు పంపని ఏ ఫోటో అయినా. బ్యాడ్జ్‌లు ప్రొఫైల్ పేజీలో ఆ వివరాల పక్కన, match cards లో చిన్న గుర్తుగా కనిపిస్తాయి.")}
         </p>
       </section>
 
@@ -193,7 +193,7 @@ export default function VerifyPage() {
             <div className="font-bold text-[16px]"><Duo en="Verify the profile using the below option:" te="కింది విధంగా ప్రొఫైల్ వెరిఫై చేయండి:" /></div>
             {status === "approved" ? (
               <div className="mt-3 rounded-xl bg-emerald-100 border border-emerald-300 p-3 font-bold text-emerald-900 text-[13px]">
-                <CircleCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Selfie review status recorded on your profile." te="సెల్ఫీ సమీక్ష స్టేటస్ మీ ప్రొఫైల్‌లో రికార్డ్ అయింది." />
+                <CircleCheck className="mr-1 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" focusable="false" /><Duo en="Selfie review status recorded on your profile." te="సెల్ఫీ రివ్యూ స్టేటస్ మీ ప్రొఫైల్‌లో రికార్డ్ అయింది." />
               </div>
             ) : status === "pending" ? (
               <div className="mt-3 rounded-xl bg-amber-50 border border-amber-300 p-3 text-[13px] telugu">
@@ -228,7 +228,7 @@ export default function VerifyPage() {
         </div>
         <p className="mt-4 text-[11px] text-gray-500 telugu">
           {duo("Uploads receive technical checks and a separate staff review. A recorded check does not verify every profile detail or guarantee responses.",
-               "అప్‌లోడ్‌లకు సాంకేతిక తనిఖీలు, వేరుగా staff review ఉంటాయి. నమోదైన తనిఖీ అన్ని profile వివరాలను నిర్ధారించదు; స్పందనలకూ హామీ కాదు.")}
+               "అప్‌లోడ్‌లకు సాంకేతిక తనిఖీలు, వేరుగా staff రివ్యూ ఉంటాయి. నమోదైన తనిఖీ అన్ని profile వివరాలను నిర్ధారించదు; స్పందనలకూ హామీ కాదు.")}
         </p>
       </section>
 
@@ -243,14 +243,14 @@ export default function VerifyPage() {
           </h2>
           <p className="mt-1 text-[12px] text-gray-600 telugu">
             {te
-              ? "ప్రతి బ్యాడ్జ్‌ను మా సిబ్బంది విడివిడిగా సమీక్షించి నమోదు చేస్తారు. మేము కృత్రిమ స్కోరు ఇవ్వము, పూర్తి ఆధార్/PAN నంబర్లను భద్రపరచము. ఫోన్ OTP వేరే తనిఖీ: ఈ బ్యాడ్జ్‌లకు అది అవసరం లేదు, బ్యాడ్జ్ ఉన్నా ఫోన్ నంబర్ నిర్ధారణ అయినట్లు కాదు."
+              ? "ప్రతి బ్యాడ్జ్‌ను మా సిబ్బంది విడివిడిగా రివ్యూ చేసి నమోదు చేస్తారు. మేము కృత్రిమ స్కోరు ఇవ్వము, పూర్తి ఆధార్/PAN నంబర్లను భద్రపరచము. ఫోన్ OTP వేరే తనిఖీ: ఈ బ్యాడ్జ్‌లకు అది అవసరం లేదు, బ్యాడ్జ్ ఉన్నా ఫోన్ నంబర్ నిర్ధారణ అయినట్లు కాదు."
               : "Each badge is recorded after a separate review by our staff. Mana Vivaha never calculates synthetic trust scores and never stores full Aadhaar/PAN numbers in plaintext. The phone OTP is a separate check: these badges do not depend on it, and holding one never confirms a phone number."}
           </p>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3 text-[12px]">
           {[
-            { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో రివ్యూ", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ సమీక్ష." },
+            { icon: "photo", en: "Profile Photo Review", te: "ప్రొఫైల్ ఫోటో రివ్యూ", descEn: "Moderated before public display.", descTe: "పబ్లిక్‌గా చూపే ముందు మాన్యువల్ రివ్యూ." },
             { icon: "selfie", en: "Live Selfie Match", te: "లైవ్ సెల్ఫీ సరిపోలిక", descEn: "Compared against your uploaded profile photo.", descTe: "మీ ప్రొఫైల్ ఫోటోతో సరిపోల్చి పరిశీలిస్తారు." },
             { icon: "education", en: "Education Credential", te: "విద్యా అర్హత బ్యాడ్జ్", descEn: "University/degree summary reviewed by staff.", descTe: "డిగ్రీ/కళాశాల వివరాల మాన్యువల్ రివ్యూ." },
             { icon: "employment", en: "Employment / Profession", te: "ఉద్యోగ / ఉద్యోగం బ్యాడ్జ్", descEn: "Employer or business proof reviewed by staff.", descTe: "ఉద్యోగ లేదా వ్యాపార వివరాల రివ్యూ." },

@@ -49,7 +49,7 @@ export default function BureauPage() {
       "Referral partner ID / link కోసం విడిగా రిజిస్టర్ చేసుకోండి.",
       "మీ link ద్వారా వచ్చే వ్యక్తులు తమ profile/account ను స్వయంగా సృష్టిస్తారు; ఈ ప్యాకేజీ bulk registration లేదా పేజీ reports ఇవ్వదు.",
       "B2B ప్యాకేజీ ను కొనుగోలు చేస్తే, ఆ account కు 25 లేదా 100 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు 30 రోజుల validity తో జమ అవుతాయి.",
-      "Referral cash reward వేరే అర్హత, exclusions, manual payout review కు లోబడి ఉంటుంది; హామీ కాదు.",
+      "Referral cash reward వేరే అర్హత, exclusions, manual payout రివ్యూకు లోబడి ఉంటుంది; హామీ కాదు.",
     ] : [
       "Register separately for a referral partner ID and link.",
       "People who use your link create their own profiles/accounts; this package does not include bulk registration or dashboard reports.",

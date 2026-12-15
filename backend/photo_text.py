@@ -23,7 +23,7 @@ _MODEL_SHA = '03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587'
 _GATE = threading.Lock()
 _MESSAGES = {
  'TEXT_WATERMARK': ('Photos with large overlaid text or watermarks are not accepted. Upload a clean portrait without captions or logos.', 'పెద్ద అక్షరాలు లేదా వాటర్‌మార్క్ ఉన్న ఫోటోలు అంగీకరించబడవు. క్యాప్షన్ లేదా లోగో లేని స్పష్టమైన ముఖ ఫోటోను అప్‌లోడ్ చేయండి.'),
- 'TEXT_CHECK_UNAVAILABLE': ('The photo text check could not finish; staff will review the photo before it is approved.', 'ఫోటో టెక్స్ట్ తనిఖీ పూర్తి కాలేదు; ఆమోదానికి ముందు సిబ్బంది ఫోటోను సమీక్షిస్తారు.'),
+ 'TEXT_CHECK_UNAVAILABLE': ('The photo text check could not finish; staff will review the photo before it is approved.', 'ఫోటో టెక్స్ట్ తనిఖీ పూర్తి కాలేదు; ఆమోదానికి ముందు సిబ్బంది ఫోటోను రివ్యూ చేస్తారు.'),
 }
 # A flagged region is prominent when it is confident, covers at least 0.3% of
 # the frame and has text-line proportions (calibrated on a 61-case synthetic
@@ -142,14 +142,14 @@ def check_photo_text(data: bytes) -> dict:
         if not prominent:
             return {'ok': True, 'reason': 'TEXT_OK',
                     'en': 'No prominent overlaid text detected; staff review is still required.',
-                    'te': 'పెద్ద అక్షరాలు కనిపించలేదు; సిబ్బంది సమీక్ష ఇంకా అవసరం.', 'checks': checks}
+                    'te': 'పెద్ద అక్షరాలు కనిపించలేదు; సిబ్బంది రివ్యూ ఇంకా అవసరం.', 'checks': checks}
         checks['needs_review'] = True
         if any(r['blobs'] >= _TEXT_MIN_BLOBS for r in prominent):
             return _reject(checks)
         # Uncertain region (pattern, emblem, single motif): never auto-reject.
         return {'ok': True, 'reason': 'TEXT_REVIEW',
                 'en': 'A marking was detected; staff will review the photo.',
-                'te': 'ఒక గుర్తు కనిపించింది; సిబ్బంది ఫోటోను సమీక్షిస్తారు.', 'checks': checks}
+                'te': 'ఒక గుర్తు కనిపించింది; సిబ్బంది ఫోటోను రివ్యూ చేస్తారు.', 'checks': checks}
     except (OSError, ValueError, TypeError, subprocess.TimeoutExpired, json.JSONDecodeError):
         return _defer('engine_error')
     finally:

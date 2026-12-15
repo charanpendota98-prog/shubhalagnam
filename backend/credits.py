@@ -10,7 +10,7 @@ PLANS = {
     # ✅ WAVE-9: amounts/credits **interest.py PLANS tho exact ga same** (single pricing truth).
     # Legacy plan lookup retained for compatibility; paid credits fund interest requests.
     "FREE": {"price": 0, "credits": 3, "daily": 0, "validity_days": 365, "name_telugu": "Free — 3 requests FREE"},
-    "S_99": {"price": 99, "credits": 5, "daily": 2, "validity_days": 30, "name_telugu": "సంబంధం — 5 interest requests"},
+    "S_99": {"price": 99, "credits": 5, "daily": 2, "validity_days": 30, "name_telugu": "సంబంధం — 5 ఆసక్తి రిక్వెస్ట్లు"},
     "S_199": {"price": 199, "credits": 12, "daily": 3, "validity_days": 45, "name_telugu": "Family — 12 interest requests"},
     "S_299": {"price": 299, "credits": 25, "daily": 5, "validity_days": 60, "name_telugu": "Premium — 25 interest requests"},
     "S_499": {"price": 499, "credits": 50, "daily": 8, "validity_days": 90, "name_telugu": "VIP — 50 interest requests"},

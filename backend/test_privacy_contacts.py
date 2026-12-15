@@ -441,8 +441,10 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
 
     print("=== 5. Free-plan response contract ===")
     free_plan = client.get("/api/free-plan").json()
+    # The headline is Telugu copy, so it names the three requests with the settled
+    # term (ఆసక్తి రిక్వెస్ట్), not the English phrase it used before the sweep.
     check("headline explains three free interest requests and consent gating",
-          free_plan.get("success") is True and "3 interest requests" in free_plan.get("headline_telugu", "")
+          free_plan.get("success") is True and "3 ఆసక్తి రిక్వెస్ట్లు" in free_plan.get("headline_telugu", "")
           and "acceptance" in free_plan.get("rule_telugu", "")
           and "bypass" in free_plan.get("rule_telugu", ""))
     check("free tier does not promise phone numbers", free_plan.get("free", {}).get("profiles") == 3

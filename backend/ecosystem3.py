@@ -212,7 +212,7 @@ def parse_salary_bounds_inr(raw_value: Any) -> Tuple[int, int]:
 BADGE_CATALOG: Dict[str, Dict[str, str]] = {
     "selfie": {
         "en": "Live Selfie Reviewed",
-        "te": "సెల్ఫీ సమీక్ష పూర్తయింది",
+        "te": "సెల్ఫీ రివ్యూ పూర్తయింది",
         "scope_en": "Staff compared a member-submitted selfie against profile photos.",
         "scope_te": "సభ్యుడు పంపిన సెల్ఫీని ప్రొఫైల్ ఫోటోతో బృందం సరిపోల్చింది.",
     },
@@ -220,23 +220,23 @@ BADGE_CATALOG: Dict[str, Dict[str, str]] = {
         "en": "Profile Photo Approved",
         "te": "ప్రొఫైల్ ఫోటో ఆమోదించబడింది",
         "scope_en": "Profile photo passed manual moderation checks.",
-        "scope_te": "ప్రొఫైల్ ఫోటో మాన్యువల్ సమీక్షలో ఆమోదించబడింది.",
+        "scope_te": "ప్రొఫైల్ ఫోటో మాన్యువల్ రివ్యూలో ఆమోదించబడింది.",
     },
     "government_id": {
         "en": "Government ID Reviewed",
-        "te": "ప్రభుత్వ ID సమీక్షించబడింది",
+        "te": "ప్రభుత్వ ID రివ్యూ అయింది",
         "scope_en": "Staff reviewed a masked government ID document; ID numbers are not stored in plaintext.",
-        "scope_te": "మాస్క్ చేసిన ప్రభుత్వ ID పత్రాన్ని బృందం సమీక్షించింది; ID నంబర్లు నిల్వ చేయబడవు.",
+        "scope_te": "మాస్క్ చేసిన ప్రభుత్వ ID పత్రాన్ని బృందం రివ్యూ చేసింది; ID నంబర్లు నిల్వ చేయబడవు.",
     },
     "education": {
         "en": "Education Credential Reviewed",
-        "te": "విద్యా అర్హత పత్రం సమీక్షించబడింది",
+        "te": "విద్యా అర్హత పత్రం రివ్యూ అయింది",
         "scope_en": "Staff inspected a member-submitted degree/certificate summary.",
         "scope_te": "సభ్యుడు సమర్పించిన విద్యా అర్హత వివరాలను బృందం పరిశీలించింది.",
     },
     "employment": {
         "en": "Profession / Employment Reviewed",
-        "te": "ఉద్యోగ / వృత్తి వివరాలు సమీక్షించబడ్డాయి",
+        "te": "ఉద్యోగ / వృత్తి వివరాలు రివ్యూ అయ్యాయి",
         "scope_en": "Staff inspected employment/business proof submitted by the member.",
         "scope_te": "సభ్యుడు సమర్పించిన ఉద్యోగ/వ్యాపార ఆధారాలను బృందం పరిశీలించింది.",
     },
@@ -588,7 +588,7 @@ def member_badges(user: Dict[str, Any]) -> Dict[str, Any]:
         "badges": earned,
         "submissions": pending,
         "disclaimer_en": "Badges record staff review of submitted items only; families should independently verify personal, career, and family details.",
-        "disclaimer_te": "బ్యాడ్జ్‌లు సమర్పించిన ఆధారాల బృంద సమీక్షను మాత్రమే సూచిస్తాయి; కుటుంబాలు స్వతంత్రంగా వివరాలు నిర్ధారించుకోవాలి.",
+        "disclaimer_te": "బ్యాడ్జ్‌లు సమర్పించిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; కుటుంబాలు స్వతంత్రంగా వివరాలు నిర్ధారించుకోవాలి.",
     }
 
 

@@ -22,8 +22,8 @@ const EMPTY_MATCH_RESULTS: Row[] = [];
 
 function recordedCheckLabel(level: unknown, telugu: boolean) {
   if (level === "phone") return telugu ? "ఫోన్ OTP నమోదు" : "Phone OTP recorded";
-  if (level === "photo") return telugu ? "ఫోటో సమీక్ష నమోదు" : "Photo review recorded";
-  if (level === "id") return telugu ? "ID సమీక్ష నమోదు" : "ID review recorded";
+  if (level === "photo") return telugu ? "ఫోటో రివ్యూ నమోదు" : "Photo review recorded";
+  if (level === "id") return telugu ? "ID రివ్యూ నమోదు" : "ID review recorded";
   return telugu ? "నమోదైన చెక్ లేదు" : "No recorded check";
 }
 
@@ -152,7 +152,7 @@ export default function MatchSend() {
   };
 
   const markPaid = async () => {
-    if (data?.role !== "owner") { setFlash(te ? "Payment review owner access మాత్రమే" : "Only the owner can review payment references"); return; }
+    if (data?.role !== "owner") { setFlash(te ? "Payment రివ్యూ owner access మాత్రమే" : "Only the owner can review payment references"); return; }
     if (!orderId) { setFlash(te ? "⚠️ Order select/create చెయ్యండి" : "⚠️ Select/create an order"); return; }
     if (!utr.trim()) { setFlash(te ? "⚠️ UTR ఇవ్వకుండా paid చెయ్యకూడదు" : "⚠️ Cannot mark paid without UTR"); return; }
     const r = await fetch(`/api/admin/assist-orders/${orderId}/paid`,
@@ -281,7 +281,7 @@ export default function MatchSend() {
               </div>
             ) : (
               <div className="rounded-2xl border bg-slate-50 p-4 text-xs text-slate-600">
-                {te ? "Payment orders మరియు UTR review owner access లో మాత్రమే ఉంటాయి." : "Assisted-service orders and UTR review are owner-only."}
+                {te ? "Payment orders మరియు UTR రివ్యూ owner access లో మాత్రమే ఉంటాయి." : "Assisted-service orders and UTR review are owner-only."}
               </div>
             )}
           </div>

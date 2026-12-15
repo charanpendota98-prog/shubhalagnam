@@ -113,7 +113,7 @@ export default function ProfilesOfTheDay() {
             title={duo("Sponsored profile placements", "స్పాన్సర్డ్ ప్రొఫైల్ ప్రచారంలు")}
             subtitle={duo(
               "Sponsored profiles appear after payment and media review. Profile details are member-submitted and are not independently verified.",
-              "చెల్లింపు, మీడియా సమీక్ష తర్వాత ప్రమోట్ చేసిన ప్రొఫైళ్లు కనిపిస్తాయి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించినవి కావు."
+              "చెల్లింపు, మీడియా రివ్యూ తర్వాత ప్రమోట్ చేసిన ప్రొఫైళ్లు కనిపిస్తాయి. వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించినవి కావు."
             )}
             telugu
           />

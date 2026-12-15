@@ -197,8 +197,8 @@ for (const panel of ['voice', 'jathakam'] as Upload[]) for (const lang of LOCALE
  *  them in the new language. Payment state must survive: the order, the typed UTR and the
  *  "payment confirmed" box are never dropped or reverted by a toggle. */
 const PAY = {
-  claimOk: {en: 'UTR submitted.', te: 'UTR రిజిస్టర్ అయింది.'},
-  claimFail: {en: 'The UTR could not be submitted. Please try again.', te: 'UTR రిజిస్టర్ అవ్వలేదు. మళ్లీ ప్రయత్నించండి.'},
+  claimOk: {en: 'UTR submitted.', te: 'UTR నమోదు అయింది.'},
+  claimFail: {en: 'The UTR could not be submitted. Please try again.', te: 'UTR నమోదు అవ్వలేదు. మళ్లీ ప్రయత్నించండి.'},
   confirmed: {en: 'Payment confirmed.', te: 'చెల్లింపు కన్ఫర్మ్ అయింది.'},
 };
 async function openBoostPay(page: Page, lang: Locale, mode: 'manual_upi' | 'razorpay', claimOk: boolean) {

@@ -150,7 +150,7 @@ def submit_story(tsap_id: str, text: str, partner_id: str = "", couple_names: st
     body = req_text(text, "story", STORY_MIN, STORY_MAX)
     dup = next((s for s in STORIES if s.get("tsap_id") == tid and s.get("status") == "pending"), None)
     if dup:
-        validation_error("story", "⚠️ మీ story already review లో ఉంది — approve అయ్యాక కనిపిస్తుంది")
+        validation_error("story", "⚠️ మీ story already రివ్యూలో ఉంది — approve అయ్యాక కనిపిస్తుంది")
     sid = f"STORY-{len(STORIES) + 1:04d}"
     rec = {
         "story_id": sid, "tsap_id": tid,
@@ -227,7 +227,7 @@ def story_share_text(story: Dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 SUPPORT_FAQS: List[Dict[str, Any]] = [
     {"id": "price", "q": "₹99 ఎందుకు? Free లో ఏం వస్తుంది?",
-     "a": "Free లో 3 interest requests + profile card వస్తాయి. ₹99 → 5 interest requests (30 రోజులు). ఒక్క request‌కు ఒక credit; owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి. Notification delivery హామీ లేదు. Decline లేదా 7-day no-response expiry పై ఒక request credit ఒకసారి తిరిగి వస్తుంది, cash refund కాదు.",
+     "a": "Free లో 3 ఆసక్తి రిక్వెస్ట్లు + profile card వస్తాయి. ₹99 → 5 ఆసక్తి రిక్వెస్ట్లు (30 రోజులు). ఒక్క request‌కు ఒక credit; owner accept చేసిన తర్వాత accepted-request account views లో contact details కనిపిస్తాయి. Notification delivery హామీ లేదు. Decline లేదా 7-day no-response expiry పై ఒక request credit ఒకసారి తిరిగి వస్తుంది, cash refund కాదు.",
      "keys": ["price", "99", "free", "cost", "dabbulu", "rate", "plan"]},
     {"id": "numbers", "q": "Phone numbers ఎప్పుడు vastayi?",
      "a": "Public profile/search లో numbers కనిపించవు. మీరు interest పంపి profile owner accept చేసిన తర్వాత accepted-request account views లో contact details అందుబాటులోకి వస్తాయి. Configured notification/WhatsApp delivery హామీ లేదు.",
@@ -242,16 +242,16 @@ SUPPORT_FAQS: List[Dict[str, Any]] = [
      "a": "సైట్‌లో నమోదు చేసిన గోత్ర వచనాన్ని పోల్చే సమాచారం మాత్రమే చూపవచ్చు. ఇది interest eligibility rule లేదా వివాహ నిర్ణయం కాదు; మీ కుటుంబ సంప్రదాయం ప్రకారం స్వతంత్రంగా తెలుసుకోండి.",
      "keys": ["gothram", "gotram"]},
     {"id": "porutham", "q": "వేద గుణమేళనం / జాతక పొంతన చూస్తారా?",
-     "a": "/porutham లో owner-upload చేసిన నిజమైన జాతక పత్రం యొక్క evidence-review స్థితి మాత్రమే చూపిస్తాము. కేవలం నక్షత్రం/రాశి వివరాల నుంచి calculation, score, పూర్తి chart లేదా వివాహ తీర్పు తయారు చేయము; అసలైన పత్రాన్ని qualified astrologer తో స్వతంత్రంగా పరిశీలించండి.",
+     "a": "/porutham లో owner-upload చేసిన నిజమైన జాతక పత్రం యొక్క evidence రివ్యూ స్థితి మాత్రమే చూపిస్తాము. కేవలం నక్షత్రం/రాశి వివరాల నుంచి calculation, score, పూర్తి chart లేదా వివాహ తీర్పు తయారు చేయము; అసలైన పత్రాన్ని qualified astrologer తో స్వతంత్రంగా పరిశీలించండి.",
      "keys": ["porutham", "jathakam", "jatakam", "star", "rasi", "nakshatra", "horoscope", "gunamelanam", "ponthana"]},
     {"id": "refund", "q": "Refund policy ఏంటి?",
      "a": "ప్రస్తుత eligibility, timing మరియు credit-return నియమాలు /refund పేజీ, మీ account లో చూపిన terms లో చూడండి. Decline లేదా 7-day no-response expiry పై ఒక request credit ఒకసారి తిరిగి వస్తుంది; credit return అనేది cash refund కాదు.",
      "keys": ["refund", "return", "money back", "cancel"]},
     {"id": "fake", "q": "Fake profiles untaya? Report ఎలా?",
-     "a": "Profile లోని Report button ద్వారా వివరాలు పంపండి. కొన్ని report thresholds చేరితే profile తాత్కాలికంగా auto-flag/hide కావచ్చు; ప్రతి report‌ను review చేస్తాం కానీ fixed action time లేదా 100% safety guarantee లేదు.",
+     "a": "Profile లోని Report button ద్వారా వివరాలు పంపండి. కొన్ని report thresholds చేరితే profile తాత్కాలికంగా auto-flag/hide కావచ్చు; ప్రతి report‌ను రివ్యూ చేస్తాం కానీ fixed action time లేదా 100% safety guarantee లేదు.",
      "keys": ["fake", "fraud", "report", "scam", "mosam", "block"]},
     {"id": "bureau", "q": "నేను broker/bureau — ఎలా join అవ్వాలి?",
-     "a": "/bureau లో అందుబాటులో ఉన్న referral/B2B సేవలు మరియు వాటి నియమాలు చూడండి. ₹50 reward అర్హత ఉంటే అది referred user తొలి qualifying consumer-plan payment (కనీసం ₹99) పై ఒక్కసారి మాత్రమే; exclusions మరియు manual payout review వర్తిస్తాయి.",
+     "a": "/bureau లో అందుబాటులో ఉన్న referral/B2B సేవలు మరియు వాటి నియమాలు చూడండి. ₹50 reward అర్హత ఉంటే అది referred user తొలి qualifying consumer-plan payment (కనీసం ₹99) పై ఒక్కసారి మాత్రమే; exclusions మరియు manual payout రివ్యూ వర్తిస్తాయి.",
      "keys": ["bureau", "broker", "agent", "commission"]},
     {"id": "vendor", "q": "పెళ్లి vendors (catering/photo) ads ఎలా ఇవ్వాలి?",
      "a": "/vendors లో packages/ధరలు చూడండి. Registration, payment verification మరియు admin approval తర్వాత listing ప్రచురించవచ్చు; customer enquiry లేదా WhatsApp delivery హామీ కాదు.",

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { ALLOWED_ENGLISH } from "./i18n-audit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const frame = fs.readFileSync(path.join(ROOT, "src/components/RouteFrame.tsx"), "utf8");
@@ -23,6 +24,20 @@ test("core workspaces have explicit bilingual context metadata", () => {
   }
   assert.match(frame, /No star-only score, invented chart, or marriage verdict/);
   assert.match(frame, /Star-only score, ఊహించిన chart లేదా వివాహ తీర్పు లేదు/);
+});
+
+test("the default Telugu route context carries no English outside the allow-list", () => {
+  // The fallback context lands on routes that declare none of their own (/about,
+  // for one). Everyday English is allowed inside Telugu copy only when
+  // scripts/i18n-audit.mjs lists it: "workspace" and "owner-controlled" were not
+  // listed, "privacy" is.
+  const block = frame.slice(frame.indexOf("const DEFAULT_META"), frame.indexOf("const ROUTES"));
+  for (const field of ["labelTe", "noteTe"]) {
+    const value = (block.match(new RegExp(`${field}: "([^"]+)"`)) || [])[1] || "";
+    assert.ok(value, `default ${field} must exist`);
+    const outside = (value.match(/[A-Za-z][A-Za-z'-]*/g) || []).filter((w) => !ALLOWED_ENGLISH.has(w.toLowerCase()));
+    assert.deepEqual(outside, [], `default ${field} carries English outside the allow-list: ${outside.join(", ")}`);
+  }
 });
 
 test("route chrome is responsive and keeps the page content in its own layer", () => {

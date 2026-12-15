@@ -22,9 +22,9 @@ test("strips actual phone, photo and ID labels in both languages", () => {
     ["📱 Phone number access confirmed by OTP", "Phone number access confirmed by OTP"],
     ["📱 ఫోన్ OTP వెరిఫై అయింది", "ఫోన్ OTP వెరిఫై అయింది"],
     ["📸 Photo reviewed and approved by staff", "Photo reviewed and approved by staff"],
-    ["📸 ఫోటోను బృందం సమీక్షించి ఆమోదించింది", "ఫోటోను బృందం సమీక్షించి ఆమోదించింది"],
+    ["📸 ఫోటోను బృందం రివ్యూ చేసి ఆమోదించింది", "ఫోటోను బృందం రివ్యూ చేసి ఆమోదించింది"],
     ["🪪 Government ID manually reviewed by staff", "Government ID manually reviewed by staff"],
-    ["🪪 ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా సమీక్షించింది", "ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా సమీక్షించింది"],
+    ["🪪 ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా రివ్యూ చేసింది", "ప్రభుత్వ ID ను బృందం మాన్యువల్‌గా రివ్యూ చేసింది"],
     ["✍️ About", "About"],
   ]) assert.equal(verificationLabel(input), expected);
 });

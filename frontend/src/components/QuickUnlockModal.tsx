@@ -429,7 +429,7 @@ export default function QuickUnlockModal({
 
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950" role="note">
             {te
-              ? "ఒక్క credit = ఒక interest request. Credits phone number ను నేరుగా అన్‌లాక్ చేయవు; profile ప్రొఫైల్ యజమాని అంగీకరించాక మాత్రమే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి."
+              ? "ఒక్క credit = ఒక ఆసక్తి రిక్వెస్ట్. Credits phone number ను నేరుగా అన్‌లాక్ చేయవు; profile ప్రొఫైల్ యజమాని అంగీకరించాక మాత్రమే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి."
               : "One credit sends one interest request. Credits do not directly unlock a phone number; contact details are available only after the profile owner accepts."}
           </div>
 

@@ -1,0 +1,612 @@
+[
+  {
+    "file": "backend/test_channels_setup.py",
+    "word": "alternate",
+    "keyword": "alternate"
+  },
+  {
+    "file": "backend/test_channels_setup.py",
+    "word": "setChatDescription",
+    "keyword": "setChatDescription"
+  },
+  {
+    "file": "backend/test_growth_namaste_leads.py",
+    "word": "consent",
+    "keyword": "consent"
+  },
+  {
+    "file": "backend/test_growth_namaste_leads.py",
+    "word": "leads",
+    "keyword": "leads"
+  },
+  {
+    "file": "backend/test_growth_namaste_leads.py",
+    "word": "reach",
+    "keyword": "reach/views"
+  },
+  {
+    "file": "backend/test_interest_antiban.py",
+    "word": "refund",
+    "keyword": "refund"
+  },
+  {
+    "file": "backend/test_photo_text.py",
+    "word": "watermark",
+    "keyword": "watermark"
+  },
+  {
+    "file": "backend/test_privacy_contacts.py",
+    "word": "acceptance",
+    "keyword": "acceptance"
+  },
+  {
+    "file": "backend/test_privacy_contacts.py",
+    "word": "accepted-request",
+    "keyword": "accepted-request"
+  },
+  {
+    "file": "backend/test_privacy_contacts.py",
+    "word": "bypass",
+    "keyword": "bypass"
+  },
+  {
+    "file": "backend/test_privacy_contacts.py",
+    "word": "consent",
+    "keyword": "consent"
+  },
+  {
+    "file": "backend/test_privacy_contacts.py",
+    "word": "delivery",
+    "keyword": "whatsapp delivery proof"
+  },
+  {
+    "file": "backend/test_privacy_contacts.py",
+    "word": "proof",
+    "keyword": "whatsapp delivery proof"
+  },
+  {
+    "file": "backend/test_redundancy.py",
+    "word": "BOT",
+    "keyword": "BOT_TOKEN"
+  },
+  {
+    "file": "backend/test_redundancy.py",
+    "word": "count",
+    "keyword": "count"
+  },
+  {
+    "file": "backend/test_redundancy.py",
+    "word": "items",
+    "keyword": "items"
+  },
+  {
+    "file": "backend/test_redundancy.py",
+    "word": "queue",
+    "keyword": "queue"
+  },
+  {
+    "file": "backend/test_redundancy.py",
+    "word": "telugu",
+    "keyword": "message_telugu"
+  },
+  {
+    "file": "backend/test_redundancy.py",
+    "word": "TOKEN",
+    "keyword": "BOT_TOKEN"
+  },
+  {
+    "file": "backend/test_referral_advanced.py",
+    "word": "Kumar",
+    "keyword": "Ravi Kumar"
+  },
+  {
+    "file": "backend/test_referral_advanced.py",
+    "word": "prize",
+    "keyword": "prize_telugu"
+  },
+  {
+    "file": "backend/test_referral_advanced.py",
+    "word": "Ravi",
+    "keyword": "Ravi Kumar"
+  },
+  {
+    "file": "backend/test_referral_advanced.py",
+    "word": "telugu",
+    "keyword": "prize_telugu"
+  },
+  {
+    "file": "backend/test_referral_advanced.py",
+    "word": "wallet",
+    "keyword": "wallet"
+  },
+  {
+    "file": "backend/test_rewards_r1_payout_closed.py",
+    "word": "not",
+    "keyword": "not open"
+  },
+  {
+    "file": "backend/test_rewards_r1_payout_closed.py",
+    "word": "open",
+    "keyword": "not open"
+  },
+  {
+    "file": "backend/test_safety_preview.py",
+    "word": "chatting",
+    "keyword": "chatting"
+  },
+  {
+    "file": "backend/test_safety_preview.py",
+    "word": "fee",
+    "keyword": "Registration fee"
+  },
+  {
+    "file": "backend/test_safety_preview.py",
+    "word": "open",
+    "keyword": "open reports"
+  },
+  {
+    "file": "backend/test_safety_preview.py",
+    "word": "reports",
+    "keyword": "open reports"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "access",
+    "keyword": "1-day private-kit access"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "active",
+    "keyword": "active listings"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "any",
+    "keyword": "does not select any Telegram/WhatsApp destination"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "day",
+    "keyword": "1-day private-kit access"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "days",
+    "keyword": "days"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "destination",
+    "keyword": "does not select any Telegram/WhatsApp destination"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "directory",
+    "keyword": "directory listing"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "do",
+    "keyword": "do not pay yet"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "does",
+    "keyword": "does not select any Telegram/WhatsApp destination"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "ends",
+    "keyword": "One-day kit access ends"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "false",
+    "keyword": "index: false"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "index",
+    "keyword": "index: false"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "kit",
+    "keyword": "One-day kit access ends"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "leads",
+    "keyword": "leads"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "listing",
+    "keyword": "directory listing"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "listings",
+    "keyword": "active listings"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "not",
+    "keyword": "do not pay yet"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "One-day",
+    "keyword": "One-day kit access ends"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "position",
+    "keyword": "top position"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "private-kit",
+    "keyword": "1-day private-kit access"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "renew",
+    "keyword": "renew"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "select",
+    "keyword": "does not select any Telegram/WhatsApp destination"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "steps",
+    "keyword": "steps_telugu"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "telugu",
+    "keyword": "steps_telugu"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "top",
+    "keyword": "top position"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "vendors",
+    "keyword": "vendors"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "X-Vendor-Token",
+    "keyword": "X-Vendor-Token"
+  },
+  {
+    "file": "backend/test_vendors_ads.py",
+    "word": "yet",
+    "keyword": "do not pay yet"
+  },
+  {
+    "file": "backend/test_voice_privacy_toggle.py",
+    "word": "PRIVATE",
+    "keyword": "PRIVATE"
+  },
+  {
+    "file": "backend/test_wave11_advanced.py",
+    "word": "b",
+    "keyword": "b_gothram"
+  },
+  {
+    "file": "backend/test_wave11_advanced.py",
+    "word": "days",
+    "keyword": "7 days"
+  },
+  {
+    "file": "backend/test_wave11_advanced.py",
+    "word": "TOKEN",
+    "keyword": "TOKEN"
+  },
+  {
+    "file": "backend/test_wave13_full.py",
+    "word": "determine",
+    "keyword": "does not determine eligibility"
+  },
+  {
+    "file": "backend/test_wave13_full.py",
+    "word": "does",
+    "keyword": "does not determine eligibility"
+  },
+  {
+    "file": "backend/test_wave13_full.py",
+    "word": "eligibility",
+    "keyword": "does not determine eligibility"
+  },
+  {
+    "file": "backend/test_wave13_full.py",
+    "word": "not",
+    "keyword": "does not determine eligibility"
+  },
+  {
+    "file": "backend/test_wave13_full.py",
+    "word": "telugu",
+    "keyword": "verdict_telugu"
+  },
+  {
+    "file": "backend/test_wave13_full.py",
+    "word": "verdict",
+    "keyword": "verdict_telugu"
+  },
+  {
+    "file": "backend/test_wave26_full.py",
+    "word": "ref",
+    "keyword": "ref"
+  },
+  {
+    "file": "backend/test_wave26_full.py",
+    "word": "telugu",
+    "keyword": "message_telugu"
+  },
+  {
+    "file": "backend/test_wave27_assault.py",
+    "word": "unavailable",
+    "keyword": "unavailable"
+  },
+  {
+    "file": "backend/test_wave28_pin2pin.py",
+    "word": "telugu",
+    "keyword": "message_telugu"
+  },
+  {
+    "file": "backend/test_wave29_shapes.py",
+    "word": "rules",
+    "keyword": "rules_telugu"
+  },
+  {
+    "file": "backend/test_wave29_shapes.py",
+    "word": "telugu",
+    "keyword": "rules_telugu"
+  },
+  {
+    "file": "backend/test_wave31_neat.py",
+    "word": "telugu",
+    "keyword": "telugu"
+  },
+  {
+    "file": "backend/test_wave31_neat.py",
+    "word": "Telugu",
+    "keyword": "No.1 Telugu"
+  },
+  {
+    "file": "backend/test_wave36_mypower.py",
+    "word": "note",
+    "keyword": "note_telugu"
+  },
+  {
+    "file": "backend/test_wave36_mypower.py",
+    "word": "telugu",
+    "keyword": "note_telugu"
+  },
+  {
+    "file": "backend/test_wave36_mypower.py",
+    "word": "verdict",
+    "keyword": "verdict_telugu"
+  },
+  {
+    "file": "backend/test_wave39_install_backup.py",
+    "word": "A",
+    "keyword": "A glimpse of Telugu celebrations"
+  },
+  {
+    "file": "backend/test_wave39_install_backup.py",
+    "word": "celebrations",
+    "keyword": "A glimpse of Telugu celebrations"
+  },
+  {
+    "file": "backend/test_wave39_install_backup.py",
+    "word": "CinematicGallery",
+    "keyword": "CinematicGallery"
+  },
+  {
+    "file": "backend/test_wave39_install_backup.py",
+    "word": "glimpse",
+    "keyword": "A glimpse of Telugu celebrations"
+  },
+  {
+    "file": "backend/test_wave39_install_backup.py",
+    "word": "of",
+    "keyword": "A glimpse of Telugu celebrations"
+  },
+  {
+    "file": "backend/test_wave39_install_backup.py",
+    "word": "Telugu",
+    "keyword": "A glimpse of Telugu celebrations"
+  },
+  {
+    "file": "backend/test_wave40_deploy.py",
+    "word": "DEPLOY-GUIDE-TELUGU",
+    "keyword": "DEPLOY-GUIDE-TELUGU.md Step 4"
+  },
+  {
+    "file": "backend/test_wave40_deploy.py",
+    "word": "md",
+    "keyword": "DEPLOY-GUIDE-TELUGU.md Step 4"
+  },
+  {
+    "file": "backend/test_wave40_deploy.py",
+    "word": "Step",
+    "keyword": "DEPLOY-GUIDE-TELUGU.md Step 4"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "cta",
+    "keyword": "cta"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "delivery",
+    "keyword": "delivery proof"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "grade",
+    "keyword": "grade_telugu"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "instructions",
+    "keyword": "instructions_telugu"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "proof",
+    "keyword": "delivery proof"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "spam",
+    "keyword": "spam"
+  },
+  {
+    "file": "backend/test_wave9_hardening.py",
+    "word": "telugu",
+    "keyword": "grade_telugu"
+  },
+  {
+    "file": "frontend/tests/community-discovery-preview.spec.ts",
+    "word": "clear",
+    "keyword": "Filters clear చేయండి"
+  },
+  {
+    "file": "frontend/tests/creator-club.spec.ts",
+    "word": "feature",
+    "keyword": "ఒక ఉపయోగకరమైన feature వివరించండి"
+  },
+  {
+    "file": "frontend/tests/editorial-community-preview.spec.ts",
+    "word": "RSVP",
+    "keyword": "అనుమతితో RSVP"
+  },
+  {
+    "file": "frontend/tests/editorial-community-preview.spec.ts",
+    "word": "Story",
+    "keyword": "Story పంపు"
+  },
+  {
+    "file": "frontend/tests/elder-note-privacy-warning.spec.ts",
+    "word": "note",
+    "keyword": "గోప్యత కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు స"
+  },
+  {
+    "file": "frontend/tests/factual-policy-preview.spec.ts",
+    "word": "Business",
+    "keyword": "Business contact వివరాలు"
+  },
+  {
+    "file": "frontend/tests/growth-error-state.spec.ts",
+    "word": "access",
+    "keyword": "స్టాట్స్ అందుబాటులో లేవు. Admin access చెక్ చేసి మళ్లీ ప్రయత్నించండి."
+  },
+  {
+    "file": "frontend/tests/locale-state-preservation.spec.ts",
+    "word": "UTR",
+    "keyword": "12 అంకెల UTR"
+  },
+  {
+    "file": "frontend/tests/matches-workspace-preview.spec.ts",
+    "word": "details",
+    "keyword": "అక్సెప్ట్ తర్వాతే contact details"
+  },
+  {
+    "file": "frontend/tests/me-locale-toggle-stale-alert.spec.ts",
+    "word": "UTR",
+    "keyword": "12 అంకెల UTR"
+  },
+  {
+    "file": "frontend/tests/partner-payout-acknowledgement.spec.ts",
+    "word": "Payout",
+    "keyword": "Payout రిక్వెస్ట్ పంపండి"
+  },
+  {
+    "file": "frontend/tests/partner-referral-preview.spec.ts",
+    "word": "Enquiry",
+    "keyword": "📩 Enquiry పంపండి"
+  },
+  {
+    "file": "frontend/tests/partner-referral-preview.spec.ts",
+    "word": "Quote",
+    "keyword": "💰 Quote చూడు"
+  },
+  {
+    "file": "frontend/tests/payment-panel.spec.ts",
+    "word": "UTR",
+    "keyword": "12 అంకెల UTR"
+  },
+  {
+    "file": "frontend/tests/photo-face-eligibility.spec.ts",
+    "word": "preview",
+    "keyword": "ప్రొఫైల్ ఫోటో preview"
+  },
+  {
+    "file": "frontend/tests/photo-quality-rejections.spec.ts",
+    "word": "preview",
+    "keyword": "ప్రొఫైల్ ఫోటో preview"
+  },
+  {
+    "file": "frontend/tests/private-offline-preview.spec.ts",
+    "word": "Note",
+    "keyword": "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమానితో చెక్ చ"
+  },
+  {
+    "file": "frontend/tests/profile-action-targets.spec.ts",
+    "word": "Template",
+    "keyword": "🙏 Template తో పంపు"
+  },
+  {
+    "file": "frontend/tests/profile-guidance-portability.spec.ts",
+    "word": "Request",
+    "keyword": "Request గైడెన్స్"
+  },
+  {
+    "file": "frontend/tests/register-workspace-preview.spec.ts",
+    "word": "step",
+    "keyword": "దశ ${step} / 5"
+  },
+  {
+    "file": "frontend/tests/registration-form-portability.spec.ts",
+    "word": "step",
+    "keyword": "దశ ${step} / 5"
+  },
+  {
+    "file": "frontend/tests/restricted-operations-preview.spec.ts",
+    "word": "queue",
+    "keyword": "ఖాళీ queue అని కాదు"
+  },
+  {
+    "file": "frontend/tests/safety-factual-copy.spec.ts",
+    "word": "anonymous",
+    "keyword": "రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submis"
+  },
+  {
+    "file": "frontend/tests/safety-factual-copy.spec.ts",
+    "word": "submission",
+    "keyword": "రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submis"
+  },
+  {
+    "file": "frontend/tests/te-vocabulary-surfaces.spec.ts",
+    "word": "publish",
+    "keyword": "రివ్యూ చేసే వరకు ఏదీ publish కాదు"
+  },
+  {
+    "file": "frontend/tests/te-vocabulary-surfaces.spec.ts",
+    "word": "safety",
+    "keyword": "safety ని వెరిఫై చేయదు"
+  },
+  {
+    "file": "frontend/tests/verification-parity-fallback.spec.ts",
+    "word": "Parity",
+    "keyword": "Parity మళ్లీ చూడండి"
+  }
+]

@@ -97,8 +97,8 @@ function recordedCheckBadge(profile: Row, te: boolean) {
     ? raw
     : profile?.id_verified ? "id" : profile?.photo_verified ? "photo" : profile?.phone_verified ? "phone" : "";
   if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "OTP confirms access to this phone number only." };
-  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో review" : "Photo review", title: te ? "పంపిన ఫోటో review మాత్రమే; గుర్తింపు లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
-  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID review status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified." };
+  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో రివ్యూ" : "Photo review", title: te ? "పంపిన ఫోటో రివ్యూ మాత్రమే; గుర్తింపు లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
+  if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID రివ్యూ status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified." };
   return null;
 }
 const MATCH_PAGE_SIZE = 24;
@@ -1755,7 +1755,7 @@ export default function MatchesPage() {
                 </h2>
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
-                    ? (te ? "ఫోన్ OTP, ఫోటో review లేదా గవర్నమెంట్ ID review లో మినిమమ్ ఒకటి రిజిస్టర్ అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
+                    ? (te ? "ఫోన్ OTP, ఫోటో రివ్యూ లేదా గవర్నమెంట్ ID రివ్యూలో మినిమమ్ ఒకటి నమోదు అయింది" : "At least one phone OTP, photo review or government-ID review is recorded")
                     : (te ? "మీ ప్రాధాన్యతలకు సరిపోయే ప్రొఫైల్స్" : "Profiles matching your preferences")}
                 </p>
               </div>
@@ -1831,7 +1831,7 @@ export default function MatchesPage() {
               <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                 {personalFilterNote === "sign_in"
                   ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి సైన్ ఇన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
-                  : (te ? "మీ ప్రొఫైల్‌లో గోత్రం రిజిస్టర్ అవ్వలేదు, అందుకే ఏ ప్రొఫైల్ దాచలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
+                  : (te ? "మీ ప్రొఫైల్‌లో గోత్రం నమోదు అవ్వలేదు, అందుకే ఏ ప్రొఫైల్ దాచలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
               </p>
             )}
             {activeChips.length > 0 && (
@@ -2122,7 +2122,7 @@ export default function MatchesPage() {
             <section aria-labelledby="saved-searches-heading" className="mv-surface mv-surface__body sm:!p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1 basis-52">
-                  <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన సెర్చెస్" : "Saved searches"}</h2>
+                  <h2 id="saved-searches-heading" className="text-sm font-black text-slate-900"><Bookmark aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "సేవ్ చేసిన వెతుకుడులు" : "Saved searches"}</h2>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
                     {te ? "మీ ఖాతా‌కు మాత్రమే. కొత్త saved searchesకు notifications స్వయంగా ఆన్ కావు." : "Private to your account. Notifications are never enabled for a new saved search."}
                   </p>
@@ -2233,7 +2233,7 @@ export default function MatchesPage() {
                             <span>{alertsEnabled
                               ? (te ? "తొలగిస్తే ఈ saved searchకు వచ్చే alerts కూడా ఆగుతాయి." : "Deleting also stops future alerts for this saved search.")
                               : legacyAlertNeedsConsent
-                                ? (te ? "ఈ పాత searchకు స్పష్టమైన alert ఒప్పుకోలు రిజిస్టర్ అవ్వలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
+                                ? (te ? "ఈ పాత searchకు స్పష్టమైన alert ఒప్పుకోలు నమోదు అవ్వలేదు; search మాత్రమే డిలీట్ అవుతుంది." : "No explicit alert consent is recorded for this legacy search; this search will be deleted.")
                                 : (te ? "ఈ saved search మాత్రమే డిలీట్ అవుతుంది." : "Only this saved search will be deleted.")}</span>
                             <button type="button" onClick={() => setConfirmDeleteSearchId("")} className="min-h-11 rounded-lg px-3 font-bold text-slate-700 underline">{te ? "రద్దు" : "Cancel"}</button>
                           </div>

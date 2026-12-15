@@ -59,7 +59,7 @@ export default function FeaturedStories({ limit = 6 }: { limit?: number }) {
       <p className="mt-1 text-xs leading-relaxed text-gray-600">
         <Duo
           en="Stories are selected for publication. Editorial review does not independently verify identity, relationship details, wedding dates, or photos."
-          te="ప్రచురణ కోసం కథనాలను ఎంపిక చేస్తారు. సంపాదకీయ సమీక్ష గుర్తింపు, సంబంధ వివరాలు, పెళ్లి తేదీలు లేదా ఫోటోలను స్వతంత్రంగా నిర్ధారించదు."
+          te="ప్రచురణ కోసం కథనాలను ఎంపిక చేస్తారు. సంపాదకీయ రివ్యూ గుర్తింపు, సంబంధ వివరాలు, పెళ్లి తేదీలు లేదా ఫోటోలను స్వతంత్రంగా నిర్ధారించదు."
         />
       </p>
       {visibleTags.length > 0 && (

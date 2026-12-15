@@ -60,7 +60,7 @@ export default function ReferralHighlightStrip({ myId }: { myId: string }) {
         ) : (
           <div className={te ? "telugu" : undefined}>
             {te
-              ? `అందుబాటులో ${rupees(summary.wallet)} • సమీక్షలో ${rupees(summary.pending)} • చెల్లించినవి ${rupees(summary.paid)} • రిక్వెస్ట్‌కు కనీసం ${rupees(summary.minPayout)}`
+              ? `అందుబాటులో ${rupees(summary.wallet)} • రివ్యూలో ${rupees(summary.pending)} • చెల్లించినవి ${rupees(summary.paid)} • రిక్వెస్ట్‌కు కనీసం ${rupees(summary.minPayout)}`
               : `Available ${rupees(summary.wallet)} • In review ${rupees(summary.pending)} • Paid out ${rupees(summary.paid)} • ${rupees(summary.minPayout)} minimum to request`}
           </div>
         )}

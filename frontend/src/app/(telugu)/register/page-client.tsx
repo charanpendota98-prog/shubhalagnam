@@ -879,7 +879,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile review ఆమోదం తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో సమీక్ష గుర్తింపు వెరిఫై కాదు."
+                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile రివ్యూ ఆమోదం తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో రివ్యూ గుర్తింపు వెరిఫై కాదు."
                 : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
             </span>
           </span>
@@ -908,7 +908,7 @@ function RequiredProfilePhoto({
 
       <p className={`px-4 pb-4 text-[11px] leading-relaxed text-slate-500 sm:px-5 ${te ? "telugu" : ""}`}>
         {te
-          ? "JPEG, PNG లేదా WebP · HEICను browser చదవగలిగితే ఉపయోగించవచ్చు · గరిష్ఠం 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpnessను తనిఖీ చేస్తుంది; suitabilityను సిబ్బంది సమీక్షిస్తారు."
+          ? "JPEG, PNG లేదా WebP · HEICను browser చదవగలిగితే ఉపయోగించవచ్చు · గరిష్ఠం 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpnessను తనిఖీ చేస్తుంది; suitabilityను సిబ్బంది రివ్యూ చేస్తారు."
           : "JPEG, PNG, or WebP; HEIC works only if your browser can read it · up to 25 MB original · compressed before upload. The server checks file integrity, dimensions, brightness, sharpness and one detectable face. This is not identity or liveness verification. Detection can be wrong; staff still review suitability."}
       </p>
     </section>
@@ -939,7 +939,7 @@ function Wizard() {
   const [photoSelected, setPhotoSelected] = useState(false);
   const [photoErrorCode, setPhotoErrorCode] = useState<ProfilePhotoError["code"] | null>(null);
   const photoInfo = photoSelected ? T(
-    "ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు. పంపినప్పుడు నాణ్యతతో పాటు ఒక ముఖం కనిపిస్తుందో తనిఖీ చేస్తాం. సరైన ముఖాన్ని కూడా గుర్తించకపోవచ్చు; సిబ్బంది సమీక్ష ఇంకా అవసరం.",
+    "ఫోటో ఎంపికైంది; ఇంకా ఆమోదించబడలేదు. పంపినప్పుడు నాణ్యతతో పాటు ఒక ముఖం కనిపిస్తుందో తనిఖీ చేస్తాం. సరైన ముఖాన్ని కూడా గుర్తించకపోవచ్చు; సిబ్బంది రివ్యూ ఇంకా అవసరం.",
     "Selected, not approved. On submission, the server checks image quality and requires one detectable face. Detection can miss a valid portrait; staff review is still required.",
   ) : "";
   const photoError = photoErrorCode ? profilePhotoErrorMessage(photoErrorCode, te) : "";
@@ -1680,7 +1680,7 @@ function Wizard() {
             </h1>
             <p className="text-xs sm:text-sm text-gold-light font-medium" lang={te ? "te-IN" : "en-IN"}>
               {T(
-                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "ఆమోదించబడింది" : "సమీక్ష కోసం సమర్పించబడింది"}`,
+                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "ఆమోదించబడింది" : "రివ్యూ కోసం సమర్పించబడింది"}`,
                 `Profile ID: ${tsap} • ${profileApproved ? "Approved" : "Submitted for review"}`,
               )}
             </p>
@@ -1795,7 +1795,7 @@ function Wizard() {
               </div>
               <div className="flex flex-col items-start sm:items-end gap-1.5">
                 <span className={`px-3 py-1.5 text-xs font-black rounded-full border ${profileApproved ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-amber-100 text-amber-900 border-amber-300"}`}>
-                  {profileApproved ? T("ప్రొఫైల్ ఆమోదించబడింది", "Profile approved") : T("సమీక్ష కోసం వేచి ఉంది", "Review pending")}
+                  {profileApproved ? T("ప్రొఫైల్ ఆమోదించబడింది", "Profile approved") : T("రివ్యూ కోసం వేచి ఉంది", "Review pending")}
                 </span>
                 <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
                   {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP వెరిఫై కాలేదు", "Phone not OTP verified")}
@@ -1828,7 +1828,7 @@ function Wizard() {
               <div className="bg-amber-50 border border-gold/40 rounded-2xl p-3.5 text-xs space-y-1">
                 <div className="font-bold text-maroon"><Gift aria-hidden="true" className="mv-registration-result-icon" /> {T("మీ రిఫరల్ కోడ్:", "Your referral code:")} {result.referral?.my_code || result.my_referral_code}</div>
                 <div className="text-slate-600">{T(
-                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ రిక్వెస్ట్ క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది సమీక్షించి నిర్ణయిస్తారు.",
+                  "చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే పరిచయం చేసిన వారికి +2, కొత్త సభ్యునికి +1 పరిచయ రిక్వెస్ట్ క్రెడిట్లు వస్తాయి. ఇవి నగదు కావు. కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్‌కు కనీసం ₹99 చెల్లిస్తే మాత్రమే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతి వచ్చే అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; చెల్లింపును సిబ్బంది రివ్యూ చేసి నిర్ణయిస్తారు.",
                   "A valid referral adds +2 interest-request credits for the referrer and +1 for the new member; credits are not cash. The referrer may qualify for a one-time ₹50 reward only if the new member's first eligible consumer-plan payment is at least ₹99. Exclusions and manual payout review apply.",
                 )}</div>
                 <Link href={`/referral?id=${tsap}`} className="text-maroon font-bold underline inline-block pt-1">
@@ -1847,7 +1847,7 @@ function Wizard() {
               </div>
               <p className="text-[11px] text-amber-100">
                 {T(
-                  "మీకు నచ్చిన సమాజాలు, వయస్సు, విద్యార్హతలు మరియు జిల్లాలను ఎంచుకోండి. ఈ ప్రాధాన్యతలు మీ శోధనకు సహాయపడతాయి; సరిపోలికలకు హామీ కాదు.",
+                  "మీకు నచ్చిన సమాజాలు, వయస్సు, విద్యార్హతలు మరియు జిల్లాలను ఎంచుకోండి. ఈ ప్రాధాన్యతలు మీ వెతుకుడుకు సహాయపడతాయి; సరిపోలికలకు హామీ కాదు.",
                   "Choose preferred communities, age range, education, and districts. These preferences guide your search; matches are not guaranteed.",
                 )}
               </p>
@@ -1910,7 +1910,7 @@ function Wizard() {
             <div className="rounded-2xl border border-gold/40 bg-gradient-to-r from-amber-50 via-rose-50 to-amber-50 p-4">
               <div className="font-bold text-slate-900"><ChartNoAxesCombined aria-hidden="true" className="mv-registration-result-icon" /> {T("ప్రొఫైల్ వివరాలు తర్వాత కూడా పూర్తి చేయవచ్చు", "You can complete profile details later")}</div>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                {T("నమోదు తర్వాత మీ ప్రొఫైల్‌లో వివరాలను ఎప్పుడైనా సవరించవచ్చు. ఎక్కువ వివరాలు ఇచ్చినంత మాత్రాన శోధనలో స్థానం లేదా స్పందనలు వస్తాయని హామీ లేదు.", "After registration, update your details any time in My Profile. Adding details does not guarantee search placement or responses.")}
+                {T("నమోదు తర్వాత మీ ప్రొఫైల్‌లో వివరాలను ఎప్పుడైనా సవరించవచ్చు. ఎక్కువ వివరాలు ఇచ్చినంత మాత్రాన వెతుకుడులో స్థానం లేదా స్పందనలు వస్తాయని హామీ లేదు.", "After registration, update your details any time in My Profile. Adding details does not guarantee search placement or responses.")}
               </p>
             </div>
 
@@ -1975,7 +1975,7 @@ function Wizard() {
           compact
           eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}
           title={T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
-          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; review చేసే వరకు ఏదీ publish కాదు. మొదటి 3 interest requests ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
+          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; రివ్యూ చేసే వరకు ఏదీ publish కాదు. మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
         />
 
       </div>
@@ -2194,7 +2194,7 @@ function Wizard() {
 
               {/* Who is registering — asked before the name so the labels can speak to them. */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ నమోదు చేస్తున్నారు?", "Who are you registering?")}</label>
+                <label className="text-xs font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {REGISTRANT_OPTIONS.map((option) => (
                     <button
@@ -2415,7 +2415,7 @@ function Wizard() {
                   required
                   maxLength={10}
                   placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"}
-                  hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా శోధనలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
+                  hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా వెతుకుడులో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                 />
                 <div className="space-y-1.5 relative">
                   <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
@@ -2475,7 +2475,7 @@ function Wizard() {
                 <span>{T("ఉచిత రిజిస్ట్రేషన్ & గోప్యత", "Free registration and privacy")}</span>
               </div>
               <div className="text-slate-600 space-y-1">
-                <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల శోధన, 3 ఉచిత interest requests.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
+                <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
                 <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("Public profile/search లో phone నంబర్లు చూపించము. Profile ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. Paid plan consentను దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
@@ -2487,7 +2487,7 @@ function Wizard() {
                 <span>{T("ప్రొఫైల్ వివరాలు ఎప్పుడు పూర్తి చేయాలి?", "When can I complete my profile details?")}</span>
               </div>
               <p className="text-slate-600 leading-relaxed">
-                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ ఖాతాలో <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు సమీక్షిస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
+                {T(<>ఇప్పుడే ప్రాథమిక నమోదు పూర్తి చేయండి. తర్వాత మీ ఖాతాలో <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> ద్వారా చదువు, ఉద్యోగం, కుటుంబ వివరాలు పూర్తి చేయవచ్చు. మీ ఫోటో ఇప్పుడు సమర్పిస్తున్నాం; చూపించే ముందు రివ్యూ చేస్తారు.</>, <>Complete the basic registration now. Later, use <strong className="text-maroon">&ldquo;My Profile&rdquo;</strong> to add education, work, and family details. Your photo is submitted now and reviewed before it may be shown.</>)}
               </p>
             </div>
 
@@ -2576,7 +2576,7 @@ function Wizard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
-                    <span>{T("సంబంధాల శోధన అందుబాటులో ఉంది", "Search member-submitted profiles")}</span>
+                    <span>{T("సంబంధాల వెతుకుడు అందుబాటులో ఉంది", "Search member-submitted profiles")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-emerald-600 font-bold"><Check aria-hidden="true" className="h-4 w-4" /></span>
@@ -2633,7 +2633,7 @@ function Wizard() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[13px] font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ నమోదు చేస్తున్నారు?", "Who are you registering?")}</label>
+                      <label className="text-[13px] font-bold text-slate-800">{T("ఎవరి కోసం ప్రొఫైల్ రిజిస్టర్ చేస్తున్నారు?", "Who are you registering?")}</label>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {REGISTRANT_OPTIONS.map((option) => (
                           <button
@@ -2803,7 +2803,7 @@ function Wizard() {
                 {step === 2 && (
                   <div className="space-y-4">
                     {f.religion === "Hindu" && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-950">
-                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే optional profile references మాత్రమే; ఇవి verify అయిన జాతకం లేదా compatibility result కాదు. అసలైన జాతక పత్రం కోసం My Profile లో document review ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
+                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే optional profile references మాత్రమే; ఇవి verify అయిన జాతకం లేదా compatibility result కాదు. అసలైన జాతక పత్రం కోసం My Profile లో document రివ్యూ ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
                       label={community.field}
@@ -3058,7 +3058,7 @@ function Wizard() {
                         required
                         maxLength={10}
                         placeholder={te ? "10 అంకెల ఫోన్ నంబర్" : "10-digit mobile number"}
-                        hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా శోధనలో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
+                        hint={te ? "ఈ నంబర్ మీ ప్రొఫైల్‌లో లేదా వెతుకుడులో ఎవరికీ కనిపించదు. సంప్రదింపు వివరాలు పరస్పర సమ్మతి తర్వాతే పంచబడతాయి." : "This number is not shown on your profile or in search. Contact details are shared only after both sides agree."}
                       />
                       <TextField
                         label="పాస్‌వర్డ్ (Password)"
@@ -3167,6 +3167,7 @@ function Wizard() {
                     ) : (
                       <button
                         type="button"
+                        data-testid="register-submit"
                         onClick={() => executeSubmit(false)}
                         disabled={busy || photoPreparing}
                         aria-busy={busy}
@@ -3267,13 +3268,13 @@ function RegisterFallback() {
           {lang === "te" ? "మన వివాహలో ఉచిత రిజిస్ట్రేషన్" : "Free registration with Mana Vivaha"}
         </h1>
         <p className="mt-2 text-sm text-slate-700">
-          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఉచితంగా ప్రొఫైల్ సృష్టించండి. ఫోటో గోప్యతా ఎంపికలను సమీక్షించండి; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
+          {lang === "te" ? "మీకు సౌకర్యంగా ఉన్న వివరాలతో ఉచితంగా ప్రొఫైల్ సృష్టించండి. ఫోటో గోప్యతా ఎంపికలను రివ్యూ చేయండి; ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి." : "Create a profile for free using the details you choose to share. Review photo privacy options; contact details are available only after the profile owner accepts."}
         </p>
         <ul className="mt-4 space-y-1.5 text-left text-[13px] text-slate-600 mx-auto max-w-sm">
           {lang === "te" ? <>
             <li>నమోదు ఉచితం</li>
             <li>ప్రొఫైల్ వివరాలు సభ్యులు అందించినవి; స్వతంత్రంగా నిర్ధారించండి</li>
-            <li>వ్యక్తిగత వివరాలు పంచుకునే ముందు గోప్యతా నియంత్రణలను సమీక్షించండి</li>
+            <li>వ్యక్తిగత వివరాలు పంచుకునే ముందు గోప్యతా నియంత్రణలను రివ్యూ చేయండి</li>
           </> : <>
             <li>Profile registration is free</li>
             <li>Profile details are member-submitted; verify them independently</li>

@@ -225,7 +225,7 @@ def dosha_screening(profile: Dict) -> Dict:
         "rasi": "—",
         "verdict_telugu": "ఆధారం verify అయ్యే వరకు dosha ఫలితం చూపించము.",
         "reason_en": "No dosha screening is generated from unverified profile fields. A real chart and qualified review are required.",
-        "reason_telugu": "Verify కాని profile వివరాల నుంచి dosha screening తయారు చేయము. నిజమైన chart మరియు qualified review అవసరం.",
+        "reason_telugu": "Verify కాని profile వివరాల నుంచి dosha screening తయారు చేయము. నిజమైన chart మరియు qualified రివ్యూ అవసరం.",
         "jathakam_verified": bool(p.get("jathakam_verified")),
     }
 
@@ -298,15 +298,15 @@ def jathakam_status(tsap_id: str) -> Dict:
     elif latest.get("status") == "pending":
         state = "pending_review"
         message_en = "The horoscope document was received and is pending review. No chart or compatibility result is available."
-        message_telugu = "జాతక పత్రం అందింది; review పెండింగ్‌లో ఉంది. Chart లేదా compatibility ఫలితం అందుబాటులో లేదు."
+        message_telugu = "జాతక పత్రం అందింది; రివ్యూ పెండింగ్‌లో ఉంది. Chart లేదా compatibility ఫలితం అందుబాటులో లేదు."
     elif latest.get("status") == "verified":
         state = "review_recorded"
         message_en = "A document review status is recorded. It is not an authenticity certificate and does not generate a complete chart."
-        message_telugu = "పత్రం review స్థితి నమోదు అయింది. ఇది authenticity certificate కాదు; పూర్తి chart ను తయారు చేయదు."
+        message_telugu = "పత్రం రివ్యూ స్థితి నమోదు అయింది. ఇది authenticity certificate కాదు; పూర్తి chart ను తయారు చేయదు."
     else:
         state = "rejected"
         message_en = "The submitted horoscope document was rejected for review; no astrology result was generated."
-        message_telugu = "సమర్పించిన జాతక పత్రం review కు తిరస్కరించబడింది; ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు."
+        message_telugu = "సమర్పించిన జాతక పత్రం రివ్యూకు తిరస్కరించబడింది; ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు."
 
     public_records = [
         {"id": row.get("id"), "kind": row.get("kind"), "status": row.get("status"),
@@ -322,7 +322,7 @@ def jathakam_status(tsap_id: str) -> Dict:
         "message_en": message_en,
         "message_telugu": message_telugu,
         "note_en": "Only an appropriately reviewed real chart may support a professional interpretation; missing data is never guessed.",
-        "note_telugu": "తగిన review పొందిన అసలైన chart మాత్రమే professional interpretation కు ఆధారం కావచ్చు; లేని వివరాలను ఊహించము.",
+        "note_telugu": "తగిన రివ్యూ పొందిన అసలైన chart మాత్రమే professional interpretation కు ఆధారం కావచ్చు; లేని వివరాలను ఊహించము.",
     }
 
 

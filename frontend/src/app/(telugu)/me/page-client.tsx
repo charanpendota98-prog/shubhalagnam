@@ -143,7 +143,7 @@ export default function MePage() {
         const pending = data.profile_visibility === "pending_review";
         setVisibility(pending ? "hidden" : "visible");
         setVisibilityMsg({ ok: true, text: apiDisplayMessage(data, te, pending
-          ? (te ? "మీ ప్రొఫైల్ మళ్లీ సమీక్ష క్యూలో ఉంది." : "Your profile is back in the review queue.")
+          ? (te ? "మీ ప్రొఫైల్ మళ్లీ రివ్యూ క్యూలో ఉంది." : "Your profile is back in the review queue.")
           : (te ? "మీ ప్రొఫైల్ మళ్లీ కనిపిస్తుంది." : "Your profile is visible again.")) });
       } else {
         setVisibilityMsg({ ok: false, text: apiDisplayMessage(data, te, te ? "ప్రొఫైల్‌ను మళ్లీ చూపించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The profile could not be shown again. Please retry.") });
@@ -1728,7 +1728,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
               </h2>
             </div>
             <p className="text-xs text-slate-600 telugu mt-1">
-              {T("వివరాలు పూర్తి చేస్తే కుటుంబాలకు మీ ప్రొఫైల్‌ను సమీక్షించడానికి మరింత సమాచారం ఉంటుంది. శోధన స్థానం లేదా స్పందనలకు హామీ లేదు.", "More complete details help families review your profile. Profile completeness does not guarantee search placement or responses.")}
+              {T("వివరాలు పూర్తి చేస్తే కుటుంబాలకు మీ ప్రొఫైల్‌ను రివ్యూ చేయడానికి మరింత సమాచారం ఉంటుంది. వెతుకుడు స్థానం లేదా స్పందనలకు హామీ లేదు.", "More complete details help families review your profile. Profile completeness does not guarantee search placement or responses.")}
             </p>
           </div>
 
@@ -2270,7 +2270,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
 
         {/* Save Button */}
         <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-          <span className="text-xs text-slate-500 font-medium">{T("సేవ్ చేసిన తర్వాత మీ వివరాలు నవీకరించబడతాయి; శోధన స్థానం లేదా స్పందనలకు హామీ లేదు.", "Saving updates your details; it does not guarantee search placement or responses.")}</span>
+          <span className="text-xs text-slate-500 font-medium">{T("సేవ్ చేసిన తర్వాత మీ వివరాలు నవీకరించబడతాయి; వెతుకుడు స్థానం లేదా స్పందనలకు హామీ లేదు.", "Saving updates your details; it does not guarantee search placement or responses.")}</span>
           <button
             type="submit"
             disabled={saving}
@@ -2565,7 +2565,7 @@ function JathakamPanel({ myId }: { myId: string }) {
       });
       const d = await readApiJson(res);
       if (res.ok && d.success) {
-        setMsg({ ok: true, text: te ? d.message_telugu || "జాతక పత్రం review queue లోకి వెళ్లింది." : d.message_en || "The horoscope document is pending review." });
+        setMsg({ ok: true, text: te ? d.message_telugu || "జాతక పత్రం రివ్యూ queue లోకి వెళ్లింది." : d.message_en || "The horoscope document is pending review." });
         await loadStatus();
       } else {
         setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "అప్‌లోడ్ ఫెయిల్ అయింది. మళ్లీ ప్రయత్నించండి." : "Upload failed. Please try again.") });
@@ -2578,25 +2578,25 @@ function JathakamPanel({ myId }: { myId: string }) {
 
   const state = status?.state || "unavailable";
   const stateText = state === "pending_review"
-    ? (te ? "Review పెండింగ్" : "Pending review")
+    ? (te ? "రివ్యూ పెండింగ్" : "Pending review")
     : state === "review_recorded"
-      ? (te ? "Review రిజిస్టర్ అయింది" : "Review recorded")
+      ? (te ? "రివ్యూ నమోదు అయింది" : "Review recorded")
       : state === "rejected"
         ? (te ? "డిక్లైన్ అయింది" : "Rejected")
         : (te ? "డాక్యుమెంట్ సమర్పించలేదు" : "No document submitted");
   const explanation = state === "pending_review"
     ? (te ? "డాక్యుమెంట్ అందింది. Verify అయ్యే వరకు chart, score లేదా dosha ఫలితాన్ని చూపించం." : "The document was received. No chart, score, or dosha result is shown while it is unverified.")
     : state === "review_recorded"
-      ? (te ? "Review స్టేటస్ మాత్రమే రిజిస్టర్ అయింది; ఇది authenticity certificate కాదు, పూర్తి chart ను automatic గా తయారు చేయదు." : "Only a review status is recorded; it is not an authenticity certificate and does not generate a complete chart automatically.")
+      ? (te ? "రివ్యూ స్టేటస్ మాత్రమే నమోదు అయింది; ఇది authenticity certificate కాదు, పూర్తి chart ను automatic గా తయారు చేయదు." : "Only a review status is recorded; it is not an authenticity certificate and does not generate a complete chart automatically.")
       : state === "rejected"
         ? (te ? "ఏ జ్యోతిష్య ఫలితమూ తయారు చేయలేదు. అవసరం ఉంటే అనుమతి‌తో స్పష్టమైన డాక్యుమెంట్‌ను మళ్లీ పంపండి." : "No astrology result was generated. Re-upload a clearer document only when authorised.")
-        : (te ? "నిజమైన PDF లేదా ఫోటోను అప్‌లోడ్ చేసిన తర్వాతే review ప్రారంభమవుతుంది." : "Review starts only after you upload a real PDF or photo.");
+        : (te ? "నిజమైన PDF లేదా ఫోటోను అప్‌లోడ్ చేసిన తర్వాతే రివ్యూ ప్రారంభమవుతుంది." : "Review starts only after you upload a real PDF or photo.");
 
   return (
     <section className="mv-surface mv-surface__body text-center space-y-3">
       <div className="text-4xl" aria-hidden="true"><Orbit aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
-      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "నిజమైన జాతక డాక్యుమెంట్ review" : "Real Jathakam document review"}</h2>
-      <p className="text-xs leading-relaxed text-slate-600">{te ? "Star-only లెక్కలు లేదా ఊహించిన chart చూపించం. మీ స్వంత జాతక డాక్యుమెంట్‌ను అప్‌లోడ్ చేసి review స్టేటస్‌ను మాత్రమే చూడండి." : "We do not show star-only calculations or an invented chart. Upload your own horoscope document and see only its review state."}</p>
+      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "నిజమైన జాతక డాక్యుమెంట్ రివ్యూ" : "Real Jathakam document review"}</h2>
+      <p className="text-xs leading-relaxed text-slate-600">{te ? "Star-only లెక్కలు లేదా ఊహించిన chart చూపించం. మీ స్వంత జాతక డాక్యుమెంట్‌ను అప్‌లోడ్ చేసి రివ్యూ స్టేటస్‌ను మాత్రమే చూడండి." : "We do not show star-only calculations or an invented chart. Upload your own horoscope document and see only its review state."}</p>
       {read !== "ready" ? <div className="space-y-2"><p role={read === "error" ? "alert" : "status"} className="text-sm text-slate-600">{read === "error" ? (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవ్వలేదు. ఇది డాక్యుమెంట్ లేనట్లు కాదు." : "Horoscope document status could not be loaded. This does not mean no document was submitted.") : (te ? "జాతక డాక్యుమెంట్ స్టేటస్ లోడ్ అవుతోంది…" : "Loading horoscope document status…")}</p>{read === "error" && <button type="button" className="min-h-11 rounded-xl border border-maroon px-4 py-2 font-bold text-maroon" onClick={() => void loadStatus()}>{te ? "డాక్యుమెంట్ స్టేటస్ మళ్లీ లోడ్ చేయండి" : "Retry document status"}</button>}</div> : <div className="mv-note text-left">
         <div className="text-[10px] font-extrabold uppercase tracking-wide text-amber-800">{te ? "ఆధార స్టేటస్" : "Evidence status"}</div>
         <div className="mt-1 text-sm font-extrabold text-slate-900">{stateText}</div>
@@ -2609,7 +2609,7 @@ function JathakamPanel({ myId }: { myId: string }) {
         <Msg m={msg} />
       </div>
       <Link href="/porutham" className="inline-flex min-h-11 items-center justify-center rounded-2xl maroon-gradient px-5 py-2.5 text-xs font-bold text-white shadow-md">
-        {te ? "పూర్తి జాతక review తెరవండి" : "Open full Jathakam review"} →
+        {te ? "పూర్తి జాతక రివ్యూ తెరవండి" : "Open full Jathakam review"} →
       </Link>
     </section>
   );

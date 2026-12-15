@@ -179,9 +179,9 @@ export default function VendorRegisterPage() {
             <div className="flex items-center gap-2 font-bold text-maroon"><ListChecks aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "Payment తర్వాత ఏం అవుతుంది?" : "What happens after payment?"}</span></div>
             <ol className="mt-2 space-y-1 text-[12px] text-gray-700 list-decimal list-inside">
               {isShareKitPackage ? <>
-                <li>{te ? "చెల్లింపు రిఫరెన్స్ మరియు business details review తర్వాతే private share kit రెడీగా ఉంటుంది." : "The private share kit becomes available only after payment-reference and business-details review."}</li>
+                <li>{te ? "చెల్లింపు రిఫరెన్స్ మరియు business details రివ్యూ తర్వాతే private share kit రెడీగా ఉంటుంది." : "The private share kit becomes available only after payment-reference and business-details review."}</li>
                 <li>{te ? "ఇందులో డైరెక్టరీ జాబితా, వెబ్‌సైట్‌లో చోటు, లేదా బయటి ఛానెళ్లలో పోస్టింగ్ / రీచ్ గ్యారంటీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
-                <li>{te ? "మీరు materials స్వయంగా review చేసి share చేయవచ్చు; పంపిణీ లేదా delivery ను ఈ site చేయదు." : "Review and share the materials yourself; this site does not distribute them or confirm delivery."}</li>
+                <li>{te ? "మీరు materials స్వయంగా రివ్యూ చేసి share చేయవచ్చు; పంపిణీ లేదా delivery ను ఈ site చేయదు." : "Review and share the materials yourself; this site does not distribute them or confirm delivery."}</li>
               </> : <>
                 <li>{te ? "చెల్లింపు రిఫరెన్స్ రివ్యూ తర్వాత జాబితా ఆన్ అవుతుంది; ఇది వ్యాపారం / ఐడీ వెరిఫికేషన్ కాదు" : "Listing activation after payment-reference review; this is not business or identity verification"}</li>
                 <li>{te ? "ప్రచారం టెక్స్ట్ / పోస్టర్ టూల్స్ షేర్ చేయడానికి సిద్ధమైన మెటీరియల్ తయారు చేస్తాయి; బయటి ఛానెళ్లకు ఆటోమేటిక్‌గా పోస్ట్ చేయవు." : "Promo text/poster tools provide share-ready material; there is no automatic external channel post."}</li>

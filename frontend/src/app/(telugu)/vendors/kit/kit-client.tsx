@@ -58,7 +58,7 @@ export default function VendorShareKitPage() {
         setKit(null);
         setError(response.status === 410
           ? (te ? "ఈ ఒకరోజు promo kit access ఎక్స్‌పైరీ అయింది." : "The one-day promo-kit access has expired.")
-          : (data.detail || (te ? "Kit ఇంకా అందుబాటులో లేదు. Review పూర్తయ్యాక మళ్లీ ప్రయత్నించండి." : "The kit is not available yet. Try again after review is complete.")));
+          : (data.detail || (te ? "Kit ఇంకా అందుబాటులో లేదు. రివ్యూ పూర్తయ్యాక మళ్లీ ప్రయత్నించండి." : "The kit is not available yet. Try again after review is complete.")));
         return;
       }
       setVendorId(cleanId);
@@ -192,7 +192,7 @@ export default function VendorShareKitPage() {
           <section className="space-y-4 rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">{te ? "Review పూర్తయింది" : "Review complete"}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">{te ? "రివ్యూ పూర్తయింది" : "Review complete"}</p>
                 <h2 className="mt-1 break-words text-xl font-black text-maroon">{kit.vendor?.business_name || "Vendor promo kit"}</h2>
                 <p className="mt-1 text-sm text-gray-600">
                   {[te ? kit.vendor?.category_te : kit.vendor?.category_en, kit.vendor?.city].filter(Boolean).join(" · ")}
@@ -211,7 +211,7 @@ export default function VendorShareKitPage() {
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
               {te
-                ? "Text, poster ను స్వయంగా review చేసి మీరు నిర్వహించే channels/groups లో మాత్రమే share చేయండి. ఈ page ఏ Telegram/WhatsApp destination ను select చేయదు లేదా post చేయదు."
+                ? "Text, poster ను స్వయంగా రివ్యూ చేసి మీరు నిర్వహించే channels/groups లో మాత్రమే share చేయండి. ఈ page ఏ Telegram/WhatsApp destination ను select చేయదు లేదా post చేయదు."
                 : "Review the copy and poster yourself, then share only to destinations you control. This page does not select any Telegram/WhatsApp destination or publish for you."}
             </div>
 

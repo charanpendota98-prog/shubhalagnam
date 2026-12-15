@@ -173,7 +173,7 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
             onClick={() => void load()}
             className="min-h-10 w-full rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 sm:w-auto"
           >
-            <Duo en="Refresh review status" te="సమీక్ష స్టేటస్‌ని మళ్లీ తనిఖీ చేయండి" />
+            <Duo en="Refresh review status" te="రివ్యూ స్టేటస్‌ని మళ్లీ తనిఖీ చేయండి" />
           </button>
         ) : null}
         {err ? <p role="alert" className={`text-xs font-semibold text-rose-700 ${te ? "telugu" : ""}`}>{err}</p> : null}

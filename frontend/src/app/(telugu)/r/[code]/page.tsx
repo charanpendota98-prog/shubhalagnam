@@ -101,7 +101,7 @@ export default function ReferralLandingPage() {
           <>
             <h1 className="mt-4 font-extrabold text-lg text-[#7A0C2E]">{te ? "ఈ ఆహ్వాన సంకేతం దొరకలేదు" : "Referral code not found"}</h1>
             <p className={`mt-2 text-sm text-gray-600 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>
-{te ? <>ఆహ్వాన సంకేతం <b>{code}</b> చెల్లదు. మీరు సంకేతం లేకుండా నమోదు చేసుకోవచ్చు.
+{te ? <>ఆహ్వాన సంకేతం <b>{code}</b> చెల్లదు. మీరు సంకేతం లేకుండా రిజిస్టర్ చేసుకోవచ్చు.
               మీ సొంత ఆహ్వాన లింకు కూడా అందుతుంది.</> : <>Code <b>{code}</b> is not valid. You can register without a code.
               Your own referral link comes automatically.</>}
             </p>

@@ -174,14 +174,14 @@ def compute_porutham(bride: Dict, groom: Dict) -> Dict:
         "status": "jathakam_required",
         "evidence_required": True,
         "evidence_source": "owner_uploaded_jathakam_review",
-        "reason": "అసలైన జాతక పత్రం మరియు తగిన review లేకుండా Porutham లెక్కించము.",
+        "reason": "అసలైన జాతక పత్రం మరియు తగిన రివ్యూ లేకుండా Porutham లెక్కించము.",
         "reason_en": "No Porutham checks are calculated from member-entered star/rasi fields alone. An owner-uploaded real Jathakam and appropriate professional review are required.",
         "passed_checks": None,
         "total_checks": None,
         "items": [],
         "doshas": [],
         "doshas_en": [],
-        "advice_telugu": "నమోదు చేసిన star/rasi వివరాలు పూర్తి జాతకం కాదు; అసలైన పత్రం review చేయించండి.",
+        "advice_telugu": "నమోదు చేసిన star/rasi వివరాలు పూర్తి జాతకం కాదు; అసలైన పత్రం రివ్యూ చేయించండి.",
         "advice_en": "Member-entered star/rasi details are not a complete horoscope. Review the original document with a qualified professional.",
     }
 

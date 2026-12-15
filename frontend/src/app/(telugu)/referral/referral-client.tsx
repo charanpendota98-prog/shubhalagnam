@@ -182,11 +182,11 @@ export default function ReferralPage() {
       if (!replies.every((r) => r.ok) || !dashboard.ok || !payouts.success) {
         throw new Error(te ? "తాజా వివరాలు రాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not refresh these details. Please retry.");
       }
-      if(recheckPayout&&payCheckRef.current&&!referralPayoutRecheck(dashboard,payouts,id))throw new Error(te?"నిల్వ మరియు సమీక్షలో ఉన్న మొత్తం నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.":"Wallet and pending requests could not be confirmed. Please retry.");
+      if(recheckPayout&&payCheckRef.current&&!referralPayoutRecheck(dashboard,payouts,id))throw new Error(te?"నిల్వ మరియు రివ్యూలో ఉన్న మొత్తం నిర్ధారణ కాలేదు. మళ్లీ ప్రయత్నించండి.":"Wallet and pending requests could not be confirmed. Please retry.");
       setDash({ ...dashboard, payouts_live: payouts.payouts, payout_meta: payouts });
       setLbOptIn(!!dashboard.leaderboard_opt_in);
       setUpdatedAt(new Date());
-      if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ తాజాకరించబడింది. కొత్త రిక్వెస్ట్కు ముందు సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});}
+      if(recheckPayout&&payCheckRef.current){setPayNeedsCheck(false);setPayRes({success:false,info:true,message_en:"Wallet refreshed. Check the amount under review before a new request.",message_telugu:"నిల్వ తాజాకరించబడింది. కొత్త రిక్వెస్ట్కు ముందు రివ్యూలో ఉన్న మొత్తాన్ని చూడండి."});}
       return true;
     } catch (error) {
       if (!request.signal.aborted) setErr(error instanceof Error ? error.message : (te ? "కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network error. Please retry."));
@@ -305,7 +305,7 @@ export default function ReferralPage() {
     if(!upi){setPayRes({success:false,message_en:"Enter your UPI ID.",message_telugu:"మీ UPI ID ఇవ్వండి."});return;}
     const version=payVersion.current,controller=new AbortController();payRequest.current=controller;
     const current=()=>payVersion.current===version&&payIdentity.current===id;
-    const uncertain=()=>({success:false,message_en:"Request not confirmed. Your details are preserved. Use Refresh now and check the amount under review before trying again.",message_telugu:"రిక్వెస్ట్ ఫలితం నిర్ధారణ కాలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు ఇప్పుడే నవీకరించండి నొక్కి, సమీక్షలో ఉన్న మొత్తాన్ని చూడండి."});
+    const uncertain=()=>({success:false,message_en:"Request not confirmed. Your details are preserved. Use Refresh now and check the amount under review before trying again.",message_telugu:"రిక్వెస్ట్ ఫలితం నిర్ధారణ కాలేదు. వివరాలు అలాగే ఉన్నాయి. మళ్లీ పంపే ముందు ఇప్పుడే నవీకరించండి నొక్కి, రివ్యూలో ఉన్న మొత్తాన్ని చూడండి."});
     payLock.current=true;requestRef.current?.abort();setRefreshing(false);setPayLoading(true);setPayRes(null);
     let timer:ReturnType<typeof setTimeout>|undefined;
     try{
@@ -319,7 +319,7 @@ export default function ReferralPage() {
       const requestId=referralPayoutResult(status,data,id,amount,upi);
       if(!requestId){setPayRes(uncertain());return;}
       setPay(previous=>({...previous,amount:"",upi:""}));
-      setPayRes({success:true,message_en:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`,message_telugu:`రిక్వెస్ట్ ${requestId} (₹${amount}) సమీక్ష కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`});
+      setPayRes({success:true,message_en:`Request ${requestId} for ₹${amount} is queued for review. This is not a transfer.`,message_telugu:`రిక్వెస్ట్ ${requestId} (₹${amount}) రివ్యూ కోసం నమోదైంది. ఇది నగదు బదిలీ కాదు.`});
       payLock.current=false;await load(id);
     }catch{if(current()){setPayNeedsCheck(true);setPayRes(uncertain());}}
     finally{clearTimeout(timer);if(payRequest.current===controller)payRequest.current=null;if(current()){payLock.current=false;setPayLoading(false);}}
@@ -395,7 +395,7 @@ export default function ReferralPage() {
           actions={<details className="mv-stage__note">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold">{te ? "Reward ఎలా వస్తుంది? నియమాలు చూడండి" : "How rewards work: read the rules"}</summary>
                 <p>{te
-                  ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin review లో ఉంటుంది."
+                  ? "Valid referral attach అయినప్పుడు referrer కు +2, కొత్త user కు +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు వస్తాయి; ఇవి cash కావు. Referrer కు ₹50 reward ఒక్కసారి మాత్రమే—referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout request admin రివ్యూలో ఉంటుంది."
                   : "A valid referral attachment grants +2 interest-request credits to the referrer and +1 to the new user; these are not cash. The referrer may qualify for ₹50 once, only on the referee's first paid consumer-plan payment of at least ₹99. Exclusions apply; payout requests receive manual review."}</p>
               </details>}
           aside={!tsapId ? (<div className="w-full lg:max-w-sm rounded-3xl border border-amber-200 bg-white/95 p-5 text-gray-900 shadow-2xl">
@@ -621,7 +621,7 @@ export default function ReferralPage() {
 
             <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex-1 text-[11px] leading-relaxed text-gray-500">
-                {te ? "రిక్వెస్ట్ పంపడం డబ్బు బదిలీ కాదు. నిర్వాహకుల సమీక్ష అవసరం. పూర్తి చేయడానికి పట్టే సమయానికి హామీ లేదు." : "Submitting a request is not a transfer. Staff review is required; no processing time is guaranteed."}
+                {te ? "రిక్వెస్ట్ పంపడం డబ్బు బదిలీ కాదు. నిర్వాహకుల రివ్యూ అవసరం. పూర్తి చేయడానికి పట్టే సమయానికి హామీ లేదు." : "Submitting a request is not a transfer. Staff review is required; no processing time is guaranteed."}
               </span>
 
               <button
@@ -634,7 +634,7 @@ export default function ReferralPage() {
               </button>
             </div>
 
-            {Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
+            {Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక రిక్వెస్ట్ మొత్తం రివ్యూలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని రివ్యూ పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
             {payRes && (
               <div role="status" className={`p-3 rounded-xl text-xs font-semibold ${payRes.info ? "bg-slate-50 text-slate-700" : payRes.success ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
                 {apiDisplayMessage(payRes, te, te ? "చెల్లింపు రిక్వెస్ట్ను పూర్తి చేయలేకపోయాం." : "The payout request could not be completed.")}
@@ -643,7 +643,7 @@ export default function ReferralPage() {
           </div>
         )}
 
-        {!pay.open&&Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక రిక్వెస్ట్ మొత్తం సమీక్షలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని సమీక్ష పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
+        {!pay.open&&Number(s.pending_payout)>0?<p role="status" className="text-xs text-slate-700">{te?"ఒక రిక్వెస్ట్ మొత్తం రివ్యూలో ఉంది. మరో రిక్వెస్ట్ పంపే ముందు దాని రివ్యూ పూర్తయ్యే వరకు వేచి ఉండండి.":"A request amount is under review. Wait for its review before submitting another request."}</p>:null}
 
         {/* NAVIGATION TABS */}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -683,7 +683,7 @@ export default function ReferralPage() {
                   <span>{te ? "షాప్ & స్టిక్కర్ QR పోస్టర్" : "Shop & Sticker QR Poster"}</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  {te ? "మీ referral QR ను పోస్టర్‌గా డౌన్‌లోడ్ చేసి షేర్ చేయండి. ₹50 reward నియమాలు, మినహాయింపులు మరియు payout review వివరాలు terms లో ఉన్నాయి."
+                  {te ? "మీ referral QR ను పోస్టర్‌గా డౌన్‌లోడ్ చేసి షేర్ చేయండి. ₹50 reward నియమాలు, మినహాయింపులు మరియు payout రివ్యూ వివరాలు terms లో ఉన్నాయి."
                     : "Download and share your referral QR poster. See the terms for the one-time qualifying-plan reward, exclusions, and payout review."}
                 </p>
               </div>
@@ -932,7 +932,7 @@ export default function ReferralPage() {
                   <span className="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center shrink-0 text-xs">2</span>
                   <div>
                     <b className="text-maroon block mb-0.5">{te ? "స్నేహితుడు రిజిస్టర్ అవుతాడు" : "Friend Registers (FREE)"}</b>
-                    {te ? "ఉచిత రిజిస్ట్రేషన్ తో 3 interest requests ఉంటాయి. Valid referral attach అయితే కొత్త user కు అదనంగా +1 request credit వస్తుంది; ఇది cash కాదు." : "Free registration includes 3 interest requests. A valid referral attachment adds +1 request credit to the new user; it is not cash."}
+                    {te ? "ఉచిత రిజిస్ట్రేషన్ తో 3 ఆసక్తి రిక్వెస్ట్లు ఉంటాయి. Valid referral attach అయితే కొత్త user కు అదనంగా +1 request credit వస్తుంది; ఇది cash కాదు." : "Free registration includes 3 interest requests. A valid referral attachment adds +1 request credit to the new user; it is not cash."}
                   </div>
                 </div>
 
@@ -940,7 +940,7 @@ export default function ReferralPage() {
                   <span className="w-6 h-6 rounded-full bg-maroon text-white font-bold flex items-center justify-center shrink-0 text-xs">3</span>
                   <div>
                     <b className="text-maroon block mb-0.5">{te ? "అర్హమైన first-plan payment పై ఒక్కసారి ₹50" : "One-time ₹50 on a qualifying first-plan payment"}</b>
-                    {te ? "Referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే referrer కు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout manual review లో ఉంటుంది." : "The referrer may qualify once when the referee’s first paid consumer-plan payment is at least ₹99. Exclusions apply and payout requests receive manual review."}
+                    {te ? "Referee మొదటి consumer-plan payment కనీసం ₹99 అయినప్పుడు మాత్రమే referrer కు ఒక్కసారి ₹50 అర్హత ఉండవచ్చు. మినహాయింపులు వర్తిస్తాయి; payout manual రివ్యూలో ఉంటుంది." : "The referrer may qualify once when the referee’s first paid consumer-plan payment is at least ₹99. Exclusions apply and payout requests receive manual review."}
                   </div>
                 </div>
               </div>
@@ -960,7 +960,7 @@ export default function ReferralPage() {
                   <b className="text-maroon">{te ? "ఒక్కసారి ₹50 reward" : "One-time ₹50 reward"}</b>
                   <p className="mt-1">{te ? "మొదటి చెల్లింపు వ్యక్తిగత ప్లాన్‌లలో ఒకటై, కనీసం ₹99 అయితేనే రెఫరల్ లెక్కలోకి వస్తుంది. యాడ్-ఆన్‌లు, అసిస్టెడ్ సేవలు, బూస్ట్‌లు, బహుమతి‌లు, రెన్యువల్స్, ఉచిత గ్రాంట్లు మరియు B2B / వ్యక్తిగతం కాని చెల్లింపులు లెక్కలోకి రావు." : "Only if the first qualifying paid consumer-plan payment is at least ₹99. Add-ons, assisted services, boosts, gifts, renewals, complimentary grants and B2B/non-consumer payments are excluded."}</p>
                 </div>
-                <p className="text-gray-500">{te ? "పేఅవుట్ రిక్వెస్ట్కు వాలెట్‌లో చెప్పిన కనీస మొత్తం ఉండాలి, అడ్మిన్ చేతితో సమీక్షిస్తారు; ఎంత సమయంలో పూర్తవుతుందో హామీ లేదు." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
+                <p className="text-gray-500">{te ? "పేఅవుట్ రిక్వెస్ట్కు వాలెట్‌లో చెప్పిన కనీస మొత్తం ఉండాలి, అడ్మిన్ చేతితో రివ్యూ చేస్తారు; ఎంత సమయంలో పూర్తవుతుందో హామీ లేదు." : "Payout requests require the stated wallet minimum and manual admin review; no fixed processing time is promised."}</p>
               </div>
             </div>
 
@@ -1140,7 +1140,7 @@ export default function ReferralPage() {
 
             {(!dash?.payouts?.length && !dash?.payouts_live?.length) ? (
               <div className="text-center py-10 text-xs text-gray-500">
-                {te ? `ఇంకా payout రిక్వెస్ట్లు లేవు. కనీసం ₹${minPayout} wallet balance ఉన్నప్పుడు request పెట్టవచ్చు; admin review వర్తిస్తుంది.` : `No payout requests yet. A request is available at a wallet balance of at least ₹${minPayout}; manual review applies.`}
+                {te ? `ఇంకా payout రిక్వెస్ట్లు లేవు. కనీసం ₹${minPayout} wallet balance ఉన్నప్పుడు request పెట్టవచ్చు; admin రివ్యూ వర్తిస్తుంది.` : `No payout requests yet. A request is available at a wallet balance of at least ₹${minPayout}; manual review applies.`}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -1182,7 +1182,7 @@ export default function ReferralPage() {
               </h3>
               <p className="mt-1 text-xs text-slate-500">
                 {te
-                  ? "అన్నీ మీ సొంత లెడ్జర్ మరియు ఆహ్వానాల నుంచే. రాబోయే డబ్బుగా ఏదీ చూపబడదు; ప్రతి పేఅవుట్‌కు మాన్యువల్ సమీక్ష వర్తిస్తుంది."
+                  ? "అన్నీ మీ సొంత లెడ్జర్ మరియు ఆహ్వానాల నుంచే. రాబోయే డబ్బుగా ఏదీ చూపబడదు; ప్రతి పేఅవుట్‌కు మాన్యువల్ రివ్యూ వర్తిస్తుంది."
                   : "Everything here comes from your own ledger and invites. Nothing is shown as money you have not earned, and every payout is manually reviewed."}
               </p>
             </div>
@@ -1279,7 +1279,7 @@ export default function ReferralPage() {
                 "రిఫరర్‌కు ₹50 ఒకసారి మాత్రమే లభించవచ్చు: కొత్త సభ్యుడి మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపు కనీసం ₹99 ఉండాలి.",
                 "యాడ్-ఆన్‌లు, సహాయక సేవలు, బూస్ట్‌లు, బహుమతులు, పునరుద్ధరణలు, ఉచిత క్రెడిట్‌లు మరియు B2B / వినియోగదారు కాని చెల్లింపులు మినహాయింపు.",
                 "చెల్లుబాటు అయ్యే రిఫరల్‌తో రిఫరర్‌కు +2, కొత్త సభ్యుడికి +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్ లభిస్తుంది; ఇవి నగదు కాదు.",
-                "పేఅవుట్ రిక్వెస్ట్లకు కనీస వాలెట్ నిల్వ మరియు మాన్యువల్ నిర్వాహక సమీక్ష అవసరం; సమయం హామీ కాదు."
+                "పేఅవుట్ రిక్వెస్ట్లకు కనీస వాలెట్ నిల్వ మరియు మాన్యువల్ నిర్వాహక రివ్యూ అవసరం; సమయం హామీ కాదు."
               ]) : (terms?.rules_en || [
                 "Registration is free and includes 3 interest-request credits; these do not unlock contact details.",
                 "A referrer may receive ₹50 once if the new member’s first qualifying paid consumer-plan payment is at least ₹99.",

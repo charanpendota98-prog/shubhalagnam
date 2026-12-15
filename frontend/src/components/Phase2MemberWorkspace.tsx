@@ -405,7 +405,7 @@ export default function Phase2MemberWorkspace({
           </h3>
           {(digestData?.digests || []).length === 0 ? (
             <p className="text-xs text-slate-500">
-              {te ? "ఇంకా సేవ్ చేసిన సెర్చెస్ లేవు. Matches పేజీలో ఫిల్టర్లు ఎంచుకుని Save Search నొక్కండి." : "No saved searches yet. Save a filter combination on the Matches page to see matching profiles here."}
+              {te ? "ఇంకా సేవ్ చేసిన వెతుకుడులు లేవు. Matches పేజీలో ఫిల్టర్లు ఎంచుకుని Save Search నొక్కండి." : "No saved searches yet. Save a filter combination on the Matches page to see matching profiles here."}
             </p>
           ) : (
             <div className="space-y-2">

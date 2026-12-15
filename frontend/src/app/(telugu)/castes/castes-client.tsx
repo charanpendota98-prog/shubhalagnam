@@ -219,7 +219,7 @@ export default function CastesClient() {
               {[
                 { value: EXTENDED_COMMUNITIES.length, en: "configured channel hubs", te: "రిజిస్ట్రీ సమాజం హబ్‌లు" },
                 { value: CHANNEL_STATS.by_tier.L3_CASTE, en: "community-specific channel entries", te: "సమాజం-వారీ ఛానల్ ఎంట్రీలు" },
-                { value: CASTES_DETAILED.length, en: "registration options", te: "రిజిస్టర్ ఎంపికలు" },
+                { value: CASTES_DETAILED.length, en: "registration options", te: "నమోదు ఎంపికలు" },
                 { value: "A–Z", en: "search and filter", te: "వెతకడం & వడపోత" },
               ].map((stat) => (
                 <div key={stat.en} className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 backdrop-blur-sm">
@@ -230,7 +230,7 @@ export default function CastesClient() {
             </div>
 
             <div className="mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
-              <label htmlFor="community-directory-search" className="sr-only">{te ? "సమాజం హబ్‌లు, రిజిస్టర్ ఎంపికలు లేదా ఉపసమాజాలను వెతకండి" : "Search hubs, registration options, or sub-communities"}</label>
+              <label htmlFor="community-directory-search" className="sr-only">{te ? "సమాజం హబ్‌లు, నమోదు ఎంపికలు లేదా ఉపసమాజాలను వెతకండి" : "Search hubs, registration options, or sub-communities"}</label>
               <input
                 id="community-directory-search"
                 type="search"
@@ -257,7 +257,7 @@ export default function CastesClient() {
           title={te ? "మీ కులం ఎంచుకోండి — సంబంధాలు చూడండి" : "Select Your Community — Explore Alliances"}
           subtitle={directoryMode === "HUBS"
             ? (te ? "ప్రతి లిస్టు చేసిన హబ్‌కు వధువు, వరుడు మార్గాలు మరియు సంబంధాల వెతుకుడు." : "Each listed hub links to bride and groom pages plus profile discovery.")
-            : (te ? "ప్రస్తుత రిజిస్టర్ ఎంపికలు, వాటి ఉపసమాజాలు మరియు సభ్యుల ఎంటర్ చేసిన ప్రొఫైళ్లను చూడండి." : "Browse current registration choices, their sub-communities, and member-entered profile searches.")}
+            : (te ? "ప్రస్తుత నమోదు ఎంపికలు, వాటి ఉపసమాజాలు మరియు సభ్యుల ఎంటర్ చేసిన ప్రొఫైళ్లను చూడండి." : "Browse current registration choices, their sub-communities, and member-entered profile searches.")}
           telugu={te}
         />
 
@@ -335,7 +335,7 @@ export default function CastesClient() {
             </>
           ) : (
             <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
-              {te ? "ఈ లిస్ట్ ప్రస్తుత రిజిస్టర్ ఎంపికలను చూపిస్తుంది; ఇది అన్ని సమాజాల అఫీషియల్ లిస్ట్ కాదు. సమాజంకి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించం." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
+              {te ? "ఈ లిస్ట్ ప్రస్తుత నమోదు ఎంపికలను చూపిస్తుంది; ఇది అన్ని సమాజాల అఫీషియల్ లిస్ట్ కాదు. సమాజంకి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించం." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
             </p>
           )}
 
@@ -418,7 +418,7 @@ export default function CastesClient() {
 
                   {layout === "GRID" ? (
                     <div className="mt-4 rounded-2xl border border-amber-100 bg-amber-50/60 p-3">
-                      <div className="text-[11px] font-bold text-slate-800">{te ? "రిజిస్టర్ ఎంపికలు" : "Registration options"}</div>
+                      <div className="text-[11px] font-bold text-slate-800">{te ? "నమోదు ఎంపికలు" : "Registration options"}</div>
                       <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
                         {te ? (c.subcastes.length ? `ఈ హబ్‌కు ${c.subcastes.length} ఉపసమాజ ఎంపికలు నమోదు ఫారంలో ఉన్నాయి.` : "సరైన ఉపసమాజం కనిపించకపోతే స్వయంగా పేర్కొన్న పేరును నమోదు చేయవచ్చు.") : (c.subcastes.length ? `${c.subcastes.length} sub-community options are available in registration; the list is not exhaustive.` : "If no listed option fits, registration supports a self-described name.")}
                       </p>
@@ -490,7 +490,7 @@ export default function CastesClient() {
                       </details>
                     ) : (
                       <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
-                        {te ? "ఈ ఎంపికకు ఉపసమాజ లిస్ట్ లేదు; అవసరం ఉంటే రిజిస్టర్ సమయంలో స్వయంగా పేర్కొన్న పేరు ఉపయోగించండి." : "No sub-community choices are listed for this option; use a self-described name during registration if needed."}
+                        {te ? "ఈ ఎంపికకు ఉపసమాజ లిస్ట్ లేదు; అవసరం ఉంటే నమోదు సమయంలో స్వయంగా పేర్కొన్న పేరు ఉపయోగించండి." : "No sub-community choices are listed for this option; use a self-described name during registration if needed."}
                       </p>
                     )}
 

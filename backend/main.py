@@ -1981,7 +1981,7 @@ def control_astro_check(boy_id: str, girl_id: str, request: Request):
     boy_gothram = str(u_boy.get("gothram") or "").strip()
     girl_gothram = str(u_girl.get("gothram") or "").strip()
     same_gothram = (boy_gothram.casefold() == girl_gothram.casefold()) if boy_gothram and girl_gothram else None
-    porutham_text = "🎯 *Porutham లెక్కించలేదు:* నిజమైన జాతక పత్రం మరియు తగిన professional review అవసరం."
+    porutham_text = "🎯 *Porutham లెక్కించలేదు:* నిజమైన జాతక పత్రం మరియు తగిన professional రివ్యూ అవసరం."
     verdict_text = "ℹ️ Profile star/rasi fields నుంచి score, chart లేదా marriage verdict సృష్టించలేదు."
 
     # Format a shareable reference report without filling missing data with guessed results.
@@ -3839,7 +3839,7 @@ async def register(
                     return _registration_recovery_response(_existing_phone_user)
                 abuse_log("duplicate_phone_register", phone[:3] + "****")
                 abuse_count("duplicate_phone_registers")
-                raise HTTPException(409, "📱 ఈ మొబైల్ నంబర్‌తో ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది (already account exists with this mobile number). ఒకే వ్యక్తి ఒకే ప్రొఫైల్ నమోదు చేయగలరు — దయచేసి లాగిన్ అవ్వండి.")
+                raise HTTPException(409, "📱 ఈ ఫోన్ నంబర్‌తో ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది (already account exists with this mobile number). ఒకే వ్యక్తి ఒకే ప్రొఫైల్ నమోదు చేయగలరు — దయచేసి లాగిన్ అవ్వండి.")
 
             # 🛡️ SMART COMPOSITE DUPLICATE DETECTION — Prevent same person from registering again with different phone
             def _clean_str(s: str) -> str:
@@ -3875,7 +3875,7 @@ async def register(
 
             if _dup_person:
                 abuse_log("duplicate_identity_register", _norm_name)
-                raise HTTPException(409, "⚠️ ఈ వివరాలతో (పూర్తి పేరు, పుట్టిన తేదీ, తండ్రి పేరు/ప్రాంతం) ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది. ఒక వ్యక్తి ఒక్కసారి మాత్రమే నమోదు చేసుకోవచ్చు. దయచేసి మీ పాత అకౌంట్‌తో లాగిన్ అవ్వండి.")
+                raise HTTPException(409, "⚠️ ఈ వివరాలతో (పూర్తి పేరు, పుట్టిన తేదీ, తండ్రి పేరు/ప్రాంతం) ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది. ఒక వ్యక్తి ఒక్కసారి మాత్రమే రిజిస్టర్ చేసుకోవచ్చు. దయచేసి మీ పాత అకౌంట్‌తో లాగిన్ అవ్వండి.")
 
             tsap_id = unique_tsap_id(caste)
             photo_ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[photo_verdict["checks"]["format"]]
@@ -4255,13 +4255,13 @@ async def register(
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
-        message_plan_telugu=("🆓 మొదటి 3 interest requests FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid: ₹99 → 5 requests"),
+        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid: ₹99 → 5 requests"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
-        message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ సమీక్ష కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
+        message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
                         % (tsap_id, len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
         next_steps=["Profile review (timing may vary)", "Recent profiles with factual comparisons",
-                    "₹99 pay → 5 interest requests (మొదటి 3 FREE)",
+                    "₹99 pay → 5 ఆసక్తి రిక్వెస్ట్లు (మొదటి 3 FREE)",
                     "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
         auto_post_queue=auto_queue,
         top_3_matches=top_matches,
@@ -4283,7 +4283,7 @@ async def register(
             "earn_telugu": "అర్హత ఉన్న first qualifying consumer-plan payment (కనీసం ₹99) పై మాత్రమే ఒక్కసారి ₹50 reward ఉండవచ్చు; మినహాయింపులు వర్తిస్తాయి.",
             "rule_telugu": ["Valid referral attachment అవసరం; signup credits cash కాదు.",
                             "Referee మొదటి qualifying consumer-plan payment కనీసం ₹99 కావాలి.",
-                            "Add-ons, assisted services, boosts, gifts, renewals, complimentary grants మరియు B2B/non-consumer payments అర్హం కావు; payout request కు manual review ఉంటుంది."],
+                            "Add-ons, assisted services, boosts, gifts, renewals, complimentary grants మరియు B2B/non-consumer payments అర్హం కావు; payout request కు manual రివ్యూ ఉంటుంది."],
             "poster_url": "/api/referral/%s/poster.png" % tsap_id,
             "poster_status_url": "/api/referral/%s/poster.png?style=status" % tsap_id,
             "share_message": (
@@ -4304,7 +4304,7 @@ def free_plan_clarity():
     decline_credit_note = "🔁 Owner decline చేస్తే ఒక request credit ఒకసారి తిరిగి account లో జమ అవుతుంది; ఇది cash refund కాదు."
     return {
         "success": True,
-        "headline_telugu": "Register 100% FREE — 3 interest requests పంపొచ్చు. Contact details public search లో చూపించము; profile owner accept చేసిన తర్వాత account flows లో అందుబాటులోకి వస్తాయి.",
+        "headline_telugu": "Register 100% FREE — 3 ఆసక్తి రిక్వెస్ట్లు పంపొచ్చు. Contact details public search లో చూపించము; profile owner accept చేసిన తర్వాత account flows లో అందుబాటులోకి వస్తాయి.",
         "rule_telugu": "Public profile/search లో contact details చూపించము. Interest పంపిన తర్వాత profile owner ACCEPT చేస్తే, accepted-request account flows లో contact details అందుబాటులోకి వస్తాయి. Configured WhatsApp notifications queue కావచ్చు; delivery హామీ లేదు. Paid plans అదనపు interest-request credits మాత్రమే ఇస్తాయి; acceptance ను bypass చేయవు.",
         "free": {
             "price": 0,
@@ -4312,11 +4312,11 @@ def free_plan_clarity():
             "requests": 3,
             "numbers": "❌ ఇవ్వము (locked)",
             "photo": "blur (photo privacy ఎంపిక private గా ఉన్న profiles)",
-            "chat": "లేదు (in-site chat లేదు — interest requests మాత్రమే)",
+            "chat": "లేదు (in-site chat లేదు — ఆసక్తి రిక్వెస్ట్లు మాత్రమే)",
             "validity": "365 days",
             "getting_started": ["Register (2 నిమిషాల form)", "Profile card free గా generate అవుతుంది",
                                 "3 profiles చూడొచ్చు — 🔒 numbers locked",
-                                "3 interest requests పంపొచ్చు; notifications configured services పై ఆధారపడతాయి",
+                                "3 ఆసక్తి రిక్వెస్ట్లు పంపొచ్చు; notifications configured services పై ఆధారపడతాయి",
                                 "Profile owner accept చేసిన తర్వాత accepted-request account flows లో contact details కనిపిస్తాయి; WhatsApp delivery హామీ లేదు"]
         },
         "paid": [
@@ -4338,13 +4338,13 @@ def free_plan_clarity():
             "🔐 Public profile/search responses contact fields ను omit లేదా mask చేస్తాయి; ఇది at-rest encryption హామీ కాదు",
         ],
         "faq_telugu": [
-            {"q": "3 profiles FREE అంటే ఏంటి?", "a": "Register అయ్యాక 3 interest requests పంపొచ్చు — ఒక్క request కి ఒక profile. Public search లో numbers locked."},
+            {"q": "3 profiles FREE అంటే ఏంటి?", "a": "Register అయ్యాక 3 ఆసక్తి రిక్వెస్ట్లు పంపొచ్చు — ఒక్క request కి ఒక profile. Public search లో numbers locked."},
             {"q": "Numbers ఎప్పుడు కనిపిస్తాయి?", "a": "మీరు interest పంపిన తర్వాత profile owner accept చేస్తే, accepted-request account flows లో contact details అందుబాటులోకి వస్తాయి. Paid plan acceptance ను bypass చేయదు."},
-            {"q": "₹99 ఎందుకు ఇవ్వాలి?", "a": "మొదటి 3 ఉచిత interest requests తర్వాత ₹99 plan 5 credits ఇస్తుంది. Validity 30 రోజులు; credit refund policy account లో చూపినట్లు వర్తిస్తుంది."},
+            {"q": "₹99 ఎందుకు ఇవ్వాలి?", "a": "మొదటి 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు తర్వాత ₹99 plan 5 credits ఇస్తుంది. Validity 30 రోజులు; credit refund policy account లో చూపినట్లు వర్తిస్తుంది."},
             {"q": "మీ number ఎవరికీ తెలుస్తుంది?", "a": "Public profile/search లో కాదు. Accepted request లో profile owner మరియు requester account flows లో contact details కనిపించవచ్చు; configured notification delivery guaranteed కాదు."},
         ],
         "cta": {"register": "/register", "pricing": "/pricing", "requests": "/requests", "demo": "/matches"},
-        "instructions_telugu": "Register FREE చేసి interest request పంపండి. Profile owner accept చేసిన తర్వాత accepted-request account flows లో contact details కనిపిస్తాయి; WhatsApp notification delivery హామీ లేదు.",
+        "instructions_telugu": "Register FREE చేసి ఆసక్తి రిక్వెస్ట్ పంపండి. Profile owner accept చేసిన తర్వాత accepted-request account flows లో contact details కనిపిస్తాయి; WhatsApp notification delivery హామీ లేదు.",
     }
 
 
@@ -4545,11 +4545,11 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "profile": pub,
         "can_view_profile": True,
         "can_view_number": False,          # 🔒 number eppudu direct ga ivvamu
-        "can_view_number_reason": "🔒 Contact details కోసం interest పంపండి; profile owner accept చేసిన తర్వాత మాత్రమే share అవుతాయి. Paid plans అదనపు interest requests ఇస్తాయి; consent bypass చేయవు.",
+        "can_view_number_reason": "🔒 Contact details కోసం interest పంపండి; profile owner accept చేసిన తర్వాత మాత్రమే share అవుతాయి. Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి; consent bypass చేయవు.",
         "contact_locked": True,
         "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
-                          "2️⃣ Paid plans అదనపు interest requests ఇస్తాయి — ₹99 నుంచి",
+                          "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ₹99 నుంచి",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
         "quality": profile_completeness(user),
         "consent_note_telugu": "🔒 Contact details are not public. They become available in accepted-request account views after profile-owner acceptance; notification delivery is not guaranteed. Independently verify member-provided details.",
@@ -5557,7 +5557,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         message_te = "మీ ప్రొఫైల్ మళ్లీ సభ్యులకు కనిపిస్తుంది."
     else:
         message_en = "Your profile is back in the review queue. It becomes visible after the team reviews it."
-        message_te = "మీ ప్రొఫైల్ మళ్లీ సమీక్ష క్యూలో ఉంది. టీమ్ సమీక్షించిన తర్వాత కనిపిస్తుంది."
+        message_te = "మీ ప్రొఫైల్ మళ్లీ రివ్యూ క్యూలో ఉంది. టీమ్ రివ్యూ చేసిన తర్వాత కనిపిస్తుంది."
     return {
         "success": True,
         "tsap_id": clean_id,
@@ -6752,7 +6752,7 @@ def spotlight_apply(payload: dict, request: Request):
         )
         return {"success": True, "item": entry,
                 "message_en": "Application received. It stays private until the UTR is matched to the bank statement and the submitted profile/media review is recorded.",
-                "message_telugu": "మీ దరఖాస్తు అందింది. UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చి, ప్రొఫైల్/మీడియా సమీక్ష నమోదు చేసే వరకు ఇది public లో కనిపించదు."}
+                "message_telugu": "మీ దరఖాస్తు అందింది. UTR ను బ్యాంక్ స్టేట్‌మెంట్‌తో సరిపోల్చి, ప్రొఫైల్/మీడియా రివ్యూ నమోదు చేసే వరకు ఇది public లో కనిపించదు."}
     except Exception as e:
         raise HTTPException(400, str(e))
 
@@ -6887,7 +6887,7 @@ def referral_payouts(tsap_id: str, request: Request = None):
     return {"success": True, "wallet": st.get("wallet", 0), "pending": st.get("pending_payout", 0),
             "paid_out": st.get("paid_out", 0), "min_payout": MIN_PAYOUT, "count": len(mine),
             "payouts": [referral_mask_payout(p) for p in list(reversed(mine))[:20]],
-            "message_telugu": f"💸 Min ₹{MIN_PAYOUT}. Request admin review లో ఉంటుంది; fixed processing time హామీ లేదు."}
+            "message_telugu": f"💸 Min ₹{MIN_PAYOUT}. Request admin రివ్యూలో ఉంటుంది; fixed processing time హామీ లేదు."}
 
 
 
@@ -7576,7 +7576,7 @@ def plans_endpoint():
         "renewal": renewal_offer(),
         "bureau": bureau_list(),  # WAVE 29: pricing B2B single-source (page fallback tho match)
         "value_ladder": [f"₹{p['price']} → {p['profiles']} interest requests" for p in plan_list()],
-        "note_telugu": "ఒక్క రిక్వెస్ట్ పంపేందుకు 1 క్రెడిట్ ఖర్చవుతుంది. బహిరంగ శోధనలో సంప్రదింపు వివరాలు కనిపించవు. ఎదుటి వ్యక్తి అంగీకరించాక మీ ఖాతాలో ఆ రిక్వెస్ట్ వద్ద కనిపిస్తాయి. WhatsApp సందేశం తప్పక చేరుతుందని హామీ లేదు. అభ్యర్థనను తిరస్కరిస్తే ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది; ఇది డబ్బు వాపసు కాదు. "
+        "note_telugu": "ఒక్క రిక్వెస్ట్ పంపేందుకు 1 క్రెడిట్ ఖర్చవుతుంది. బహిరంగ వెతుకుడులో సంప్రదింపు వివరాలు కనిపించవు. ఎదుటి వ్యక్తి అంగీకరించాక మీ ఖాతాలో ఆ రిక్వెస్ట్ వద్ద కనిపిస్తాయి. WhatsApp సందేశం తప్పక చేరుతుందని హామీ లేదు. రిక్వెస్ట్ను తిరస్కరిస్తే ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది; ఇది డబ్బు వాపసు కాదు. "
                        "₹299, ₹499 ప్లాన్ల గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు చూడవచ్చు. సంబంధం కుదురుతుందని లేదా స్పందన వస్తుందని హామీ లేదు.",
     }
 
@@ -7599,7 +7599,7 @@ def credits_endpoint(tsap_id: str, request: Request = None):
         "refunded": len([i for i in sent if i.get("credit_refunded")]),
         "plans": plan_list(),
         "message_telugu": ("✅ మీ దగ్గర %d interest-request credits ఉన్నాయి" % u.get("credits", 0)) if u.get("credits", 0) > 0
-                          else "⚠️ Credits అయిపోయాయి — ₹99 plan లో 5 interest requests ఉన్నాయి",
+                          else "⚠️ Credits అయిపోయాయి — ₹99 plan లో 5 ఆసక్తి రిక్వెస్ట్లు ఉన్నాయి",
     }
 
 
@@ -7698,7 +7698,7 @@ async def interest_send(payload: dict, request: Request = None):
                 return JSONResponse(status_code=402, content={
                     "success": False, "reason": "credits_ledu", "credits": frm.get("credits", 0),
                     "plans": plan_list(), "pay_url": "/requests#plans",
-                    "message_telugu": "⚠️ Credits అయిపోయాయి — ₹99 తో 5, ₹199 తో 12, ₹299 తో 25 interest requests పొందండి",
+                    "message_telugu": "⚠️ Credits అయిపోయాయి — ₹99 తో 5, ₹199 తో 12, ₹299 తో 25 ఆసక్తి రిక్వెస్ట్లు పొందండి",
                     "message_en": "No request credits remain. Choose a plan to continue.",
                 })
             _en = ("You already sent a request to this profile. Please wait for their reply." if "already" in reason
@@ -8374,7 +8374,7 @@ def _jathakam_result_unavailable(bride_id: str = "", groom_id: str = "") -> Dict
         "status": "jathakam_required",
         "evidence": evidence,
         "reason_en": "No Porutham result is generated from star/rasi fields alone. Upload the authentic horoscope documents for both people and obtain an appropriate professional review; missing chart data is never guessed.",
-        "reason": "star/rasi వివరాల ఆధారంగా మాత్రమే Porutham ఫలితం తయారు చేయము. ఇద్దరి అసలైన జాతక పత్రాలను upload చేసి తగిన professional review పొందండి; లేని chart వివరాలను ఊహించము.",
+        "reason": "star/rasi వివరాల ఆధారంగా మాత్రమే Porutham ఫలితం తయారు చేయము. ఇద్దరి అసలైన జాతక పత్రాలను upload చేసి తగిన professional రివ్యూ పొందండి; లేని chart వివరాలను ఊహించము.",
         "passed_checks": None, "total_checks": None, "items": [], "doshas": [], "doshas_en": [],
     }
 
@@ -8857,7 +8857,7 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
                 pass
             raise HTTPException(503, "Selfie could not be saved safely. Please try again.")
     return {"success": True, "url": u["selfie_url"], "status": "pending", "checks": verdict["checks"],
-            "message_telugu": "🤳 Selfie upload అయింది — staff review పూర్తయ్యాక status update అవుతుంది. ఇది అన్ని profile వివరాలను verify చేయదు."}
+            "message_telugu": "🤳 Selfie upload అయింది — staff రివ్యూ పూర్తయ్యాక status update అవుతుంది. ఇది అన్ని profile వివరాలను verify చేయదు."}
 
 
 @app.get("/api/admin/photos/pending")
@@ -10620,7 +10620,7 @@ def api_report(payload: dict, request: Request = None):
                 and str(r.get("category", "")) == _cat and r.get("status", "open") == "open"), None)
     if dup:
         return {"success": True, "kind": "already_reported", "report": dup,
-                "message_telugu": "ℹ️ ఈ profile‌ను మీరు ముందు report చేశారు — review కొనసాగుతుంది; చర్య సమయం మారవచ్చు."}
+                "message_telugu": "ℹ️ ఈ profile‌ను మీరు ముందు report చేశారు — రివ్యూ కొనసాగుతుంది; చర్య సమయం మారవచ్చు."}
     # Auto-flagging may also change the target's approval and add fields.
     # Restore that exact object and remove only this attempt's appended row
     # if the durable checkpoint fails. Unrelated records keep their identity.
@@ -11159,8 +11159,8 @@ def vendor_register(payload: Dict[str, Any] = Body(default={})):
         admin_no = os.getenv("ADMIN_WHATSAPP_NUMBER", "").strip()
         v = res["vendor"]
         _txt = ("🏪 *NEW VENDOR REQUEST*\n%s (%s)\n📍 %s, %s\n📞 %s\n💼 Package: %s = ₹%d\n"
-                "Vendor ID: %s\n\nOwner operations portal లో receipt/bank record సరిపోల్చి review చేయండి. "
-                "Owner session + CSRF అవసరం; payment/listing review identity verification కాదు." %
+                "Vendor ID: %s\n\nOwner operations portal లో receipt/bank record సరిపోల్చి రివ్యూ చేయండి. "
+                "Owner session + CSRF అవసరం; payment/listing రివ్యూ identity verification కాదు." %
                 (v["business_name"], v["category_te"], v["city"], v["district"],
                  v["phone"], res["package"]["name"], res["amount"], v["id"]))
         if admin_no and publish_config()["wa_mode"] != "off":
@@ -11195,7 +11195,7 @@ def vendor_detail(vendor_id: str, track: bool = False):
     return {"success": True, "vendor": public_vendor(v), "package": VENDOR_PACKAGES and
             {p["code"]: p for p in VENDOR_PACKAGES}.get(v.get("package"), {}),
             "similar": [public_vendor(x) for x in same_cat],
-            "review_note_telugu": "ఈ directory customer-review/rating certification కాదు. Booking ముందు vendor వివరాలు, ధర, లభ్యతను నేరుగా నిర్ధారించండి."}
+            "review_note_telugu": "ఈ directory customer review/rating certification కాదు. Booking ముందు vendor వివరాలు, ధర, లభ్యతను నేరుగా నిర్ధారించండి."}
 
 
 @app.get("/api/vendors/{vendor_id}/dashboard")
@@ -11548,7 +11548,7 @@ def story_prompt(request: Request, tsap_id: str = ""):
             "conversation, the outcome or the other member is assumed or published.",
         ),
         "already_pending": (
-            "⏳ మీ story review లో ఉంది",
+            "⏳ మీ story రివ్యూలో ఉంది",
             "Your story is in review",
             "Review timing is not guaranteed, and review is not a promise to publish. You will "
             "see it on the stories page only if it is approved.",
@@ -11574,10 +11574,10 @@ def story_prompt(request: Request, tsap_id: str = ""):
         "title_en": prompt[1],
         "note_en": prompt[2],
         "note_telugu": {
-            "not_yet": "కొంత కాలం పాటు వాడిన వారికి, లేదా interest రెండు వైపులా accept అయిన వారికి ఈ ఆహ్వానం కనిపిస్తుంది. Review లేకుండా ఏదీ ప్రచురించబడదు.",
-            "member_long_enough": "ఇది ఐచ్ఛికం. Review తర్వాతే stories page లో కనిపిస్తుంది — ప్రచురణ హామీ కాదు.",
+            "not_yet": "కొంత కాలం పాటు వాడిన వారికి, లేదా interest రెండు వైపులా accept అయిన వారికి ఈ ఆహ్వానం కనిపిస్తుంది. రివ్యూ లేకుండా ఏదీ ప్రచురించబడదు.",
+            "member_long_enough": "ఇది ఐచ్ఛికం. రివ్యూ తర్వాతే stories page లో కనిపిస్తుంది — ప్రచురణ హామీ కాదు.",
             "accepted_interest": "మీ account లో ఉన్నదే చూపిస్తాం: accept అయిన interest. సంభాషణ, ఫలితం, ఇతర సభ్యుల వివరాలు ఊహించి రాయము.",
-            "already_pending": "Review సమయం హామీ కాదు; approve అయితేనే stories page లో కనిపిస్తుంది.",
+            "already_pending": "రివ్యూ సమయం హామీ కాదు; approve అయితేనే stories page లో కనిపిస్తుంది.",
             "already_approved": "Story లో మీరు ఇచ్చిన మాటలు, పేర్లు, జిల్లా మాత్రమే ఉంటాయి.",
         }[reason],
         "share_url": "/stories",
@@ -11605,7 +11605,7 @@ def story_submit(payload: dict, request: Request = None):
             raise HTTPException(503, "Story could not be saved safely. Please try again.")
         raise
     return {"success": True, "story": rec,
-            "message_telugu": "💑 మీ story review కోసం పంపబడింది. Approve అయితే /stories page‌లో కనిపిస్తుంది; review సమయం, ప్రచురణ హామీ కాదు."}
+            "message_telugu": "💑 మీ story రివ్యూ కోసం పంపబడింది. Approve అయితే /stories page‌లో కనిపిస్తుంది; రివ్యూ సమయం, ప్రచురణ హామీ కాదు."}
 
 
 def _public_story(rec: dict) -> dict:
@@ -11656,7 +11656,7 @@ def admin_story_action(story_id: str, payload: dict = None, request: Request = N
     out = {"success": True, "story": rec}
     if rec.get("status") == "approved":
         out["share_text"] = A11.story_share_text(rec)
-        out["share_note_telugu"] = "📢 Share చేయడం ఐచ్ఛికం. కథనం/పేర్లను సంబంధితుల స్పష్టమైన సమ్మతితో మాత్రమే పంచుకోండి; destinations ముందుగా operator స్వయంగా నిర్ధారించాలి. Review గుర్తింపును verify చేయదు."
+        out["share_note_telugu"] = "📢 Share చేయడం ఐచ్ఛికం. కథనం/పేర్లను సంబంధితుల స్పష్టమైన సమ్మతితో మాత్రమే పంచుకోండి; destinations ముందుగా operator స్వయంగా నిర్ధారించాలి. రివ్యూ గుర్తింపును verify చేయదు."
     return out
 
 
@@ -12469,7 +12469,7 @@ def api_guna(bride_id: str = "", groom_id: str = ""):
         "bride_id": bride.get("tsap_id"), "groom_id": groom.get("tsap_id"),
         "evidence": {"bride": bride_state.get("state"), "groom": groom_state.get("state")},
         "reason_en": "No 36-guna result is generated from member-entered star/rasi fields. Submit both real horoscope documents and obtain an appropriate professional review first.",
-        "reason": "సభ్యులు నమోదు చేసిన star/rasi వివరాల నుంచి 36-guna ఫలితం తయారు చేయము. ఇద్దరి నిజమైన జాతక పత్రాలను సమర్పించి తగిన professional review పొందండి.",
+        "reason": "సభ్యులు నమోదు చేసిన star/rasi వివరాల నుంచి 36-guna ఫలితం తయారు చేయము. ఇద్దరి నిజమైన జాతక పత్రాలను సమర్పించి తగిన professional రివ్యూ పొందండి.",
     }
 
 
@@ -12502,7 +12502,7 @@ def api_dosha(tsap_id: str, request: Request = None):
         "status": "jathakam_review_required", "tsap_id": u["tsap_id"],
         "evidence_state": evidence.get("state"), "flags": [], "verdict_telugu": "",
         "message_en": "No dosha screening is generated from unverified profile fields. A real chart and qualified review are required.",
-        "message_telugu": "Verify కాని profile వివరాల నుంచి dosha screening తయారు చేయము. నిజమైన chart మరియు qualified review అవసరం.",
+        "message_telugu": "Verify కాని profile వివరాల నుంచి dosha screening తయారు చేయము. నిజమైన chart మరియు qualified రివ్యూ అవసరం.",
     }
 
 
@@ -13755,7 +13755,7 @@ def api_bot_matches(tsap_id: str, limit: int = 3, request: Request = None):
             "text": "\n".join(sanitize_public_text(line) for line in lines),
             "matches": sanitize_public_payload(cards),
             "ranking_basis": "creation_time_descending",
-            "message_telugu": f"{len(cards)} profiles — profile details review చెయ్యండి; compatibility score ఇవ్వలేదు."}
+            "message_telugu": f"{len(cards)} profiles — profile details రివ్యూ చెయ్యండి; compatibility score ఇవ్వలేదు."}
 
 
 @app.get("/api/admin/offers")

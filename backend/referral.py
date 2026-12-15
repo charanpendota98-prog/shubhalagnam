@@ -670,7 +670,7 @@ def _payout_request_locked(user: Dict, amount: int, method: str = "upi", upi_id:
         return {"ok": False, "reason": "persistence_failed",
                 "message_telugu": "⚠️ Payout request could not be saved safely. Please try again."}
     return {"ok": True, "request": req, "wallet": st["wallet"],
-            "message_telugu": "✅ Payout request అందింది (%s • ₹%d). ఇది admin review కోసం queue లో ఉంది. Fixed processing time హామీ లేదు; dashboard లో status చూడండి."
+            "message_telugu": "✅ Payout request అందింది (%s • ₹%d). ఇది admin రివ్యూ కోసం queue లో ఉంది. Fixed processing time హామీ లేదు; dashboard లో status చూడండి."
                               % (req["id"], amount),
             "message_en": "Payout request %s for ₹%d was received and queued for manual review. Processing time is not guaranteed; check the dashboard for status."
                               % (req["id"], amount)}
@@ -1018,7 +1018,7 @@ def share_kit(user: Dict) -> Dict:
         f"వివరాలు: {rules_link}",
         f"మన వివాహ referral\nCode: {code}\nలింక్: {link}\n"
         f"ఉచిత నమోదు - 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి.\n"
-        f"ఏదైనా referral బహుమతి మొదటి చెల్లింపు అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}",
+        f"ఏదైనా referral బహుమతి మొదటి చెల్లింపు అర్హత మరియు మాన్యువల్ రివ్యూకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}",
     ]
 
     video_kit_en = [
@@ -1037,15 +1037,15 @@ def share_kit(user: Dict) -> Dict:
     ]
     video_kit_te = [
         {"style": "15-second informational video", "script": (
-            f"మన వివాహలో ఉచితంగా నమోదు చేసుకోండి. నమోదుతో 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. "
-            f"నా referral link: {link}. ఏదైనా బహుమతి అర్హత మరియు మాన్యువల్ సమీక్షకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}."
+            f"మన వివాహలో ఉచితంగా రిజిస్టర్ చేసుకోండి. నమోదుతో 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. "
+            f"నా referral link: {link}. ఏదైనా బహుమతి అర్హత మరియు మాన్యువల్ రివ్యూకు లోబడి ఉంటుంది. నిబంధనలు: {rules_link}."
         )},
         {"style": "30-second informational video", "script": (
-            f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో మీ ప్రొఫైల్ నమోదు చేసుకోండి. నమోదు ఉచితం; 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. "
+            f"తెలుగు వివాహ ప్రొఫైల్ కోసం చూస్తున్నారా? మన వివాహలో మీ ప్రొఫైల్ రిజిస్టర్ చేసుకోండి. నమోదు ఉచితం; 3 ఆసక్తి రిక్వెస్ట్‌లు లభిస్తాయి. "
             f"ప్లాన్ ధరలు, చెల్లుబాటు మరియు సంప్రదింపు అనుమతి నియమాలు ముందుగా పరిశీలించండి. నా లింక్ {link}. "
             f"చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1, రిఫరర్‌కు +2 ఆసక్తి రిక్వెస్ట్ క్రెడిట్‌లు వస్తాయి; "
             f"ఈ క్రెడిట్‌లు ఏదైనా ఒక్కసారి బహుమతికి వేరు. బహుమతి ఉంటే, అది మొదటి అర్హత కలిగిన వినియోగదారు ప్లాన్ చెల్లింపుపై మాత్రమే; "
-            f"మినహాయింపులు మరియు మాన్యువల్ సమీక్ష వర్తిస్తాయి. నిబంధనలు: {rules_link}."
+            f"మినహాయింపులు మరియు మాన్యువల్ రివ్యూ వర్తిస్తాయి. నిబంధనలు: {rules_link}."
         )},
     ]
 
@@ -1197,15 +1197,15 @@ def referral_terms_telugu() -> Dict:
             "🎁 Valid referral attachment అయినప్పుడు referrer కు +2 interest-request credits, కొత్త user కు +1 interest-request credit వస్తాయి. ఇవి cash reward కాదు; వేర్వేరు credits.",
             "🔁 ఒక్క referred user పై first qualifying consumer-plan payment కు మాత్రమే reward. తర్వాతి plan payments/renewals పై మళ్లీ commission లేదు.",
             "🏅 3 / 10 / 25 / 50 qualifying rewards వద్ద dashboard tier badge మారుతుంది. Tier వల్ల అదనపు cash, commission, support, report లేదా ఇతర perk లేదు.",
-            f"💸 Payout request కనీసం ₹{MIN_PAYOUT}. Wallet నుంచి request చేసిన తర్వాత admin review ఉంటుంది; auto/instant UPI transfer లేదా fixed processing time హామీ లేదు. Status/settlement వివరాలు dashboard లో చూడండి.",
-            "🔎 High-volume, duplicate, self-referral, fake-payment, chargeback లేదా spam నమూనాలు review చేయబడవచ్చు. No fixed referral-count cap ఉన్నా, reward eligibility మరియు review నియమాలు వర్తిస్తాయి.",
+            f"💸 Payout request కనీసం ₹{MIN_PAYOUT}. Wallet నుంచి request చేసిన తర్వాత admin రివ్యూ ఉంటుంది; auto/instant UPI transfer లేదా fixed processing time హామీ లేదు. Status/settlement వివరాలు dashboard లో చూడండి.",
+            "🔎 High-volume, duplicate, self-referral, fake-payment, chargeback లేదా spam నమూనాలు రివ్యూ చేయబడవచ్చు. No fixed referral-count cap ఉన్నా, reward eligibility మరియు రివ్యూ నియమాలు వర్తిస్తాయి.",
             "↩️ Eligible payment refund/chargeback అయితే సంబంధిత reward wallet నుంచి reverse చేయబడవచ్చు.",
             "📊 Dashboard లో నమోదు, qualifying rewards, wallet మరియు payout status చూపబడతాయి. Pending registrations ను భవిష్యత్ ఆదాయంగా లేదా హామీగా లెక్కించము.",
         ],
         "not_allowed": ["Self-referral or fake/duplicate registrations", "Fake payments or chargeback abuse",
                         "Bulk unsolicited messages or spam", "Referral reward claims for excluded payment types",
                         "Fake profiles or misleading marketing"],
-        "no_conditions_telugu": "నిర్దిష్ట referral-count cap లేదు. కానీ ప్రతి ₹50 reward కు first qualifying consumer-plan payment నియమాలు వర్తిస్తాయి; duplicate, fake, self-referral లేదా spam patterns review చేయబడవచ్చు.",
+        "no_conditions_telugu": "నిర్దిష్ట referral-count cap లేదు. కానీ ప్రతి ₹50 reward కు first qualifying consumer-plan payment నియమాలు వర్తిస్తాయి; duplicate, fake, self-referral లేదా spam patterns రివ్యూ చేయబడవచ్చు.",
         "no_conditions_en": "There is no fixed referral-count cap. Each possible ₹50 reward still depends on first qualifying consumer-plan payment rules; duplicate, fake, self-referral, or spam patterns may be reviewed.",
         "reward_amount": FIRST_PAY_COMMISSION,
         "qualifying_plan_codes": sorted(QUALIFYING_PLAN_CODES),
@@ -1266,7 +1266,7 @@ def referrer_commission_text(referrer, referee, result):
         f"🎉 శుభవార్త {ref_name} గారు! *{friend_name}* గారి మొదటి eligible consumer-plan payment పై ₹{amt} referral reward మీ wallet లో నమోదు అయింది.",
         f"ఇది bank/UPI payout కాదు. ప్రస్తుత wallet: ₹{_money(st.get('wallet', 0))}.",
         f"Tier: {tier} ({st.get('paid_count', 0)} qualifying referrals); tier label కు అదనపు cash లేదా commission లేదు.",
-        f"Payout కోసం కనీసం ₹{MIN_PAYOUT} wallet balance తో request పెట్టండి. Request admin review లో ఉంటుంది; fixed processing time హామీ లేదు.",
+        f"Payout కోసం కనీసం ₹{MIN_PAYOUT} wallet balance తో request పెట్టండి. Request admin రివ్యూలో ఉంటుంది; fixed processing time హామీ లేదు.",
         f"నియమాలు: {SITE_URL}/referral",
     ]
     if milestone.get("title"):
@@ -1346,7 +1346,7 @@ LEDGER_LABELS = {
     "commission":     ("First-plan referral reward", "మొదటి ప్లాన్ రిఫరల్ రివార్డ్"),
     "milestone":      ("Milestone reward", "మైల్‌స్టోన్ రివార్డ్"),
     "reversal":       ("Refund / chargeback clawback", "రిఫండ్ క్లాబ్యాక్"),
-    "payout_request": ("Payout requested (review)", "పేఅవుట్ రిక్వెస్ట్ (సమీక్ష)"),
+    "payout_request": ("Payout requested (review)", "పేఅవుట్ రిక్వెస్ట్ (రివ్యూ)"),
     "payout_paid":    ("Payout paid", "పేఅవుట్ చెల్లించబడింది"),
     "payout_reject":  ("Payout returned to wallet", "పేఅవుట్ వాలెట్‌కు తిరిగి"),
 }
@@ -1398,7 +1398,7 @@ def _invite_label(inv: Dict) -> Dict[str, str]:
     labels = {
         "sent":     ("Link ready — not opened yet", "లింక్ సిద్ధం — ఇంకా తెరవలేదు"),
         "clicked":  ("Opened the link", "లింక్ తెరిచారు"),
-        "joined":   ("Registered — waiting for a qualifying plan", "నమోదు అయ్యారు — అర్హమైన ప్లాన్ కోసం వేచి ఉంది"),
+        "joined":   ("Registered — waiting for a qualifying plan", "రిజిస్టర్ అయ్యారు — అర్హమైన ప్లాన్ కోసం వేచి ఉంది"),
         "rewarded": ("Rewarded — first qualifying plan paid", "రివార్డ్ వచ్చింది — మొదటి అర్హమైన ప్లాన్ చెల్లింపు"),
     }
     en, te = labels[stage]
@@ -1415,7 +1415,7 @@ def _invite_next(inv: Dict) -> Dict[str, str]:
                 "next_te": "లింక్ తెరిచారు కానీ నమోదు కాలేదు. చిన్న రిమైండర్ సాయం చేస్తుంది."}
     if stage == "joined":
         return {"next_en": "Registered. A reward needs their first eligible paid consumer-plan payment — nothing is earned before that.",
-                "next_te": "నమోదు అయ్యారు. రివార్డ్ కు వారి మొదటి అర్హమైన వ్యక్తిగత ప్లాన్ చెల్లింపు అవసరం — అంతకు ముందు ఏదీ లభించదు."}
+                "next_te": "రిజిస్టర్ అయ్యారు. రివార్డ్ కు వారి మొదటి అర్హమైన వ్యక్తిగత ప్లాన్ చెల్లింపు అవసరం — అంతకు ముందు ఏదీ లభించదు."}
     return {"next_en": "Done. Refer someone new — one reward per person, once.",
             "next_te": "పూర్తి. కొత్తవారిని పరిచయం చేయండి — ఒక్కొక్కరికి ఒక్కసారి మాత్రమే."}
 
@@ -1483,7 +1483,7 @@ def invite_create(user: Dict, name: str, phone: str = "", channel: str = "whatsa
     if digits and len(digits) != 10:
         return {"ok": False, "reason": "bad_phone",
                 "message_en": "Enter a 10-digit mobile number, or leave it empty to send by name.",
-                "message_telugu": "10 అంకెల మొబైల్ నంబర్ ఇవ్వండి, లేదా ఖాళీగా వదిలి పేరుతో పంపండి."}
+                "message_telugu": "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి, లేదా ఖాళీగా వదిలి పేరుతో పంపండి."}
 
     today = _today()
     sent_today = sum(1 for i in invites if str(i.get("sent_at", ""))[:10] == today)
@@ -1746,7 +1746,7 @@ def wallet_statement(user: Dict, types: Optional[List[str]] = None,
         "payouts_open": payouts_enabled(),
         "can_request_payout": payouts_enabled() and wallet >= MIN_PAYOUT,
         "note_en": "Manual admin review applies to every payout; processing time is not guaranteed.",
-        "note_te": "ప్రతి పేఅవుట్‌కు మాన్యువల్ సమీక్ష వర్తిస్తుంది; సమయం హామీ కాదు.",
+        "note_te": "ప్రతి పేఅవుట్‌కు మాన్యువల్ రివ్యూ వర్తిస్తుంది; సమయం హామీ కాదు.",
     }
 
 
@@ -1788,7 +1788,7 @@ def earnings_explainer(user: Dict, all_users: List[Dict]) -> Dict:
         else:
             stage = "waiting"
             why_en = "Registered, but no eligible first consumer-plan payment yet."
-            why_te = "నమోదు అయ్యారు, కానీ ఇంకా అర్హమైన మొదటి వినియోగదారు ప్లాన్ చెల్లింపు లేదు."
+            why_te = "రిజిస్టర్ అయ్యారు, కానీ ఇంకా అర్హమైన మొదటి వినియోగదారు ప్లాన్ చెల్లింపు లేదు."
             next_en = ("A reward needs their first paid consumer plan "
                        f"(₹{MIN_QUALIFYING_AMOUNT}+). Add-ons, boosts, renewals and B2B plans do not qualify.")
             next_te = (f"రివార్డ్ కు వారి మొదటి వ్యక్తిగత ప్లాన్ చెల్లింపు (₹{MIN_QUALIFYING_AMOUNT}+) అవసరం. "
@@ -1968,7 +1968,7 @@ def referral_insights(user: Dict, all_users: List[Dict]) -> Dict:
             "title_en": "Explain the plan to friends who registered but have not paid",
             "title_te": "నమోదైనా చెల్లింపు చేయని వారికి ప్లాన్ వివరించండి",
             "why_en": f"{explainer['counts']['waiting']} friend(s) are registered. A reward needs their first eligible plan payment — never promise one.",
-            "why_te": f"{explainer['counts']['waiting']} మంది నమోదు అయ్యారు. రివార్డ్ కు వారి మొదటి అర్హమైన ప్లాన్ చెల్లింపు అవసరం — హామీ ఇవ్వకండి.",
+            "why_te": f"{explainer['counts']['waiting']} మంది రిజిస్టర్ అయ్యారు. రివార్డ్ కు వారి మొదటి అర్హమైన ప్లాన్ చెల్లింపు అవసరం — హామీ ఇవ్వకండి.",
             "href": "/pricing",
         })
     if float(st.get("wallet", 0) or 0) >= MIN_PAYOUT:
@@ -1976,7 +1976,7 @@ def referral_insights(user: Dict, all_users: List[Dict]) -> Dict:
             "title_en": "Your wallet is above the payout minimum",
             "title_te": "మీ వాలెట్ పేఅవుట్ కనిష్ఠం దాటింది",
             "why_en": f"₹{st.get('wallet')} available; the minimum request is ₹{MIN_PAYOUT}. Review is manual and timing is not guaranteed.",
-            "why_te": f"₹{st.get('wallet')} అందుబాటులో ఉంది; కనిష్ఠం ₹{MIN_PAYOUT}. సమీక్ష మాన్యువల్, సమయం హామీ కాదు.",
+            "why_te": f"₹{st.get('wallet')} అందుబాటులో ఉంది; కనిష్ఠం ₹{MIN_PAYOUT}. రివ్యూ మాన్యువల్, సమయం హామీ కాదు.",
             "href": "/referral",
         })
     opened_not_joined = sum(1 for inv in invites
