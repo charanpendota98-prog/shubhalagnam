@@ -46,7 +46,8 @@
    preview is scaled to the width it has instead of pushing the page sideways.
    The canvas keeps its 800px layout size, so the JPG export and the print
    output are untouched. */
-.biodata-preview-host{width:100%;max-width:100%;overflow:hidden;padding-bottom:1rem}
+.biodata-preview-host{position:relative;width:100%;max-width:100%;overflow:hidden;padding-bottom:1rem}
+.biodata-preview-placeholder,.biodata-preview-noscript{position:absolute;top:1.25rem;left:0;right:0;margin:0;text-align:center;font-size:.875rem;line-height:1.5;color:#64748b}
 .biodata-preview-scaled{width:800px;transform-origin:top left;margin:0}
 /* Paint nothing until the scale is measured: the 800px canvas at scale 1 inside
    a phone-width host is the wrong size, and it used to be painted for the whole
