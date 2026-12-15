@@ -100,9 +100,12 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
           <LockKeyhole aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>
           {te ? "1 ఆసక్తి రిక్వెస్ట్ = 1 క్రెడిట్. అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. డిక్లైన్ చేస్తే ఖర్చు అయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు." : "One interest request = one credit. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed; a decline returns one request credit once."}</span>
         </div>
-        <div className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* data-testid is a rendering contract, not a styling hook: the browser
+            harness waits on this and on each card's data-plan-code instead of on
+            copy, so a copy edit cannot look like an infrastructure failure. */}
+        <div data-testid="pricing-catalogue" className="mt-5 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...(free ? [free] : []), ...paid].map((p) => (
-              <div key={p.code} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
+              <div key={p.code} data-plan-code={p.code} data-plan-price={p.price} className="rounded-2xl border border-gray-200 p-5 bg-white shadow-sm">
                 <div className="flex items-baseline justify-between">
                   <div className="font-bold text-[#7A0C2E] text-lg">{te ? (PLAN_NAMES_TE[p.code] || p.label) : apiDisplayMessage({ message_en: p.label }, false, "Plan")}</div>
                   <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఉచితం" : "FREE") : `₹${p.price}`}</div>
