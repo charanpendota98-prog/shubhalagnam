@@ -4536,6 +4536,22 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
    genuinely wider than its box, so a normal word never splits. */
 .telugu, [lang="te"] { word-break: keep-all; overflow-wrap: anywhere; }
 
+/* Telugu matras attach to the consonant they belong to. Letter-spacing, positive
+   or negative, pulls them off it, so a tracked eyebrow reads as broken words
+   ("నిజ మైన" for నిజమైన), and text-transform does nothing in a script with no
+   case. Neutralise both for Telugu text only, keyed on the document language the
+   shell already sets (te-IN): :lang(te) matches it, [lang="te"] does not.
+   Latin runs that carry their own tracking keep it by marking themselves
+   lang="en", and the wordmark is exempt by class. */
+/* !important because the tracking arrives through single-class utilities and
+   through more specific component rules alike, and this is an invariant rather
+   than a preference: Telugu text must not be tracked. Exemptions above are
+   handled in the selector, not by losing the specificity fight. */
+:lang(te) :not(:lang(en), .brand-name, .brand-name *, .tracking-keep) {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
 /* Between 901 and 1100 the side-by-side layout survives by narrowing the panel
    instead of dropping to the card, which keeps the band compact and the face clear. */
 @media (min-width: 901px) and (max-width: 1100px) {
