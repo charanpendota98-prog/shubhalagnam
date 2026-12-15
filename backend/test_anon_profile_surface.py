@@ -40,9 +40,10 @@ IDENTITY_VALUES = {
 IDENTITY_KEYS = {"full_name", "caste", "sub_caste", "education", "education_detail",
                  "job", "company", "salary", "phone", "phone_masked", "about_myself",
                  "family_details", "tsap_id"}
-PUBLIC_KEYS = {"profile_for", "gender", "age", "marital_status", "district", "state",
-               "has_photo", "photo_url", "selfie_verified", "id_verified", "boosted",
-               "placement_label", "teaser"}
+# The public shape is the projection itself, not a copy of it: a field added to
+# main._public_teaser is covered here in one place, and a surface that invents a
+# key of its own fails below instead of needing this list edited again.
+PUBLIC_KEYS = set(main._public_teaser({}))
 
 APPROVED_ID = "TSAP-ZZSENTINEL1"
 PRIVATE_PHOTO_ID = "TSAP-ZZSENTINEL2"
