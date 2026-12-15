@@ -12828,7 +12828,7 @@ def _operational_health_payload() -> dict:
             "orders": len(PP.PAY_ORDERS),
         },
         "wa_queue": wa_q,
-        "message_telugu": "✅ Server bane ఉంది",
+        "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
 
@@ -12896,7 +12896,7 @@ def api_health(request: Request):
         "version": "2.2-hardened",
         "time": datetime.utcnow().isoformat(),
         "status": "ok",
-        "message_telugu": "✅ Server bane ఉంది",
+        "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
 
