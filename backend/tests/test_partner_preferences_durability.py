@@ -22,7 +22,7 @@ def test_preference_checkpoint_rollback_and_retry(throws, existing):
             if throws:raise OSError('synthetic checkpoint')
             return False
         return True
-    scope={'datetime':datetime,'Request':object,'HTTPException':HTTPException,'_find_user':lambda ident:user,'require_owner':lambda *a:None,'DBSTORE':SimpleNamespace(save=save,snapshot=lambda *a:{}),'DB_USERS':[],'DB_INTERESTS':[],'DB_PAYMENTS':[],'DB_OTPS':{},'VERIFIED_PHONES':set(),'DB_VIEWS':[],'DB_SAVES':[],'DB_DIGEST':[],'DB_REPORTS':[],'DB_BLOCKS':[]}
+    scope={'datetime':datetime,'Request':object,'HTTPException':HTTPException,'_find_user':lambda ident:user,'require_owner':lambda *a:None,'DBSTORE':SimpleNamespace(save=save,snapshot=lambda *a:{}),'DB_USERS':[],'DB_INTERESTS':[],'DB_PAYMENTS':[],'DB_OTPS':{},'VERIFIED_PHONES':set(),'DB_VIEWS':[],'DB_SAVES':[],'DB_DIGEST':[],'DB_REPORTS':[],'DB_BLOCKS':[],'_must_have_that_matches_nobody':lambda user,keys:''}
     exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),'exec'),scope)
     payload={'tsap_id':'FICTIONAL','age_min':27,'age_max':34,'height_min':"5'0\"",'height_max':"5'4\""}
     with pytest.raises(HTTPException) as exc:scope['save_partner_preferences'](payload,None)
