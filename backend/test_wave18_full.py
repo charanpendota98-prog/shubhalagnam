@@ -10,6 +10,7 @@
 Run:  WA_TEST_FAST=1 python3 test_wave18_full.py   (backend/ nunchi)
 """
 import os
+import re
 import sys
 
 os.environ.setdefault("WA_TEST_FAST", "1")
@@ -142,10 +143,22 @@ if approved_test_profile:
 NTID = reg("Wave Eighteen Unapproved", "9963666611").json().get("tsap_id", "")
 t = client.get("/api/home/teasers?limit=6").json()
 ids = [x.get("tsap_id") for x in t.get("teasers", [])]
-check("C1 teasers count + blur flag", t.get("count", 0) > 0 and all(x.get("blur") for x in t.get("teasers", [])), t.get("count"))
-check("C2 no phone/photo leak", not any((x.get("phone") or x.get("photo_url")) for x in t.get("teasers", [])), "LEAK!")
+# The public teaser projection publishes no photo at all: photo_url is always empty and
+# only has_photo is exposed, so the blur flag the old check required no longer exists by
+# design (SECURITY_AUDIT.md, 2026-12-10). Assert the behaviour it was protecting - every
+# anonymous row is a teaser row and none carries a published photo - rather than a field
+# name that was deliberately removed.
+teasers = t.get("teasers", [])
+check("C1 teasers are teaser rows with no published photo",
+      t.get("count", 0) > 0 and all(x.get("teaser") is True and not x.get("photo_url") for x in teasers),
+      t.get("count"))
+check("C2 no phone/photo leak", not any((x.get("phone") or x.get("photo_url")) for x in teasers), "LEAK!")
 check("C3 unapproved excluded", NTID not in ids, ids[:4])
-check("C4 CTA telugu push", "REGISTER" in t.get("cta_telugu", ""), t.get("cta_telugu"))
+# The CTA is Telugu-only under the copy rules; the romanised "REGISTER" the old check
+# demanded is exactly what the romanisation sweep removed. Assert the meaning and the
+# absence of any English run, so a reword passes and a drift back to romanisation fails.
+cta = t.get("cta_telugu", "")
+check("C4 CTA telugu push", "రిజిస్టర్" in cta and not re.search(r"[A-Za-z]{4,}", cta), cta)
 check("D1 unlock_ parse", parse_start_ref("/start unlock_TSAP-F-2025-1042") == {
     "raw": "unlock_TSAP-F-2025-1042", "kind": "unlock", "value": "TSAP-F-2025-1042"},
     parse_start_ref("/start unlock_TSAP-F-2025-1042"))
