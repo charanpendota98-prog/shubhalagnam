@@ -287,7 +287,7 @@ for _key in ("BOT_TOKEN", "TELEGRAM_BOT_TOKEN", "TSAP_API_KEY", "WHATSAPP_TOKEN"
 import main  # noqa: E402
 
 @contextmanager
-def test_client_without_startup(app):
+def client_without_startup(app):  # a @contextmanager helper, not a test: pytest collects any test_ name
     """Avoid workers, restore jobs, and repository backups in a route-only test."""
     startup = list(app.router.on_startup)
     shutdown = list(app.router.on_shutdown)
@@ -301,7 +301,7 @@ def test_client_without_startup(app):
         app.router.on_shutdown[:] = shutdown
 
 
-with test_client_without_startup(main.app) as c:
+with client_without_startup(main.app) as c:
     check("GET /api/vendors/categories", c.get("/api/vendors/categories").json()["count"] == 18)
     package_payload = c.get("/api/vendors/packages").json()
     check("GET /api/vendors/packages (6 + addons + slots)",

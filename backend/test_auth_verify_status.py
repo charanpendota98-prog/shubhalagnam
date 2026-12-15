@@ -56,3 +56,9 @@ def test_valid_cookie_alone_is_200_valid_true(monkeypatch):
     body = r.json()
     assert body.get("valid") is True
     assert body.get("tsap_id") == "MV000001"
+
+
+if __name__ == "__main__":
+    import pytest
+
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

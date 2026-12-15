@@ -1,0 +1,3 @@
+# Modules the gate runs that are not tests. One per line: filename, then a reason.
+# Everything else in backend/test_*.py must execute the tests it declares.
+test_storage.py helper module imported by other suites to isolate stores; it defines no tests and prints nothing by design
