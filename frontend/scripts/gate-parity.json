@@ -1,7 +1,6 @@
 {
   "_comment": "Files a runner does not currently execute. Every entry needs a reason, and scripts/gate-parity.mjs fails if an entry is stale (the file is wired now, or no longer exists), so this list cannot rot the way the orphans it replaces did. Fix the reason or the wiring; never add an entry without one.",
   "specs": {
-    "tests/control-session-gate.spec.ts": "Real guard, blocked on a decision: signed out, /owner, /growth and /admin/photos answer 200 with the not-found body, and this spec demands 404. Wiring it today reddens the gate on a product decision nobody has made.",
     "tests/pwa-install.spec.ts": "Install-bar placement. Not yet run to green against a built server; wire once it is.",
     "tests/pwa-cooldown.spec.ts": "Install-bar cooldown policy. Not yet run to green against a built server; wire once it is.",
     "tests/vendor-cta-price.spec.ts": "Directory empty-state CTA must name the cheapest listing. Not yet run to green; wire once it is.",
