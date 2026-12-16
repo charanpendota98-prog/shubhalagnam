@@ -68,7 +68,7 @@ export default function ProfileCompletionPrompt() {
             : `Your profile is ${done} of ${review.core_total} complete. Add the rest and send it for review.`}
         </p>
         <div className="flex items-center gap-2">
-          <Link href="/me" className="inline-flex min-h-9 items-center rounded-xl bg-maroon px-3 py-1.5 text-xs font-bold text-white">
+          <Link href="/me?panel=edit" className="inline-flex min-h-9 items-center rounded-xl bg-maroon px-3 py-1.5 text-xs font-bold text-white">
             {te ? "ప్రొఫైల్ తెరవండి" : "Open your profile"}
           </Link>
           <button type="button" onClick={() => setDismissed(true)} aria-label={te ? "మూసివేయండి" : "Dismiss"} className="min-h-9 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900">

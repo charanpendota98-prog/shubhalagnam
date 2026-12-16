@@ -99,11 +99,11 @@ export default function MePage() {
   const te = lang === "te";
   const { id: myId } = useMemberId();
   const [tab, setTab] = useState<Tab>("preferences");
-  // The success screen and the completion prompt both send an incomplete member
-  // here to fill the fields they are missing, and the form lives behind the "edit"
-  // tab. Default that member to the form; a member with nothing missing still
-  // lands on preferences. Guarded so it happens once, on the first profile read,
-  // and a member who deliberately picks another tab keeps it.
+  // The success screen and the completion prompt both send a member here to finish
+  // their profile, and the form lives behind the "edit" tab. They say so in the link
+  // (/me?panel=edit), and only that marker opens the form. Missing fields on their
+  // own are not a request to fill them in: a member who lands on plain /me keeps the
+  // tab the page opens with. Read once, on the first profile read.
   const tabDefaulted = useRef(false);
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
@@ -138,7 +138,12 @@ export default function MePage() {
       setVisibility(hidden ? "hidden" : "visible");
       if (!tabDefaulted.current) {
         tabDefaulted.current = true;
-        if (Array.isArray(data.missing_fields) && data.missing_fields.length > 0) setTab("edit");
+        // Only a member who was sent here to finish the form opens on it. The marker
+        // is the whole signal: never the shape of the payload, and never a guess about
+        // what a member with gaps must have wanted.
+        let sentToForm = false;
+        try { sentToForm = new URLSearchParams(window.location.search).get("panel") === "edit"; } catch { sentToForm = false; }
+        if (sentToForm) setTab("edit");
       }
     });
     return () => { active = false; };

@@ -1837,7 +1837,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </ul>
                   </div>
                 )}
-                <Link href="/me" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-maroon px-4 py-2 text-sm font-bold text-white">
+                <Link href="/me?panel=edit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-maroon px-4 py-2 text-sm font-bold text-white">
                   {T("ప్రొఫైల్ పూర్తి చేయండి", "Finish your profile")}
                 </Link>
               </div>
@@ -1964,7 +1964,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             {/* Action CTA Buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <Link
-                href="/me"
+                href="/me?panel=edit"
                 className="py-3.5 px-4 rounded-xl gold-gradient text-maroon font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-gold hover:brightness-105 transition"
               >
                 <Pencil aria-hidden="true" className="mv-registration-result-icon" />
