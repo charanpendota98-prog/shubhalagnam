@@ -181,13 +181,11 @@ export default function LagnaPatrikaStudio() {
       };
       add(te ? "॥ శ్రీరస్తు • శుభమస్తు • అవిఘ్నమస్తు ॥" : "Sri Rastu • Shubhamastu • Avighnamastu", 32, "bold", currentTheme.accent);
       add(slokaText, 22, "italic", "#555555", 30);
-      // Canvas text falls back to the device's sans-serif fonts, which may not include emoji glyphs.
-      // Keep the export's role and section labels as text so they do not become tofu boxes.
-      add(te ? "శుభ లగ్న పత్రిక" : "Wedding Invitation", 42, "bold", currentTheme.accent, 34);
-      person(te ? "వధువు" : "Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative);
-      person(te ? "వరుడు" : "Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative);
+      add(te ? "🪔 శుభ లగ్న పత్రిక 🪔" : "🪔 Auspicious Wedding Invitation 🪔", 42, "bold", currentTheme.accent, 34);
+      person(te ? "👰 వధువు" : "👰 Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative);
+      person(te ? "🤵 వరుడు" : "🤵 Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative);
       const panelFirst = rows.length;
-      add(te ? "శుభ ముహూర్త వివరాలు" : "Ceremony details", 30, "bold", currentTheme.accent, 20, 800);
+      add(te ? "🗓️ శుభ ముహూర్త వివరాలు" : "🗓️ Wedding Ceremony Details", 30, "bold", currentTheme.accent, 20, 800);
       add(`${te ? "తేదీ" : "Date"}: ${displayValue(details.date)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "సమయం" : "Time"}: ${displayValue(details.time)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "లగ్నం" : "Lagnam"}: ${displayValue(details.lagnam)}`, 26, "", "#222222", 12, 800);
@@ -408,15 +406,15 @@ export default function LagnaPatrikaStudio() {
                   <p className="mx-auto max-w-2xl break-words text-xs italic leading-relaxed text-gray-700 sm:text-sm">{slokaText}</p>
                 </header>
                 <h3 className={`inline-flex max-w-full items-center justify-center rounded-full border border-gold/40 bg-white/80 px-4 py-2 text-xl font-extrabold shadow-md sm:px-8 sm:text-2xl ${currentTheme.ink}`}>
-                  {te ? "శుభ లగ్న పత్రిక" : "Wedding Invitation"}
+                  🪔 {te ? "శుభ లగ్న పత్రిక" : "Wedding Invitation"} 🪔
                 </h3>
                 <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                  {previewPerson(te ? "వధువు" : "Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative, "rose")}
-                  {previewPerson(te ? "వరుడు" : "Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative, "amber")}
+                  {previewPerson(te ? "👰 వధువు" : "👰 Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative, "rose")}
+                  {previewPerson(te ? "🤵 వరుడు" : "🤵 Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative, "amber")}
                 </div>
                 <section className="rounded-2xl border border-gold/40 bg-white/85 p-4 text-center shadow-md sm:p-5">
                   <h4 className={`text-sm font-bold uppercase tracking-wide ${currentTheme.ink}`}>
-                    {te ? "శుభ ముహూర్త వివరాలు" : "Ceremony details"}
+                    💍 {te ? "శుభ ముహూర్త వివరాలు" : "Ceremony details"}
                   </h4>
                   <p className="mt-2 break-words text-base font-extrabold text-maroon sm:text-lg">{displayValue(details.date)}</p>
                   <p className="break-words text-sm font-semibold text-gray-800">

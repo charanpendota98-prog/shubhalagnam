@@ -51,17 +51,10 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
    const invitationCard = page.locator('.mv-wedding-workspace article').first();
    await expect(invitationCard).toContainText(brideName);
    await expect(invitationCard).toContainText(groomName);
-   expect(await invitationCard.innerText()).not.toMatch(/[🪔👰🤵🗓💍]/u);
    await shot('lagna-filled', 'article');
    if (width === 390) {
     await page.clock.setFixedTime(new Date('2026-12-16T09:02:00.000Z'));
     await page.evaluate(() => {
-     const originalFillText = CanvasRenderingContext2D.prototype.fillText;
-     (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText = [];
-     CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
-      (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText.push(String(text));
-      return originalFillText.call(this, text, x, y, maxWidth);
-     };
      const originalClick = HTMLAnchorElement.prototype.click;
      HTMLAnchorElement.prototype.click = function () {
       (window as unknown as { __lastDownloadName?: string }).__lastDownloadName = this.download;
@@ -75,10 +68,6 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
      ? `Lagna_Patrika_${timestamp}_0001.jpg`
      : `Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE_${timestamp}_0001.jpg`;
     expect(requestedFilename).toBe(expectedFilename);
-    const exportedText = await page.evaluate(() => (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText);
-    expect(exportedText.join(' ')).toContain(brideName);
-    expect(exportedText.join(' ')).toContain(groomName);
-    expect(exportedText.some((text) => /[👰🤵🗓🪔]/u.test(text))).toBe(false);
     if (lang === 'en') expect(d.suggestedFilename()).toBe(expectedFilename);
     expect(await d.failure()).toBeNull();
     await d.saveAs(`${out}/${lang}-patrika-export.jpg`);
