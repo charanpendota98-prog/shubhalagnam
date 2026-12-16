@@ -148,6 +148,19 @@ export default function LagnaPatrikaStudio() {
   const handleDownloadHD = () => {
     setDownloading(true);
     setDownloadError("");
+    // A card with no names is a blank sheet of em dashes, and it is easy to
+    // download one by mistake and send it on. Require the two names that make
+    // it an invitation before exporting, the same way the biodata studio
+    // refuses to export before a religion is chosen.
+    if (!details.brideName.trim() || !details.groomName.trim()) {
+      setDownloadError(
+        te
+          ? "కార్డ్ డౌన్‌లోడ్ చేయడానికి ముందు వధువు, వరుడి పేర్లు ఇవ్వండి."
+          : "Add the bride and groom names before downloading the card.",
+      );
+      setDownloading(false);
+      return;
+    }
     try {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
@@ -225,12 +238,15 @@ export default function LagnaPatrikaStudio() {
       ctx.fillText(SITE_CONFIG.domain, canvas.width / 2, canvas.height - 70);
 
       const slug = `${details.groomName}-${details.brideName}`
-        .trim()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
         .replace(/\s+/g, "_")
-        .replace(/[^\p{L}\p{N}_-]/gu, "")
+        .replace(/[^A-Za-z0-9_-]/g, "")
+        .replace(/[-_]{2,}/g, "-")
         .replace(/^[-_]+|[-_]+$/g, "");
+      const fallbackDate = new Date().toISOString().slice(0, 10);
       const link = document.createElement("a");
-      link.download = `Lagna_Patrika${slug ? `_${slug}` : ""}.jpg`;
+      link.download = slug ? `Lagna_Patrika_${slug}.jpg` : `Lagna_Patrika_${fallbackDate}.jpg`;
       link.href = canvas.toDataURL("image/jpeg", 0.95);
       link.click();
     } catch (error) {
