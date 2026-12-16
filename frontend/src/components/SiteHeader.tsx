@@ -119,6 +119,26 @@ const NAV_DESKTOP_MORE: NavItem[] = [
 /* 🔒 Admin (/admin, /growth, /admin/photos) is DELIBERATELY not linked anywhere in public UI
    (anti-scam) — team opens it by direct URL + X-Admin-Key only. */
 
+/**
+ * Routes whose own page carries the register offer on the first screen.
+ *
+ * MT-07 (decided 2026-12-16): on /matches a signed-out visitor meets a card whose
+ * primary action is Register. A second identical filled register button in the
+ * header, one screen above it, reads as pressure rather than clarity, so the
+ * header pill is suppressed there for a signed-out visitor. The header Login
+ * stays: a returning member still needs the way in.
+ *
+ * This is a rule with a name, not a style override, so a future page that carries
+ * its own offer is added here, and a route that does not is not affected.
+ */
+const ROUTES_WITH_OWN_REGISTER_OFFER = ["/matches"] as const;
+
+function pageCarriesRegisterOffer(pathname: string): boolean {
+  return ROUTES_WITH_OWN_REGISTER_OFFER.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
 export default function SiteHeader() {
   const duo = useDuo();
   const pathname = baseLocalePath(useBasePathname() || "/");
@@ -472,8 +492,10 @@ export default function SiteHeader() {
             </Link>
           )}
           {/* A member who is already signed in is not a prospective registrant:
-              the register pill used to sit beside their own account chip. */}
-          {!(ready && tsapId && sessionOk) && (
+              the register pill used to sit beside their own account chip.
+              A page that carries its own register offer (MT-07) does not get a
+              second one here. */}
+          {!(ready && tsapId && sessionOk) && !pageCarriesRegisterOffer(pathname) && (
             <Link
               href="/register"
               className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"

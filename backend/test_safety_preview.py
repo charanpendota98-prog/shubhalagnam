@@ -223,8 +223,9 @@ try:
         r = c.get("/api/blocks/%s" % b["tsap_id"]).json()
         check("GET /api/blocks/{id} lo undi", r["count"] == 1 and r["items"][0]["blocked"] == g["tsap_id"])
 
-        # Signed-out listings are teaser rows with no identity (0083/0090), so the block
-        # filter is checked the way a member sees it: signed in as the blocker.
+        # A signed-out listing now answers with a count and no rows at all, so the
+        # block filter can only be checked the way a member sees it: signed in as
+        # the blocker.
         import main  # noqa: PLC0415 — imported lazily elsewhere in this file
         s = c.get("/api/search", params={"viewer_id": b["tsap_id"], "limit": 50},
                   headers={"X-Tsap-Token": main.sign_token(b["tsap_id"])}).json()

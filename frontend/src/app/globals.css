@@ -4500,6 +4500,8 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   text-shadow: 0 1px 12px rgba(0,0,0,0.85);
 }
 .mv-stage__facts li { display: inline-flex; align-items: center; gap: 0.55rem; }
+.mv-stage__extra { margin: 0.55rem 0 0; color: #fff6ea; text-shadow: 0 1px 12px rgba(0,0,0,0.85); }
+.mv-stage__extra ul { margin: 0; padding: 0; list-style: none; }
 .mv-stage__facts li + li::before { content: ""; width: 4px; height: 4px; border-radius: 999px; background: #f3d27a; }
 .mv-stage--photo > .mv-stage__frame { border-color: rgba(255, 246, 220, 0.22); }
 /* Up to 1100px there is no room for a photo beside the panel without the panel

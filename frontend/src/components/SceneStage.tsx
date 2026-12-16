@@ -30,6 +30,7 @@ export default function SceneStage({
   footer,
   photo,
   facts,
+  children,
   className,
 }: {
   base?: string;
@@ -60,6 +61,12 @@ export default function SceneStage({
    * belong further down the page, not on the hero.
    */
   facts?: ReactNode;
+  /**
+   * A block that belongs inside the panel under the lead: a short list of what an
+   * account gets, for instance. Kept separate from `facts`, which is a single
+   * inline row of short items.
+   */
+  children?: ReactNode;
   className?: string;
 }) {
   // The light sweep is CSS motion, so Save-Data and reduced motion switch it off
@@ -111,6 +118,7 @@ export default function SceneStage({
         {eyebrow ? <p className="mv-stage__eyebrow">{eyebrow}</p> : null}
         <h1 className="mv-stage__title">{title}</h1>
         {lead ? <p className="mv-stage__lead">{lead}</p> : null}
+        {children ? <div className="mv-stage__extra">{children}</div> : null}
         {facts ? <ul className="mv-stage__facts">{facts}</ul> : null}
         {actions ? <div className="mv-stage__actions">{actions}</div> : null}
       </div>

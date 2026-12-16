@@ -19,6 +19,19 @@ type ReviewRecord = {
   note?: string;
 };
 
+type AshtakootRow = {
+  key: string; label_en: string; label_te: string;
+  points: number; max: number;
+  inputs_en: string; inputs_te: string; rule_en: string; rule_te: string;
+};
+type AshtakootResult = {
+  available: boolean; status: string;
+  label_en?: string; label_te?: string; inputs_en?: string; inputs_te?: string;
+  rows: AshtakootRow[]; total?: number | null; computed_out_of?: number;
+  omitted: string[]; reason_en?: string; reason_te?: string;
+  review_note_en?: string; review_note_te?: string;
+};
+
 type JathakamStatus = {
   success?: boolean;
   tsap_id?: string;
@@ -59,9 +72,9 @@ const COPY = {
     failedLabel: "Review state unavailable",
     failed: "The current document review state could not be confirmed. This does not mean no document was submitted. Try checking your own Profile ID again.",
     unknown: "The returned review state is not recognised here. No document or review conclusion can be confirmed.",
-    noCalculation: "Automatic horoscope calculations are unavailable here until a qualified review supplies an actual chart. We will never fill missing birth time, place, or planetary data by guessing.",
+    noCalculation: "A reviewed horoscope document is still the authoritative reading. The Ashtakoota calculation below is a traditional check on two fields a member entered, and it defers to a reviewed document whenever one exists.",
     pairTitle: "Compare two Jathakams",
-    pairCopy: "A compatibility score is intentionally not available from profile stars alone. Both people must provide their own authentic documents and receive an appropriate professional review before any family discussion.",
+    pairCopy: "The calculation below uses only the birth star and moon sign each member entered. Every koota is shown with the rule it applied, and the result is not a jathakam and not an astrologer's verdict.",
     pairCta: "Open the review workspace",
     trustTitle: "What this protects",
     trust: [
@@ -105,9 +118,9 @@ const COPY = {
     failedLabel: "రివ్యూ స్టేటస్ అందుబాటులో లేదు",
     failed: "ప్రస్తుత పత్రం రివ్యూ స్టేటస్‌ని నిర్ధారించలేకపోయాం. పత్రం సమర్పించలేదని దీని అర్థం కాదు. మీ స్వంత Profile ID తో మళ్లీ ప్రయత్నించండి.",
     unknown: "వచ్చిన రివ్యూ స్టేటస్‌ని ఇక్కడ గుర్తించలేకపోయాం. పత్రం లేదా రివ్యూ నిర్ణయాన్ని నిర్ధారించలేము.",
-    noCalculation: "అర్హత ఉన్న రివ్యూ ద్వారా అసలైన chart అందే వరకు automatic horoscope calculations ఇక్కడ అందుబాటులో ఉండవు. జన్మ సమయం, ప్రదేశం లేదా గ్రహ వివరాలు తెలియకపోతే మేము ఊహించి నింపము.",
+    noCalculation: "రివ్యూ చేసిన జాతక పత్రమే అధికారికం. కింది అష్టకూట లెక్కింపు ఇద్దరు సభ్యులు నమోదు చేసిన రెండు వివరాలపై సంప్రదాయ పరిశీలన; రివ్యూ చేసిన పత్రం ఉన్నప్పుడు అదే గెలుస్తుంది.",
     pairTitle: "రెండు జాతకాలను పోల్చడం",
-    pairCopy: "ప్రొఫైల్ నక్షత్రాల ఆధారంగా compatibility score ఉద్దేశపూర్వకంగా అందుబాటులో లేదు. ఇద్దరూ తమ అసలైన పత్రాలను సమర్పించి, తగిన నిపుణుల రివ్యూ పొందిన తర్వాతే కుటుంబ చర్చ జరగాలి.",
+    pairCopy: "కింది లెక్కింపు ఇద్దరు సభ్యులు నమోదు చేసిన నక్షత్రం మరియు రాశిని మాత్రమే వాడుతుంది. ప్రతి కూటం తన నియమంతో సహా కనిపిస్తుంది; ఇది జాతకం కాదు, జ్యోతిష్యుల తీర్పు కాదు.",
     pairCta: "రివ్యూ workspace తెరవండి",
     trustTitle: "ఇది ఎందుకు సురక్షితం",
     trust: [
@@ -153,6 +166,39 @@ export default function PoruthamPageClient() {
   const [loading, setLoading] = useState(false);
   const [statusReadFailed, setStatusReadFailed] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Ashtakoota: a traditional calculation from two member-entered fields, shown
+  // with its working. It is not a jathakam and it is not a verdict, so the label
+  // and the per-koota rows are rendered together and never one without the other.
+  const [akBride, setAkBride] = useState("");
+  const [akGroom, setAkGroom] = useState("");
+  const [ak, setAk] = useState<AshtakootResult | null>(null);
+  const [akBusy, setAkBusy] = useState(false);
+  const [akError, setAkError] = useState("");
+
+  const runAshtakoot = async () => {
+    const bride = akBride.trim().toUpperCase();
+    const groom = akGroom.trim().toUpperCase();
+    if (!bride || !groom) {
+      setAkError(te ? "రెండు ప్రొఫైల్ ఐడీలు ఇవ్వండి." : "Enter both profile IDs.");
+      return;
+    }
+    setAkBusy(true);
+    setAkError("");
+    setAk(null);
+    try {
+      const response = await fetch(`/api/porutham?bride=${encodeURIComponent(bride)}&groom=${encodeURIComponent(groom)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        setAkError(te ? "లెక్కింపు అందుబాటులో లేదు. ఐడీలు సరిచూసుకోండి." : "The calculation is not available. Check both profile IDs.");
+        return;
+      }
+      setAk((data?.ashtakoot as AshtakootResult) || null);
+    } catch {
+      setAkError(te ? "కనెక్షన్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Connection problem. Please try again.");
+    } finally {
+      setAkBusy(false);
+    }
+  };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadStatus = useCallback(async (id: string) => {
@@ -341,11 +387,59 @@ export default function PoruthamPageClient() {
       </div>
 
       <div className="mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
-        <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="jathakam-pair-title">
-          <p lang="en" className="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#8b5364]">No shortcut</p>
-          <h2 id="jathakam-pair-title" className="mt-2 text-xl font-extrabold text-[#5c0822]">{copy.pairTitle}</h2>
+        <section className="rounded-[1.75rem] border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="ashtakoot-title">
+          <p lang="en" className="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#8b5364]">{te ? "సంప్రదాయ లెక్కింపు" : "Traditional calculation"}</p>
+          <h2 id="ashtakoot-title" className="mt-2 text-xl font-extrabold text-[#5c0822]">{te ? "అష్టకూట లెక్కింపు" : "Ashtakoota calculation"}</h2>
           <p className="mt-3 text-sm leading-6 text-slate-600">{copy.pairCopy}</p>
-          <Link href="#jathakam-upload-title" className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-[#7a0c2e]/25 px-4 py-2.5 text-sm font-bold text-[#7a0c2e]">{copy.pairCta} →</Link>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-slate-800" htmlFor="ashtakoot-bride">
+              {te ? "వధువు ప్రొఫైల్ ఐడీ" : "Bride profile ID"}
+              <input id="ashtakoot-bride" value={akBride} onChange={(event) => setAkBride(event.target.value.toUpperCase())} placeholder="MV..." autoComplete="off" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm outline-none focus:border-[#7a0c2e] focus:ring-2 focus:ring-[#7a0c2e]/20" />
+            </label>
+            <label className="block text-xs font-bold text-slate-800" htmlFor="ashtakoot-groom">
+              {te ? "వరుడి ప్రొఫైల్ ఐడీ" : "Groom profile ID"}
+              <input id="ashtakoot-groom" value={akGroom} onChange={(event) => setAkGroom(event.target.value.toUpperCase())} placeholder="MV..." autoComplete="off" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm outline-none focus:border-[#7a0c2e] focus:ring-2 focus:ring-[#7a0c2e]/20" />
+            </label>
+          </div>
+          <button type="button" onClick={() => void runAshtakoot()} disabled={akBusy} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#7a0c2e] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+            {akBusy ? (te ? "లెక్కిస్తోంది…" : "Calculating…") : (te ? "లెక్కించండి" : "Calculate")}
+          </button>
+          {akError ? <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">{akError}</p> : null}
+
+          {ak && ak.available ? (
+            <div className="mt-5" role="region" aria-label={te ? "అష్టకూట లెక్కింపు ఫలితం" : "Ashtakoota calculation result"}>
+              <p className="rounded-xl bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-950">{te ? ak.label_te : ak.label_en}</p>
+              <p className="mt-2 text-[11px] leading-5 text-slate-600">{te ? ak.inputs_te : ak.inputs_en}</p>
+              <table className="mt-3 w-full border-collapse text-left text-[11px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th scope="col" className="py-1.5 pr-2 font-bold">{te ? "కూటం" : "Koota"}</th>
+                    <th scope="col" className="py-1.5 pr-2 font-bold">{te ? "వాడిన వివరాలు" : "Inputs used"}</th>
+                    <th scope="col" className="py-1.5 pr-2 font-bold">{te ? "నియమం" : "Rule applied"}</th>
+                    <th scope="col" className="py-1.5 text-right font-bold">{te ? "పాయింట్లు" : "Points"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ak.rows.map((row) => (
+                    <tr key={row.key} className="border-b border-slate-100 align-top">
+                      <th scope="row" className="py-1.5 pr-2 font-bold text-slate-800">{te ? row.label_te : row.label_en}</th>
+                      <td className="py-1.5 pr-2 text-slate-600">{te ? row.inputs_te : row.inputs_en}</td>
+                      <td className="py-1.5 pr-2 text-slate-600">{te ? row.rule_te : row.rule_en}</td>
+                      <td className="py-1.5 text-right font-mono font-bold text-slate-900">{row.points} / {row.max}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-3 text-sm font-black text-[#5c0822]">
+                {te ? `మొత్తం ${ak.total} / ${ak.computed_out_of}` : `Total ${ak.total} of ${ak.computed_out_of}`}
+                {ak.omitted.length > 0 ? (te ? ` · లెక్కించలేదు: ${ak.omitted.join(", ")}` : ` · not computed: ${ak.omitted.join(", ")}`) : ""}
+              </p>
+              <p className="mt-2 text-[11px] leading-5 text-slate-500">{te ? ak.review_note_te : ak.review_note_en}</p>
+            </div>
+          ) : null}
+          {ak && !ak.available ? (
+            <p role="status" className="mt-4 rounded-xl bg-slate-50 p-3 text-xs font-semibold leading-5 text-slate-700">{te ? ak.reason_te : ak.reason_en}</p>
+          ) : null}
         </section>
         <section className="rounded-[1.75rem] border border-emerald-200 bg-emerald-50/60 p-5 sm:p-6" aria-labelledby="jathakam-trust-title">
           <h2 id="jathakam-trust-title" className="text-xl font-extrabold text-emerald-950">{copy.trustTitle}</h2>

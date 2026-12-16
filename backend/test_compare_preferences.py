@@ -37,7 +37,13 @@ import safety  # noqa: E402
 
 client = TestClient(main.app, raise_server_exceptions=False)
 
-BANNED = ("compatibility score", "compatibility:", "soulmate", "guaranteed", "perfect match")
+# Structural phrases that are never legitimate on a comparison payload. The
+# verdict words are not listed here any more: they are judged by the shared
+# checker in verdict_language.py, so a denial such as "not a perfect match" is
+# allowed and a claim is still caught.
+BANNED_PHRASES = ("compatibility score", "compatibility:")
+
+from verdict_language import asserted_verdicts  # noqa: E402
 
 
 def make_member(tsap_id: str, gender: str = "Bride", **overrides) -> dict:
@@ -97,9 +103,12 @@ def compare(tsap_id: str | None, profile_ids: list[str]):
 
 
 def assert_no_scores(payload: object, path: str = "body") -> None:
-    text = str(payload).lower()
-    for banned in BANNED:
-        assert banned not in text, f"{banned!r} language found in {path}"
+    text = str(payload)
+    low = text.lower()
+    for banned in BANNED_PHRASES:
+        assert banned not in low, f"{banned!r} language found in {path}"
+    asserted = asserted_verdicts(text)
+    assert not asserted, f"{asserted[0][0]!r} language found in {path}: {asserted[0][1]!r}"
 
 
 # --------------------------------------------------------------------------- #
