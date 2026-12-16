@@ -5,11 +5,18 @@ import Link from "@/components/LocaleLink";
 import { FileQuestion, Heart, Home, Megaphone, UserPlus } from "lucide-react";
 import "@/components/private-fallback.css";
 import "./resilience.css";
+import { useEffect } from "react";
 import { useLang } from "@/lib/lang";
 
 export default function NotFound() {
   const { lang } = useLang();
   const te = lang === "te";
+  // Next ignores metadata exported from a not-found file, so the served 404 keeps the
+  // homepage <title>. Set the document title here so the tab, history entry and any
+  // bookmark read as a missing page instead of as the homepage.
+  useEffect(() => {
+    document.title = te ? "పేజీ కనబడలేదు | మన వివాహ (Mana Vivaha)" : "Page not found | Mana Vivaha (మన వివాహ)";
+  }, [te]);
   return (
     <div className="mv-private-fallback mv-missing-page mx-auto max-w-xl px-4 py-16 pb-24 text-center">
       <FileQuestion aria-hidden="true" className="mx-auto h-12 w-12 text-maroon" />
