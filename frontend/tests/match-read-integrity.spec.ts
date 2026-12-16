@@ -17,7 +17,7 @@ async function setup(page:any,lang:string,width:number,reply:(url:URL)=>any){
 }
 for(const [name,data] of cases)test(`reject ${name}`,async({page})=>{
  await setup(page,'en',390,()=>data);
- await expect(page.getByRole('heading',{name:'We couldn\'t load profiles',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Could not load profiles',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'No profiles match your filters yet'})).toHaveCount(0);
  await expect(page.locator('h2[aria-live]')).not.toContainText('matching profiles found');
 });
