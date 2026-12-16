@@ -55,7 +55,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  reporter: [["line"]],
+  reporter: [["list"]],
   outputDir: "./artifacts/playwright-out",
   use: {
     baseURL,
