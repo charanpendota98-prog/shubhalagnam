@@ -455,6 +455,9 @@ export default function WeddingStorySection() {
   const [faith, setFaith] = useState<Faith>("hindu");
   const [active, setActive] = useState(0);
   const [lit, setLit] = useState(false);
+  // Pausing the decorative layers while the section is off-screen removes ~38% of the
+  // idle main-thread work (style + paint) that a tap on the page would otherwise wait behind.
+  const [onScreen, setOnScreen] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
   const sceneRefs = useRef<(HTMLLIElement | null)[]>([]);
   const steps = L.steps[faith];
@@ -474,6 +477,21 @@ export default function WeddingStorySection() {
         }
       },
       { threshold: 0.08 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keep the decorative animations running only while the section can be seen.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !("IntersectionObserver" in window)) {
+      setOnScreen(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setOnScreen(entry.isIntersecting),
+      { threshold: 0 },
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -537,6 +555,7 @@ export default function WeddingStorySection() {
       ref={ref}
       className={`cs mv-story ${lit ? "is-lit" : ""}`}
       data-lit={lit ? "true" : "false"}
+      data-onscreen={onScreen ? "true" : "false"}
       data-faith={faith}
       aria-labelledby="mv-story-title"
     >

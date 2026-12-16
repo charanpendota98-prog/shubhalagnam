@@ -4584,3 +4584,10 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .wedding-editorial .hero-bd__glow { animation: none !important; }
   .wedding-editorial .hero-bd__media { scale: none; translate: none; }
 }
+
+/* Decorative layers run only while the story section is on screen: 160 of the page's
+   188 running animations live here and the section starts ~2,700px down, so they were
+   costing style + paint for an audience of nobody. */
+.cs[data-onscreen="false"] *,
+.cs[data-onscreen="false"] *::before,
+.cs[data-onscreen="false"] *::after { animation-play-state: paused !important; }

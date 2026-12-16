@@ -64,8 +64,10 @@ export default function HomeMatchSearch() {
   const [maxHeight, setMaxHeight] = useState("");
   const [adjusted, setAdjusted] = useState(false);
   const [casteOpen, setCasteOpen] = useState(false);
+  const casteInputRef = useRef<HTMLInputElement | null>(null);
   const [casteQuery, setCasteQuery] = useState("");
   const [districtOpen, setDistrictOpen] = useState(false);
+  const districtInputRef = useRef<HTMLInputElement | null>(null);
   const [districtQuery, setDistrictQuery] = useState("");
   const casteRef = useRef<HTMLDivElement>(null);
   const districtRef = useRef<HTMLDivElement>(null);
@@ -78,6 +80,15 @@ export default function HomeMatchSearch() {
     document.addEventListener("mousedown", onOutside);
     return () => document.removeEventListener("mousedown", onOutside);
   }, []);
+
+  // Focus the search box without letting the browser scroll to it: autoFocus
+  // forced a scroll adjustment on every open and moved the card under the finger.
+  useEffect(() => {
+    if (casteOpen) casteInputRef.current?.focus({ preventScroll: true });
+  }, [casteOpen]);
+  useEffect(() => {
+    if (districtOpen) districtInputRef.current?.focus({ preventScroll: true });
+  }, [districtOpen]);
 
   const casteOptions = useMemo(() => sortUniqueOptions(CASTES), []);
   const filteredCastes = useMemo(() => {
@@ -199,7 +210,7 @@ export default function HomeMatchSearch() {
               placeholder={te ? "కులం లేదా ఉపకులం వెతకండి" : "Search communities or sub-communities"}
               value={casteQuery}
               onChange={(event) => setCasteQuery(event.target.value)}
-              autoFocus
+              ref={casteInputRef}
             />
             <div className="home-search-card__options" role="listbox" aria-label={casteLabel}>
               <button type="button" role="option" aria-selected={caste === ""} onClick={() => { setCaste(""); setCasteOpen(false); setCasteQuery(""); }}>
@@ -250,7 +261,7 @@ export default function HomeMatchSearch() {
               placeholder={te ? "జిల్లా పేరు టైప్ చేయండి" : "Search district / city"}
               value={districtQuery}
               onChange={(event) => setDistrictQuery(event.target.value)}
-              autoFocus
+              ref={districtInputRef}
             />
             <div className="home-search-card__options" role="listbox" aria-label={te ? "జిల్లా లేదా నగరం" : "District or city"}>
               <button type="button" role="option" aria-selected={district === ""} onClick={() => { setDistrict(""); setDistrictOpen(false); setDistrictQuery(""); }}>
