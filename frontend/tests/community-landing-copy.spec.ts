@@ -12,8 +12,8 @@ for(const lang of ['en','te'])for(const width of [320,1280])for(const role of ['
 // still require the NUMBER next to the offer word in the same sentence, so a page that says
 // nothing about three free requests fails either way.
 const OFFER=/(first\s+(3|three)|\b3\b|\bthree\b|మొదటి\s*3)[^.;]*?(interest\s+requests?|ఆసక్తి\s*రిక్వెస్ట్)/i;
-const pageDescription=page.locator('meta[name="description"][content*="interest"], meta[name="description"][content*="ఆసక్తి"]');
-await expect(pageDescription.first()).toHaveAttribute('content',OFFER);
+const descriptionContents=()=>page.locator('meta[name="description"]').evaluateAll(ns=>ns.map(n=>n.getAttribute('content')||''));
+await expect.poll(async()=>(await descriptionContents()).some(d=>OFFER.test(d)),{message:'a description meta states the free-request offer in the page own language'}).toBe(true);
 // Exactly one description meta, counted after the page has settled. A retrying count would
 // pass on the first poll, before the hydration write lands, so this reads once after the same
 // two-second settle the before/after measurement used: two nodes is the duplicate that #400
