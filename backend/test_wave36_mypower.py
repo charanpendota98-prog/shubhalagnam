@@ -108,9 +108,13 @@ try:
     gone = [route for route in LEGACY_ROUTES if route.rstrip("/") not in _msrc]
     check("R1d retired routes still exist server-side for API compatibility", not gone, gone)
     check("R1b /me page exists", os.path.exists(os.path.join(FRONT, "app", "(telugu)", "me", "page.tsx")))
-    check("R1c TopPicks + RasiChart exist",
-          os.path.exists(os.path.join(FRONT, "components", "TopPicks.tsx"))
-          and os.path.exists(os.path.join(FRONT, "components", "RasiChart.tsx")))
+    # R1c asserted that two component files existed on disk. RasiChart has been unmounted
+    # since 2026-10-18 (608ca8a7 removed all three of its render sites), and rendering it
+    # today would be the defect: the /me jathakam panel shows no chart while the document
+    # is unverified, and the chart contract is guarded at the API by R2 below. A file that
+    # exists and is mounted nowhere is not coverage, so the check is retired rather than
+    # repointed at a file that happens to be there. TopPicks and /api/top-matches/ are
+    # decided together in a later change, not here.
 
     # =======================================================================
     # R2 - chart
