@@ -5891,6 +5891,19 @@ def _approved_profile_404() -> HTTPException:
     """🌐 Telugu-first 404 for approved-member routes (English gloss kept for operators)."""
     return HTTPException(404, "⚠️ Approved member profile not found — ఆమోదించబడిన ప్రొఫైల్ దొరకలేదు. TSAP ID check చెయ్యండి.")
 
+def _require_browsing_member(user: Optional[Dict]) -> None:
+    """Browsing is not gated on approval (product decision 2026-12-16).
+
+    An incomplete member may look at approved profiles: looking is what gives them
+    a reason to finish their own. What stays gated is sending - interest_send still
+    refuses an unapproved sender - and every listing below still shows only
+    approved profiles. Banned, deleted and rejected accounts are refused.
+    """
+    if not isinstance(user, dict) or user.get("is_banned"):
+        raise _approved_profile_404()
+    if str(user.get("status") or "").strip().lower() in {"banned", "deleted", "rejected"}:
+        raise _approved_profile_404()
+
 
 # 🏡 "Housewife / Homemaker (గృహిణి)" describes a woman's work. A Groom profile
 # must never carry it — the UI hides the option per gender, and this guard keeps
@@ -5929,8 +5942,7 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     """Owner-only candidate list; explicit preferences and recency, never compatibility points."""
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
-    if not _is_approved_profile(user):
-        raise _approved_profile_404()
+    _require_browsing_member(user)
     require_owner(request, clean_id)
 
     # Keep old query parameters bounded for clients, but deliberately do not use a score threshold.
@@ -8916,8 +8928,9 @@ def api_compatibility_radar(applicant_id: str, candidate_id: str, request: Reque
     require_owner(request, left_id)
     app_user = next((u for u in DB_USERS if str(u.get("tsap_id", "")).strip().upper() == left_id), None)
     candidate = next((u for u in DB_USERS if str(u.get("tsap_id", "")).strip().upper() == right_id), None)
-    if not app_user or not candidate or app_user.get("is_approved") is False or candidate.get("is_approved") is False:
+    if not app_user or not candidate or not _is_approved_profile(candidate):
         raise HTTPException(404, "An approved profile was not found")
+    _require_browsing_member(app_user)
     if app_user.get("is_banned") or candidate.get("is_banned") or safety.is_blocked(left_id, right_id, DB_BLOCKS):
         raise HTTPException(404, "Profile pair is unavailable")
     comparison = topmatch.score_match_v2(app_user, candidate)
