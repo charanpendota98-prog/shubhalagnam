@@ -10323,6 +10323,54 @@ def set_public_preview_consent(tsap_id: str, payload: dict = Body(default={}), r
     return _public_preview_state(user)
 
 
+def _notification_state(user: Dict) -> Dict:
+    """The member's own answer to "may we send you match messages", from the gate itself.
+
+    digest_engine.is_opted_out is the single authority: it reads user["digest_opt_out"],
+    the notifications sub-flags and consent-ledger rows. The control must not keep its
+    own opinion, so it reports whatever that gate would decide right now.
+    """
+    opted_out = bool(digest_engine.is_opted_out(user))
+    return {"success": True, "marketing_messages": (not opted_out), "opted_out": opted_out}
+
+
+@app.get("/api/me/{tsap_id}/notifications")
+def get_notification_prefs(tsap_id: str, request: Request = None):
+    require_owner(request, tsap_id)
+    return _notification_state(_user_or_404(tsap_id))
+
+
+@app.post("/api/me/{tsap_id}/notifications")
+def set_notification_prefs(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """Member-facing switch for the match messages the digest engine sends.
+
+    The gate already honours user["digest_opt_out"]; this route writes the flag that
+    gate reads and records the decision in the consent ledger. The two directions are
+    not symmetric, for the same reason as public preview consent: OFF is a request to
+    stop being messaged, so the flag is stored first and a ledger failure becomes a
+    reconciliation line rather than an error shown to the member.
+    """
+    require_owner(request, tsap_id)
+    user = _user_or_404(tsap_id)
+    wanted = req_bool_strict((payload or {}).get("marketing_messages"), "marketing_messages")
+    had_key = "digest_opt_out" in user
+    before = user.get("digest_opt_out")
+    user["digest_opt_out"] = (not wanted)
+    action = "digest_opt_in" if wanted else "digest_opt_out"
+    actor = str(user.get("tsap_id") or tsap_id)
+    if not _persist_core_state():
+        if had_key:
+            user["digest_opt_out"] = before
+        else:
+            user.pop("digest_opt_out", None)
+        raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+    try:
+        log_consent(action, actor, "", note="member set marketing message preference")
+    except Exception as exc:
+        _record_consent_reconciliation(actor, action, exc)
+    return _notification_state(user)
+
+
 @app.get("/api/home/teasers")
 def home_teasers(limit: int = 8):
     """Public window onto real approved profiles — teaser fields only, never a name.

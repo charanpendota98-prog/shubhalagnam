@@ -39,6 +39,7 @@ import { useLang } from "@/lib/lang";
 import { useMemberId } from "@/lib/member-id";
 import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
+import NotificationPrefs from "@/components/NotificationPrefs";
 import {
   CASTES,
   CASTES_DETAILED,
@@ -235,6 +236,7 @@ export default function MePage() {
         title={te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}
         lead={te ? "ప్రొఫైల్, అభిరుచులు, గోప్యత ఒకేచోట." : "Profile, preferences and privacy, in one place."}
       />
+      <NotificationPrefs />
       {/* Account identity and existing account actions. */}
       <div className="mv-toolbar flex flex-col gap-2 border-b border-gold/30 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
