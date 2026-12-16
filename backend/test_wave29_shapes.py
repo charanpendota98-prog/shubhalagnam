@@ -434,12 +434,56 @@ try:
     if VID:
         vd = c.get(f"/api/vendors/{VID}")
         check("S6.6 vendor detail keys", vd.status_code in (200, 404), vd.status_code)
+    # Porutham answers two ways now, and both are asserted, because the endpoint did
+    # not get vaguer - it got one labelled calculation where it had a blanket refusal.
+    #
+    # The fixtures below register with a birth star and moon sign, so this pair has
+    # member-entered evidence and gets the Ashtakoota calculation: eight kootas, each
+    # with the inputs it used and the rule it applied, a total that is the sum of the
+    # rows, and a label that says in both languages that it is not a jathakam and not
+    # an astrologer's verdict. What it must never carry is a score, a percentage or a
+    # verdict, and that check is kept below unchanged.
     por = c.get(f"/api/porutham?bride={B}&groom={G}")
     pj = por.json()
-    check("S6.7 porutham evidence-required shape", por.status_code == 200
-          and pj.get("available") is False and pj.get("calculation_available") is False
-          and pj.get("status") == "jathakam_required" and pj.get("items") == [],
-          (por.status_code, list(pj)[:12]))
+    _ak = pj.get("ashtakoot") or {}
+    _rows = _ak.get("rows") or []
+    check("S6.7 porutham answers with the labelled calculation for a pair with evidence",
+          por.status_code == 200 and pj.get("available") is True and pj.get("status") == "calculated"
+          and _ak.get("available") is True and len(_rows) == 8
+          and all(row.get("inputs_en") and row.get("rule_en") and isinstance(row.get("points"), (int, float))
+                  for row in _rows)
+          and _ak.get("total") == sum(row["points"] for row in _rows)
+          and "not a jathakam" in (_ak.get("label_en") or "")
+          and "జాతకం కాదు" in (_ak.get("label_te") or ""),
+          (por.status_code, pj.get("status"), len(_rows)))
+    # A pair with no birth star or moon sign stored still gets the fail-closed shape
+    # this check always required, and the nested calculation is empty and says which
+    # inputs are missing rather than showing a table of placeholders.
+    _no_ev_response = reg(gender="female", star="", rasi="", full_name="Shape No Evidence")
+    _no_ev_id = _no_ev_response.json().get("tsap_id", "")
+    _no_ev_user = main._find_user(_no_ev_id) if _no_ev_id else None
+    if _no_ev_user is not None:
+        _no_ev_user["star"] = ""
+        _no_ev_user["rasi"] = ""
+    por_empty = c.get(f"/api/porutham?bride={_no_ev_id}&groom={G}")
+    pj_empty = por_empty.json()
+    _ak_empty = pj_empty.get("ashtakoot") or {}
+    check("S6.7 porutham evidence-required shape for a pair without star or rasi",
+          por_empty.status_code == 200 and pj_empty.get("available") is False
+          and pj_empty.get("calculation_available") is False
+          and pj_empty.get("status") == "jathakam_required" and pj_empty.get("items") == [],
+          (por_empty.status_code, pj_empty.get("status"), list(pj_empty)[:12]))
+    check("S6.7 the empty case shows no placeholder calculation",
+          _ak_empty.get("available") is False and _ak_empty.get("rows") == []
+          and _ak_empty.get("total") is None
+          and "missing" in str(_ak_empty.get("reason_en", "")).lower(),
+          {k: _ak_empty.get(k) for k in ("available", "rows", "total", "status")})
+    # Stars supplied in the query string never become a result: arbitrary input is
+    # refused, and only member-entered data produces a calculation.
+    por_query = c.get(f"/api/porutham?bride={B}&groom={G}&boy_star=Rohini&girl_star=Mrigasira")
+    check("S6.7 porutham refuses caller-supplied stars",
+          por_query.status_code == 200 and por_query.json().get("available") is False,
+          por_query.json().get("status"))
     check("S6.7 porutham has no fabricated tally, score, or verdict",
           pj.get("passed_checks") is None and pj.get("total_checks") is None
           and not ({"score", "max_score", "percent", "stars", "verdict"} & set(pj)))

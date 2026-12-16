@@ -292,13 +292,20 @@ check("F19 quality percentile sane", 0 <= int(xj.get("quality", {}).get("percent
 section("G. SEARCH / MATCHES (404 fix + factual fields + clamps + blocked)")
 # ═══════════════════════════════════════════════════════════════════════════
 r = client.get("/api/search/TSAP-NOPE-9999")
-check("G1 tappu ID → 404 (fake profile ledu)", r.status_code == 404, r.status_code)
+# A made-up id gets the same sign-in notice as every other id, with no profile in it.
+# The route used to 404 here, which also told a stranger that the id was not a member:
+# the uniform answer carries no such distinction, so the assertion is about the body.
+check("G1 tappu ID → no profile in the answer",
+      r.status_code == 200 and "profile" not in r.json()
+      and r.text == client.get("/api/search/TSAP-NOPE-8888").text,
+      r.text[:160])
 # A signed-out caller now gets a teaser, so each member-shape check asks as a
 # verified member (U1) and keeps a signed-out counterpart beside it that pins
 # the teaser shape, instead of the old shape being merely untested.
 member_hdr = {"X-Tsap-Token": tok}
 profile_response = client.get(f"/api/search/{U2}")
 p = profile_response.json()
+p_text = profile_response.text
 member_profile_response = client.get(f"/api/search/{U2}", headers=member_hdr)
 pm = member_profile_response.json()
 TEASER_KEYS = set(main._public_teaser({}))
@@ -331,11 +338,21 @@ check("G2b signed-out profile is a teaser: signin_required, no completeness",
 check("G3 search/{id} lo phone key ledu", "phone" not in pm["profile"] and "phone_encrypted" not in pm["profile"])
 _pub = p.get("profile") or {}
 _leaked = sorted(set(_pub) & IDENTITY_FIELDS)
+# The signed-out answer no longer carries a profile object at all, so "no identity
+# field in it" is trivially true and the old projection check compared an empty dict
+# against the teaser keys. What is asserted instead is the shape a stranger gets: the
+# sign-in envelope, no profile key, no member field anywhere in the body, and the same
+# bytes for any id - which is the property the teaser projection used to stand for.
 check("G3b signed-out profile carries no member identity field", not _leaked, _leaked)
-check("G3b signed-out profile is exactly the public teaser projection",
-      set(_pub) == TEASER_KEYS, sorted(set(_pub) ^ TEASER_KEYS))
+check("G3b signed-out profile is the sign-in envelope with no profile in it",
+      "profile" not in p and p.get("signin_required") is True,
+      sorted(set(p)))
 check("G3b signed-out profile publishes no photo",
-      _pub.get("photo_url", "") == "" and "photo_urls" not in _pub, _pub.get("photo_url"))
+      not any(marker in p_text for marker in ("photo_url", "/photos/", "photo_status")),
+      p_text[:160])
+check("G3b signed-out profile answer is the same for any id",
+      p_text == client.get("/api/search/TSAP-NOPE-7777").text,
+      p_text[:160])
 check("G4 can_view_number False", pm.get("can_view_number") is False)
 check("G4b signed-out cannot view number, contact stays locked",
       p.get("can_view_number") is False and p.get("contact_locked") is True,
@@ -360,7 +377,18 @@ s2 = client.get("/api/search?with_facets=true&limit=5").json()
 check("G14b signed-out with_facets stays an empty teaser shape",
       s2.get("facets") == {} and s2.get("teaser") is True, s2.get("facets"))
 check("G15 synthetic trust sort rejected", client.get("/api/search?sort=trust&limit=5").status_code == 400)
-check("G16 search facets route /api/facets (search/{id} conflict ledu)", client.get("/api/search/facets").status_code == 404)
+# The anti-shadowing proof is that the facets route answers as a facets route, not
+# that an id called "facets" fails. This used to assert a 404 from /api/search/facets,
+# which never touched /api/facets at all and, since the profile route answers every id
+# the same way, now says nothing about shadowing. Assert both sides directly.
+facets_direct = client.get("/api/facets")
+check("G16 /api/facets resolves as a facets route, not as a profile id",
+      facets_direct.status_code == 200
+      and isinstance(facets_direct.json().get("facets"), dict)
+      and "profile" not in facets_direct.json(),
+      (facets_direct.status_code, sorted(facets_direct.json())[:6]))
+check("G16b /api/search/facets answers like any other id, with no profile in it",
+      "profile" not in client.get("/api/search/facets").json())
 
 # ═══════════════════════════════════════════════════════════════════════════
 section("H. BLOCK / SAFETY (hide + validations)")
