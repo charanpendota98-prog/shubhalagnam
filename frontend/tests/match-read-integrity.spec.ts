@@ -10,6 +10,9 @@ const cases:any[]=[
 async function setup(page:any,lang:string,width:number,reply:(url:URL)=>any){
  await page.setViewportSize({width,height:900});await page.addInitScript((l:string)=>localStorage.setItem('tsap_lang',l),lang);
  await page.route('**/api/**',async(r:any)=>r.fulfill({json:r.request().url().includes('/api/search?')?await reply(new URL(r.request().url())):{success:true}}));
+ // These tests measure how a search response is read; the page only searches once the
+ // session probe has answered that a member is signed in, so the fixture answers it.
+ await page.route('**/api/auth/verify',r=>r.fulfill({json:{valid:true,tsap_id:'SYN-READ'}}));
  await page.goto(localeHref('/matches',lang));
 }
 for(const [name,data] of cases)test(`reject ${name}`,async({page})=>{
@@ -49,6 +52,9 @@ test('pending results stay unknown and an older filter response cannot replace t
  let first:any;let requests=0;
  await page.setViewportSize({width:1280,height:900});await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));
  await page.route('**/api/**',async r=>{if(!r.request().url().includes('/api/search?'))return r.fulfill({json:{success:true}});requests++;if(requests===1){first=r;return;}return r.fulfill({json:valid([profile('TEST-NEW-SEARCH')])});});
+ // Same fixture change as setup(): a search is only issued for a member, and this test
+ // counts the requests that search makes.
+ await page.route('**/api/auth/verify',r=>r.fulfill({json:{valid:true,tsap_id:'SYN-READ'}}));
  await page.goto(localeHref('/matches','en'));await expect.poll(()=>requests).toBe(1);await expect(page.locator('h2[aria-live]')).toContainText('Searching');await expect(page.getByRole('heading',{name:'No profiles match your filters yet'})).toHaveCount(0);
  await page.locator('select').filter({has:page.locator('option[value="boosted"]')}).selectOption('age');await expect(page.getByRole('link',{name:/TEST-NEW-SEARCH/}).first()).toBeVisible();
  await first.fulfill({json:valid([profile('TEST-OLD-SEARCH')])}).catch(()=>{});

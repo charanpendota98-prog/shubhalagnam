@@ -3,6 +3,9 @@ import {test,expect} from '@playwright/test';import fs from 'node:fs';
 for(const lang of ['en','te'])for(const active of [false,true])test(`Matches toolbar fit ${lang} ${active?'active':'empty'}`,async({page})=>{
  fs.mkdirSync('artifacts/toolbar-fit',{recursive:true});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const queries:string[]=[];
  await page.route('**/api/**',r=>{if(r.request().url().includes('/api/search?'))queries.push(r.request().url());return r.fulfill({json:{success:true,rows:[],results:[],total:0}})});
+ // It used to read the sort queries and the empty-result heading off a stubbed search alone;
+ // the page renders results only once the session probe has answered, so it answers here.
+ await page.route('**/api/auth/verify',r=>r.fulfill({json:{valid:true,tsap_id:'SYN-TOOLBAR'}}));
  for(const width of [320,360,390,399,400,640,768,1024,1280]){
   await page.setViewportSize({width,height:900});await page.goto(localeHref('/matches'+(active?'?district=Hyderabad&age_min=27&age_max=33':''),lang),{waitUntil:'networkidle'});
   const controls=page.locator('.match-results-controls'),sort=controls.getByRole('combobox');
