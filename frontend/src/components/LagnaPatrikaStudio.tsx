@@ -6,7 +6,7 @@ import "./wedding-tools-workspace.css";
  * Vedic Lagna Patrika Studio — a bilingual, local-only invitation editor.
  * The visitor's own details are never prefilled with sample people or dates.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { useLang } from "@/lib/lang";
 import { WhatsAppIcon } from "@/components/BrandIcons";
@@ -94,6 +94,7 @@ export default function LagnaPatrikaStudio() {
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const exportSequence = useRef(0);
   const currentTheme = THEMES.find((candidate) => candidate.id === theme) ?? THEMES[0];
   const slokaText = sloka.trim() || (te ? DEFAULT_SLOKA_TE : DEFAULT_SLOKA_EN);
   const siteUrl = `${SITE_CONFIG.siteUrl.replace(/\/$/, "")}/lagna-patrika`;
@@ -237,16 +238,27 @@ export default function LagnaPatrikaStudio() {
       ctx.fillStyle = "#555555";
       ctx.fillText(SITE_CONFIG.domain, canvas.width / 2, canvas.height - 70);
 
-      const slug = `${details.groomName}-${details.brideName}`
+      const originalNames = [details.groomName.trim(), details.brideName.trim()];
+      const preservedNameParts = originalNames.map((name) => name.replace(/\s+/g, "_"));
+      const slugParts = originalNames.map((name) => name
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/\s+/g, "_")
         .replace(/[^A-Za-z0-9_-]/g, "")
         .replace(/[-_]{2,}/g, "-")
-        .replace(/^[-_]+|[-_]+$/g, "");
-      const fallbackDate = new Date().toISOString().slice(0, 10);
+        .replace(/^[-_]+|[-_]+$/g, ""));
+      // Keep the readable slug only when neither name loses any characters (spaces may become underscores).
+      const slugIsLossy = slugParts.some((part, index) => part !== preservedNameParts[index]);
+      const readablePrefix = slugIsLossy ? "" : `${slugParts.join("-")}_`;
+      const now = new Date();
+      const two = (value: number) => String(value).padStart(2, "0");
+      const localDate = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+      const localTime = `${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}${String(now.getMilliseconds()).padStart(3, "0")}`;
+      // The sequence resets on remount; the local millisecond timestamp makes that safe for ordinary downloads.
+      // It only covers same-instant repeats within this mount, so no persistent/global counter is needed.
+      const sequence = String(++exportSequence.current).padStart(4, "0");
       const link = document.createElement("a");
-      link.download = slug ? `Lagna_Patrika_${slug}.jpg` : `Lagna_Patrika_${fallbackDate}.jpg`;
+      link.download = `Lagna_Patrika_${readablePrefix}${localDate}_${localTime}_${sequence}.jpg`;
       link.href = canvas.toDataURL("image/jpeg", 0.95);
       link.click();
     } catch (error) {

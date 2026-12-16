@@ -255,3 +255,9 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Symptom.** An applier was handed a patch and held a local copy with the same filename, size and file stats. It compared the local file's sha256 against the hash in the handoff, the two differed, and it refused to open a PR on bytes it could not identify. The refusal was correct, and it was what forced the review that found the real defect in the patch - but the two hashes were different kinds, so the mismatch proved nothing about the file.
 **Cause.** The handoff carried the transport's blob hash for the attachment, while the local comparison used a content sha256. Nothing had been regenerated. No human-readable attribute would have shown the difference either way.
 **Rule.** Compare like with like - a content sha256 against a content sha256, never against a transport hash or a filename. When a patch is regenerated, put its content hash in the filename. If the bytes cannot be identified, do not apply them and do not open a PR on them. The sender states the content hash in the message; the receiver computes sha256sum on the file it received and compares that. The transport's blob hash identifies the delivery, not the file.
+
+### 22. A clock baseline that still moves
+
+**Symptom.** A download filename test expected `.000` milliseconds but observed `.085` after the click.
+**Cause.** `page.clock.install({ time })` sets the clock's starting point but still lets time advance during the test.
+**Rule.** Use `setFixedTime` for exact timestamp assertions, or assert only the date/time precision the test needs.

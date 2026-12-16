@@ -2,6 +2,7 @@ import {localeHref} from "./locale-href";
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 const out='artifacts/mv-wedding-tools-review';fs.mkdirSync(out,{recursive:true});
+test.use({timezoneId:'Asia/Kolkata'});
 for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding tools ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:950});await page.emulateMedia({reducedMotion:'reduce'});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);window.print=()=>{(window as any).fixturePrints=((window as any).fixturePrints||0)+1}},lang);
  const errors:string[]=[],writes:string[]=[];page.on('pageerror',e=>errors.push(e.message));let astroMode='pending_review';
@@ -26,10 +27,10 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
    const expectNoExport = async () => {
     const downloadStarted = page.waitForEvent('download', { timeout: 1500 }).then(() => true, () => false);
     await downloadButton.evaluate((button) => (button as HTMLButtonElement).click());
+    expect(await downloadStarted).toBe(false);
     await expect(alert).toHaveText(lang === 'te'
      ? 'కార్డ్ డౌన్‌లోడ్ చేయడానికి ముందు వధువు, వరుడి పేర్లు ఇవ్వండి.'
      : 'Add the bride and groom names before downloading the card.');
-    expect(await downloadStarted).toBe(false);
    };
    if (width === 390) {
     await expectNoExport();
@@ -52,6 +53,7 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
    await expect(invitationCard).toContainText(groomName);
    await shot('lagna-filled', 'article');
    if (width === 390) {
+    await page.clock.setFixedTime(new Date('2026-12-16T09:02:00.000Z'));
     await page.evaluate(() => {
      const originalClick = HTMLAnchorElement.prototype.click;
      HTMLAnchorElement.prototype.click = function () {
@@ -61,13 +63,47 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
     });
     const [d] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
     const requestedFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+    const timestamp = '2026-12-16_143200000';
     const expectedFilename = lang === 'te'
-     ? `Lagna_Patrika_${new Date().toISOString().slice(0, 10)}.jpg`
-     : 'Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE.jpg';
+     ? `Lagna_Patrika_${timestamp}_0001.jpg`
+     : `Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE_${timestamp}_0001.jpg`;
     expect(requestedFilename).toBe(expectedFilename);
     if (lang === 'en') expect(d.suggestedFilename()).toBe(expectedFilename);
     expect(await d.failure()).toBeNull();
     await d.saveAs(`${out}/${lang}-patrika-export.jpg`);
+    if (lang === 'te') {
+     await page.locator('#patrika-brideName').fill('రెండో వధువు');
+     await page.locator('#patrika-groomName').fill('రెండో వరుడు');
+     const [secondTeluguDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const secondTeluguFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(secondTeluguFilename).toBe(`Lagna_Patrika_${timestamp}_0002.jpg`);
+     expect(secondTeluguFilename).not.toBe(requestedFilename);
+     expect(secondTeluguDownload.suggestedFilename()).toBe(secondTeluguFilename);
+     await secondTeluguDownload.saveAs(`${out}/te-patrika-export-second.jpg`);
+
+     await page.locator('#patrika-brideName').fill('మిశ్రమ వధువు ఒకటి');
+     await page.locator('#patrika-groomName').fill('Ravi Kumar');
+     const [mixedOneDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const mixedOneFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(mixedOneFilename).toBe(`Lagna_Patrika_${timestamp}_0003.jpg`);
+     expect(mixedOneFilename).not.toContain('Ravi');
+     await mixedOneDownload.saveAs(`${out}/te-patrika-mixed-one.jpg`);
+
+     await page.locator('#patrika-brideName').fill('మిశ్రమ వధువు రెండు');
+     const [mixedTwoDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const mixedTwoFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(mixedTwoFilename).toBe(`Lagna_Patrika_${timestamp}_0004.jpg`);
+     expect(mixedTwoFilename).not.toBe(mixedOneFilename);
+     expect(mixedTwoDownload.suggestedFilename()).toBe(mixedTwoFilename);
+     await mixedTwoDownload.saveAs(`${out}/te-patrika-mixed-two.jpg`);
+    } else {
+     const [secondEnglishDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const secondEnglishFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(secondEnglishFilename).toBe(`Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE_${timestamp}_0002.jpg`);
+     expect(secondEnglishFilename).not.toBe(requestedFilename);
+     expect(secondEnglishDownload.suggestedFilename()).toBe(secondEnglishFilename);
+     await secondEnglishDownload.saveAs(`${out}/en-patrika-export-second.jpg`);
+    }
    }
   }
   if(route==='muhurtham'){
