@@ -108,7 +108,7 @@ export default function NotificationPrefs() {
         />
         <span className="text-sm text-stone-700">
           {te
-            ? "మ్యాచ్ సూచనలు, digest సందేశాలు పంపవచ్చు."
+            ? "మ్యాచ్ సూచనలు, డైజెస్ట్ సందేశాలు పంపవచ్చు."
             : "Send me match suggestions and digest messages."}
         </span>
       </label>
