@@ -13,7 +13,8 @@
     "tests/porutham-click-after-blur.spec.ts": "Regression: a real click on Upload-for-review right after typing the profile id must not be swallowed by the blur status load. Needs a full run before it can gate.",
     "tests/scenes-status.spec.ts": "Retired Arena clips must stay 404. Needs a full run before it can gate.",
     "tests/events-rsvp-review.spec.ts": "RSVP count and consent must be explicit and event-scoped. Needs a running backend to exercise the write path.",
-    "tests/workspace-heading-ownership.spec.ts": "One h1 per member workspace route in both languages. Cheap and worth wiring; it was not run to green in this pass."
+    "tests/workspace-heading-ownership.spec.ts": "One h1 per member workspace route in both languages. Cheap and worth wiring; it was not run to green in this pass.",
+    "tests/me-save-and-check.spec.ts": "Real-browser proof that a save persists and that a failed save never claims success. Needs ME_BASE_URL, ME_PHONE and ME_PASSWORD plus a seeded member stack, which CI does not provide; the same outcomes are guarded deterministically by scripts/save-outcome.test.mjs in the gate. Wire this one when CI can seed a member."
   },
   "scripts": {}
 }

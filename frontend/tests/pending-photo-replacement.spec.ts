@@ -1,13 +1,20 @@
 import {test,expect} from '@playwright/test';
 import {localeHref} from './locale-href';
 import fs from 'node:fs';
+// The uploaded photo's URL used to be /photos/fictional-pending.jpg, which nothing
+// serves: /photos/* is proxied to the backend, the backend is not running in the
+// visual job, and the page kept re-requesting the image until shard 2 hit its
+// 25-minute timeout and produced no report at all. A data URL is a real image
+// that is never fetched, so the spec still renders a pending photo and cannot
+// hang on a path that does not exist.
+const PENDING_PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
 for(const lang of ['en','te'])for(const width of [320,1280])test(`pending photo replacement keeps review/private state ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:960});await page.emulateMedia({reducedMotion:'reduce'});let uploads=0,fail=false;
  await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);localStorage.setItem('tsap_id','PENDING-ONLY');localStorage.setItem('tsap_token','fictional-only')},lang);
  await page.route('**/api/**',r=>{const path=new URL(r.request().url()).pathname;
  if(path==='/api/photo/status/PENDING-ONLY')return r.fulfill({json:{photo_url:'',photo_status:'pending',photo_reason:'',photo_reason_te:''}});
  if(path==='/api/profile/PENDING-ONLY')return r.fulfill({json:{success:true,profile:{tsap_id:'PENDING-ONLY',full_name:'Fictional Pending',gender:'Bride',dob:'1998-01-01',state:'TS',district:'Hyderabad'},completeness_score:80,missing_fields:[]}});
- if(path==='/api/photo/upload'){uploads++;return r.fulfill({status:fail?422:200,json:fail?{detail:{message_en:'Fictional upload rejected',message_telugu:'కల్పిత అప్‌లోడ్ తిరస్కరించబడింది'}}:{success:true,url:'/photos/fictional-pending.jpg',status:'pending'}})}
+ if(path==='/api/photo/upload'){uploads++;return r.fulfill({status:fail?422:200,json:fail?{detail:{message_en:'Fictional upload rejected',message_telugu:'కల్పిత అప్‌లోడ్ తిరస్కరించబడింది'}}:{success:true,url:PENDING_PHOTO,status:'pending'}})}
  return r.fulfill({json:{success:true,authenticated:true,valid:true,tsap_id:'PENDING-ONLY',items:[],profiles:[],total:0}})});
  await page.goto(localeHref('/me',lang));await page.getByRole('button',{name:lang==='en'?/Edit Profile/:/నా ప్రొఫైల్ సవరణ/}).click();await page.locator('#me-full_name').fill('Unsaved Fictional Name');
  // The review card is found by the control it owns, not by a heading and not by being
