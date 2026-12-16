@@ -211,6 +211,7 @@ from interest import (
     MAX_PER_DAY as INTEREST_MAX_PER_DAY, EXPIRY_DAYS as INTEREST_EXPIRY_DAYS,
     REFUND_ON_DECLINE as INTEREST_REFUND_ON_DECLINE, mask_phone,
 )
+import interest as interest_rules
 import topmatch, safety, preview, bot_pool, wa_pool
 import matchbot  # 🧠 Smart Match Assistant — personalized daily briefing + tips
 import digest_engine  # 📬 personalized daily digest engine (generate queue, gated send)
@@ -5530,6 +5531,17 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     interests_before = copy.deepcopy(DB_INTERESTS)
     unlock_state = None
 
+    # Hide and delete-for-good are different acts and must not be inferred from the
+    # free-text reason: the reason values are member-facing copy and will change.
+    # "hide" pauses a search - the member undoes it from the control they are looking
+    # at, so their session survives. "delete" is the destructive path and ends every
+    # session. The default is hide, because that is the only action the account page
+    # offers today.
+    intent = str((payload or {}).get("intent") or "hide").strip().lower()
+    if intent not in {"hide", "delete"}:
+        raise HTTPException(400, "intent must be hide or delete")
+    ends_session = intent == "delete"
+
     reason = clean(payload.get("reason", "married_via_manavivaha"), 80, "deletion_reason")
     partner_name = clean(payload.get("partner_name", ""), 120, "partner_name")
     feedback = clean(payload.get("feedback", ""), 1000, "deletion_feedback")
@@ -5558,34 +5570,57 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     # and pointer are preserved like other account records; erasure stays a
     # separate explicit request.
 
-    # Accepted contact consent ends when either account is deactivated. Keep the
-    # record as revoked for audit/history instead of silently deleting evidence.
+    # Whether this deletion is closing a contact the member had accepted. The
+    # member copy below only mentions a lost contact when one is actually lost.
+    contact_was_revoked = any(
+        isinstance(i, dict) and str(i.get("status") or "").lower() == "accepted"
+        and clean_id in {str(i.get("from_id", "")).upper(), str(i.get("to_id", "")).upper()}
+        for i in interests_before)
+
+    # Contact consent and outstanding requests both end when either account is
+    # deactivated. Accepted interests keep their record as revoked for audit.
+    # PENDING interests have to be closed too: leaving one open let the other
+    # member accept it after the deletion and receive the deleted member's
+    # contact, which is exactly the promise "delete my account" makes. A pending
+    # request closes as withdrawn, a status the requests page already renders.
     for interest in DB_INTERESTS:
-        if not isinstance(interest, dict) or str(interest.get("status", "")).lower() != "accepted":
+        if not isinstance(interest, dict):
+            continue
+        status = str(interest.get("status", "")).lower()
+        if status not in {"accepted", "pending"}:
             continue
         parties = {str(interest.get("from_id", "")).upper(), str(interest.get("to_id", "")).upper()}
         if clean_id in parties:
-            interest["status"] = "revoked"
+            interest["status"] = "revoked" if status == "accepted" else "withdrawn"
+            # Consent is withdrawn with the account: a revoked row must not keep
+            # contact_shared, because inbox_for/sent_for mask on that flag and a
+            # deleted member's number would still be handed to the other member.
+            interest["contact_shared"] = False
+            # Remembered so a restore can reopen exactly the requests this
+            # deletion closed, and nothing else.
+            interest["status_before_deactivation"] = status
             interest["revoked_at"] = datetime.utcnow().isoformat()
             interest["revoked_reason"] = "profile_deactivated"
 
-    try:
-        import smart12 as _SMART12
-        revoke_result = _SMART12.revoke_contact_access(clean_id)
-        if not revoke_result.get("success"):
-            user.clear()
-            user.update(user_before)
-            DB_INTERESTS[:] = interests_before
-            raise HTTPException(503, "Contact access could not be revoked safely. Please try again.")
-        unlock_state = revoke_result.get("snapshot")
-    except HTTPException:
-        raise
-    except Exception:
+    def _rollback_deletion(unlock_snapshot):
+        """One rollback path for every failure before the deletion is durable.
+
+        Restores the member row, the interest rows AND the contact-access grants the
+        revoke already took away. The grants are the part that is easy to forget: a
+        failed deletion that leaves an intact member with their accepted contact
+        silently revoked is the same half-state this ordering exists to prevent.
+        """
         user.clear()
         user.update(user_before)
         DB_INTERESTS[:] = interests_before
-        raise HTTPException(503, "Contact access could not be revoked safely. Please try again.")
-    
+        if not unlock_snapshot:
+            return True
+        try:
+            import smart12 as _SMART12
+            return bool(_SMART12.restore_contact_access(unlock_snapshot))
+        except Exception:
+            return False
+
     if is_married_here:
         user["status"] = "married_fixed"
         user["marriage_fixed_at"] = datetime.utcnow().isoformat()
@@ -5594,32 +5629,60 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         msg = f"💐 శుభాకాంక్షలు {user.get('full_name')} గారు! మీ వివాహం నిశ్చయమైనందుకు సంతోషం. మీ ప్రొఫైల్ active public search నుంచి దాచబడింది."
     else:
         msg = f"✅ {user.get('full_name')} గారు, మీ ప్రొఫైల్ active public search నుంచి దాచబడింది. Stored records erase request కోసం /privacy లోని contact ను సంప్రదించండి."
-    msg += " ఈ చర్యతో Mana Vivaha లో ముందుగా ఇచ్చిన contact access revoke అవుతుంది; బయట save చేసిన copies ను తిరిగి తీసుకోలేము."
+    # The lost-contact sentence is conditional on there being one, in both
+    # languages: a member who never accepted a contact must not be told they lost
+    # one. The restore message already works this way.
+    if contact_was_revoked:
+        msg += (" మీరు ఆమోదించిన సంప్రదింపు అనుమతి ఇకపై ఉండదు — తరువాత ప్రొఫైల్ మళ్లీ చూపించినా "
+                "ఆ సంబంధం తిరిగి రాదు.")
+    msg += " బయట save చేసిన copies ను తిరిగి తీసుకోలేము."
+    msg_en = (("Congratulations. Your profile is hidden from active public search. For a separate data-erasure request, use the privacy contact on /privacy."
+               if is_married_here or is_married_offline else
+               "Your profile is hidden from active public search. This action does not erase all stored records; use the privacy contact on /privacy for an erasure request.")
+              + (" Contact you had already accepted ends here for good: showing your profile again will not bring that connection back."
+                 if contact_was_revoked else "")
+              + " Copies already saved or shared outside the service cannot be recalled.")
 
-    if not _persist_core_state():
-        user.clear()
-        user.update(user_before)
-        DB_INTERESTS[:] = interests_before
-        if unlock_state:
-            try:
-                import smart12 as _SMART12
-                if not _SMART12.restore_contact_access(unlock_state):
-                    raise HTTPException(503, "Deletion could not be rolled back safely; support intervention is required.")
-            except HTTPException:
-                raise
-            except Exception:
-                raise HTTPException(503, "Deletion could not be rolled back safely; support intervention is required.")
-        raise HTTPException(503, "Deletion could not be saved safely. Please try again.")
+    # Revoke consent, end every session, then persist - in that order, inside one
+    # try, so any failure before the deletion is durable rolls back to the member
+    # they were, including their contact grants. Only the token bump is one-way: if
+    # the persist fails after it, the member is merely logged out, which signing in
+    # again fixes. Logging someone out by mistake is benign; leaving a deleted
+    # member a live session is not.
+    unlock_state = None
+    session_ended = False
+    try:
+        import smart12 as _SMART12
+        revoke_result = _SMART12.revoke_contact_access(clean_id)
+        if not revoke_result.get("success"):
+            raise RuntimeError("contact access could not be revoked")
+        unlock_state = revoke_result.get("snapshot")
+        if ends_session:
+            revoke_all_tokens(clean_id)
+            session_ended = True
+        if not _persist_core_state():
+            raise RuntimeError("deletion could not be saved")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print("[DELETE] %s failed for %s: %s" % ("post-session" if session_ended else "pre-session", clean_id, str(exc)[:160]))
+        if not _rollback_deletion(unlock_state):
+            raise HTTPException(503, "Deletion could not be rolled back safely; support intervention is required.")
+        if session_ended:
+            # The token bump is the one step that cannot be undone. Say exactly that
+            # instead of claiming nothing changed.
+            raise HTTPException(503, "Your session was ended and nothing else was changed. Please sign in again and retry.")
+        raise HTTPException(503, "Nothing was changed. Please try again.")
 
     return {
         "success": True,
         "tsap_id": clean_id,
         "message_telugu": msg,
-        "message_en": (("Congratulations. Your profile is hidden from active public search. For a separate data-erasure request, use the privacy contact on /privacy."
-                        if is_married_here or is_married_offline else
-                        "Your profile is hidden from active public search. This action does not erase all stored records; use the privacy contact on /privacy for an erasure request.")
-                       + " Contact access previously granted inside Mana Vivaha is revoked; copies already saved or shared outside the service cannot be recalled."),
+        "message_en": msg_en,
         "profile_visibility": "hidden",
+        "intent": intent,
+        "session_ended": session_ended,
+        "contact_access_revoked": contact_was_revoked,
         "is_married": is_married_here or is_married_offline,
         "congratulations": is_married_here
     }
@@ -5652,6 +5715,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         raise HTTPException(409, "This profile is not hidden, so there is nothing to restore.")
 
     user_before = copy.deepcopy(user)
+    interests_before = copy.deepcopy(DB_INTERESTS)
     prior_status = str(user.get("hidden_from_status") or "").strip().lower()
     prior_approved = user.get("hidden_from_is_approved")
     prior_approved_flag = user.get("hidden_from_approved")
@@ -5676,9 +5740,48 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     for key in ("hidden_from_status", "hidden_from_is_approved", "hidden_from_approved"):
         user.pop(key, None)
 
+    # Reopen the requests this deletion closed. A member who comes back should not
+    # leave the other side holding a dead request and a spent credit for a decision
+    # they never made. Only rows this deletion closed (revoked_reason
+    # profile_deactivated) whose prior status was pending reopen, in both
+    # directions, and only while the other party is still active: reopening a
+    # request to a deactivated profile would hand back a dead row. No credit is
+    # returned because closing a pending request never consumed one.
+    reopened = 0
+    not_reopened = 0
+    # Accepted contact closed by the deletion that is being undone. The row is
+    # already revoked at this point, so read the remembered prior status.
+    had_accepted_contacts = any(
+        isinstance(i, dict)
+        and str(i.get("revoked_reason") or "") == "profile_deactivated"
+        and str(i.get("status_before_deactivation") or "") == "accepted"
+        for i in interests_before)
+    for interest in DB_INTERESTS:
+        if not isinstance(interest, dict):
+            continue
+        if str(interest.get("revoked_reason") or "") != "profile_deactivated":
+            continue
+        if str(interest.get("status_before_deactivation") or "") != "pending":
+            continue
+        parties = {str(interest.get("from_id", "")).upper(), str(interest.get("to_id", "")).upper()}
+        if clean_id not in parties:
+            continue
+        other_id = next((p for p in parties if p != clean_id), "")
+        other = _find_user(other_id)
+        if (not other or str(other.get("status") or "").strip().lower() in {"deleted", "married_fixed"}
+                or other.get("is_active") is False):
+            not_reopened += 1
+            continue
+        interest["status"] = "pending"
+        interest.pop("revoked_at", None)
+        interest.pop("revoked_reason", None)
+        interest.pop("status_before_deactivation", None)
+        reopened += 1
+
     if not _persist_core_state():
         user.clear()
         user.update(user_before)
+        DB_INTERESTS[:] = interests_before
         raise HTTPException(503, "The profile could not be restored safely. Please try again.")
 
     if restores_to_listing:
@@ -5687,11 +5790,25 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     else:
         message_en = "Your profile is back in the review queue. It becomes visible after the team reviews it."
         message_te = "మీ ప్రొఫైల్ మళ్లీ రివ్యూ క్యూలో ఉంది. టీమ్ రివ్యూ చేసిన తర్వాత కనిపిస్తుంది."
+    # The counts and the permanent loss are stated in both languages, or the Telugu
+    # reader is told less about their own account than the English reader.
+    if reopened:
+        message_en += f" {reopened} request(s) closed when you hid your profile are open again."
+        message_te += f" మీ ప్రొఫైల్ దాచినప్పుడు మూసిన {reopened} రిక్వెస్ట్‌లు మళ్లీ తెరిచాయి."
+    if not_reopened:
+        message_en += f" {not_reopened} could not be reopened because the other profile is no longer active."
+        message_te += f" {not_reopened} రిక్వెస్ట్‌లు తిరిగి తెరవలేకపోయాం — ఎదుటి ప్రొఫైల్ ఇప్పుడు యాక్టివ్‌గా లేదు."
+    if had_accepted_contacts:
+        message_en += " Contact you had already accepted is not restored; those connections stay closed."
+        message_te += " మీరు ఇప్పటికే ఆమోదించిన సంప్రదింపు అనుమతులు తిరిగి రావు — ఆ సంబంధాలు మూసుకుపోయినట్టే ఉంటాయి."
     return {
         "success": True,
         "tsap_id": clean_id,
         "profile_visibility": "visible" if restores_to_listing else "pending_review",
         "needs_review": not restores_to_listing,
+        "reopened_requests": reopened,
+        "not_reopened_requests": not_reopened,
+        "accepted_contacts_not_restored": had_accepted_contacts,
         "message_en": message_en,
         "message_telugu": message_te,
     }
@@ -8940,10 +9057,17 @@ def saved_list(tsap_id: str, request: Request = None):
     out = []
     for r in rows:
         u = _find_user(r["saved_id"])
-        if u:
-            out.append({"saved_at": r["at"], "profile": safe_user(u),
-                        "note": str(r.get("note") or ""), "note_at": str(r.get("note_at") or ""),
-                        "porutham": None})
+        if not u:
+            continue
+        # A deactivated profile is no longer a shortlist entry. The row is kept,
+        # so restoring the profile brings the entry back without pruning anybody
+        # else's list. One rule, imported from interest.py, so the shortlist and the
+        # request lists cannot drift apart on what "deactivated" means.
+        if interest_rules.profile_deactivated(u):
+            continue
+        out.append({"saved_at": r["at"], "profile": safe_user(u),
+                    "note": str(r.get("note") or ""), "note_at": str(r.get("note_at") or ""),
+                    "porutham": None})
     # Saved profiles contain no astrology result. The Jathakam review flow is
     # separate and never derives a score from profile fields.
     return {"tsap_id": tsap_id, "count": len(out), "saved": out[::-1],

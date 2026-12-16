@@ -213,11 +213,22 @@ def test_escalation_wording_does_not_offer_to_collect_an_email():
 
 def test_hide_profile_card_claim_is_backed_by_the_code():
     """The card says hiding ends contact access. In main.py the delete or marriage-fixed action calls invalidate_member and says so,
-    and both the QR issue and resolve routes answer 410 for a hidden target."""
+    and both the QR issue and resolve routes answer 410 for a hidden target.
+
+    The member-facing sentence that says it is now conditional: it is emitted only for
+    a member who actually had granted contact access, because telling someone who never
+    accepted a contact that they lost one is untrue of them. So this guard checks the
+    sentence a member sees AND the condition that decides when they see it, rather than
+    a string that used to appear on every response."""
     main_src = (BACKEND / "main.py").read_text(encoding="utf-8")
     assert "contact_reveal.invalidate_member(clean_id)" in main_src
     assert re.search(r'_INACTIVE_STATUSES = \{[^}]*"hidden"', main_src)
-    assert "ఈ చర్యతో Mana Vivaha లో ముందుగా ఇచ్చిన contact access revoke అవుతుంది" in main_src
+    # The sentence the member is shown when their granted contact access is withdrawn
+    # (delete response message_telugu, main.py 5636-5637; the English counterpart is in
+    # msg_en just below it). A source scan cannot prove a conditional fires, and this
+    # guard does not try to: whether the flag is ever true, in both directions, is
+    # asserted by test_delete_revokes_contacts.py.
+    assert "మీరు ఆమోదించిన సంప్రదింపు అనుమతి ఇకపై ఉండదు" in main_src
     body = KB.card_by_id("hide_profile")["body"]["en"]
     assert "cannot be taken back" in body and "stops working" in body
 

@@ -628,6 +628,29 @@ def interest_notify_text(requester: Dict, owner: Dict, rec: Dict) -> str:
 
 
 # ------------------------------------------------------------------ inbox views
+def _profile_deactivated(u: Optional[Dict]) -> bool:
+    """A deactivated profile is hidden from the other member, not deleted from the row.
+
+    Deletion closes a member's requests but keeps the record, so a restore can put
+    the row back. What must not survive is the person: name, age, caste, job and the
+    verification flags are personal data that "delete my account" withdraws. Callers
+    keep the request row and serialize an empty profile instead.
+    """
+    if not isinstance(u, dict):
+        return True
+    # married_fixed is unreachable here today (a married member is never serialized
+    # to another member by any other path), and it stays: the belt-and-braces clause
+    # is what stops it becoming reachable later without anyone noticing.
+    if str(u.get("status") or "").strip().lower() in {"deleted", "married_fixed"}:
+        return True
+    return u.get("is_active") is False
+
+
+# Public alias: the shortlist serializer in main.py uses the same rule, so one
+# definition decides what "deactivated" means across every member-facing list.
+profile_deactivated = _profile_deactivated
+
+
 def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
     """Received requests — contact owner accept చేసిన తర్వాత మాత్రమే కనిపిస్తుంది."""
     me = user["tsap_id"]
@@ -640,8 +663,15 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Strip old numeric match/trust fields and generated reasons from persisted requests.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["requester"] = safe_user(req_user)
-        item["requester_phone"] = mask_phone((req_user or {}).get("phone", "")) if i.get("contact_shared") else "🔒 accept చెయ్యండి"
+        item["requester"] = {} if _profile_deactivated(req_user) else safe_user(req_user)
+        # Only a live pending row invites an accept; a closed row must not print a
+        # string that asks for an action it no longer offers.
+        if i.get("contact_shared") and not _profile_deactivated(req_user):
+            item["requester_phone"] = mask_phone((req_user or {}).get("phone", ""))
+        elif i.get("status") == "pending":
+            item["requester_phone"] = "🔒 accept చెయ్యండి"
+        else:
+            item["requester_phone"] = "🔒"
         item["actions"] = ["accept", "decline"] if i.get("status") == "pending" else []
         out.append(item)
     return {
@@ -666,8 +696,10 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
         # Factual observations on newly-created requests are neutral and explicit.
         for key in ("score", "match_score", "compatibility_score", "trust_score", "grade", "reasons"):
             item.pop(key, None)
-        item["profile"] = safe_user(to_user)
-        item["contact"] = mask_phone((to_user or {}).get("phone", "")) if i.get("status") == "accepted" else "🔒 accept అయ్యాక"
+        item["profile"] = {} if _profile_deactivated(to_user) else safe_user(to_user)
+        item["contact"] = (mask_phone((to_user or {}).get("phone", ""))
+                           if i.get("status") == "accepted" and not _profile_deactivated(to_user)
+                           else "🔒 accept అయ్యాక")
         out.append(item)
     return {
         "tsap_id": me,

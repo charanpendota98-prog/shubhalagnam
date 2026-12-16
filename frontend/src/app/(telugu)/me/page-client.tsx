@@ -106,7 +106,11 @@ export default function MePage() {
 
   // Account Deletion & Marriage Fixed State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteReason, setDeleteReason] = useState<string>("married_via_manavivaha");
+  // A destructive action must not open on "I found my match through Mana Vivaha":
+  // a member who confirms without changing the reason had their status set to
+  // married_fixed and was congratulated on a wedding. The neutral privacy option
+  // is the safe default; the wedding option stays available if they pick it.
+  const [deleteReason, setDeleteReason] = useState<string>("privacy_other");
   const [partnerName, setPartnerName] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [deleteFeedback, setDeleteFeedback] = useState("");
@@ -530,6 +534,14 @@ export default function MePage() {
                 <p className="text-xs leading-relaxed text-slate-600">
                   {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
                   <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల సంప్రదింపు వివరాలు" : "Privacy & grievance contact"}</Link>.
+                </p>
+                {/* Say the permanent part before the member commits, as a CONDITION:
+                    a member who has accepted nothing must not be told they are losing
+                    something. */}
+                <p className="text-xs font-semibold leading-relaxed text-rose-900 bg-rose-50 border border-rose-200 rounded-2xl p-3">
+                  {te
+                    ? "మీరు ఏదైనా సంప్రదింపును ఆమోదించి ఉంటే, అది ఇక శాశ్వతంగా ముగుస్తుంది. తరువాత ప్రొఫైల్ మళ్లీ చూపించినా ఆ సంబంధాలు తిరిగి రావు."
+                    : "If you have accepted a contact, it ends here for good. Showing your profile again later will not bring those connections back."}
                 </p>
 
                 {/* Confirmation Checkbox */}
