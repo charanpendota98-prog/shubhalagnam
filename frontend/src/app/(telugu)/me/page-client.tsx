@@ -35,6 +35,7 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/l
 // any profile by guessing a tsap_id). authHeaders() attaches that token.
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
+import { useMemberId } from "@/lib/member-id";
 import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
 import {
@@ -95,7 +96,7 @@ export default function MePage() {
   const { authenticated: sessionAuthenticated, ready: sessionReady } = useSession();
   const { lang } = useLang();
   const te = lang === "te";
-  const [myId, setMyId] = useState("");
+  const { id: myId } = useMemberId();
   const [tab, setTab] = useState<Tab>("preferences");
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
@@ -115,15 +116,6 @@ export default function MePage() {
     congratulations: boolean;
     message: string;
   } | null>(null);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("tsap_id") || localStorage.getItem("tsap_last_id") || "";
-      setMyId(saved);
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   useEffect(() => {
     if (!myId) return;

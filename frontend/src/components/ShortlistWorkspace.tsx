@@ -21,6 +21,7 @@ import "./discovery-workspace.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiPost, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
+import { useMemberId } from "@/lib/member-id";
 import AuthGate from "@/components/AuthGate";
 import { CardSkeletonList } from "@/components/Skeletons";
 import { Button, Card, CardBody, EmptyState, Field } from "@/components/ui";
@@ -81,7 +82,7 @@ export default function ShortlistWorkspace() {
   const { lang } = useLang();
   const te = lang === "te";
 
-  const [myId, setMyId] = useState("");
+  const { id: myId } = useMemberId();
   const [items, setItems] = useState<SavedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -93,14 +94,6 @@ export default function ShortlistWorkspace() {
   const [savingId, setSavingId] = useState("");
   const [removingId, setRemovingId] = useState("");
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-
-  useEffect(() => {
-    try {
-      setMyId(localStorage.getItem("tsap_id") || localStorage.getItem("tsap_last_id") || "");
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   const load = useCallback(async () => {
     if (!myId) {

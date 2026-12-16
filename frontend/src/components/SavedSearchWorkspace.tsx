@@ -23,6 +23,7 @@ import SceneStage from "@/components/SceneStage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiPost, authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
+import { useMemberId } from "@/lib/member-id";
 import AuthGate from "@/components/AuthGate";
 import { CardSkeletonList } from "@/components/Skeletons";
 import { Button, Card, CardBody, EmptyState } from "@/components/ui";
@@ -115,7 +116,7 @@ export default function SavedSearchWorkspace() {
   const { lang } = useLang();
   const te = lang === "te";
 
-  const [myId, setMyId] = useState("");
+  const { id: myId } = useMemberId();
   const [searches, setSearches] = useState<SavedSearch[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -130,14 +131,6 @@ export default function SavedSearchWorkspace() {
   const [confirmDeleteId, setConfirmDeleteId] = useState("");
   const [consentFor, setConsentFor] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
-
-  useEffect(() => {
-    try {
-      setMyId(localStorage.getItem("tsap_id") || localStorage.getItem("tsap_last_id") || "");
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   const load = useCallback(async () => {
     if (!myId) {
