@@ -4567,7 +4567,9 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         return too_many(_search_limited)
     if _viewer_ident is None and not _search_is_staff(request):
         # A signed-out caller gets one answer for every profile id, and it says
-        # nothing about the id (main, 2026-12-16). Profile ids are sequential
+        # nothing about the id. Decision: this route answers one way for every id,
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # Profile ids are sequential
         # ("MV" plus a number from 1001), so a route that answered 200 for an
         # approved member and 404 for everything else was an existence map of the
         # approved set: walk the numbers, learn who is on the site, one at a time,
@@ -11596,8 +11598,9 @@ def api_og_profile(tsap_id: str, request: Request = None):
         # member's name, community, education and profession, so a stranger gets the site
         # image instead of member data keyed by a guessable TSAP ID.
         #
-        # The same answer for every id, including ones that do not exist (main,
-        # 2026-12-16). It used to 404 for a non-approved id, which made this route a
+        # The same answer for every id, including ones that do not exist. Decision:
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # It used to 404 for a non-approved id, which made this route a
         # second existence oracle over the same sequential ids as /api/search/{id}:
         # a generic image for a member, a 404 for everyone else. Now there is no
         # difference to read, because the image is generic either way.
