@@ -1981,7 +1981,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           compact
           eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}
           title={T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
-          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; రివ్యూ చేసే వరకు ఏదీ publish కాదు. మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
+          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; రివ్యూ చేసే వరకు ఏదీ బయటికి పెట్టబడదు. మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
         />
 
       </div>
