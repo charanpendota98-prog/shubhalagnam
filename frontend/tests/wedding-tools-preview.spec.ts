@@ -15,11 +15,60 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
   await page.goto(localeHref('/'+route,lang));await expect(page.locator('.mv-wedding-workspace h1:visible')).toHaveCount(1);await expect(page.locator('.mv-wedding-workspace h1:visible')).toBeVisible();await expect(page.locator('.route-context')).toHaveCount(0);await shot(route);await page.screenshot({animations:'disabled',path:`${out}/${lang}-${width}-${route}-full-after.png`,fullPage:true});
   if(route==='biodata'){
    await page.locator('#biodata-religion').selectOption('Hindu');
-   await page.getByRole('button',{name:lang==='te'?'వివరాలను ఎడిట్ చేయండి':'Edit details',exact:true}).click();const name=lang==='te'?'పరీక్ష కోసం మాత్రమే నిజమైన సభ్యుడు కాదు':'FICTIONAL PREVIEW ONLY NOT A REAL MEMBER';await page.getByLabel(lang==='te'?'పూర్తి పేరు':'Full name',{exact:true}).fill(name);await page.getByLabel(lang==='te'?'విద్య':'Education',{exact:true}).fill('Fictional degree');await page.getByRole('button',{name:lang==='te'?'ప్రివ్యూ చూపించండి':'Preview',exact:true}).click();await expect(page.locator('#biodata-canvas h2')).toHaveText(name);await page.locator('#biodata-theme').selectOption('navy');await shot('biodata-filled','#biodata-canvas');await page.locator('#biodata-profile-id').fill('ui_only');await page.getByRole('button',{name:lang==='te'?'వివరాలు నింపండి':'Load details',exact:true}).click();await expect(page.locator('.mv-wedding-workspace [role=status]')).toContainText(lang==='te'?'పరీక్ష':'Fixture');await expect(page.locator('#biodata-canvas h2')).toHaveText(name);await shot('biodata-lookup-failed','#biodata-profile-id');await page.locator('#biodata-profile-id').fill('');
+   await page.getByRole('button',{name:lang==='te'?'వివరాలను ఎడిట్ చేయండి':'Edit details',exact:true}).click();const name=lang==='te'?'పరీక్ష కోసం మాత్రమే నిజమైన సభ్యుడు కాదు':'FICTIONAL PREVIEW ONLY NOT A REAL MEMBER';await page.getByLabel(lang==='te'?'పూర్తి పేరు':'Full name',{exact:true}).fill(name);await page.getByLabel(lang==='te'?'విద్య':'Education',{exact:true}).fill('Fictional degree');await page.getByRole('button',{name:lang==='te'?'ప్రివ్యూ చూపించండి':'Preview',exact:true}).click();await expect(page.locator('#biodata-canvas h2')).toHaveText(name);await page.locator('#biodata-theme').selectOption('navy');await shot('biodata-filled','#biodata-canvas');await page.locator('#biodata-profile-id').fill('ui_only');await page.getByRole('button',{name:lang==='te'?'వివరాలు నింపండి':'Load details',exact:true}).click();await expect(page.getByRole('status',{name:lang==='te'?'ప్రొఫైల్ వెతుకుడు స్టేటస్':'Profile lookup status'})).toContainText(lang==='te'?'పరీక్ష':'Fixture');await expect(page.locator('#biodata-canvas h2')).toHaveText(name);await shot('biodata-lookup-failed','#biodata-profile-id');await page.locator('#biodata-profile-id').fill('');
    if(width===390){const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:lang==='te'?'HD JPG డౌన్‌లోడ్ చేయండి':'Download HD JPG',exact:true}).click()]);await d.saveAs(`${out}/${lang}-biodata-export.jpg`);}
   }
-  if(route==='lagna-patrika'){
-   await page.locator('#patrika-brideName').fill(lang==='te'?'పరీక్ష వధువు':'FICTIONAL BRIDE');await page.locator('#patrika-groomName').fill(lang==='te'?'పరీక్ష వరుడు':'FICTIONAL GROOM');await page.locator('#patrika-venue').fill(lang==='te'?'పరీక్ష వేదిక మాత్రమే':'Fictional venue only, not a real booking');await page.getByRole('button',{name:lang==='te'?'🌿 తిరుమల పట్టు':'🌿 Emerald Silk',exact:true}).click();await expect(page.getByRole('button',{name:lang==='te'?'🌿 తిరుమల పట్టు':'🌿 Emerald Silk',exact:true})).toHaveAttribute('aria-pressed','true');const share=page.locator('.mv-wedding-workspace a[target=_blank]').first();expect(decodeURIComponent(await share.getAttribute('href')||'')).toContain(lang==='te'?'పరీక్ష వధువు':'FICTIONAL BRIDE');await shot('lagna-filled','article');if(width===390){const [d]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:lang==='te'?'HD కార్డ్ డౌన్‌లోడ్':'Download HD card',exact:true}).click()]);await d.saveAs(`${out}/${lang}-patrika-export.jpg`)}
+  if (route === 'lagna-patrika') {
+   const brideName = lang === 'te' ? 'పరీక్ష వధువు' : 'FICTIONAL BRIDE';
+   const groomName = lang === 'te' ? 'పరీక్ష వరుడు' : 'FICTIONAL GROOM';
+   const downloadButton = page.getByRole('button', { name: lang === 'te' ? 'HD కార్డ్ డౌన్‌లోడ్' : 'Download HD card', exact: true });
+   const alert = page.locator('.mv-wedding-workspace [role=alert]');
+   const expectNoExport = async () => {
+    const downloadStarted = page.waitForEvent('download', { timeout: 1500 }).then(() => true, () => false);
+    await downloadButton.evaluate((button) => (button as HTMLButtonElement).click());
+    await expect(alert).toHaveText(lang === 'te'
+     ? 'కార్డ్ డౌన్‌లోడ్ చేయడానికి ముందు వధువు, వరుడి పేర్లు ఇవ్వండి.'
+     : 'Add the bride and groom names before downloading the card.');
+    expect(await downloadStarted).toBe(false);
+   };
+   if (width === 390) {
+    await expectNoExport();
+    await shot('lagna-empty-download-refused', '[role=alert]');
+    await page.locator('#patrika-brideName').fill(brideName);
+    await expectNoExport();
+    await page.locator('#patrika-brideName').fill('');
+    await page.locator('#patrika-groomName').fill(groomName);
+    await expectNoExport();
+   }
+   await page.locator('#patrika-brideName').fill(brideName);
+   await page.locator('#patrika-groomName').fill(groomName);
+   await page.locator('#patrika-venue').fill(lang === 'te' ? 'పరీక్ష వేదిక మాత్రమే' : 'Fictional venue only, not a real booking');
+   await page.getByRole('button', { name: lang === 'te' ? '🌿 తిరుమల పట్టు' : '🌿 Emerald Silk', exact: true }).click();
+   await expect(page.getByRole('button', { name: lang === 'te' ? '🌿 తిరుమల పట్టు' : '🌿 Emerald Silk', exact: true })).toHaveAttribute('aria-pressed', 'true');
+   const share = page.locator('.mv-wedding-workspace a[target=_blank]').first();
+   expect(decodeURIComponent(await share.getAttribute('href') || '')).toContain(lang === 'te' ? 'పరీక్ష వధువు' : 'FICTIONAL BRIDE');
+   const invitationCard = page.locator('.mv-wedding-workspace article').first();
+   await expect(invitationCard).toContainText(brideName);
+   await expect(invitationCard).toContainText(groomName);
+   await shot('lagna-filled', 'article');
+   if (width === 390) {
+    await page.evaluate(() => {
+     const originalClick = HTMLAnchorElement.prototype.click;
+     HTMLAnchorElement.prototype.click = function () {
+      (window as unknown as { __lastDownloadName?: string }).__lastDownloadName = this.download;
+      return originalClick.call(this);
+     };
+    });
+    const [d] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+    const requestedFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+    const expectedFilename = lang === 'te'
+     ? `Lagna_Patrika_${new Date().toISOString().slice(0, 10)}.jpg`
+     : 'Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE.jpg';
+    expect(requestedFilename).toBe(expectedFilename);
+    if (lang === 'en') expect(d.suggestedFilename()).toBe(expectedFilename);
+    expect(await d.failure()).toBeNull();
+    await d.saveAs(`${out}/${lang}-patrika-export.jpg`);
+   }
   }
   if(route==='muhurtham'){
    const w=page.locator('.mv-wedding-workspace');const month=w.getByRole('button',{name:lang==='te'?'నవంబర్ 2026 (కార్తీకం)':'Nov 2026',exact:true});await month.click();await expect(month).toHaveAttribute('aria-pressed','true');await expect(w.locator('[data-testid=muhurtham-dates]')).not.toBeEmpty();const search=w.locator('input');await search.fill('ZZZNORESULTFIXTURE');await expect(w.getByRole('status')).toContainText('0');await shot('muhurtham-empty','input');await search.fill('');await expect(w.getByRole('status')).not.toContainText(/^0 /);await w.getByRole('button',{name:lang==='te'?'ముహూర్తాల డాక్యుమెంట్ ప్రింట్ / PDF':'Print / Save PDF',exact:true}).click();expect(await page.evaluate(()=>(window as any).fixturePrints)).toBe(1);await shot('muhurtham-filtered','[data-testid=muhurtham-dates]');if(width<640){const box=await w.locator('[data-testid=muhurtham-dates] button').first().boundingBox();expect(box!.width).toBeGreaterThan(180)}
