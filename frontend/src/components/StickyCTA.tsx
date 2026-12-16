@@ -57,7 +57,8 @@ export default function StickyCTA() {
     };
   }, [pathname]);
 
-  if (pathname?.startsWith("/register")) return null;
+  // Login is a focused sign-in task; hiding the app tabs prevents overlap with its submit action.
+  if (pathname?.startsWith("/register") || pathname?.startsWith("/login")) return null;
 
   return (
     <nav ref={navRef} className="mobile-bottom-nav no-print lg:hidden border-t border-gold/30 bg-white/95 backdrop-blur-md shadow-lg" aria-label={lang === "te" ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}>

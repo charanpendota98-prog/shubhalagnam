@@ -262,11 +262,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div onChangeCapture={abandon} className="mv-login-workspace min-h-dvh bg-gradient-to-b from-[#FFFDF9] via-[#FAF5EE] to-[#F5ECE0] py-6 sm:py-10 px-4 flex flex-col items-center">
+    <div onChangeCapture={abandon} className="mv-login-workspace min-h-dvh bg-gradient-to-b from-[#FFFDF9] via-[#FAF5EE] to-[#F5ECE0] py-0 sm:py-10 px-4 flex flex-col items-center">
       <div className="w-full max-w-xl">
         
         {/* Brand Header */}
-        <div className="mb-5">
+        <div className="mb-1 sm:mb-5">
           <SceneStage
             base="hindu-1"
             compact
@@ -295,7 +295,7 @@ export default function LoginPage() {
         </div>
 
         {/* Login Card */}
-        <div className="bg-white rounded-3xl p-6 sm:p-7 card-shadow border border-gold/30 shadow-xl relative overflow-hidden">
+        <div className="bg-white rounded-3xl p-3 sm:p-7 card-shadow border border-gold/30 shadow-xl relative overflow-hidden">
           
           {/* Top Gold Accent Bar */}
           <div className="absolute top-0 left-0 right-0 h-1.5 maroon-gradient" />
@@ -482,7 +482,15 @@ export default function LoginPage() {
             </div>
           ) : (
             /* STANDARD LOGIN VIEW (PASSWORD / OTP) */
-            <div className="space-y-4">
+            <form
+              className="space-y-1.5 sm:space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (tab === "password") void onPasswordLogin();
+                else if (stage === "phone") void onSend();
+                else void onVerify();
+              }}
+            >
               <div>
                 <label htmlFor="login-phone" className="block text-xs font-bold text-slate-700 mb-1">
                   {te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile Number (10 digits)"}
@@ -497,13 +505,6 @@ export default function LoginPage() {
                     maxLength={forgot ? 100 : 10}
                     disabled={tab === "otp" && stage === "otp"}
                     onChange={(e) => setPhone(forgot ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 10))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        if (tab === "password") void onPasswordLogin();
-                        else if (stage === "phone") void onSend();
-                        else void onVerify();
-                      }
-                    }}
                     placeholder={te ? "ఎంటర్ చేసిన ఫోన్ నంబర్" : "Registered mobile number"}
                     className="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 text-base font-semibold focus:border-maroon focus:ring-1 focus:ring-maroon outline-none disabled:bg-slate-50"
                   />
@@ -539,9 +540,6 @@ export default function LoginPage() {
                       value={password}
                       autoComplete="current-password"
                       onChange={(e) => setPassword(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") void onPasswordLogin();
-                      }}
                       placeholder={te ? "మీ పాస్‌వర్డ్" : "Your password"}
                       className="w-full pr-12 pl-4 py-3 rounded-xl border border-slate-200 text-base font-medium focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
                     />
@@ -577,9 +575,6 @@ export default function LoginPage() {
                     value={code}
                     maxLength={phone.includes("@") ? 8 : 4}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, phone.includes("@") ? 8 : 4))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void onVerify();
-                    }}
                     placeholder={te ? "OTP కోడ్ ఎంటర్ చేయండి" : "Enter OTP code"}
                     className="w-full text-center tracking-[0.4em] py-3 rounded-xl border border-slate-200 text-2xl font-bold font-mono focus:border-maroon focus:ring-1 focus:ring-maroon outline-none"
                   />
@@ -629,24 +624,21 @@ export default function LoginPage() {
               {/* Submit Action */}
               <div>
                 {tab === "password" ? (
-                  <button type="button"
-                    onClick={onPasswordLogin}
+                  <button type="submit"
                     disabled={busy}
                     className="w-full py-3.5 rounded-2xl maroon-gradient text-white font-bold text-sm shadow-md hover-lift disabled:opacity-50"
                   >
                     {busy ? (te ? "లాగిన్ అవుతున్నారు…" : "Signing in…") : (te ? "లాగిన్ అవ్వండి" : "Login")}
                   </button>
                 ) : stage === "phone" ? (
-                  <button type="button"
-                    onClick={onSend}
+                  <button type="submit"
                     disabled={busy}
                     className="w-full py-3.5 rounded-2xl maroon-gradient text-white font-bold text-sm shadow-md hover-lift disabled:opacity-50"
                   >
                     {busy ? (te ? "OTP పంపుతున్నారు…" : "Sending OTP…") : te ? "OTP కోడ్ పంపు" : "Send OTP Code"}
                   </button>
                 ) : (
-                  <button type="button"
-                    onClick={onVerify}
+                  <button type="submit"
                     disabled={busy}
                     className="w-full py-3.5 rounded-2xl maroon-gradient text-white font-bold text-sm shadow-md hover-lift disabled:opacity-50"
                   >
@@ -654,7 +646,7 @@ export default function LoginPage() {
                   </button>
                 )}
               </div>
-            </div>
+            </form>
           )}
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status">
