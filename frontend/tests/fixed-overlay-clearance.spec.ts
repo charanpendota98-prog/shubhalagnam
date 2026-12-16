@@ -147,6 +147,31 @@ for (const route of ROUTES) {
         { timeout: 15000 },
       );
       await page.waitForTimeout(500);
+      const stickyHeader = await page.evaluate(async () => {
+        const header = document.querySelector("header.brand-header") as HTMLElement | null;
+        if (!header) return null;
+        document.documentElement.style.scrollBehavior = "auto";
+        const beforePosition = getComputedStyle(header).position;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        const targetScroll = Math.min(500, maxScroll);
+        window.scrollTo({ top: targetScroll, behavior: "instant" as ScrollBehavior });
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const result = {
+          beforePosition,
+          afterPosition: getComputedStyle(header).position,
+          scrollY: Math.round(scrollY),
+          top: Math.round(header.getBoundingClientRect().top),
+        };
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+        return result;
+      });
+      expect(stickyHeader, `${route} @${w}: header is present`).not.toBeNull();
+      expect(stickyHeader!.beforePosition, `${route} @${w}: header starts sticky`).toBe("sticky");
+      expect(stickyHeader!.scrollY, `${route} @${w}: page scrolled for sticky-header check`).toBeGreaterThan(0);
+      expect(stickyHeader!.afterPosition, `${route} @${w}: header remains position:sticky after scroll`).toBe("sticky");
+      expect(stickyHeader!.top, `${route} @${w}: sticky header stays at its top edge after scroll`).toBeLessThanOrEqual(2);
+      expect(stickyHeader!.top, `${route} @${w}: sticky header stays at its top edge after scroll`).toBeGreaterThanOrEqual(-2);
+      await page.waitForTimeout(300);
       const landing = await page.evaluate(() => {
         const target = document.getElementById("main-content");
         const header = document.querySelector("header.brand-header");
