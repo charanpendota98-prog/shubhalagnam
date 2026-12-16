@@ -45,7 +45,7 @@ function validRequests(value: unknown, owner: string, kind: "inbox" | "sent"): v
   const ids = new Set<string>();
   for (const row of value[key]) {
     if (!record(row) || typeof row.request_id !== "string" || !row.request_id.trim() || ids.has(row.request_id) ||
-        !["pending", "accepted", "declined", "expired", "withdrawn"].includes(row.status) ||
+        !["pending", "accepted", "declined", "expired", "withdrawn", "revoked"].includes(row.status) ||
         typeof row.from_id !== "string" || !/^[A-Za-z0-9_-]+$/.test(row.from_id) ||
         typeof row.to_id !== "string" || !/^[A-Za-z0-9_-]+$/.test(row.to_id) ||
         (kind === "inbox" ? row.to_id : row.from_id) !== owner) return false;
@@ -82,6 +82,7 @@ const STATUS_STYLE: Record<string, string> = {
   declined: "bg-rose-100 text-rose-800 border-rose-300",
   expired: "bg-gray-100 text-gray-600 border-gray-300",
   withdrawn: "bg-gray-100 text-gray-600 border-gray-300",
+  revoked: "bg-gray-100 text-gray-600 border-gray-300",
 };
 
 export default function RequestsPage() {
@@ -311,6 +312,8 @@ export default function RequestsPage() {
         ? te ? "ఎక్స్‌పైరీ అయింది" : "Expired"
         : s === "withdrawn"
         ? te ? "రద్దు చేశాం" : "Withdrawn"
+        : s === "revoked"
+        ? te ? "సంప్రదింపు రద్దు" : "Access revoked"
         : s.toUpperCase();
     return <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${cls}`}><Clock3 aria-hidden="true" className="h-3 w-3" />{label.trim()}</span>;
   };
