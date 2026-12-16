@@ -100,8 +100,76 @@ const PLANS_RESPONSE = {
   value_ladder: [],
 };
 
-const server = http.createServer((req, res) => {
+// ---------------------------------------------------------------------------
+// /api/match-count — the anonymous count the signed-out matches page and the
+// community pages read SERVER-SIDE, which page.route cannot stub.
+//
+// src/app/(telugu)/matches/SignedOutMatchCount.tsx fetches this route during the
+// server render, inside a Suspense boundary whose fallback is empty; the caste
+// page does the same. With no real backend the fetch 404s here, the boundary
+// renders nothing, and the page a viewport spec measures is not the page it thinks
+// it is measuring. So the stand-in answers the route the way the real one does:
+// 200 with {"count": <int>} and nothing else, which is the whole contract.
+//
+// The count is above the page's five-profile threshold so the number branch
+// renders rather than the "some profiles" wording.
+//
+// FAILURE AND SLOWNESS ON DEMAND, so a spec can measure what the page does when
+// this route fails or hangs instead of inventing a route of its own:
+//
+//   POST /__control-test-verifier/match-count   {"mode":"error"}
+//   POST /__control-test-verifier/match-count   {"mode":"slow","delay_ms":5000}
+//   POST /__control-test-verifier/match-count   {"mode":"ok","count":12}
+//   GET  /__control-test-verifier/match-count   -> the current state
+//
+// "error" answers 500, "slow" waits delay_ms and then answers normally, "ok" is
+// the default. State lives in this process only and resets when it restarts.
+// ---------------------------------------------------------------------------
+const MATCH_COUNT_DEFAULT = 12;
+const matchCountState = { mode: "ok", count: MATCH_COUNT_DEFAULT, delay_ms: 0 };
+
+function readJsonBody(req) {
+  return new Promise((resolve) => {
+    let raw = "";
+    req.on("data", (chunk) => { raw += chunk; if (raw.length > 4096) raw = raw.slice(0, 4096); });
+    req.on("end", () => {
+      try { resolve(JSON.parse(raw || "{}")); } catch { resolve({}); }
+    });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
   const path = new URL(req.url || "/", `http://${HOST}:${PORT}`).pathname;
+
+  if (path === `${READY_PATH}/match-count`) {
+    if (req.method === "POST") {
+      const body = await readJsonBody(req);
+      const mode = ["ok", "error", "slow"].includes(body.mode) ? body.mode : "ok";
+      matchCountState.mode = mode;
+      if (Number.isFinite(Number(body.count)) && Number(body.count) >= 0) matchCountState.count = Number(body.count);
+      matchCountState.delay_ms = mode === "slow" ? Math.max(0, Number(body.delay_ms) || 5000) : 0;
+      console.log(`[control-test-verifier] match-count mode -> ${JSON.stringify(matchCountState)}`);
+    }
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(matchCountState));
+    return;
+  }
+
+  if (path === "/api/match-count") {
+    if (matchCountState.mode === "error") {
+      console.log(`[control-test-verifier] ${req.method} /api/match-count -> 500 (fixture error mode)`);
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ detail: "The match count is unavailable right now." }));
+      return;
+    }
+    if (matchCountState.mode === "slow" && matchCountState.delay_ms > 0) {
+      await new Promise((resolve) => setTimeout(resolve, matchCountState.delay_ms));
+    }
+    console.log(`[control-test-verifier] ${req.method} /api/match-count -> 200 (${matchCountState.count})`);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ count: matchCountState.count }));
+    return;
+  }
 
   if (path === READY_PATH) {
     res.writeHead(200, { "content-type": "application/json" });
