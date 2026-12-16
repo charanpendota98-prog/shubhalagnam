@@ -47,7 +47,7 @@ export function TeaserStrip() {
             total > 0
               ? `${total} approved member ${total === 1 ? "profile is" : "profiles are"} listed. Age, marital status and district are shown to everyone; a photo appears only when the member chose to show it. Name, community, education and contact open after free registration.`
               : "Age, marital status and district are shown to everyone; a photo appears only when the member chose to show it. Name, community, education and contact open after free registration. These previews are member-provided and are not independently verified.",
-            "ఇప్పటికే ఆమోదించిన ప్రొఫైళ్లు ఇక్కడ కనిపిస్తాయి. వయస్సు, వైవాహిక స్థితి, జిల్లా అందరికీ కనిపిస్తాయి; సభ్యుడు అనుమతిస్తేనే ఫోటో కనిపిస్తుంది. పేరు, కులం, చదువు, సంప్రదింపు వివరాలు ఉచిత నమోదు తర్వాత మాత్రమే. ఈ ప్రివ్యూలు సభ్యులు అందించినవి; స్వతంత్రంగా ధ్రువీకరించినవి కావు.",
+            "ఇప్పటికే ఆమోదించిన ప్రొఫైళ్లు ఇక్కడ కనిపిస్తాయి. వయస్సు, వైవాహిక స్థితి, జిల్లా అందరికీ కనిపిస్తాయి; సభ్యుడు అనుమతిస్తేనే ఫోటో కనిపిస్తుంది. పేరు, కులం, చదువు, సంప్రదింపు వివరాలు ఉచిత నమోదు తర్వాత మాత్రమే. ఈ ప్రివ్యూలు సభ్యులు అందించినవి; స్వతంత్రంగా వెరిఫై చేయబడలేదు.",
           )}
           telugu
         />
