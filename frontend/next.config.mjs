@@ -1,3 +1,27 @@
+import {execFileSync} from "node:child_process";
+
+/**
+ * The release this build actually came from, baked in at build time.
+ *
+ * /healthz used to read RELEASE_ID from the process environment, which is set when
+ * the release starts rather than when it is built. On 16 December the field said
+ * 18a5d61e while the build serving traffic was LaJAAY-rhDqOY8A6TY_uG, so the one
+ * value a verifier might trust to fingerprint a release was the one that could
+ * drift. Deriving it here means it travels inside the artifact, next to BUILD_ID,
+ * and cannot disagree with what is running.
+ */
+function buildReleaseId() {
+  const explicit = (process.env.RELEASE_ID || "").trim();
+  if (explicit) return explicit;
+  try {
+    return execFileSync("git", ["rev-parse", "--short=8", "HEAD"], {encoding: "utf8"}).trim();
+  } catch {
+    return "";
+  }
+}
+
+const releaseId = buildReleaseId();
+
 // A production build without BACKEND_URL bakes the fallback below
 // (http://localhost:8000) into routes-manifest.json, so every /api, /docs,
 // /openapi.json, /cards, /photos, /voice and /metrics proxy in the shipped
@@ -36,6 +60,9 @@ const nextConfig = {
   // Emit a minimal standalone server for the OCI Free Tier runtime image;
   // build dependencies and the full source tree stay out of production.
   output: "standalone",
+
+  // Inlined into the server bundle at build time; /healthz reports this and nothing else.
+  env: {NEXT_RELEASE_ID: releaseId},
 
   // Arena's browser preview is served from a sandboxed *.e2b.app origin; allow
   // that host family so Next.js dev assets and HMR work inside the preview.

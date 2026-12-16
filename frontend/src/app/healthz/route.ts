@@ -25,6 +25,8 @@ export function GET() {
     status: "ok",
     service: "manavivaha-web",
     buildId: readBuildId(),
-    release: process.env.RELEASE_ID || null,
+    // Baked in by next.config from the commit being built, so it cannot drift from
+    // the artifact the way a start-time env var could.
+    release: process.env.NEXT_RELEASE_ID || null,
   });
 }
