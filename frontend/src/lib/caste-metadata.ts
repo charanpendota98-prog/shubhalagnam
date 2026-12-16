@@ -24,8 +24,8 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
     ? `${caste.name} ${roleTe} మ్యాట్రిమోనీ | ${placeTe}`
     : `${caste.name} ${roleEn} Matrimony | ${placeEn}`;
   const description = lang === "te"
-    ? `${caste.name} ${roleTe} ప్రొఫైల్స్ | ${placeTe}. వివరాలు సభ్యులు ఇచ్చినవే; స్వతంత్రంగా వెరిఫై చేయలేదు. సంప్రదింపు వారి అంగీకారంతోనే.`
-    : `${caste.name} ${role} profiles in ${placeEn}. Member-submitted details are not independently verified. Contact is shared only after acceptance.`;
+    ? `${caste.name} ${roleTe} ప్రొఫైల్స్ | ${placeTe}. నమోదు ఉచితం, మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం; ప్లాన్ ధరలు ధరల పేజీలో ఉన్నాయి. వివరాలు సభ్యులు ఇచ్చినవే, స్వతంత్రంగా వెరిఫై చేయలేదు. సంప్రదింపు వారి అంగీకారంతోనే.`
+    : `${caste.name} ${role} profiles in ${placeEn}. Free registration with the first 3 interest requests; plan prices are on the pricing page. Member-submitted details are not independently verified. Contact is shared only after acceptance.`;
   const path = `/castes/${encodeURIComponent(slug)}`;
   const canonical = lang === "en" ? `/en${path}` : path;
   return {
