@@ -51,6 +51,10 @@ test("every visitor route that is not a member workspace declares its own contex
   const visitor = [
     "/contact", "/contact/resolve", "/compare", "/bureau", "/p", "/r",
     "/referral/register", "/review", "/vendors/campaign", "/vendors/kit", "/vendors/register",
+    // The two parent routes were reachable with their own page and no redirect, so
+    // they get the same treatment: a visitor who lands on /vendors and then clicks
+    // into /vendors/kit must not get a trail on one and nothing on the other.
+    "/vendors", "/referral",
   ];
   const suppressed = frame.slice(frame.indexOf("const NO_CONTEXT_BAR"), frame.indexOf("function routeKey"));
   for (const key of visitor) {
