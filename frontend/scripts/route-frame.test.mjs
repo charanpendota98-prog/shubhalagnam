@@ -40,6 +40,44 @@ test("the default Telugu route context carries no English outside the allow-list
   }
 });
 
+test("every visitor route that is not a member workspace declares its own context", () => {
+  // The fallback context says "Member workspace", which is true of a member's own
+  // area and false of a public page. /about got its own entry on 15 December; the
+  // rest of the visitor routes must not inherit the fallback, and their Telugu
+  // must read as Telugu: a Latin word in a Telugu field is allowed only when
+  // scripts/i18n-audit.mjs lists it as everyday English (QR, link, biodata,
+  // report). The staff surfaces are deliberately absent: the frame shows no trail
+  // there at all, which is the correct answer, not a missing context.
+  const visitor = [
+    "/contact", "/contact/resolve", "/compare", "/bureau", "/p", "/r",
+    "/referral/register", "/review", "/vendors/campaign", "/vendors/kit", "/vendors/register",
+  ];
+  const suppressed = frame.slice(frame.indexOf("const NO_CONTEXT_BAR"), frame.indexOf("function routeKey"));
+  for (const key of visitor) {
+    const index = frame.indexOf(`"${key}": {`);
+    assert.ok(index > 0, `${key} needs a route context of its own`);
+    const entry = frame.slice(index, frame.indexOf("},", index));
+    assert.match(entry, /intro: "none"/, `${key} owns its h1; the shared band must not add a second one`);
+    for (const field of ["zone", "label", "note", "zoneTe", "labelTe", "noteTe"]) {
+      const value = (entry.match(new RegExp(`${field}: "([^"]+)"`)) || [])[1] || "";
+      assert.ok(value, `${key} needs ${field}`);
+    }
+    for (const field of ["zoneTe", "labelTe", "noteTe"]) {
+      const value = (entry.match(new RegExp(`${field}: "([^"]+)"`)) || [])[1] || "";
+      assert.match(value, /[\u0C00-\u0C7F]/, `${key} ${field} must be Telugu`);
+      const outside = (value.match(/[A-Za-z][A-Za-z'-]*/g) || []).filter((word) => !ALLOWED_ENGLISH.has(word.toLowerCase()));
+      assert.deepEqual(outside, [], `${key} ${field} carries English outside the allow-list: ${outside.join(", ")}`);
+    }
+    assert.ok(
+      !suppressed.includes(`"${key}"`),
+      `${key} declares a context but the bar is suppressed for it, so nobody sees it`,
+    );
+  }
+  // A nested route only wins when its own directory declares the context, so a
+  // vendor id, a review token or a CMS slug still lands on its parent route.
+  assert.match(frame, /if \(ROUTES\[nested\]\) return nested;/);
+});
+
 test("route chrome is responsive and keeps the page content in its own layer", () => {
   assert.match(css, /\.route-frame\s*\{/);
   assert.match(css, /\.route-context__note\s*\{[\s\S]*?white-space:\s*nowrap/);
