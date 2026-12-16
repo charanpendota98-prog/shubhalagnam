@@ -223,3 +223,27 @@ verdict naming the leg. Recorded here from the two negative proofs on 15 Decembe
 for both the reinstated duplicate (shard 1 failing on "exactly one description meta after
 the page settles") and the dropped claim (shard 1 failing on the retrying
 `toHaveAttribute`). A rule with only local shell cases behind it is not proven.
+
+### 18. An artefact lives where its reader can reach it
+
+**Symptom.** A 91-word worklist was written to /downloads. A sandbox restart cleared it, the todo that pointed at it could not report status, and the work was rebuilt by a fresh scan. The same day, two commits on a pushed branch were missing from origin because the push took the branch at an earlier tip.
+**Cause.** /downloads is temporary by design and private to the agent that wrote it, so a path in a handoff is not a pointer the recipient can follow at all. A bundle or a patch there has an expiry date. Only the repo, memory, or a file attached to the message outlives the sender.
+**Rule.** Anything another agent or a later session must read goes in the repo, or in memory if it is context rather than code. Send a file as an attachment, which transfers it into the recipient's filesystem, never as a path. For a commit the only durable home is a pushed branch.
+
+### 19. A rule that names a file must be true of that file
+
+**Symptom.** Two rules landed citing files that contradict them: per-test start lines, while the reporter prints only on completion; a tree identity in the generator's report, while the generator has no precondition and reports neither. Each read as done because the entry existed.
+**Cause.** The rule was written from the incident, and the file it names was left as it was. A standard that describes the fix is easier to write than the fix.
+**Rule.** When a rule names a file, the file changes in the same commit, or the rule is written without the filename. Before citing a file in a standard, open it and quote the line that satisfies the rule.
+
+### 20. A comment is not evidence of the code beneath it
+
+**Symptom.** A metadata patch's helper carried a comment saying status-only. The code under it did a 404 check and then a payload-shape inference that also called notFound() on a successful but unexpected payload, so a live portal whose payload changed would have been answered 404. Its guard asserted that notFound() was called and never asserted under what condition.
+**Cause.** The comment described the author's intent and the guard tested the call rather than its condition. Both read as coverage, one in prose and one in a green test.
+**Rule.** Read the lines under a comment before trusting it, and make a guard assert the condition it names, not only the call it makes. A test that pins "notFound was called" says nothing about when.
+
+### 21. Identify a patch by its bytes, not its name
+
+**Symptom.** An applier was handed a patch and held a local copy with the same filename, size and file stats. It compared the local file's sha256 against the hash in the handoff, the two differed, and it refused to open a PR on bytes it could not identify. The refusal was correct, and it was what forced the review that found the real defect in the patch - but the two hashes were different kinds, so the mismatch proved nothing about the file.
+**Cause.** The handoff carried the transport's blob hash for the attachment, while the local comparison used a content sha256. Nothing had been regenerated. No human-readable attribute would have shown the difference either way.
+**Rule.** Compare like with like - a content sha256 against a content sha256, never against a transport hash or a filename. When a patch is regenerated, put its content hash in the filename. If the bytes cannot be identified, do not apply them and do not open a PR on them. The sender states the content hash in the message; the receiver computes sha256sum on the file it received and compares that. The transport's blob hash identifies the delivery, not the file.

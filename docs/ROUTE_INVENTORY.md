@@ -1,7 +1,7 @@
 # Route inventory (generated)
 
-Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: run
-`cd backend && python3 gen_route_inventory.py` and commit the result. `backend/test_route_inventory.py`
+Generated from code by `backend/gen_route_inventory.py`. Do not edit by hand: stage the source tree, set `TREE=$(git write-tree)`, then run
+`python3 backend/gen_route_inventory.py --tree "$TREE"` to rewrite or add `--check` to verify. Commit the result. `backend/test_route_inventory.py`
 fails CI when this file is stale. It lists what exists; auth rules and behavior live in the code and tests.
 
 Backend: 516 method+path registrations. Frontend: 116 page routes.
