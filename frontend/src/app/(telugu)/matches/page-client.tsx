@@ -316,8 +316,8 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
         setSaveNotice({
           tone: "error",
           text: needsLogin
-            ? (te ? "మీ shortlist చూడటానికి మళ్లీ login చేయండి." : "Sign in again to load your shortlist.")
-            : (te ? "Shortlist లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry."),
+            ? (te ? "మీ షార్ట్‌లిస్ట్ చూడటానికి మళ్లీ login చేయండి." : "Sign in again to load your shortlist.")
+            : (te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry."),
           needsLogin,
           canRetry: !needsLogin,
         });
@@ -329,7 +329,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
       if (!active) return;
       setSaveNotice({
         tone: "error",
-        text: te ? "Shortlist లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry.",
+        text: te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry.",
         canRetry: true,
       });
     });
@@ -1188,7 +1188,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
       setSaveNotice({
         tone: "error",
-        text: te ? "ప్రొఫైల్‌ను shortlist చేయడానికి ముందుగా login చేయండి." : "Sign in to add profiles to your shortlist.",
+        text: te ? "ప్రొఫైల్‌ను షార్ట్‌లిస్ట్‌లో చేర్చడానికి ముందుగా login చేయండి." : "Sign in to add profiles to your shortlist.",
         needsLogin: true,
       });
       return;
@@ -1196,7 +1196,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
     if (!savedLoaded) {
       setSaveNotice({
         tone: "error",
-        text: te ? "మీ shortlist ఇంకా రెడీగా లేదు. మళ్లీ ప్రయత్నించండి." : "Your shortlist is still loading. Please retry.",
+        text: te ? "మీ షార్ట్‌లిస్ట్ ఇంకా రెడీగా లేదు. మళ్లీ ప్రయత్నించండి." : "Your shortlist is still loading. Please retry.",
         canRetry: true,
       });
       return;
@@ -1211,13 +1211,13 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
         saved: !savedIds.includes(id),
       });
       if (status === 0) {
-        setSaveNotice({ tone: "error", text: te ? "Shortlist మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
+        setSaveNotice({ tone: "error", text: te ? "షార్ట్‌లిస్ట్ మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
         return;
       }
       if (needsLogin) {
         setSaveNotice({
           tone: "error",
-          text: te ? "Shortlist నవీకరించడానికి మళ్లీ login చేయండి." : "Sign in again to update your shortlist.",
+          text: te ? "షార్ట్‌లిస్ట్ నవీకరించడానికి మళ్లీ login చేయండి." : "Sign in again to update your shortlist.",
           needsLogin: true,
         });
         return;
@@ -1225,7 +1225,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
       if (!ok || !data?.success || typeof data.saved !== "boolean") {
         setSaveNotice({
           tone: "error",
-          text: errorTelugu || apiDisplayMessage(data, te, te ? "Shortlist నవీకరించలేకపోయాం." : "Could not update your shortlist."),
+          text: errorTelugu || apiDisplayMessage(data, te, te ? "షార్ట్‌లిస్ట్ నవీకరించలేకపోయాం." : "Could not update your shortlist."),
         });
         return;
       }
@@ -1235,13 +1235,13 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
         : previous.filter((savedId) => savedId !== id));
       setSaveNotice({
         tone: "success",
-        text: apiDisplayMessage(data, te, te ? "Shortlist అప్‌డేట్ అయింది." : "Shortlist updated."),
+        text: apiDisplayMessage(data, te, te ? "షార్ట్‌లిస్ట్ అప్‌డేట్ అయింది." : "Shortlist updated."),
         showShortlist: true,
       });
     } catch {
       setSaveNotice({
         tone: "error",
-        text: te ? "Shortlist నవీకరించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not update your shortlist. Please try again.",
+        text: te ? "షార్ట్‌లిస్ట్ నవీకరించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not update your shortlist. Please try again.",
       });
     } finally {
       setSavingId("");
@@ -2141,7 +2141,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                   )}
                   {saveNotice.showShortlist && (
                     <Link href="/shortlist" className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold underline-offset-2 hover:underline">
-                      {te ? "Shortlist చూడండి" : "View shortlist"}
+                      {te ? "షార్ట్‌లిస్ట్ చూడండి" : "View shortlist"}
                     </Link>
                   )}
                   {saveNotice.canRetry && (
@@ -2150,7 +2150,11 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                       onClick={() => { setSaveNotice(null); setSavedLoadAttempt((attempt) => attempt + 1); }}
                       className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold underline-offset-2 hover:underline min-h-11"
                     >
-                      {te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}
+                      {/* It used to say "Retry" / "మళ్లీ ప్రయత్నించండి", the same words as the
+                          saved-searches button below and the search-error button beside the
+                          results; both alert retries can be on screen at once, so the name is
+                          what tells a screen reader user which list failed. The object leads. */}
+                      {te ? "Saved searches మళ్లీ లోడ్ చేయండి" : "Reload saved searches"}
                     </button>
                   )}
                   <button
@@ -2240,7 +2244,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                   </p>
                 )}
                 <button type="button" onClick={() => void fetchMatches()} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
-                  {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+                  {te ? "మళ్లీ వెతకండి" : "Search again"}
                 </button>
               </div>
             ) : rows.length === 0 ? (
@@ -2323,7 +2327,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                   {loadingMore
                     ? (te ? "లోడ్ అవుతోంది…" : "Loading more…")
                     : loadMoreError
-                      ? (te ? "మళ్లీ ప్రయత్నించండి" : "Retry loading more")
+                      ? (te ? "మరిన్ని ప్రొఫైల్స్ మళ్లీ లోడ్ చేయండి" : "Retry loading more")
                       : (te ? `మరిన్ని ${Math.min(MATCH_PAGE_SIZE, total - nextOffset)} ప్రొఫైల్స్` : `Load ${Math.min(MATCH_PAGE_SIZE, total - nextOffset)} more profiles`)}
                 </button>
               </div>
@@ -2521,7 +2525,9 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                   <span className="min-w-0 flex-1">{savedSearchNotice.text}</span>
                   {savedSearchNotice.canRetry && (
                     <button type="button" onClick={() => { setSavedSearchNotice(null); setSavedSearchLoadAttempt((attempt) => attempt + 1); }} className="min-h-11 rounded-lg border border-current px-3 font-bold">
-                      {te ? "మళ్లీ ప్రయత్నించండి" : "Retry"}
+                      {/* Same reason as the shortlist button: it used to share its name with
+                          the shortlist retry, and the two are rendered together. */}
+                      {te ? "షార్ట్‌లిస్ట్ మళ్లీ లోడ్ చేయండి" : "Reload shortlist"}
                     </button>
                   )}
                 </div>
@@ -2537,7 +2543,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                       <Link href="/login?next=%2Fmatches" className="mt-2 inline-flex min-h-11 items-center font-bold text-maroon underline">{te ? "Login" : "Sign in"}</Link>
                     </div>
                   ) : savedSearchesLoadError ? (
-                    <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{te ? "Saved searches లోడ్ కాలేదు. పై Retry బటన్ ఉపయోగించండి." : "Saved searches could not be loaded. Use the Retry button above."}</p>
+                    <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{te ? "Saved searches లోడ్ కాలేదు. పైన ఉన్న బటన్ ఉపయోగించండి." : "Saved searches could not be loaded. Use the button above."}</p>
                   ) : savedSearches.length === 0 ? (
                     <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{te ? "ఇంకా saved searches లేవు. ప్రస్తుత ఫిల్టర్లను సేవ్ చేయవచ్చు." : "No saved searches yet. Save the current filters to return to them later."}</p>
                   ) : (<>

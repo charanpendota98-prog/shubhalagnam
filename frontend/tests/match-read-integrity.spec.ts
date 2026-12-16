@@ -17,6 +17,9 @@ async function setup(page:any,lang:string,width:number,reply:(url:URL)=>any){
 }
 for(const [name,data] of cases)test(`reject ${name}`,async({page})=>{
  await setup(page,'en',390,()=>data);
+ // It used to expect "We couldn't load profiles"; the heading now reads "Could not
+ // load profiles" (page-client.tsx:2065, the plain statement the rest of the page uses),
+ // so it expects the words the page actually renders.
  await expect(page.getByRole('heading',{name:'Could not load profiles',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'No profiles match your filters yet'})).toHaveCount(0);
  await expect(page.locator('h2[aria-live]')).not.toContainText('matching profiles found');
@@ -33,7 +36,11 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`retry vali
   },true);
  });
  await setup(page,lang,width,async()=>mode==='empty'?valid():await page.evaluate(()=>(window as any).__matchRetryClicks)>0?valid([profile()]):{success:true});
- const retry=()=>page.getByRole('button',{name:lang==='te'?'మళ్లీ ప్రయత్నించండి':'Try again',exact:true});
+ // Scoped to the search-error panel. It used to be a page-wide lookup for the retry
+ // name, which matched the shortlist alert and the saved-searches alert as well: both
+ // are on screen when their reads fail, and their buttons are different recoveries.
+ const errorPanel=()=>page.getByRole('alert').filter({has:page.getByRole('heading',{name:lang==='te'?'వెతుకుడు ఫలితాలు':'Search results',exact:true})});
+ const retry=()=>errorPanel().getByRole('button',{name:lang==='te'?'మళ్లీ వెతకండి':'Search again',exact:true});
  await expect(retry()).toBeVisible();await page.screenshot({path:`artifacts/match-read-integrity/error-${lang}-${width}.png`});
  await retry().click();expect(await page.evaluate(()=>(window as any).__matchRetryClicks)).toBe(1);await expect(page.getByRole('link',{name:/Fictional.*TEST-SEARCH-ONE/})).toBeVisible();
  await expect(page.locator('h2[aria-live]')).toContainText('1');await page.screenshot({path:`artifacts/match-read-integrity/valid-${lang}-${width}.png`});
@@ -54,7 +61,7 @@ test('pending results stay unknown and an older filter response cannot replace t
  await page.route('**/api/**',async r=>{if(!r.request().url().includes('/api/search?'))return r.fulfill({json:{success:true}});requests++;if(requests===1){first=r;return;}return r.fulfill({json:valid([profile('TEST-NEW-SEARCH')])});});
  // Same fixture change as setup(): a search is only issued for a member, and this test
  // counts the requests that search makes.
- await page.route('**/api/auth/verify',r=>r.fulfill({json:{valid:true,tsap_id:'SYN-READ'}}));
+ await page.route('**/api/auth/verify',(r:any)=>r.fulfill({json:{valid:true,tsap_id:'SYN-READ'}}));
  await page.goto(localeHref('/matches','en'));await expect.poll(()=>requests).toBe(1);await expect(page.locator('h2[aria-live]')).toContainText('Searching');await expect(page.getByRole('heading',{name:'No profiles match your filters yet'})).toHaveCount(0);
  await page.locator('select').filter({has:page.locator('option[value="boosted"]')}).selectOption('age');await expect(page.getByRole('link',{name:/TEST-NEW-SEARCH/}).first()).toBeVisible();
  await first.fulfill({json:valid([profile('TEST-OLD-SEARCH')])}).catch(()=>{});
