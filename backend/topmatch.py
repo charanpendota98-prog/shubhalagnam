@@ -30,6 +30,11 @@ PROFILE_FIELDS: Tuple[Tuple[str, str, str], ...] = (
 
 _MISSING = {"", "—", "-", "none", "null", "unknown", "not specified", "n/a", "na"}
 
+# Religion first: star, rasi, gothram and dosham are Hindu-only fields. The
+# payload strips them for a record that is not Hindu, and this set is what keeps
+# the same fact from reaching the page as prose instead.
+_HINDU_ONLY_PROFILE_FIELDS = {"star", "rasi", "gothram", "dosham"}
+
 
 def _text(value: Any) -> str:
     if value is None or isinstance(value, (dict, list, tuple, set)):
@@ -211,7 +216,14 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
     differences_te: List[str] = []
     breakdown: List[Dict[str, str]] = []
 
+    # For a pair where either profile is not Hindu, no observation may name a
+    # star, rasi, gothram or dosham, in either language. Everything else the two
+    # profiles state is still compared.
+    both_hindu = _key(user.get("religion")) == "hindu" and _key(match.get("religion")) == "hindu"
+
     for key, label, te_label in PROFILE_FIELDS:
+        if key in _HINDU_ONLY_PROFILE_FIELDS and not both_hindu:
+            continue           # never read, never shown
         a, b = _text(user.get(key)), _text(match.get(key))
         if not a or not b:
             continue

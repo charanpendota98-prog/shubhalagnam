@@ -10,6 +10,7 @@ import { apiDisplayMessage, apiGet } from "@/lib/api";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { whatsappPhoneLink } from "@/lib/wa";
 import { useLang } from "@/lib/lang";
+import { PUBLIC_COUNT_THRESHOLD } from "@/lib/public-count.mjs";
 import {
   CASTES,
   CASTE_TELUGU,
@@ -95,12 +96,24 @@ export default function SecondMarriagePage() {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  // How many second-marriage profiles exist, from the public count endpoint. A
+  // signed-out visitor no longer receives rows, so without this the page would
+  // tell them nobody is here when members are.
+  const [publicCount, setPublicCount] = useState<number | null>(null);
 
   // Load profiles from API with second_marriage flag
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
     setLoadFailed(false);
+
+    apiGet<{ count?: number }>("/api/match-count?second_marriage=true&age_min=18&age_max=70")
+      .then(({ ok, data }) => {
+        if (!isMounted) return;
+        const total = Number(data?.count);
+        setPublicCount(ok && Number.isFinite(total) && total >= 0 ? total : null);
+      })
+      .catch(() => { if (isMounted) setPublicCount(null); });
 
     apiGet<{ results?: ProfileRow[]; total?: number }>("/api/search?second_marriage=true&limit=60")
       .then(({ ok, data }) => {
@@ -434,7 +447,19 @@ export default function SecondMarriagePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
             <div role="status" className="text-slate-600 font-bold">
               <span>{te ? "సరిపోలిన రీమ్యారేజ్ సంబంధాలు:" : "Matching Remarriage Profiles:"} </span>
-              <span className="text-maroon font-black text-sm">{loading || loadFailed ? "-" : filteredProfiles.length}</span>
+              <span className="text-maroon font-black text-sm">
+                {loading || loadFailed
+                  ? "-"
+                  : filteredProfiles.length > 0
+                    ? filteredProfiles.length
+                    : publicCount === null
+                      ? "-"
+                      : publicCount === 0
+                        ? 0
+                        : publicCount < PUBLIC_COUNT_THRESHOLD
+                          ? (te ? "కొన్ని" : "Some")
+                          : publicCount}
+              </span>
             </div>
 
             {(gender || maritalFilter || childrenFilter || selectedCaste || selectedDistrict || ageMax !== 55 || searchQuery) && (
@@ -470,6 +495,23 @@ export default function SecondMarriagePage() {
             <h2 className="text-lg font-bold text-maroon">{te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Profiles could not be loaded"}</h2>
             <p className="mt-2 text-sm">{te ? "ప్రస్తుత ప్రొఫైల్ లభ్యతను కన్ఫర్మ్ చేయలేకపోయాం. ప్రొఫైళ్లు లేవని దీని అర్థం కాదు. మీ వడపోతలు అలాగే ఉన్నాయి." : "Current profile availability could not be confirmed. This does not mean there are no profiles. Your filters have been kept."}</p>
             <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="mt-4 rounded-xl bg-maroon px-4 py-2 font-bold text-white">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
+          </div>
+        ) : filteredProfiles.length === 0 && publicCount !== null && publicCount > 0 ? (
+          <div className="bg-white rounded-3xl p-8 text-center border border-gold/30 card-shadow space-y-4">
+            <div className="text-slate-300"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
+            <h3 className="text-lg font-bold text-navy">
+              {publicCount < PUBLIC_COUNT_THRESHOLD
+                ? (te ? "ఈ విభాగంలో కొన్ని రీమ్యారేజ్ ప్రొఫైళ్లు ఉన్నాయి" : "Some second-marriage profiles are registered here")
+                : (te ? `${publicCount} రీమ్యారేజ్ ప్రొఫైళ్లు నమోదు ఉన్నాయి` : `${publicCount} second-marriage profiles are registered here`)}
+            </h3>
+            <p className="text-xs text-slate-600 max-w-md mx-auto">
+              {te
+                ? "వాటి వివరాలు లాగిన్ అయిన సభ్యులకు మాత్రమే. ఉచితంగా రిజిస్టర్ చేసుకుని, ఆమోదం తర్వాత చూడండి. నమూనా లేదా కల్పిత ప్రొఫైళ్లు చూపించం."
+                : "Their details are visible to signed-in members only. Register free and see them once approved. We do not substitute sample profiles."}
+            </p>
+            <Link href="/register" className="inline-block px-6 py-2.5 rounded-xl maroon-gradient text-white font-bold text-xs shadow-md">
+              {te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}
+            </Link>
           </div>
         ) : filteredProfiles.length === 0 ? (
           <div className="bg-white rounded-3xl p-10 text-center border border-gold/30 card-shadow space-y-4">

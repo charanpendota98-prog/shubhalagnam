@@ -301,7 +301,16 @@ export default function BiodataPage() {
       }
       const p = json.profile || json;
       if (!p?.full_name) {
-        setLookupMessage({ ok: false, text: te ? "ఈ IDతో ప్రొఫైల్ దొరకలేదు." : "No profile was found for this ID." });
+        // A signed-out visitor is no longer told whether an ID exists: the search
+        // route answers every id the same way. So the message says what is actually
+        // true for them - the profile needs a sign-in - instead of "not found",
+        // which would be a claim about a member's record they cannot see.
+        setLookupMessage({
+          ok: false,
+          text: json?.signin_required
+            ? (te ? "ప్రొఫైల్ IDతో లోడ్ చేయాలంటే లాగిన్ చేయండి." : "Sign in to load a profile by ID.")
+            : (te ? "ఈ IDతో ప్రొఫైల్ దొరకలేదు." : "No profile was found for this ID."),
+        });
         return;
       }
 

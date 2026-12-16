@@ -1501,7 +1501,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         resolve({ status: xhr.status, data });
       };
       xhr.onerror = () => reject(new Error(T("ఇంటర్నెట్/సర్వర్ కనెక్షన్ లేదు — మళ్లీ ప్రయత్నించండి", "A network connection could not be established. Check your connection and try again.")));
-      xhr.ontimeout = () => reject(new Error(T("⏱అప్‌లోడ్‌కు ఎక్కువ సమయం పడుతోంది — మళ్లీ ప్రయత్నించండి", "The upload timed out. Your saved form is still here; please try again.")));
+      xhr.ontimeout = () => reject(new Error(T("అప్‌లోడ్‌కు ఎక్కువ సమయం పడుతోంది — మళ్లీ ప్రయత్నించండి", "The upload timed out. Your saved form is still here; please try again.")));
       try {
         xhr.send(formData);
       } catch {
@@ -2005,6 +2005,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     ? { ...item, label: "Community", labelTe: "సంఘం", hint: "మీరు ఎంచుకున్న మతానికి సంబంధించిన సంఘం వివరాలు", hintEn: "Community details for your selected religion" }
     : item);
   const stepMeta = registrationSteps[step - 1];
+  // One submit, at the end. It stays disabled until step 5 is valid and consent
+  // is given, so the button never offers an action the page would then refuse.
+  // At the last step the submit speaks for the whole form, so it is blocked by
+  // any earlier step's error as well, not only step 5's own.
+  const finalStepErrors = step === 5 ? [1, 2, 3, 4, 5].flatMap((stepNumber) => validateStep(stepNumber)) : [];
+  const canSubmitFinal = finalStepErrors.length === 0 && !!f.consent_confirmed;
 
   return (
     <div className="mv-register-workspace min-h-dvh pb-28 sm:pb-36 bg-[#FAF7F2]" ref={topRef}>
@@ -2060,18 +2066,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {registrationSteps.map((s) => {
                 const active = s.n === step;
                 const done = s.n < step;
-                return (
-                  <button
-                    key={s.n}
-                    aria-current={active ? "step" : undefined}
-                    type="button"
-                    onClick={() => {
-                      if (s.n < step) setStep(s.n);
-                    }}
-                    className={`flex-1 flex flex-col items-center gap-1 text-center py-1 rounded-xl transition ${
-                      active ? "bg-maroon-soft/60" : done ? "opacity-90 cursor-pointer" : "opacity-40"
-                    }`}
-                  >
+                // Only a completed step can be revisited. The active step is
+                // where the member already is, and a future step cannot be
+                // opened by clicking or pressing Enter, so neither is a control:
+                // a button that does nothing is a dead end for a keyboard or
+                // screen-reader user. The step label still reads in order.
+                const inner = (
+                  <>
                     <div className="flex items-center gap-1.5 w-full">
                       <span
                         className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 transition ${
@@ -2092,7 +2093,28 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </div>
                     <span className="sr-only sm:hidden">{te ? s.labelTe : s.label}</span>
                     <div className={`w-full h-1 rounded-full ${done ? "bg-emerald-600" : active ? "bg-maroon" : "bg-slate-200"}`} />
-                  </button>
+                  </>
+                );
+                const shell = `flex-1 flex flex-col items-center gap-1 text-center py-1 rounded-xl transition ${
+                  active ? "bg-maroon-soft/60" : done ? "opacity-90 cursor-pointer" : "opacity-40"
+                }`;
+                if (done) {
+                  return (
+                    <button
+                      key={s.n}
+                      type="button"
+                      onClick={() => setStep(s.n)}
+                      aria-label={T(`దశ ${s.n}కు తిరిగి వెళ్లండి: ${s.labelTe}`, `Go back to step ${s.n}: ${s.label}`)}
+                      className={shell}
+                    >
+                      {inner}
+                    </button>
+                  );
+                }
+                return (
+                  <div key={s.n} aria-current={active ? "step" : undefined} className={shell}>
+                    {inner}
+                  </div>
                 );
               })}
             </div>
@@ -2645,14 +2667,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </h2>
                     <p className="text-xs text-slate-500 telugu mt-0.5">{te ? stepMeta.hint : stepMeta.hintEn}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => executeSubmit(true)}
-                    disabled={busy || photoPreparing}
-                    className="text-xs font-bold text-maroon bg-amber-50 px-3 py-1 rounded-full border border-gold/30 hover:bg-gold/20 min-h-11 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    {T("ఇప్పుడే సబ్మిట్ చేయండి", "Submit now")}
-                  </button>
                 </div>
 
                 {/* ---------------- STEP 1: BASIC DETAILS ---------------- */}
@@ -3187,15 +3201,6 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   ) : <div />}
 
                   <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
-                    <button
-                      type="button"
-                      onClick={() => executeSubmit(true)}
-                      disabled={busy || photoPreparing}
-                      className="px-4 py-2.5 rounded-xl bg-amber-50 border border-gold/40 text-maroon text-xs font-bold hover:bg-gold/20 transition disabled:cursor-wait disabled:opacity-60"
-                    >
-                      {T("ఇప్పుడే సబ్మిట్ చేయండి", "Submit now")}
-                    </button>
-
                     {step < 5 ? (
                       <button
                         type="button"
@@ -3209,12 +3214,27 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         type="button"
                         data-testid="register-submit"
                         onClick={() => executeSubmit(false)}
-                        disabled={busy || photoPreparing}
+                        disabled={busy || photoPreparing || !canSubmitFinal}
                         aria-busy={busy}
+                        aria-describedby={!canSubmitFinal ? "mv-register-submit-blocked" : undefined}
                         className="px-6 py-2.5 rounded-xl gold-gradient text-maroon text-xs font-black shadow-gold hover:brightness-105 transition disabled:cursor-wait disabled:opacity-50"
                       >
                         {busy ? T("ఫోటోతో నమోదు జరుగుతోంది…", "Submitting photo and profile…") : photoPreparing ? T("ఫోటో సిద్ధమవుతోంది…", "Preparing photo…") : T("నమోదు పూర్తి చేయండి", "Complete registration")}
                       </button>
+                    )}
+                    {step === 5 && !canSubmitFinal && (
+                      <div id="mv-register-submit-blocked" className="space-y-1 text-[11px] text-slate-600 sm:max-w-72 sm:text-right">
+                        {finalStepErrors.length > 0 && (
+                          <ul className="space-y-0.5">
+                            {finalStepErrors.map((message) => (
+                              <li key={message}>{message}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {!f.consent_confirmed && (
+                          <p>{T("సమ్మతి ఇచ్చాక నమోదు పూర్తి చేయవచ్చు", "Confirm consent to complete registration")}</p>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

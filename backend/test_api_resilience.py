@@ -183,10 +183,30 @@ res_admin_paid = client.get("/api/admin/profiles?paid_status=paid&status=all", h
 check("User A now listed in paid_status=paid filter", any(p["tsap_id"] == uid_a for p in res_admin_paid.json().get("profiles", [])))
 
 print("\n=== 5. REFERRAL QR & POSTER ENGINE ===")
-# Pending registrations remain hidden from profile previews.
+# A pending registration's preview is the site's own image, and it is the same
+# image a stranger gets for any other id.
+#
+# This used to require a 404 for a pending id. The route changed deliberately: it
+# now answers every id - pending, approved, blocked, deleted, never existed - with
+# one generic image built without reference to the id, because a preview that
+# answered differently for a real-but-unapproved id than for a nonexistent one was
+# an existence oracle over sequential profile numbers. The old assertion encoded
+# the previous contract and tested a status code; the property that matters is that
+# nothing about the id can be read off the answer, so that is what is asserted now.
 res_og_pending = client.get(f"/api/og/profile/{uid_a}")
-check("Pending profile OG preview stays hidden", res_og_pending.status_code == 404,
-      (res_og_pending.status_code, res_og_pending.text[:120]))
+check("Pending profile OG preview is the generic site image",
+      res_og_pending.status_code == 200
+      and res_og_pending.headers.get("content-type") == "image/png",
+      (res_og_pending.status_code, res_og_pending.headers.get("content-type")))
+check("Pending profile OG preview carries no member identifier in its headers",
+      not any(str(value) in str(res_og_pending.headers) for value in (uid_a,)),
+      dict(res_og_pending.headers))
+res_og_unknown = client.get("/api/og/profile/TSAP-F-DOES-NOT-EXIST")
+check("A pending profile's preview is byte-identical to a nonexistent id's",
+      res_og_unknown.status_code == res_og_pending.status_code
+      and res_og_unknown.content == res_og_pending.content
+      and res_og_unknown.headers.get("content-type") == res_og_pending.headers.get("content-type"),
+      (res_og_unknown.status_code, len(res_og_unknown.content), len(res_og_pending.content)))
 
 # Public referral assets are an approved-publication surface, so approve the
 # isolated fixture before asking for its poster.
@@ -216,6 +236,12 @@ res_og = client.get(f"/api/og/profile/{_og_fixture['tsap_id']}")
 check("Approved profile OG alias -> 200 + image/png",
       res_og.status_code == 200 and res_og.headers.get("content-type") == "image/png",
       (res_og.status_code, res_og.headers.get("content-type")))
+# The property the old status check never tested: an approved member's anonymous
+# preview is the same bytes as a pending profile's and a nonexistent id's, so the
+# answer says nothing about who is approved.
+check("An approved profile's anonymous preview is byte-identical too",
+      res_og.content == res_og_pending.content,
+      (len(res_og.content), len(res_og_pending.content)))
 
 print(f"\n{'=' * 60}")
 print(f"API RESILIENCE AUDIT: {passed} PASSED, {failed} FAILED")

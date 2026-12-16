@@ -36,7 +36,7 @@ export const ALLOWED_ENGLISH = new Set(
   `login log in logout sign signup register registration account profile profiles otp badge badges password
    phone mobile number whatsapp email mail id verified verification verify photo photos selfie app qr code
    link url pdf biodata plan pro free premium credit credits payment pay upi card online offline chat call
-   message messages sms admin staff member members user users filter filters search save saved shortlist
+   message messages sms admin staff member members user users filter filters search searches save saved shortlist
    match matches matrimony matrimonial community caste religion dob age height star rasi gothram horoscope
    kundli referral refer invite reward rewards ok yes no new help support contact privacy policy terms
    settings setting dashboard report block unblock follow share download upload edit delete cancel submit

@@ -1,3 +1,5 @@
 # Modules the gate runs that are not tests. One per line: filename, then a reason.
 # Everything else in backend/test_*.py must execute the tests it declares.
 test_storage.py helper module imported by other suites to isolate stores; it defines no tests and prints nothing by design
+# Two backend files read like test suites and are run by neither loop in ci.yml.
+# What each one is, and why it is outside the gate: docs/BACKEND-TESTS-NOT-GATED.md

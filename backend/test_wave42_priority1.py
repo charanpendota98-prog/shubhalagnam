@@ -66,7 +66,16 @@ def test_admin_can_set_and_revoke_id_badge(monkeypatch):
     enabled = client.post("/api/admin/profiles/RED001/id-verification", headers=headers,
                           json={"verified": True, "method": "government_id", "note": "manual match"})
     assert enabled.status_code == 200 and enabled.json()["id_verified"] is True
-    assert client.get("/api/search/RED001").json()["profile"]["id_verified"] is True
+    # The badge is member-visible, and the profile route now answers a signed-out
+    # caller with a sign-in notice and no profile at all - so the badge is read the
+    # way a member reads it, and the stranger's view is asserted to carry neither the
+    # profile nor the flag. This used to read ["profile"]["id_verified"] from an
+    # anonymous request, which the uniform teaser no longer returns.
+    member_view = client.get("/api/search/RED001", headers={"X-Tsap-Token": main.sign_token("GRO001")})
+    assert member_view.json()["profile"]["id_verified"] is True
+    anonymous_view = client.get("/api/search/RED001")
+    assert "profile" not in anonymous_view.json()
+    assert "id_verified" not in anonymous_view.text
     disabled = client.post("/api/admin/profiles/RED001/id-verification", headers=headers,
                            json={"verified": False, "method": "manual_review"})
     assert disabled.status_code == 200 and disabled.json()["id_verified"] is False

@@ -194,6 +194,11 @@ export default function ProfileView() {
   const noChildrenValue = /^(none|0|no|no children|పిల్లలు లేరు)$/i.test(rawChildren);
   // Legacy records/drafts can contain a stale child count; never-married profiles never show it.
   const showChildrenDetail = !isNeverMarriedStatus(profile.marital_status);
+  // Star, rasi, gothram and dosham are Hindu-only fields. A profile that states
+  // another religion does not render the rows at all, not even empty ones, and a
+  // profile that states no religion keeps today's behaviour (FLT-05).
+  const profileReligion = String(profile.religion || "").trim().toLowerCase();
+  const showHinduFields = !profileReligion || profileReligion === "hindu";
   const profileText = useCallback((value: unknown, fallback = "—") => {
     const text = String(value ?? "").trim();
     if (!text) return fallback;
@@ -751,14 +756,14 @@ export default function ProfileView() {
                 [te ? "ఉద్యోగం" : "Occupation", `${profileText(profile.job)}${profileText(profile.company, "") ? ` @ ${profileText(profile.company, "")}` : ""}`, BriefcaseBusiness],
                 [te ? "ఆదాయం" : "Income", profileText(profile.salary), Wallet],
                 [te ? "ప్రాంతం" : "Location", `${profileText(profile.district)}, ${profile.state ? stateFullName(profile.state, te) : "—"}`, MapPin],
-                [te ? "నక్షత్రం / రాశి (సూచన)" : "Nakshatra / moon sign (reference)", `${profileText(profile.star)} / ${profileText(profile.rasi)}`, Star],
+                ...(showHinduFields ? [[te ? "నక్షత్రం / రాశి (సూచన)" : "Nakshatra / moon sign (reference)", `${profileText(profile.star)} / ${profileText(profile.rasi)}`, Star]] : []),
                 [te ? "వైవాహిక స్టేటస్" : "Marital status", profileText(profile.marital_status), Heart],
                 ...(showChildrenDetail ? [[te ? "పిల్లలు" : "Children", displayChildren, Baby]] : []),
                 ...(profileText(profile.diet, "") ? [[te ? "ఆహారపు అలవాటు" : "Diet", dietLabel(profile.diet, te), Salad]] : []),
                 ...(profileText(profile.profile_for, "") ? [[te ? "ప్రొఫైల్ చేర్చినది (స్వయం ప్రకటిత)" : "Listed by (self-reported)", profileForLabel(profile.profile_for, te), UserRound]] : []),
-                [te ? "గోత్రం (సూచన)" : "Gothram (reference)", profileText(profile.gothram), Landmark],
+                ...(showHinduFields ? [[te ? "గోత్రం (సూచన)" : "Gothram (reference)", profileText(profile.gothram), Landmark]] : []),
                 [te ? "కుటుంబం" : "Family", `${profileText(profile.family_type)} · ${profileText(profile.family_status)}`, UsersRound],
-                [te ? "కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)" : "Manglik status (member-entered reference)", profileText(profile.dosham), Orbit],
+                ...(showHinduFields ? [[te ? "కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)" : "Manglik status (member-entered reference)", profileText(profile.dosham), Orbit]] : []),
               ] as [string, string, LucideIcon][]).map(([k, v, Icon]) => (
                 <div key={String(k)}>
                   <dt className="text-[11px] text-slate-500"><span className="mr-1 inline-block align-middle"><Icon aria-hidden="true" className="h-3.5 w-3.5" /></span>{String(k)}</dt>

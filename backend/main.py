@@ -219,6 +219,7 @@ import digest_engine  # 📬 personalized daily digest engine (generate queue, g
 import smart12 as S12  # 🔒 WAVE 12: masked captions + unlock/entitlement + ₹500 assisted
 import contact_reveal  # 🔒 short-lived single-use contact QR tokens
 import astro as AST      # 🪐 WAVE 13: astrology evidence + Jathakam review
+import ashtakoot as ASHT  # Ashtakoota: traditional calculation with its working shown
 import ads as ADS        # 📢 WAVE 13: vendor ad campaigns
 import matchpro as MP      # factual age/location helpers; no compatibility ranking
 from community_catalog import subcastes_for as community_subcastes_for
@@ -4428,6 +4429,32 @@ def _search_is_staff(request: Optional[Request]) -> bool:
         return False
 
 
+HINDU_ONLY_FIELDS = ("star", "rasi", "gothram", "dosham")
+
+
+def _states_hindu(record: Dict[str, Any]) -> bool:
+    return str((record or {}).get("religion") or "").strip().casefold() == "hindu"
+
+
+def _without_non_hindu_fields(row: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop the Hindu-only astrology fields from a row built for a non-Hindu record.
+
+    Star, rasi, gothram and dosham are Hindu-only fields: religion comes first, and
+    a Muslim or Christian member must never be shown them on a card or a profile.
+    Dropping them here, where the row is built, means the fields never leave the
+    server for those records, so a client cannot render what it was never sent and
+    a client-side mistake cannot bring them back.
+
+    A record whose religion is not stated is treated as not Hindu: the rule then
+    holds on the data rather than on a field a payload may simply omit.
+    """
+    if _states_hindu(record):
+        return row
+    for key in HINDU_ONLY_FIELDS:
+        row.pop(key, None)
+    return row
+
+
 def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
     """The complete field set a signed-out client may see for one profile.
 
@@ -4456,8 +4483,11 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "state": record.get("state") or "",
         "has_photo": has_photo,
         "photo_url": "",
-        "selfie_verified": bool(record.get("selfie_verified", False)),
-        "id_verified": bool(record.get("id_verified", False)),
+        # A verification badge is worth something to a member choosing a match, and
+        # nothing to a stranger, who has no use for it and no right to it. Decision:
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # Members keep selfie_verified and id_verified on the signed-in row; no
+        # anonymous surface carries them, this one included.
         "boosted": boosted,
         "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
@@ -4536,6 +4566,34 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     _search_limited = _search_rate_limit(request, _viewer_ident is not None)
     if _search_limited:
         return too_many(_search_limited)
+    if _viewer_ident is None and not _search_is_staff(request):
+        # A signed-out caller gets one answer for every profile id, and it says
+        # nothing about the id. Decision: this route answers one way for every id,
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # Profile ids are sequential
+        # ("MV" plus a number from 1001), so a route that answered 200 for an
+        # approved member and 404 for everything else was an existence map of the
+        # approved set: walk the numbers, learn who is on the site, one at a time,
+        # with the reduced teaser fields attached to every hit. The rate limit is
+        # not a defence - it still walks the whole space in about seven hours.
+        #
+        # So the answer is uniform: same status, same body, same headers, for an
+        # approved member, an unapproved one, a blocked one, a deleted one and a
+        # number that never existed. That means a member's own profile link does
+        # not work for a visitor. That is the accepted trade: sharing a profile
+        # with a stranger should be a feature built with the member's consent on
+        # it, not a side effect of sequential numbering.
+        #
+        # The member path below is unchanged, including every 404 it returns.
+        return {
+            "teaser": True,
+            "can_view_profile": False,
+            "can_view_number": False,
+            "contact_locked": True,
+            "signin_required": True,
+            "signin_cta": "Sign in to see this profile.",
+            "signin_cta_telugu": "ఈ ప్రొఫైల్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
+        }
     user = _find_user(tsap_id)
     if not user or _is_synthetic_profile(user):
         # Never expose a deleted/fictional record through an ID-guessable public route.
@@ -4604,6 +4662,10 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
+    # Hindu-only fields never reach a viewer for a record that is not Hindu; the
+    # owner still sees their own profile as they entered it.
+    if not is_owner:
+        _without_non_hindu_fields(pub, user)
     _completeness = profile_completeness(user)
     return {
         "profile": pub,
@@ -8833,7 +8895,26 @@ def porutham_by_id(bride: str = "", groom: str = "", boy_star: str = "", girl_st
     g = _find_user(groom)
     if not b or not g or not _is_approved_profile(b) or not _is_approved_profile(g):
         raise HTTPException(404, "Active approved Bride/Groom profile IDs are required")
-    return _jathakam_result_unavailable(b.get("tsap_id", ""), g.get("tsap_id", ""))
+    # A reviewed jathakam wins and silences the calculation; otherwise a Hindu pair
+    # gets the eight kootas with their working, and every other case keeps the
+    # fail-closed contract this route has always returned.
+    reviewed = any(
+        AST.jathakam_status(str(profile.get("tsap_id", ""))).get("state") == "review_recorded"
+        for profile in (b, g)
+    )
+    result = ASHT.ashtakoot(b, g, reviewed_jathakam=reviewed)
+    if not result.get("available"):
+        fallback = _jathakam_result_unavailable(b.get("tsap_id", ""), g.get("tsap_id", ""))
+        fallback["ashtakoot"] = result
+        return fallback
+    return {
+        "success": True,
+        "available": True,
+        "status": result["status"],
+        "bride": sanitize_public_text(b.get("tsap_id", "")),
+        "groom": sanitize_public_text(g.get("tsap_id", "")),
+        "ashtakoot": result,
+    }
 
 
 @app.post("/api/porutham")
@@ -10193,10 +10274,11 @@ def _public_window_row(record: Dict[str, Any]) -> Dict[str, Any]:
     """The allow-list for the window. It is _public_teaser's fixed field set.
 
     Every field here is already served to a signed-out caller by /api/search on
-    this same server: profile_for, gender, age, marital_status, district, state,
-    has_photo and the selfie/id review flags. Nothing else may be added without a
-    member consent that names the field, and _public_teaser is the one place that
-    decides it.
+    this same server: profile_for, gender, age, marital_status, district, state and
+    has_photo. The selfie and ID review flags came off every anonymous row on
+    2026-12-16 (main), because a stranger has no use for them. Nothing else may be
+    added without a member consent that names the field, and _public_teaser is the
+    one place that decides it.
     """
     return _public_teaser(record)
 
@@ -10226,7 +10308,7 @@ def public_window(limit: int = 8):
 # route, migration or fixture sets it on a real record, and there is no bulk path.
 # ---------------------------------------------------------------------------
 PUBLIC_PREVIEW_SHOWN = ["age", "gender", "marital_status", "district", "state",
-                        "review_badges", "whether_a_photo_exists"]
+                        "whether_a_photo_exists"]
 PUBLIC_PREVIEW_HIDDEN = ["full_name", "community", "education", "occupation", "salary",
                          "photo", "phone", "email", "any_contact_or_message"]
 
@@ -10323,6 +10405,36 @@ def set_public_preview_consent(tsap_id: str, payload: dict = Body(default={}), r
     return _public_preview_state(user)
 
 
+def _daily_teaser_window(pool: list, cap: int, day: str) -> list:
+    """The same twelve for every caller today, a different twelve tomorrow.
+
+    This strip used to `random.shuffle` the entire approved pool on every request,
+    so repeated anonymous calls sampled the whole member base a few rows at a time:
+    the strongest anonymous surface on the site, and an accident rather than a
+    decision. Decision: agreed 2026-12-16 and implemented in the same change that
+    records it. The order is now stable and the window rotates on
+    the calendar day, so a caller sees exactly what the daily curated strip already
+    exposes and nothing more. A new approval enters the rotation; a day changes it.
+    """
+    ordered = sorted(
+        pool,
+        key=lambda u: (
+            str(u.get("approved_at") or u.get("created_at") or ""),
+            str(u.get("tsap_id") or ""),
+        ),
+        reverse=True,
+    )
+    if not ordered:
+        return []
+    cap = max(1, min(int(cap or 1), 12))
+    try:
+        day_index = datetime.strptime(day, "%Y-%m-%d").toordinal()
+    except Exception:
+        day_index = 0
+    start = (day_index * cap) % len(ordered)
+    return (ordered[start:] + ordered[:start])[:cap]
+
+
 @app.get("/api/home/teasers")
 def home_teasers(limit: int = 8):
     """Public window onto real approved profiles — teaser fields only, never a name.
@@ -10332,12 +10444,87 @@ def home_teasers(limit: int = 8):
     """
     pool = [u for u in DB_USERS if _is_approved_profile(u)]
     total_approved = len(pool)
-    random.shuffle(pool)
     cap = max(1, min(int(limit or 8), 12))
-    rows = [_public_teaser(u) for u in pool[:cap]]
+    day = datetime.utcnow().strftime("%Y-%m-%d")
+    rows = [_public_teaser(u) for u in _daily_teaser_window(pool, cap, day)]
     return {"success": True, "count": len(rows), "total_approved": total_approved,
             "teasers": rows,
             "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
+
+
+# ---------------------------------------------------------------------------
+# THE WHOLE ANONYMOUS SURFACE OF THE SEARCH PATH: ONE INTEGER.
+#
+# Decision: agreed 2026-12-16 and implemented in the same change that records it,
+# recorded because it was a default before it was a decision: /api/search used to
+# answer a signed-out caller with a page of teaser
+# rows (age, gender, district, marital state and the review flags) plus the total,
+# paged 100 at a time, so a stranger could walk the entire approved set while the
+# page hid those same members behind a register wall. Aggregate counts are normal
+# for a matrimony site and are kept; the rows are not.
+#
+# Accepted trade, stated plainly: a patient caller can still vary filters and
+# learn the rough composition of the member base from the count. That is the
+# price of a visitor being able to see that there is something behind the door.
+# ---------------------------------------------------------------------------
+
+# The filters a count may be asked about. Anything not listed here is rejected
+# rather than ignored, so no request can widen this surface by accident.
+_MATCH_COUNT_FILTERS = (
+    "gender", "caste", "sub_caste", "district", "state", "job", "education",
+    "age_min", "age_max", "salary_min", "salary_max", "marital_status", "children",
+    "second_marriage", "verified_only", "photo_only", "religion", "mother_tongue",
+    "country", "city", "verification_level", "q", "family_type", "diet", "nri_only",
+    "star", "rasi", "dosham", "skip_same_gothram", "min_completeness",
+    "height_min", "height_max",
+)
+_MATCH_COUNT_INT_FILTERS = ("age_min", "age_max", "salary_min", "salary_max", "min_completeness")
+_MATCH_COUNT_BOOL_FILTERS = ("second_marriage", "verified_only", "photo_only", "nri_only", "skip_same_gothram")
+# A grouped, faceted or bucketed count would let a caller rebuild the composition
+# of the member base one attribute at a time, which is the thing this endpoint
+# exists to prevent. Asking for one fails; it is never quietly dropped.
+_MATCH_COUNT_REFUSED = ("group_by", "groupby", "group", "facet", "facets", "by", "bucket",
+                        "breakdown", "fields", "limit", "offset", "with_facets")
+
+
+@app.get("/api/match-count")
+def match_count(request: Request) -> Dict[str, Any]:
+    """One integer for a filter set, and nothing else. Ever.
+
+    It runs the same query the signed-in page runs, by calling the same function,
+    so the count a visitor sees and the number of rows a member sees cannot
+    disagree. The below-five wording lives on the page, not here: this route
+    answers the same shape whatever the count is, with no header, no field and no
+    body difference between a set that matched one profile and a set that matched
+    none.
+    """
+    qp = {str(k): str(v) for k, v in request.query_params.items()}
+    refused = sorted(key for key in qp if key in _MATCH_COUNT_REFUSED)
+    if refused:
+        raise HTTPException(
+            400,
+            "The match count returns one number and nothing else: "
+            f"{', '.join(refused)} is not available.",
+        )
+    unknown = sorted(key for key in qp if key not in _MATCH_COUNT_FILTERS)
+    if unknown:
+        raise HTTPException(400, f"Unknown count filter: {', '.join(unknown)}.")
+    limited = _search_rate_limit(request, signed_in=_member_viewer(request) is not None)
+    if limited:
+        return too_many(limited)
+    kwargs: Dict[str, Any] = {}
+    for key in _MATCH_COUNT_FILTERS:
+        if key not in qp:
+            continue
+        if key in _MATCH_COUNT_INT_FILTERS:
+            kwargs[key] = req_int(qp[key], key, 0, 100_000_000, default=0)
+        elif key in _MATCH_COUNT_BOOL_FILTERS:
+            kwargs[key] = req_bool(qp[key])
+        else:
+            kwargs[key] = qp[key]
+    # limit=1 because the rows are discarded: this call exists for its total.
+    result = advanced_search(request=None, limit=1, offset=0, **kwargs)
+    return {"count": int(result.get("total") or 0)}
 
 
 @app.get("/api/search")
@@ -10649,7 +10836,7 @@ def advanced_search(
                 row["differences"] = []
                 row["preference_checks"] = []
             row["jathakam_status"] = "review_required"
-        return row
+        return _without_non_hindu_fields(row, u)
 
     serialized = [_serialize_search_row(u) for u in target_slice]
     if profession_first and viewer:
@@ -10659,14 +10846,20 @@ def advanced_search(
         results_page = serialized
 
     if _list_viewer is None and not _search_is_staff(request):
-        # Build teasers from the raw records: a serialized row has already dropped
-        # photo_private/photo_status, so the public-photo rule could not be applied.
-        teaser_page = [_public_teaser(u) for u in target_slice]
+        # The door: an anonymous caller gets the count and no rows. Decision:
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # This used to answer with a page of teaser rows - age, gender,
+        # district, marital state - which let a stranger walk the whole approved
+        # set a hundred at a time while the page hid those same members behind a
+        # register wall. The total stays, because a visitor needs to know there is
+        # something behind the door, and /api/match-count answers the same number
+        # for any filter set without ever describing a row.
+        #
         # Same envelope shape as the signed-in response, with the member-bearing
         # sections empty, so a page never has to know two shapes.
         return {
-            "total": total_matched, "count": len(teaser_page), "offset": offset, "limit": limit,
-            "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
+            "total": total_matched, "count": 0, "offset": offset, "limit": limit,
+            "sort": sort, "results": [], "teaser": True, "signin_required": True,
             "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
             "filters": {}, "facets": {}, "gothram_exclusion": {},
             "legacy_porutham_sort_ignored": legacy_porutham_sort_ignored,
@@ -11404,19 +11597,26 @@ def api_verification(tsap_id: str, request: Request = None):
 # ============================================================================
 @app.get("/api/og/profile/{tsap_id}.png")
 def api_og_profile(tsap_id: str, request: Request = None):
-    u = _find_user(tsap_id)
-    if not _is_approved_profile(u):
-        raise HTTPException(404, "Active approved profile not found")
     if _member_viewer(request) is None:
         # Link previews are fetched by anonymous crawlers. The profile image renders the
         # member's name, community, education and profession, so a stranger gets the site
         # image instead of member data keyed by a guessable TSAP ID.
+        #
+        # The same answer for every id, including ones that do not exist. Decision:
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # It used to 404 for a non-approved id, which made this route a
+        # second existence oracle over the same sequential ids as /api/search/{id}:
+        # a generic image for a member, a 404 for everyone else. Now there is no
+        # difference to read, because the image is generic either way.
         generic = preview.og_generic_png("మన వివాహ — Telugu Matrimony",
                                          "Telugu community options • TS + AP", name="site")
         if not generic or not os.path.exists(generic):
             raise HTTPException(404, "Preview image not available")
         return FileResponse(generic, media_type="image/png",
                             headers={"Cache-Control": "public, max-age=0, must-revalidate"})
+    u = _find_user(tsap_id)
+    if not _is_approved_profile(u):
+        raise HTTPException(404, "Active approved profile not found")
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
         raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
