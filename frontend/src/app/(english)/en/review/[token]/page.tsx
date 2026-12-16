@@ -1,3 +1,10 @@
-import Page, {metadata as originalMetadata} from "@/app/(telugu)/review/[token]/page";import {translateMetadata} from "@/lib/locale-metadata";
-export async function generateMetadata({params}:{params:Promise<{token:string}>}){const {token}=await params;return translateMetadata(originalMetadata,"/review/"+encodeURIComponent(token),"en");}
+import Page from "@/app/(telugu)/review/[token]/page";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: {absolute: "Family Biodata Review"},
+  description: "Owner-shared private biodata review link on Mana Vivaha.",
+  robots: { index: false, follow: false },
+};
+
 export default Page;
