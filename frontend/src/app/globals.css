@@ -4609,3 +4609,46 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .wedding-editorial .hero-bd__glow { animation: none !important; }
   .wedding-editorial .hero-bd__media { scale: none; translate: none; }
 }
+
+/* ------------------------------------------------------------------
+   Hero: one photograph, framed once (2026-12-16)
+
+   The home hero used to show two frames: a large still and a smaller, tilted card overlapping it.
+   Both were crops of the same documented still (editorial/mana-neutral-still.webp and its inner
+   detail), so at every width the eye read the second frame as the same garland twice. The site owns
+   one still-life subject and no approved member photographs, so there is no second subject to put
+   in that frame: it is gone, and the photograph gets the space instead. One frame also means one
+   image request and one decode where the collage had two.
+
+   On a phone the hero used to open on text alone with the photograph below the first screen. The
+   photograph now comes first, full-bleed, and the copy keeps its order underneath it, so the first
+   screen of a matrimony site carries a photograph and still ends on the primary action.
+   ------------------------------------------------------------------ */
+.wedding-editorial .wedding-motion__scene--1{height:100%;width:auto;aspect-ratio:4/5;right:4%;top:0;bottom:0;border-radius:8rem 1.2rem 1.2rem 1.2rem;}
+.wedding-editorial .wedding-motion__caption{left:auto;right:6%;bottom:30px;text-align:right;max-width:58%;}
+.hero-motion-on .wedding-motion__scene--1{transform:rotate(1.2deg) rotateY(calc(var(--tx,0)*-9deg)) rotateX(calc(var(--ty,0)*7deg));}
+@media(min-width:768px) and (max-width:1023px){.wedding-editorial .wedding-motion__scene--1{right:2%;}}
+@media(max-width:767px){
+ .wedding-editorial>.wedding-motion{order:0;}
+ .wedding-editorial>.wedding-editorial__intro{order:1;}
+ .wedding-motion{height:auto;min-height:0;margin:0 -18px 6px;overflow:visible;}
+ .wedding-editorial .wedding-motion__scene--1{position:relative;inset:auto;right:auto;top:auto;height:auto;width:100%;aspect-ratio:1/1;border-radius:4.5rem 0 0 0;border-width:0 0 1px;}
+ .wedding-editorial .wedding-motion__scene--1,.hero-motion-on .wedding-motion__scene--1{transform:none;animation:none;}
+ .wedding-editorial .wedding-motion__scene--1::after{animation:none;opacity:0;}
+ .wedding-motion__caption{bottom:0;left:0;right:0;padding:34px 20px 16px;background:linear-gradient(180deg,transparent,rgba(24,10,14,.72));}
+ .wedding-motion__caption p{font-size:16px;max-width:300px;margin-top:5px;}
+ .wedding-motion__caption>span{font-size:8px;}
+}
+/* 320-wide phones (iPhone SE class, 568 px tall) have a fixed 63 px tab bar, so 411 px of first
+   screen. A square photograph, a two-line Telugu heading, the lead and the button do not fit in
+   that: measured, the button landed at 511-559, under the tab bar. Below 361 px the photograph
+   takes a 16:9 frame, the caption and the lead step aside, and the first screen is photograph
+   94-274, heading 306-393, button 416-464, all above the bar. The lead returns at 390 px, where
+   there is room for it. */
+@media(max-width:360px){
+ .wedding-editorial .wedding-motion__scene--1{aspect-ratio:16/9;}
+ .wedding-editorial .wedding-motion__caption{display:none;}
+ .wedding-editorial .wedding-editorial__lead{display:none;}
+ .wedding-editorial h1{margin:14px 0 16px;}
+ .wedding-editorial__actions{margin:0 0 12px;}
+}
