@@ -55,7 +55,7 @@ const TEXT = {
       { n: "03", t: "ఆసక్తి తెలియజేయండి", d: "ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు.", icon: <Send size={18} aria-hidden="true" /> },
     ],
     pricingEyebrow: "ప్లాన్‌లు",
-    pricingTitle: (price: number) => `పారదర్శక ధరలు — ₹${price} నుంచి`,
+    pricingTitle: () => "పారదర్శక ధరలు",
     planNames: ["సంబంధం", "ఫ్యామిలీ", "ప్రీమియం", "విఐపి"],
     planCredits: (p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
       `${p99.profiles} ఆసక్తి రిక్వెస్ట్‌లు`,
@@ -65,10 +65,11 @@ const TEXT = {
     ],
     pricingFree: (free: number) => `నమోదు ఉచితం. మొదటి ${free} ఆసక్తి రిక్వెస్ట్‌లు కూడా ఉచితం.`,
     pricingLink: "పూర్తి ధరలు, add-ons మరియు నిబంధనలు చూడండి",
+    pricingClosed: "ఇప్పుడు చెల్లింపు తెరవలేదు — ఈ ధరలు సమాచారం కోసం మాత్రమే.",
     faqEyebrow: "సహాయం",
     faqTitle: "తరచుగా అడిగే ప్రశ్నలు",
     faq: (free: number, p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
-      { q: "నమోదుకు ఎంత ఖర్చు?", a: `నమోదు ఉచితం; మొదటి ${free} ఆసక్తి రిక్వెస్ట్‌లు కూడా ఉచితం. తర్వాత ₹${p99.price}కి ${p99.profiles}, ₹${p199.price}కి ${p199.profiles}, ₹${p299.price}కి ${p299.profiles}, లేదా ₹${p499.price}కి ${p499.profiles} ఆసక్తి రిక్వెస్ట్‌లు ఉన్న ప్లాన్‌లు అందుబాటులో ఉన్నాయి.` },
+      { q: "నమోదుకు ఎంత ఖర్చు?", a: `నమోదు ఉచితం; మొదటి ${free} ఆసక్తి రిక్వెస్ట్‌లు కూడా ఉచితం. పెయిడ్ ప్లాన్లు, అవి ఇచ్చే ఆసక్తి రిక్వెస్ట్‌లు "ధరలు, ప్లాన్లు" పేజీలో ఉన్నాయి. ఇప్పుడు చెల్లింపు తెరవలేదు — ఏ ప్లాన్ కొనలేరు.` },
       { q: "సంప్రదింపు వివరాలు ఎప్పుడు లభిస్తాయి?", a: "ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సెట్ చేసిన WhatsApp సందేశం లో ఉండవచ్చు, కానీ సందేశం చేరిందా, చదివారా అనేది నిర్ధారణ కాదు." },
       { q: "Phone OTP లేదా రివ్యూ badge ఏమి నిర్ధారిస్తుంది?", a: "Phone OTP ఆ నంబర్‌కు accessను మాత్రమే సూచిస్తుంది. Photo రివ్యూ, ID రివ్యూ వేర్వేరు checks; ఏదీ వ్యక్తి గుర్తింపుకు హామీ కాదు. వివరాలను స్వతంత్రంగా నిర్ధారించండి." },
       { q: "నా ఫోటోను ఎవరు చూడగలరు?", a: "ఫోటో కనిపించడం మీ profile privacy settingపై ఆధారపడి ఉంటుంది. ఫోటోను జోడించే ముందు ఆ settingను పరిశీలించండి; onlineలో పంచిన చిత్రాల కాపీలను పూర్తిగా నియంత్రించడం సాధ్యం కాదు." },
@@ -102,7 +103,7 @@ const TEXT = {
       { n: "03", t: "Send an interest", d: "After owner acceptance, contact details appear in accepted-request account views; WhatsApp delivery is not confirmed.", icon: "💌" },
     ],
     pricingEyebrow: "Plans",
-    pricingTitle: (price: number) => `Clear pricing — from ₹${price}`,
+    pricingTitle: () => "Clear pricing",
     planNames: ["Sambandham", "Family", "Premium", "VIP"],
     planCredits: (p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
       `${p99.profiles} interest requests`,
@@ -112,10 +113,11 @@ const TEXT = {
     ],
     pricingFree: (free: number) => `Registration is free and includes the first ${free} interest requests.`,
     pricingLink: "View full pricing, add-ons and terms",
+    pricingClosed: "Payment is not open yet; these prices are shown for information only.",
     faqEyebrow: "Help",
     faqTitle: "Frequently asked questions",
     faq: (free: number, p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
-      { q: "How much does registration cost?", a: `Registration is free and includes the first ${free} interest requests. Paid plans include ${p99.profiles} requests for ₹${p99.price}, ${p199.profiles} for ₹${p199.price}, ${p299.profiles} for ₹${p299.price}, or ${p499.profiles} for ₹${p499.price}.` },
+      { q: "How much does registration cost?", a: `Registration is free and includes the first ${free} interest requests. The paid plans and how many interest requests each includes are on the pricing page. Payment is not open yet, so no plan can be bought today.` },
       { q: "When do I get contact access?", a: "After owner acceptance, contact details appear in accepted-request account views. A configured WhatsApp notification may include them; queue/send status does not confirm delivery or reading." },
       { q: "What does phone OTP or a review badge confirm?", a: "Phone OTP indicates access to that number only. Photo review and ID review are separate checks; none guarantees a person’s identity. Verify details independently." },
       { q: "Who can see my photo?", a: "Photo visibility depends on your profile privacy setting. Review that setting before adding a photo; copies shared online cannot be fully controlled." },
@@ -238,7 +240,7 @@ export default function Home() {
             ))}
           </ol>
           <p className={`hp-trust-band__free ${tg}`}>
-            {L.pricingFree(stats.free_first)} · ₹{p99.price} – ₹{p499.price}
+            {L.pricingFree(stats.free_first)}
           </p>
           {(SITE_CONFIG.supportPhone || SITE_CONFIG.supportWhatsapp) && (
             <p className="hp-trust-band__contact">
@@ -329,8 +331,9 @@ export default function Home() {
           <Reveal>
             <div className="hp-center">
               <Badge>{L.pricingEyebrow}</Badge>
-              <h2 className={`hp-title ${tg}`}>{L.pricingTitle(p99.price)}</h2>
+              <h2 className={`hp-title ${tg}`}>{L.pricingTitle()}</h2>
               <p className={`hp-sub ${tg}`}>{L.pricingFree(stats.free_first)}</p>
+              <p className={`hp-sub ${tg}`}>{L.pricingClosed}</p>
             </div>
           </Reveal>
           <div className="hp-price-grid">
