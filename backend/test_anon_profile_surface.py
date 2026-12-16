@@ -108,8 +108,19 @@ class AnonymousProfileSurfaceTests(unittest.TestCase):
             self.assertFalse(IDENTITY_KEYS & set(row), f"identity keys in teaser: {IDENTITY_KEYS & set(row)}")
             self.assertTrue(PUBLIC_KEYS >= set(row))
 
-    def test_search_teaser_carries_no_identity(self) -> None:
-        self.assertNoIdentity("/api/search", self.client.get("/api/search?limit=20"))
+    def test_search_list_carries_no_identity(self) -> None:
+        """The list answers a stranger with a count, not a row.
+
+        This test used to assert that the teaser rows carried no identity keys.
+        The contract is now stricter: there are no rows, so there is nothing in
+        the list body that could carry an identity. The single-profile teaser is
+        a separate surface and keeps its own no-identity check below.
+        """
+        response = self.client.get("/api/search?limit=20")
+        self.assertNoIdentity("/api/search", response)
+        payload = response.json()
+        self.assertEqual(payload.get("results"), [], "signed-out search returned rows")
+        self.assertIsInstance(payload.get("total"), int)
         self.assertNoIdentity("/api/search/{id}", self.client.get(f"/api/search/{APPROVED_ID}"))
 
     def test_featured_and_showcase_strips_carry_no_identity(self) -> None:

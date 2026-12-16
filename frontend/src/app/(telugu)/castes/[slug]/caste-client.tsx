@@ -10,6 +10,7 @@ import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { useLang } from "@/lib/lang";
 import { stateFullName } from "@/lib/telugu-data";
 import { resolveChannelLinks, useChannelDirectoryLinks } from "@/lib/channel-links";
+import { PUBLIC_COUNT_THRESHOLD } from "@/lib/public-count.mjs";
 
 type Caste = {
   key: string; name: string; split?: boolean;
@@ -25,25 +26,14 @@ type Chan = {
 
 type FaqItem = { id: string; q: string; a: string };
 
-/** Approved-profile count and anonymised rows for this community, from the server. */
-export type CommunitySnapshot = {
-  total: number;
-  preview: Array<{
-    age: number | null;
-    maritalStatus: string;
-    district: string;
-    state: string;
-    hasPhoto: boolean;
-    selfieRecorded: boolean;
-    idRecorded: boolean;
-  }>;
-};
+/** Approved-profile count for this community, from the server. No member rows. */
+export type CommunitySnapshot = number | null;
 
-export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, snapshot }: {
+export default function CasteClient({ caste, role, district, chan, otherChan, faqEn, faqTe, count }: {
   caste: Caste; role: "bride" | "groom"; district: District | null;
   chan: Chan | null; otherChan: Chan | null;
   faqEn?: FaqItem[]; faqTe?: FaqItem[];
-  snapshot?: CommunitySnapshot | null;
+  count?: CommunitySnapshot;
 }) {
   const { lang } = useLang();
   const te = lang === "te";
@@ -115,38 +105,22 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
               {te ? <>ఇప్పుడు ఇక్కడ ఏమి ఉంది?</> : <>What is here right now</>}
             </h2>
             <p className="mt-1 text-[13px] text-gray-700 telugu">
-              {snapshot
-                ? snapshot.total > 0
-                  ? (te ? <><b>{snapshot.total}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
-                          : <><b>{snapshot.total}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
-                  : (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
+              {typeof count === "number"
+                ? count === 0
+                  ? (te ? "ఈ సమాజంలో ఇప్పుడు ఆమోదించిన ప్రొఫైల్ నమోదు లేదు. కొత్త ప్రొఫైల్ ఆమోదం అయినప్పుడు ఇక్కడ కనిపిస్తుంది."
                           : "No approved profile is recorded in this community right now. New profiles appear here once approved.")
+                  : count < PUBLIC_COUNT_THRESHOLD
+                    ? (te ? <>ఈ సమాజంలో <b>కొన్ని</b> ఆమోదించిన ప్రొఫైళ్లు ఉన్నాయి{district ? ` (${district.name})` : ""}. ఖచ్చితమైన లెక్క చూపించము.</>
+                            : <><b>Some</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}. The exact number is not shown.</>)
+                    : (te ? <><b>{count}</b> ఆమోదించిన ప్రొఫైళ్లు ఈ సమాజంలో నమోదు ఉన్నాయి{district ? ` (${district.name})` : ""}.</>
+                            : <><b>{count}</b> approved profiles are recorded in this community{district ? ` (${district.name})` : ""}.</>)
                 : (te ? "ప్రస్తుత లెక్క ఇప్పుడు అందుబాటులో లేదు — కింది దశలు అలాగే ఉన్నాయి."
                        : "The current count is not available right now — the steps below still apply.")}
             </p>
-            {snapshot && snapshot.preview.length > 0 ? (
-              <ul className="mt-3 space-y-2">
-                {snapshot.preview.map((row, index) => (
-                  <li key={index} className="rounded-xl border border-gold/25 bg-cream px-3 py-2 text-[12px]">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-ink">
-                      <span>{role === "bride" ? (te ? "వధువు" : "Bride") : (te ? "వరుడు" : "Groom")}</span>
-                      {row.age ? <span>· {row.age}</span> : null}
-                      {row.district ? <span>· {row.district}</span> : null}
-                      {row.maritalStatus ? <span className="text-gray-600">· {row.maritalStatus}</span> : null}
-                    </div>
-                    <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-gray-600">
-                      <span>{row.hasPhoto ? (te ? "ఫోటో ఉంది" : "Photo on file") : (te ? "ఫోటో లేదు" : "No photo")}</span>
-                      <span>· {row.selfieRecorded ? (te ? "సెల్ఫీ రివ్యూ నమోదైంది" : "Selfie review recorded") : (te ? "సెల్ఫీ రివ్యూ లేదు" : "No selfie review")}</span>
-                      <span>· {row.idRecorded ? (te ? "ID రివ్యూ నమోదైంది" : "ID review recorded") : (te ? "ID రివ్యూ లేదు" : "No ID review")}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
             <p className="mt-3 text-[11px] text-gray-500 telugu">
               {te
-                ? "ఇవి పేరు, ఫోటో, contact వివరాలు లేని సారాంశాలు. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
-                : "These summaries carry no name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
+                ? "ప్రొఫైల్స్ పేర్లు, ఫోటోలు, contact వివరాలు ఇక్కడ చూపించము. పూర్తి ప్రొఫైల్ చూడాలంటే ఉచితంగా రిజిస్టర్ చేసుకోండి. బ్యాడ్జ్ అంటే ఒక తనిఖీ నమోదైంది అని మాత్రమే; అది హామీ కాదు — వివరాలు మీరే నిర్ధారించుకోండి."
+                : "Profiles are not shown here, by name, photo or contact detail. Register free to see a full profile. A badge means one check was recorded, never a guarantee — confirm details yourself."}
             </p>
           </section>
 
