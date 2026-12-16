@@ -189,14 +189,14 @@ export default function PrivacyPage() {
               <li><b>చూడటం / correct చెయ్యడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
               <li><b>Delete:</b> account delete మీ profile ని public search నుంచి hide చేస్తుంది; అది అన్ని stored records ను erase చేయదు. పూర్తి erasure కోసం క్రింద privacy contact కి <b>erasure request</b> పంపండి — identity verify చేసి process చేస్తాం; fixed completion time హామీ లేదు.</li>
               <li><b>Consent withdraw:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
-              <li><b>Marketing opt-out:</b> &quot;STOP&quot; అనే message పంపండి లేదా support కి చెప్పండి.</li>
+              <li><b>Marketing opt-out:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
             </>
           ) : (
             <>
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
               <li><b>Delete:</b> deleting your account hides the profile from public search; it does not erase all stored records. For full erasure, send an <b>erasure request</b> to the privacy contact below — we verify identity and process it under applicable law; no fixed completion time is promised.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
-              <li><b>Marketing opt-out:</b> send a &quot;STOP&quot; message or tell support.</li>
+              <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
             </>
           )}
         </ul>
