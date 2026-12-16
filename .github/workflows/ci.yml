@@ -86,51 +86,59 @@ jobs:
         working-directory: backend
         shell: bash
         run: |
-          set -euo pipefail
-          # A file that prints nothing has proved nothing, and the old loop counted
-          # it as passed anyway because it counted files. A helper module that is
-          # imported by other tests rather than run is declared in
-          # gate-helper-modules.txt with a reason; everything else must speak.
+          # Every script runs even when an earlier one failed, and the failures are
+          # collected and reported together at the end. The old loop exited on the
+          # first red, which hid every script behind it: four runs in a row died in
+          # this step, each on a different script, and the pytest sweep after it
+          # never executed once. A skipped suite reads exactly like a passing one
+          # from the outside, so one red run must now tell us everything.
+          set -uo pipefail
           helpers=""
           if [ -f gate-helper-modules.txt ]; then
             helpers=$(grep -vE '^[[:space:]]*(#|$)' gate-helper-modules.txt | awk '{print $1}')
           fi
           passed=0
+          failed=0
+          failures=()
           for test_file in test_*.py; do
             echo "=== ${test_file} ==="
             output=$(mktemp)
+            status=0
             # unittest writes its test summary to stderr. Capture both streams;
             # an empty transcript is a useful alarm, not a count of tests run.
-            if ! python "${test_file}" 2>&1 | tee "${output}"; then
-              rm -f "${output}"
-              exit 1
-            fi
-            if grep -Eq '^[[:space:]_=]*(Ran 0 tests?([[:space:]]|$)|no tests ran([[:space:]]|$)|collected 0 items?([[:space:]]|$))' "${output}"; then
-              echo "::error title=Backend scripts::${test_file} reported zero tests"
-              rm -f "${output}"
-              exit 1
-            fi
-            if [ ! -s "${output}" ]; then
+            python "${test_file}" >"${output}" 2>&1 || status=$?
+            cat "${output}"
+            reason=""
+            if [ "${status}" -ne 0 ]; then
+              reason="exited ${status}"
+            elif grep -Eq '^[[:space:]_=]*(Ran 0 tests?([[:space:]]|$)|no tests ran([[:space:]]|$)|collected 0 items?([[:space:]]|$))' "${output}"; then
+              reason="reported zero tests"
+            elif [ ! -s "${output}" ]; then
               if printf '%s\n' "${helpers}" | grep -qx "${test_file}"; then
                 echo "declared helper module, no output expected: ${test_file}"
               else
-                echo "::error title=Backend scripts::${test_file} produced no output on stdout or stderr; this script did not report its result"
-                rm -f "${output}"
-                exit 1
+                reason="produced no output on stdout or stderr; this script did not report its result"
               fi
             fi
+            if [ -n "${reason}" ]; then
+              echo "::error title=Backend scripts::${test_file} ${reason}"
+              failures+=("${test_file} — ${reason}")
+              failed=$((failed + 1))
+            else
+              passed=$((passed + 1))
+            fi
             rm -f "${output}"
-            passed=$((passed + 1))
           done
-          echo "${passed} backend test scripts ran and reported"
-      # Every tests/test_*.py runs here, one process each, so this loop is the gate
-      # for the member-endpoint guard suite (tests/test_member_endpoint_guards.py):
-      # it fails the PR if any member-scoped route answers a stranger, or if a
-      # public route returns a field nobody approved. Its failure messages say what
-      # to change and where the allowlists live, so a log is enough to act on.
-      # The browser spec for the same work (frontend/tests/request-safety-actions.spec.ts)
-      # is in the frontend `test:visual` list, which the browser-visual job runs.
+          echo "${passed} backend test scripts ran and reported; ${failed} failed"
+          if [ "${failed}" -ne 0 ]; then
+            echo "::group::Backend script failures (${failed})"
+            printf '  %s\n' "${failures[@]}"
+            echo "::endgroup::"
+            echo "::error title=Backend scripts::${failed} script(s) failed; every script ran, the list is above"
+            exit 1
+          fi
       - name: Run pytest suites in isolated processes
+        if: always()
         working-directory: backend
         shell: bash
         run: |
@@ -143,6 +151,7 @@ jobs:
           done
           echo "${passed} pytest suites passed"
       - name: Verify tests did not mutate tracked runtime fixtures
+        if: always()
         run: git diff --exit-code -- backend/weekly_showcase.json
 
   frontend:
