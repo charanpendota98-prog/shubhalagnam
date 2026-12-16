@@ -14,6 +14,8 @@ fail-closed; that is asserted here too, so reviving one by accident fails.
 Run: pytest test_ashtakoot_contract.py -q
 """
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -27,6 +29,44 @@ GROOM = {"religion": "Hindu", "star": "Mrigasira", "rasi": "Vrishabha"}
 VERDICT_WORDS = ("perfect", "best match", "guaranteed", "will marry", "soulmate",
                  "destined", "verdict", "ఖచ్చిత", "ఉత్తమ", "హామీ", "తీర్పు")
 
+# The label has to say what the number is NOT, so the words a verdict would use
+# appear inside its own denials: "not a jathakam, and it is not an astrologer's
+# verdict". A plain substring check cannot tell that disclaimer from a claim, so
+# a verdict word is judged by the clause it sits in: it is allowed only where the
+# same clause denies it. This is stricter than banning the words outright, which
+# would pass a label that never mentioned a verdict at all.
+NEGATIONS = ("not ", "n't", "no ", "never ", "cannot ", "cannot", "కాదు", "లేదు", "వర్తించదు")
+
+# Every one of these must be present, in its own language. Drop one and the test
+# fails: the label would then be free to assert a verdict.
+REQUIRED_NEGATIONS = (
+    ("label_en", "not a jathakam"),
+    ("label_en", "not an astrologer's verdict"),
+    ("label_te", "జాతకం కాదు"),
+    ("label_te", "జ్యోతిష్యుల తీర్పు కాదు"),
+)
+
+
+def _clauses(text):
+    """Split into the smallest statements a reader hears as separate claims."""
+    parts = re.split(r"[.!?।]+|,|;| and | but | మరియు ", text or "")
+    return [part.strip() for part in parts if part and part.strip()]
+
+
+def _asserted_verdicts(text):
+    """Verdict words being claimed rather than denied, with the clause they are in."""
+    asserted = []
+    for clause in _clauses(text):
+        low = clause.lower()
+        if not any(word in low for word in VERDICT_WORDS):
+            continue
+        if any(negation in low for negation in NEGATIONS):
+            continue
+        for word in VERDICT_WORDS:
+            if word in low:
+                asserted.append((word, clause))
+    return asserted
+
 
 def _label(result):
     return (result.get("label_en") or "") + (result.get("label_te") or "")
@@ -35,11 +75,29 @@ def _label(result):
 def test_the_label_says_what_it_is_and_is_not_in_both_languages():
     result = ASHT.ashtakoot(BRIDE, GROOM)
     assert result["available"] is True
-    assert "not a jathakam" in result["label_en"]
-    assert "జాతకం కాదు" in result["label_te"]
-    assert "astrologer" in result["label_en"]
+    # Each denial must be there in its own language, word for word. A label that
+    # simply never mentions a verdict fails here, which the old substring check
+    # would have let through.
+    for field, phrase in REQUIRED_NEGATIONS:
+        assert phrase in result[field], f"{field} lost its denial: {phrase!r}"
     assert "%" not in _label(result)
-    assert not any(word in _label(result).lower() for word in VERDICT_WORDS)
+    # A verdict word may only appear inside a clause that denies it.
+    for field in ("label_en", "label_te"):
+        asserted = _asserted_verdicts(result[field])
+        assert not asserted, f"{field} asserts a verdict: {asserted}"
+
+
+def test_the_label_guard_rejects_a_claim_and_excuses_a_denial():
+    # Guards the guard: the clause test must tell these two apart.
+    denied = "It is not a jathakam, and it is not an astrologer's verdict."
+    assert _asserted_verdicts(denied) == []
+    claimed = "It is not a jathakam. This is the best match for you."
+    assert _asserted_verdicts(claimed) == [("best match", "This is the best match for you")]
+    telugu_claimed = "ఇది జాతకం కాదు. ఇది ఉత్తమ సంబంధం."
+    assert _asserted_verdicts(telugu_claimed) == [("ఉత్తమ", "ఇది ఉత్తమ సంబంధం")]
+    # A label that never mentions a verdict is not evidence of anything.
+    assert _asserted_verdicts("A traditional calculation.") == []
+    assert "not an astrologer's verdict" not in "A traditional calculation."
 
 
 def test_every_koota_shows_its_working_and_the_total_is_the_sum_of_the_rows():
