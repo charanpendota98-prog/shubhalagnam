@@ -101,4 +101,8 @@ check("landing page emits breadcrumbs", /communityBreadcrumb\(/.test(page));
 check("landing page serialises JSON-LD safely", /serializeJsonLd/.test(page));
 
 console.log(`community-faq: ${pass} passed, ${fail} failed`);
+if (pass === 0) {
+  console.error(`community-faq: ran zero assertions, which is not a pass`);
+  process.exit(1);
+}
 if (fail) process.exit(1);

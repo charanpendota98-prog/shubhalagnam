@@ -606,9 +606,16 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: Report high-severity dependency advisories without hiding the artifact
-        run: npm audit --audit-level=high --json > ../npm-audit.json || true
+      - name: Dependency advisories at high or above fail this job
+        # This gates. The old step ended in `|| true`, so its name promised a check
+        # it could not perform. `npm audit` writes the report before it exits, and
+        # the upload below runs even when this step fails, so a red job hands over
+        # the JSON instead of a one-line summary.
+        run: |
+          set -euo pipefail
+          npm audit --audit-level=high --json > ../npm-audit.json
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: npm-audit-${{ github.sha }}
           path: npm-audit.json

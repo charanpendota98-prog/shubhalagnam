@@ -470,34 +470,14 @@
     "keyword": "grade_telugu"
   },
   {
-    "file": "frontend/tests/community-discovery-preview.spec.ts",
-    "word": "clear",
-    "keyword": "Filters clear చేయండి"
-  },
-  {
     "file": "frontend/tests/creator-club.spec.ts",
     "word": "feature",
     "keyword": "ఒక ఉపయోగకరమైన feature వివరించండి"
   },
   {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "word": "RSVP",
-    "keyword": "అనుమతితో RSVP"
-  },
-  {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "word": "Story",
-    "keyword": "Story పంపు"
-  },
-  {
     "file": "frontend/tests/elder-note-privacy-warning.spec.ts",
     "word": "note",
     "keyword": "గోప్యత కోసం, మీ పేరు, బంధుత్వం లేదా note లోని ఫోన్ నంబర్లు, ఇమెయిల్ చిరునామాలు స"
-  },
-  {
-    "file": "frontend/tests/factual-policy-preview.spec.ts",
-    "word": "Business",
-    "keyword": "Business contact వివరాలు"
   },
   {
     "file": "frontend/tests/growth-error-state.spec.ts",
@@ -508,11 +488,6 @@
     "file": "frontend/tests/locale-state-preservation.spec.ts",
     "word": "UTR",
     "keyword": "12 అంకెల UTR"
-  },
-  {
-    "file": "frontend/tests/matches-workspace-preview.spec.ts",
-    "word": "details",
-    "keyword": "అక్సెప్ట్ తర్వాతే contact details"
   },
   {
     "file": "frontend/tests/me-locale-toggle-stale-alert.spec.ts",
@@ -565,19 +540,9 @@
     "keyword": "Request గైడెన్స్"
   },
   {
-    "file": "frontend/tests/register-workspace-preview.spec.ts",
-    "word": "step",
-    "keyword": "దశ ${step} / 5"
-  },
-  {
     "file": "frontend/tests/registration-form-portability.spec.ts",
     "word": "step",
     "keyword": "దశ ${step} / 5"
-  },
-  {
-    "file": "frontend/tests/restricted-operations-preview.spec.ts",
-    "word": "queue",
-    "keyword": "ఖాళీ queue అని కాదు"
   },
   {
     "file": "frontend/tests/safety-factual-copy.spec.ts",

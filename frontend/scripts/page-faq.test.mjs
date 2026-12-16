@@ -153,4 +153,8 @@ for (const [route, key] of Object.entries(PAGES)) {
 }
 
 console.log(`page-faq: ${pass} passed, ${fail} failed`);
+if (pass === 0) {
+  console.error(`page-faq: ran zero assertions, which is not a pass`);
+  process.exit(1);
+}
 if (fail) process.exit(1);

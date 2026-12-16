@@ -8,14 +8,6 @@
     "literal": "youtube · అమలులో ఉంది"
   },
   {
-    "file": "frontend/tests/community-discovery-preview.spec.ts",
-    "literal": "పరీక్ష ప్లాన్ మాత్రమే"
-  },
-  {
-    "file": "frontend/tests/community-discovery-preview.spec.ts",
-    "literal": "ప్రస్తుతం ప్రచురించిన"
-  },
-  {
     "file": "frontend/tests/community-landing-copy.spec.ts",
     "literal": "వధువు సంబంధాలు"
   },
@@ -28,80 +20,12 @@
     "literal": "రెండు మనసులు.ఒక అందమైన ఆరంభం."
   },
   {
-    "file": "frontend/tests/discovery-navigation-preview.spec.ts",
-    "literal": "Home: Mana Vivaha మన వివాహ"
-  },
-  {
-    "file": "frontend/tests/discovery-navigation-preview.spec.ts",
-    "literal": "హోమ్: మన వివాహ మన వివాహ"
-  },
-  {
-    "file": "frontend/tests/discovery-utilities-preview.spec.ts",
-    "literal": "పోలిక వివరాలను నిర్ధారించలేకపోయాం"
-  },
-  {
-    "file": "frontend/tests/discovery-utilities-preview.spec.ts",
-    "literal": "సూచనలు క్యూలో పెట్టలేదు. 1 వెతుకుడులను దాటవేశాం."
-  },
-  {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "literal": "ఎంచుకోబడింది"
-  },
-  {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "literal": "కనుగొనబడలేదు"
-  },
-  {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "literal": "పరీక్ష బండిల్"
-  },
-  {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "literal": "ప్రస్తుతం షెడ్యూల్"
-  },
-  {
-    "file": "frontend/tests/editorial-community-preview.spec.ts",
-    "literal": "రెండో పేరా"
-  },
-  {
-    "file": "frontend/tests/final-connected-review.spec.ts",
-    "literal": "ఫిక్చర్ ఆసక్తి సేవ్ అయింది. నిజమైన రిక్వెస్ట్ పంపలేదు."
-  },
-  {
-    "file": "frontend/tests/final-connected-review.spec.ts",
-    "literal": "ఫిక్చర్ సేవ్ విఫలమైంది. నోట్ అలాగే ఉంది."
-  },
-  {
     "file": "frontend/tests/fresh-user-bugs.spec.ts",
     "literal": "⭐ స్పాన్సర్డ్ ప్రొఫైల్ ప్రచారం"
   },
   {
-    "file": "frontend/tests/login-workspace-preview.spec.ts",
-    "literal": "కల్పిత సర్వర్ లోపం. దయచేసి మళ్లీ ప్రయత్నించండి."
-  },
-  {
-    "file": "frontend/tests/matches-workspace-preview.spec.ts",
-    "literal": "అక్సెప్ట్ తర్వాతే contact details"
-  },
-  {
-    "file": "frontend/tests/missing-options-preview.spec.ts",
-    "literal": "గోత్రం నమోదు కాలేదు"
-  },
-  {
     "file": "frontend/tests/pending-photo-replacement.spec.ts",
     "literal": "కల్పిత అప్‌లోడ్ తిరస్కరించబడింది"
-  },
-  {
-    "file": "frontend/tests/profile-workspace-preview.spec.ts",
-    "literal": "👶 పిల్లలు"
-  },
-  {
-    "file": "frontend/tests/profile-workspace-preview.spec.ts",
-    "literal": "కల్పిత ఆసక్తి సేవ్ అయింది"
-  },
-  {
-    "file": "frontend/tests/profile-workspace-preview.spec.ts",
-    "literal": "పరీక్ష ఆసక్తి విఫలమైంది"
   },
   {
     "file": "frontend/tests/referral-landing-integrity.spec.ts",
@@ -114,22 +38,6 @@
   {
     "file": "frontend/tests/registration-result-portability.spec.ts",
     "literal": "4 పరిచయ రిక్వెస్ట్‌లు"
-  },
-  {
-    "file": "frontend/tests/requests-workspace-preview.spec.ts",
-    "literal": "కల్పిత ఆసక్తి సేవ్ అయింది"
-  },
-  {
-    "file": "frontend/tests/requests-workspace-preview.spec.ts",
-    "literal": "పరీక్ష పంపడం విఫలమైంది"
-  },
-  {
-    "file": "frontend/tests/requests-workspace-preview.spec.ts",
-    "literal": "పరీక్ష స్పందన విఫలమైంది"
-  },
-  {
-    "file": "frontend/tests/restricted-operations-preview.spec.ts",
-    "literal": "పాత గణాంకాలు"
   },
   {
     "file": "frontend/tests/review-browser-views.spec.ts",
