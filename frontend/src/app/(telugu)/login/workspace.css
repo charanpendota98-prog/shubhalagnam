@@ -23,4 +23,4 @@
 .mv-login-workspace .mv-login-strip h1{color:#fff6ea!important;text-shadow:0 2px 18px rgba(0,0,0,.5)}
 .mv-login-workspace .mv-login-strip p{color:#f1e1d2!important;font-size:14px}
 .mv-login-workspace .mv-login-strip svg{color:#f3d27a!important;stroke:#f3d27a}
-@media (max-width:767px){.mv-login-workspace .mv-login-strip>.hero-bd .hero-bd__glow{display:none}}
+@media (max-width:767px){.mv-login-workspace .mv-login-strip{padding-top:10px;padding-bottom:10px;}.mv-login-workspace .mv-login-strip>.hero-bd .hero-bd__glow{display:none}}
