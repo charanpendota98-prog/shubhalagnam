@@ -45,6 +45,10 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "కంట్రోల్ లాగిన్", description: "అధికారిక సిబ్బంది కోసం సురక్షిత లాగిన్." },
     en: { title: "Staff Sign In", description: "Secure sign-in for authorized Mana Vivaha staff." },
   },
+  "/contact/resolve": {
+    te: { title: "సంప్రదింపు లింక్", description: "సభ్యుడు పంచుకున్న సంప్రదింపు QR లింక్. ఫోన్ నంబర్ ఇక్కడ చూపబడదు." },
+    en: { title: "Contact Link", description: "A contact QR link shared by a member. The phone number is never shown on this page." },
+  },
   "/districts": {
     te: { title: "జిల్లాల వారీగా మ్యాట్రిమోనీ", description: "తెలంగాణ మరియు ఆంధ్రప్రదేశ్ జిల్లాల వారీగా సభ్యులు సమర్పించిన ప్రొఫైళ్లను చూడండి." },
     en: { title: "District Matrimony Directory", description: "Browse member-submitted matrimony profiles by district across Telangana and Andhra Pradesh." },
