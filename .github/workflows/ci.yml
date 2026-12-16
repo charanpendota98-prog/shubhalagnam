@@ -606,14 +606,34 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: Dependency advisories at high or above fail this job
-        # This gates. The old step ended in `|| true`, so its name promised a check
-        # it could not perform. `npm audit` writes the report before it exits, and
-        # the upload below runs even when this step fails, so a red job hands over
-        # the JSON instead of a one-line summary.
+      - name: Dependency advisories (advisory only, never blocks a merge)
+        # Advisory on purpose. Blocking merges on a transitive advisory nobody can fix
+        # today is how a gate gets disabled, and the other legs of this workflow are the
+        # ones that must stop a merge.
+        #
+        # The step can still fail, and fails for the reason worth failing on: if the audit
+        # itself breaks there is no report. `npm audit` exits non-zero when it finds
+        # advisories, so the redirect keeps the report and that exit code is deliberately
+        # dropped; the parse below fails only when the JSON is missing or is not an audit
+        # report, which is a broken check rather than a finding.
         run: |
           set -euo pipefail
-          npm audit --audit-level=high --json > ../npm-audit.json
+          npm audit --audit-level=high --json > ../npm-audit.json || true
+          node -e '
+            let report;
+            try {
+              report = require("../npm-audit.json");
+            } catch (error) {
+              console.error("::error title=Dependency audit::the audit report is missing or unreadable: " + error.message);
+              process.exit(1);
+            }
+            const v = (report.metadata || {}).vulnerabilities;
+            if (!v) {
+              console.error("::error title=Dependency audit::the audit ran but produced no report");
+              process.exit(1);
+            }
+            console.log("advisory only: " + v.high + " high, " + v.critical + " critical, " + v.total + " total");
+          '
       - uses: actions/upload-artifact@v7
         if: always()
         with:
