@@ -76,7 +76,13 @@ PINNED_OFFER_COPY = {
         "First 3 interest requests free • external link availability",),
     "frontend/src/app/(telugu)/castes/[slug]/caste-client.tsx": (
         "Paid plan prices are on the pricing page", "First 3 requests free"),
-    "frontend/src/app/(telugu)/castes/[slug]/page.tsx": (
+    # The caste page's description used to be written in page.tsx, and on the Telugu
+    # route it was mostly English with Telugu nouns in it. It now comes from
+    # buildCasteMetadata, which gives each locale its own copy. The pin moved with the
+    # copy: the assertion and the phrase are unchanged, only the file that owns the
+    # sentence did, because the guard's job is that this page tells people where prices
+    # are - not that it does so in a particular file.
+    "frontend/src/lib/caste-metadata.ts": (
         "plan prices are on the pricing page",),
     "frontend/src/app/(telugu)/r/[code]/page.tsx": (
         "plan prices are on the pricing page", "Start free"),

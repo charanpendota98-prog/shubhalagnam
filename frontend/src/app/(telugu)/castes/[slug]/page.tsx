@@ -1,3 +1,4 @@
+import { buildCasteMetadata } from "@/lib/caste-metadata";
 /**
  * SEO landing page — /castes/reddy-bride-hyderabad
  * =================================================
@@ -66,34 +67,7 @@ async function loadCommunitySnapshot(casteName: string, role: "bride" | "groom",
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const parsed = parseSlug(slug);
-  if (!parsed) return { title: "Caste Matrimony Channels" };
-  const { caste, role, district } = parsed;
-  const chan = channelForCaste(caste.key, role);
-  const where = district ? `${district.name} (${district.state})` : "Telangana & Andhra Pradesh";
-  const title = `${caste.name} ${role === "bride" ? "Bride" : "Groom"} ${district ? district.name : "TS/AP"} Matrimony`;
-  return {
-    title,
-    description: `${caste.name} ${role} profiles ${where} — మన వివాహ (Manavivaha). Member-submitted జాబితాలు, consent-based contact options, free registration with the first 3 interest requests; plan prices are on the pricing page. Profile details are not independently verified.`,
-    keywords: [
-      `${caste.name.toLowerCase()} matrimony`, `${caste.name.toLowerCase()} bride ${district?.name || "hyderabad"}`,
-      `${caste.name.toLowerCase()} groom`, `${caste.name.toLowerCase()} sambandham`,
-      `telugu matrimony ${district?.name || "telangana"}`, "Telugu matrimony", "manavivaha",
-    ],
-    alternates: { canonical: `${SITE_CONFIG.siteUrl}/castes/${slug}`,languages:{"te-IN":`/castes/${slug}`,"en-IN":`/en/castes/${slug}`,"x-default":`/castes/${slug}`} },
-    openGraph: {
-      type: "website",
-      url: `${SITE_CONFIG.siteUrl}/castes/${slug}`,
-      siteName: "Mana Vivaha (మన వివాహ)",
-      title,
-      description: `${caste.name} ${role} profiles ${where} — member-submitted listings, consent-based contact options, first 3 interest requests free. Profile details are not independently verified.`,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description: `${caste.name} ${role} profiles ${where} — member-submitted listings on Mana Vivaha. Details are not independently verified.`,
-    },
-  };
+  return buildCasteMetadata(slug, "te");
 }
 
 export default async function CasteLandingPage({ params }: Params) {
