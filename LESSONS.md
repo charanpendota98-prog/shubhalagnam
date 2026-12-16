@@ -258,6 +258,8 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 
 ### 22. A clock baseline that still moves
 
+**Status: Convention (not CI-enforced).**
+
 **Symptom.** A download filename test expected `.000` milliseconds but observed `.085` after the click.
 **Cause.** `page.clock.install({ time })` sets the clock's starting point but still lets time advance during the test.
 **Rule.** Use `setFixedTime` for exact timestamp assertions, or assert only the date/time precision the test needs.
