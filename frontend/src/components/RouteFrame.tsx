@@ -77,12 +77,52 @@ const ROUTES: Record<string, Partial<RouteMeta>> = {
   "/events": { zone: "Community", zoneTe: "సమాజం", label: "Parichaya Vedika & bundles", labelTe: "పరిచయ వేదిక & bundles", icon: "✦", note: "Verified gatherings, consented RSVPs, and k-anonymous community insights.", noteTe: "వెరిఫై చేసిన వేదికలు, అనుమతితో RSVP, k-anonymous గణాంకాలు.", headline: "Community events and wedding bundles", headlineTe: 'పరిచయ వేదికలు & వివాహ సేవలు', lead: 'Verified community gatherings, structured vendor bundles, and k-anonymous demand insights without unconsented PII.', leadTe: 'వెరిఫై చేసిన పరిచయ వేదికలు, వివాహ సేవల ప్యాకేజీలు మరియు వ్యక్తిగత గోప్యత కాపాడే గణాంకాలు.', intro: "none" },
   "/org": { zone: "Community", zoneTe: "సమాజం", label: "Organization portal", labelTe: "సంఘ పోర్టల్", icon: "🏛️", note: "Verified community association portal with strict owner-consent boundaries.", noteTe: "Owner అనుమతి నియమాలతో వెరిఫై చేసిన సంఘ పోర్టల్.", headline: "Verified organization portal", headlineTe: 'వెరిఫై చేసిన సంఘ పోర్టల్', lead: 'Curated community directory displaying only public profile summaries; contact details stay locked behind owner acceptance.', leadTe: 'అనుమతించబడిన ప్రొఫైల్ వివరాలు మాత్రమే కనిపిస్తాయి; owner అంగీకారం తర్వాతే సంప్రదింపు వివరాలు.', intro: "none" },
   "/status": { zone: "Trust", zoneTe: "నమ్మకం", label: "System status", labelTe: "సిస్టమ్ స్టేటస్", icon: "◉", note: "Transparent live provider readiness, SLO posture, and disaster-recovery verification.", noteTe: "ప్రత్యక్ష provider స్టేటస్, SLO మరియు DR వెరిఫికేషన్.", headline: "Transparent system status", headlineTe: 'పారదర్శక సిస్టమ్ స్టేటస్', lead: 'Live availability, honest integration readiness, and disaster-recovery verification without fabricated uptime claims.', leadTe: 'నిజాయితీగా ప్రత్యక్ష సిస్టమ్ లభ్యత, ఇంటిగ్రేషన్ స్టేటస్ మరియు DR వెరిఫికేషన్.', intro: "none" },
+  // Visitor pages that are not a member workspace. Each one names the page the
+  // visitor is actually on, in the shape /about set on 15 December: a context of
+  // its own, no intro band (the page owns its h1), and everyday English kept in
+  // English only where Telugu speakers use it (QR, link, biodata, report).
+  "/contact": { zone: "Help", zoneTe: "సహాయం", label: "Contact", labelTe: "సంప్రదింపు", icon: "✉️", note: "How to reach support, and what a contact QR does.", noteTe: "support కి ఎలా చేరుకోవాలి, సంప్రదింపు QR ఏం చేస్తుంది.", intro: "none" },
+  "/contact/resolve": { zone: "Help", zoneTe: "సహాయం", label: "Contact link", labelTe: "సంప్రదింపు లింక్", icon: "🔗", note: "A one-time link from a member's contact QR. The number stays masked here.", noteTe: "సభ్యుడి సంప్రదింపు QR నుంచి వచ్చిన ఒకసారి లింక్. నంబర్ ఇక్కడ కనిపించదు.", intro: "none" },
+  "/compare": { zone: "Studio", zoneTe: "సాధనాలు", label: "Profile comparison", labelTe: "ప్రొఫైల్ పోలిక", icon: "⇄", note: "Member-entered details side by side. No compatibility verdict.", noteTe: "సభ్యులు నమోదు చేసిన వివరాలు పక్కపక్కన. సరిపోలిక తీర్పు ఇవ్వదు.", intro: "none" },
+  "/bureau": { zone: "Plans", zoneTe: "ప్లాన్లు", label: "Bureau and agent plans", labelTe: "బ్యూరో, ఏజెంట్ ప్లాన్లు", icon: "🏢", note: "Request-credit plans for bureaus and agents. No bulk registration or monthly report.", noteTe: "బ్యూరోలు, ఏజెంట్లకు రిక్వెస్ట్-క్రెడిట్ ప్లాన్లు. ఒకేసారి చాలా మంది నమోదు, నెలవారీ report లేదు.", intro: "none" },
+  "/p": { zone: "Reading", zoneTe: "చదవండి", label: "Information page", labelTe: "సమాచార పేజీ", icon: "▤", note: "A page the site owner published. It is not a member profile.", noteTe: "సైట్ యజమాని ప్రచురించిన పేజీ. ఇది సభ్యుల ప్రొఫైల్ కాదు.", intro: "none" },
+  "/r": { zone: "Community", zoneTe: "సమాజం", label: "Referral code", labelTe: "ఆహ్వాన సంకేతం", icon: "↗", note: "An invite someone shared. The code decides the reward.", noteTe: "ఎవరో పంచుకున్న ఆహ్వానం. reward ఆ సంకేతం మీద ఆధారపడుతుంది.", intro: "none" },
+  "/referral/register": { zone: "Community", zoneTe: "సమాజం", label: "Partner sign-up", labelTe: "భాగస్వామి నమోదు", icon: "🤝", note: "Sign up as a referral partner. Your link and payouts work after approval.", noteTe: "రెఫరల్ భాగస్వామిగా నమోదు. ఆమోదం తర్వాతే మీ లింక్, చెల్లింపులు పనిచేస్తాయి.", intro: "none" },
+  "/review": { zone: "Evidence", zoneTe: "ఆధారాలు", label: "Family review link", labelTe: "కుటుంబ రివ్యూ లింక్", icon: "📜", note: "A link a member shared for family review. It opens one biodata.", noteTe: "కుటుంబ రివ్యూ కోసం సభ్యుడు పంచుకున్న లింక్. ఒక బయోడేటా మాత్రమే తెరుచుకుంటుంది.", intro: "none" },
+  "/vendors/campaign": { zone: "Wedding services", zoneTe: "వివాహ సేవలు", label: "Business campaign", labelTe: "వ్యాపార ప్రచారం", icon: "📢", note: "A campaign page for one business. Reach and results are not promised.", noteTe: "ఒక వ్యాపారం కోసం ప్రచార పేజీ. ఎంత మంది చూస్తారని హామీ లేదు.", intro: "none" },
+  "/vendors/kit": { zone: "Wedding services", zoneTe: "వివాహ సేవలు", label: "Promo share kit", labelTe: "ప్రచార సామగ్రి", icon: "🧰", note: "Posters and text a business can share itself.", noteTe: "వ్యాపారం తానే పంచుకోవడానికి పోస్టర్లు, మాటలు.", intro: "none" },
+  "/vendors/register": { zone: "Wedding services", zoneTe: "వివాహ సేవలు", label: "Business sign-up", labelTe: "వ్యాపార నమోదు", icon: "⌂", note: "Add a business to the directory. Listing is separate from member verification.", noteTe: "వ్యాపారాన్ని జాబితాలో చేర్చండి. జాబితా సభ్యుల వెరిఫైకి వేరు.", intro: "none" },
 };
 
+/**
+ * Routes that never show the context bar. Two honest reasons: the page owns its
+ * own header (a member workspace, or a tool with its own hero), or it is a staff
+ * surface, where the frame deliberately shows no trail at all. A visitor page
+ * that is neither declares a context of its own above instead of inheriting the
+ * member-workspace fallback.
+ */
+const NO_CONTEXT_BAR = new Set([
+  "/matches", "/me", "/requests", "/register", "/login", "/shortlist", "/saved-searches", "/search",
+  "/pricing", "/verify", "/safety", "/privacy", "/terms", "/refund", "/status", "/biodata",
+  "/lagna-patrika", "/muhurtham", "/pelli-choopulu", "/porutham", "/second-marriage", "/spotlight",
+  "/districts", "/castes", "/channels", "/stories", "/events", "/org", "/blog", "/referral",
+  "/vendors", "/offline",
+]);
+
+/**
+ * The route a page belongs to: its own directory when that directory declares a
+ * context, otherwise its first segment. /vendors/kit is the kit, not the vendor
+ * directory, so a nested entry wins; anything without one (a vendor id, a review
+ * token, a CMS slug) still lands on its parent route.
+ */
 function routeKey(pathname: string): string {
   if (pathname === "/") return "/";
-  const first = `/${pathname.split("/").filter(Boolean)[0] || ""}`;
-  return first || "/";
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length > 1) {
+    const nested = `/${segments[0]}/${segments[1]}`;
+    if (ROUTES[nested]) return nested;
+  }
+  return `/${segments[0] || ""}`;
 }
 
 export default function RouteFrame({ children }: { children: ReactNode }) {
@@ -110,7 +150,7 @@ export default function RouteFrame({ children }: { children: ReactNode }) {
           size={meta.intro === "compact" ? "compact" : "hero"}
         />
       )}
-      {!isHome && !isPrivate && !["/matches", "/me", "/requests", "/register", "/login", "/shortlist", "/saved-searches", "/compare", "/search", "/pricing", "/verify", "/safety", "/privacy", "/terms", "/refund", "/status", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu", "/porutham", "/second-marriage", "/spotlight", "/districts", "/castes", "/channels", "/stories", "/events", "/org", "/p", "/blog", "/referral", "/r", "/bureau", "/vendors", "/review", "/offline"].includes(key) && !(key === "/search" && pathname !== "/search") && (meta.intro === "none" || !meta.headline) && (
+      {!isHome && !isPrivate && !NO_CONTEXT_BAR.has(key) && !(key === "/search" && pathname !== "/search") && (meta.intro === "none" || !meta.headline) && (
         <aside className="route-context" aria-label={te ? "పేజీ context" : "Page context"}>
           <div className="route-context__inner">
             <span className="route-context__icon" aria-hidden="true">{meta.icon}</span>
