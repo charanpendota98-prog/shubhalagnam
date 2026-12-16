@@ -51,9 +51,10 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
    const invitationCard = page.locator('.mv-wedding-workspace article').first();
    await expect(invitationCard).toContainText(brideName);
    await expect(invitationCard).toContainText(groomName);
+   expect(await invitationCard.innerText()).not.toMatch(/[🪔👰🤵🗓💍]/u);
    await shot('lagna-filled', 'article');
    if (width === 390) {
-    if (lang === 'te') await page.clock.setFixedTime(new Date('2026-12-16T09:02:00.000Z'));
+    await page.clock.setFixedTime(new Date('2026-12-16T09:02:00.000Z'));
     await page.evaluate(() => {
      const originalFillText = CanvasRenderingContext2D.prototype.fillText;
      (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText = [];
@@ -69,9 +70,10 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
     });
     const [d] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
     const requestedFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+    const timestamp = '2026-12-16_143200000';
     const expectedFilename = lang === 'te'
-     ? 'Lagna_Patrika_2026-12-16_143200000_0001.jpg'
-     : 'Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE.jpg';
+     ? `Lagna_Patrika_${timestamp}_0001.jpg`
+     : `Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE_${timestamp}_0001.jpg`;
     expect(requestedFilename).toBe(expectedFilename);
     const exportedText = await page.evaluate(() => (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText);
     expect(exportedText.join(' ')).toContain(brideName);
@@ -83,13 +85,35 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
     if (lang === 'te') {
      await page.locator('#patrika-brideName').fill('రెండో వధువు');
      await page.locator('#patrika-groomName').fill('రెండో వరుడు');
-     const [secondDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
-     const secondFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
-     expect(secondFilename).toBe('Lagna_Patrika_2026-12-16_143200000_0002.jpg');
-     expect(secondFilename).not.toBe(requestedFilename);
-     expect(secondDownload.suggestedFilename()).toBe(secondFilename);
-     expect(await secondDownload.failure()).toBeNull();
-     await secondDownload.saveAs(`${out}/te-patrika-export-second.jpg`);
+     const [secondTeluguDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const secondTeluguFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(secondTeluguFilename).toBe(`Lagna_Patrika_${timestamp}_0002.jpg`);
+     expect(secondTeluguFilename).not.toBe(requestedFilename);
+     expect(secondTeluguDownload.suggestedFilename()).toBe(secondTeluguFilename);
+     await secondTeluguDownload.saveAs(`${out}/te-patrika-export-second.jpg`);
+
+     await page.locator('#patrika-brideName').fill('మిశ్రమ వధువు ఒకటి');
+     await page.locator('#patrika-groomName').fill('Ravi Kumar');
+     const [mixedOneDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const mixedOneFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(mixedOneFilename).toBe(`Lagna_Patrika_${timestamp}_0003.jpg`);
+     expect(mixedOneFilename).not.toContain('Ravi');
+     await mixedOneDownload.saveAs(`${out}/te-patrika-mixed-one.jpg`);
+
+     await page.locator('#patrika-brideName').fill('మిశ్రమ వధువు రెండు');
+     const [mixedTwoDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const mixedTwoFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(mixedTwoFilename).toBe(`Lagna_Patrika_${timestamp}_0004.jpg`);
+     expect(mixedTwoFilename).not.toBe(mixedOneFilename);
+     expect(mixedTwoDownload.suggestedFilename()).toBe(mixedTwoFilename);
+     await mixedTwoDownload.saveAs(`${out}/te-patrika-mixed-two.jpg`);
+    } else {
+     const [secondEnglishDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const secondEnglishFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(secondEnglishFilename).toBe(`Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE_${timestamp}_0002.jpg`);
+     expect(secondEnglishFilename).not.toBe(requestedFilename);
+     expect(secondEnglishDownload.suggestedFilename()).toBe(secondEnglishFilename);
+     await secondEnglishDownload.saveAs(`${out}/en-patrika-export-second.jpg`);
     }
    }
   }
