@@ -12,7 +12,7 @@ async function setup(page:any,lang:string,width:number,reply:(url:URL)=>any){
  await page.route('**/api/**',async(r:any)=>r.fulfill({json:r.request().url().includes('/api/search?')?await reply(new URL(r.request().url())):{success:true}}));
  // These tests measure how a search response is read; the page only searches once the
  // session probe has answered that a member is signed in, so the fixture answers it.
- await page.route('**/api/auth/verify',r=>r.fulfill({json:{valid:true,tsap_id:'SYN-READ'}}));
+ await page.route('**/api/auth/verify',(r:any)=>r.fulfill({json:{valid:true,tsap_id:'SYN-READ'}}));
  await page.goto(localeHref('/matches',lang));
 }
 for(const [name,data] of cases)test(`reject ${name}`,async({page})=>{
