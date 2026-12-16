@@ -14,6 +14,7 @@
 import Link from "@/components/LocaleLink";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/lib/auth";
+import { runSave } from "@/lib/save-outcome.mjs";
 
 type Missing = { key: string; en: string; te: string };
 type Review = {
@@ -28,10 +29,6 @@ type Review = {
 };
 type Preview = Record<string, unknown>;
 
-// A save that never settles must still end: the member pressed a button and is
-// owed an answer. Bounded wait, then ask the server what it actually holds
-// rather than guessing either way.
-const SAVE_CONFIRM_TIMEOUT_MS = 20000;
 // Twenty seconds of an unchanging disabled button is a silence the member
 // cannot read. Past this point the label says it is still working.
 const SAVE_SLOW_AFTER_MS = 5000;
@@ -89,43 +86,18 @@ export default function ProfileReviewPanel({ tsapId, te, onSave, verifySaved }: 
     // block line is withheld - "your profile is saved" after a failed save is
     // the same lie in a new place.
     setSaveState("saving"); setError("");
-    // A save must always reach a terminal state. If onSave rejects - or never
-    // resolves - the member is looking at a disabled button and a "Saving…"
-    // label, which from where they stand is a failure, so say so.
-    let ok = false;
-    let timedOut = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let slow: ReturnType<typeof setTimeout> | undefined;
     setSlowSave(false);
-    slow = setTimeout(() => setSlowSave(true), SAVE_SLOW_AFTER_MS);
-    try {
-      const raced = await Promise.race([
-        Promise.resolve(onSave ? onSave() : false),
-        new Promise<"timeout">((resolve) => { timer = setTimeout(() => resolve("timeout"), SAVE_CONFIRM_TIMEOUT_MS); }),
-      ]);
-      if (raced === "timeout") timedOut = true;
-      else ok = raced === true;
-    } catch {
-      setSaveState("failed"); return;
-    } finally {
-      if (timer) clearTimeout(timer);
-      if (slow) clearTimeout(slow);
-      setSlowSave(false);
+    const slow = setTimeout(() => setSlowSave(true), SAVE_SLOW_AFTER_MS);
+    // The state machine lives in src/lib/save-outcome.mjs so it can be tested
+    // without a browser: a rejection is "failed", a wait that expires asks the
+    // server what it holds, and a read-back that cannot answer is "unconfirmed".
+    const outcome = await runSave({ onSave, verifySaved });
+    clearTimeout(slow);
+    setSlowSave(false);
+    setSaveState(outcome as "saved" | "failed" | "unconfirmed");
+    if (outcome === "saved") {
+      try { await load(); } catch { /* the confirmation must survive a failed refresh */ }
     }
-    if (timedOut) {
-      // The request neither answered nor failed. Do not claim either outcome:
-      // re-read the profile and compare it with what the member typed. Their
-      // value stored means it landed; anything else means it did not.
-      let landed = false;
-      if (verifySaved) {
-        try { landed = await verifySaved(); } catch { landed = false; }
-      }
-      setSaveState(landed ? "saved" : "unconfirmed");
-      return;
-    }
-    if (!ok) { setSaveState("failed"); return; }
-    setSaveState("saved");
-    try { await load(); } catch { /* the confirmation must survive a failed refresh */ }
   };
 
   const submit = async () => {

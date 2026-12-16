@@ -27,23 +27,30 @@ test("a below-the-bar save survives a cold reload", async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/me`);
   const about = page.locator(`#${ABOUT}`);
+  await expect(about).toBeVisible({ timeout: 30000 });
   await about.fill("I am a simple family oriented person from Hyderabad looking for a life partner.");
-  await page.getByRole("button", { name: /Save and check|సేవ్ చేసి చూడండి/ }).click();
-  await expect(page.getByText(/Saved\. What you typed is stored|సేవ్ అయింది/)).toBeVisible();
+  const save = page.getByRole("button", { name: /Save and check|సేవ్ చేసి చూడండి/ });
+  await expect(save).toBeEnabled({ timeout: 30000 });
+  await save.click();
+  // the confirmation only exists after the POST answers, which can take seconds
+  await expect(page.getByText(/Saved\. What you typed is stored|సేవ్ అయింది/)).toBeVisible({ timeout: 60000 });
 
   await page.reload();
-  await expect(page.locator(`#${ABOUT}`)).toHaveValue(/simple family oriented person/);
+  await expect(page.locator(`#${ABOUT}`)).toHaveValue(/simple family oriented person/, { timeout: 30000 });
 });
 
 test("the last keystroke survives when the field never lost focus", async ({ page }) => {
   await login(page);
   await page.goto(`${BASE}/me`);
   const about = page.locator(`#${ABOUT}`);
+  await expect(about).toBeVisible({ timeout: 30000 });
   await about.click();
   await about.type(" and a final keystroke");
   // no blur, no tab: click the panel button while the field is still focused
-  await page.getByRole("button", { name: /Save and check|సేవ్ చేసి చూడండి/ }).click();
-  await expect(page.getByText(/Saved\. What you typed is stored|సేవ్ అయింది/)).toBeVisible();
+  const save = page.getByRole("button", { name: /Save and check|సేవ్ చేసి చూడండి/ });
+  await expect(save).toBeEnabled({ timeout: 30000 });
+  await save.click();
+  await expect(page.getByText(/Saved\. What you typed is stored|సేవ్ అయింది/)).toBeVisible({ timeout: 60000 });
 
   await page.reload();
   await expect(page.locator(`#${ABOUT}`)).toHaveValue(/final keystroke/);
@@ -53,8 +60,11 @@ test("a failed save never claims the profile is saved", async ({ page }) => {
   await login(page);
   await page.route("**/api/profile/update", (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.goto(`${BASE}/me`);
+  await expect(page.locator(`#${ABOUT}`)).toBeVisible({ timeout: 30000 });
   await page.locator(`#${ABOUT}`).fill("I am a simple family oriented person from Hyderabad looking for a life partner.");
-  await page.getByRole("button", { name: /Save and check|సేవ్ చేసి చూడండి/ }).click();
-  await expect(page.getByText(/The save did not go through|సేవ్ కాలేదు/)).toBeVisible();
+  const save = page.getByRole("button", { name: /Save and check|సేవ్ చేసి చూడండి/ });
+  await expect(save).toBeEnabled({ timeout: 30000 });
+  await save.click();
+  await expect(page.getByText(/The save did not go through|సేవ్ కాలేదు/)).toBeVisible({ timeout: 60000 });
   await expect(page.getByText(/Saved\. What you typed is stored|సేవ్ అయింది/)).toHaveCount(0);
 });
