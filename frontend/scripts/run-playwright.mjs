@@ -76,7 +76,11 @@ if (only) {
 
 const binary = path.join(frontendRoot, "node_modules", ".bin", "playwright");
 const runner = fs.existsSync(binary) ? binary : "npx";
-const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ? ["--reporter=json"] : [];
+// CLI reporters replace the config list, so keep the live test line beside the
+// JSON report that the shard checks and aggregator consume.
+const reporterArgs = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE
+  ? ["--reporter=line", "--reporter=json"]
+  : [];
 const argv = fs.existsSync(binary)
   ? ["test", ...effectiveArgs, ...reporterArgs]
   : ["playwright", "test", ...effectiveArgs, ...reporterArgs];
