@@ -195,9 +195,12 @@ jobs:
     runs-on: ubuntu-latest
     # One shard of a suite that took 57m43s serially: about an eighth of the tests plus
     # setup, with room for a slow shard. The unsharded job allowed 90 minutes.
-    # The cap stays above the step's 40 minutes on purpose: the step must time out
-    # first so its own failure diagnostics still run and name the stall.
-    timeout-minutes: 55
+    # The cap stays above the step's 35 minutes on purpose: the step must time out
+    # first so its own failure diagnostics still run and name the stall. The cap
+    # itself stays at 40 because tests/test_gate_workflow_limits.py requires it:
+    # a stalled shard should be visible well under that, and raising the cap to
+    # make room for the step would defeat the guard rather than satisfy it.
+    timeout-minutes: 40
     strategy:
       # Every shard must finish so the aggregator can judge them together.
       fail-fast: false
@@ -237,15 +240,15 @@ jobs:
           echo "SHARD_EXPECTED=${shard}" >> "$GITHUB_ENV"
       - name: Run responsive viewport checks
         id: visual
-        # Below the job's 55-minute cap on purpose: the step times out first and
+        # Below the job's 40-minute cap on purpose: the step times out first and
         # the failure diagnostics below still run, so a stall names itself.
         #
-        # 40, not 25: with eight shards, seven finished in 9-15 minutes and one ran
+        # 35, not 25: with eight shards, seven finished in 9-15 minutes and one ran
         # past 25 and reported nothing - no JSON, no failing test name, coverage
         # unknown - which took the roll-up and Gate completeness with it. The clock
         # was the binding constraint, not the tests: the shard was executing, not
         # hanging, and playwright.config.ts already caps a single test at 90s.
-        timeout-minutes: 40
+        timeout-minutes: 35
         env:
           REQUIRE_VISUAL_TESTS: "1"
           VISUAL_PRODUCTION: "1"
