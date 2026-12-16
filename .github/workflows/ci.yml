@@ -178,21 +178,29 @@ jobs:
           BACKEND_URL: http://127.0.0.1:8000
 
   browser-visual:
-    name: Responsive viewport checks (shard ${{ matrix.shard }} of 4)
-    # Heavy gate, split into four shards. Runs on every push, every PR open and
+    name: Responsive viewport checks (shard ${{ matrix.shard }} of 8)
+    # Heavy gate, split into eight shards. Runs on every push, every PR open and
     # every push to a PR branch. It used to wait for a qa-final label, and a PR
     # without that label skipped all three browser jobs while the required check
     # read as satisfied. A label change alone does not re-run it: the run that
     # judged the sha already happened.
+    #
+    # Eight, not four: at four shards the biggest one ran 485 tests in a 25-minute
+    # step and sat at 19.7 minutes on main, so any addition to a page the specs
+    # visit pushed it over the budget and the shard reported nothing at all. Eight
+    # shards halve the volume without removing a test: every shard still lists its
+    # own count, asserts it ran exactly that many, and uploads its own JSON, and
+    # the per-shard listing step below derives both numbers from the same file list
+    # this run uses, so nothing can be dropped silently.
     runs-on: ubuntu-latest
-    # One shard of a suite that took 57m43s serially: about a quarter of the tests plus
+    # One shard of a suite that took 57m43s serially: about an eighth of the tests plus
     # setup, with room for a slow shard. The unsharded job allowed 90 minutes.
     timeout-minutes: 40
     strategy:
       # Every shard must finish so the aggregator can judge them together.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     defaults:
       run:
         working-directory: frontend
@@ -220,7 +228,7 @@ jobs:
         run: |
           set -euo pipefail
           total=$(npm run --silent test:visual -- --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
-          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/4 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
+          shard=$(npm run --silent test:visual -- --list --shard=${{ matrix.shard }}/8 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
           echo "the suite lists ${total} tests; this shard lists ${shard}"
           test -n "${total}" && test "${total}" -gt 0
           test -n "${shard}" && test "${shard}" -gt 0
@@ -238,7 +246,7 @@ jobs:
           VISUAL_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
           mkdir -p artifacts
-          npm run test:visual -- --shard=${{ matrix.shard }}/4
+          npm run test:visual -- --shard=${{ matrix.shard }}/8
       - name: Assert the shard ran every test it listed
         if: always()
         run: |
