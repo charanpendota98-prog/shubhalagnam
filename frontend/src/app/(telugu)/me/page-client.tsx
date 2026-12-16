@@ -9,7 +9,7 @@
 import "./workspace.css";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
-import TrustBadge from "@/components/TrustBadge";
+import ProfileReviewPanel from "@/components/ProfileReviewPanel";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
 import Link from "@/components/LocaleLink";
@@ -98,6 +98,12 @@ export default function MePage() {
   const te = lang === "te";
   const { id: myId } = useMemberId();
   const [tab, setTab] = useState<Tab>("preferences");
+  // The success screen and the completion prompt both send an incomplete member
+  // here to fill the fields they are missing, and the form lives behind the "edit"
+  // tab. Default that member to the form; a member with nothing missing still
+  // lands on preferences. Guarded so it happens once, on the first profile read,
+  // and a member who deliberately picks another tab keeps it.
+  const tabDefaulted = useRef(false);
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
   const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden">("unknown");
@@ -129,6 +135,10 @@ export default function MePage() {
       const status = String(data.profile.status || "").toLowerCase();
       const hidden = ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || data.profile.is_active === false;
       setVisibility(hidden ? "hidden" : "visible");
+      if (!tabDefaulted.current) {
+        tabDefaulted.current = true;
+        if (Array.isArray(data.missing_fields) && data.missing_fields.length > 0) setTab("edit");
+      }
     });
     return () => { active = false; };
   }, [myId]);
@@ -1542,6 +1552,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
   const [completionUnavailable, setCompletionUnavailable] = useState(false);
   const [refreshingCompletion, setRefreshingCompletion] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [msg, setMsgState] = useState<{ ok: boolean; text: string } | null>(null);
   // A save that finishes after a language toggle still holds the old render's closure and
   // would compose its note in the old language. Each render's setMsg drops a non-empty
@@ -1672,21 +1683,37 @@ function EditProfilePanel({ myId }: { myId: string }) {
   }, [loadProfile]);
 
   const setField = (k: string, v: any) => {
+    setDirty(true);
     setProfile((prev) => ({ ...prev, [k]: v }));
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading || readError || !profile.tsap_id) return;
+  /**
+   * The single write path for this page. Split out of the form handler so the
+   * review panel can await a real save before it tells the member anything is
+   * stored: the promise "nothing you typed is lost" is only true once this
+   * returns true.
+   */
+  useEffect(() => {
+    // A member who types and then reloads loses the keystroke: the form writes to
+    // state and only the save posts it. Warn while there is unsaved work.
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const saveProfile = async (): Promise<boolean> => {
+    if (loading || readError || !profile.tsap_id) return false;
     setSaving(true);
     setMsg(null);
+    let stored = false;
     const profilePayload = { ...profile };
     if (String(profile.caste || "") === OTHER_COMMUNITY_OPTION) {
       const customCaste = String(profile.caste_custom || "").trim();
       if (!customCaste) {
         setMsg({ ok: false, text: T("సమాజం పేరును నమోదు చేయండి", "Enter your community name.") });
         setSaving(false);
-        return;
+        return false;
       }
       profilePayload.caste = customCaste;
     }
@@ -1710,6 +1737,8 @@ function EditProfilePanel({ myId }: { myId: string }) {
         setMissing(d.missing_fields);
         setCompletionUnavailable(false);
         setMsg({ ok: true, text: apiDisplayMessage(d, te, te ? "ప్రొఫైల్ వివరాలు అప్‌డేట్ అయ్యాయి." : "Profile details updated.") });
+        stored = true;
+        setDirty(false);
       } else {
         // Only explicit locale fields from a rejected write explain the failure.
         // A malformed 2xx response is still unconfirmed, not an error reason.
@@ -1725,6 +1754,12 @@ function EditProfilePanel({ myId }: { myId: string }) {
       void refreshCompletion();
     }
     setSaving(false);
+    return stored;
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveProfile();
   };
 
   if (loading) {
@@ -1763,11 +1798,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
           <div className="shrink-0 flex flex-wrap items-center gap-2">
             {/* Recorded-check status sits next to the completeness meter, so the
                 two facts are never read as one score. */}
-            <TrustBadge
-              trust={{ verification_level: (profile?.verification || "none") as "none" | "phone" | "photo" | "id" }}
-              completeness={score}
-              compact
-            />
+
             <span
               className={`px-3 py-1 rounded-full text-xs font-black ${
                 score >= 90 ? "bg-emerald-100 text-emerald-800 border border-emerald-300" : "bg-amber-100 text-amber-900 border border-amber-300"
@@ -1844,6 +1875,8 @@ function EditProfilePanel({ myId }: { myId: string }) {
           </Link>
         </div>
       </div>
+
+      <ProfileReviewPanel tsapId={myId} te={te} onSave={saveProfile} />
 
       {msg && <div ref={feedbackRef} tabIndex={-1} role={msg.ok ? "status" : "alert"} aria-live={msg.ok ? "polite" : "assertive"}><Msg m={msg} /></div>}
 

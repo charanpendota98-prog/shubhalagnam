@@ -15,6 +15,7 @@ import { authHeaders, apiPost, apiGet, apiDisplayMessage, getToken, readApiJson}
 import Link from "@/components/LocaleLink";
 import { Check, Clock3, CreditCard, Eye, Heart, Inbox, Mail, QrCode, RefreshCw, Send } from "lucide-react";
 import SceneStage from "@/components/SceneStage";
+import ProfileCompletionPrompt from "@/components/ProfileCompletionPrompt";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
 import "./workspace.css";
@@ -330,6 +331,7 @@ export default function RequestsPage() {
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}
           lead={te ? "ఇక్కడ చాట్ సదుపాయం లేదు. ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాతే సంప్రదింపు వివరాలు కనిపిస్తాయి." : "No in-app chat. Contact details follow the profile owner's acceptance."}
         />
+        <ProfileCompletionPrompt />
         <section className="requests-identity" aria-label={te ? "ఎలా పని చేస్తుంది" : "How this works"}>
           <details className="requests-rules"><summary>{te ? "అనుమతి, క్రెడిట్లు, సమాచారం అందడం గురించి" : "Consent, credits and delivery rules"}</summary>
             <div className="flex flex-wrap items-center gap-2">
