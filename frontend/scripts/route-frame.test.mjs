@@ -109,6 +109,26 @@ test("no route context carries English outside the allow-list, apart from named 
   assert.deepEqual(offenders, [], `English outside the allow-list in Telugu route copy:\n${offenders.join("\n")}`);
 });
 
+test("the routes that stay deliberately trail-less stay on the suppression list", () => {
+  // What this proves: the eight routes below are still listed in NO_CONTEXT_BAR, so
+  // the frame still suppresses their context bar. They lost their browser-level
+  // assertion when the wave-36 clean-up deleted the community-discovery, editorial
+  // community and wedding-tools preview specs, and this is the cheap static stand-in
+  // for it.
+  //
+  // What this does NOT prove: that they render trail-less. This reads the source, not
+  // the page. If one of these routes starts rendering a bar - a nested entry added
+  // above it, a key removed from the list, the frame's condition changed - this test
+  // will still pass. Restoring the browser assertion is the only thing that would
+  // catch that, and until it is restored the gap is real. /offline is not in this
+  // list because private-offline-preview.spec.ts still asserts its bar count in a
+  // browser.
+  const suppressed = frame.slice(frame.indexOf("const NO_CONTEXT_BAR"), frame.indexOf("function routeKey"));
+  for (const route of ["/castes", "/districts", "/channels", "/stories", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu"]) {
+    assert.ok(suppressed.includes(`"${route}"`), `${route} must stay on the suppression list until a browser test covers it`);
+  }
+});
+
 test("route chrome is responsive and keeps the page content in its own layer", () => {
   assert.match(css, /\.route-frame\s*\{/);
   assert.match(css, /\.route-context__note\s*\{[\s\S]*?white-space:\s*nowrap/);
