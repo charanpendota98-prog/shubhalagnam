@@ -28,7 +28,15 @@ type Review = {
 };
 type Preview = Record<string, unknown>;
 
-export default function ProfileReviewPanel({ tsapId, te, onSave }: { tsapId: string; te: boolean; onSave?: () => Promise<boolean> }) {
+// A save that never settles must still end: the member pressed a button and is
+// owed an answer. Bounded wait, then ask the server what it actually holds
+// rather than guessing either way.
+const SAVE_CONFIRM_TIMEOUT_MS = 20000;
+// Twenty seconds of an unchanging disabled button is a silence the member
+// cannot read. Past this point the label says it is still working.
+const SAVE_SLOW_AFTER_MS = 5000;
+
+export default function ProfileReviewPanel({ tsapId, te, onSave, verifySaved }: { tsapId: string; te: boolean; onSave?: () => Promise<boolean>; verifySaved?: () => Promise<boolean> }) {
   const T = (telugu: string, english: string) => (te ? telugu : english);
   const { token } = useSession();
   const [review, setReview] = useState<Review | null>(null);
@@ -37,7 +45,8 @@ export default function ProfileReviewPanel({ tsapId, te, onSave }: { tsapId: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed" | "unconfirmed">("idle");
+  const [slowSave, setSlowSave] = useState(false);
   const [announce, setAnnounce] = useState("");
 
   const headers = useCallback(() => {
@@ -80,10 +89,43 @@ export default function ProfileReviewPanel({ tsapId, te, onSave }: { tsapId: str
     // block line is withheld - "your profile is saved" after a failed save is
     // the same lie in a new place.
     setSaveState("saving"); setError("");
-    const ok = onSave ? await onSave() : false;
+    // A save must always reach a terminal state. If onSave rejects - or never
+    // resolves - the member is looking at a disabled button and a "Saving…"
+    // label, which from where they stand is a failure, so say so.
+    let ok = false;
+    let timedOut = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let slow: ReturnType<typeof setTimeout> | undefined;
+    setSlowSave(false);
+    slow = setTimeout(() => setSlowSave(true), SAVE_SLOW_AFTER_MS);
+    try {
+      const raced = await Promise.race([
+        Promise.resolve(onSave ? onSave() : false),
+        new Promise<"timeout">((resolve) => { timer = setTimeout(() => resolve("timeout"), SAVE_CONFIRM_TIMEOUT_MS); }),
+      ]);
+      if (raced === "timeout") timedOut = true;
+      else ok = raced === true;
+    } catch {
+      setSaveState("failed"); return;
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (slow) clearTimeout(slow);
+      setSlowSave(false);
+    }
+    if (timedOut) {
+      // The request neither answered nor failed. Do not claim either outcome:
+      // re-read the profile and compare it with what the member typed. Their
+      // value stored means it landed; anything else means it did not.
+      let landed = false;
+      if (verifySaved) {
+        try { landed = await verifySaved(); } catch { landed = false; }
+      }
+      setSaveState(landed ? "saved" : "unconfirmed");
+      return;
+    }
     if (!ok) { setSaveState("failed"); return; }
     setSaveState("saved");
-    await load();
+    try { await load(); } catch { /* the confirmation must survive a failed refresh */ }
   };
 
   const submit = async () => {
@@ -164,7 +206,9 @@ export default function ProfileReviewPanel({ tsapId, te, onSave }: { tsapId: str
             className="w-full rounded-2xl bg-maroon text-white font-black py-2.5 text-sm disabled:opacity-50"
           >
             {busy || saveState === "saving"
-              ? T("సేవ్ అవుతోంది…", "Saving…")
+              ? slowSave
+                ? T("ఇంకా సేవ్ అవుతోంది…", "Still saving…")
+                : T("సేవ్ అవుతోంది…", "Saving…")
               : review?.can_submit
                 ? T("రివ్యూకి పంపండి", "Send for review")
                 : T("సేవ్ చేసి చూడండి", "Save and check")}
@@ -179,6 +223,11 @@ export default function ProfileReviewPanel({ tsapId, te, onSave }: { tsapId: str
         {saveState === "failed" && (
           <p className="text-xs font-bold text-rose-700" role="alert">
             {T("సేవ్ కాలేదు - మీ వివరాలు ఇంకా ఇక్కడే ఉన్నాయి. మళ్లీ ప్రయత్నించండి.", "The save did not go through. Your details are still here; try again.")}
+          </p>
+        )}
+        {saveState === "unconfirmed" && (
+          <p className="text-xs font-bold text-rose-700" role="alert">
+            {T("అది సేవ్ అయిందో లేదో మేము సరిచూసుకోలేకపోయాం. మీరు టైప్ చేసినవి ఇక్కడే ఉన్నాయి. కొద్దిసేపటి తర్వాత మళ్లీ చూసుకోండి.", "We could not tell whether that saved. What you typed is still here. Look again in a moment.")}
           </p>
         )}
         {saved && <p className="text-xs font-bold text-emerald-700">{T("పంపబడింది. సిబ్బంది రివ్యూ చేస్తారు.", "Sent. Staff will review it.")}</p>}

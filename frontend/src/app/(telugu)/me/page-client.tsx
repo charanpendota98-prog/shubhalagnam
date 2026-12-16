@@ -1702,6 +1702,35 @@ function EditProfilePanel({ myId }: { myId: string }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // Ask the server what it now holds, and compare it with what the member typed.
+  // Used only when a save neither answered nor failed: the answer decides what
+  // the member is told, so it is checked rather than assumed.
+  const verifySaved = async (): Promise<boolean> => {
+    if (!myId) return false;
+    try {
+      const res = await fetch(`/api/profile/${encodeURIComponent(myId)}`, { headers: authHeaders() });
+      if (!res.ok) return false;
+      const d = await readApiJson(res);
+      const stored = (d?.profile ?? null) as Record<string, unknown> | null;
+      if (!stored) return false;
+      const skip = new Set(["caste_custom", "photo_url", "photo_urls"]);
+      const mine = profile as unknown as Record<string, unknown>;
+      const keys = Object.keys(mine).filter((k) => {
+        if (skip.has(k)) return false;
+        const v = mine[k];
+        return (typeof v === "string" && v.trim() !== "") || typeof v === "number";
+      });
+      if (keys.length === 0) return false;
+      return keys.every((k) => {
+        const a = String(mine[k] ?? "").trim();
+        const b = String(stored[k] ?? "").trim();
+        return a === b;
+      });
+    } catch {
+      return false;
+    }
+  };
+
   const saveProfile = async (): Promise<boolean> => {
     if (loading || readError || !profile.tsap_id) return false;
     setSaving(true);
@@ -1876,7 +1905,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
         </div>
       </div>
 
-      <ProfileReviewPanel tsapId={myId} te={te} onSave={saveProfile} />
+      <ProfileReviewPanel tsapId={myId} te={te} onSave={saveProfile} verifySaved={verifySaved} />
 
       {msg && <div ref={feedbackRef} tabIndex={-1} role={msg.ok ? "status" : "alert"} aria-live={msg.ok ? "polite" : "assertive"}><Msg m={msg} /></div>}
 
