@@ -218,6 +218,7 @@ import digest_engine  # 📬 personalized daily digest engine (generate queue, g
 import smart12 as S12  # 🔒 WAVE 12: masked captions + unlock/entitlement + ₹500 assisted
 import contact_reveal  # 🔒 short-lived single-use contact QR tokens
 import astro as AST      # 🪐 WAVE 13: astrology evidence + Jathakam review
+import ashtakoot as ASHT  # Ashtakoota: traditional calculation with its working shown
 import ads as ADS        # 📢 WAVE 13: vendor ad campaigns
 import matchpro as MP      # factual age/location helpers; no compatibility ranking
 from community_catalog import subcastes_for as community_subcastes_for
@@ -4424,6 +4425,32 @@ def _search_is_staff(request: Optional[Request]) -> bool:
         return False
 
 
+HINDU_ONLY_FIELDS = ("star", "rasi", "gothram", "dosham")
+
+
+def _states_hindu(record: Dict[str, Any]) -> bool:
+    return str((record or {}).get("religion") or "").strip().casefold() == "hindu"
+
+
+def _without_non_hindu_fields(row: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop the Hindu-only astrology fields from a row built for a non-Hindu record.
+
+    Star, rasi, gothram and dosham are Hindu-only fields: religion comes first, and
+    a Muslim or Christian member must never be shown them on a card or a profile.
+    Dropping them here, where the row is built, means the fields never leave the
+    server for those records, so a client cannot render what it was never sent and
+    a client-side mistake cannot bring them back.
+
+    A record whose religion is not stated is treated as not Hindu: the rule then
+    holds on the data rather than on a field a payload may simply omit.
+    """
+    if _states_hindu(record):
+        return row
+    for key in HINDU_ONLY_FIELDS:
+        row.pop(key, None)
+    return row
+
+
 def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
     """The complete field set a signed-out client may see for one profile.
 
@@ -4600,6 +4627,10 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
+    # Hindu-only fields never reach a viewer for a record that is not Hindu; the
+    # owner still sees their own profile as they entered it.
+    if not is_owner:
+        _without_non_hindu_fields(pub, user)
     _completeness = profile_completeness(user)
     return {
         "profile": pub,
@@ -8829,7 +8860,26 @@ def porutham_by_id(bride: str = "", groom: str = "", boy_star: str = "", girl_st
     g = _find_user(groom)
     if not b or not g or not _is_approved_profile(b) or not _is_approved_profile(g):
         raise HTTPException(404, "Active approved Bride/Groom profile IDs are required")
-    return _jathakam_result_unavailable(b.get("tsap_id", ""), g.get("tsap_id", ""))
+    # A reviewed jathakam wins and silences the calculation; otherwise a Hindu pair
+    # gets the eight kootas with their working, and every other case keeps the
+    # fail-closed contract this route has always returned.
+    reviewed = any(
+        AST.jathakam_status(str(profile.get("tsap_id", ""))).get("state") == "review_recorded"
+        for profile in (b, g)
+    )
+    result = ASHT.ashtakoot(b, g, reviewed_jathakam=reviewed)
+    if not result.get("available"):
+        fallback = _jathakam_result_unavailable(b.get("tsap_id", ""), g.get("tsap_id", ""))
+        fallback["ashtakoot"] = result
+        return fallback
+    return {
+        "success": True,
+        "available": True,
+        "status": result["status"],
+        "bride": sanitize_public_text(b.get("tsap_id", "")),
+        "groom": sanitize_public_text(g.get("tsap_id", "")),
+        "ashtakoot": result,
+    }
 
 
 @app.post("/api/porutham")
@@ -10645,7 +10695,7 @@ def advanced_search(
                 row["differences"] = []
                 row["preference_checks"] = []
             row["jathakam_status"] = "review_required"
-        return row
+        return _without_non_hindu_fields(row, u)
 
     serialized = [_serialize_search_row(u) for u in target_slice]
     if profession_first and viewer:

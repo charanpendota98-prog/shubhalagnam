@@ -98,12 +98,25 @@ export default function LoginPage() {
     setMsgType(type);
   };
 
+  // Where to land after a successful sign-in. A page that needs a session can
+  // send the visitor here with ?next=<path it was on>, and the filters or the
+  // profile they were looking at are still there when they come back. Only a
+  // same-site absolute path is honoured: a full URL, a protocol-relative
+  // "//host" or a backslash variant would turn this into an open redirect.
+  const safeNextPath = () => {
+    if (typeof window === "undefined") return "";
+    const raw = new URLSearchParams(window.location.search).get("next") || "";
+    if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "";
+    return raw;
+  };
+
   const go = (tsapId: string, token: string, hasAccount: boolean) => {
     rememberSession(tsapId, token, keep);
     const owner = attempt.current;
+    const next = hasAccount ? safeNextPath() : "";
     redirectTimer.current = setTimeout(() => {
       if (attempt.current !== owner) return;
-      router.push(hasAccount ? "/requests" : "/register?phone=" + digits());
+      router.push(next || (hasAccount ? "/requests" : "/register?phone=" + digits()));
     }, 600);
   };
 
