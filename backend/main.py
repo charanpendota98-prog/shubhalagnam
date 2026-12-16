@@ -23,6 +23,7 @@ if _backend_dir not in sys.path:
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form, Body
 from starlette.concurrency import run_in_threadpool
 from photo_face import check_photo_face
+import review_gate
 import photo_dup
 import photo_quality
 import trust_signals
@@ -3434,6 +3435,7 @@ def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=False,
         quality=profile_completeness(user),
+        review=review_gate.state_block(user),
         card_url=str(user.get("card_url") or ""),
         credits=int(user.get("credits", 3) or 0),
         message_telugu="✅ మీ నమోదు ఇప్పటికే భద్రంగా ఉంది. కనెక్షన్ తిరిగి ప్రయత్నించినందుకు అదే ప్రొఫైల్‌ను తెరిచాం; కొత్త అకౌంట్ సృష్టించలేదు.",
@@ -4013,6 +4015,7 @@ async def register(
                 #    OTP verify ayithe matrame VERIFIED_PHONES lo untundi (bypass closed).
                 "phone_verified": (phone in VERIFIED_PHONES),
                 "is_approved": False,
+                "review_state": review_gate.DRAFT,
                 "photo_private": bool(photo_private),
                 "privacy_mode": "private" if photo_private else "public",
                 # Voice intros are private-by-default (owner + staff only) until the member opts in.
@@ -4290,6 +4293,7 @@ async def register(
         is_approved=bool(user.get("is_approved")),
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
+        review=review_gate.state_block(user),
         message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
@@ -11587,10 +11591,35 @@ def profile_quality(tsap_id: str, request: Request = None):
         raise HTTPException(404, "Profile dorakaledu")
     comp = profile_completeness(u)
     return {"tsap_id": tsap_id, "completeness": comp,
+            "review": review_gate.state_block(u),
             "grade_telugu": "Profile‌లో సభ్యుడు అందించిన fields మాత్రమే completeness‌లో లెక్కించబడతాయి; అవి స్వతంత్రంగా verify చేయబడవు.",
             "grade_en": "Completeness counts profile fields supplied by the member; it does not independently verify them.",
             "photo_tip_telugu": "📸 స్పష్టమైన ఫోటో profile‌ను గుర్తించడంలో సహాయపడవచ్చు; visibility మీ privacy settings‌పై ఆధారపడి ఉంటుంది. ఫలితాలు మారవచ్చు.",
             "photo_tip_en": "📸 A clear photo may help identify the profile. Visibility depends on your privacy settings; results may vary."}
+
+
+@app.post("/api/profile/{tsap_id}/submit-for-review")
+def submit_profile_for_review(tsap_id: str, request: Request = None):
+    """Member submits a complete profile for staff review.
+
+    The bar is the named core set (review_gate.CORE_REVIEW_FIELDS), not a
+    percentage. A refusal names the missing fields so the account page can show
+    them; nothing is approved here and the profile stays invisible until staff
+    approve it."""
+    require_owner(request, tsap_id)
+    u = _find_user(tsap_id)
+    if not u:
+        raise HTTPException(404, "Profile dorakaledu")
+    before = copy.deepcopy(u)
+    block = review_gate.submit(u)
+    if not block["can_submit"]:
+        raise HTTPException(400, {"reason": "PROFILE_INCOMPLETE", "review": block,
+                                  "message_en": "Fill the missing fields before sending your profile for review.",
+                                  "message_te": "రివ్యూకి పంపే ముందు మిగిలిన వివరాలు నింపండి."})
+    if not _persist_core_state():
+        u.clear(); u.update(before)
+        raise HTTPException(503, "Your submission could not be saved safely. Please try again.")
+    return {"success": True, "review": block}
 
 
 @app.get("/api/facets")

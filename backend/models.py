@@ -501,6 +501,9 @@ class RegisterResponse(BaseModel):
     is_approved: bool = False
     duplicate_phone: bool = False
     quality: Optional[Dict[str, Any]] = None
+    # The review gate's own view of this profile: N of 8 core fields, what is
+    # missing, and the labels the success screen shows. One list, two readers.
+    review: Optional[Dict[str, Any]] = None
     message_plan_telugu: str = ""
     next_steps: List[str]
     auto_post_queue: List[str]
