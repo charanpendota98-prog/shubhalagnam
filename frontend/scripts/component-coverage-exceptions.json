@@ -1,0 +1,32 @@
+[
+  {
+    "path": "src/components/CinematicHero.tsx",
+    "reason": "Alternate home-hero implementation is superseded by WeddingPhotoHero; its separate deletion is pending.",
+    "reviewDate": "2027-01-15"
+  },
+  {
+    "path": "src/components/DistrictAdBanner.tsx",
+    "reason": "District-targeted vendor ads have no inventory or active ad product; review for deletion if that remains true.",
+    "reviewDate": "2027-01-15"
+  },
+  {
+    "path": "src/components/PushBell.tsx",
+    "reason": "Browser-push subscription controls are built but unwired; intended for member notification settings on /me.",
+    "reviewDate": "2027-01-15"
+  },
+  {
+    "path": "src/components/QuickLead.tsx",
+    "reason": "Registration-assistance callback form with consent gating; its product surface has not been decided.",
+    "reviewDate": "2027-01-15"
+  },
+  {
+    "path": "src/components/TopPicks.tsx",
+    "reason": "The component and its live endpoint will be decided together: wire it as a designed feature with its own browser spec, or retire both.",
+    "reviewDate": "2027-01-15"
+  },
+  {
+    "path": "src/components/WhyChooseUs.tsx",
+    "reason": "Bilingual trust, privacy, and pricing explainer with a registration CTA; candidate for the public home page.",
+    "reviewDate": "2027-01-15"
+  }
+]
