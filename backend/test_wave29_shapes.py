@@ -461,7 +461,14 @@ try:
     # inputs are missing rather than showing a table of placeholders.
     _no_ev_response = reg(gender="female", star="", rasi="", full_name="Shape No Evidence")
     _no_ev_id = _no_ev_response.json().get("tsap_id", "")
-    _no_ev_user = main._find_user(_no_ev_id) if _no_ev_id else None
+    # A freshly registered member is not approved, and porutham refuses an unapproved
+    # id with a 404 - so the fixture approves it the same way S2.0 does, or the two
+    # checks below would be measuring the 404 rather than the missing star and rasi.
+    _no_ev_approve = c.post(f"/api/admin/approve/{_no_ev_id}", headers=ADMIN) if _no_ev_id else None
+    check("S6.7 no-evidence fixture approved",
+          _no_ev_approve is not None and _no_ev_approve.status_code in (200, 201),
+          None if _no_ev_approve is None else _no_ev_approve.status_code)
+    _no_ev_user = M._find_user(_no_ev_id) if _no_ev_id else None
     if _no_ev_user is not None:
         _no_ev_user["star"] = ""
         _no_ev_user["rasi"] = ""
