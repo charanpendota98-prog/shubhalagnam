@@ -10,6 +10,7 @@ import "./workspace.css";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
+import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
 import Link from "@/components/LocaleLink";
@@ -1827,6 +1828,11 @@ function EditProfilePanel({ myId }: { myId: string }) {
           <div className="shrink-0 flex flex-wrap items-center gap-2">
             {/* Recorded-check status sits next to the completeness meter, so the
                 two facts are never read as one score. */}
+            <TrustBadge
+              trust={{ verification_level: (profile?.verification || "none") as "none" | "phone" | "photo" | "id" }}
+              completeness={score}
+              compact
+            />
 
             <span
               className={`px-3 py-1 rounded-full text-xs font-black ${
