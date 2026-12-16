@@ -1,4 +1,5 @@
 "use client";
+import { VendorDirectoryLink } from "@/components/VendorDiscovery";
 
 import "@/components/partner-workspace.css";
 
@@ -151,9 +152,9 @@ export default function VendorShareKitPage() {
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream px-4 py-8 pb-20">
       <div className="mx-auto max-w-4xl space-y-5">
-        <Link href="/vendors" className="inline-flex min-h-10 items-center text-sm font-bold text-maroon underline underline-offset-4">
+        <VendorDirectoryLink href="/vendors" className="inline-flex min-h-10 items-center text-sm font-bold text-maroon underline underline-offset-4">
           {te ? "← వెండర్ డైరెక్టరీ" : "← Vendor directory"}
-        </Link>
+        </VendorDirectoryLink>
 
         <section className="overflow-hidden rounded-3xl border border-gold/35 bg-white shadow-sm">
           <div className="maroon-gradient px-5 py-6 text-white sm:px-7">

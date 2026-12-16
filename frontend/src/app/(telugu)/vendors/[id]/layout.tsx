@@ -12,11 +12,11 @@ async function originalMetadata({
   const safeId = encodeURIComponent(id || "");
   const canonical = `${SITE}/vendors/${safeId}`;
   try {
-    const res = await fetch(`${BACKEND}/api/vendors/${safeId}`, { next: { revalidate: 300 } });
+    const res = await fetch(`${BACKEND}/api/vendors/${safeId}`, { cache: "no-store", signal: AbortSignal.timeout(1500) });
     if (res.ok) {
       const data = await res.json();
       const v = data?.vendor;
-      if (v?.business_name) {
+      if (data?.success === true && v?.business_name) {
         const title = `${v.business_name} — ${v.category_en || v.category || "Wedding Vendor"}`;
         const description =
           (v.about || "").slice(0, 155) ||
@@ -24,6 +24,7 @@ async function originalMetadata({
         return {
           title,
           description,
+          robots: { index: true, follow: true },
           alternates: { canonical },
           openGraph: { title, description, url: canonical, type: "website" },
         };
@@ -34,6 +35,7 @@ async function originalMetadata({
   }
   return {
     title: "Wedding Vendor Directory Listing",
+    robots: { index: false, follow: true },
     description: "Explore Telugu wedding service vendors across Telangana and Andhra Pradesh on Mana Vivaha.",
     alternates: { canonical },
   };

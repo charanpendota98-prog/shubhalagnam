@@ -1,4 +1,5 @@
 "use client";
+import { useVendorDiscovery } from "@/components/VendorDiscovery";
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
@@ -32,6 +33,7 @@ function loadShareKitPrice(): Promise<number | null> {
 }
 
 export default function SiteFooter() {
+  const showVendorDirectory = useVendorDiscovery();
   const { lang } = useLang();
   const te = lang === "te";
   // A signed-in member is not a prospective registrant; their footer entry
@@ -138,7 +140,7 @@ export default function SiteFooter() {
           <div key={c.titleEn}>
             <div className="font-bold text-gold text-[13px] uppercase tracking-wide">{te ? c.titleTe : c.titleEn}</div>
             <div className="mt-3 space-y-2 text-xs">
-              {c.links.map((l) => {
+              {c.links.filter((item) => item.href !== "/vendors" || showVendorDirectory).map((l) => {
                 const Icon = linkIcon[l.href];
                 return (
                   <div key={l.href}>

@@ -1,4 +1,5 @@
 "use client";
+import { useVendorDiscovery } from "@/components/VendorDiscovery";
 import Link from "@/components/LocaleLink";
 
 import { useEffect, useRef, useState } from "react";
@@ -120,6 +121,7 @@ const NAV_DESKTOP_MORE: NavItem[] = [
    (anti-scam) — team opens it by direct URL + X-Admin-Key only. */
 
 export default function SiteHeader() {
+  const showVendorDirectory = useVendorDiscovery();
   const duo = useDuo();
   const pathname = baseLocalePath(useBasePathname() || "/");
   const router = useLocaleRouter();
@@ -421,7 +423,7 @@ export default function SiteHeader() {
               inert={!moreOpen}
               className={`absolute right-0 top-full mt-1.5 w-64 max-h-[min(75vh,36rem)] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gold/30 p-2 transition-all duration-200 z-50 ${moreOpen ? "visible opacity-100 translate-y-0" : "invisible pointer-events-none opacity-0 translate-y-2"}`}
             >
-              {NAV_DESKTOP_MORE.map((item) => (
+              {NAV_DESKTOP_MORE.filter((item) => item.href !== "/vendors" || showVendorDirectory).map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -568,7 +570,7 @@ export default function SiteHeader() {
               <ChevronDown className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
             <div className="space-y-1 px-1 pb-1">
-              {NAV_MOBILE_MORE.map(menuLink)}
+              {NAV_MOBILE_MORE.filter((item) => item.href !== "/vendors" || showVendorDirectory).map(menuLink)}
             </div>
           </details>
           <div className="flex justify-center pt-3">
