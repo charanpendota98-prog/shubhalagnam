@@ -53,6 +53,14 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "సంప్రదింపు లింక్", description: "సభ్యుడు పంచుకున్న సంప్రదింపు QR లింక్. ఫోన్ నంబర్ ఇక్కడ చూపబడదు." },
     en: { title: "Contact Link", description: "A contact QR link shared by a member. The phone number is never shown on this page." },
   },
+  "/data-deletion": {
+    te: { title: "ఖాతా తొలగింపు", description: "తొలగింపు ఏమి చేస్తుంది, ఏమి చేయదు, పూర్తి erasure ఎలా అడగాలి." },
+    en: { title: "Account deletion", description: "What deleting an account does and does not do, and how to ask for full erasure." },
+  },
+  "/data-rights": {
+    te: { title: "మీ డేటా హక్కులు", description: "మీ డేటా మీద ఉన్న హక్కులు, ఏ అభ్యర్థన ఎక్కడ అడగాలి." },
+    en: { title: "Your data rights", description: "The rights you have over your data and where to send each request." },
+  },
   "/districts": {
     te: { title: "జిల్లాల వారీగా మ్యాట్రిమోనీ", description: "తెలంగాణ మరియు ఆంధ్రప్రదేశ్ జిల్లాల వారీగా సభ్యులు సమర్పించిన ప్రొఫైళ్లను చూడండి." },
     en: { title: "District Matrimony Directory", description: "Browse member-submitted matrimony profiles by district across Telangana and Andhra Pradesh." },

@@ -396,9 +396,17 @@ function ChipGroup({
 
 function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   const { lang } = useLang();
+  const te = lang === "te";
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5">
-      <label htmlFor="registration-consent" className="flex items-start gap-2.5 cursor-pointer">
+      <p className="font-bold text-[#7A0C2E]">{te ? "మీ డేటా: ఏమి తీసుకుంటాం, ఎందుకు" : "Your data: what we take and why"}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>{te ? "మీరు టైప్ చేసే ప్రొఫైల్ వివరాలు, ఫోటోలు, ఫోన్ నంబర్ — ప్రొఫైల్‌ను సభ్యులకు చూపించడానికి, మీరు ఎంచుకున్న ఛానెల్/WhatsApp షేరింగ్‌కు." : "The profile details you type, your photos and phone number — to show your profile to members and for the channel/WhatsApp sharing you choose."}</li>
+        <li>{te ? "సంప్రదింపు నంబర్ ఇరువైపులా ఒప్పుకున్న తర్వాతే షేర్ అవుతుంది." : "Contact numbers are shared only after both sides accept."}</li>
+        <li>{te ? "చెల్లింపు ఉంటే దాని రికార్డు మాత్రమే; కార్డ్ లేదా UPI వివరాలు భద్రపరచము." : "Payment records only, if you pay; card and UPI details are not stored."}</li>
+        <li>{te ? "మేము మీ డేటాను అమ్మము, అద్దెకు ఇవ్వము." : "We do not sell or rent your data."}</li>
+      </ul>
+      <label htmlFor="registration-consent" className="flex items-start gap-2.5 cursor-pointer border-t border-slate-200 pt-2">
         <input
           id="registration-consent"
           type="checkbox"
@@ -406,12 +414,12 @@ function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (che
           onChange={(event) => onChange(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]"
         />
-        <span>{lang === "te"
-          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. నిబంధనలు & షరతులు మరియు గోప్యతా విధానం ప్రకారం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
-          : "I confirm that this profile is mine or that I have permission to submit it. I consent to processing under the Terms and Privacy Policy."}</span>
+        <span>{te
+          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. పైన చెప్పిన ప్రయోజనాల కోసం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
+          : "I confirm that this profile is mine or that I have permission to submit it. I consent to processing for the purposes listed above."}</span>
       </label>
       <div className="pl-6 text-[11px]">
-        {lang === "te" ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-maroon underline">{lang === "te" ? "నిబంధనలు & షరతులు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-maroon underline">{lang === "te" ? "గోప్యతా విధానం" : "Privacy Policy"}</Link>
+        {te ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-[#7A0C2E] underline">{te ? "నిబంధనలు & షరతులు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-[#7A0C2E] underline">{te ? "గోప్యతా విధానం" : "Privacy Policy"}</Link> · <Link href="/data-rights" className="font-bold text-[#7A0C2E] underline">{te ? "మీ డేటా హక్కులు" : "Your data rights"}</Link> · <Link href="/data-deletion" className="font-bold text-[#7A0C2E] underline">{te ? "తొలగింపు" : "Deletion"}</Link>
       </div>
     </div>
   );

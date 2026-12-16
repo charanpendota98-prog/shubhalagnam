@@ -1,0 +1,1 @@
+import DataDeletion from "@/app/(telugu)/data-deletion/page-client";import {localeMetadata} from "@/lib/locale-metadata";export const metadata=localeMetadata("/data-deletion","en");export default DataDeletion;

@@ -1,0 +1,1 @@
+import DataRights from "@/app/(telugu)/data-rights/page-client";import {localeMetadata} from "@/lib/locale-metadata";export const metadata=localeMetadata("/data-rights","en");export default DataRights;

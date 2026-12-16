@@ -1,0 +1,139 @@
+"use client";
+
+import Link from "@/components/LocaleLink";
+import { useLang } from "@/lib/lang";
+import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+
+/**
+ * /data-rights — what a member can ask for, and where to ask.
+ *
+ * Every line here points at a route that exists: the support email, /data-deletion,
+ * /privacy and /contact. No individual officer is named, by the owner's standing
+ * decision, and no field is left blank in place of a name.
+ */
+const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: string }[] = [
+  {
+    te: "తెలుసుకోవడం (access)",
+    en: "Know what we hold (access)",
+    teWhat: "మీ ప్రొఫైల్ ID తో ఇమెయిల్ చెయ్యండి. మీ గురించి మా దగ్గర ఉన్న వివరాల సారాంశం పంపిస్తాం.",
+    enWhat: "Email us with your profile ID and we send a summary of what we hold about you.",
+  },
+  {
+    te: "సరిదిద్దడం (correction)",
+    en: "Correct it",
+    teWhat: "మీ ప్రొఫైల్ లో మీరే మార్చుకోవచ్చు. లాక్ అయిన ఫీల్డ్ ఉంటే ఇమెయిల్ చెయ్యండి.",
+    enWhat: "Edit your own profile, or email us for a field you cannot change yourself.",
+  },
+  {
+    te: "తొలగింపు (erasure)",
+    en: "Delete it (erasure)",
+    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, పూర్తి erasure ఎలా అడగాలి అనేది తొలగింపు పేజీలో ఉంది.",
+    enWhat: "The deletion page explains what account deletion does and how to ask for full erasure.",
+    href: "/data-deletion",
+  },
+  {
+    te: "సమ్మతి ఉపసంహరణ (withdraw consent)",
+    en: "Withdraw consent",
+    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానెల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే ఇమెయిల్ చెయ్యండి.",
+    enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; email us to stop the rest.",
+  },
+  {
+    te: "ఫిర్యాదు (grievance)",
+    en: "Complain (grievance)",
+    teWhat: "ఇమెయిల్ చెయ్యండి. 48 గంటల్లో అందిందని చెప్పి, 15 రోజుల్లో స్పందిస్తాం.",
+    enWhat: "Email us. We acknowledge within 48 hours and respond within 15 days.",
+  },
+  {
+    te: "నామినేషన్ (nomination)",
+    en: "Nominate someone",
+    teWhat: "మీ తరఫున హక్కులు వాడాల్సిన వ్యక్తిని ఇమెయిల్ ద్వారా తెలియజేయండి. దానికి ప్రత్యేక ఫారం ఇంకా లేదు.",
+    enWhat: "Name the person who may act for you by email. There is no separate form for this yet.",
+  },
+];
+
+export default function DataRightsPageClient() {
+  const { lang } = useLang();
+  const te = lang === "te";
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
+      <header className="rounded-3xl border border-[#7A0C2E]/20 bg-gradient-to-br from-[#5c1224] via-[#4a1020] to-[#2c0913] p-6 text-white shadow-lg md:p-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-amber-200">
+          {te ? "మీ డేటా హక్కులు" : "Your data rights"}
+        </p>
+        <h1 className="telugu mt-1 text-2xl font-bold md:text-3xl">
+          {te ? "మీ డేటా మీద మీకు ఉన్న హక్కులు" : "What you can ask us to do with your data"}
+        </h1>
+        <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
+          {te
+            ? "ఏ హక్కు కోసం ఎక్కడ అడగాలో ఇక్కడ ఉంది. ప్రతి అభ్యర్థన ఇమెయిల్ ద్వారానే వస్తుంది."
+            : "This page says where to ask for each right. Every request comes through email."}
+        </p>
+      </header>
+
+      <section aria-labelledby="rights-what" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+        <h2 id="rights-what" className="text-lg font-bold text-[#7A0C2E]">
+          {te ? "మా దగ్గర ఏమి ఉంటుంది" : "What we hold"}
+        </h2>
+        <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
+          <li>{te ? "మీరు నమోదు చేసిన ప్రొఫైల్ వివరాలు మరియు ఫోటోలు." : "The profile details and photos you submit."}</li>
+          <li>{te ? "మీ ఫోన్ నంబర్, మీరు ఇచ్చిన ఇమెయిల్." : "Your phone number and any email you give us."}</li>
+          <li>{te ? "మీరు పంపిన, అందుకున్న ఆసక్తి రిక్వెస్ట్‌లు." : "The interest requests you send and receive."}</li>
+          <li>{te ? "చెల్లింపు ఉంటే దాని రికార్డు మాత్రమే; కార్డ్ లేదా UPI వివరాలు భద్రపరచము." : "Payment records only, if you pay; card and UPI details are not stored."}</li>
+        </ul>
+        <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          {te
+            ? "మేము మీ వ్యక్తిగత డేటాను అమ్మము, అద్దెకు ఇవ్వము, ప్రకటనల కోసం మూడో పక్షానికి ఇవ్వము."
+            : "We do not sell or rent your personal data, and we do not give it to third parties for advertising."}
+        </p>
+      </section>
+
+      <section aria-labelledby="rights-list" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+        <h2 id="rights-list" className="text-lg font-bold text-[#7A0C2E]">
+          {te ? "హక్కులు" : "The rights"}
+        </h2>
+        <dl className="mt-3 space-y-3">
+          {RIGHTS.map((r) => (
+            <div key={r.en} className="rounded-xl border border-stone-100 bg-stone-50 px-3 py-2">
+              <dt className="font-bold text-stone-900">{te ? r.te : r.en}</dt>
+              <dd className="mt-0.5 text-sm text-stone-700">
+                {te ? r.teWhat : r.enWhat}
+                {r.href ? (
+                  <>
+                    {" "}
+                    <Link href={r.href} className="font-bold text-[#7A0C2E] underline">
+                      {te ? "తొలగింపు పేజీ" : "Deletion page"}
+                    </Link>
+                  </>
+                ) : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="rights-where" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-stone-800">
+        <h2 id="rights-where" className="text-lg font-bold text-[#7A0C2E]">
+          {te ? "ఎక్కడ అడగాలి" : "Where to ask"}
+        </h2>
+        <p className="mt-2">
+          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
+            {POLICY_SUPPORT_EMAIL}
+          </Link>
+        </p>
+        <p className="mt-2">
+          {te
+            ? "మీ ప్రొఫైల్ ID రాయండి. ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం. ప్రత్యేక అధికారి పేరు ఇవ్వము; అన్ని అభ్యర్థనలు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
+            : "Include your profile ID. We reply within 24 hours of your email. We do not name an individual officer; every request comes through this email."}
+        </p>
+        <p className="mt-2">
+          <Link href="/contact" className="font-bold underline">{te ? "సంప్రదింపు పేజీ" : "Contact page"}</Link>
+          {" · "}
+          <Link href="/privacy" className="font-bold underline">{te ? "గోప్యతా విధానం" : "Privacy policy"}</Link>
+          {" · "}
+          <Link href="/data-deletion" className="font-bold underline">{te ? "తొలగింపు" : "Deletion"}</Link>
+        </p>
+      </section>
+    </div>
+  );
+}
