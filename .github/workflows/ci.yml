@@ -611,9 +611,55 @@ jobs:
       - name: Validate production Compose targets
         run: docker compose --env-file ci.compose.env -f docker-compose.prod.yml config --quiet
       - name: Build backend production target
-        run: docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend
+        shell: bash
+        run: |
+          # Docker Hub rate-limits anonymous pulls: a 429 from auth.docker.io turns a green
+          # commit red for a reason nobody can act on. Retry with backoff, and name a
+          # surviving 429 as a rate limit rather than as a build failure.
+          attempt=1
+          while :; do
+            if docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend > docker-build.log 2>&1; then
+              cat docker-build.log; break
+            fi
+            cat docker-build.log
+            if grep -qiE "429 Too Many Requests|toomanyrequests" docker-build.log; then
+              if [ "${attempt}" -ge 3 ]; then
+                echo "::error title=Docker Hub rate limit::all ${attempt} pull attempts were rate-limited (429). This is not a build failure; re-run the job later."
+                exit 1
+              fi
+              wait_s=$((attempt * 20))
+              echo "::warning title=Docker Hub rate limit::attempt ${attempt} hit a 429; retrying in ${wait_s}s"
+              sleep "${wait_s}"
+              attempt=$((attempt + 1))
+              continue
+            fi
+            exit 1
+          done
       - name: Build frontend standalone runtime target
-        run: docker build --file frontend/Dockerfile --target runner --tag mana-vivaha-ci-frontend:sha-${GITHUB_SHA} frontend
+        shell: bash
+        run: |
+          # Docker Hub rate-limits anonymous pulls: a 429 from auth.docker.io turns a green
+          # commit red for a reason nobody can act on. Retry with backoff, and name a
+          # surviving 429 as a rate limit rather than as a build failure.
+          attempt=1
+          while :; do
+            if docker build --file frontend/Dockerfile --target runner --tag mana-vivaha-ci-frontend:sha-${GITHUB_SHA} frontend > docker-build.log 2>&1; then
+              cat docker-build.log; break
+            fi
+            cat docker-build.log
+            if grep -qiE "429 Too Many Requests|toomanyrequests" docker-build.log; then
+              if [ "${attempt}" -ge 3 ]; then
+                echo "::error title=Docker Hub rate limit::all ${attempt} pull attempts were rate-limited (429). This is not a build failure; re-run the job later."
+                exit 1
+              fi
+              wait_s=$((attempt * 20))
+              echo "::warning title=Docker Hub rate limit::attempt ${attempt} hit a 429; retrying in ${wait_s}s"
+              sleep "${wait_s}"
+              attempt=$((attempt + 1))
+              continue
+            fi
+            exit 1
+          done
       - name: Verify runtime users are non-root
         run: |
           test "$(docker image inspect mana-vivaha-ci-backend:sha-${GITHUB_SHA} --format '{{.Config.User}}')" = app
