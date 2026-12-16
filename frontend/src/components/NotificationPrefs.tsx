@@ -20,15 +20,21 @@ export default function NotificationPrefs() {
   const [on, setOn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!authenticated || !tsapId) return;
+    setLoadFailed(false);
     try {
       const res = await fetch(`/api/me/${encodeURIComponent(tsapId)}/notifications`, { headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
       if (res.ok && typeof data.marketing_messages === "boolean") setOn(data.marketing_messages);
+      else setLoadFailed(true);
     } catch {
-      /* leave the switch unset rather than show a guess */
+      // Never hide the control silently: a member who cannot read their own setting
+      // must see that, with a way to retry, instead of a page that looks like the
+      // switch was never there.
+      setLoadFailed(true);
     }
   }, [authenticated, tsapId]);
 
@@ -57,7 +63,31 @@ export default function NotificationPrefs() {
     }
   }
 
-  if (!ready || !authenticated || on === null) return null;
+  if (!ready || !authenticated) return null;
+
+  if (on === null) {
+    return (
+      <section
+        aria-labelledby="notifications-heading"
+        data-testid="notifications-opt-out"
+        className="mt-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
+      >
+        <h2 id="notifications-heading" className="text-sm font-bold text-[#7A0C2E]">
+          {te ? "సందేశాలు" : "Notifications"}
+        </h2>
+        {loadFailed ? (
+          <p className="mt-2 text-sm text-amber-900">
+            {te ? "మీ సెట్టింగ్ చదవలేకపోయాం." : "We could not read your setting."}{" "}
+            <button type="button" onClick={() => void load()} className="font-bold underline">
+              {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+            </button>
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-stone-500">{te ? "చదువుతోంది…" : "Loading…"}</p>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section
