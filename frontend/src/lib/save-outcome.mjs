@@ -31,6 +31,16 @@ export const TIMED_OUT = Symbol("save-timed-out");
  * failed write and saying "failed" after a successful one are the same lie
  * pointing in opposite directions.
  */
+/**
+ * @param {{
+ *   onSave?: () => Promise<boolean>,
+ *   verifySaved?: () => Promise<boolean>,
+ *   timeoutMs?: number,
+ *   setTimer?: (fn: () => void, ms: number) => unknown,
+ *   clearTimer?: (id: unknown) => void,
+ * }} [args]
+ * @returns {Promise<"saved" | "failed" | "unconfirmed">}
+ */
 export async function runSave({ onSave, verifySaved, timeoutMs = SAVE_TIMEOUT_MS, setTimer, clearTimer } = {}) {
   const set = setTimer || ((fn, ms) => setTimeout(fn, ms));
   const clear = clearTimer || ((id) => clearTimeout(id));
