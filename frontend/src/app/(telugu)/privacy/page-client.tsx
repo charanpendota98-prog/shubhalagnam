@@ -200,6 +200,12 @@ export default function PrivacyPage() {
             </>
           )}
         </ul>
+        <p className="mt-3 text-sm">
+          {te ? "ఏ హక్కు కోసం ఎక్కడ అడగాలి, తొలగింపు ఏమి చేస్తుంది — రెండూ విడిగా ఇక్కడ ఉన్నాయి: " : "Where to ask for each right, and what deletion does and does not do, are set out separately here: "}
+          <Link href="/data-rights" className="font-bold text-[#7A0C2E] underline">{te ? "మీ డేటా హక్కులు" : "Your data rights"}</Link>
+          {" · "}
+          <Link href="/data-deletion" className="font-bold text-[#7A0C2E] underline">{te ? "ఖాతా తొలగింపు" : "Account deletion"}</Link>
+        </p>
       </Section>
 
       <Section title={te ? "9. పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు" : "9. Children & 3rd party links"}>
