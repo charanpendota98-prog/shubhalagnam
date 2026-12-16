@@ -168,13 +168,6 @@ export default function VerifyPage() {
               recordsTe: "డిగ్రీ లేదా ఉద్యోగ వివరాల సారాంశాన్ని సిబ్బంది రివ్యూ చేశారు.",
               notEn: "It does not confirm salary or current employment.",
               notTe: "జీతం లేదా ప్రస్తుత ఉద్యోగాన్ని నిర్ధారించదు." },
-            { en: "Phone OTP", te: "ఫోన్ OTP",
-              recordsEn: "A one-time code was completed on the registered number.",
-              recordsTe: "నమోదు చేసిన నంబర్‌కు ఒకసారి వచ్చే కోడ్ పూర్తయింది.",
-              notEn: "It does not show the number belongs to this person.",
-              notTe: "ఆ నంబర్ ఈ వ్యక్తిదే అని చూపదు.",
-              availEn: "Not available yet: phone OTP is not offered, so no profile has this badge.",
-              availTe: "ఇంకా అందుబాటులో లేదు: ఫోన్ OTP సేవ ప్రారంభం కాలేదు, కాబట్టి ఏ ప్రొఫైల్‌కూ ఈ బ్యాడ్జ్ ఉండదు." },
           ] as BadgeRow[]).map((row) => (
             <div key={row.en} className="rounded-xl border border-gold/25 bg-cream px-3 py-2">
               <dt className="font-bold text-ink">{te ? row.te : row.en}</dt>
@@ -186,6 +179,10 @@ export default function VerifyPage() {
             </div>
           ))}
         </dl>
+        <p className="mt-3 rounded-xl border border-stone-200 bg-white p-3 text-[12px] text-gray-700 telugu">
+          {duo("The phone OTP badge is not offered today, so no profile carries it. It is not shown above because the service does not exist yet.",
+               "ఫోన్ OTP బ్యాడ్జ్ ఇప్పుడు అందుబాటులో లేదు, కాబట్టి ఏ ప్రొఫైల్‌కూ అది ఉండదు. సేవ ఇంకా లేకపోవడంతో పైని జాబితాలో చూపించము.")}
+        </p>
         <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-900 telugu">
           {duo("Still unchecked on every profile: everything the member typed — name, date of birth, income, family details, marital status, horoscope — and any photo that was never sent for review. Badges show on the profile page beside those details and as a small mark on match cards.",
                "ప్రతి ప్రొఫైల్‌లో ఇంకా తనిఖీ కానివి: సభ్యుడు తానే టైప్ చేసినవి — పేరు, పుట్టిన తేదీ, ఆదాయం, కుటుంబ వివరాలు, వైవాహిక స్థితి, జాతకం — మరియు రివ్యూకు పంపని ఏ ఫోటో అయినా. బ్యాడ్జ్‌లు ప్రొఫైల్ పేజీలో ఆ వివరాల పక్కన, match cards లో చిన్న గుర్తుగా కనిపిస్తాయి.")}
