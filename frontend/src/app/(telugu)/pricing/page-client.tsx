@@ -111,9 +111,13 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
                   <div className="text-2xl font-extrabold text-[#7A0C2E]">{p.price === 0 ? (te ? "ఉచితం" : "FREE") : `₹${p.price}`}</div>
                 </div>
                 <div className={`mt-1 text-sm text-gray-700 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>
-                  {te
-                    ? p.telugu || `${p.profiles} రిక్వెస్ట్‌లు`
-                    : `${p.price === 0 ? "First " : `₹${p.price} · `}${p.profiles} interest request${p.profiles === 1 ? "" : "s"}${p.price === 0 ? " are free" : ""}`}
+                  {p.price === 0
+                    ? te
+                      ? p.telugu || `${p.profiles} రిక్వెస్ట్‌లు`
+                      : `First ${p.profiles} interest requests are free`
+                    : te
+                      ? `${p.profiles} ఆసక్తి రిక్వెస్ట్‌లు`
+                      : `${p.profiles} interest request${p.profiles === 1 ? "" : "s"}`}
                 </div>
                 {p.validity_days && p.price > 0 && (
                   <div className="mt-1 text-[11px] text-gray-600">{te ? `${p.validity_days} రోజులపాటు చెల్లుబాటు` : `${p.validity_days}-day validity`}</div>
@@ -163,7 +167,10 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
         </div>
         <div className="rounded-2xl border border-[#B8860B]/40 bg-[#FFF8E1] p-5">
           <div className="font-bold text-[#7A0C2E] telugu"><RefreshCw aria-hidden="true" className="inline-block h-4 w-4 shrink-0 align-middle" /> {te ? "పునరుద్ధరణ (పాత సభ్యులకు)" : "Renewal"}</div>
-          <div className="mt-3 text-sm telugu">₹{SITE_CONFIG.pricing.renewal.price} → <b>{SITE_CONFIG.pricing.renewal.profiles} {te ? "రిక్వెస్ట్‌లు" : "requests"}</b></div>
+          <div className="mt-3 text-sm font-bold text-[#7A0C2E]">₹{SITE_CONFIG.pricing.renewal.price}</div>
+          <div className={`mt-1 text-sm text-gray-700 ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}>
+            {te ? `${SITE_CONFIG.pricing.renewal.profiles} ఆసక్తి రిక్వెస్ట్‌లు` : `${SITE_CONFIG.pricing.renewal.profiles} interest requests`}
+          </div>
           <Link href="/refund" className="mt-3 inline-block text-xs font-bold text-[#7A0C2E] underline">{te ? "పునరుద్ధరణ నిబంధనలు →" : "Renewal terms →"}</Link>
         </div>
         <div className="rounded-2xl border border-gold/40 bg-white p-5">
