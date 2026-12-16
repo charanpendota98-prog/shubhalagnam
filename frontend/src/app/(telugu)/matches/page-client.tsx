@@ -1669,8 +1669,11 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
 
             {/* Gender Toggle */}
             <div className="border-t border-slate-100 pt-3">
-              <label className="block text-xs font-black text-slate-800 mb-1.5">{te ? "వధువు / వరుడు" : "Gender"}:</label>
-              <div className="grid grid-cols-3 gap-1.5">
+              {/* The chips are one group with one visible name, so the group carries the name:
+                  two chips reading "All" in two groups that have no accessible name are two
+                  identical names to a screen reader (tests/matches-button-names.spec.ts). */}
+              <label id="mv-gender-chips-label" className="block text-xs font-black text-slate-800 mb-1.5">{te ? "వధువు / వరుడు" : "Gender"}:</label>
+              <div role="group" aria-labelledby="mv-gender-chips-label" className="grid grid-cols-3 gap-1.5">
                 {[
                   { v: "", l: te ? "అన్నీ" : "All" },
                   { v: "Bride", l: te ? "వధువు" : "Bride" },
@@ -1782,7 +1785,7 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
             {/* District Multi-Select */}
             <div className="border-t border-slate-100 pt-3 space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-black text-slate-800"><MapPin aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "స్థలం" : "Place"}:</label>
+                <label id="mv-place-chips-label" className="text-xs font-black text-slate-800"><MapPin aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "స్థలం" : "Place"}:</label>
                 {filters.district && (
                   <button type="button" onClick={() => setF("district", "")} className="text-[11px] text-maroon font-bold">
                     {te ? "క్లియర్" : "Clear"}
@@ -1790,8 +1793,9 @@ export default function MatchesPage({ signedOutCountSlot }: { signedOutCountSlot
                 )}
               </div>
 
-              {/* State switch */}
-              <div className="flex gap-1">
+              {/* State switch. Named by the Place label above it for the same reason as the
+                  gender chips: its "All" would otherwise be the second unnamed "All". */}
+              <div role="group" aria-labelledby="mv-place-chips-label" className="flex gap-1">
                 {[
                   { v: "", l: te ? "అన్నీ" : "All" },
                   { v: "TS", l: `TS (${TS_DISTRICTS.length})` },

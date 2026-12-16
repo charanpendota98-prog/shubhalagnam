@@ -24,17 +24,10 @@ import {test,expect} from '@playwright/test';
 // on the page is in scope, including the filters, the quick tools and the saved
 // search card.
 
-// Declared duplicates. A name here is allowed to appear the stated number of times, no
-// more: a third "All" fails. Both entries are the same finding, reported to main rather
-// than fixed here, because renaming a filter chip is a copy decision and not part of the
-// retry-label change this patch carries. The two chips are the gender group's "All" and
-// the state switch's "All" (page-client.tsx:1675 and :1796); they sit in different groups
-// under visible labels ("Gender", "Place") but neither group carries an accessible name,
-// so a screen reader hears "All" twice with nothing to tell them apart.
-const DECLARED_DUPLICATES: Record<string,{count:number,reason:string}> = {
-  'All': {count:2, reason:'gender "All" and state "All" chips; renaming them is an open copy decision'},
-  'అన్నీ': {count:2, reason:'same two chips in Telugu; renaming them is an open copy decision'},
-};
+// The gender and state chips used to share the word "All" with no accessible group name on
+// either set (page-client.tsx, the Gender and Place blocks). The groups now carry the names
+// already printed above them, so no duplicate is expected here. If one appears, it is new.
+const DECLARED_DUPLICATES: Record<string,{count:number,reason:string}> = {};
 
 const row = {tsap_id:'SYN-BUTTON-NAME',full_name:'Fictional Button Name Candidate',age:28,caste:'Reddy',district:'Hyderabad'};
 const firstPage = {results:[row],total:30,count:1,offset:0,limit:24,gothram_exclusion:{requested:false,applied:false,reason:''}};
@@ -86,16 +79,34 @@ for (const lang of ['en','te']) {
           await expect(page.getByRole('button',{name:lang==='te'?'షార్ట్‌లిస్ట్ మళ్లీ లోడ్ చేయండి':'Reload shortlist',exact:true})).toBeVisible();
           await expect(page.getByRole('button',{name:lang==='te'?'Saved searches మళ్లీ లోడ్ చేయండి':'Reload saved searches',exact:true})).toBeVisible();
         }
-        const names:string[] = await page.locator('button:visible').evaluateAll((els:Element[])=>els
-          .filter(e=>!e.closest('.matches-profile-card'))
-          .map(e=>((e.getAttribute('aria-label')||e.textContent||'').replace(/\s+/g,' ').trim()))
-          .filter(Boolean));
+        // A button's name is what a screen reader announces, and inside a named group it
+        // announces the group first. So a control is qualified by the nearest named group
+        // it sits in (role=group/region, fieldset legend, or a labelled section), which is
+        // why two "All" chips in differently named groups are not duplicates.
+        const names:string[] = await page.locator('button:visible').evaluateAll((els:Element[])=>{
+          const flat = (s:string|null|undefined)=> (s||'').replace(/\s+/g,' ').trim();
+          const groupName = (el:Element)=>{
+            const group = el.closest('[role="group"],[role="region"],fieldset,section[aria-label],section[aria-labelledby]');
+            if (!group) return '';
+            const labelledby = group.getAttribute('aria-labelledby');
+            const target = labelledby ? document.getElementById(labelledby.split(' ')[0]) : null;
+            return flat(group.getAttribute('aria-label') || target?.textContent || group.querySelector('legend')?.textContent);
+          };
+          return els
+            .filter(e=>!e.closest('.matches-profile-card'))
+            .map(e=>{
+              const own = flat(e.getAttribute('aria-label') || e.textContent);
+              const group = groupName(e);
+              return group ? `${group}: ${own}` : own;
+            })
+            .filter(Boolean);
+        });
         expect(names.length, 'the scan found almost no buttons, so it proved nothing').toBeGreaterThan(4);
         if (state === 'alerts') {
           // Tie the scanned set to the state under test: both alert retries must be in it,
           // or this test would pass by scanning a page that never showed them.
-          expect(names).toContain(lang==='te'?'షార్ట్‌లిస్ట్ మళ్లీ లోడ్ చేయండి':'Reload shortlist');
-          expect(names).toContain(lang==='te'?'Saved searches మళ్లీ లోడ్ చేయండి':'Reload saved searches');
+          expect(names.some(n=>n.endsWith(lang==='te'?'షార్ట్‌లిస్ట్ మళ్లీ లోడ్ చేయండి':'Reload shortlist'))).toBeTruthy();
+          expect(names.some(n=>n.endsWith(lang==='te'?'Saved searches మళ్లీ లోడ్ చేయండి':'Reload saved searches'))).toBeTruthy();
         }
         const counts = new Map<string,number>();
         for (const n of names) counts.set(n, (counts.get(n)||0)+1);
