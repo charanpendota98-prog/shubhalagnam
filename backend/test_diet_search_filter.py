@@ -94,12 +94,38 @@ class DietSearchFilter(unittest.TestCase):
         got = ids(search("gender=groom"))
         self.assertEqual(got, {"MVDSF00010", "MVDSF00011", "MVDSF00012", "MVDSF00013"})
 
-    def test_signed_out_search_returns_teaser_rows_without_identity(self):
-        body = client.get("/api/search?gender=groom&diet=Vegetarian").json()
+    def test_signed_out_search_returns_no_rows_and_no_existence_signal(self):
+        """A stranger gets the same answer whether the filter matches many or none.
+
+        This used to assert that a signed-out search returned teaser rows with no
+        identity fields. The rows themselves were the leak: a page of them, paged a
+        hundred at a time, walked the approved set, and the endpoint is now one
+        integer for a stranger. So the property asserted is the one that matters: no
+        rows and no member data, for a filter that would match several members and
+        for one that matches nobody alike. The count still differs between the two,
+        and that is the deliberate trade recorded beside the route - a visitor has to
+        be able to learn that there is something behind the door - so it is asserted
+        as the only difference rather than forbidden.
+        """
+        matches_many = client.get("/api/search?gender=groom&diet=Vegetarian")
+        matches_none = client.get("/api/search?gender=groom&diet=Vegetarian&district=NoSuchDistrict")
+        self.assertEqual(matches_many.status_code, 200, matches_many.text[:200])
+        self.assertEqual(matches_none.status_code, matches_many.status_code)
+        body = matches_many.json()
         self.assertIs(body.get("teaser"), True)
-        self.assertTrue(body.get("results"))
-        for row in body["results"]:
-            self.assertNotIn("tsap_id", row)
+        self.assertIs(body.get("signin_required"), True)
+        self.assertEqual(body.get("results"), [])
+        self.assertEqual(body.get("count"), 0)
+        other = matches_none.json()
+        self.assertEqual(other.get("results"), [])
+        self.assertEqual(other.get("count"), 0)
+        # Everything except the count is identical; the count is the one number the
+        # route exists to give a stranger, so it is expected to differ.
+        differing = {key for key in body if body.get(key) != other.get(key)}
+        self.assertTrue(differing <= {"total"}, f"the anonymous answer differs beyond the count: {differing}")
+        self.assertGreater(body.get("total", 0), other.get("total", 0))
+        for secret in ("MVDSF00010", "MVDSF00011", "MVDSF00012", "MVDSF00013"):
+            self.assertNotIn(secret, matches_many.text)
 
     def test_overlong_diet_rejected(self):
         response = search("gender=groom&diet=" + "x" * 501)
