@@ -26,7 +26,9 @@ def _endpoint(religion="Hindu", prefs=None):
              "VERIFIED_PHONES": set(), "DB_VIEWS": [], "DB_SAVES": [], "DB_DIGEST": [],
              "DB_REPORTS": [], "DB_BLOCKS": [],
              # The must-have guard has its own tests; here it must stay quiet.
-             "_must_have_that_matches_nobody": lambda user, keys: ""}
+             "_must_have_that_matches_nobody": lambda user, keys: "",
+             "_evaluate_partner_preferences_match": lambda user, prefs, c: (False, {}),
+             "safe_user": lambda u: dict(u)}
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), scope)
     return scope["save_partner_preferences"], user, saves
 

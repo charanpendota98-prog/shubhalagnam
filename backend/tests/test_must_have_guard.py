@@ -81,6 +81,8 @@ def test_the_save_route_answers_409_with_the_field_named(site):
         "DB_USERS": site, "DB_INTERESTS": [], "DB_PAYMENTS": [], "DB_OTPS": {},
         "VERIFIED_PHONES": set(), "DB_VIEWS": [], "DB_SAVES": [], "DB_DIGEST": [],
         "DB_REPORTS": [], "DB_BLOCKS": [],
+        "_evaluate_partner_preferences_match": lambda user, prefs, c: (False, {}),
+        "safe_user": lambda u: dict(u),
         "_must_have_that_matches_nobody": M._must_have_that_matches_nobody,
         "_MF": __import__("match_fit"),
     }
