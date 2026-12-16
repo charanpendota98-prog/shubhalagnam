@@ -23,7 +23,7 @@ test("core workspaces have explicit bilingual context metadata", () => {
     assert.match(frame, new RegExp(`"${key.replace("/", "\\/")}":`), `${key} needs route context`);
   }
   assert.match(frame, /No star-only score, invented chart, or marriage verdict/);
-  assert.match(frame, /Star-only score, ఊహించిన chart లేదా వివాహ తీర్పు లేదు/);
+  assert.match(frame, /నక్షత్రం మాత్రమే చూసి ఇచ్చే మార్కు లేదు, ఊహించిన జాతక చిత్రం లేదా వివాహ తీర్పు లేదు/);
 });
 
 test("the default Telugu route context carries no English outside the allow-list", () => {
@@ -80,6 +80,33 @@ test("every visitor route that is not a member workspace declares its own contex
   // A nested route only wins when its own directory declares the context, so a
   // vendor id, a review token or a CMS slug still lands on its parent route.
   assert.match(frame, /if \(ROUTES\[nested\]\) return nested;/);
+});
+
+test("no route context carries English outside the allow-list, apart from named initialisms", () => {
+  // The same rule the default context is held to, applied to every entry: a Latin
+  // word in a Telugu field has to be everyday English the site keeps in English
+  // (scripts/i18n-audit.mjs ALLOWED_ENGLISH). The four exceptions are named one by
+  // one, not matched by an all-caps pattern, because a pattern would also wave
+  // through anything else written in capitals:
+  //   RSVP  the reply term on /events, which members meet on the invitation itself
+  //   SLO   the reliability term on /status
+  //   DR    disaster recovery on /status
+  // The audit's own isNonCopy() already treats short all-caps tokens as non-copy,
+  // so the guard agrees with the audit instead of inventing a second rule.
+  const INITIALISMS = new Set(["RSVP", "SLO", "DR"]);
+  const body = frame.slice(frame.indexOf("const ROUTES"), frame.indexOf("\n};", frame.indexOf("const ROUTES")));
+  const offenders = [];
+  for (const entry of body.matchAll(/^ {2}"([^"]+)": \{(.*)\},?$/gm)) {
+    const [, route, rest] = entry;
+    for (const field of ["zoneTe", "labelTe", "noteTe", "headlineTe", "leadTe"]) {
+      const value = (rest.match(new RegExp(`${field}: '([^']*)'|${field}: "([^"]*)"`)) || []).slice(1).find(Boolean) || "";
+      if (!value) continue;
+      const outside = (value.match(/[A-Za-z][A-Za-z'-]*/g) || [])
+        .filter((word) => !ALLOWED_ENGLISH.has(word.toLowerCase()) && !INITIALISMS.has(word.toUpperCase()));
+      if (outside.length) offenders.push(`${route} ${field}: ${outside.join(", ")}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `English outside the allow-list in Telugu route copy:\n${offenders.join("\n")}`);
 });
 
 test("route chrome is responsive and keeps the page content in its own layer", () => {
