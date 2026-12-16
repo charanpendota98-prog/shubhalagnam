@@ -4484,9 +4484,10 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "has_photo": has_photo,
         "photo_url": "",
         # A verification badge is worth something to a member choosing a match, and
-        # nothing to a stranger, who has no use for it and no right to it (main,
-        # 2026-12-16). Members keep selfie_verified and id_verified on the signed-in
-        # row; no anonymous surface carries them, this one included.
+        # nothing to a stranger, who has no use for it and no right to it. Decision:
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # Members keep selfie_verified and id_verified on the signed-in row; no
+        # anonymous surface carries them, this one included.
         "boosted": boosted,
         "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
@@ -10410,7 +10411,8 @@ def _daily_teaser_window(pool: list, cap: int, day: str) -> list:
     This strip used to `random.shuffle` the entire approved pool on every request,
     so repeated anonymous calls sampled the whole member base a few rows at a time:
     the strongest anonymous surface on the site, and an accident rather than a
-    decision (main, 2026-12-16). The order is now stable and the window rotates on
+    decision. Decision: agreed 2026-12-16 and implemented in the same change that
+    records it. The order is now stable and the window rotates on
     the calendar day, so a caller sees exactly what the daily curated strip already
     exposes and nothing more. A new approval enters the rotation; a day changes it.
     """
@@ -10453,8 +10455,9 @@ def home_teasers(limit: int = 8):
 # ---------------------------------------------------------------------------
 # THE WHOLE ANONYMOUS SURFACE OF THE SEARCH PATH: ONE INTEGER.
 #
-# Decision (main, 2026-12-16), recorded because it was a default before it was a
-# decision: /api/search used to answer a signed-out caller with a page of teaser
+# Decision: agreed 2026-12-16 and implemented in the same change that records it,
+# recorded because it was a default before it was a decision: /api/search used to
+# answer a signed-out caller with a page of teaser
 # rows (age, gender, district, marital state and the review flags) plus the total,
 # paged 100 at a time, so a stranger could walk the entire approved set while the
 # page hid those same members behind a register wall. Aggregate counts are normal
@@ -10843,8 +10846,9 @@ def advanced_search(
         results_page = serialized
 
     if _list_viewer is None and not _search_is_staff(request):
-        # The door (main, 2026-12-16): an anonymous caller gets the count and no
-        # rows. This used to answer with a page of teaser rows - age, gender,
+        # The door: an anonymous caller gets the count and no rows. Decision:
+        # agreed 2026-12-16 and implemented in the same change that records it.
+        # This used to answer with a page of teaser rows - age, gender,
         # district, marital state - which let a stranger walk the whole approved
         # set a hundred at a time while the page hid those same members behind a
         # register wall. The total stays, because a visitor needs to know there is
