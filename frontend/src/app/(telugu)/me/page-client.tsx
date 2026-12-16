@@ -172,6 +172,12 @@ export default function MePage() {
           congratulations: !!data.congratulations,
           message: apiDisplayMessage(data, te, te ? "మీ ప్రొఫైల్ ఆపేశాం." : "Your profile has been hidden."),
         });
+        // The server has already taken the profile out of public search, so the
+        // badge and the "show profile again" control have to follow the response
+        // now instead of waiting for the next page load. Before this, the member
+        // was told the profile was still visible and the undo control was hidden
+        // until they reloaded, which invites a second, pointless hide.
+        setVisibility(data.profile_visibility === "visible" ? "visible" : "hidden");
         localStorage.removeItem("tsap_id");
         localStorage.removeItem("tsap_token");
         localStorage.removeItem("tsap_last_id");
