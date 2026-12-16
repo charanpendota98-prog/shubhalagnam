@@ -263,8 +263,22 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
 
     hidden_search = client.get(f"/api/search/{HIDDEN_ID}")
     synthetic_search = client.get(f"/api/search/{SYNTH_ID}")
-    check("deactivated profile is unavailable by guessed public ID", hidden_search.status_code == 404)
-    check("synthetic profile guard remains active for direct-ID search", synthetic_search.status_code == 404)
+    # Both are unavailable to a stranger, and the route now says so the same way for
+    # every id: 200 with a sign-in notice and no profile. The 404 these checks used to
+    # require also confirmed to a stranger that the id had been a real member; the
+    # uniform answer carries no such distinction, so the assertion is about the body.
+    never_existed = client.get("/api/search/TSAP-F-NEVER-EXISTED")
+    check("deactivated profile is unavailable by guessed public ID",
+          hidden_search.status_code == 200
+          and "profile" not in hidden_search.json()
+          and hidden_search.text == never_existed.text
+          and not leaks(hidden_search.json()),
+          hidden_search.text[:160])
+    check("synthetic profile guard remains active for direct-ID search",
+          synthetic_search.status_code == 200
+          and "profile" not in synthetic_search.json()
+          and synthetic_search.text == never_existed.text,
+          synthetic_search.text[:160])
 
     # /api/search answers a signed-out caller with teaser rows that carry no identity
     # (0083/0090), so eligibility and row shape are checked on the member listing, the
