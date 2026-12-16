@@ -66,3 +66,11 @@
 .mv-matches-workspace .matches-hero h1 { color: #fff6ea; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
 .mv-matches-workspace .matches-hero p:last-of-type { font-size: 16px; line-height: 1.7; color: #f1e1d2; }
 @media (max-width:767px) { .mv-matches-workspace .matches-hero > .hero-bd .hero-bd__glow { display: none; } }
+
+/* First frame before the session probe answers. Both states are rendered and
+   exactly one is shown: the loading skeleton for a browser that carries a
+   session hint, the sign-in card for one that does not. The class comes from
+   the inline hint script in page.tsx, which runs while the document is still
+   parsing, so neither audience sees a frame of the other's state. */
+.mv-member-hint .mv-gate-first-frame { display: none !important; }
+html:not(.mv-member-hint) .mv-pending-first-frame { display: none !important; }

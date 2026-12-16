@@ -50,6 +50,7 @@ import hardening as H
 import main
 import smart12 as S12
 import astro as AST
+import ashtakoot as ASHT
 import ads as ADS
 import channels_config as CC
 import telegram_bot as TB
@@ -192,19 +193,42 @@ check("D11 nadi 9-9-9", nadis.count("adi") == 9 and nadis.count("madhya") == 9 a
 check("D12 12 rasis + lords", len(AST.RASIS) == 12 and len(AST.RASI_LORD) == 12)
 
 # ═══════════════════════════════════════════════════════════════════════════
-section("E. ASTROLOGY EVIDENCE GATE")
-# ═══════════════════════════════════════════════════════════════════════════
-# Star/rasi labels are retained as member-entered metadata only.  No legacy
-# calculator may turn them into a 36-guna total, dosha flag, or verdict.
-g = AST.guna_milan("Rohini", "Vrishabha", "Mrigasira", "Vrishabha")
-check("E1 guna result unavailable without reviewed Jathakam",
-      g.get("available") is False and g.get("calculation_available") is False
-      and g.get("status") == "jathakam_review_required")
-check("E2 no fabricated guna totals, kootas, or doshas",
-      g.get("total_36") is None and g.get("percent") is None
-      and g.get("kootas") == [] and g.get("doshas") == [])
-check("E3 missing and present star/rasi inputs use the same safe contract",
-      AST.guna_milan("", "", "Rohini", "Vrishabha").get("status") == "jathakam_review_required")
+section("E. ASHTAKOOTA CONTRACT")
+# ═══════════════════════════════════════════════════════════════════
+# Star/rasi fields are member-entered metadata, so any calculation built on them
+# has to carry its own label, show its working, and never read as a verdict. The
+# old star-only calculators in astro.py and porutham.py stay fail-closed; the one
+# calculation the product offers lives in ashtakoot.py and is gated here.
+_HINDU_BRIDE = {"religion": "Hindu", "star": "Rohini", "rasi": "Vrishabha"}
+_HINDU_GROOM = {"religion": "Hindu", "star": "Mrigasira", "rasi": "Vrishabha"}
+_ak = ASHT.ashtakoot(_HINDU_BRIDE, _HINDU_GROOM)
+
+_VERDICT_WORDS = ("perfect", "best match", "guaranteed", "will marry", "soulmate",
+                  "destined", "verdict", "ఖచ్చిత", "ఉత్తమ", "హామీ", "తీర్పు")
+
+check("E1 the calculation carries its label in both languages and never claims a verdict",
+      _ak.get("available") is True
+      and "not a jathakam" in (_ak.get("label_en") or "")
+      and "జాతకం కాదు" in (_ak.get("label_te") or "")
+      and not any(word in ((_ak.get("label_en") or "") + (_ak.get("label_te") or "")).lower()
+                  for word in _VERDICT_WORDS)
+      and "%" not in ((_ak.get("label_en") or "") + (_ak.get("label_te") or "")))
+
+_rows = _ak.get("rows") or []
+check("E2 every koota is shown with its inputs, its rule and its points, and the total is the sum of the rows",
+      len(_rows) == 8
+      and all(row.get("inputs_en") and row.get("inputs_te") and row.get("rule_en")
+              and row.get("rule_te") and isinstance(row.get("points"), (int, float))
+              and row.get("max") for row in _rows)
+      and _ak.get("total") == sum(row["points"] for row in _rows)
+      and _ak.get("computed_out_of") == sum(row["max"] for row in _rows)
+      and _ak.get("omitted") == [])
+
+check("E3 the calculation is Hindu only, needs both stars and rasis, and defers to a reviewed jathakam",
+      ASHT.ashtakoot({"religion": "Muslim", "star": "Rohini", "rasi": "Vrishabha"}, _HINDU_GROOM).get("status") == "not_hindu_pair"
+      and ASHT.ashtakoot({"religion": "Hindu", "star": "Rohini"}, _HINDU_GROOM).get("status") == "missing_inputs"
+      and ASHT.ashtakoot(_HINDU_BRIDE, _HINDU_GROOM, reviewed_jathakam=True).get("status") == "deferred_to_reviewed_jathakam"
+      and AST.guna_milan("Rohini", "Vrishabha", "Mrigasira", "Vrishabha").get("available") is False)
 
 # ═══════════════════════════════════════════════════════════════════════════
 section("F. DOSHA EVIDENCE + JATHAKAM QUEUE")
