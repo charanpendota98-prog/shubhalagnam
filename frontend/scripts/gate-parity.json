@@ -1,0 +1,19 @@
+{
+  "_comment": "Files a runner does not currently execute. Every entry needs a reason, and scripts/gate-parity.mjs fails if an entry is stale (the file is wired now, or no longer exists), so this list cannot rot the way the orphans it replaces did. Fix the reason or the wiring; never add an entry without one.",
+  "specs": {
+    "tests/pwa-install.spec.ts": "Install-bar placement. Not yet run to green against a built server; wire once it is.",
+    "tests/pwa-cooldown.spec.ts": "Install-bar cooldown policy. Not yet run to green against a built server; wire once it is.",
+    "tests/vendor-cta-price.spec.ts": "Directory empty-state CTA must name the cheapest listing. Not yet run to green; wire once it is.",
+    "tests/hero-artwork.spec.ts": "Decorative artwork must not cross the copy. Needs a full run before it can gate.",
+    "tests/hero-video-requests.spec.ts": "Video request modes (reduced motion, save-data, slow 3g). Needs a full run before it can gate.",
+    "tests/registration-referral-confirmation.spec.ts": "Referral confirmation on registration. Needs a full run before it can gate.",
+    "tests/registration-referral-presentation.spec.ts": "Referral presentation artifacts on registration. Needs a full run before it can gate.",
+    "tests/registration-profile-for.spec.ts": "Who registers decides the stored profile_for value. Needs a full run before it can gate.",
+    "tests/registration-subcommunity-copy.spec.ts": "Sub-community label and hint copy on step 2. Needs a full run before it can gate.",
+    "tests/porutham-click-after-blur.spec.ts": "Regression: a real click on Upload-for-review right after typing the profile id must not be swallowed by the blur status load. Needs a full run before it can gate.",
+    "tests/scenes-status.spec.ts": "Retired Arena clips must stay 404. Needs a full run before it can gate.",
+    "tests/events-rsvp-review.spec.ts": "RSVP count and consent must be explicit and event-scoped. Needs a running backend to exercise the write path.",
+    "tests/workspace-heading-ownership.spec.ts": "One h1 per member workspace route in both languages. Cheap and worth wiring; it was not run to green in this pass."
+  },
+  "scripts": {}
+}

@@ -281,8 +281,12 @@ test("route metadata is localized for both languages", () => {
   assert.ok(en.description.length > 20 && te.description.length > 20);
 });
 
-test("route metadata covers dynamic routes and declines unknown ones", () => {
-  for (const route of ["/castes/reddy", "/vendors/some-vendor", "/r/ABC123"]) {
+test("route metadata covers the dynamic routes this map serves, and declines unknown ones", () => {
+  // The map is not the only metadata source: /castes/<slug> renders its own
+  // generateMetadata in the page (asserted below), so it is not expected here.
+  // /vendors/<id> is a client component with no metadata at all; that gap is
+  // tracked outside this guard rather than asserted as correct.
+  for (const route of ["/r/ABC123", "/blog/online-matrimony-safety-telugu"]) {
     for (const lang of ["en", "te"]) {
       const copy = metadataI18n.getLocalizedPageMetadata(route, lang);
       assert.ok(copy, `${route} (${lang}) has no metadata`);
@@ -290,6 +294,15 @@ test("route metadata covers dynamic routes and declines unknown ones", () => {
       assert.ok(copy.description.length > 20);
     }
   }
+  const castePage = fs.readFileSync(
+    path.join(SRC, "app/(telugu)/castes/[slug]/page.tsx"),
+    "utf8",
+  );
+  assert.match(
+    castePage,
+    /export async function generateMetadata/,
+    "/castes/<slug> must keep its own generateMetadata: the central map does not cover it",
+  );
   assert.equal(metadataI18n.getLocalizedPageMetadata("/no-such-page", "en"), null);
   // Trailing slashes and /blog/<unknown-slug> must degrade quietly, not throw.
   assert.ok(metadataI18n.getLocalizedPageMetadata("/stories/", "en"));

@@ -76,13 +76,13 @@ test("every lib module is reachable from the app or from a test", () => {
 
 test("every API path the frontend calls exists on the backend", () => {
   const routes = new Set();
+  // Routes are declared on the FastAPI app and on APIRouter instances alike:
+  // backend/routers/*.py uses `@router.get(...)`, and an `@app.`-only pattern
+  // reported 24 live endpoints as missing. Match any decorator object.
   for (const match of backendSources.matchAll(
-    /@app\.(?:get|post|put|patch|delete|head|options)\(\s*"([^"]+)"/g,
+    /@[A-Za-z_][A-Za-z0-9_]*\.(?:get|post|put|patch|delete|head|options)\(\s*"([^"]+)"/g,
   )) {
     routes.add(match[1]);
-  }
-  for (const match of backendSources.matchAll(/APIRouter\(\)|include_router\([^)]*\)/g)) {
-    // Router-mounted modules are already part of backendSources, nothing to do.
   }
   assert.ok(routes.size > 100, `expected the backend route table, found ${routes.size}`);
 

@@ -32,9 +32,14 @@ for (const lang of ["en", "te"] as const) {
   });
 
   for (const route of GATED.filter((r) => r !== "/control")) {
-    test(`signed out ${lang}: ${route} still answers 404, not the dashboard`, async ({ page }) => {
-      const response = await page.goto(localeHref(route, lang));
-      expect(response?.status(), `${route} must not render without a session`).toBe(404);
+    test(`signed out ${lang}: ${route} still redirects to the login form, not the dashboard`, async ({ page }) => {
+      // The gate redirects a visitor with no credential at all to the sign-in
+      // form (lib/control-page.ts and src/proxy.ts say why: a visitor who has
+      // never signed in is being asked to sign in, not told the page does not
+      // exist). The 404 is reserved for a credential the verifier rejects, and
+      // the forged-cookie test below covers that path.
+      await page.goto(localeHref(route, lang));
+      await expect(page).toHaveURL(/\/control\/login$/);
       await expect(page.getByRole("heading", { name: "Private operations" })).toHaveCount(0);
     });
   }

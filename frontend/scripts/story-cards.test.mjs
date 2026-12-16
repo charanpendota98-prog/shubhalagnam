@@ -116,4 +116,8 @@ check("HomeStories renders the disclaimer", /storyDisclaimer\(/.test(source));
 check("HomeStories never renders tsap_id", !/tsap_id/.test(source));
 
 console.log(`story-cards: ${pass} passed, ${fail} failed`);
+if (pass === 0) {
+  console.error(`story-cards: ran zero assertions, which is not a pass`);
+  process.exit(1);
+}
 if (fail) process.exit(1);

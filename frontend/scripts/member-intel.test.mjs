@@ -224,6 +224,10 @@ check("verification is described as recorded checks, never as trust", () => {
 });
 
 console.log(`\n🌊 MEMBER INTELLIGENCE — ${passed} passed, ${failures.length} failed`);
+if (passed === 0) {
+  console.error("member-intel: ran zero assertions, which is not a pass");
+  process.exit(1);
+}
 if (failures.length) {
   console.error(`\nFAILED:\n  ❌ ${failures.join("\n  ❌ ")}`);
   process.exit(1);
