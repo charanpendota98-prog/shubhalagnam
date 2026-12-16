@@ -397,19 +397,31 @@ import advanced11 as A11
 
 @asynccontextmanager
 async def _app_lifespan(_application):
-    """Run startup gates before advertising readiness, then flush on shutdown."""
+    """Run startup gates before advertising readiness, then flush on shutdown.
+
+    Only work a request depends on may run here. uvicorn binds the listening
+    socket after this function's startup half returns, so every second spent
+    here is a second Caddy has no upstream and answers 502 to visitors. The
+    boot snapshot therefore runs as a background task, started after the port
+    is open (2026-12-15: two deploys showed visitors a 502 error page).
+    """
     install_review_log_filters()
     _application.state.ready = False
     OBS.set_ready(False)
     await _startup_publisher()
-    await _startup_backup39()
     _application.state.ready = True
     OBS.set_ready(True)
+    snapshot_task = asyncio.create_task(_startup_backup39())
+    _application.state.startup_snapshot_task = snapshot_task
     try:
         yield
     finally:
         _application.state.ready = False
         OBS.set_ready(False)
+        # Never wait for the snapshot on the way down: it writes a private tmp
+        # file and renames it into place, so a cancelled copy leaves no partial
+        # zip, and a deploy must not be held up by it.
+        snapshot_task.cancel()
         await _shutdown_flush_db()
 
 
@@ -14200,11 +14212,34 @@ async def _shutdown_flush_db():
         print("[DB] shutdown flush fail:", str(e)[:120])
 
 
+# Seconds to let the first requests through before spending CPU on the snapshot.
+_STARTUP_SNAPSHOT_DELAY_S = 2.0
+
+
+def _write_startup_snapshot() -> str:
+    import backup39
+    return backup39.auto_snapshot("startup")
+
+
 async def _startup_backup39():
+    """Rolling boot snapshot, taken after the server is answering.
+
+    What it is for: a local, last-10-kept copy of the state files for a manual
+    restore (backup39.auto_snapshot). Nothing reads it during boot, so nothing
+    requires it to finish before the first request - and making it finish first
+    is what put a 502 in front of every restart. Measured on the production
+    host 2026-12-16: 27 ms for the then-current 15 MB state, and it grows with
+    the data, so it must not sit in the boot path at all.
+    """
     try:
-        import backup39
-        _p = backup39.auto_snapshot("startup")
+        await asyncio.sleep(_STARTUP_SNAPSHOT_DELAY_S)
+        _t0 = time.monotonic()
+        _p = await asyncio.to_thread(_write_startup_snapshot)
         print("[BACKUP39] startup snapshot:", _p)
+        print("[BACKUP39] startup snapshot took %.2fs, after the port opened"
+              % (time.monotonic() - _t0))
+    except asyncio.CancelledError:
+        raise
     except Exception as _e:
         print("[BACKUP39] snapshot skip:", _e)
 

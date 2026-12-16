@@ -1,0 +1,90 @@
+# Live Mana Vivaha reverse proxy, with the retry that keeps a backend restart
+# from reaching visitors as a 502.
+#
+# Copy to /etc/caddy/Caddyfile and `sudo caddy validate --config /etc/caddy/Caddyfile`
+# before `sudo systemctl reload caddy`. Everything here except the two
+# lb_try_* lines is the configuration that was serving on 2026-12-16.
+{
+	grace_period 30s
+}
+
+manavivaha.in, www.manavivaha.in {
+	# These four prefixes are served by FastAPI. Sending them straight to the backend
+	# removes the Next rewrite hop that was resetting sockets on keep-alive races.
+	#
+	# A deploy restarts the backend as stop-then-start, and uvicorn does not bind
+	# 8003 until its startup work finishes, so Caddy has no upstream for that whole
+	# boot (measured 2026-12-16: 9.1 s of 502 on a live restart). lb_try_duration
+	# makes Caddy hold the request and re-dial instead of answering 502; 15s covers
+	# that boot with margin. Caddy retries after a failed connection for every
+	# method, request body included, so a POST that never reached the backend is
+	# replayed rather than dropped.
+	handle /api/* {
+		reverse_proxy localhost:8003 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+	handle /photos/* {
+		reverse_proxy localhost:8003 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+	handle /cards/* {
+		reverse_proxy localhost:8003 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+	handle /voice/* {
+		reverse_proxy localhost:8003 {
+			lb_try_duration 15s
+			lb_try_interval 250ms
+		}
+	}
+	# Everything else stays on Next. The frontend flips blue/green, so it has no
+	# no-upstream window to cover; a frontend that fails to boot is a different
+	# failure that a retry cannot paper over.
+	handle {
+		reverse_proxy localhost:3003
+	}
+	encode gzip
+
+	# New member-bearing query parameters must be added to the delete list below, or they sit in this log for 7 days.
+	log {
+		output file /var/log/caddy/manavivaha-access.log {
+			roll_size 50MiB
+			roll_keep 5
+			roll_keep_for 168h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>tls delete
+				user_id delete
+				resp_headers delete
+				request>uri query {
+					delete text
+					delete q
+					delete phone
+					delete caste
+					delete religion
+					delete token
+					delete tsap_id
+					delete code
+					delete ref
+					delete user
+					delete id
+					delete pn
+					delete pa
+					delete am
+				}
+			}
+		}
+	}
+}
