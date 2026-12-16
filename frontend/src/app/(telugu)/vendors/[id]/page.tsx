@@ -1,4 +1,5 @@
 "use client";
+import { VendorDirectoryLink } from "@/components/VendorDiscovery";
 
 import "@/components/partner-workspace.css";
 import { IndianRupee, MessageCircle, Search, Smartphone, Star } from "lucide-react";
@@ -169,9 +170,9 @@ export default function VendorDetailPage() {
         <div className="bg-white rounded-3xl border border-gold/30 p-6 text-center max-w-md">
           <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
           <h1 className="mt-2 text-xl font-bold text-maroon">{te ? "Vendor వివరాలు" : "Vendor details"}</h1><p role="alert" className="mt-2 font-bold text-maroon">⚠️ {err}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="mt-3 block font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
-          <Link href="/vendors" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
+          <VendorDirectoryLink href="/vendors" className="mt-3 inline-block gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
             {te ? "🏪 Vendors list చూడండి" : "🏪 See vendors list"}
-          </Link>
+          </VendorDirectoryLink>
         </div>
       </div>
     );
@@ -183,7 +184,7 @@ export default function VendorDetailPage() {
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-20">
       <section className="vendor-hero maroon-gradient relative isolate overflow-hidden text-white"><HeroBackdrop base="hindu-3" />
         <div className="max-w-5xl mx-auto px-4 py-8">
-          <div className="text-[12px] opacity-90 mb-1"><Link href="/vendors" className="underline">← Vendors</Link></div>
+          <div className="text-[12px] opacity-90 mb-1"><VendorDirectoryLink href="/vendors" className="underline">← Vendors</VendorDirectoryLink></div>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">

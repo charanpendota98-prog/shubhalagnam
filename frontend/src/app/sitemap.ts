@@ -1,10 +1,14 @@
+import { readVendorDiscovery } from "@/lib/vendor-discovery";
 import type { MetadataRoute } from "next";
 import { allSeoSlugs, districtSeoSlugs } from "@/lib/seo-pages";
 import { BLOG_ARTICLES } from "@/lib/blog";
 
 const SITE = process.env.SITE_URL || "https://manavivaha.in";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const showVendorDirectory = await readVendorDiscovery(process.env.BACKEND_URL || "http://127.0.0.1:8000");
   // Deterministic content revision timestamp so crawlers are not misled by per-request Date() churn (MV-017).
   const now = new Date("2026-11-13T00:00:00.000Z");
   const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
@@ -40,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/stories", priority: 0.7, freq: "weekly" },
   ];
 
-  const base = routes.map((r) => ({
+  const base = routes.filter(({ path }) => path !== "/vendors" || showVendorDirectory).map((r) => ({
     url: `${SITE}${r.path}`,
     lastModified: now,
     changeFrequency: r.freq,

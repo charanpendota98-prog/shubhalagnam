@@ -1,4 +1,5 @@
 "use client";
+import { useVendorDiscovery } from "@/components/VendorDiscovery";
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 /**
@@ -66,6 +67,7 @@ const CATEGORY_CHIPS = [
 ];
 
 export default function HomeVendorsShowcase() {
+  const showVendorDirectory = useVendorDiscovery();
   const { lang } = useLang();
   const te = lang === "te";
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -73,6 +75,7 @@ export default function HomeVendorsShowcase() {
   const [activeCat, setActiveCat] = useState<string>("all");
 
   useEffect(() => {
+    if (!showVendorDirectory) return;
     const controller = new AbortController();
     const load = async () => {
       try {
@@ -88,7 +91,9 @@ export default function HomeVendorsShowcase() {
     };
     void load();
     return () => controller.abort();
-  }, []);
+  }, [showVendorDirectory]);
+
+  if (!showVendorDirectory || vendors.length === 0) return null;
 
   const filteredVendors = (activeCat === "all"
     ? vendors

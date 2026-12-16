@@ -1,4 +1,5 @@
 "use client";
+import { VendorDirectoryLink } from "@/components/VendorDiscovery";
 
 import { BarChart3, Check, CircleAlert, ClipboardCopy, KeyRound, ListChecks, LoaderCircle, Lock, Package, Smartphone, Store, Wallet } from "lucide-react";
 
@@ -195,9 +196,9 @@ export default function VendorRegisterPage() {
                   ? <><Package aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "ప్రైవేట్ ప్రచారం కిట్ (రివ్యూ తర్వాత)" : "Private promo kit (after review)"}</>
                   : <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "మీ vendor page (dashboard)" : "Your vendor page (dashboard)"}</>}
               </Link>
-              <Link href="/vendors" className="border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
+              <VendorDirectoryLink href="/vendors" className="border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
                 <Store aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Vendors directory
-              </Link>
+              </VendorDirectoryLink>
             </div>
           </div>
           {res.vendor_token && <div className="bg-white rounded-2xl border border-gold/30 p-4 text-[12px]">
@@ -223,7 +224,7 @@ export default function VendorRegisterPage() {
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-24">
       <section className="relative isolate">
         <div className="max-w-3xl mx-auto px-4 pt-4">
-          <Link href="/vendors" className="text-[12px] font-bold text-maroon underline">← Vendors</Link>
+          <VendorDirectoryLink href="/vendors" className="text-[12px] font-bold text-maroon underline">← Vendors</VendorDirectoryLink>
         </div>
         <div className="max-w-6xl mx-auto px-4 mt-2">
           <SceneStage

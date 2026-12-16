@@ -1,3 +1,4 @@
+import { VendorDiscoveryProvider } from "@/components/VendorDiscovery";
 import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
 import SiteHeader from "@/components/SiteHeader";
@@ -138,6 +139,7 @@ export default function SiteShell({
         <LangProvider initialLang={initialLang}>
           <LocaleAnchor href="#main-content" className="skip-link">{initialLang === "te" ? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"}</LocaleAnchor>
           <SiteAmbience />
+          <VendorDiscoveryProvider>
           <SiteHeader />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
@@ -146,6 +148,7 @@ export default function SiteShell({
           <StickyCTA />
           <PWA />
           <BackToTop />
+          </VendorDiscoveryProvider>
         </LangProvider>
       </body>
     </html>

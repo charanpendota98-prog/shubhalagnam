@@ -1,5 +1,7 @@
 "use client";
 
+import { useVendorDiscovery } from "@/components/VendorDiscovery";
+
 /**
  * 💍 THE TELUGU WEDDING, STEP BY STEP
  * ===================================
@@ -449,6 +451,10 @@ function RevealText({ text }: { text: string }) {
 }
 
 export default function WeddingStorySection() {
+  /* The fourth stage points at the vendor directory. While no listing is published
+     that link would lead to an empty shelf, so the editorial card stays and its
+     CTA waits for the first real listing. */
+  const showVendorDirectory = useVendorDiscovery();
   const { lang } = useLang();
   const te = lang === "te";
   const L = te ? COPY.te : COPY.en;
@@ -604,10 +610,12 @@ export default function WeddingStorySection() {
                   </span>
                   <h3 className={`cs-card__title ${te ? "telugu" : ""}`}>{step.title}</h3>
                   <p className={`cs-card__body ${te ? "telugu" : ""}`}>{step.body}</p>
-                  <Link href={HREFS[index]} className="cs-card__link">
-                    {step.link}
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
+                  {(showVendorDirectory || HREFS[index] !== "/vendors") && (
+                    <Link href={HREFS[index]} className="cs-card__link">
+                      {step.link}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
               </div>
             </li>
