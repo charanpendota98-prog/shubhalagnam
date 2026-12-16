@@ -3,7 +3,7 @@
   "decided": "2026-12-15",
   "owner": "Cherry Pendota",
   "rule": "Common English words that people say in everyday speech stay English, written in Telugu script. Verbs, negations and policy actions are Telugu. One form per word, applied everywhere, shipped strings only.",
-  "how_to_use": "Copy and specs read this file. A rejected form must not appear in frontend/src or backend; scripts/telugu-vocabulary.test.mjs enforces it. Add a word here when it is decided, never in a chat message. A word may carry allowed_paths for input-matching lists, where the old form is what a user types rather than copy we render; a stale allowance fails the test.",
+  "how_to_use": "Copy and specs read this file. A rejected form must not appear in frontend/src or backend; scripts/telugu-vocabulary.test.mjs enforces it. Add a word here when it is decided, never in a chat message. A word may carry allowed_paths for input-matching lists, where the old form is what a user types rather than copy we render; a stale allowance fails the test. A rejected_stems entry is a spelling that must not start any word in the tree, for families whose inflected forms (passive, participle, plural) are what actually appear in copy.",
   "words": [
     {
       "concept": "review",
@@ -40,8 +40,24 @@
     {
       "concept": "mobile",
       "chosen": "ఫోన్",
-      "rejected": [],
-      "note": "No shipped string carries the old form. మొబైల్ survives in two code comments in components/StickyCTA.tsx, which are not copy and are left alone."
+      "rejected": [
+        "మొబైల్"
+      ],
+      "note": "No shipped string carried the old form when this was decided, so it was left unguarded; the three remaining places are two comments, an input matcher and a fixture. Guarded now so a new one cannot appear.",
+      "allowed_paths": [
+        {
+          "path": "frontend/src/components/StickyCTA.tsx",
+          "why": "two code comments about the mobile nav, not copy"
+        },
+        {
+          "path": "backend/phase2_store.py",
+          "why": "phone-cue matcher for what a member types, not copy that renders"
+        },
+        {
+          "path": "backend/test_review_link_privacy.py",
+          "why": "fixture of the phone labels a member types, not copy that renders"
+        }
+      ]
     },
     {
       "concept": "free",
@@ -56,8 +72,20 @@
       "chosen": "వెరిఫై",
       "rejected": [
         "ధృవీకరణ",
-        "ధృవీకరించు"
-      ]
+        "ధృవీకరించు",
+        "ధ్రువీకరించు"
+      ],
+      "rejected_stems": [
+        "ధృవీకర",
+        "ధ్రువీకర"
+      ],
+      "allowed_paths": [
+        {
+          "path": "backend/test_matchbot_otp_gate.py",
+          "why": "test docstring quoting the old OTP message, not copy that renders"
+        }
+      ],
+      "note": "The decision was validated against the ధృ spelling and the site carried ధ్రు in three caveats, so the stem list covers both spellings and every inflection. వెరిఫికేషన్ is the same decision as a noun."
     },
     {
       "concept": "porutham",
@@ -119,6 +147,20 @@
         "వివాహ స్థితి"
       ],
       "note": "Backend carried the adjectival form in six places, the frontend the shorter one in five. The adjective wins."
+    },
+    {
+      "concept": "account",
+      "chosen": "ఖాతా",
+      "rejected": [
+        "అకౌంట్"
+      ],
+      "allowed_paths": [
+        {
+          "path": "backend/support_kb.py",
+          "why": "synonym map for what a user types into the support bot, not copy that renders"
+        }
+      ],
+      "note": "Decided in #383: ఖాతా is the member's account, అకౌంట్ is a transliteration the table rejected. Two member-facing registration messages still carry it and are baselined in the guard, not allowed."
     },
     {
       "concept": "check-confirm",
