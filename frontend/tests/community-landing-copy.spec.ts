@@ -6,8 +6,14 @@ for(const lang of ['en','te'])for(const width of [320,1280])for(const role of ['
 // The server HTML carries one description meta; a second node appears at hydration, so wait
 // for the route's own description to be final before reading, then hold it to the claim,
 // the absence of a price figure, and the pricing disclosure.
-const pageDescription=page.locator('meta[name="description"][content*="interest"]');
-await expect(pageDescription.first()).toHaveAttribute('content',/(first\s+(3|three)|\b3\b|\bthree\b)[^.;]*interest\s+request/i);
+// The offer is stated in the page's own language, so the locator and the pattern each accept
+// either language. A guard that greps only the Latin phrasing measures the language the claim is
+// written in, not the claim, and it fires on every page that is properly localised. Both arms
+// still require the NUMBER next to the offer word in the same sentence, so a page that says
+// nothing about three free requests fails either way.
+const OFFER=/(first\s+(3|three)|\b3\b|\bthree\b|మొదటి\s*3)[^.;]*?(interest\s+requests?|ఆసక్తి\s*రిక్వెస్ట్)/i;
+const descriptionContents=()=>page.locator('meta[name="description"]').evaluateAll(ns=>ns.map(n=>n.getAttribute('content')||''));
+await expect.poll(async()=>(await descriptionContents()).some(d=>OFFER.test(d)),{message:'a description meta states the free-request offer in the page own language'}).toBe(true);
 // Exactly one description meta, counted after the page has settled. A retrying count would
 // pass on the first poll, before the hydration write lands, so this reads once after the same
 // two-second settle the before/after measurement used: two nodes is the duplicate that #400
