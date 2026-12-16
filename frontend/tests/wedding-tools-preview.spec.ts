@@ -2,6 +2,7 @@ import {localeHref} from "./locale-href";
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 const out='artifacts/mv-wedding-tools-review';fs.mkdirSync(out,{recursive:true});
+test.use({timezoneId:'Asia/Kolkata'});
 for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding tools ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:950});await page.emulateMedia({reducedMotion:'reduce'});await page.addInitScript(l=>{localStorage.setItem('tsap_lang',l);window.print=()=>{(window as any).fixturePrints=((window as any).fixturePrints||0)+1}},lang);
  const errors:string[]=[],writes:string[]=[];page.on('pageerror',e=>errors.push(e.message));let astroMode='pending_review';
@@ -26,10 +27,10 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
    const expectNoExport = async () => {
     const downloadStarted = page.waitForEvent('download', { timeout: 1500 }).then(() => true, () => false);
     await downloadButton.evaluate((button) => (button as HTMLButtonElement).click());
+    expect(await downloadStarted).toBe(false);
     await expect(alert).toHaveText(lang === 'te'
      ? 'కార్డ్ డౌన్‌లోడ్ చేయడానికి ముందు వధువు, వరుడి పేర్లు ఇవ్వండి.'
      : 'Add the bride and groom names before downloading the card.');
-    expect(await downloadStarted).toBe(false);
    };
    if (width === 390) {
     await expectNoExport();
@@ -52,7 +53,14 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
    await expect(invitationCard).toContainText(groomName);
    await shot('lagna-filled', 'article');
    if (width === 390) {
+    if (lang === 'te') await page.clock.setFixedTime(new Date('2026-12-16T09:02:00.000Z'));
     await page.evaluate(() => {
+     const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+     (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText = [];
+     CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText.push(String(text));
+      return originalFillText.call(this, text, x, y, maxWidth);
+     };
      const originalClick = HTMLAnchorElement.prototype.click;
      HTMLAnchorElement.prototype.click = function () {
       (window as unknown as { __lastDownloadName?: string }).__lastDownloadName = this.download;
@@ -62,12 +70,27 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`wedding to
     const [d] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
     const requestedFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
     const expectedFilename = lang === 'te'
-     ? `Lagna_Patrika_${new Date().toISOString().slice(0, 10)}.jpg`
+     ? 'Lagna_Patrika_2026-12-16_143200000_0001.jpg'
      : 'Lagna_Patrika_FICTIONAL_GROOM-FICTIONAL_BRIDE.jpg';
     expect(requestedFilename).toBe(expectedFilename);
+    const exportedText = await page.evaluate(() => (window as unknown as { __exportedCanvasText: string[] }).__exportedCanvasText);
+    expect(exportedText.join(' ')).toContain(brideName);
+    expect(exportedText.join(' ')).toContain(groomName);
+    expect(exportedText.some((text) => /[👰🤵🗓🪔]/u.test(text))).toBe(false);
     if (lang === 'en') expect(d.suggestedFilename()).toBe(expectedFilename);
     expect(await d.failure()).toBeNull();
     await d.saveAs(`${out}/${lang}-patrika-export.jpg`);
+    if (lang === 'te') {
+     await page.locator('#patrika-brideName').fill('రెండో వధువు');
+     await page.locator('#patrika-groomName').fill('రెండో వరుడు');
+     const [secondDownload] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+     const secondFilename = await page.evaluate(() => (window as unknown as { __lastDownloadName?: string }).__lastDownloadName);
+     expect(secondFilename).toBe('Lagna_Patrika_2026-12-16_143200000_0002.jpg');
+     expect(secondFilename).not.toBe(requestedFilename);
+     expect(secondDownload.suggestedFilename()).toBe(secondFilename);
+     expect(await secondDownload.failure()).toBeNull();
+     await secondDownload.saveAs(`${out}/te-patrika-export-second.jpg`);
+    }
    }
   }
   if(route==='muhurtham'){

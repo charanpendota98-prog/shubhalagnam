@@ -6,7 +6,7 @@ import "./wedding-tools-workspace.css";
  * Vedic Lagna Patrika Studio — a bilingual, local-only invitation editor.
  * The visitor's own details are never prefilled with sample people or dates.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { useLang } from "@/lib/lang";
 import { WhatsAppIcon } from "@/components/BrandIcons";
@@ -94,6 +94,7 @@ export default function LagnaPatrikaStudio() {
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const fallbackExportCount = useRef(0);
   const currentTheme = THEMES.find((candidate) => candidate.id === theme) ?? THEMES[0];
   const slokaText = sloka.trim() || (te ? DEFAULT_SLOKA_TE : DEFAULT_SLOKA_EN);
   const siteUrl = `${SITE_CONFIG.siteUrl.replace(/\/$/, "")}/lagna-patrika`;
@@ -180,11 +181,13 @@ export default function LagnaPatrikaStudio() {
       };
       add(te ? "॥ శ్రీరస్తు • శుభమస్తు • అవిఘ్నమస్తు ॥" : "Sri Rastu • Shubhamastu • Avighnamastu", 32, "bold", currentTheme.accent);
       add(slokaText, 22, "italic", "#555555", 30);
-      add(te ? "🪔 శుభ లగ్న పత్రిక 🪔" : "🪔 Auspicious Wedding Invitation 🪔", 42, "bold", currentTheme.accent, 34);
-      person(te ? "👰 వధువు" : "👰 Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative);
-      person(te ? "🤵 వరుడు" : "🤵 Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative);
+      // Canvas text falls back to the device's sans-serif fonts, which may not include emoji glyphs.
+      // Keep the export's role and section labels as text so they do not become tofu boxes.
+      add(te ? "శుభ లగ్న పత్రిక" : "Auspicious Wedding Invitation", 42, "bold", currentTheme.accent, 34);
+      person(te ? "వధువు" : "Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative);
+      person(te ? "వరుడు" : "Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative);
       const panelFirst = rows.length;
-      add(te ? "🗓️ శుభ ముహూర్త వివరాలు" : "🗓️ Wedding Ceremony Details", 30, "bold", currentTheme.accent, 20, 800);
+      add(te ? "శుభ ముహూర్త వివరాలు" : "Wedding Ceremony Details", 30, "bold", currentTheme.accent, 20, 800);
       add(`${te ? "తేదీ" : "Date"}: ${displayValue(details.date)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "సమయం" : "Time"}: ${displayValue(details.time)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "లగ్నం" : "Lagnam"}: ${displayValue(details.lagnam)}`, 26, "", "#222222", 12, 800);
@@ -244,9 +247,16 @@ export default function LagnaPatrikaStudio() {
         .replace(/[^A-Za-z0-9_-]/g, "")
         .replace(/[-_]{2,}/g, "-")
         .replace(/^[-_]+|[-_]+$/g, "");
-      const fallbackDate = new Date().toISOString().slice(0, 10);
+      const fallbackFilename = () => {
+        const now = new Date();
+        const two = (value: number) => String(value).padStart(2, "0");
+        const localDate = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+        const localTime = `${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}${String(now.getMilliseconds()).padStart(3, "0")}`;
+        const sequence = String(++fallbackExportCount.current).padStart(4, "0");
+        return `Lagna_Patrika_${localDate}_${localTime}_${sequence}.jpg`;
+      };
       const link = document.createElement("a");
-      link.download = slug ? `Lagna_Patrika_${slug}.jpg` : `Lagna_Patrika_${fallbackDate}.jpg`;
+      link.download = slug ? `Lagna_Patrika_${slug}.jpg` : fallbackFilename();
       link.href = canvas.toDataURL("image/jpeg", 0.95);
       link.click();
     } catch (error) {
