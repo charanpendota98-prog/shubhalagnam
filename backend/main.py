@@ -2600,6 +2600,27 @@ def _regenerate_profile_card_locked(profile: Dict[str, Any]) -> bool:
         else:
             card_input["photo_url"] = ""  # internal path is the only image source
 
+    # P1-9: the same card without the photo, for a viewer who may see the birth facts
+    # but not the photo. Restricting privacy must not make a member disappear from the
+    # lists that render a card, so a per-viewer-photo member still has something to show.
+    variant_target = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}-nophoto.png")
+    variant_temporary = f"{variant_target}.tmp-{secrets.token_hex(8)}.png"
+    try:
+        variant_input = copy.deepcopy(profile)
+        variant_input["photo_path"] = ""
+        variant_input["photo_url"] = ""
+        create_pro_card(variant_input, variant_temporary)
+        os.replace(variant_temporary, variant_target)
+    except Exception:
+        try:
+            os.remove(variant_temporary)
+        except OSError:
+            pass
+        try:
+            os.remove(variant_target)
+        except OSError:
+            pass
+
     try:
         create_pro_card(card_input, temporary)
         os.replace(temporary, target)
@@ -2759,8 +2780,18 @@ def guarded_profile_card(filename: str, request: Request):
         # viewer's access, which is not a change to make inside a security fix.
         if not is_owner and not _is_approved_profile(profile):
             raise HTTPException(404, "Card not found")
-        if not is_owner and not PROFILE_GRANTS.card_view_allowed(tsap_id, viewer_id, surface="card"):
-            raise HTTPException(404, "Card not found")
+        if not is_owner:
+            if not PROFILE_GRANTS.birth_public_visible(tsap_id, viewer_id, surface="card"):
+                raise HTTPException(404, "Card not found")
+            if not PROFILE_GRANTS.photo_view_allowed([tsap_id], viewer_id, surface="card"):
+                # The member shares birth details but keeps the photo to chosen viewers:
+                # serve the monogram variant rather than nothing, so the card still works.
+                variant = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}-nophoto.png")
+                if not os.path.exists(variant):
+                    raise HTTPException(404, "Card not found")
+                return FileResponse(variant, media_type="image/png",
+                                    headers={"Cache-Control": "private, no-store",
+                                             "X-Content-Type-Options": "nosniff"})
     path = _media_file(CARD_MEDIA_DIR, filename)
     cache = "private, no-store"
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": cache,
@@ -9095,7 +9126,9 @@ def api_compatibility_radar(applicant_id: str, candidate_id: str, request: Reque
     if not app_user or not candidate or app_user.get("is_approved") is False or candidate.get("is_approved") is False:
         raise HTTPException(404, "An approved profile was not found")
     if app_user.get("is_banned") or candidate.get("is_banned") or safety.is_blocked(left_id, right_id, DB_BLOCKS):
-        raise HTTPException(404, "Profile pair is unavailable")
+        # Same status and same wording as "no such profile": a distinct message would
+        # confirm the block to the person on the other side of it.
+        raise HTTPException(404, "An approved profile was not found")
     comparison = topmatch.score_match_v2(app_user, candidate)
     return {
         "success": True,
@@ -9210,10 +9243,13 @@ def toggle_save(payload: dict, request: Request = None):
         raise HTTPException(400, "tsap_id + saved_id (లేదా target_id) కావాలి")
     if tsap_id == saved_id:
         raise HTTPException(400, "మీ profile ని మీరు save cheyyakkarledu 🙂")
-    if not _find_user(saved_id):
+    # One answer for "no such profile" and for "this pair is blocked", in status and in
+    # wording. The interest flow already refuses to disclose a block (interest.py), and
+    # naming one here would tell the blocked member that the other person blocked them:
+    # a social event the blocker did not consent to causing. A status code or an error
+    # message is a disclosure.
+    if not _find_user(saved_id) or safety.is_blocked(tsap_id, saved_id, DB_BLOCKS):
         raise HTTPException(404, "Save cheyyalsina profile దొరకలేదు")
-    if safety.is_blocked(tsap_id, saved_id, DB_BLOCKS):
-        raise HTTPException(403, "🚫 Blocked profile ని shortlist cheyyaleeru")
     existing = next((x for x in DB_SAVES if x["tsap_id"] == tsap_id and x["saved_id"] == saved_id), None)
     desired = req_bool(d.get("saved")) if "saved" in d else existing is None
     if bool(existing) == desired:
