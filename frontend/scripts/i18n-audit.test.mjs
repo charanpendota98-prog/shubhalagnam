@@ -9,6 +9,9 @@ import { checkPair, scanSource, englishRatio, isNonCopy, csvCell, summarize, aud
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "i18n-audit.mjs");
+// The audit script imports ALLOWED_ENGLISH from its own module since the cycle fix,
+// so a fixture checkout has to carry both files or the copy cannot resolve its import.
+const ALLOWED_MODULE = path.join(HERE, "i18n-allowed-english.mjs");
 
 const kinds = (te, en) => checkPair(te, en).map((f) => f[0]);
 
@@ -145,6 +148,7 @@ test("--out inside a checkout that lives under the system temp dir is still refu
   const scripts = path.join(frontend, "scripts");
   fs.mkdirSync(scripts, { recursive: true });
   fs.copyFileSync(SCRIPT, path.join(scripts, "i18n-audit.mjs"));
+  fs.copyFileSync(ALLOWED_MODULE, path.join(scripts, "i18n-allowed-english.mjs"));
   fs.mkdirSync(path.join(frontend, "src"), { recursive: true });
   const target = path.join(frontend, "src", "i18n-audit-should-not-exist.csv");
   assert.ok(target.startsWith(os.tmpdir()), "the fixture must live under the temp dir");
