@@ -9,7 +9,7 @@ import { Duo, useDuo } from "@/lib/duo";
 import {baseLocalePath} from "@/lib/locale-path";
 import { LangToggle, useLang } from "@/lib/lang";
 import {
-  Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift,
+  Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift, Globe,
   Sparkles, ChevronDown, ScrollText, Scale, Coffee, IdCard, MapPin,
   CalendarDays, BookOpen, Store, ShieldCheck, BadgeCheck, UserCircle2,
   UserPlus, Landmark, ClipboardList, LogOut, Smartphone,
@@ -123,7 +123,7 @@ export default function SiteHeader() {
   const duo = useDuo();
   const pathname = baseLocalePath(useBasePathname() || "/");
   const router = useLocaleRouter();
-  const { lang } = useLang();
+  const { lang, setLang } = useLang();
   const te = lang === "te";
   const [open, setOpen] = useState(false);
   const [studiosOpen, setStudiosOpen] = useState(false);
@@ -131,6 +131,7 @@ export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
   const studiosRef = useRef<HTMLDivElement>(null);
   const studiosButtonRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -218,6 +219,19 @@ export default function SiteHeader() {
     });
     return () => window.cancelAnimationFrame(frameId);
   }, [pathname]);
+
+  // Opening the menu must put the keyboard inside it, not leave focus on the
+  // button behind the panel. Escape already returns focus to that button.
+  useEffect(() => {
+    if (!open) return;
+    const frameId = window.requestAnimationFrame(() => {
+      const first = mobileMenuPanelRef.current?.querySelector<HTMLElement>(
+        'a[href], button:not([disabled]), summary'
+      );
+      first?.focus();
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [open]);
 
   useEffect(() => {
     if (!open && !studiosOpen && !moreOpen) return;
@@ -440,10 +454,23 @@ export default function SiteHeader() {
 
         {/* Right actions */}
         <div className="header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="hidden md:block"><LangToggle compact /></div>
-          <div className="md:hidden">
-            <LangToggle compact />
-          </div>
+          {/* One row below the desktop nav: a single 44x44 globe with the current
+              language marked. The badge is what makes it read as "you are in
+              Telugu, tap to change" rather than as translate-this-page, and it
+              turns the old two-part pill (two 42x23 halves) into one target that
+              passes the 44px rule. Above 1366 the labelled toggle stays. */}
+          <div className="hidden min-[1366px]:block"><LangToggle compact /></div>
+          <button
+            type="button"
+            onClick={() => setLang(lang === "te" ? "en" : "te")}
+            aria-label={lang === "te" ? "Show in English" : "తెలుగులో చూపించండి"}
+            className="header-lang-globe relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-maroon/20 bg-white text-maroon focus-brand min-[1366px]:hidden"
+          >
+            <Globe className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            <span aria-hidden="true" className="absolute bottom-1 right-1.5 text-[9px] font-extrabold leading-none">
+              {lang === "te" ? "తె" : "EN"}
+            </span>
+          </button>
           {/* The auth pills and the menu travel together: below 520px this group
               moves to its own row under the brand, so the language toggle can
               stay visible beside the brand instead of being hidden. */}
@@ -465,7 +492,7 @@ export default function SiteHeader() {
           ) : (
             <Link
               href="/login"
-              className="header-auth-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
+              className="header-auth-pill header-login-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
             >
               <Smartphone className="hidden sm:block w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
               <span>{te ? "లాగిన్" : "Login"}</span>
@@ -478,7 +505,8 @@ export default function SiteHeader() {
               href="/register"
               className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
             >
-              <span>{te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}</span>
+              <span className="hidden min-[1366px]:inline">{te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}</span>
+              <span className="min-[1366px]:hidden">{te ? "రిజిస్టర్" : "Register"}</span>
             </Link>
           )}
           <button type="button"
@@ -520,7 +548,7 @@ export default function SiteHeader() {
         data-open={open}
         className="mobile-menu min-[1366px]:hidden"
       >
-        <div className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
+        <div ref={mobileMenuPanelRef} className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
           <div className="mb-2 grid grid-cols-2 gap-2 border-b border-gold/25 pb-3">
             <Link
               href={sessionOk ? "/me" : "/login"}

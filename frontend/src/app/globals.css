@@ -4019,6 +4019,42 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .header-auth-pill { padding-inline: 0.4rem; font-size: 10px; }
 }
 
+/* One header row below the desktop nav (measured 2026-12-17).
+   Before: at 390 the row was two lines and 94px tall, because the language pill,
+   the login pill, the full register phrase and the menu did not fit one line.
+   After: 57px, one row, every control at 44x44 or larger, 6px between them, in
+   both languages at 320, 390 and 768. Login is not hidden from the product: it
+   is the first item inside the menu, and the register page keeps its own link.
+   The full phrase returns above 1366, where the desktop nav has the room. */
+@media (max-width: 1365px) {
+  .brand-header .header-row {
+    height: 3.5rem;
+    min-height: 0;
+    padding-block: 0;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  .brand-header .header-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  .brand-header .header-pills {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  /* The guest login pill retires from the bar here; the menu carries it first. */
+  .brand-header .header-login-pill { display: none; }
+  .brand-header .header-auth-pill { min-height: 44px; }
+  /* One pixel short at 320 in Telugu is still a miss: hold the target, not the label. */
+  .brand-header .header-auth-pill--register {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
+}
 /* Give native sort labels their own row on narrow phones, without squeezing Filters. */
 .match-results-controls { flex-wrap: wrap; max-width: 100%; }
 .match-results-filter { flex-shrink: 0; white-space: nowrap; }
