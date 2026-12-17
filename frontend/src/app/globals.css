@@ -4759,3 +4759,24 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
     background: rgba(20, 4, 10, .78);
   }
 }
+
+/* ==========================================================================
+   One scrollbar that belongs to the site (2026-12-18)
+
+   The operating system's scrollbar was the loudest browser tell on every
+   route. This is a thin thumb over an invisible track, in the palette's gold,
+   wide enough to grab (10px against the platform's 15-17px default) and with
+   the platform property for each engine. Keyboard and trackpad scrolling are
+   untouched: only the painted scrollbar changes.
+   ========================================================================== */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 104, 62, .62) transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(140, 104, 62, .62); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(140, 104, 62, .9); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
