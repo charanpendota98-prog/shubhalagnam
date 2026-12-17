@@ -96,11 +96,11 @@ const TEXT = {
   en: {
     howEyebrow: "How it works",
     howTitle: "Three steps to make an introduction",
-    howSub: "Review member-submitted details and send an interest. After owner acceptance, account views show contact details; WhatsApp delivery is not confirmed.",
+    howSub: "Review member-submitted details and send an interest. After owner acceptance, account views show contact details; the WhatsApp message may not arrive.",
     howSteps: () => [
       { n: "01", t: "Create a profile", d: "Add your basic details and choose your photo-privacy setting.", icon: "📝" },
       { n: "02", t: "Review the details", d: "Review member-submitted profile information and any separately recorded checks.", icon: "🔎" },
-      { n: "03", t: "Send an interest", d: "After owner acceptance, contact details appear in accepted-request account views; WhatsApp delivery is not confirmed.", icon: "💌" },
+      { n: "03", t: "Send an interest", d: "After owner acceptance, contact details appear in the request you sent; the WhatsApp message may not arrive.", icon: "💌" },
     ],
     pricingEyebrow: "Plans",
     pricingTitle: () => "Clear pricing",
@@ -118,7 +118,7 @@ const TEXT = {
     faqTitle: "Frequently asked questions",
     faq: (free: number, p99: PlanStat, p199: PlanStat, p299: PlanStat, p499: PlanStat) => [
       { q: "How much does registration cost?", a: `Registration is free and includes the first ${free} interest requests. The paid plans and how many interest requests each includes are on the pricing page. Payment is not open yet, so no plan can be bought today.` },
-      { q: "When do I get contact access?", a: "After owner acceptance, contact details appear in accepted-request account views. A configured WhatsApp notification may include them; queue/send status does not confirm delivery or reading." },
+      { q: "When do I get contact access?", a: "After owner acceptance, contact details appear in the request you sent. A configured WhatsApp notification may include them; queue/send status does not confirm delivery or reading." },
       { q: "What does phone OTP or a review badge confirm?", a: "Phone OTP indicates access to that number only. Photo review and ID review are separate checks; none guarantees a person’s identity. Verify details independently." },
       { q: "Who can see my photo?", a: "Photo visibility depends on your profile privacy setting. Review that setting before adding a photo; copies shared online cannot be fully controlled." },
     ],
@@ -269,7 +269,7 @@ export default function Home() {
               <span className="hp-trust-band__sample-avatar" aria-hidden="true"><UserRound strokeWidth={1.6} /></span>
               <span className="hp-trust-band__sample-line" aria-hidden="true" />
               <span className="hp-trust-band__sample-line hp-trust-band__sample-line--short" aria-hidden="true" />
-              <span className={`hp-trust-band__sample-field ${tg}`}>{te ? "కులం / సంఘం" : "Community"}</span>
+              <span className={`hp-trust-band__sample-field ${tg}`}>{te ? "కులం / సమాజం" : "Community"}</span>
             </div>
             <figcaption className={tg}>{L.trustSample}</figcaption>
             <p className={`hp-trust-band__sample-note ${tg}`}>{L.trustSampleNote}</p>

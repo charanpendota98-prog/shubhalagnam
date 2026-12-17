@@ -549,7 +549,7 @@ export default function MePage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
+                  {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. వివరాలను తొలగించమని కోరడానికి " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. For an erasure request, see "}
                   <Link href="/privacy" className="font-bold text-maroon underline">{te ? "గోప్యత, ఫిర్యాదుల సంప్రదింపు వివరాలు" : "Privacy & grievance contact"}</Link>.
                 </p>
                 {/* Say the permanent part before the member commits, as a CONDITION:
@@ -571,7 +571,7 @@ export default function MePage() {
                     className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
                   />
                   <label htmlFor="confirmDelete" className="cursor-pointer font-medium leading-relaxed">
-                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
+                    {te ? "నా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచడానికి ఒప్పుకుంటున్నాను. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు యాక్సెస్ రద్దు అవుతుంది. సేవ్ చేసిన రికార్డులు డిలీట్ అవ్వవు." : "I agree to hide my profile from public search and revoke in-app contact access through accepted requests. This does not erase stored records."}
                   </label>
                 </div>
 
@@ -1111,11 +1111,11 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
           {(
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <input aria-label={te ? "సంఘం లేదా ఉపసంఘం పేరుతో వెతకండి" : "Search communities or sub-communities"}
+                <input aria-label={te ? "సమాజం లేదా ఉపసమాజం పేరుతో వెతకండి" : "Search communities or sub-communities"}
                   type="text"
                   value={casteSearch}
                   onChange={(e) => setCasteSearch(e.target.value)}
-                  placeholder={te ? "సంఘం లేదా ఉపసంఘం పేరుతో వెతకండి" : "Search communities or sub-communities"}
+                  placeholder={te ? "సమాజం లేదా ఉపసమాజం పేరుతో వెతకండి" : "Search communities or sub-communities"}
                   className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-maroon"
                 />
                 {castes.length > 0 && (
@@ -1343,21 +1343,21 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
           {/* Minimum Income Bracket */}
           <div className="pt-2">
             <label className="font-bold text-slate-800 block text-xs mb-1">
-              {te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}:
+              {te ? "మినిమమ్ వార్షిక ఆదాయం" : "Minimum annual income"}:
             </label>
-            <select aria-label={te ? "కనిష్ఠ ఇన్‌కమ్" : "Minimum income"}
+            <select aria-label={te ? "కనిష్ఠ ఆదాయం" : "Minimum income"}
               value={minSalary}
               onChange={(e) => setMinSalary(e.target.value)}
               className="w-full sm:w-72 p-2.5 border border-slate-200 rounded-xl bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-maroon"
             >
-              <option value="Any">{te ? "ఏదైనా ఇన్‌కమ్" : "Any salary"}</option>
+              <option value="Any">{te ? "ఏదైనా ఆదాయం" : "Any salary"}</option>
               <option value="₹3 - 5 Lakhs / year">{te ? "₹3–5 లక్షలు / సంవత్సరం" : "₹3–5 lakh / year"}</option>
               <option value="₹5 - 7 Lakhs / year">{te ? "₹5–7 లక్షలు / సంవత్సరం" : "₹5–7 lakh / year"}</option>
               <option value="₹7 - 10 Lakhs / year">{te ? "₹7–10 లక్షలు / సంవత్సరం" : "₹7–10 lakh / year"}</option>
               <option value="₹10 - 15 Lakhs / year">{te ? "₹10–15 లక్షలు / సంవత్సరం" : "₹10–15 lakh / year"}</option>
               <option value="₹15 - 25 Lakhs / year">{te ? "₹15–25 లక్షలు / సంవత్సరం" : "₹15–25 lakh / year"}</option>
               <option value="₹25 - 50 Lakhs / year">{te ? "₹25–50 లక్షలు / సంవత్సరం" : "₹25–50 lakh / year"}</option>
-              <option value="₹50+ Lakhs (NRI / High Networth)">{te ? "₹50+ లక్షలు (NRI / ఎక్కువ ఇన్‌కమ్)" : "₹50+ lakh (NRI / high income)"}</option>
+              <option value="₹50+ Lakhs (NRI / High Networth)">{te ? "₹50+ లక్షలు (NRI / ఎక్కువ ఆదాయం)" : "₹50+ lakh (NRI / high income)"}</option>
             </select>
           </div>
         </div>
@@ -1987,7 +1987,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
               <label className="font-bold text-slate-800 block mb-1">{T("కులం / సమాజం", "Community")}:</label>
-              <select aria-label={te ? "సంఘం" : "Community"}
+              <select aria-label={te ? "సమాజం" : "Community"}
                 value={casteSelectValue}
                 onChange={(e) => {
                   const next = e.target.value;

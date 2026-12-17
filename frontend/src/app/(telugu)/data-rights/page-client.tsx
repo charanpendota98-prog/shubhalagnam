@@ -34,7 +34,7 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "సమ్మతి ఉపసంహరణ (withdraw consent)",
     en: "Withdraw consent",
-    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానెల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే ఇమెయిల్ చెయ్యండి.",
+    teWhat: "ప్రొఫైల్‌ను search నుంచి hide చెయ్యవచ్చు, ఛానల్/WhatsApp షేరింగ్ ఆపవచ్చు. మిగతా ప్రాసెసింగ్ ఆపాలంటే ఇమెయిల్ చెయ్యండి.",
     enWhat: "Hide your profile from search and stop channel/WhatsApp sharing in your settings; email us to stop the rest.",
   },
   {

@@ -204,7 +204,7 @@ export default function SupportBot() {
         type="button"
         ref={launcherRef}
         onClick={() => setOpen(true)}
-        aria-label={te ? "సహాయం chat తెరవండి" : "Open help chat"}
+        aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
         style={{backgroundColor:"#7a1f3d",color:"#fff"}} className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
       >
         <span aria-hidden="true">?</span>
@@ -221,7 +221,7 @@ export default function SupportBot() {
       {(
         <section
           role="dialog"
-          aria-label={te ? "సహాయం chat" : "Help chat"}
+          aria-label={te ? "హెల్ప్ chat" : "Help chat"}
           className="flex h-[min(32rem,calc(100dvh-8rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#7a1f3d]/20 bg-white shadow-2xl"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);

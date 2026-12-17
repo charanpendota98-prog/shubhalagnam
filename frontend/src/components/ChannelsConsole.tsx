@@ -23,7 +23,7 @@ const channelLabel = (c: Row, te: boolean) => {
   return stripLead(/[\u0c00-\u0c7f]/.test(label) ? fallback.replace(/_/g, " ") : label);
 };
 const importLabel = (item: Row, te: boolean) => te
-  ? String(item.label || item.key || "తెలియని ఛానెల్")
+  ? String(item.label || item.key || "తెలియని ఛానల్")
   : apiDisplayMessage({ message_en: item.label_en || item.label || item.key }, false, "Channel label not available in English.");
 const importHint = (item: Row, te: boolean) => te
   ? String(item.hint || "మాన్యువల్‌గా పరిశీలించండి")
@@ -205,7 +205,7 @@ export default function ChannelsConsole() {
                     <input type="checkbox" checked={!!ed.active} onChange={(e) => setEd({ ...ed, active: e.target.checked })} /> Active
                   </label>
                   <input value={ed.note || ""} onChange={(e) => setEd({ ...ed, note: e.target.value })} placeholder="note" className="flex-1 rounded border px-2 py-1" aria-label="Note" />
-                  <button type="button" aria-label={te ? "ఛానెల్ సేవ్ చేయండి" : "Save channel"} onClick={() => void save(c.key)} className="rounded-lg bg-green-700 text-white px-3 py-1 font-bold"><StatusText text="💾" /></button>
+                  <button type="button" aria-label={te ? "ఛానల్ సేవ్ చేయండి" : "Save channel"} onClick={() => void save(c.key)} className="rounded-lg bg-green-700 text-white px-3 py-1 font-bold"><StatusText text="💾" /></button>
                 </div>
               </div>
             )}

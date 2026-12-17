@@ -149,7 +149,7 @@ test("a stale profile ID in localStorage is never shown to the next visitor, in 
     });
     await page.goto(localeHref("/requests", lang));
     // A signed-out visitor gets the sign-in prompt and an empty field.
-    await expect(page.getByRole("link", { name: lang === "te" ? "సైన్ ఇన్ చేయండి" : "Sign in" })).toBeVisible();
+    await expect(page.getByRole("link", { name: lang === "te" ? "లాగిన్ అవ్వండి" : "Sign in" })).toBeVisible();
     const input = page.locator("#requests-profile-id");
     await expect(input).toBeVisible();
     await expect(input).toHaveValue("");

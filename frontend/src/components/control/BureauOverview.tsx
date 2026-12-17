@@ -44,8 +44,8 @@ export default function BureauOverview() {
       <button className={button} type="submit" disabled={loading}>{te ? "వెతకండి" : "Search bureaus"}</button>
     </form>
     {loading && <p role="status" className="text-sm text-slate-600">{te ? "లోడ్ అవుతోంది…" : "Loading bureau overview…"}</p>}
-    {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-950">{error === "auth" ? (te ? "Owner session అవసరం. మళ్లీ సైన్ ఇన్ చేయండి." : "An owner session is required. Please sign in again.") : (te ? "బ్యూరో వివరాలు లోడ్ కాలేదు. ఖాళీగా ఉన్నాయని కాదు. మళ్లీ ప్రయత్నించండి." : "Bureau details could not be loaded. This does not mean there are no bureaus. Please retry.")}
-      {error === "auth" && <Link className="mt-2 block min-h-11 py-3 font-bold underline" href="/control/login">{te ? "సైన్ ఇన్" : "Sign in"}</Link>}</div>}
+    {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-950">{error === "auth" ? (te ? "Owner session అవసరం. మళ్లీ లాగిన్ అవ్వండి." : "An owner session is required. Please sign in again.") : (te ? "బ్యూరో వివరాలు లోడ్ కాలేదు. ఖాళీగా ఉన్నాయని కాదు. మళ్లీ ప్రయత్నించండి." : "Bureau details could not be loaded. This does not mean there are no bureaus. Please retry.")}
+      {error === "auth" && <Link className="mt-2 block min-h-11 py-3 font-bold underline" href="/control/login">{te ? "లాగిన్" : "Sign in"}</Link>}</div>}
     {data && <>
       <p className="text-xs text-slate-600">{te ? "అన్ని బ్యూరోల మొత్తం · Snapshot: " : "All-bureau totals · Snapshot: "}{data.as_of.replace("T", " ")}</p>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{(["bureaus", "active_seats", "revoked_seats", "consented_clients"] as const).map((k, i) => <div key={k} className="rounded-2xl bg-slate-50 p-4"><dt className="text-xs font-semibold text-slate-600">{labels[i]}</dt><dd className="mt-1 text-2xl font-extrabold text-[#7A0C2E]">{data.totals[k]}</dd></div>)}</dl>

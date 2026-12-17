@@ -62,7 +62,7 @@ export default function WeddingPhotoHero() {
           </p>
           <div className="wedding-editorial__principles">
             <span>{te ? "మీ గోప్యత ఎంపికలు" : "Your privacy choices"}</span>
-            <span>{te ? "సభ్యుని అక్సెప్ట్ తర్వాత సంప్రదింపు వివరాలు" : "Contact after owner acceptance"}</span>
+            <span>{te ? "సభ్యుని అంగీకరించాక సంప్రదింపు వివరాలు" : "Contact after owner acceptance"}</span>
           </div>
         </div>
         <FaithBand className="faith-band--phones" />

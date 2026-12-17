@@ -115,7 +115,7 @@ export default function HomeVendorsShowcase() {
             </p>
             <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">
               {te
-                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready ప్రచార కిట్ మాత్రమే; directory జాబితా కాదు. మొదటి directory-జాబితా ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach హామీ లేదు."
+                ? "₹149 ప్యాకేజీ ఒకరోజు ప్రైవేట్‌గా పంచుకోగల ప్రచార కిట్ మాత్రమే; డైరెక్టరీ జాబితా కాదు. మొదటి డైరెక్టరీ జాబితా ప్లాన్ Basic ₹499 నుంచి. బయటి పోస్టింగ్ లేదా రీచ్‌కు హామీ లేదు."
                 : "The ₹149 option is a one-day private share-ready promo kit, not a directory listing. The first directory-listing plan is Basic at ₹499. No external post or reach is guaranteed."}
             </p>
           </div>
@@ -264,7 +264,7 @@ export default function HomeVendorsShowcase() {
         {/* Footer Banner Inside Card */}
         <div className="mt-4 p-3 bg-gradient-to-r from-amber-100/60 via-orange-50 to-amber-100/60 rounded-2xl border border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p className="text-xs text-[#7A0C2E] font-bold">
-            <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "మీరు పెళ్లి సేవలు అందించే వ్యాపారస్తులా? Vendor ప్యాకేజీs, ధరలు మరియు అర్హత చూడండి." : "Are you a wedding vendor? Review the available packages, pricing and eligibility."}
+            <Lightbulb className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "మీరు పెళ్లి సేవలు అందించే వ్యాపారస్తులా? వెండర్ ప్యాకేజీలు, ధరలు, అర్హత చూడండి." : "Are you a wedding vendor? Review the available packages, pricing and eligibility."}
           </p>
           <Link
             href="/vendors/register"

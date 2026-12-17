@@ -191,7 +191,7 @@ export default function OwnerPage() {
               ? (sessionUser
                   ? (te ? `HttpOnly Owner Session (${sessionUser})` : `HttpOnly Owner Session (${sessionUser})`)
                   : (te ? "అడ్మిన్ API యాక్సెస్ ఉంది" : "Admin API access active"))
-              : (te ? "Owner సైన్-ఇన్ అవసరం" : "Owner sign-in required")}
+              : (te ? "Owner లాగిన్ అవసరం" : "Owner sign-in required")}
           </span>
         </div>
       </div>
@@ -206,7 +206,7 @@ export default function OwnerPage() {
         {!sessionUser && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Link href="/control/login" className="inline-flex items-center rounded-xl bg-[#7A0C2E] px-4 py-2 text-xs font-bold text-white hover:bg-[#5c0922]">
-              🔐 {te ? "Owner Control Portal లో సైన్-ఇన్ చేయండి" : "Sign in via Owner Control Portal"}
+              🔐 {te ? "Owner Control Portal లో లాగిన్ చేయండి" : "Sign in via Owner Control Portal"}
             </Link>
             <span className="text-[11px] text-slate-500">
               {te ? "లేదా ఒకసారి మాత్రమే memory key తో చూడండి (browser లో save అవ్వదు):" : "Or unlock once in memory only (never saved to browser storage):"}

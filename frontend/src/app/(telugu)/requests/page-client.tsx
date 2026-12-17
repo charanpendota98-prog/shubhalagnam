@@ -237,7 +237,7 @@ export default function RequestsPage() {
   };
 
   const sendInterest = async () => {
-    if (!myId) return setToast({ kind: "err", text: te ? "ముందుగా మీ ప్రొఫైల్ ID ఇవ్వండి. రిజిస్టర్ తర్వాత అది వస్తుంది." : "Enter your Profile ID first (you get it after register)" });
+    if (!myId) return setToast({ kind: "err", text: te ? "ముందుగా మీ ప్రొఫైల్ ID ఇవ్వండి. రిజిస్టర్ అయ్యాక అది వస్తుంది." : "Enter your Profile ID first (you get it after register)" });
     if (!toId.trim()) return setToast({ kind: "err", text: te ? "ఆసక్తి తెలపాలనుకున్న ప్రొఫైల్ ID ఇవ్వండి." : "Which profile to send to — type the Profile ID" });
     setBusy(true);
     setToast(null);
@@ -291,7 +291,7 @@ export default function RequestsPage() {
       const r = await fetch("/api/save", { method: "POST", headers: authHeaders(),
         body: JSON.stringify({ tsap_id: myId, saved_id: id, saved: false }) });
       if (!r.ok) {
-        setToast({ kind: "err", text: te ? "దాచుకున్న ప్రొఫైళ్ల నుంచి తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not remove the shortlisted profile. Please retry." });
+        setToast({ kind: "err", text: te ? "షార్ట్‌లిస్ట్ నుంచి తీసేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not remove the shortlisted profile. Please retry." });
         return;
       }
       refresh(myId);
@@ -333,7 +333,7 @@ export default function RequestsPage() {
         />
         <ProfileCompletionPrompt />
         <section className="requests-identity" aria-label={te ? "ఎలా పని చేస్తుంది" : "How this works"}>
-          <details className="requests-rules"><summary>{te ? "అనుమతి, క్రెడిట్లు, సమాచారం అందడం గురించి" : "Consent, credits and delivery rules"}</summary>
+          <details className="requests-rules"><summary>{te ? "అనుమతి, క్రెడిట్లు, మెసేజ్ చేరడం గురించి" : "Consent, credits and delivery rules"}</summary>
             <div className="flex flex-wrap items-center gap-2">
               <span className="mv-chip">{te ? "ఇక్కడ చాట్ లేదు" : "No in-app chat"}</span>
               <span className="mv-chip">{te ? "ఆసక్తి రిక్వెస్ట్" : "Interest request"}</span>
@@ -346,7 +346,7 @@ export default function RequestsPage() {
               {te ? <>నచ్చిన ప్రొఫైల్‌కు <b>ఆసక్తి తెలపండి</b>. సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది. అందుతుందని హామీ లేదు.
                 ప్రొఫైల్ యజమాని <b>ఆమోదించిన తర్వాతే</b> సంబంధిత ఖాతాల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. తిరస్కరిస్తే ఖర్చయిన 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. ఇది నగదు వాపసు కాదు.
                 డబ్బు చెల్లించినా అనుమతి అవసరమే. ఆన్‌లైన్ పరిచయాల వివరాలను మీరే నిర్ధారించుకోండి.</> : <>Send <b>Interest</b> to a profile you like. Notification availability depends on configured services; delivery is not guaranteed.
-                If the profile owner <b>accepts</b>, contact details appear in accepted-request account views. A declined request returns the spent request credit once; this is not a cash refund.
+                If the profile owner <b>accepts</b>, contact details appear in the request you sent. A declined request returns the spent request credit once; this is not a cash refund.
                 Paid credits cannot bypass consent; verify details independently.</>}
             </p>
           </details>
@@ -374,11 +374,11 @@ export default function RequestsPage() {
               <>
                 {sessionReady ? (
                   <Link href="/login" className="mv-btn mv-btn--primary">
-                    {te ? "సైన్ ఇన్ చేయండి" : "Sign in"}
+                    {te ? "లాగిన్ అవ్వండి" : "Sign in"}
                   </Link>
                 ) : null}
                 <p className="max-w-[280px] text-[12px] leading-snug text-slate-600">
-                  {te ? "మీ డాష్‌బోర్డ్, రిక్వెస్ట్‌లు, క్రెడిట్లు చూడాలంటే సైన్ ఇన్ చేయండి."
+                  {te ? "మీ డాష్‌బోర్డ్, రిక్వెస్ట్‌లు, క్రెడిట్లు చూడాలంటే లాగిన్ అవ్వండి."
                       : "Sign in to see your dashboard, requests and credits."}
                 </p>
                 <div className="min-w-0">
@@ -492,7 +492,7 @@ export default function RequestsPage() {
                               <Check aria-hidden="true" className="h-4 w-4" /> {te ? "ఆమోదించు — నంబర్ పంచుకో" : "Accept & share number"}
                             </button>
                             <button type="button" onClick={() => respond(it.request_id, "decline")} disabled={busy} className="mv-btn mv-btn--secondary min-h-11 border-rose-300 text-rose-700 hover:bg-rose-50">
-                              {te ? "తిరస్కరించు" : "Decline"}
+                              {te ? "డిక్లైన్ చేయండి" : "Decline"}
                             </button>
                           </>
                         ) : it.status === "accepted" ? (
@@ -590,7 +590,7 @@ export default function RequestsPage() {
                 </div>
                 {visibleTemplates.length > 0 && (
                   <div>
-                    <div className="text-[11px] font-bold text-ink">{te ? "రెడీగా ఉన్న సందేశాలు (ఎంచుకుని ఎడిట్ చేయండి)" : "Ready-made English messages (select to edit)"}</div>
+                    <div className="text-[11px] font-bold text-ink">{te ? "సిద్ధంగా ఉన్న మెసేజ్‌లు, ఇంగ్లిష్‌లో (ఎంచుకుని మార్చుకోండి)" : "Ready-made messages, in English (select to edit)"}</div>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {visibleTemplates.slice(0, 6).map((t) => {
                         const text = te ? t.text : (t.text_en || "");
@@ -612,7 +612,7 @@ export default function RequestsPage() {
                     value={note}
                     onChange={(e) => setNote(e.target.value.slice(0, 280))}
                     rows={3}
-                    placeholder={te ? "మీ ప్రొఫైల్ వివరాలను చూశాను. మరింత తెలుసుకోవాలని ఉంది." : "Your profile looks good — our family values match. Let\u2019s talk."}
+                    placeholder={te ? "మీ ప్రొఫైల్ వివరాలు చూశాను. మరింత తెలుసుకోవాలని ఉంది." : "I have seen your profile details. I would like to know more."}
                     className="mt-1 w-full px-3 py-2.5 rounded-xl border border-gold/40 text-sm outline-none focus-brand" aria-label={te ? "మెసేజ్ రాయండి" : "Text area"} />
                   <div className="text-[10px] text-gray-500 mt-1">{note.length}/280 • {te ? "గోప్యత కోసం ఫోన్ నంబర్ లేదా ఇమెయిల్ ఇవ్వవద్దు" : "no number/email (privacy policy)"}</div>
                 </div>
@@ -630,7 +630,7 @@ export default function RequestsPage() {
                 <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
                   <div className="min-w-0 break-all font-bold text-emerald-900">{te ? <> {lastSend.request_id} పంపించారు</> : <> {lastSend.request_id} sent</>}</div>
                   <div className="text-[12px] text-emerald-900 mt-1">
-                     {lastSend.expires_in_days} {te ? "రోజులు చెల్లుతుంది. మిగిలిన క్రెడిట్లు:" : "days valid • credits left"} <b>{lastSend.credits_left}</b>
+                     {lastSend.expires_in_days} {te ? "… రోజులు చెల్లుబాటులో ఉంటుంది. మిగిలిన క్రెడిట్లు:" : "days valid • credits left"} <b>{lastSend.credits_left}</b>
                   </div>
                   <div className="text-[11px] text-emerald-900/80 mt-1">
                     {te ? "ప్రొఫైల్ వివరాలు, మీరు దాచుకున్న ఎంపికలు మాత్రమే చూపిస్తున్నాం. సంబంధం ఎంతవరకు సరిపోతుందనే కొలమానం లెక్కించలేదు." : "Profile details and saved preferences only; no compatibility score is calculated."}
@@ -651,7 +651,7 @@ export default function RequestsPage() {
                   <ol className="mt-2 text-[12px] text-gray-700 space-y-1 list-decimal list-inside">
                     <li>{te ? "మీ ప్రొఫైల్ ID, వారి ప్రొఫైల్ ID ఇవ్వండి. రిక్వెస్ట్‌కు 1 క్రెడిట్ ఖర్చవుతుంది." : "Enter your ID + their ID → we send request (1 credit)"}</li>
                     <li>{te ? "సమాచారం అందడం అందుబాటులో ఉన్న సేవలపై ఆధారపడుతుంది." : "Notification availability depends on configured services"}</li>
-                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత ఖాతాలు‌లో సంప్రదింపు వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed"}</li>
+                    <li>{te ? "ప్రొఫైల్ యజమాని అప్రూవ్ చేసిన తర్వాత, సంబంధిత ఖాతాలు‌లో సంప్రదింపు వివరాలు కనిపిస్తాయి. సమాచారం అందుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in the request you sent; the WhatsApp message may not arrive"}</li>
                     <li>{te ? "డిక్లైన్ చేస్తే లేదా ఏడు రోజుల పాటు రిప్లై రాకపోతే ఎక్స్‌పైరీ అయితే 1 రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Decline or seven-day no-response expiry returns one request credit once (not a cash refund)"}</li>
                   </ol>
                   <div className="mt-3 text-[11px] text-gray-600">{te ? "ఇక్కడ చాట్ లేదు. అవాంఛిత ప్రవర్తనను ఫిర్యాదు చేయవచ్చు లేదా బ్లాక్ చేయవచ్చు. బయట జరిగే కాల్స్, సందేశాలను ఈ సేవ నియంత్రించదు." : "No in-site chat. Use report/block controls for unwanted behavior; the service cannot control external calls/messages."}</div>

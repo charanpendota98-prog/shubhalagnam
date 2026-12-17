@@ -37,27 +37,27 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "1. ప్రొఫైల్ ఫోటో ఎలా ఉండాలి?",
         paragraphs: [
-          "సహజమైన వెలుతురులో, ముఖం స్పష్టంగా కనిపించే తాజా ఫోటో పెట్టండి. ఎక్కువ filters, sunglasses లేదా group photo వాడకండి.",
-          "Photo-private mode ఎంచుకుంటే మీ అనుమతి లేకుండా పూర్తి ఫోటో చూపించము.",
+          "సహజమైన వెలుతురులో, ముఖం స్పష్టంగా కనిపించే తాజా ఫోటో పెట్టండి. ఎక్కువ ఫిల్టర్లు, సన్‌గ్లాసెస్ లేదా గ్రూప్ ఫోటో వాడకండి.",
+          "ఫోటో ప్రైవేట్ ఎంపిక చేసుకుంటే మీ అనుమతి లేకుండా పూర్తి ఫోటో చూపించము.",
         ],
-        tips: ["6 నెలల్లో తీసిన ఫోటో", "ముఖం స్పష్టంగా", "సాదా background", "కనీసం రెండు photos"],
+        tips: ["6 నెలల్లో తీసిన ఫోటో", "ముఖం స్పష్టంగా", "సాదా బ్యాక్‌గ్రౌండ్", "కనీసం రెండు ఫోటోలు"],
       },
       {
         heading: "2. చదువు, ఉద్యోగం, ఆదాయం",
         paragraphs: [
-          "Degree పేరు, ప్రస్తుతం చేసే పని, పని చేసే నగరం స్పష్టంగా రాయండి. ఆదాయం range ఇవ్వొచ్చు; తప్పు సమాచారం ఇవ్వకండి.",
-          "Work location సరైనదైతే దగ్గర ప్రాంతాల matches మరింత relevant గా వస్తాయి.",
+          "డిగ్రీ పేరు, ప్రస్తుతం చేసే పని, పని చేసే నగరం స్పష్టంగా రాయండి. ఆదాయ పరిధి ఇవ్వొచ్చు; తప్పు సమాచారం ఇవ్వకండి.",
+          "పని చేసే ప్రాంతం సరిగా ఉంటే దగ్గర ప్రాంతాల సంబంధాలు మరింత సరిపోయేలా వస్తాయి.",
         ],
       },
       {
         heading: "3. కుటుంబం మరియు అంచనాలు",
         paragraphs: [
-          "కుటుంబ రకం, స్వస్థలం, తల్లిదండ్రుల వివరాలు సంక్షిప్తంగా ఇవ్వండి. Partner గురించి తప్పనిసరి విషయాలు మాత్రమే expectations లో రాయండి.",
-          "గౌరవంగా, positive గా రాసిన profile కి responses ఎక్కువగా వచ్చే అవకాశం ఉంటుంది.",
+          "కుటుంబ రకం, స్వస్థలం, తల్లిదండ్రుల వివరాలు సంక్షిప్తంగా ఇవ్వండి. భాగస్వామి గురించి తప్పనిసరి విషయాలు మాత్రమే మీ అంచనాల్లో రాయండి.",
+          "గౌరవంగా, సానుకూలంగా రాసిన ప్రొఫైల్‌కు స్పందనలు ఎక్కువగా వచ్చే అవకాశం ఉంటుంది.",
         ],
       },
       {
-        heading: "4. నమ్మకం పెంచే verification",
+        heading: "4. నమ్మకం పెంచే వెరిఫికేషన్",
         paragraphs: [
           "Phone OTP, selfie/photo రివ్యూ మరియు admin manual ID రివ్యూ వేర్వేరు checks. Government ID రివ్యూ label ఉంటే ఆ document ను team పరిశీలించినట్లు మాత్రమే; ఇది ఇతర profile వివరాలను నిర్ధారించదు. ID number public గా store లేదా display చేయము.",
         ],
@@ -98,31 +98,31 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     slug: "online-matrimony-safety-telugu",
     title: "ఆన్‌లైన్ మ్యాట్రిమోనీలో మోసాల నుంచి ఎలా రక్షించుకోవాలి?",
     titleEn: "How to Stay Safe from Online Matrimony Scams",
-    description: "Matrimony fraud safety tips Telugu: డబ్బు అడిగితే ఏం చేయాలి, గుర్తింపు verify చేయడం, safe meeting మరియు reporting guide.",
+    description: "తెలుగు మ్యాట్రిమోనీ మోసం జాగ్రత్తలు: డబ్బు అడిగితే ఏం చేయాలి, గుర్తింపు ఎలా వెరిఫై చేయాలి, సురక్షితంగా ఎలా కలవాలి, ఫిర్యాదు ఎలా చేయాలి.",
     descriptionEn: "Practical safety guidance on money requests, identity checks, first meetings, privacy, and reporting suspicious activity.",
     published: "2026-09-19",
     updated: "2026-09-19",
     readMinutes: 8,
     keywords: ["matrimony fraud Telugu", "online marriage safety", "మ్యాట్రిమోనీ మోసం"],
-    intro: "Online matrimony ఉపయోగకరమే, కానీ తొందరపడి నమ్మకూడదు. కుటుంబంతో కలిసి verify చేసి, పరస్పర సమ్మతి తర్వాతే contact కొనసాగించండి.",
+    intro: "ఆన్‌లైన్ మ్యాట్రిమోనీ ఉపయోగకరమే, కానీ తొందరపడి నమ్మకూడదు. కుటుంబంతో కలిసి వెరిఫై చేసి, పరస్పర సమ్మతి తర్వాతే సంప్రదింపు కొనసాగించండి.",
     introEn: "Online matrimony can help people connect, but take time to verify information. Involve trusted family members if you wish, and continue contact only with mutual consent.",
     sections: [
       {
         heading: "డబ్బు అడిగితే వెంటనే ఆపండి",
         paragraphs: [
-          "Emergency, visa, travel, hospital, gift లేదా investment పేరుతో డబ్బు అడగడం పెద్ద red flag. ఒక్క రూపాయి కూడా పంపకుండా profile ని report చేయండి.",
+          "అత్యవసరం, వీసా, ప్రయాణం, ఆసుపత్రి, బహుమతి లేదా పెట్టుబడి పేరుతో డబ్బు అడగడం పెద్ద హెచ్చరిక. ఒక్క రూపాయి కూడా పంపకుండా ప్రొఫైల్‌ను ఫిర్యాదు చేయండి.",
         ],
-        tips: ["UPI transfer చేయకండి", "OTP లేదా bank PIN చెప్పకండి", "Screenshots భద్రపరచండి", "Support కి report చేయండి"],
+        tips: ["UPI ట్రాన్స్‌ఫర్ చేయకండి", "OTP లేదా బ్యాంక్ PIN చెప్పకండి", "స్క్రీన్‌షాట్లు దాచుకోండి", "సహాయ బృందానికి ఫిర్యాదు చేయండి"],
       },
       {
-        heading: "Identity ని మూడు దశల్లో verify చేయండి",
+        heading: "గుర్తింపును మూడు దశల్లో వెరిఫై చేయండి",
         paragraphs: [
           "మొదట phone verification badge చూడండి. తర్వాత video call లో మాట్లాడండి. serious stage లో కుటుంబ సభ్యుల సమక్షంలో ID మరియు ఉద్యోగ వివరాలు పరిశీలించండి.",
-          "Badge ఒక్కటే పెళ్లికి హామీ కాదు; అది trust signal మాత్రమే.",
+          "బ్యాడ్జ్ ఒక్కటే పెళ్లికి హామీ కాదు; అది నమ్మకానికి ఒక సంకేతం మాత్రమే.",
         ],
       },
       {
-        heading: "మొదటి meeting safe గా",
+        heading: "మొదటి కలయిక సురక్షితంగా",
         paragraphs: [
           "Public place లో పగటి సమయంలో కలవండి. కుటుంబ సభ్యుడికి location, time చెప్పండి. మీ స్వంత transport వాడండి; private room లేదా దూర ప్రాంతానికి వెళ్లకండి.",
         ],
@@ -165,14 +165,14 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: "telugu-pelli-sambandham-checklist",
-    title: "తెలుగు పెళ్లి సంబంధం చూసేటప్పుడు కుటుంబ Checklist",
+    title: "తెలుగు పెళ్లి సంబంధం చూసేటప్పుడు కుటుంబం చెక్‌లిస్ట్",
     titleEn: "A Family Checklist for Considering a Marriage Match",
     description: "తెలుగు వివాహ సంబంధం నిర్ణయించే ముందు కుటుంబం మాట్లాడుకోవాల్సిన విలువలు, ఆరోగ్యం, ఉద్యోగం, ఆర్థికం, జాతకం మరియు consent checklist.",
     descriptionEn: "A thoughtful checklist for conversations about consent, values, health, work, finances, family responsibilities, and horoscope traditions.",
     published: "2026-09-19",
     updated: "2026-12-16",
     readMinutes: 9,
-    keywords: ["Telugu pelli sambandham", "పెళ్లి checklist", "Telugu marriage tips"],
+    keywords: ["Telugu pelli sambandham", "పెళ్లి చెక్‌లిస్ట్", "Telugu marriage tips"],
     intro: "Profile నచ్చడం ప్రారంభం మాత్రమే. నిర్ణయం ముందు ఇద్దరి అభిప్రాయాలు, కుటుంబ విలువలు, జీవన లక్ష్యాలు ప్రశాంతంగా మాట్లాడుకోవాలి.",
     introEn: "Liking a profile is only a starting point. Before making a decision, take time to discuss each person’s views, family values, and life goals calmly and respectfully.",
     sections: [
@@ -187,7 +187,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
       {
         heading: "ఆర్థిక స్పష్టత",
-        paragraphs: ["జీతం మాత్రమే కాదు; అప్పులు, savings habits, కుటుంబ బాధ్యతలు కూడా గౌరవంగా మాట్లాడుకోవాలి. కట్నం అడగడం చట్టవిరుద్ధం మరియు అంగీకరించరానిది."],
+        paragraphs: ["జీతం మాత్రమే కాదు; అప్పులు, పొదుపు అలవాట్లు, కుటుంబ బాధ్యతలు కూడా గౌరవంగా మాట్లాడుకోవాలి. కట్నం అడగడం చట్టవిరుద్ధం మరియు అంగీకరించరానిది."],
       },
       {
         heading: "ఆరోగ్యం మరియు జాతకం",

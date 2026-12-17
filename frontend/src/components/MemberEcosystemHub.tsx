@@ -299,12 +299,12 @@ export default function MemberEcosystemHub({
                 <CreditCard aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /> {te ? "క్రెడిట్ లెడ్జర్ & చెల్లింపు రసీదులు" : "FIFO Credit Ledger & Payment Receipts"}
               </h2>
               <p className="text-xs text-slate-600 mt-0.5">
-                {te ? ledger?.policy_te || "ప్లాన్ గడువు ప్రకారం క్రెడిట్స్ FIFO క్రమంలో వాడబడతాయి." : ledger?.policy_en || "Paid plan credits follow 30/45/60/90-day FIFO validity; registration free credits never expire."}
+                {te ? ledger?.policy_te || "ప్లాన్ గడువు ప్రకారం క్రెడిట్లు FIFO క్రమంలో వాడబడతాయి." : ledger?.policy_en || "Paid plan credits follow 30/45/60/90-day FIFO validity; registration free credits never expire."}
               </p>
             </div>
             <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-2 text-center">
               <div className="text-xl font-black text-[#7A0C2E]">{ledgerRead === "ready" ? ledger?.available_credits : "—"}</div>
-              <div className="text-[10px] font-bold text-slate-600">{te ? "అందుబాటులో ఉన్న క్రెడిట్స్" : "Available Credits"}</div>
+              <div className="text-[10px] font-bold text-slate-600">{te ? "అందుబాటులో ఉన్న క్రెడిట్లు" : "Available Credits"}</div>
             </div>
           </div>
 
@@ -450,7 +450,7 @@ export default function MemberEcosystemHub({
           )}
 
           <div className="border-t border-slate-100 pt-3 space-y-2">
-            <h3 className="text-xs font-extrabold uppercase text-slate-500">{te ? "కుటుంబ చర్చ కోసం ప్రొఫైల్ నోట్ జతచేయండి" : "Save a Profile for Family Review"}</h3>
+            <h3 className="text-xs font-extrabold uppercase text-slate-500">{te ? "కుటుంబ చర్చ కోసం ప్రొఫైల్ నోట్ దాచుకోండి" : "Save a Profile for Family Review"}</h3>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 value={suggestId}
@@ -472,7 +472,7 @@ export default function MemberEcosystemHub({
                 onClick={() => void saveFamilySuggestion()}
                 className="rounded-xl border border-[#7A0C2E] px-4 py-2 text-xs font-bold text-[#7A0C2E] disabled:opacity-50"
               >
-                {te ? "జతచేయి" : "Save Note"}
+                {te ? "నోట్ దాచుకోండి" : "Save Note"}
               </button>
             </div>
             {(family?.suggestions || []).map((s: any) => (
@@ -536,7 +536,7 @@ export default function MemberEcosystemHub({
                             {te ? "ఆమోదించు (7 రోజులు)" : "Approve (7d)"}
                           </button>
                           <button type="button" onClick={() => void respondPhotoGrant(g.id, "declined")} className="rounded-lg border border-slate-300 px-3 py-1 font-bold text-slate-700">
-                            {te ? "తిరస్కరించు" : "Decline"}
+                            {te ? "డిక్లైన్ చేయండి" : "Decline"}
                           </button>
                         </>
                       )}
@@ -575,7 +575,7 @@ export default function MemberEcosystemHub({
               className="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white"
             >
               <option value="general">{te ? "సాధారణ సహాయం" : "General Help"}</option>
-              <option value="billing">{te ? "చెల్లింపులు / క్రెడిట్స్" : "Billing & Credits"}</option>
+              <option value="billing">{te ? "చెల్లింపులు / క్రెడిట్లు" : "Billing & Credits"}</option>
               <option value="verification">{te ? "ప్రొఫైల్ వెరిఫికేషన్" : "Profile Verification"}</option>
               <option value="privacy_dpdp">{te ? "గోప్యత / DPDP రిక్వెస్ట్" : "Privacy / DPDP Request"}</option>
               <option value="technical">{te ? "సాంకేతిక సమస్య" : "Technical Issue"}</option>

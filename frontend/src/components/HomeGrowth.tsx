@@ -117,7 +117,7 @@ export function FinalCta() {
           <Duo en="Start your search for a meaningful connection." te="అర్థవంతమైన పరిచయం కోసం మీ అన్వేషణను ప్రారంభించండి." />
         </h2>
         <p className="mt-2 text-[13px] md:text-sm opacity-90 telugu">
-          {duo("Create a profile to get started. After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed.",
+          {duo("Create a profile to get started. After owner acceptance, contact details appear in the request you sent; the WhatsApp message may not arrive.",
                "ప్రొఫైల్ సృష్టించి ప్రారంభించండి. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.")}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">

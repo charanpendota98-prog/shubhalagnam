@@ -38,7 +38,7 @@ export default function BureauPage() {
   const T = {
     title: te ? "బ్యూరో / ఏజెంట్ ప్లాన్లు" : "Bureau / Agent plans",
     sub: te
-      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్యాకేజీలు. పార్టనర్ లింక్ కోసం విడిగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ ఎక్కువ మందిని ఒకేసారి రిజిస్టర్ చేయడం, నెలవారీ రిపోర్ట్ లేదా ఛానెల్లో పోస్టింగ్ ఇవ్వదు."
+      ? "బ్యూరోలు / ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్యాకేజీలు. పార్టనర్ లింక్ కోసం విడిగా రిజిస్టర్ చేసుకోవచ్చు; ఈ ప్యాకేజీ ఎక్కువ మందిని ఒకేసారి రిజిస్టర్ చేయడం, నెలవారీ రిపోర్ట్ లేదా ఛానల్లో పోస్టింగ్ ఇవ్వదు."
       : "B2B request-credit packages for bureaus and agents. Register separately for a partner link; these packages do not provide bulk registration, monthly reports, or channel posting.",
     perMonth: te ? "ఒకసారి" : "one-time",
     profiles: te ? "interest requests" : "interest requests",
@@ -58,7 +58,7 @@ export default function BureauPage() {
     ],
     note: te
       ? "B2B ప్యాకేజీ సంప్రదింపు వివరాలు ఇవ్వదు లేదా ప్రొఫైల్ యజమాని అనుమతి ను దాటవేయదు. Profile ప్రొఫైల్ యజమాని అంగీకరించాకే అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు."
-      : "A B2B package does not grant contact access or bypass owner consent. Contact details appear in accepted-request account views only after the profile owner accepts; notification delivery is not guaranteed.",
+      : "A B2B package does not grant contact access or bypass owner consent. Contact details appear in the request you sent only after the profile owner accepts; the WhatsApp message may not arrive.",
   };
 
   return (

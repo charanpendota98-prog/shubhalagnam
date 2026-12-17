@@ -40,7 +40,7 @@ export default function SearchIndexPage() {
             {[
               ["01", te ? "నిజమైన ID" : "Real ID"],
               ["02", te ? "యజమాని నియంత్రణ" : "Owner control"],
-              ["03", te ? "ముందు గోప్యత" : "Privacy first"],
+              ["03", te ? "గోప్యతకు ప్రాధాన్యం" : "Privacy first"],
             ].map(([number, label]) => (
               <div key={number} className="rounded-2xl border border-white/15 bg-white/[.08] p-3">
                 <span className="text-[10px] font-black tracking-[.18em] text-gold-light">{number}</span>
@@ -86,7 +86,7 @@ export default function SearchIndexPage() {
             </form>
             <div className="mt-6 grid gap-2 border-t border-maroon/10 pt-5 sm:grid-cols-2">
               <Button href="/matches" variant="outline" block>
-                <Duo en="Browse matches" te="Matches చూడండి" />
+                <Duo en="Browse matches" te="సంబంధాలు చూడండి" />
               </Button>
               <Button href="/register" variant="ghost" block>
                 <Duo en="Create profile" te="ప్రొఫైల్ సృష్టించండి" />

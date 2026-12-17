@@ -15,7 +15,7 @@ export default function AcceptedNextSteps() {
     ? [
         "మొదట మిమ్మల్ని, మీ కుటుంబాన్ని పరిచయం చేసుకోండి. ఎవరితో మాట్లాడుతున్నారో మీ తల్లిదండ్రులకు లేదా పెద్దలకు చెప్పండి.",
         "కలవాలంటే అందరికీ తెలిసిన బహిరంగ ప్రదేశంలో కలవండి. సమయం, చోటు కుటుంబానికి చెప్పండి.",
-        "డబ్బు, బహుమతులు, ఆధార్, PAN, బ్యాంక్ వివరాలు సభ్యులెవరికీ ఇవ్వకండి. వెరిఫికేషన్ పేజీ పూర్తి ID నంబర్ అడగదు. ఎవరైనా అడిగితే రిపోర్ట్ చేయండి.",
+        "డబ్బు, బహుమతులు, ఆధార్, PAN, బ్యాంక్ వివరాలు సభ్యులెవరికీ ఇవ్వకండి. వెరిఫికేషన్ పేజీ పూర్తి ID నంబర్ అడగదు. ఎవరైనా అడిగితే ఫిర్యాదు చేయండి.",
       ]
     : [
         "Start by introducing yourself and your family. Tell your parents or elders who you are talking to.",
@@ -23,10 +23,10 @@ export default function AcceptedNextSteps() {
         "Never send money, gifts, or Aadhaar, PAN or bank details to another member. The verification page does not ask for a full ID number. Report anyone who asks.",
       ];
   return (
-    <section data-testid="accepted-next-steps" aria-label={te ? "అక్సెప్ట్ తర్వాత నెక్స్ట్ దశలు" : "Next steps after acceptance"}
+    <section data-testid="accepted-next-steps" aria-label={te ? "అంగీకరించాక నెక్స్ట్ దశలు" : "Next steps after acceptance"}
       className="mb-4 rounded-2xl border border-gold/40 bg-white p-4">
       <h2 className={`text-[14px] font-bold text-maroon ${te ? "telugu" : ""}`}>
-        {te ? "అక్సెప్ట్ తర్వాత నెక్స్ట్ దశలు" : "Next steps after acceptance"}
+        {te ? "అంగీకరించాక నెక్స్ట్ దశలు" : "Next steps after acceptance"}
       </h2>
       <ol className="mt-2 space-y-2 text-[13px] leading-relaxed text-slate-700">
         {steps.map((line, index) => (

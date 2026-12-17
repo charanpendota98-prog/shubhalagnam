@@ -62,7 +62,7 @@ const FAMILY_TOPICS: { id: string; title: Copy; desc: Copy }[] = [
   {
     id: "plans",
     title: { te: "వివాహ వేడుక మరియు ప్రణాళికలు", en: "Wedding plans and practical arrangements" },
-    desc: { te: "తేదీలు, ప్రదేశం, వేడుక పరిమాణం మరియు ఖర్చుల గురించి పరస్పర అక్సెప్ట్‌తో చర్చించండి.", en: "Discuss dates, venue, the size of the event, and costs by mutual agreement." },
+    desc: { te: "తేదీలు, ప్రదేశం, వేడుక పరిమాణం మరియు ఖర్చుల గురించి పరస్పర అంగీకారం‌తో చర్చించండి.", en: "Discuss dates, venue, the size of the event, and costs by mutual agreement." },
   },
   {
     id: "responsibilities",
@@ -100,7 +100,7 @@ const DOS: Copy[] = [
 const DONTS: Copy[] = [
   { te: "అక్కడికక్కడే డిసిషన్ చెప్పమని ఒత్తిడి చేయకండి.", en: "Do not pressure anyone to make an immediate decision." },
   { te: "జీతం లేదా ఆస్తుల గురించి అవమానకరంగా ప్రశ్నించకండి.", en: "Do not ask about income or assets in a demeaning way." },
-  { te: "అక్సెప్ట్ లేకుండా పర్సనల్ లేదా గత సంబంధాల గురించి ప్రశ్నించకండి.", en: "Do not ask intrusive questions about private matters or past relationships without consent." },
+  { te: "అంగీకారం లేకుండా పర్సనల్ లేదా గత సంబంధాల గురించి ప్రశ్నించకండి.", en: "Do not ask intrusive questions about private matters or past relationships without consent." },
   { te: "సరిపోకపోతే అవమానించకుండా, గౌరవంగా స్పందించండి.", en: "If it is not a fit, respond respectfully rather than insulting anyone." },
 ];
 
@@ -167,7 +167,7 @@ export default function PelliChoopuluGuide() {
           </h1>
           <p className={`mx-auto max-w-2xl text-sm leading-7 text-gray-700 ${te ? "telugu" : ""}`}>
             {te
-              ? "సంప్రదాయాలు ప్లేస్, మతం, కుటుంబం ప్రకారం మారుతాయి. అందరికీ సౌకర్యంగా ఉండే విధంగా, పరస్పర గౌరవం మరియు అక్సెప్ట్‌తో ముందుకు వెళ్లండి."
+              ? "సంప్రదాయాలు ప్లేస్, మతం, కుటుంబం ప్రకారం మారుతాయి. అందరికీ సౌకర్యంగా ఉండే విధంగా, పరస్పర గౌరవం మరియు అంగీకారం‌తో ముందుకు వెళ్లండి."
               : "Customs vary by region, religion, and family. Agree together on what feels comfortable; mutual respect and consent matter most."}
           </p>
         </header>
@@ -198,7 +198,7 @@ export default function PelliChoopuluGuide() {
               <span aria-hidden="true">🪔</span>{te ? "కుటుంబ సంప్రదాయాలు మరియు ఆతిథ్యం" : "Family customs and hospitality"}
             </h2>
             <p className={`rounded-2xl bg-amber-50 p-4 text-xs leading-6 text-amber-950 ${te ? "telugu" : ""}`}>
-              {te ? "ఇవి కొన్ని కుటుంబాల్లో కనిపించే ఉదాహరణలు మాత్రమే; అందరికీ ఒకే సంప్రదాయం అప్లై అవ్వదు. ఇద్దరి కుటుంబాలు అక్సెప్ట్ చేసిన ఆచారాలనే అనుసరించండి." : "These are examples from some families, not rules for everyone. Follow only the customs that both families are comfortable with."}
+              {te ? "ఇవి కొన్ని కుటుంబాల్లో కనిపించే ఉదాహరణలు మాత్రమే; అందరికీ ఒకే సంప్రదాయం అప్లై అవ్వదు. ఇద్దరి కుటుంబాలు అంగీకరించిన ఆచారాలనే అనుసరించండి." : "These are examples from some families, not rules for everyone. Follow only the customs that both families are comfortable with."}
             </p>
             <div className="grid gap-4 md:grid-cols-2">
               {CUSTOMS.map((item) => (

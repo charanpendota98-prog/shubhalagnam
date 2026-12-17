@@ -85,10 +85,10 @@ const COMMUNITY_METADATA: Record<string, CommunityMetadata> = {
   rajaka: { englishName: "Rajaka / Chakali", teluguName: "రజక / చాకలి", category: "BC", casteLookup: "Rajaka", matchQuery: "Rajaka, Chakali" },
   kummari: { englishName: "Kummari / Kummara", teluguName: "కుమ్మరి", category: "BC", casteLookup: "Kummara", matchQuery: "Kummari, Kummara" },
   perika: { englishName: "Perika", teluguName: "పెరిక", category: "BC", casteLookup: "Perika", matchQuery: "Perika" },
-  others_bc: { englishName: "Other BC Communities", teluguName: "ఇతర BC సంఘాలు", category: "BC", matchQuery: "" },
+  others_bc: { englishName: "Other BC Communities", teluguName: "ఇతర BC సమాజాలు", category: "BC", matchQuery: "" },
   mala: { englishName: "Mala", teluguName: "మాల", category: "SC", casteLookup: "Mala", matchQuery: "Mala" },
   madiga: { englishName: "Madiga", teluguName: "మాదిగ", category: "SC", casteLookup: "Madiga", matchQuery: "Madiga" },
-  others_sc: { englishName: "Other SC Communities", teluguName: "ఇతర SC సంఘాలు", category: "SC", casteLookup: "SC Others", matchQuery: "" },
+  others_sc: { englishName: "Other SC Communities", teluguName: "ఇతర SC సమాజాలు", category: "SC", casteLookup: "SC Others", matchQuery: "" },
   lambada_banjara: { englishName: "Lambada / Banjara", teluguName: "లంబాడా / బంజారా", category: "ST", casteLookup: "Lambada", matchQuery: "Lambada, Banjara, Sugali" },
 };
 
@@ -216,7 +216,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
             </div>
 
             <h1 className="mt-4 max-w-4xl text-3xl font-black tracking-tight sm:text-4xl md:text-5xl">
-              {te ? "కులం / సమాజం హబ్‌లు & సంబంధాల అన్వేషణ" : "Caste & Community Hubs — Explore Matches"}
+              {te ? "కులం / సమాజం హబ్‌లు — సంబంధాలు వెతకండి" : "Caste & Community Hubs — Explore Matches"}
             </h1>
 
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/90 md:text-base">
@@ -254,7 +254,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
               />
               {search ? (
                 <button type="button" onClick={() => setSearch("")} className="min-h-12 rounded-2xl border border-white/30 bg-white/15 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                  {te ? "వెతుకులాట డిలీట్ చేయండి" : "Clear search"}
+                  {te ? "వెతుకుడు తీసేయండి" : "Clear search"}
                 </button>
               ) : null}
             </div>
@@ -281,7 +281,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
               </h2>
               <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-600">
                 {directoryMode === "HUBS"
-                  ? (te ? "ఈ హబ్‌లు కాన్ఫిగర్ చేసిన ఛానల్ రిజిస్ట్రీ ఆధారంగా ఉన్నాయి. వర్గ ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే." : "These hubs come from the configured channel registry. Group tags are navigational, not official eligibility or verification labels.")
+                  ? (te ? "ఈ హబ్‌లు మేము సెట్ చేసిన ఛానెల్ జాబితా ఆధారంగా ఉన్నాయి. వర్గ ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే." : "These hubs come from the configured channel registry. Group tags are navigational, not official eligibility or verification labels.")
                   : (te ? `${CASTES_DETAILED.length} నమోదు ఎంపికలు మరియు వాటి ఉపసమాజాలను వెతకండి. ప్రత్యేక హబ్ లింకులు కాన్ఫిగర్ చేసిన చోట మాత్రమే చూపిస్తాం.` : `Search all ${CASTES_DETAILED.length} current registration choices and their listed sub-communities. Dedicated hub links appear only where configured.`)}
               </p>
             </div>
@@ -347,7 +347,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
             </>
           ) : (
             <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
-              {te ? "ఈ లిస్ట్ ప్రస్తుత నమోదు ఎంపికలను చూపిస్తుంది; ఇది అన్ని సమాజాల అఫీషియల్ లిస్ట్ కాదు. సమాజంకి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించం." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
+              {te ? "ఈ లిస్ట్ ప్రస్తుత నమోదు ఎంపికలను చూపిస్తుంది; ఇది అన్ని సమాజాల అధికారిక జాబితా కాదు. ఏ సమాజానికి నేరుగా సరిపోయే బయటి లింక్ లేకపోతే ఊహించి చూపించము." : "This is the current registration list, not an official or exhaustive community catalogue. No external destination is guessed when an option has no direct configured hub link."}
             </p>
           )}
 
@@ -391,7 +391,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
             ) : null}
             {hasActiveFilters ? (
               <button type="button" onClick={clearDirectoryFilters} className="min-h-10 rounded-lg px-2.5 text-[11px] font-bold text-[#7A0C2E] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                {te ? "అన్ని వడపోతలు డిలీట్ చేయండి" : "Clear filters"}
+                {te ? "అన్ని ఫిల్టర్లు తీసేయండి" : "Clear filters"}
               </button>
             ) : null}
           </div>

@@ -115,7 +115,7 @@ export function savedSearchParts(filters, te) {
   if (f.star) parts.push(`${te ? "నక్షత్రం" : "Nakshatra"}: ${joinValues(f.star)}`);
   if (f.dosham) parts.push(`${te ? "దోషం" : "Dosham"}: ${joinValues(f.dosham)}`);
   if (Number(f.salary_min) > 0) {
-    parts.push(`${te ? "మినిమమ్ ఇన్‌కమ్" : "Min income"}: ₹${Number(f.salary_min)}`);
+    parts.push(`${te ? "కనిష్ఠ ఆదాయం" : "Min income"}: ₹${Number(f.salary_min)}`);
   }
   if (f.nri_only === true || f.nri_only === "true") parts.push(te ? "NRI మాత్రమే" : "NRI only");
   if (f.verified_only === true || f.verified_only === "true") {

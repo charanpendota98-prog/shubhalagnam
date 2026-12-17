@@ -97,7 +97,7 @@ function recordedCheckBadge(profile: Row, te: boolean) {
     ? raw
     : profile?.id_verified ? "id" : profile?.photo_verified ? "photo" : profile?.phone_verified ? "phone" : "";
   if (level === "phone") return { icon: <Phone aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోన్ OTP" : "Phone OTP", title: te ? "OTP ఈ phone number యూజ్‌ను మాత్రమే కన్ఫర్మ్ చేస్తుంది." : "OTP confirms access to this phone number only." };
-  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో రివ్యూ" : "Photo review", title: te ? "పంపిన ఫోటో రివ్యూ మాత్రమే; గుర్తింపు లేదా liveness check కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
+  if (level === "photo") return { icon: <Camera aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ఫోటో రివ్యూ" : "Photo review", title: te ? "పంపిన ఫోటోకు రివ్యూ మాత్రమే; ఇది గుర్తింపు తనిఖీ కాదు, లైవ్‌నెస్ తనిఖీ కాదు." : "Review of the submitted photo only; not an identity or liveness check." };
   if (level === "id") return { icon: <IdCard aria-hidden="true" className="mr-0.5 inline h-2.5 w-2.5" />, label: te ? "ID రివ్యూ" : "ID review", title: te ? "గవర్నమెంట్ ID రివ్యూ status మాత్రమే; ఇతర profile వివరాలు వెరిఫై చేయము." : "Government ID review status only; other profile details are not verified." };
   return null;
 }
@@ -242,8 +242,8 @@ export default function MatchesPage() {
         setSaveNotice({
           tone: "error",
           text: needsLogin
-            ? (te ? "మీ shortlist చూడటానికి మళ్లీ login చేయండి." : "Sign in again to load your shortlist.")
-            : (te ? "Shortlist లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry."),
+            ? (te ? "మీ షార్ట్‌లిస్ట్ చూడటానికి మళ్లీ login చేయండి." : "Sign in again to load your shortlist.")
+            : (te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry."),
           needsLogin,
           canRetry: !needsLogin,
         });
@@ -255,7 +255,7 @@ export default function MatchesPage() {
       if (!active) return;
       setSaveNotice({
         tone: "error",
-        text: te ? "Shortlist లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry.",
+        text: te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Please retry.",
         canRetry: true,
       });
     });
@@ -393,7 +393,7 @@ export default function MatchesPage() {
         </select>
       </label>)}
     </div>
-    {ageAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900">{te ? "కనిష్ఠ వయస్సు Max Ageను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum age cannot exceed maximum age. Both limits have been set to the selected age."}</p>}
+    {ageAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900">{te ? "Min Age, Max Age కంటే ఎక్కువ ఉండకూడదు. రెండూ ఎంచుకున్న వయస్సుకే సెట్ చేశాం." : "Minimum age cannot exceed maximum age. Both limits have been set to the selected age."}</p>}
   </div>;
 
   const setRangeFilter = (key: "salary_min" | "salary_max" | "height_min" | "height_max", value: number | string) => {
@@ -837,7 +837,7 @@ export default function MatchesPage() {
   const saveCurrentSearch = async () => {
     const name = saveSearchName.trim();
     if (!name || name.length < 2) {
-      setSavedSearchNotice({ tone: "error", text: te ? "పేరును మినిమమ్ 2 అక్షరాలతో ఎంటర్ చేయండి." : "Enter a search name with at least 2 characters." });
+      setSavedSearchNotice({ tone: "error", text: te ? "పేరులో కనీసం 2 అక్షరాలు ఉండాలి." : "Enter a search name with at least 2 characters." });
       return;
     }
     if (savedSearches.length >= 20) {
@@ -845,7 +845,7 @@ export default function MatchesPage() {
       return;
     }
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
-      setSavedSearchNotice({ tone: "error", text: te ? "ఈ searchను save చేయడానికి login చేయండి." : "Sign in to save this search." });
+      setSavedSearchNotice({ tone: "error", text: te ? "ఈ వెతుకుడును దాచుకోవడానికి లాగిన్ అవ్వండి." : "Sign in to save this search." });
       return;
     }
 
@@ -868,7 +868,7 @@ export default function MatchesPage() {
         },
       });
       if (status === 0) {
-        setSavedSearchNotice({ tone: "error", text: te ? "Search సేవ్ అయ్యిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే పేరుతో, ఇదే filtersతో మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the search was saved. Retrying with the same name and filters is safe." });
+        setSavedSearchNotice({ tone: "error", text: te ? "ఈ వెతుకుడు దాచుకున్నారో లేదో నిర్ధారించలేకపోయాం. ఇదే పేరుతో, ఇదే ఫిల్టర్లతో మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the search was saved. Retrying with the same name and filters is safe." });
         return;
       }
       if (!ok || !data?.success || !data.search?.search_id) {
@@ -998,7 +998,7 @@ export default function MatchesPage() {
     if (!sessionReady || !myTsapId || !sessionAuthenticated) {
       setSaveNotice({
         tone: "error",
-        text: te ? "ప్రొఫైల్‌ను shortlist చేయడానికి ముందుగా login చేయండి." : "Sign in to add profiles to your shortlist.",
+        text: te ? "ప్రొఫైల్‌ను షార్ట్‌లిస్ట్ చేయడానికి ముందుగా login చేయండి." : "Sign in to add profiles to your shortlist.",
         needsLogin: true,
       });
       return;
@@ -1006,7 +1006,7 @@ export default function MatchesPage() {
     if (!savedLoaded) {
       setSaveNotice({
         tone: "error",
-        text: te ? "మీ shortlist ఇంకా రెడీగా లేదు. మళ్లీ ప్రయత్నించండి." : "Your shortlist is still loading. Please retry.",
+        text: te ? "మీ షార్ట్‌లిస్ట్ ఇంకా సిద్ధంగా లేదు. మళ్లీ ప్రయత్నించండి." : "Your shortlist is still loading. Please retry.",
         canRetry: true,
       });
       return;
@@ -1021,13 +1021,13 @@ export default function MatchesPage() {
         saved: !savedIds.includes(id),
       });
       if (status === 0) {
-        setSaveNotice({ tone: "error", text: te ? "Shortlist మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
+        setSaveNotice({ tone: "error", text: te ? "షార్ట్‌లిస్ట్ మారిందో కన్ఫర్మ్ చేయలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." });
         return;
       }
       if (needsLogin) {
         setSaveNotice({
           tone: "error",
-          text: te ? "Shortlist నవీకరించడానికి మళ్లీ login చేయండి." : "Sign in again to update your shortlist.",
+          text: te ? "షార్ట్‌లిస్ట్ నవీకరించడానికి మళ్లీ login చేయండి." : "Sign in again to update your shortlist.",
           needsLogin: true,
         });
         return;
@@ -1035,7 +1035,7 @@ export default function MatchesPage() {
       if (!ok || !data?.success || typeof data.saved !== "boolean") {
         setSaveNotice({
           tone: "error",
-          text: errorTelugu || apiDisplayMessage(data, te, te ? "Shortlist నవీకరించలేకపోయాం." : "Could not update your shortlist."),
+          text: errorTelugu || apiDisplayMessage(data, te, te ? "షార్ట్‌లిస్ట్ నవీకరించలేకపోయాం." : "Could not update your shortlist."),
         });
         return;
       }
@@ -1045,13 +1045,13 @@ export default function MatchesPage() {
         : previous.filter((savedId) => savedId !== id));
       setSaveNotice({
         tone: "success",
-        text: apiDisplayMessage(data, te, te ? "Shortlist అప్‌డేట్ అయింది." : "Shortlist updated."),
+        text: apiDisplayMessage(data, te, te ? "షార్ట్‌లిస్ట్ అప్‌డేట్ అయింది." : "Shortlist updated."),
         showShortlist: true,
       });
     } catch {
       setSaveNotice({
         tone: "error",
-        text: te ? "Shortlist నవీకరించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not update your shortlist. Please try again.",
+        text: te ? "షార్ట్‌లిస్ట్ నవీకరించలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not update your shortlist. Please try again.",
       });
     } finally {
       setSavingId("");
@@ -1145,17 +1145,17 @@ export default function MatchesPage() {
                   onClick={() => { void toggleSave(row); }}
                   disabled={!sessionReady || (!!sessionAuthenticated && !savedLoaded) || !!savingId}
                   aria-label={isSaving
-                    ? (te ? "ఎంపికల లిస్ట్‌ను మారుస్తున్నాము" : "Updating shortlist")
+                    ? (te ? "షార్ట్‌లిస్ట్ మారుస్తున్నాం" : "Updating shortlist")
                     : !sessionReady || (!!sessionAuthenticated && !savedLoaded)
-                      ? (te ? "ఎంపికల లిస్ట్ లోడ్ అవుతోంది" : "Loading shortlist status")
+                      ? (te ? "షార్ట్‌లిస్ట్ లోడ్ అవుతోంది" : "Loading shortlist status")
                       : !sessionAuthenticated || !myTsapId
-                        ? (te ? "ఎంపికల లిస్ట్‌లో చేర్చడానికి ప్రవేశించండి" : "Log in to save this profile")
+                        ? (te ? "షార్ట్‌లిస్ట్‌లో చేర్చడానికి ప్రవేశించండి" : "Log in to save this profile")
                         : isSaved
-                          ? (te ? "ఎంపికల లిస్ట్ నుండి డిలీట్ చేయండి" : "Remove from shortlist")
-                          : (te ? "ఎంపికల లిస్ట్‌లో చేర్చండి" : "Shortlist profile")}
+                          ? (te ? "షార్ట్‌లిస్ట్ నుంచి తీసేయండి" : "Remove from shortlist")
+                          : (te ? "షార్ట్‌లిస్ట్‌లో చేర్చండి" : "Shortlist profile")}
                   aria-pressed={isSaved}
                   aria-busy={isSaving || (!!sessionAuthenticated && !savedLoaded)}
-                  title={isSaved ? (te ? "ఎంపికల లిస్ట్ నుండి డిలీట్ చేయండి" : "Remove from shortlist") : (te ? "ఎంపికల లిస్ట్‌లో చేర్చండి" : "Add to shortlist")}
+                  title={isSaved ? (te ? "షార్ట్‌లిస్ట్ నుంచి తీసేయండి" : "Remove from shortlist") : (te ? "షార్ట్‌లిస్ట్‌లో చేర్చండి" : "Add to shortlist")}
                   className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-lg transition disabled:cursor-wait disabled:opacity-60 ${isSaved ? "bg-rose-50 text-rose-600" : "text-slate-400 hover:bg-rose-50 hover:text-rose-500"}`}
                 >
                   {isSaving || (!!sessionAuthenticated && !savedLoaded) ? <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" /> : <Heart aria-hidden="true" className="h-5 w-5" fill={isSaved ? "currentColor" : "none"} />}
@@ -1245,7 +1245,7 @@ export default function MatchesPage() {
             ) : null}
             {Array.isArray(row.preference_checks) && row.preference_checks.length > 0 ? (
               <div className="mt-2 rounded-lg bg-slate-50 p-2">
-                <p className="text-[10px] font-bold text-slate-500">{te ? "మీరు సేవ్ చేసిన preference checks (compatibility verdict కాదు)" : "Your saved preference checks (not a compatibility verdict)"}</p>
+                <p className="text-[10px] font-bold text-slate-500">{te ? "మీరు దాచుకున్న ప్రాధాన్యతల పోలిక (సరిపోతుందా అనే తీర్పు కాదు)" : "Your saved preference checks (not a compatibility verdict)"}</p>
                 <ul className="mt-1 space-y-1 text-[11px] leading-5 text-slate-600">
                   {row.preference_checks.slice(0, 2).map((item: any, i: number) => <li key={`${item.key}-${i}`}>• {te ? (item.note_te || item.note) : apiDisplayMessage({ message_en: item.note_en, message: item.note }, false, "Saved preference details are not available in English.")}</li>)}
                 </ul>
@@ -1568,14 +1568,14 @@ export default function MatchesPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}</span>
+                  <span>{te ? "మినిమమ్ వార్షిక ఆదాయం" : "Minimum annual income"}</span>
                   <select value={String(filters.salary_min || 0)} onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="0">{te ? "ఏదైనా" : "Any"}</option>
                     {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>{te ? salary.te : salary.en}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
-                  <span>{te ? "మాక్స్ వార్షిక ఇన్‌కమ్" : "Maximum annual income"}</span>
+                  <span>{te ? "మాక్స్ వార్షిక ఆదాయం" : "Maximum annual income"}</span>
                   <select value={String(filters.salary_max || 0)} onChange={(e) => setRangeFilter("salary_max", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     {SALARY_CEILING_FILTERS.map((option) => <option key={option.value} value={option.value}>{te ? option.te : option.en}</option>)}
                   </select>
@@ -1723,11 +1723,11 @@ export default function MatchesPage() {
               </div>
               <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 font-bold text-slate-800">
                 <input type="checkbox" checked={Boolean(filters.exclude_viewed)} onChange={(e) => setF("exclude_viewed", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                <span className="min-w-0">{te ? "నేను ఇప్పటికే చూసిన ప్రొఫైల్‌లను దాచండి" : "Hide profiles I have already viewed"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "సైన్ ఇన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span></span>
+                <span className="min-w-0">{te ? "నేను ఇప్పటికే చూసిన ప్రొఫైల్‌లను దాచండి" : "Hide profiles I have already viewed"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "లాగిన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span></span>
               </label>
               <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 font-bold text-slate-800">
                 <input type="checkbox" checked={Boolean(filters.exclude_interested)} onChange={(e) => setF("exclude_interested", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                <span className="min-w-0">{te ? "నాతో రిక్వెస్ట్ ఉన్న ప్రొఫైల్‌లను దాచండి" : "Hide profiles I have a request with"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "సైన్ ఇన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span></span>
+                <span className="min-w-0">{te ? "నాతో రిక్వెస్ట్ ఉన్న ప్రొఫైల్‌లను దాచండి" : "Hide profiles I have a request with"}<span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "లాగిన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span></span>
               </label>
               <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 font-bold text-slate-800">
                 <input type="checkbox" checked={Boolean(filters.skip_same_gothram)} onChange={(e) => setF("skip_same_gothram", e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
@@ -1801,7 +1801,7 @@ export default function MatchesPage() {
                   )}
                   {saveNotice.showShortlist && (
                     <Link href="/shortlist" className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold underline-offset-2 hover:underline">
-                      {te ? "Shortlist చూడండి" : "View shortlist"}
+                      {te ? "షార్ట్‌లిస్ట్ చూడండి" : "View shortlist"}
                     </Link>
                   )}
                   {saveNotice.canRetry && (
@@ -1829,7 +1829,7 @@ export default function MatchesPage() {
             {personalFilterNote && (
               <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                 {personalFilterNote === "sign_in"
-                  ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి సైన్ ఇన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
+                  ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి లాగిన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
                   : (te ? "మీ ప్రొఫైల్‌లో గోత్రం నమోదు అవ్వలేదు, అందుకే ఏ ప్రొఫైల్ దాచలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
               </p>
             )}
@@ -2441,13 +2441,13 @@ export default function MatchesPage() {
                     <label className="flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
                       <input type="checkbox" checked={Boolean(filters.exclude_viewed)} onChange={(e) => setF("exclude_viewed", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A0C2E]" />
                       <span className="min-w-0">{te ? "నేను ఇప్పటికే చూసిన ప్రొఫైల్‌లను దాచండి" : "Hide profiles I have already viewed"}
-                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "సైన్ ఇన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span>
+                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "లాగిన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span>
                       </span>
                     </label>
                     <label className="flex min-h-11 items-start gap-3 rounded-xl bg-slate-50 p-3 text-xs font-bold text-slate-800">
                       <input type="checkbox" checked={Boolean(filters.exclude_interested)} onChange={(e) => setF("exclude_interested", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#7A0C2E]" />
                       <span className="min-w-0">{te ? "నాతో రిక్వెస్ట్ ఉన్న ప్రొఫైల్‌లను దాచండి" : "Hide profiles I have a request with"}
-                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "సైన్ ఇన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span>
+                        <span className="block text-[11px] font-normal leading-snug text-slate-600">{te ? "లాగిన్ అయినప్పుడు పనిచేస్తుంది." : "Works when you are signed in."}</span>
                       </span>
                     </label>
                   </div>
@@ -2599,7 +2599,7 @@ export default function MatchesPage() {
 
                   <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}</span>
+                      <span>{te ? "మినిమమ్ వార్షిక ఆదాయం" : "Minimum annual income"}</span>
                       <select
                         value={String(filters.salary_min || 0)}
                         onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))}
@@ -2614,7 +2614,7 @@ export default function MatchesPage() {
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">
-                      <span>{te ? "మాక్స్ వార్షిక ఇన్‌కమ్" : "Maximum annual income"}</span>
+                      <span>{te ? "మాక్స్ వార్షిక ఆదాయం" : "Maximum annual income"}</span>
                       <select
                         value={String(filters.salary_max || 0)}
                         onChange={(e) => setRangeFilter("salary_max", Number(e.target.value))}

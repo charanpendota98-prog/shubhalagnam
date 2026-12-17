@@ -110,14 +110,14 @@ export default function PrivacyPage() {
             <>
               <li><b>Photo private mode:</b> channel/WhatsApp posts లో photo చూపించం (మీ request బట్టి) — profile లోనే కనిపిస్తుంది.</li>
               <li><b>Watermark:</b> photo మీద watermark ఉండవచ్చు; watermark ఉన్నా copying లేదా misuse జరగవచ్చు.</li>
-              <li><b>Numbers:</b> profile owner accept చేసిన తర్వాత accepted-request account views లో contact వివరాలు కనిపిస్తాయి. Configured external notification queue కావచ్చు; delivery లేదా reading నిర్ధారించబడదు. Declined profiles numbers ఇవ్వము.</li>
+              <li><b>Numbers:</b> profile owner accept చేసిన తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో contact వివరాలు కనిపిస్తాయి. Configured external notification queue కావచ్చు; delivery లేదా reading నిర్ధారించబడదు. Declined profiles numbers ఇవ్వము.</li>
               <li>Screenshot/share చెయ్యడం బయట వాళ్లకి — <b>term violation</b> (report చేసిన వాళ్ల account ban అవుతుంది).</li>
             </>
           ) : (
             <>
               <li><b>Photo private mode:</b> photos don&apos;t show in channel/WhatsApp posts (per your request) — visible in profile only.</li>
               <li><b>Watermark:</b> a watermark may be applied; it cannot prevent copying or misuse.</li>
-              <li><b>Numbers:</b> contact details appear in accepted-request account views after the profile owner accepts. A configured external notification may be queued; delivery or reading is not confirmed. Contact details of declined profiles are not disclosed.</li>
+              <li><b>Numbers:</b> contact details appear in the request you sent after the profile owner accepts. A configured external notification may be queued; delivery or reading is not confirmed. Contact details of declined profiles are not disclosed.</li>
               <li>Screenshotting/sharing outside — a <b>term violation</b> (reported accounts get banned).</li>
             </>
           )}

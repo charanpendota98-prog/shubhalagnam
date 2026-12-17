@@ -110,7 +110,7 @@ export default function LoginPage() {
   async function onPasswordLogin() {
     const p = digits();
     if (p.length !== 10) {
-      showFeedback(te ? "ప్లీజ్ 10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
+      showFeedback(te ? "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Please enter a valid 10-digit mobile number", "err");
       return;
     }
     if (!password) {
@@ -124,14 +124,14 @@ export default function LoginPage() {
     );
     if (!finish(requestId)) return;
     if (!ok) {
-      showFeedback(error || (te ? "లాగిన్ ఫెయిల్ అయింది. పాస్‌వర్డ్ సరిచూసుకోండి." : "Login failed. Check your credentials."), "err");
+      showFeedback(error || (te ? "లాగిన్ కాలేదు. పాస్‌వర్డ్ సరిచూసుకోండి." : "Login failed. Check your credentials."), "err");
       return;
     }
     if (status !== 200 || !confirmedAuthSession(data)) {
       showFeedback(te ? "సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ట్రై చేసే ముందు వివరాలు సరిచూసుకోండి." : "The server did not confirm this action. Review your details before trying again.", "err");
       return;
     }
-    showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ విజయవంతమైంది! మీ ఖాతా‌లోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");
+    showFeedback(apiDisplayMessage(data, te, te ? "లాగిన్ అయింది! మీ ఖాతా‌లోకి వెళ్తున్నారు..." : "Login successful. Redirecting…"), "ok");
     go(String(data?.tsap_id || ""), String(data?.auth_token || ""), true);
   }
 
@@ -181,7 +181,7 @@ export default function LoginPage() {
     }
     const d = (data || {}) as { auth_token?: string; tsap_id?: string; has_account?: boolean; message_telugu?: string; message_en?: string; message?: string };
     if (d.has_account) {
-      showFeedback(apiDisplayMessage(d, te, te ? "లాగిన్ విజయవంతమైంది!" : "Login successful."), "ok");
+      showFeedback(apiDisplayMessage(d, te, te ? "లాగిన్ అయింది!" : "Login successful."), "ok");
       go(String(d.tsap_id), String(d.auth_token), true);
     } else {
       showFeedback(te ? "ఫోన్ నంబర్ వెరిఫికేషన్ పూర్తయింది. ఇప్పుడు ఎంటర్ చేయండి." : "Phone verified. Continue registration.", "ok");
@@ -192,7 +192,7 @@ export default function LoginPage() {
   async function onForgotSend() {
     const isEmail = phone.includes("@");
     if (isEmail ? !capabilities?.email_recovery_configured : !capabilities?.phone_otp) {
-      showFeedback(te ? "అందుబాటులో ఉన్న వెరిఫై చేసిన ఈమెయిల్ రికవరీని వాడండి." : "Use previously verified email recovery when available. Phone OTP is unavailable.", "err");
+      showFeedback(te ? "ముందే వెరిఫై చేసిన ఈమెయిల్ ఉంటే దానితో రికవరీ చేయండి." : "Use previously verified email recovery when available. Phone OTP is unavailable.", "err");
       return;
     }
     const p = isEmail ? phone.trim().toLowerCase() : digits();
@@ -219,7 +219,7 @@ export default function LoginPage() {
     }
     setFStage("reset");
     setCountdown(30);
-    showFeedback(apiDisplayMessage(data, te, te ? "అర్హత ఉన్న వెరిఫై చేసిన ఖాతా‌కు రికవరీ కోడ్ అడిగారు." : "Recovery requested. If eligible, check your verified email for the code."), "ok");
+    showFeedback(apiDisplayMessage(data, te, te ? "రికవరీ కోడ్ అడిగారు. అర్హత ఉంటే, మీ వెరిఫై చేసిన ఈమెయిల్‌లో కోడ్ చూడండి." : "Recovery requested. If eligible, check your verified email for the code."), "ok");
   }
 
   async function onReset() {
@@ -651,7 +651,7 @@ export default function LoginPage() {
           <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status">
             <p className="font-bold text-maroon">{te ? "ఫోన్ నంబర్ + పాస్‌వర్డ్" : "Phone number + password"}</p>
             <p className="mt-1">{capabilitiesError
-              ? (te ? "ఎక్స్‌ట్రా లాగిన్ పద్ధతుల స్టేటస్ తెలియడం లేదు. పాస్‌వర్డ్‌తో లాగిన్ ప్రయత్నించండి." : "We could not check other sign-in methods. You can still try your password.")
+              ? (te ? "వేరే లాగిన్ పద్ధతులు ఉన్నాయో లేదో చెక్ చేయలేకపోయాం. పాస్‌వర్డ్‌తో లాగిన్ ప్రయత్నించండి." : "We could not check other sign-in methods. You can still try your password.")
               : !capabilities ? (te ? "లాగిన్ మెథడ్స్ చెక్ చేస్తున్నాం..." : "Checking sign-in methods...")
               : capabilities.phone_otp ? (te ? "ఫోన్ OTP అందుబాటులో ఉంది." : "Phone OTP is available.")
               : (te ? "ఫోన్ OTP ఇప్పుడు అందుబాటులో లేదు. ఫోన్ వెరిఫై అయిందని అనుకోవద్దు." : "Phone OTP is currently unavailable. A phone number alone is not proof of verified ownership.")}</p>

@@ -82,12 +82,12 @@ export default function ContactPageClient() {
 
       <section aria-labelledby="contact-channel-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <h2 id="contact-channel-heading" className="text-lg font-bold text-[#7A0C2E]">
-          {te ? "సమాజ ఛానెల్" : "Community channel"}
+          {te ? "సమాజ ఛానల్" : "Community channel"}
         </h2>
         <p className="mt-3 text-sm text-stone-700">
           Telegram: <b>{SITE_CONFIG.officialChannel}</b>{" "}
           <span className="text-stone-500">
-            {te ? "(సమాజ ఛానెల్, సహాయం కోసం కాదు)" : "(community channel, not for support)"}
+            {te ? "(సమాజ ఛానల్, సహాయం కోసం కాదు)" : "(community channel, not for support)"}
           </span>
         </p>
       </section>

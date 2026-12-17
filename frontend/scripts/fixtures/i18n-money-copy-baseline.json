@@ -49,12 +49,6 @@
       "text": "${sub} పేరు (Enter subgroup name)"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Full name",
-      "text": "ప్రొఫైల్ వ్యక్తి పూర్తి పేరు (Full name)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Housewife Homemaker",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Housewife Homemaker",

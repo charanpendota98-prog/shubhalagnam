@@ -17,7 +17,7 @@ const TOPICS: { href: string; te: string; en: string; teNote: string; enNote: st
   { href: "/refund", te: "రీఫండ్ మరియు రద్దు విధానం", en: "Refund and cancellation", teNote: "చెల్లింపు, రద్దు, రీఫండ్ రిక్వెస్ట్ నిబంధనలు.", enNote: "Payment, cancellation and refund-request terms." },
   { href: "/terms", te: "ఉపయోగ నిబంధనలు", en: "Terms of use", teNote: "ఖాతా, ప్రొఫైల్, చెల్లింపు నిబంధనలు.", enNote: "Account, profile and payment terms." },
   { href: "/privacy", te: "గోప్యతా విధానం", en: "Privacy policy", teNote: "మీ వివరాలు ఎలా వాడుతాం, ఏం పబ్లిక్‌గా కనిపిస్తుంది.", enNote: "How your details are used and what stays public." },
-  { href: "/channels", te: "ఛానల్ డైరెక్టరీ", en: "Channel directory", teNote: "ప్రొఫైల్ ఏ ఛానెల్‌లలో పోస్ట్ అవుతుంది.", enNote: "Which channels a profile can be posted in." },
+  { href: "/channels", te: "ఛానల్ డైరెక్టరీ", en: "Channel directory", teNote: "ప్రొఫైల్ ఏ ఛానల్‌లలో పోస్ట్ అవుతుంది.", enNote: "Which channels a profile can be posted in." },
   { href: "/status", te: "సైట్ స్టేటస్", en: "Site status", teNote: "ఇప్పుడు ఏమి పని చేస్తోంది అనే లైవ్ చెక్.", enNote: "A live check of what is working right now." },
   { href: "/contact", te: "సంప్రదింపు", en: "Contact", teNote: "ఇమెయిల్, ఫిర్యాదు మార్గం.", enNote: "Email and the complaints route." },
 ];
@@ -33,7 +33,7 @@ export default function HelpPageClient() {
           {te ? "సహాయం" : "Help"}
         </p>
         <h1 className="telugu mt-1 text-2xl font-bold md:text-3xl">
-          {te ? "మీకు ఏమి కావాలో ఇక్కడ ఎంచుకోండి" : "Find the page that answers it"}
+          {te ? "మీకు ఏది కావాలో ఇక్కడ ఎంచుకోండి" : "Find the page that answers it"}
         </h1>
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te

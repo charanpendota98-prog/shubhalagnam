@@ -126,7 +126,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
     if (work) lines.push(`${te ? "ఉద్యోగం" : "Occupation"}: ${work}`);
 
     const salary = displayField(profile.salary);
-    if (includeSalary && salary) lines.push(`${te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}: ${salary}`);
+    if (includeSalary && salary) lines.push(`${te ? "వార్షిక ఆదాయం" : "Annual income"}: ${salary}`);
 
     const location = [profile.district, profile.state].map(displayField).filter(Boolean).join(", ");
     if (location) lines.push(`${te ? "ఊరు / జిల్లా" : "Location"}: ${location}`);
@@ -297,7 +297,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
                 onChange={(e) => setIncludeSalary(e.target.checked)}
                 className="rounded accent-[#7A0C2E]"
               />
-              <span>{te ? "ఇన్‌కమ్ చేర్చు" : "Include Salary"}</span>
+              <span>{te ? "ఆదాయం చేర్చు" : "Include Salary"}</span>
             </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input

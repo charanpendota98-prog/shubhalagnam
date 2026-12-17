@@ -262,7 +262,7 @@ export default function ProfileView() {
     if (!ok || !d) {
       setData(null);
       setErr(status === 404
-        ? (te ? `🔍 Profile ID దొరకలేదు: ${id} — ID correct గా ఉందా check చెయ్యండి (register అయ్యారా?)` : `🔍 Profile ID not found: ${id} — check the ID is correct (registered?)`)
+        ? (te ? `🔍 ఈ ప్రొఫైల్ ID దొరకలేదు: ${id} — ID సరిగా ఉందా చూసుకోండి. మీరు రిజిస్టర్ అయ్యారా?` : `🔍 Profile ID not found: ${id} — check the ID is correct (registered?)`)
         : (errorTelugu || (te ? "Profile లోడ్ కాలేదు — మళ్లీ ప్రయత్నించండి" : "Could not load this profile — please retry")));
       return;
     }
@@ -301,7 +301,7 @@ export default function ProfileView() {
       setInterestNote("");
       setMsg({ ok: true, text: localizedApiMessage(d, "ఆసక్తి రిక్వెస్ట్ పంపించారు. Owner అంగీకారం తర్వాత ఖాతా పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు.", "Interest sent. Contact details appear in account views after owner acceptance; notification delivery is not confirmed.") });
         }
-    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్స్ అయిపోయాయి. ప్లాన్లు, ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు. సంప్రదింపు వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted. Plans and prices are on the pricing page; paid checkout has not opened yet. Contact sharing follows acceptance." });
+    else if (status === 402) setMsg({ ok: false, text: te ? "క్రెడిట్లు అయిపోయాయి. ప్లాన్లు, ధరలు ధరల పేజీలో ఉన్నాయి; చెల్లింపు ఇంకా తెరవలేదు. సంప్రదింపు వివరాలు అవతలి వారు అంగీకరించిన తర్వాతే చూపిస్తాం." : "Credits are depleted. Plans and prices are on the pricing page; paid checkout has not opened yet. Contact sharing follows acceptance." });
     else if (status === 404) setMsg({ ok: false, text: te ? "మీ Profile ID register చెయ్యలేదు — ముందు FREE register చెయ్యండి." : "Your Profile ID is not registered — FREE register first." });
     else setMsg({ ok: false, text: status === 0
       ? (te ? "ఆసక్తి రిక్వెస్ట్ నమోదైందో నిర్ధారించలేకపోయాం. మళ్లీ పంపే ముందు Requests చూడండి." : "Could not confirm the interest. Check Requests before sending again.")
@@ -342,9 +342,9 @@ export default function ProfileView() {
     try {
       const { ok, data: d, status, needsLogin: nl, errorTelugu: eTel } = await apiPost<Row>("/api/save", { tsap_id: shortlistOwner, target_id: loadedProfileId, saved: !savedNow });
       if (shortlistCurrentKey.current !== actionKey) return;
-      if (status === 0) { setMsg({ ok: false, text: te ? "Shortlist మారిందో నిర్ధారించలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." }); return; }
+      if (status === 0) { setMsg({ ok: false, text: te ? "షార్ట్‌లిస్ట్ మారిందో నిర్ధారించలేకపోయాం. ఇదే చర్యను మళ్లీ ప్రయత్నించడం సురక్షితం." : "Could not confirm the shortlist update. Retrying the same action is safe." }); return; }
       if (nl) { setNeedsLogin(true); return; }
-      if (!ok || !d?.success || typeof d.saved !== "boolean") { setMsg({ ok: false, text: eTel || (te ? "Shortlist నవీకరించలేకపోయాం." : "Could not update your shortlist.") }); return; }
+      if (!ok || !d?.success || typeof d.saved !== "boolean") { setMsg({ ok: false, text: eTel || (te ? "షార్ట్‌లిస్ట్ నవీకరించలేకపోయాం." : "Could not update your shortlist.") }); return; }
       setSavedNow(d.saved);
       setMsg({ ok: true, text: localizedApiMessage(d, "షార్ట్‌లిస్ట్ నవీకరించబడింది.", "Shortlist updated.") });
     } finally {
@@ -371,7 +371,7 @@ export default function ProfileView() {
         setSafetyPrompt("");
         setMsg({ ok: true, text: action === "block"
           ? localizedApiMessage(d, "ప్రొఫైల్ బ్లాక్ చేయబడింది.", "Profile blocked.")
-          : localizedApiMessage(d, "రిపోర్ట్ సమర్పించబడింది. రివ్యూకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
+          : localizedApiMessage(d, "ఫిర్యాదు సమర్పించబడింది. రివ్యూకు పట్టే సమయం మారవచ్చు.", "Report submitted. Review timing may vary.") });
       } else setMsg({ ok: false, text: eTel || (te ? "చర్యను నిర్ధారించలేకపోయాం. మళ్లీ చూడండి." : "Could not confirm the action. Please check again.") });
     } finally { safetyBusy.current = false; setSafetyPending(false); }
   };
@@ -394,7 +394,7 @@ export default function ProfileView() {
         : `🙏 Mana Vivaha profile — ${firstName(profile.full_name)} (${profile.tsap_id})`,
       details.length ? details.join(" • ") : "",
       te
-        ? "🔒 Contact details యజమాని అంగీకారం తర్వాత మాత్రమే కనిపిస్తాయి. ప్రొఫైల్ వివరాలను స్వతంత్రంగా నిర్ధారించండి."
+        ? "🔒 ప్రొఫైల్ యజమాని అంగీకరించాకే సంప్రదింపు వివరాలు కనిపిస్తాయి. ప్రొఫైల్ వివరాలను స్వతంత్రంగా నిర్ధారించండి."
         : "🔒 Contact details are shared only after the profile owner accepts. Verify profile information independently.",
       `${te ? "పూర్తి వివరాలు" : "Full details"}: ${SITE_CONFIG.siteUrl.replace(/\/+$/, "")}/search/${encodeURIComponent(String(profile.tsap_id))}`,
     ].filter(Boolean).join("\n");
@@ -830,7 +830,7 @@ export default function ProfileView() {
             <p className="mt-1 text-[13px] text-rose-900 leading-relaxed">
               {te
                 ? "Public profile/search లో phone number చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి; సెట్ చేసిన WhatsApp సందేశం లో కూడా ఉండవచ్చు. క్యూలో ఉందా, పంపిందా అనేది సందేశం చేరిందా చదివారా అనే నిర్ధారణ కాదు."
-                : "Phone numbers are not shown in public profile/search. After owner acceptance, contact details appear in accepted-request account views and may also be included in a configured WhatsApp notification. Queue/send status does not confirm delivery or reading."}
+                : "Phone numbers are not shown in public profile/search. After owner acceptance, contact details appear in the request you sent and may also be included in a configured WhatsApp notification. Queue/send status does not confirm delivery or reading."}
             </p>
             {/* Three-step request flow — the same three facts the FAQ states,
                 drawn as a connected track so the next action is obvious. */}
@@ -919,11 +919,11 @@ export default function ProfileView() {
             <button type="button" onClick={() => void toggleSave()} disabled={!shortlistCanAct || shortlistSaving}
               className={`rounded-xl px-4 py-2 text-sm font-bold ${savedNow ? "bg-rose-100 text-rose-700" : "border border-slate-300 text-slate-700"}`}>
               <span className="mr-1.5 inline-flex align-middle" aria-hidden="true">{!shortlistSessionReady || ((!shortlistCanAct) && !shortlistError) || shortlistSaving ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" fill={savedNow ? "currentColor" : "none"} />}</span>
-              {!shortlistSessionReady || ((!shortlistCanAct) && !shortlistError) ? (te ? "Shortlist లోడ్ అవుతోంది…" : "Loading shortlist…") : shortlistSaving ? (te ? "Shortlist సేవ్ అవుతోంది…" : "Updating shortlist…") : savedNow ? (te ? "షార్ట్‌లిస్ట్‌లో ఉంది" : "In shortlist") : (te ? "షార్ట్‌లిస్ట్" : "Shortlist")}
+              {!shortlistSessionReady || ((!shortlistCanAct) && !shortlistError) ? (te ? "షార్ట్‌లిస్ట్ లోడ్ అవుతోంది…" : "Loading shortlist…") : shortlistSaving ? (te ? "షార్ట్‌లిస్ట్ సేవ్ అవుతోంది…" : "Updating shortlist…") : savedNow ? (te ? "షార్ట్‌లిస్ట్‌లో ఉంది" : "In shortlist") : (te ? "షార్ట్‌లిస్ట్" : "Shortlist")}
             </button>
             {shortlistError && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900">
-              <p>{te ? "Shortlist లోడ్ కాలేదు. మార్చే ముందు మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Retry before making changes."}</p>
-              <button type="button" className="min-h-11 underline" onClick={() => setShortlistAttempt(value => value + 1)}>{te ? "Shortlist మళ్లీ లోడ్ చేయండి" : "Retry loading shortlist"}</button>
+              <p>{te ? "షార్ట్‌లిస్ట్ లోడ్ కాలేదు. మార్చే ముందు మళ్లీ ప్రయత్నించండి." : "Could not load your shortlist. Retry before making changes."}</p>
+              <button type="button" className="min-h-11 underline" onClick={() => setShortlistAttempt(value => value + 1)}>{te ? "షార్ట్‌లిస్ట్ మళ్లీ లోడ్ చేయండి" : "Retry loading shortlist"}</button>
             </div>}
             <button type="button" onClick={() => setShowProposalModal(true)} className="rounded-xl bg-green-600 hover:bg-green-700 px-4 py-2 text-sm font-bold text-white transition flex items-center gap-1.5 shadow-xs">
               <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -934,7 +934,7 @@ export default function ProfileView() {
               <Ban aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "బ్లాక్ చేయండి" : "Block"}
             </button>
             <button type="button" onClick={() => setSafetyPrompt(safetyPrompt === "report" ? "" : "report")} disabled={reported || safetyPending || !shortlistSessionReady || loading} className="rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800 disabled:opacity-50">
-              <Flag aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "రిపోర్ట్ చేయండి" : "Report"}
+              <Flag aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "ఫిర్యాదు చేయండి" : "Report"}
             </button>
             </>) : null}
             <Link href="/safety" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700"><ShieldCheck aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "భద్రతా సూచనలు" : "Safety tips"}</Link>
@@ -952,7 +952,7 @@ export default function ProfileView() {
                   </select>
                   <label htmlFor="report-detail" className="mt-3 block font-semibold">{te ? "వివరాలు (ఐచ్ఛికం)" : "Details (optional)"}</label>
                   <textarea id="report-detail" value={reportDetail} onChange={(e) => setReportDetail(e.target.value.slice(0, 300))} rows={3} className="mt-1 w-full rounded-xl border border-slate-300 p-2.5" />
-                  <p className="mt-1 text-xs text-slate-600">{te ? "రిపోర్ట్ రివ్యూ కోసం మాత్రమే. ఇది నిర్ధారణ కాదు." : "Reports go to review. A report is not a finding."}</p>
+                  <p className="mt-1 text-xs text-slate-600">{te ? "ఫిర్యాదు రివ్యూ కోసం మాత్రమే. ఇది నిర్ధారణ కాదు." : "Reports go to review. A report is not a finding."}</p>
                 </>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
