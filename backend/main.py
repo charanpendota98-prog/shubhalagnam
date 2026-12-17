@@ -4431,10 +4431,10 @@ def free_plan_clarity():
                                 "Profile owner accept చేసిన తర్వాత accepted-request account flows లో contact details కనిపిస్తాయి; WhatsApp delivery హామీ లేదు"]
         },
         "paid": [
-            {"code": "S_99", "price": 99, "profiles": 5, "validity_days": 30, "telugu": "₹99 → 5 interest requests"},
-            {"code": "S_199", "price": 199, "profiles": 12, "validity_days": 45, "telugu": "₹199 → 12 interest requests"},
-            {"code": "S_299", "price": 299, "profiles": 25, "validity_days": 60, "telugu": "₹299 → 25 interest requests"},
-            {"code": "S_499", "price": 499, "profiles": 50, "validity_days": 90, "telugu": "₹499 → 50 interest requests"},
+            {"code": "S_99", "price": 99, "profiles": 5, "validity_days": 30, "telugu": "5 ఆసక్తి రిక్వెస్ట్‌లు"},
+            {"code": "S_199", "price": 199, "profiles": 12, "validity_days": 45, "telugu": "12 ఆసక్తి రిక్వెస్ట్‌లు"},
+            {"code": "S_299", "price": 299, "profiles": 25, "validity_days": 60, "telugu": "25 ఆసక్తి రిక్వెస్ట్‌లు"},
+            {"code": "S_499", "price": 499, "profiles": 50, "validity_days": 90, "telugu": "50 ఆసక్తి రిక్వెస్ట్‌లు"},
         ],
         "numbers_rule_telugu": [
             "🔒 Free లో numbers public search లో కనిపించవు — 'contact locked' అని మాత్రమే కనిపిస్తుంది (98••••••45 style)",
@@ -8111,7 +8111,7 @@ def plans_endpoint():
         "addons": addon_list(),
         "renewal": renewal_offer(),
         "bureau": bureau_list(),  # WAVE 29: pricing B2B single-source (page fallback tho match)
-        "value_ladder": [f"₹{p['price']} → {p['profiles']} interest requests" for p in plan_list()],
+        "value_ladder": [f"₹{p['price']} plan: {p['profiles']} interest requests" for p in plan_list()],
         "note_telugu": "ఒక్క రిక్వెస్ట్ పంపేందుకు 1 క్రెడిట్ ఖర్చవుతుంది. బహిరంగ వెతుకుడులో సంప్రదింపు వివరాలు కనిపించవు. ఎదుటి వ్యక్తి అంగీకరించాక మీ ఖాతాలో ఆ రిక్వెస్ట్ వద్ద కనిపిస్తాయి. WhatsApp సందేశం తప్పక చేరుతుందని హామీ లేదు. రిక్వెస్ట్ను తిరస్కరిస్తే ఖర్చయిన 1 క్రెడిట్ ఒక్కసారి తిరిగి వస్తుంది; ఇది డబ్బు వాపసు కాదు. "
                        "₹299, ₹499 ప్లాన్ల గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు చూడవచ్చు. సంబంధం కుదురుతుందని లేదా స్పందన వస్తుందని హామీ లేదు.",
     }

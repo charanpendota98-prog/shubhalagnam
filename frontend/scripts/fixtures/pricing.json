@@ -12,7 +12,6 @@
       "label": "Synthetic test plan",
       "telugu": "మొదటి 3 రిక్వెస్ట్‌లు ఉచితం",
       "badge": "Test only",
-      "per_profile": 0,
       "perks": [
         "3 interest requests",
         "Profile card generation",
@@ -30,9 +29,8 @@
       "profiles": 5,
       "validity_days": 30,
       "label": "Synthetic test plan",
-      "telugu": "₹99కు 5 రిక్వెస్ట్‌లు",
+      "telugu": "5 రిక్వెస్ట్‌లు",
       "badge": "Test only",
-      "per_profile": 20,
       "perks": [
         "5 interest requests",
         "30-day credit validity",
@@ -52,9 +50,8 @@
       "profiles": 12,
       "validity_days": 45,
       "label": "Synthetic test plan",
-      "telugu": "₹199కు 12 రిక్వెస్ట్‌లు",
+      "telugu": "12 రిక్వెస్ట్‌లు",
       "badge": "Test only",
-      "per_profile": 17,
       "perks": [
         "12 interest requests",
         "45-day credit validity",
@@ -74,9 +71,8 @@
       "profiles": 25,
       "validity_days": 60,
       "label": "Synthetic test plan",
-      "telugu": "₹299కు 25 రిక్వెస్ట్‌లు",
+      "telugu": "25 రిక్వెస్ట్‌లు",
       "badge": "Test only",
-      "per_profile": 12,
       "perks": [
         "25 interest requests",
         "60-day credit validity",
@@ -98,9 +94,8 @@
       "profiles": 50,
       "validity_days": 90,
       "label": "Synthetic test plan",
-      "telugu": "₹499కు 50 రిక్వెస్ట్‌లు",
+      "telugu": "50 రిక్వెస్ట్‌లు",
       "badge": "Test only",
-      "per_profile": 10,
       "perks": [
         "50 interest requests",
         "90-day credit validity",
@@ -150,9 +145,8 @@
     "profiles": 8,
     "validity_days": 30,
     "label": "Renewal Bonus",
-    "telugu": "పాత సభ్యులకు: ₹99కు 8 రిక్వెస్ట్‌లు",
+    "telugu": "పాత సభ్యులకు: 8 రిక్వెస్ట్‌లు",
     "badge": "Renewal",
-    "per_profile": 12,
     "perks": [
       "8 interest requests",
       "30-day credit validity"
@@ -165,9 +159,8 @@
       "profiles": 25,
       "validity_days": 30,
       "label": "Bureau Starter",
-      "telugu": "బ్యూరోల కోసం: ₹999కు 25 రిక్వెస్ట్‌లు",
+      "telugu": "బ్యూరోల కోసం: 25 రిక్వెస్ట్‌లు",
       "badge": "Bureau/Agents",
-      "per_profile": 40,
       "perks": [
         "25 interest requests",
         "30-day credit validity"
@@ -183,9 +176,8 @@
       "profiles": 100,
       "validity_days": 30,
       "label": "Bureau Pro",
-      "telugu": "బ్యూరోల కోసం: ₹2999కు 100 రిక్వెస్ట్‌లు",
+      "telugu": "బ్యూరోల కోసం: 100 రిక్వెస్ట్‌లు",
       "badge": "Bureau Pro",
-      "per_profile": 30,
       "perks": [
         "100 interest requests",
         "30-day credit validity"
@@ -197,10 +189,10 @@
     }
   ],
   "value_ladder": [
-    "₹99 → 5 interest requests",
-    "₹199 → 12 interest requests",
-    "₹299 → 25 interest requests",
-    "₹499 → 50 interest requests"
+    "₹99 plan: 5 interest requests",
+    "₹199 plan: 12 interest requests",
+    "₹299 plan: 25 interest requests",
+    "₹499 plan: 50 interest requests"
   ],
   "note_telugu": "ఒక్క రిక్వెస్ట్ పంపేందుకు 1 క్రెడిట్. ఎదుటి వ్యక్తి అంగీకారం తప్పనిసరి."
 }
