@@ -11,7 +11,7 @@ Cover:
   4. Tampered token -> bad_token
   5. Caller mismatch (other member) -> bad_token
   6. No accepted interest -> not_mutual
-  7. Blocked pair -> blocked (and resolve re-checks at redeem time)
+  7. Blocked pair -> the same answer as not-mutual (redeem still re-checks and fails closed)
   8. invalidate_pair / invalidate_member revoke outstanding tokens
   9. Restart posture: unknown token never resolves (fail-closed)
  10. wa_link_for: E.164 digits only, empty on junk
@@ -88,7 +88,10 @@ def run_suite():
     # 7. blocked at resolve
     t7 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
     r7 = CR.resolve_token(t7["token"], "TSAPAAAA1", interests, lambda a, b: True)
-    check("7. blocked at resolve -> blocked", r7.get("reason") == "blocked", r7)
+    # A block must not be distinguishable from a pair that stopped being mutual: the
+    # redeem still re-checks and still fails closed, but the reason it reports is the
+    # non-disclosing one. See the contact-reveal route in main.py for the same rule.
+    check("7. blocked at resolve -> same answer as not-mutual", r7.get("reason") == "not_mutual", r7)
 
     # 8. invalidation
     t8 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
