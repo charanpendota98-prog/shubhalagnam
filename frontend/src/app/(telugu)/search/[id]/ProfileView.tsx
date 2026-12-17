@@ -683,7 +683,6 @@ export default function ProfileView() {
       {!loading && !err && data ? (
         <>
           <SceneStage
-            base="hindu-4"
             className="mv-stage--profile"
             eyebrow={myTsapId && profile.tsap_id === myTsapId ? `${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}` : te ? "ప్రొఫైల్" : "PROFILE"}
             title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</span>}

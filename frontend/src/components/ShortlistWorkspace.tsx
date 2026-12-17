@@ -188,7 +188,7 @@ export default function ShortlistWorkspace() {
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}>
       <SceneStage
-        base="hindu-2"
+        scene="detail-shortlist"
         step="03"
         eyebrow={te ? "మన వివాహ · షార్ట్‌లిస్ట్" : "MANA VIVAHA · SHORTLIST"}
         title={te ? "మీ షార్ట్‌లిస్ట్" : "Your shortlist"}

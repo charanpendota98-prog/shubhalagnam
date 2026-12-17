@@ -24,6 +24,7 @@ import { communityHubPath } from "@/lib/community-hub.mjs";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
 import HeroBackdrop from "@/components/HeroBackdrop";
+import { REGISTER_STEP_SCENES } from "@/lib/wedding-scenes";
 import { apiDisplayMessage, getCsrfToken, readApiJson } from "@/lib/api";
 import { registerPasskey } from "@/lib/webauthn-client";
 import { fetchAuthCapabilities } from "@/lib/auth";
@@ -2019,7 +2020,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       <div className="max-w-6xl mx-auto px-4 pt-5 pb-4">
         {/* Page heading (the single h1 of the form view) */}
         <SceneStage
-          base="hindu-3"
+          /* No scene: the neutral default (a still life, no ritual object) is what this
+             heading shows, and it must stay the only page that uses it. */
           compact
           eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}
           title={T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
@@ -2643,7 +2645,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <div className="bg-white rounded-3xl border border-gold/30 shadow-md p-4 sm:p-6 space-y-5">
                 {/* Step Header */}
                 <div className="mv-register-step-header border-b border-slate-100 pb-3 flex items-center justify-between gap-3">
-                  <HeroBackdrop base={`hindu-${((step - 1) % 4) + 1}`} />
+                  <HeroBackdrop scene={REGISTER_STEP_SCENES[(step - 1) % REGISTER_STEP_SCENES.length]} />
                   <div>
                     <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                       <stepMeta.icon aria-hidden="true" className="mv-registration-result-icon" />

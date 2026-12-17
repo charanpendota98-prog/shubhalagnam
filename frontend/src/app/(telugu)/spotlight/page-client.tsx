@@ -139,7 +139,6 @@ export default function SpotlightPromotionPage() {
 
         {/* Hero Header */}
         <SceneStage
-          base="hindu-4"
           align="center"
           kicker={<span className="text-3xl leading-none" aria-hidden="true">🌟</span>}
           eyebrow={te ? "మన వివాహ · స్పాట్‌లైట్" : "MANA VIVAHA · SPOTLIGHT"}

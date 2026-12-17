@@ -4,8 +4,6 @@
     "tests/pwa-install.spec.ts": "Install-bar placement. Not yet run to green against a built server; wire once it is.",
     "tests/pwa-cooldown.spec.ts": "Install-bar cooldown policy. Not yet run to green against a built server; wire once it is.",
     "tests/vendor-cta-price.spec.ts": "Directory empty-state CTA must name the cheapest listing. Not yet run to green; wire once it is.",
-    "tests/hero-artwork.spec.ts": "Decorative artwork must not cross the copy. Needs a full run before it can gate.",
-    "tests/hero-video-requests.spec.ts": "Video request modes (reduced motion, save-data, slow 3g). Needs a full run before it can gate.",
     "tests/registration-referral-confirmation.spec.ts": "Referral confirmation on registration. Needs a full run before it can gate.",
     "tests/registration-referral-presentation.spec.ts": "Referral presentation artifacts on registration. Needs a full run before it can gate.",
     "tests/registration-profile-for.spec.ts": "Who registers decides the stored profile_for value. Needs a full run before it can gate.",

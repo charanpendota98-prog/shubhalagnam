@@ -268,7 +268,6 @@ export default function LoginPage() {
         {/* Brand Header */}
         <div className="mb-1 sm:mb-5">
           <SceneStage
-            base="hindu-1"
             compact
             className="mv-stage--card"
             kicker={

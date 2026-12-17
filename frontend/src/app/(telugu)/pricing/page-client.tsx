@@ -76,7 +76,7 @@ export default function PricingPage({ snapshot }: { snapshot: PricingSnapshot })
       <Tilt3D />
       {/* HERO — okka line (R13 minimal) */}
       <SceneStage
-        base="hindu-1"
+        scene="detail-pricing"
         align="center"
         eyebrow={te ? "మన వివాహ · ప్రణాళికలు" : "MANA VIVAHA · PLANS"}
         title={te ? "ప్లాన్లు, ధరలు" : "Plans & Pricing"}
