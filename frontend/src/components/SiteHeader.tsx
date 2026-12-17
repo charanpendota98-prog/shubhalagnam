@@ -9,7 +9,7 @@ import { Duo, useDuo } from "@/lib/duo";
 import {baseLocalePath} from "@/lib/locale-path";
 import { LangToggle, useLang } from "@/lib/lang";
 import {
-  Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift, Globe,
+  Home, HeartHandshake, RefreshCw, Star, Megaphone, Users, Wallet, Gift,
   Sparkles, ChevronDown, ScrollText, Scale, Coffee, IdCard, MapPin,
   CalendarDays, BookOpen, Store, ShieldCheck, BadgeCheck, UserCircle2,
   UserPlus, Landmark, ClipboardList, LogOut, Smartphone,
@@ -123,7 +123,7 @@ export default function SiteHeader() {
   const duo = useDuo();
   const pathname = baseLocalePath(useBasePathname() || "/");
   const router = useLocaleRouter();
-  const { lang, setLang } = useLang();
+  const { lang } = useLang();
   const te = lang === "te";
   const [open, setOpen] = useState(false);
   const [studiosOpen, setStudiosOpen] = useState(false);
@@ -454,23 +454,15 @@ export default function SiteHeader() {
 
         {/* Right actions */}
         <div className="header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* One row below the desktop nav: a single 44x44 globe with the current
-              language marked. The badge is what makes it read as "you are in
-              Telugu, tap to change" rather than as translate-this-page, and it
-              turns the old two-part pill (two 42x23 halves) into one target that
-              passes the 44px rule. Above 1366 the labelled toggle stays. */}
-          <div className="hidden min-[1366px]:block"><LangToggle compact /></div>
-          <button
-            type="button"
-            onClick={() => setLang(lang === "te" ? "en" : "te")}
-            aria-label={lang === "te" ? "Show in English" : "తెలుగులో చూపించండి"}
-            className="header-lang-globe relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-maroon/20 bg-white text-maroon focus-brand min-[1366px]:hidden"
-          >
-            <Globe className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-            <span aria-hidden="true" className="absolute bottom-1 right-1.5 text-[9px] font-extrabold leading-none">
-              {lang === "te" ? "తె" : "EN"}
-            </span>
-          </button>
+          {/* One language control at every width: the labelled toggle. Its two
+              buttons each carry the accessible name of the language they select
+              and aria-pressed for the current one, which is the contract
+              a11y.spec.ts:39 (label-content-name-mismatch) and the specs that
+              find the current-language button by name both measure. The 44x44
+              globe that stood here from d2d2823d named itself for the other
+              language, carried no aria-pressed and kept its visible badge inside
+              an aria-hidden span, so it failed all of them at once. */}
+          <LangToggle compact />
           {/* The auth pills and the menu travel together: below 520px this group
               moves to its own row under the brand, so the language toggle can
               stay visible beside the brand instead of being hidden. */}
