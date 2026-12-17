@@ -20,7 +20,9 @@ What is asserted:
   * an expired grant dies while the cache is warm, a corrupt store restricts instead
     of publishing, one log rotation loses nothing, concurrent appends lose no rows,
     and a grant whose audit row cannot be written is rolled back while a revoke is
-    applied and recorded as a gap.
+    applied and recorded as a gap; a read error does not quarantine a healthy store, a
+    failed replacement write never leaves the live path absent, recovery merges instead
+    of replacing, and the gap file folds back into the log.
 """
 from pathlib import Path
 import sys, os, json, secrets, hashlib
@@ -385,6 +387,125 @@ rows.append({"case": "operator health shows the quarantined store", "method": "u
              "pass": health.get("profile_grants", {}).get("store_status") == "quarantined", "leaked": []})
 assert health.get("profile_grants", {}).get("store_status") == "quarantined", health.get("profile_grants")
 assert health.get("profile_grants", {}).get("audit_gaps", 0) >= 1
+
+# ── 8j. the quarantine edge cases from the third review ──────────────────────
+def _cold_cache():
+    G._CACHE.clear()
+    G._CACHE.update({"stamp": None, "state": None, "index": None, "status": "absent"})
+
+state_file = Path(G.state_path())
+copies_before = set(state_file.parent.glob(state_file.name + ".corrupt-*"))
+
+# (1) a read error is not corruption: no quarantine, and the healthy bytes survive.
+os.chmod(state_file, 0o000)
+_cold_cache()
+status_read_error = G.store_status()
+rows.append({"case": "a read error does not quarantine a healthy store", "method": "unit", "path": "store",
+             "expected": "unavailable", "actual": status_read_error,
+             "pass": status_read_error == "unavailable", "leaked": []})
+assert status_read_error == "unavailable", status_read_error
+profile = search_payload(OWNER, H["granted"])
+rows[-1]["pass"] &= "star" not in profile
+assert "star" not in profile, "a read error must still fail closed"
+os.chmod(state_file, 0o644)
+_cold_cache()
+assert set(state_file.parent.glob(state_file.name + ".corrupt-*")) == copies_before, \
+    "a read error must not move the healthy store aside"
+rows.append({"case": "the healthy store keeps its settings after a read error", "method": "unit",
+             "path": "store", "expected": "per_viewer", "actual": G.setting(OWNER, "birth_details"),
+             "pass": G.setting(OWNER, "birth_details") == "per_viewer", "leaked": []})
+assert G.setting(OWNER, "birth_details") == "per_viewer"
+
+# (2) a failed replacement write must never leave the live path absent.
+_real_dump3 = G.atomic_json_dump
+def _broken_dump3(*args, **kwargs):
+    raise OSError("no space left (synthetic)")
+state_file.write_text("{ corrupt, and the replacement write will fail")
+G.atomic_json_dump = _broken_dump3
+_cold_cache()
+status_write_fail = G.store_status()
+G.atomic_json_dump = _real_dump3
+rows.append({"case": "a failed replacement write leaves the live path in place", "method": "unit",
+             "path": "store", "expected": "unavailable and file present",
+             "actual": "%s/%s" % (status_write_fail, state_file.exists()),
+             "pass": status_write_fail == "unavailable" and state_file.exists(), "leaked": []})
+assert status_write_fail == "unavailable", status_write_fail
+assert state_file.exists(), "the live path must never be absent"
+profile = search_payload(OWNER, H["granted"])
+rows[-1]["pass"] &= "star" not in profile
+assert "star" not in profile, "a failed quarantine must still fail closed"
+
+# (5) once the write works, the copy is readable by the operator.
+_cold_cache()
+assert G.store_status() == "quarantined"
+copies = sorted(state_file.parent.glob(state_file.name + ".corrupt-*"))
+mode = oct(os.stat(copies[-1]).st_mode & 0o777)
+rows.append({"case": "the quarantined copy is readable by its owner only", "method": "unit", "path": "store",
+             "expected": "0o600", "actual": mode, "pass": mode == "0o600", "leaked": []})
+assert mode == "0o600", mode
+
+# (3) recovery merges: a choice made during the quarantine is not thrown away.
+G.set_setting(OWNER, "birth_details", "per_viewer")
+repaired = state_file.parent / "repaired-copy.json"
+repaired.write_text(json.dumps({
+    "version": 1,
+    "settings": {OWNER: {"birth_details": "public"}},      # the pre-corruption value
+    "grants": [{"id": "restored1", "owner_id": OWNER, "viewer_id": STRANGER, "field": "birth_details",
+                "created_at": G._iso(), "expires_at": "", "revoked_at": ""}],
+}))
+summary = G.merge_recovered_store(str(repaired))
+rows.append({"case": "recovery keeps the choice a member made during the quarantine", "method": "unit",
+             "path": "merge", "expected": "per_viewer", "actual": G.setting(OWNER, "birth_details"),
+             "pass": G.setting(OWNER, "birth_details") == "per_viewer", "leaked": []})
+assert G.setting(OWNER, "birth_details") == "per_viewer", "the live choice must win over the repaired copy"
+assert G.active_grant(OWNER, STRANGER, "birth_details") is not None, "the repaired grant must be restored"
+assert G.store_status() == "ok", G.store_status()
+profile = search_payload(OWNER, H["granted"])
+rows[-1]["pass"] &= "star" not in profile
+assert "star" not in profile, "an ungranted viewer is still withheld after recovery"
+profile = search_payload(OWNER, H["stranger"])
+rows[-1]["pass"] &= profile.get("star") == "Rohini"
+assert profile.get("star") == "Rohini", "the restored grant must work"
+
+# (4) the gap file folds back into the log instead of living as a second trail.
+# The reviewer's probe: the log path itself is unusable, so every append fails while the
+# store and the gap path stay healthy.
+log_file = Path(G.log_path())
+saved_log = log_file.with_suffix(log_file.suffix + ".saved")
+os.replace(log_file, saved_log)
+log_file.mkdir()
+try:
+    revoke_result = G.revoke(OWNER, STRANGER, "birth_details")
+    rows.append({"case": "a revoke survives an unusable log path", "method": "unit", "path": "log",
+                 "expected": "revoked with a gap",
+                 "actual": "%s/%s" % (revoke_result.get("revoked"), revoke_result.get("audited")),
+                 "pass": revoke_result.get("revoked") is True and revoke_result.get("audited") is False,
+                 "leaked": []})
+    assert revoke_result["revoked"] is True and revoke_result["audited"] is False, revoke_result
+    assert os.path.exists(G._gap_log_path()), "the revoke row must land in the gap file"
+finally:
+    log_file.rmdir()
+    os.replace(saved_log, log_file)
+G._log_event("view_allowed", OWNER, GRANTED, "birth_details", "fold-test")
+rows.append({"case": "the gap file folds into the main log", "method": "unit", "path": "log",
+             "expected": "folded", "actual": "present" if os.path.exists(G._gap_log_path()) else "folded",
+             "pass": not os.path.exists(G._gap_log_path()), "leaked": []})
+assert not os.path.exists(G._gap_log_path()), "the gap file must fold into the log"
+rows.append({"case": "the folded revoke row is readable", "method": "unit", "path": "log",
+             "expected": "revoke row present",
+             "actual": "present" if any(r.get("event") == "revoke" and r.get("viewer_id") == STRANGER
+                                        for r in G.log_for_owner(OWNER, 500)) else "missing",
+             "pass": any(r.get("event") == "revoke" and r.get("viewer_id") == STRANGER
+                         for r in G.log_for_owner(OWNER, 500)), "leaked": []})
+assert any(r.get("event") == "revoke" and r.get("viewer_id") == STRANGER
+           for r in G.log_for_owner(OWNER, 500)), "the folded row must be readable"
+try:
+    repaired.unlink()
+except OSError:
+    pass
+G.grant(OWNER, GRANTED, "birth_details")
+G.grant(OWNER, GRANTED, "photo", days=7)
+G.set_setting(OWNER, "photo", "per_viewer")
 
 # ── 9. a hidden profile serves nothing, grant or not ─────────────────────────
 G.grant(OWNER, GRANTED, "birth_details")
