@@ -15,7 +15,11 @@ What is asserted:
   * the photo route refuses a viewer without a grant and serves one with it;
   * the access log names the viewer, the field and the time, and never contains the
     field's value;
-  * a blocked member, an unknown id and a self-grant are refused.
+  * a blocked member, an unknown id and a self-grant are refused;
+  * the card, preview image, top-matches and broadcast caption obey the same decision;
+  * an expired grant dies while the cache is warm, a corrupt store restricts instead
+    of publishing, one log rotation loses nothing, concurrent appends lose no rows,
+    and a grant whose audit row cannot be written is rolled back.
 """
 from pathlib import Path
 import sys, os, json, secrets, hashlib
@@ -181,12 +185,151 @@ check("blocked member cannot be granted", "POST", "/api/profile/%s/grants" % OWN
 check("blocked member birth details denied", "GET", "/api/profile/%s/birth-details" % OWNER, 404, H["stranger"])
 M.DB_BLOCKS.clear()
 
+# ── 8b. the card, the preview image, top-matches and the broadcast caption ───
+# These four never went through safe_user, so each is checked on its own.
+card_path = Path(M.CARD_MEDIA_DIR) / (OWNER + ".png")
+card_path.parent.mkdir(parents=True, exist_ok=True)
+Image.new("RGB", (33, 47), (90, 20, 40)).save(card_path)
+check("card denied to an ungranted member", "GET", "/cards/%s.png" % OWNER, 404, H["stranger"])
+check("card denied to anonymous", "GET", "/cards/%s.png" % OWNER, 404)
+check("owner sees own card", "GET", "/cards/%s.png" % OWNER, 200, H["owner"])
+G.grant(OWNER, GRANTED, "birth_details")
+check("granted viewer sees the card", "GET", "/cards/%s.png" % OWNER, 200, H["granted"])
+
+_, body = check("top-matches as a granted viewer", "GET", "/api/top-matches/%s?limit=10" % GRANTED, 200,
+                H["granted"])
+row = next((r for r in ((body or {}).get("results") or []) if r.get("tsap_id") == OWNER), None)
+rows[-1]["pass"] &= bool(row) and row.get("star") == "Rohini"
+assert row is not None, "the owner must be an opposite-gender candidate for this viewer"
+G.revoke(OWNER, GRANTED, "birth_details")
+_, body = check("top-matches as an ungranted viewer", "GET", "/api/top-matches/%s?limit=10" % GRANTED, 200,
+                H["granted"])
+row = next((r for r in ((body or {}).get("results") or []) if r.get("tsap_id") == OWNER), None)
+rows[-1]["pass"] &= bool(row) and not row.get("star")
+assert row is not None and not row.get("star"), row
+G.grant(OWNER, GRANTED, "birth_details")
+
+import smart12
+caption_granted = smart12.build_masked_whatsapp(owner, OWNER)
+rows.append({"case": "broadcast caption omits birth facts", "method": "unit", "path": "smart12",
+             "expected": "absent", "actual": "absent" if ("Rohini" not in caption_granted and "Kashyapa" not in caption_granted) else "leaked",
+             "pass": "Rohini" not in caption_granted and "Kashyapa" not in caption_granted, "leaked": []})
+assert "Rohini" not in caption_granted and "Kashyapa" not in caption_granted, caption_granted
+G.set_setting(OWNER, "birth_details", "public")
+caption_public = smart12.build_masked_whatsapp(owner, OWNER)
+rows.append({"case": "broadcast caption keeps public birth facts", "method": "unit", "path": "smart12",
+             "expected": "present", "actual": "present" if "Rohini" in caption_public else "missing",
+             "pass": "Rohini" in caption_public, "leaked": []})
+assert "Rohini" in caption_public, caption_public
+G.set_setting(OWNER, "birth_details", "per_viewer")
+
+generic = M.preview.og_generic_png("మన వివాహ — Telugu Matrimony", "Telugu community options • TS + AP", name="site")
+profile_png = M.preview.og_profile_png(owner)
+if generic and profile_png and Path(generic).exists() and Path(profile_png).exists():
+    generic_bytes = Path(generic).read_bytes()
+    granted_bytes = Path(profile_png).read_bytes()
+    _, body = check("og preview: ungranted viewer gets the site image", "GET",
+                    "/api/og/profile/%s.png" % OWNER, 200, H["stranger"])
+    rows[-1]["pass"] &= client.get("/api/og/profile/%s.png" % OWNER, headers=H["stranger"]).content == generic_bytes
+    _, body = check("og preview: granted viewer gets the profile image", "GET",
+                    "/api/og/profile/%s.png" % OWNER, 200, H["granted"])
+    rows[-1]["pass"] &= client.get("/api/og/profile/%s.png" % OWNER, headers=H["granted"]).content == granted_bytes
+else:
+    rows.append({"case": "og preview skipped (no font/Pillow)", "method": "GET", "path": "og", "expected": 0,
+                 "actual": 0, "pass": True, "leaked": [], "skipped": True})
+
+# ── 8c. expiry is re-checked on every call, not only when the index is built ──
+from datetime import timedelta as _timedelta
+_real_now = G._now
+G.grant(OWNER, STRANGER, "birth_details", days=1)
+assert G.active_grant(OWNER, STRANGER, "birth_details") is not None
+stamp_before = G._stamp()
+G._now = lambda: _real_now() + _timedelta(days=3)   # the clock moves, the file does not
+try:
+    assert G._stamp() == stamp_before, "the store must not reload for this to test the live path"
+    status_now = client.get("/api/profile/%s/birth-details" % OWNER, headers=H["stranger"]).status_code
+    rows.append({"case": "expired grant denied while the cache is still warm", "method": "GET",
+                 "path": "/api/profile/%s/birth-details" % OWNER, "expected": 403,
+                 "actual": status_now, "pass": status_now == 403, "leaked": []})
+    assert status_now == 403, status_now
+    assert G.active_grant(OWNER, STRANGER, "birth_details") is None, "an expired grant must die on the next call"
+finally:
+    G._now = _real_now
+
+# ── 8d. a corrupt store fails closed, and refuses to be overwritten ───────────
+state_file = Path(G.state_path())
+state_file.write_text("{ this is not json")
+assert G.store_status() == "unreadable"
+profile = search_payload(OWNER, H["granted"])
+rows[-1]["pass"] &= "star" not in profile
+assert "star" not in profile, "a corrupt store must restrict, not publish"
+check("corrupt store: birth details denied", "GET", "/api/profile/%s/birth-details" % OWNER, 403, H["granted"])
+check("corrupt store: a grant is refused, not written blind", "POST",
+      "/api/profile/%s/grants" % OWNER, 503, H["owner"], {"viewer_id": GRANTED, "field": "photo"})
+state_file.unlink()
+assert G.store_status() == "absent", "a missing store is a different state from a broken one"
+G.set_setting(OWNER, "birth_details", "per_viewer")
+G.set_setting(OWNER, "photo", "per_viewer")
+G.grant(OWNER, GRANTED, "birth_details")
+G.grant(OWNER, GRANTED, "photo", days=7)
+
+# ── 8e. one rotation loses nothing, and concurrent appends do not lose rows ───
+saved_max = G.LOG_MAX_BYTES
+G.LOG_MAX_BYTES = max(1, os.path.getsize(G.log_path()) - 1)
+G._log_event("view_allowed", OWNER, GRANTED, "birth_details", "rotation-test")
+G.LOG_MAX_BYTES = saved_max
+assert os.path.exists(G.log_path() + ".1"), "the rotation did not happen"
+rows_after_rotation = G.log_for_owner(OWNER, limit=500)
+rows.append({"case": "rotation keeps the earlier rows readable", "method": "unit", "path": "log",
+             "expected": "grant row present", "actual": "present" if any(r.get("event") == "grant" for r in rows_after_rotation) else "lost",
+             "pass": any(r.get("event") == "grant" for r in rows_after_rotation), "leaked": []})
+assert any(r.get("event") == "grant" for r in rows_after_rotation), "one rotation lost a row"
+
+G.LOG_MAX_BYTES = 10 ** 9
+import threading
+def _append_many():
+    for _ in range(20):
+        G._log_event("view_allowed", OWNER, "SYN4009", "photo", "concurrency-test")
+threads = [threading.Thread(target=_append_many) for _ in range(8)]
+[t.start() for t in threads]
+[t.join() for t in threads]
+G.LOG_MAX_BYTES = saved_max
+concurrent = [r for r in G.log_for_owner(OWNER, limit=500) if r.get("surface") == "concurrency-test"]
+rows.append({"case": "concurrent appends lose no rows", "method": "unit", "path": "log",
+             "expected": 160, "actual": len(concurrent), "pass": len(concurrent) == 160, "leaked": []})
+assert len(concurrent) == 160, len(concurrent)
+
+# ── 8f. a grant whose audit row fails is rolled back, and says so ────────────
+_real_append = G.atomic_append_line
+def _broken_append(*args, **kwargs):
+    raise OSError("disk full (synthetic)")
+G.atomic_append_line = _broken_append
+try:
+    try:
+        G.grant(OWNER, STRANGER, "birth_details")
+        raised = False
+    except G.AuditWriteFailed:
+        raised = True
+    rows.append({"case": "grant with no audit row is refused", "method": "unit", "path": "grant",
+                 "expected": "AuditWriteFailed", "actual": "AuditWriteFailed" if raised else "succeeded",
+                 "pass": raised, "leaked": []})
+    assert raised, "a grant must not succeed when its audit row cannot be written"
+    assert G.active_grant(OWNER, STRANGER, "birth_details") is None, "the failed grant must be rolled back"
+    failures_before = G.audit_health()["audit_failures"]
+    profile = search_payload(OWNER, H["granted"])
+    rows[-1]["pass"] &= profile.get("star") == "Rohini"
+    assert profile.get("star") == "Rohini", "a read must still serve when only the audit row fails"
+    assert G.audit_health()["audit_failures"] > failures_before, "a failed audit row must be counted"
+finally:
+    G.atomic_append_line = _real_append
+
 # ── 9. a hidden profile serves nothing, grant or not ─────────────────────────
 G.grant(OWNER, GRANTED, "birth_details")
 owner.update(status="deleted", is_active=False, is_approved=False)
 assert M._persist_core_state()
 check("hidden profile birth details denied", "GET", "/api/profile/%s/birth-details" % OWNER, 404, H["granted"])
 check("hidden profile photo denied", "GET", "/photos/" + PHOTO, 404, H["granted"])
+check("hidden profile card denied", "GET", "/cards/%s.png" % OWNER, 404, H["granted"])
 
 summary = {"count": len(rows), "pass": sum(1 for r in rows if r["pass"]),
            "fail": [(r["case"], r["actual"], r["leaked"]) for r in rows if not r["pass"]]}
