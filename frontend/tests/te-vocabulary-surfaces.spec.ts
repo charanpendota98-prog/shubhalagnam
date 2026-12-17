@@ -84,6 +84,12 @@ test('pricing page names the free requests and the sign-up in one word 390', asy
   // The plan cards come from the catalogue response, so the fixture that answers it
   // must carry the same word as backend/interest.py.
   await expect(body).toContainText('5 రిక్వెస్ట్‌లు');
+  // The count moved out of the price string, so the price is asserted where it
+  // actually renders: the card header, keyed by data-plan-price. Two narrow facts,
+  // neither reaching into the other's element.
+  const trialCard = page.locator('[data-plan-price="99"]');
+  await expect(trialCard).toHaveCount(1);
+  await expect(trialCard).toContainText('₹99');
   await expect(body).not.toContainText('interest requests');
   for (const gone of GONE) await expect(body).not.toContainText(gone);
 });
