@@ -27,8 +27,8 @@ export default function AboutPage() {
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-gray-700 telugu">
         {t(
-          "Mana Vivaha (మన వివాహ) is a Telugu matrimony website for families in Telangana and Andhra Pradesh. This page explains what the site does, how verification here actually works, and what it does not claim.",
-          "మన వివాహ తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం ఒక తెలుగు మ్యాట్రిమోనీ సైట్. ఈ సైట్ ఏమి చేస్తుంది, ఇక్కడ వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మేము ఏమి చెప్పుకోము అనేది ఈ పేజీలో వివరంగా ఉంది."
+          "Mana Vivaha (మన వివాహ) is a Telugu matrimony website for families in Telangana and Andhra Pradesh, at manavivaha.in. This page explains what the site does, how verification here actually works, and what it does not claim. It is an independent site and is not part of, or affiliated with, any marriage bureau or website that uses a similar name.",
+          "మన వివాహ తెలంగాణ, ఆంధ్రప్రదేశ్ కుటుంబాల కోసం ఒక తెలుగు మ్యాట్రిమోనీ సైట్, చిరునామా manavivaha.in. ఈ సైట్ ఏమి చేస్తుంది, ఇక్కడ వెరిఫికేషన్ నిజంగా ఎలా జరుగుతుంది, మేము ఏమి చెప్పుకోము అనేది ఈ పేజీలో వివరంగా ఉంది. ఇది స్వతంత్ర సైట్; ఇదే పేరుతో లేదా దగ్గర పేరుతో నడిచే ఏ మ్యారేజ్ బ్యూరో లేదా సైట్‌తో మాకు సంబంధం లేదు."
         )}
       </p>
 

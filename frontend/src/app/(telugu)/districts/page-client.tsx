@@ -1,5 +1,7 @@
 "use client";
 
+import { paginate, DIRECTORY_PAGE_SIZE } from "@/lib/pagination";
+import PaginationNav from "@/components/PaginationNav";
 import "@/components/community-workspace.css";
 
 import { useState, useMemo } from "react";
@@ -81,7 +83,7 @@ const REGIONS = [
   },
 ];
 
-export default function DistrictsPage() {
+export default function DistrictsPage({ page = 1 }: { page?: number }) {
   const { lang } = useLang();
   const te = lang === "te";
 
@@ -106,6 +108,13 @@ export default function DistrictsPage() {
       return true;
     });
   }, [allDistricts, activeTab, searchQuery]);
+
+  /* Same rule as the channel directory: a filter or a search means the reader
+     asked for a subset, so the whole match set shows and paging steps aside;
+     otherwise this page renders only its own slice into the HTML. */
+  const filtered = activeTab !== "all" || searchQuery.trim() !== "";
+  const slice = paginate(filteredDistricts, page, DIRECTORY_PAGE_SIZE);
+  const listed = filtered ? filteredDistricts : slice.items;
 
   return (
     <div className="mv-community-workspace min-h-dvh bg-[#FFFDF9] pb-24">
@@ -251,6 +260,8 @@ export default function DistrictsPage() {
             </h2>
           </div>
 
+          {!filtered && <PaginationNav base="/districts" page={slice.page} totalPages={slice.totalPages} />}
+
           {filteredDistricts.length === 0 ? (
             <div className="rounded-2xl border border-amber-200 bg-white p-5 text-slate-700">
               <p>{te ? "ఈ వడపోతలకు ప్రాంతాలు కనిపించలేదు." : "No locations match these filters."}</p>
@@ -258,7 +269,7 @@ export default function DistrictsPage() {
             </div>
           ) : null}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-            {filteredDistricts.map((d) => (
+            {listed.map((d) => (
               <div
                 key={d.en}
                 className="bg-white rounded-2xl p-4 border border-gold/25 card-shadow hover:border-gold hover:shadow-md transition flex flex-col justify-between space-y-3"

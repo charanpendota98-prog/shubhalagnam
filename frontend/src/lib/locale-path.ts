@@ -19,5 +19,6 @@ const IN_PLACE_ROUTES = new Set([
 ]);
 export function usesInPlaceLanguage(path:string){
   const base=baseLocalePath(path.split(/[?#]/)[0]).replace(/\/$/, "") || "/";
+  if (/^\/(channels|districts|castes)\/p\/\d+$/.test(base)) return true;
   return IN_PLACE_ROUTES.has(base) || /^\/(review|r|search|vendors|org|p)\/[^/]+$/.test(base);
 }

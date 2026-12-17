@@ -1,5 +1,7 @@
 "use client";
 
+import { paginate, CASTES_PAGE_SIZE } from "@/lib/pagination";
+import PaginationNav from "@/components/PaginationNav";
 import "@/components/community-workspace.css";
 
 /**
@@ -131,7 +133,7 @@ function channelLinks(key: string | undefined, directory: ChannelLinkState) {
   return channel ? resolveChannelLinks(channel, directory) : NO_CHANNEL_LINKS;
 }
 
-export default function CastesClient() {
+export default function CastesClient({ page = 1 }: { page?: number }) {
   const { lang } = useLang();
   const te = lang === "te";
   const channelDirectory = useChannelDirectoryLinks();
@@ -142,6 +144,9 @@ export default function CastesClient() {
   const [selectedLetter, setSelectedLetter] = useState("ALL");
   const [selectedCat, setSelectedCat] = useState<CommunityCategoryFilter>("ALL");
   const [selectedLink, setSelectedLink] = useState<"ALL" | "TELEGRAM" | "WHATSAPP">("ALL");
+  /* The registration list is a view you switch to, not an indexed page, so it
+     pages in place: every entry stays reachable without inventing URLs. */
+  const [regPage, setRegPage] = useState(1);
 
   const filteredCastes = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -192,6 +197,13 @@ export default function CastesClient() {
     setSelectedCat("ALL");
     setSelectedLink("ALL");
   };
+
+  /* Filters and search cover every community and step paging aside while active;
+     otherwise this page renders only its own slice into the HTML. */
+  const castesFiltered = search.trim() !== "" || selectedLetter !== "ALL"
+    || selectedCat !== "ALL" || selectedLink !== "ALL";
+  const castesSlice = paginate(filteredCastes, page, CASTES_PAGE_SIZE);
+  const listedHubs = castesFiltered ? filteredCastes : castesSlice.items;
 
   return (
     <div className="mv-community-workspace min-h-dvh pb-36 bg-[#FCFBF8]">
@@ -386,8 +398,9 @@ export default function CastesClient() {
         </section>
 
         {directoryMode === "HUBS" ? (
+          <>
           <div className={`mt-6 grid gap-4 ${layout === "COMPACT" ? "grid-cols-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
-          {filteredCastes.map((c, i) => {
+          {listedHubs.map((c, i) => {
             const brideLinks = getChannelLinks(c.route.bride?.key);
             const groomLinks = getChannelLinks(c.route.groom?.key);
             const brideTelegram = brideLinks.telegram;
@@ -397,139 +410,100 @@ export default function CastesClient() {
             const matchesHref = c.matchQuery ? `/matches?caste=${encodeURIComponent(c.matchQuery)}` : "/matches";
             return (
               <Reveal key={c.key} delay={(i % 6) * 35}>
-                <div className={`group flex h-full min-w-0 flex-col rounded-3xl border border-amber-200 bg-white p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-xl sm:p-5 ${layout === "COMPACT" ? "lg:flex-row lg:items-center lg:gap-4" : ""}`}>
-                  <div className={`flex items-start justify-between gap-3 ${layout === "COMPACT" ? "lg:flex-1" : ""}`}>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-rose-50 to-amber-50 text-lg">💍</span>
-                        <h3 lang={te ? "te-IN" : "en-IN"} className={`min-w-0 break-words text-base font-black leading-snug text-[#7A0C2E] sm:text-lg ${te ? "telugu" : ""}`}>
-                          {te ? c.teluguName : c.englishName}
-                        </h3>
-                      </div>
-                      <p className={`mt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 ${layout === "COMPACT" ? "lg:mt-1" : ""}`}>{te ? "లిస్టు చేసిన సమాజం హబ్" : "Registry-listed community hub"}</p>
-                      {layout === "COMPACT" ? (
-                        <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                          {te ? `${c.subcastes.length} నమోదు ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} listed registration sub-community options`}
-                        </p>
-                      ) : null}
-                    </div>
-                    <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-black text-slate-600">{c.category}</span>
+                {/* 180px ceiling at 390: this is the directory a reader scans, so an
+                    entry carries the name, how many registration sub-communities the
+                    hub has, and the two hub links. The Telegram / WhatsApp destinations,
+                    the category badge and the matches CTA live on the hub page itself. */}
+                <article className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-white px-4 py-3 shadow-sm transition hover:border-amber-400 hover:shadow-md ${layout === "COMPACT" ? "" : ""}`}>
+                  <div className="min-w-0">
+                    {/* Wraps rather than truncates: at 320 a clipped community name
+                        is the one thing the entry cannot afford to lose. */}
+                    <h3 lang={te ? "te-IN" : "en-IN"} className={`break-words text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
+                      {te ? c.teluguName : c.englishName}
+                    </h3>
+                    <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                      {c.subcastes.length
+                        ? (te ? `${c.subcastes.length} ఉపసమాజ ఎంపికలు` : `${c.subcastes.length} sub-community options`)
+                        : (te ? "స్వయంగా పేరు చెప్పుకోవచ్చు" : "Self-described name supported")}
+                    </p>
                   </div>
-
-                  {layout === "GRID" ? (
-                    <div className="mt-4 rounded-2xl border border-amber-100 bg-amber-50/60 p-3">
-                      <div className="text-[11px] font-bold text-slate-800">{te ? "నమోదు ఎంపికలు" : "Registration options"}</div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                        {te ? (c.subcastes.length ? `ఈ హబ్‌కు ${c.subcastes.length} ఉపసమాజ ఎంపికలు నమోదు ఫారంలో ఉన్నాయి.` : "సరైన ఉపసమాజం కనిపించకపోతే స్వయంగా పేర్కొన్న పేరును నమోదు చేయవచ్చు.") : (c.subcastes.length ? `${c.subcastes.length} sub-community options are available in registration; the list is not exhaustive.` : "If no listed option fits, registration supports a self-described name.")}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  <div className={`mt-4 grid grid-cols-2 gap-2 ${layout === "COMPACT" ? "lg:mt-0 lg:w-44 lg:shrink-0" : ""}`}>
-                    <Link href={`/castes/${buildSlug(c.key, "bride")}`} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#7A0C2E] to-[#A0143A] px-3 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                      👰 {te ? "వధువుల హబ్" : "Brides"}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Link href={`/castes/${buildSlug(c.key, "bride")}`} className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-gradient-to-r from-[#7A0C2E] to-[#A0143A] px-3 text-[11px] font-extrabold text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                      {te ? "వధువులు" : "Brides"}
                     </Link>
-                    <Link href={`/castes/${buildSlug(c.key, "groom")}`} className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#7A0C2E]/25 bg-rose-50 px-3 py-2.5 text-xs font-extrabold text-[#7A0C2E] transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                      🤵 {te ? "వరుల హబ్" : "Grooms"}
+                    <Link href={`/castes/${buildSlug(c.key, "groom")}`} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#7A0C2E]/25 bg-rose-50 px-3 text-[11px] font-extrabold text-[#7A0C2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                      {te ? "వరులు" : "Grooms"}
                     </Link>
                   </div>
-
-                  <div className={`mt-3 grid grid-cols-2 gap-2 ${layout === "COMPACT" ? "lg:mt-0 lg:w-56 lg:shrink-0" : ""}`}>
-                    {brideTelegram ? <LocaleAnchor href={brideTelegram} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల Telegram లింక్ తెరవండి` : `Open the listed Telegram destination for ${c.englishName} brides`} title={te ? "బయటి Telegram లింక్; అందుబాటు చెక్ చేయం" : "External Telegram link; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#229ED9] focus-visible:ring-offset-2"><TelegramIcon className="h-4 w-4" mono /> Telegram</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><TelegramIcon className="h-4 w-4" mono /> {te ? "Telegram లింక్ లేదు" : "No Telegram link"}</span>}
-                    {brideWhatsApp ? <LocaleAnchor href={brideWhatsApp} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల WhatsApp ఛానల్ తెరవండి` : `Open the listed WhatsApp channel for ${c.englishName} brides`} title={te ? "బయటి WhatsApp ఛానల్; అందుబాటు చెక్ చేయం" : "External WhatsApp channel; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#128C4A] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#128C4A] focus-visible:ring-offset-2"><WhatsAppIcon className="h-4 w-4" mono /> WhatsApp</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><WhatsAppIcon className="h-4 w-4" mono /> {te ? "WhatsApp లింక్ లేదు" : "No WhatsApp link"}</span>}
-                  </div>
-
-                  <div className={`mt-auto pt-4 ${layout === "COMPACT" ? "lg:mt-0 lg:w-48 lg:shrink-0 lg:pt-0" : ""}`}>
-                    <Link href={matchesHref} className="block min-h-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs font-extrabold text-[#7A0C2E] transition hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                      🔎 {te ? (c.matchQuery ? "ఈ సమాజం సంబంధాలు చూడండి" : "ప్రొఫైల్ మ్యాచ్‌లు చూడండి") : (c.matchQuery ? `Browse ${c.englishName} matches` : "Browse all matches")}
-                    </Link>
-                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">{te ? "మేము ఇచ్చిన లింకులు మాత్రమే; బయటి సేవ పనిచేస్తుందా అనేది మేము తనిఖీ చేయము." : "Only configured destinations are shown; external service status is not verified."}</p>
-                  </div>
-                </div>
+                </article>
               </Reveal>
             );
           })}
           </div>
+          {!castesFiltered && <PaginationNav base="/castes" page={castesSlice.page} totalPages={castesSlice.totalPages} />}
+          </>
         ) : null}
 
         {directoryMode === "REGISTRATION" ? (
+          <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredRegistrationOptions.map((community, i) => {
+            {(castesFiltered ? filteredRegistrationOptions : paginate(filteredRegistrationOptions, regPage, CASTES_PAGE_SIZE).items).map((community, i) => {
               const relatedHub = hubForRegistrationOption(community.en);
               const isSelfDescribed = community.en === OTHER_COMMUNITY_OPTION;
               const matchesHref = isSelfDescribed ? "/matches" : `/matches?caste=${encodeURIComponent(community.en)}`;
               return (
                 <Reveal key={community.en} delay={(i % 6) * 25}>
-                  <article className="flex h-full min-w-0 flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg sm:p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 lang={te ? "te-IN" : "en-IN"} className={`break-words text-base font-black leading-snug text-[#7A0C2E] sm:text-lg ${te ? "telugu" : ""}`}>
-                          {te ? community.te : community.en}
-                        </h3>
-                        <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                          {te ? "ప్రస్తుత రిజిస్టర్ ఎంపిక" : "Current registration option"}
-                        </p>
-                      </div>
-                      <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-lg">🪷</span>
-                    </div>
-
-                    {community.subcastes.length ? (
-                      <details className="mt-4 rounded-2xl border border-amber-100 bg-amber-50/60 p-3">
-                        <summary className="min-h-10 cursor-pointer select-none text-[11px] font-bold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                          {te ? `${community.subcastes.length} ఉపసమాజ ఎంపికలు చూపించండి` : `View ${community.subcastes.length} sub-community options`}
-                        </summary>
-                        <ul className="mt-2 grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                          {community.subcastes.map((subcommunity) => (
-                            <li key={subcommunity} className="min-w-0">
-                              <Link href={`/matches?caste=${encodeURIComponent(subcommunity)}`} className="block min-h-9 break-words rounded-lg border border-white/80 bg-white px-2.5 py-2 text-[10px] font-semibold text-slate-700 transition hover:border-amber-300 hover:text-[#7A0C2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                                {subcommunity}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    ) : (
-                      <p className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
-                        {te ? "ఈ ఎంపికకు ఉపసమాజ లిస్ట్ లేదు; అవసరం ఉంటే నమోదు సమయంలో స్వయంగా పేర్కొన్న పేరు ఉపయోగించండి." : "No sub-community choices are listed for this option; use a self-described name during registration if needed."}
+                  {/* 180px ceiling at 390: a directory entry is for scanning and
+                      following. The sub-community list and the extra CTAs moved to the
+                      community's own hub page, which this card links to. */}
+                  <article className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition hover:border-amber-300 hover:shadow-md">
+                    <div className="min-w-0">
+                      <h3 lang={te ? "te-IN" : "en-IN"} className={`truncate text-sm font-black leading-snug text-[#7A0C2E] ${te ? "telugu" : ""}`}>
+                        {te ? community.te : community.en}
+                      </h3>
+                      <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
+                        {community.subcastes.length
+                          ? (te ? `${community.subcastes.length} ఉపసమాజాలు` : `${community.subcastes.length} sub-communities`)
+                          : (te ? "ఉపసమాజ లిస్ట్ లేదు" : "No sub-community list")}
                       </p>
-                    )}
-
-                    {relatedHub ? (
-                      <div className="mt-3 rounded-2xl border border-rose-100 bg-rose-50/60 p-3">
-                        <p className="mb-2 text-[10px] font-bold text-slate-700">
-                          {te ? `లిస్టు చేసిన సంబంధిత హబ్: ${relatedHub.englishName}` : `Related configured hub: ${relatedHub.englishName}`}
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Link href={`/castes/${buildSlug(relatedHub.key, "bride")}`} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#7A0C2E] px-2 py-2 text-[10px] font-extrabold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {relatedHub ? (
+                        <>
+                          <Link href={`/castes/${buildSlug(relatedHub.key, "bride")}`} className="inline-flex min-h-10 items-center rounded-xl bg-[#7A0C2E] px-3 text-[11px] font-extrabold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
                             {te ? "వధువులు" : "Brides"}
                           </Link>
-                          <Link href={`/castes/${buildSlug(relatedHub.key, "groom")}`} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#7A0C2E]/25 bg-white px-2 py-2 text-[10px] font-extrabold text-[#7A0C2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
+                          <Link href={`/castes/${buildSlug(relatedHub.key, "groom")}`} className="inline-flex min-h-10 items-center rounded-xl border border-[#7A0C2E]/25 bg-white px-3 text-[11px] font-extrabold text-[#7A0C2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
                             {te ? "వరులు" : "Grooms"}
                           </Link>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-[10px] leading-relaxed text-slate-500">
-                        {te ? "ఈ ఎంపికకు ప్రత్యేక ఛానల్ హబ్ లింక్‌ను రిజిస్ట్రీలో కనుగొనలేదు." : "No direct channel-hub link is mapped to this registration option."}
-                      </p>
-                    )}
-
-                    <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
-                      <Link href={matchesHref} className="inline-flex min-h-10 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-2 py-2 text-center text-[10px] font-extrabold text-[#7A0C2E] transition hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                        {te ? (isSelfDescribed ? "మ్యాచ్‌లు చూడండి" : "సంబంధాలు చూడండి") : (isSelfDescribed ? "Browse matches" : `Find ${community.en} matches`)}
-                      </Link>
-                      <Link href="/register" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-2 py-2 text-center text-[10px] font-extrabold text-slate-700 transition hover:border-maroon/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
-                        {te ? "రిజిస్ట్రేషన్ స్టార్ట్ చేయండి" : "Start registration"}
-                      </Link>
+                        </>
+                      ) : (
+                        <Link href={matchesHref} className="inline-flex min-h-10 items-center rounded-xl border border-amber-200 bg-amber-50 px-3 text-[11px] font-extrabold text-[#7A0C2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                          {te ? "సంబంధాలు" : "Matches"}
+                        </Link>
+                      )}
                     </div>
-                    <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">
-                      {te ? "మ్యాచ్‌లు సభ్యులు ఎంటర్ చేసిన కులం / ఉపసమాజం పదాలను బట్టి వడపోత చేస్తాయి." : "Profile search uses the member-entered caste or sub-community text; results depend on available profiles."}
-                    </p>
                   </article>
                 </Reveal>
               );
             })}
           </div>
+          {!castesFiltered && (() => {
+            const reg = paginate(filteredRegistrationOptions, regPage, CASTES_PAGE_SIZE);
+            if (reg.totalPages <= 1) return null;
+            return (
+              <nav aria-label={te ? "పేజీలు" : "Pages"} className="mt-6 flex items-center justify-center gap-3">
+                <button type="button" disabled={reg.page <= 1} onClick={() => setRegPage(reg.page - 1)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#7A0C2E] disabled:opacity-40">
+                  {te ? "వెనుక" : "Previous"}
+                </button>
+                <span className="text-xs font-bold text-slate-600">{te ? `పేజీ ${reg.page} / ${reg.totalPages}` : `Page ${reg.page} of ${reg.totalPages}`}</span>
+                <button type="button" disabled={reg.page >= reg.totalPages} onClick={() => setRegPage(reg.page + 1)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-[#7A0C2E] disabled:opacity-40">
+                  {te ? "తరువాత" : "Next"}
+                </button>
+              </nav>
+            );
+          })()}
+          </>
         ) : null}
 
         {/* Empty state */}

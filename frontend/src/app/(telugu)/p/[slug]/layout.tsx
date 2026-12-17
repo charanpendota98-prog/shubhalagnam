@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cmsTitleHasBrand } from "@/lib/cms-title";
 
 const SITE = process.env.SITE_URL || "https://manavivaha.in";
 const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
@@ -25,7 +26,7 @@ async function originalMetadata({
           .trim()
           .slice(0, 155) || "Information guide published on Mana Vivaha.";
         return {
-          title,
+          title: cmsTitleHasBrand(title) ? { absolute: title } : title,
           description,
           alternates: { canonical },
           openGraph: { title, description, url: canonical, type: "article" },

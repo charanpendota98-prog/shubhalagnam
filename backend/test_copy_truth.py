@@ -34,6 +34,7 @@ PAGE_OFFER_FILES = {
     "frontend/src/app/(telugu)/channels/page-client.tsx": (),
     "frontend/src/app/(telugu)/castes/[slug]/caste-client.tsx": (),
     "frontend/src/app/(telugu)/castes/[slug]/page.tsx": (),
+    "frontend/src/lib/caste-metadata.ts": (),
     "frontend/src/app/(telugu)/r/[code]/page.tsx": (),
     "frontend/src/app/(telugu)/search/[id]/ProfileView.tsx": (),
     "frontend/src/app/(telugu)/stories/page.tsx": (),
@@ -76,8 +77,8 @@ PINNED_OFFER_COPY = {
         "First 3 interest requests free • external link availability",),
     "frontend/src/app/(telugu)/castes/[slug]/caste-client.tsx": (
         "Paid plan prices are on the pricing page", "First 3 requests free"),
-    "frontend/src/app/(telugu)/castes/[slug]/page.tsx": (
-        "plan prices are on the pricing page",),
+    "frontend/src/lib/caste-metadata.ts": (
+        "Plan prices are on the pricing page",),
     "frontend/src/app/(telugu)/r/[code]/page.tsx": (
         "plan prices are on the pricing page", "Start free"),
     "frontend/src/app/(telugu)/search/[id]/ProfileView.tsx": (
