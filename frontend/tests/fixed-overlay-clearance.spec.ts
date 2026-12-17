@@ -209,9 +209,11 @@ for (const route of ROUTES) {
 
       // The mobile drawer: its last entry must sit above the tab bar, and the
       // panel may not run past the viewport it is scrolling inside.
-      const menu = page.getByRole("button", { name: "Menu", exact: true });
+      const disclosure = page.locator("header details.header-menu-disclosure");
+      const menu = disclosure.locator('summary[aria-controls="mobile-menu"]');
       if (await menu.isVisible()) {
         await menu.click();
+        await expect(disclosure).toHaveJSProperty("open", true);
         await page.waitForTimeout(350);
         const drawer = await page.evaluate(() => {
           const panel = document.querySelector(".mobile-menu__panel") as HTMLElement | null;
