@@ -525,6 +525,43 @@ G.grant(OWNER, GRANTED, "birth_details")
 G.grant(OWNER, GRANTED, "photo", days=7)
 G.set_setting(OWNER, "photo", "per_viewer")
 
+# ── 8b. the blocked mapping has a caller and a test ──────────────────────────
+import contact_reveal as CR
+_not_mutual, _blocked = CR.message("not_mutual"), CR.message("blocked")
+rows.append({"case": "8b. message('blocked') is byte-for-byte the not-mutual answer",
+             "method": "unit", "path": "contact_reveal.message", "expected": "identical",
+             "actual": _blocked.get("reason"), "pass": _blocked == _not_mutual, "leaked": []})
+assert _blocked == _not_mutual, "a caller asking for blocked must get the not-mutual answer"
+assert "unavailable for this pair" not in json.dumps(_blocked), "the old blocked wording is unreachable"
+
+# ── 8c. a view row is deferred, then written ─────────────────────────────────
+# A restricted owner's profile can be read many times a minute; the row is the same,
+# it is just not paid for on the render path.
+G.set_setting(OWNER, "birth_details", "per_viewer")
+G.grant(OWNER, GRANTED, "birth_details")
+G.flush_views()
+assert G.birth_public_visible(OWNER, GRANTED, "case-deferred") is True
+rows.append({"case": "8c. a view row is queued instead of written on the render path",
+             "method": "unit", "path": "birth_public_visible", "expected": 1,
+             "actual": len(G._VIEW_BUFFER), "pass": len(G._VIEW_BUFFER) == 1, "leaked": []})
+assert len(G._VIEW_BUFFER) == 1, "the render path must not write the row itself"
+logged = G.log_for_owner(OWNER, 500)
+rows.append({"case": "8d. the member's own log read flushes and shows the queued row",
+             "method": "unit", "path": "log_for_owner", "expected": "view_allowed",
+             "actual": [r.get("event") for r in logged if r.get("surface") == "case-deferred"],
+             "pass": any(r.get("surface") == "case-deferred" and r.get("viewer_id") == GRANTED
+                         and r.get("event") == "view_allowed" for r in logged), "leaked": []})
+rows.append({"case": "8e. the buffer is empty after the read", "method": "unit",
+             "path": "flush_views", "expected": 0, "actual": len(G._VIEW_BUFFER),
+             "pass": len(G._VIEW_BUFFER) == 0, "leaked": []})
+assert len(G._VIEW_BUFFER) == 0, "reading the log must drain the buffer"
+# A denied view is deferred the same way, so the queue is not only the happy path.
+assert G.birth_public_visible(OWNER, STRANGER, "case-deferred-denied") is False
+rows.append({"case": "8f. a denied view is queued too", "method": "unit",
+             "path": "birth_public_visible", "expected": 1, "actual": len(G._VIEW_BUFFER),
+             "pass": len(G._VIEW_BUFFER) == 1, "leaked": []})
+G.flush_views()
+
 # ── 9. a hidden profile serves nothing, grant or not ─────────────────────────
 G.grant(OWNER, GRANTED, "birth_details")
 owner.update(status="deleted", is_active=False, is_approved=False)
