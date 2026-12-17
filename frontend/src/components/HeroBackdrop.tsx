@@ -1,21 +1,48 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { DEFAULT_HERO_SCENE, WEDDING_SCENES, type WeddingSceneKey } from "@/lib/wedding-scenes";
 
 /**
- * Full-bleed backdrop for hero strips: one documented first-party still, slow scroll parallax and a
- * dark wine veil so text stays readable. Decorative only, no video.
+ * Full-bleed backdrop for hero strips: one documented first-party wedding scene, a slow camera
+ * move over it where the scene has one, scroll parallax and a dark wine veil so text stays
+ * readable.
  *
- * The per-page scene clips that used to load from the scenes directory were generated on a hosted
- * service whose terms do not cover public commercial hosting, so they are retired. `base` is accepted
- * for compatibility with existing call sites and ignored.
+ * The still paints first and stays: it is the poster, it is what a reduced-motion visitor, a
+ * Save-Data visitor and a visitor whose clip never arrives all see, and the clip only fades in
+ * once it can actually play. Nothing flashes, and nothing is missing when the clip fails.
+ *
+ * `base` is accepted for compatibility with older call sites and ignored; `scene` is the
+ * single source of truth for which photograph a page shows (see lib/wedding-scenes).
  */
-export default function HeroBackdrop({ base: _base }: { base?: string }) {
-  // One still, two art-directed frames: the upright re-composition on phones, the wide one above.
-  // Both are the same photograph, re-composed rather than cropped into the box.
-  const poster = "/editorial/mana-neutral-still-wide.webp";
-  const posterPhone = "/editorial/mana-neutral-still-tall.webp";
+export default function HeroBackdrop({
+  scene: sceneKey,
+  base: _base,
+}: {
+  scene?: WeddingSceneKey;
+  /** @deprecated Retired scene ids. Accepted, ignored: pages name a `scene` instead. */
+  base?: string;
+}) {
+  const scene = WEDDING_SCENES[sceneKey ?? DEFAULT_HERO_SCENE];
+  const poster = scene.src;
+  const posterPhone = scene.srcPhone ?? scene.src;
   const root = useRef<HTMLDivElement | null>(null);
+  // Chosen after mount, so exactly one clip is ever requested and only when motion is allowed.
+  const [clip, setClip] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const motion = scene.motion;
+    if (!motion) return;
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    if (nav.connection?.saveData) return;
+    // A slow link gets the still: the clip is 97 KB (phones) to 175 KB (desktop), and the poster
+    // already shows the same frame. Save-Data and reduced motion take the same path.
+    if (nav.connection?.effectiveType && ["slow-2g", "2g", "3g"].includes(nav.connection.effectiveType)) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const phone = window.matchMedia?.("(max-width: 767px)").matches;
+    setClip(phone ? motion.tall : motion.wide);
+  }, [scene]);
 
   useEffect(() => {
     const el = root.current;
@@ -65,9 +92,22 @@ export default function HeroBackdrop({ base: _base }: { base?: string }) {
     <div className="hero-bd" ref={root} aria-hidden="true">
       <picture>
         <source media="(max-width: 767px)" srcSet={posterPhone} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="hero-bd__media" src={poster} alt="" />
       </picture>
+      {clip ? (
+        <video
+          className="hero-bd__clip"
+          data-ready={playing ? "1" : "0"}
+          src={clip}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          onPlaying={() => setPlaying(true)}
+          onCanPlay={() => setPlaying(true)}
+        />
+      ) : null}
       <div className="hero-bd__veil" />
       <div className="hero-bd__glow" />
     </div>

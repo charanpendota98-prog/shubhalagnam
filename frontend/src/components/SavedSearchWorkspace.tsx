@@ -263,7 +263,7 @@ export default function SavedSearchWorkspace() {
   return (
     <section className="mv-discovery-workspace mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8" aria-label={te ? "నా వెతుకుడులు" : "My saved searches"}>
       <SceneStage
-        base="hindu-3"
+        scene="detail-saved"
         step="04"
         eyebrow={te ? "మన వివాహ · వెతుకుడులు" : "MANA VIVAHA · SAVED SEARCHES"}
         title={te ? "దాచుకున్న వెతుకుడులు, సజెషన్‌లు" : "Saved searches and alerts"}

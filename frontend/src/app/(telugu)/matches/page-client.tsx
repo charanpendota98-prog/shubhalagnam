@@ -1298,7 +1298,6 @@ export default function MatchesPage() {
       <Tilt3D />
       <div className="matches-intro max-w-7xl mx-auto px-4 pt-5">
         <SceneStage
-          base="hindu-4"
           step="01"
           eyebrow={te ? "మన వివాహ · సంబంధాలు" : "MANA VIVAHA · MATCHES"}
           title={te ? "మీకు నచ్చే పరిచయం." : "A thoughtful introduction."}

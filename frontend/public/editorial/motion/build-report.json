@@ -1,0 +1,32 @@
+{
+  "built_for": "Mana Vivaha home hero",
+  "recipe": "scripts/build-hero-motion.mjs",
+  "fps": 24,
+  "seconds": 6,
+  "frames": 144,
+  "zoom": 1.08,
+  "toolchain": {
+    "ffmpeg": "ffmpeg version 8.1.3-instinct Copyright (c) 2000-2026 the FFmpeg developers",
+    "libx264": "Encoder libx264 [libx264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10]:"
+  },
+  "variants": [
+    {
+      "name": "home-cinema-wide.mp4",
+      "source": "public/editorial/scenes/home-cinema.webp",
+      "size": "1280x548",
+      "crf": 30,
+      "bytes": 174860,
+      "sha256": "4a95de891b3d334a230a00cbc0c3146f2dd4d63b623468faa865c4eb7312157e",
+      "used_on": "the home hero at 768px and wider"
+    },
+    {
+      "name": "home-cinema-tall.mp4",
+      "source": "public/editorial/scenes/home-cinema-mobile.webp",
+      "size": "540x676",
+      "crf": 33,
+      "bytes": 96711,
+      "sha256": "32bacb32b82e9b148e34fa19a9c4bd4324ca7015454c67ad451a405173be5f37",
+      "used_on": "the home hero at 767px and narrower"
+    }
+  ]
+}

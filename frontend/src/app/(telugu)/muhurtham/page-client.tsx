@@ -69,7 +69,7 @@ export default function MuhurthamPage() {
     <div className="mv-wedding-workspace min-h-dvh bg-[#FCFBF8] pb-36">
       {/* HERO SECTION */}
       <section className="maroon-gradient text-white border-b-4 border-gold/40 hb-host">
-        <HeroBackdrop base="hindu-2" />
+        <HeroBackdrop scene="muhurtham-cinema" />
         <div className="max-w-6xl mx-auto px-4 py-12">
           <Reveal>
             <div className="inline-flex items-center gap-2 bg-white/15 border border-white/25 rounded-full px-4 py-1.5 text-xs font-bold shadow-sm">

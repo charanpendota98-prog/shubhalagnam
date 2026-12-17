@@ -181,7 +181,7 @@ export default function VendorDetailPage() {
 
   return (
     <div className="mv-partner-workspace min-h-dvh bg-cream pb-20">
-      <section className="vendor-hero maroon-gradient relative isolate overflow-hidden text-white"><HeroBackdrop base="hindu-3" />
+      <section className="vendor-hero maroon-gradient relative isolate overflow-hidden text-white"><HeroBackdrop scene="vendors-nikah-hall" />
         <div className="max-w-5xl mx-auto px-4 py-8">
           <div className="text-[12px] opacity-90 mb-1"><Link href="/vendors" className="underline">← Vendors</Link></div>
           <div className="flex flex-wrap items-start justify-between gap-4">

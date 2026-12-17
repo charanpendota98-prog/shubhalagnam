@@ -40,6 +40,9 @@ async function openHome(page: Page, lang: string) {
 async function freezeAndMeasure(page: Page, time: number) {
   return page.evaluate(
     ({ t, clearance }) => {
+      // Freeze the hero clip on its poster frame: a moving background would make every contrast
+      // measurement describe a different moment.
+      for (const video of document.querySelectorAll<HTMLVideoElement>(".hero-bd video")) video.pause();
       for (const animation of document.getAnimations()) {
         const name = (animation as CSSAnimation).animationName ?? "";
         if (!name.startsWith("wedding")) continue;
@@ -125,7 +128,9 @@ async function freezeAndMeasure(page: Page, time: number) {
         }
       }
 
-      const band = hero.querySelector<HTMLElement>(".wedding-motion");
+      // The communities band replaced the collage; only one copy of it is displayed at a time,
+      // and on wider screens it sits below the hero section rather than inside it.
+      const band = [...document.querySelectorAll<HTMLElement>(".faith-band")].find((el) => getComputedStyle(el).display !== "none");
       const bandRect = band?.getBoundingClientRect();
       const textBottom = textRects.length ? Math.max(...textRects.map((r) => r.y + r.h)) : 0;
       const introRect=hero.querySelector(".wedding-editorial__intro")!.getBoundingClientRect();

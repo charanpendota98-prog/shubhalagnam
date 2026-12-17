@@ -31,7 +31,7 @@ export default function ArticleContent({ article }: { article: BlogArticle }) {
 
       <article className="mt-4 rounded-[2rem] border border-gold/25 bg-white p-5 shadow-sm sm:p-9">
         <header className="art-hero">
-          <HeroBackdrop base="hindu-4" />
+          <HeroBackdrop scene="blog-article-lunch" />
           <p className={`text-xs font-bold text-gold-deep ${te ? "telugu" : ""}`}>
             {te ? `మన వివాహ గైడ్ • ${article.readMinutes} నిమిషాలు` : `Mana Vivaha Guide • ${article.readMinutes}-minute read`}
           </p>

@@ -384,7 +384,6 @@ export default function ReferralPage() {
       {/* ================= HERO SECTION ================= */}
       <section className="relative isolate">
         <SceneStage
-          base="hindu-2"
           kicker={<div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase bg-gradient-to-r from-amber-400 to-yellow-300 text-maroon shadow-md border border-white/40">
                 <Gift aria-hidden="true" className="h-4 w-4" />
                 <span>{te ? "రెఫరల్ అటాచ్ చేసినప్పుడు +2 రిక్వెస్ట్ క్రెడిట్లు • అర్హత ఉన్న మొదటి ప్లాన్ పై ఒక్కసారి ₹50" : "+2 request credits on valid referral attachment • one-time ₹50 for a qualifying first plan"}</span>

@@ -123,7 +123,6 @@ export default function VendorRegisterPage() {
         <section className="relative isolate">
           <div className="max-w-6xl mx-auto px-4 pt-6">
             <SceneStage
-              base="hindu-1"
               compact
               align="center"
               eyebrow="Mana Vivaha · Vendors"
@@ -227,7 +226,6 @@ export default function VendorRegisterPage() {
         </div>
         <div className="max-w-6xl mx-auto px-4 mt-2">
           <SceneStage
-            base="hindu-1"
             compact
             eyebrow="Mana Vivaha · Vendors"
             title={<><Store aria-hidden="true" className="mr-2 inline h-6 w-6 align-[-0.15em] text-amber-200" />{te ? "మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "Add your business to Mana Vivaha"}</>}

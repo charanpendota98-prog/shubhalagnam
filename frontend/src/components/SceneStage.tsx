@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import HeroBackdrop from "@/components/HeroBackdrop";
+import type { WeddingSceneKey } from "@/lib/wedding-scenes";
 
 /**
  * Cinematic page stage.
@@ -16,7 +17,8 @@ import HeroBackdrop from "@/components/HeroBackdrop";
  * slow connection. The sweep is CSS, so Save-Data and reduced motion switch it off too.
  */
 export default function SceneStage({
-  base = "hindu-4",
+  base: _base,
+  scene,
   kicker,
   eyebrow,
   title,
@@ -32,7 +34,10 @@ export default function SceneStage({
   facts,
   className,
 }: {
+  /** @deprecated Retired scene ids. Accepted, ignored: pages name a `scene` instead. */
   base?: string;
+  /** The wedding scene this page shows. Omitted means the neutral default. */
+  scene?: WeddingSceneKey;
   /** Optional row above the eyebrow, e.g. the brand link on sign-in. */
   kicker?: ReactNode;
   eyebrow?: string;
@@ -95,7 +100,7 @@ export default function SceneStage({
         // eslint-disable-next-line @next/next/no-img-element
         <img className="mv-stage__photo" src={photo!.src} alt={photo!.alt || ""} onError={() => setPhotoFailed(true)} />
       ) : (
-        <HeroBackdrop base={base} />
+        <HeroBackdrop scene={scene} />
       )}
       {showPhoto ? <span className="mv-stage__scrim" aria-hidden="true" /> : null}
       <span className="mv-stage__frame" aria-hidden="true" />

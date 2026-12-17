@@ -237,7 +237,7 @@ export default function SafetyPage() {
     <div className="mv-trust-workspace min-h-dvh bg-cream pb-36">
       <section className="relative isolate">
         <SceneStage
-          base="hindu-3"
+          scene="detail-safety"
           eyebrow="Trust & Safety • మన వివాహ"
           title={<Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" />}
           lead={

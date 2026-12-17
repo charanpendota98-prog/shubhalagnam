@@ -230,7 +230,6 @@ export default function MePage() {
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
       <Tilt3D />
       <SceneStage
-        base="hindu-1"
         step="05"
         eyebrow={te ? "మన వివాహ · నా ఖాతా" : "MANA VIVAHA · MY ACCOUNT"}
         title={te ? "మీ ఖాతా, మీ నిర్ణయాలు." : "Your account, your choices."}

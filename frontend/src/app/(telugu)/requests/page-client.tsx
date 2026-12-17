@@ -325,7 +325,7 @@ export default function RequestsPage() {
     <div className="mv-requests-workspace min-h-dvh pb-36">
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <SceneStage
-          base="hindu-3"
+          scene="detail-requests"
           step="02"
           eyebrow={te ? "మన వివాహ · పరిచయాలు" : "MANA VIVAHA · CONNECTIONS"}
           title={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు." : "Your interest requests."}

@@ -263,7 +263,7 @@ export default function PoruthamPageClient() {
     <div className="mv-wedding-workspace min-h-dvh bg-[#fffaf0] pb-20">
       <Tilt3D />
       <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#5c0822] via-[#7a0c2e] to-[#0f766e] text-white">
-        <HeroBackdrop base="hindu-3" />
+        <HeroBackdrop scene="porutham-cinema" />
         <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[.16em] text-amber-100"><Orbit aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{copy.eyebrow}</span>
           <h1 className="mt-4 max-w-4xl text-3xl font-black leading-tight sm:text-5xl">{copy.title}</h1>

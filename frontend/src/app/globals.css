@@ -4628,3 +4628,83 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 .cs[data-onscreen="false"] *,
 .cs[data-onscreen="false"] *::before,
 .cs[data-onscreen="false"] *::after { animation-play-state: paused !important; }
+
+/* ==========================================================================
+   Cinema hero, faith band and hero motion (2026-12-17)
+
+   One full-bleed wedding scene behind the copy instead of a collage of crops,
+   a silent camera-move clip that fades in over that same scene once it can play,
+   and the three communities as cards: before the search on phones, below the
+   hero on wider screens.
+   ========================================================================== */
+
+/* The clip is a second copy of the same frame at the same geometry as the still, so the
+   poster and the clip line up exactly and the crossfade reads as the photo starting to
+   move rather than a cut. Nothing is painted until it can play. */
+.hero-bd__clip {
+  position: absolute;
+  inset: -4% -30px;
+  width: calc(100% + 60px);
+  max-width: none;
+  height: 108%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  transform: translate3d(var(--mx, 0px), calc(var(--hy, 0px) + var(--my, 0px)), 0) scale(var(--hs, 1));
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 900ms ease;
+  pointer-events: none;
+}
+.hero-bd__clip[data-ready="1"] { opacity: 1; }
+
+/* One column: the copy sits over the scene, and the band and search follow it. */
+.wedding-editorial--cinema { grid-template-columns: minmax(0, 1fr); }
+.wedding-editorial--cinema > .wedding-editorial__intro {
+  max-width: 690px;
+  min-height: 560px;
+  padding: 56px 0 64px;
+}
+.wedding-editorial--cinema > .hero-bd { inset: 0 0 236px 0; }
+.wedding-editorial--cinema > .wedding-editorial__search { margin-top: 26px; }
+
+/* Faith band: three detail frames, no face, faith written under the frame. */
+.faith-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; }
+.faith-band__card { margin: 0; position: relative; background: transparent; }
+.faith-band__card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; }
+.faith-band__card figcaption { padding: 10px 2px 0; color: #7a1f3d; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+
+.faith-band--phones { display: none; }
+.faith-band--desktop { max-width: 1440px; margin: 0 auto; padding: 30px 40px 48px; }
+
+@media (max-width: 1023px) and (min-width: 768px) {
+  .faith-band--desktop { padding-inline: 28px; }
+  .wedding-editorial--cinema > .wedding-editorial__intro { padding-left: 0; }
+}
+
+@media (max-width: 767px) {
+  /* Phones: the three communities come before the search, so the first screen says all
+     three faiths rather than only the one the hero shows. Two cards and the edge of the
+     third, because three thumbnails across 390px stop reading as three worlds. */
+  .wedding-editorial--cinema { padding-bottom: 26px; }
+  .wedding-editorial--cinema > .hero-bd { inset: 0 0 232px 0; }
+  .wedding-editorial--cinema > .wedding-editorial__intro { min-height: 0; padding: 26px 2px 24px; }
+  .wedding-editorial--cinema > .wedding-editorial__search { margin-top: 18px; }
+  .faith-band--desktop { display: none; }
+  /* All three at once, upright crops: a sideways scroller would put the third community
+     behind a swipe, and a scrolling region is another thing keyboard users cannot reach. */
+  .wedding-editorial--cinema > .faith-band--phones {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 0;
+    position: relative;
+    z-index: 3;
+  }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card img { aspect-ratio: 3 / 4; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption { color: #f6e6c9; font-size: 9px; letter-spacing: .12em; padding-top: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bd__clip { display: none; }
+}
