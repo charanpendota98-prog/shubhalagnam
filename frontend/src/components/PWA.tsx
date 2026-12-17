@@ -95,8 +95,12 @@ export default function PWA() {
       // Auto-show only away from auth screens: the bar overlaps the
       // phone/password fields on mobile login (manual install events
       // from explicit controls still work elsewhere).
+      // The home routes join that list for the same reason, measured: at 390 the
+      // bar covers the age row of the search card, at 1440 the Place field, so a
+      // member tapping either gets the install sheet. Tapping "Install" from the
+      // menu still opens it through the manual event.
       setTimeout(() => {
-        if (!pwaInCooldown() && !isAuthRoute(pathRef.current) && !(["/matches", "/me", "/requests"].includes(pathRef.current) || pathRef.current.startsWith("/search/"))) {
+        if (!pwaInCooldown() && !isAuthRoute(pathRef.current) && !(["/", "/en", "/matches", "/me", "/requests"].includes(pathRef.current) || pathRef.current.startsWith("/search/"))) {
           setShow(true);
         }
       }, 6000);
