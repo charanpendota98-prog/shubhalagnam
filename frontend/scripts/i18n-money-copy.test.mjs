@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
-import { baselinePath, findingKey, scanMoneyCopy } from "./i18n-money-copy.mjs";
+import { baselinePath, findingKey, rejectedFormHits, scanMoneyCopy } from "./i18n-money-copy.mjs";
 
 /**
  * Guard: mixed-language phrases on the money surfaces.
@@ -58,5 +58,14 @@ test("no new mixed-language phrase on a money surface", () => {
     fixed,
     [],
     "baselined finding no longer occurs: delete its line from scripts/fixtures/i18n-money-copy-baseline.json so the list can only shrink",
+  );
+});
+
+test("no rejected vocabulary form on a money surface", () => {
+  const { hits, formCount } = rejectedFormHits();
+  assert.deepEqual(
+    hits.map((h) => `${h.file}:${h.line} ${h.form} (chosen: ${h.chosen ?? "spec-only"})`),
+    [],
+    `rejected vocabulary forms on a money surface, checked against ${formCount} forms from docs/telugu-vocabulary.json plus the spec-only list`,
   );
 });

@@ -886,7 +886,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది డిఫాల్ట్ ఎంపిక. టిక్ తీసేస్తే, ఫోటో మరియు ప్రొఫైల్ పరిశీలన ఆమోదం తర్వాత మీ ఫోటో బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు ధృవీకరణ కాదు."
+                ? "ఇది డిఫాల్ట్ ఎంపిక. టిక్ తీసేస్తే, ఫోటో మరియు ప్రొఫైల్ పరిశీలన ఆమోదం తర్వాత మీ ఫోటో బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు."
                 : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
             </span>
           </span>
@@ -2500,7 +2500,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <div className="bg-amber-50/70 border border-gold/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <label className="font-bold text-maroon block">{T("సిఫార్సు కోడ్", "Referral code")}:</label>
-                  <span className="text-slate-500 text-[11px]">{T("చెల్లుబాటు అయ్యే రెఫరల్ ద్వారా కొత్త సభ్యుడికి +1 ఆసక్తి అభ్యర్థన క్రెడిట్ వస్తుంది; ఇది నగదు కాదు.", "A valid referral gives the new member +1 interest-request credit; it is not cash.")}</span>
+                  <span className="text-slate-500 text-[11px]">{T("చెల్లుబాటు అయ్యే రెఫరల్ ద్వారా కొత్త సభ్యుడికి +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్ వస్తుంది; ఇది నగదు కాదు.", "A valid referral gives the new member +1 interest-request credit; it is not cash.")}</span>
                 </div>
                 <input
                   aria-label="Referral code"
@@ -2524,7 +2524,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన అభ్యర్థనల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
@@ -2851,7 +2851,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 {step === 2 && (
                   <div className="space-y-4">
                     {f.religion === "Hindu" && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-950">
-                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి ధృవీకరించిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం నా ప్రొఫైల్‌లో పత్ర పరిశీలన ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
+                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి వెరిఫై చేసిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం నా ప్రొఫైల్‌లో పత్ర పరిశీలన ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
                       label={community.field}

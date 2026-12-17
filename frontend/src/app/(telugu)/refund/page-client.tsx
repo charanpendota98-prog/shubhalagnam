@@ -46,7 +46,7 @@ export default function RefundPage() {
                 <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది{" "}
                 (ఇది automatic గా జరుగుతుంది).</li>
               <li><b>రెండుసార్లు చెల్లింపు / తప్పు చెల్లింపు:</b> ఒకే ఆర్డర్ రెండు సార్లు చెల్లిస్తే, పరిశీలించి 3–5 పని దినాల్లో రీఫండ్ ఇస్తాం.</li>
-              <li><b>సాంకేతిక లోపం:</b> మీ చెల్లింపు విజయవంతమైంది కానీ క్రెడిట్లు చేరకపోతే — స్క్రీన్‌షాట్ పంపండి, 24 గంటల్లో సరిచేయడం లేదా రీఫండ్ చేయడం లక్ష్యం. 24 గంటల లక్ష్యం ఉన్న ఒకే ఒక సందర్భం ఇది; మిగిలిన అన్ని రీఫండ్ అభ్యర్థనలకు §3 లో చెప్పిన 2 పని దినాల నిర్ణయ సమయం వర్తిస్తుంది.</li>
+              <li><b>సాంకేతిక లోపం:</b> మీ చెల్లింపు విజయవంతమైంది కానీ క్రెడిట్లు చేరకపోతే — స్క్రీన్‌షాట్ పంపండి, 24 గంటల్లో సరిచేయడం లేదా రీఫండ్ చేయడం లక్ష్యం. 24 గంటల లక్ష్యం ఉన్న ఒకే ఒక సందర్భం ఇది; మిగిలిన అన్ని రీఫండ్ రిక్వెస్ట్‌లకు §3 లో చెప్పిన 2 పని దినాల నిర్ణయ సమయం వర్తిస్తుంది.</li>
             </>
           ) : (
             <>
@@ -66,7 +66,7 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>Credits <b>వాడిన తర్వాత</b> (అభ్యర్థన పంపిన తర్వాత) — సేవ అందింది కాబట్టి.</li>
+              <li>Credits <b>వాడిన తర్వాత</b> (రిక్వెస్ట్ పంపిన తర్వాత) — సేవ అందింది కాబట్టి.</li>
               <li>ఫోన్ నంబర్లు ఇచ్చాక లేదా సంబంధం ఖరారైన తర్వాత.</li>
               <li>తప్పుడు వివరాలు ఇచ్చి ఖాతా బ్లాక్ అయిన సందర్భాలు.</li>
               <li>నిబంధనలు ఉల్లంఘించి నిషేధానికి గురైన ఖాతాలు (మోసం, ముందు డబ్బు అడగడం, వేధింపు).</li>
@@ -171,7 +171,7 @@ export default function RefundPage() {
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           <div>Website: <b>https://{SITE_CONFIG.domain}</b> • Telegram: {SITE_CONFIG.officialChannel}</div>
           {SITE_CONFIG.owner.location ? <div>Business: {SITE_CONFIG.legalName}, {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (రీఫండ్ అభ్యర్థనలకు 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
+          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (రీఫండ్ రిక్వెస్ట్‌లకు 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
           {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ డిప్లాయ్‌మెంట్‌లో నిర్ధారిత సహాయ సంప్రదింపు చిరునామా సెట్ కాలేదు; సున్నితమైన చెల్లింపు వివరాలను ఊహించిన చిరునామాకు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
         </div>
       </div>

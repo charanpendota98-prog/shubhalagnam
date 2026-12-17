@@ -127,7 +127,7 @@ export default function VendorRegisterPage() {
               compact
               align="center"
               eyebrow="Mana Vivaha · Vendors"
-              title={te ? "మీ వెండర్ అభ్యర్థన అందింది!" : "Vendor request received!"}
+              title={te ? "మీ వెండర్ రిక్వెస్ట్ అందింది!" : "Vendor request received!"}
               actions={
                 <div className="inline-flex flex-wrap items-center gap-2 justify-center mv-stage__panel-row">
                   <span className="font-mono text-lg font-bold">{v.id}</span>
@@ -202,7 +202,7 @@ export default function VendorRegisterPage() {
           </div>
           {res.vendor_token && <div className="bg-white rounded-2xl border border-gold/30 p-4 text-[12px]">
             <div className="font-bold text-maroon"><Lock aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "యజమాని డ్యాష్‌బోర్డ్ యాక్సెస్" : "Owner dashboard access"}</div>
-            <p className="mt-1 text-gray-600">{te ? "ప్రైవేట్ అభ్యర్థనలు చూడటానికి ఈ యాక్సెస్ కోడ్ అవసరం. ఇది ఈ బ్రౌజర్‌లో సేవ్ అయింది; మీ వ్యాపార యజమానితో మాత్రమే పంచుకోండి." : "This access code is required to view private enquiries. It was saved in this browser; share it only with the business owner."}</p>
+            <p className="mt-1 text-gray-600">{te ? "ప్రైవేట్ రిక్వెస్ట్‌లు చూడటానికి ఈ యాక్సెస్ కోడ్ అవసరం. ఇది ఈ బ్రౌజర్‌లో సేవ్ అయింది; మీ వ్యాపార యజమానితో మాత్రమే పంచుకోండి." : "This access code is required to view private enquiries. It was saved in this browser; share it only with the business owner."}</p>
             <button type="button" onClick={() => copy(String(res.vendor_token), "vendor-token")}
               className="mt-2 border border-maroon/25 text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
               {copied === "vendor-token" ? (te ? "కాపీ అయింది ✓" : "Copied ✓") : <><KeyRound aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "యాక్సెస్ కోడ్ కాపీ చేయండి" : "Copy access code"}</>}
@@ -233,11 +233,11 @@ export default function VendorRegisterPage() {
             title={<><Store aria-hidden="true" className="mr-2 inline h-6 w-6 align-[-0.15em] text-amber-200" />{te ? "మీ వ్యాపారాన్ని మన వివాహ లో చేర్చండి" : "Add your business to Mana Vivaha"}</>}
             lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
             Catering, photography, decorations, hall, tent, pandit, jewellery, makeup, DJ, invitations, cars, planner —
-            {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. అభ్యర్థనలు డాష్‌బోర్డ్‌లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
+            {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
           </> : <>{te ? "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach గ్యారంటీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
             actions={<><span className="mv-stage__chip"><><Check aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "రెండు నిమిషాల ఫారం" : "Two-minute form"}</></span>
             <span className="mv-stage__chip">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రచారం మెటీరియల్" : "Share-ready promo material"}</span>
-            <span className="mv-stage__chip mv-stage__chip--gold">{te ? "అభ్యర్థనలు డాష్‌బోర్డ్‌లో" : "Enquiries in dashboard"}</span></>}
+            <span className="mv-stage__chip mv-stage__chip--gold">{te ? "రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో" : "Enquiries in dashboard"}</span></>}
           />
         </div>
       </section>
@@ -331,12 +331,12 @@ export default function VendorRegisterPage() {
         </div>
 
         <div className="bg-cream border border-gold/40 rounded-2xl px-4 py-3 text-[11px] text-gray-700">
-{te ? <><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />మీరు ఇచ్చిన వ్యాపార ఫోన్ జాబితాలో కాల్ సంప్రదింపుగా కనిపించవచ్చు. WhatsApp బటన్ కోసం వేరే WhatsApp నంబర్ ఇవ్వండి; అది ఖాళీగా ఉంటే బటన్ ఉండదు. అభ్యర్థనలోని సంప్రదింపు వివరాలు ఎంపిక చేసిన వెండర్‌కు, అవసరమైన సైట్ నిర్వహణ కోసం పంపబడవచ్చు. నిబంధనలు: manavivaha.in/terms</> : <><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />The supplied business phone may appear as a call contact. Provide a separate WhatsApp number for a WhatsApp button; if blank, no button is shown. Contact details from an enquiry are sent to the selected vendor and may be processed for site operations. Terms: manavivaha.in/terms</>}
+{te ? <><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />మీరు ఇచ్చిన వ్యాపార ఫోన్ జాబితాలో కాల్ సంప్రదింపుగా కనిపించవచ్చు. WhatsApp బటన్ కోసం వేరే WhatsApp నంబర్ ఇవ్వండి; అది ఖాళీగా ఉంటే బటన్ ఉండదు. రిక్వెస్ట్లోని సంప్రదింపు వివరాలు ఎంపిక చేసిన వెండర్‌కు, అవసరమైన సైట్ నిర్వహణ కోసం పంపబడవచ్చు. నిబంధనలు: manavivaha.in/terms</> : <><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />The supplied business phone may appear as a call contact. Provide a separate WhatsApp number for a WhatsApp button; if blank, no button is shown. Contact details from an enquiry are sent to the selected vendor and may be processed for site operations. Terms: manavivaha.in/terms</>}
         </div>
 
         <button type="button" onClick={submit} disabled={busy || !selectedPkg || cats.length === 0}
           className="w-full maroon-gradient text-white font-bold text-[15px] py-4 rounded-2xl disabled:opacity-60">
-          {busy ? <><LoaderCircle aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />{te ? "Submit అవుతుంది…" : "Submitting…"}</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "వెండర్ అభ్యర్థన పంపండి" : "Send vendor request"}</>}
+          {busy ? <><LoaderCircle aria-hidden="true" className="mr-1 inline h-4 w-4 animate-spin" />{te ? "Submit అవుతుంది…" : "Submitting…"}</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "వెండర్ రిక్వెస్ట్ పంపండి" : "Send vendor request"}</>}
         </button>
       </div>
     </div>

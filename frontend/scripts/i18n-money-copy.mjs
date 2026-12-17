@@ -161,3 +161,41 @@ export function scanMoneyCopy({ root = path.join(ROOT, "src") } = {}) {
 
 export const baselinePath = () => path.join(ROOT, "scripts/fixtures/i18n-money-copy-baseline.json");
 export const findingKey = (f) => `${f.file}|${f.phrase}`;
+
+/**
+ * Rejected vocabulary forms, enforced on the same money surfaces.
+ *
+ * docs/telugu-vocabulary.json is Cherry's decision file and holds the chosen and
+ * rejected forms. The browser spec tests/te-vocabulary-surfaces.spec.ts pins a
+ * second list in its GONE array, and the two lists do not agree: four of the
+ * seven GONE patterns have a rejected form in the JSON, and three (సెర్చ్,
+ * అభ్యర్థన, మొబైల్) are GONE-only. Those three are listed in
+ * scripts/fixtures/vocabulary-spec-only.json rather than added to the JSON,
+ * because adding a rejected form to that file is a vocabulary decision and not
+ * an engineering one.
+ *
+ * This check enforces the union on the money files only. Enforcing the
+ * GONE-only three across the whole tree would fail on files outside this
+ * patch's scope, which is a decision for the owner of the vocabulary rather than
+ * for whoever is writing the copy pass.
+ */
+export function rejectedFormHits({ root = path.join(ROOT, "src"), repo = path.resolve(ROOT, "..") } = {}) {
+  const vocabulary = JSON.parse(fs.readFileSync(path.join(repo, "docs", "telugu-vocabulary.json"), "utf8"));
+  const specOnly = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "fixtures", "vocabulary-spec-only.json"), "utf8"));
+  const forms = [];
+  for (const word of vocabulary.words || []) {
+    for (const rejected of word.rejected || []) forms.push({ form: rejected, chosen: word.chosen, source: "docs/telugu-vocabulary.json" });
+  }
+  for (const form of specOnly.rejected || []) forms.push({ form, chosen: null, source: "te-vocabulary-surfaces.spec.ts GONE" });
+  const hits = [];
+  for (const rel of MONEY_FILES) {
+    const file = path.join(root, rel.replace(/^src\//, ""));
+    if (!fs.existsSync(file)) continue;
+    fs.readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+      for (const { form, chosen, source } of forms) {
+        if (line.includes(form)) hits.push({ file: rel, line: i + 1, form, chosen, source });
+      }
+    });
+  }
+  return { hits, formCount: forms.length };
+}

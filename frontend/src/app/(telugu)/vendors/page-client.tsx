@@ -126,7 +126,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? (te ? `${cats.length} విభాగాలు` : `${cats.length} ${cats.length === 1 ? "category" : "categories"}`) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
             <span className="mv-stage__chip">{typeof data?.total === "number" ? (te ? `${data.total} వెండర్లు నమోదు` : `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed`) : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
             <span className="mv-stage__chip">{te ? "చెల్లింపు‌తో చేసే జాబితా రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
-            <span className="mv-stage__chip">{te ? "అభ్యర్థనలు డాష్‌బోర్డ్‌లో నమోదవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
+            <span className="mv-stage__chip">{te ? "రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో నమోదవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
         />
       </section>
@@ -280,7 +280,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                 {(te ? (pkgs?.how_it_works_telugu || []) : (pkgs?.how_it_works_en || []).map((step: string) => englishText(step)).filter(Boolean)).map((s: string, index: number) => <li key={`${index}-${s}`}>{s.replace(/^\d️⃣?\.?\s*/, "")}</li>)}
               </ol>
               <div className="mt-2 text-[11px] text-gray-700 bg-cream border border-gold/30 rounded-xl px-3 py-2">
-                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "వెబ్‌సైట్‌లో నమోదైన చూపులు, క్లిక్‌లు, అభ్యర్థనలు డాష్‌బోర్డ్‌లో కనిపిస్తాయి. బయటి పరిధి లేదా డెలివరీ దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
+                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "సైట్‌లో నమోదైన చూపులు, క్లిక్‌లు, రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో కనిపిస్తాయి. బయటి పరిధి లేదా డెలివరీ దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
               </div>
             </div>
           </div>
@@ -298,8 +298,8 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
             <h3 className="font-bold"><><Megaphone aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ప్రచార సామగ్రి & delivery" : "Promotion assets & delivery"}</></h3>
             <ul className="mt-2 space-y-1 text-[12px] opacity-90">
               <li>{te ? "• ప్రమోషన్ టెక్స్ట్/పోస్టర్ సాధనాలు పంచుకోవడానికి సామగ్రి తయారు చేస్తాయి; ఛానెల్‌కు పోస్ట్ చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
-              <li>{te ? "• వెబ్‌సైట్ ప్రకటన స్థలం ఉన్న ప్యాకేజీల్లో మాత్రమే; చూపులు లేదా ర్యాంకింగ్ హామీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
-              <li>{te ? "• అభ్యర్థన ఫారమ్ వివరాలు వెండర్ డాష్‌బోర్డ్‌లో నమోదవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
+              <li>{te ? "• సైట్ ప్రకటన స్థలం ఉన్న ప్యాకేజీల్లో మాత్రమే; చూపులు లేదా ర్యాంకింగ్ హామీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
+              <li>{te ? "• రిక్వెస్ట్ ఫారమ్ వివరాలు వెండర్ డాష్‌బోర్డ్‌లో నమోదవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
               <li>{te ? "• వెండర్ స్వయంగా నంబర్ ఇస్తేనే WhatsApp సంప్రదింపు కనిపిస్తుంది; నోటిఫికేషన్ ఏర్పాటు/డెలివరీ మీద ఆధారపడి ఉంటుంది." : "• A WhatsApp button appears only when the vendor provides that number; notifications depend on setup and delivery."}</li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
         </section>
 
         <div className="mt-8 text-[11px] text-gray-500 text-center">
-          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />జాబితా/చెల్లింపు పరిశీలన మీ వ్యాపార గుర్తింపు, సేవా నాణ్యత లేదా భద్రతను ధృవీకరించదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక నిబంధనలు స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
+          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />జాబితా/చెల్లింపు పరిశీలన మీ వ్యాపార గుర్తింపు, సేవా నాణ్యత లేదా భద్రతను వెరిఫై చేయదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక నిబంధనలు స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
         </div>
       </div>
     </div>
