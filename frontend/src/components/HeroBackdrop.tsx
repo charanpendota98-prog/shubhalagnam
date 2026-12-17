@@ -11,7 +11,10 @@ import { useEffect, useRef } from "react";
  * for compatibility with existing call sites and ignored.
  */
 export default function HeroBackdrop({ base: _base }: { base?: string }) {
-  const poster = "/editorial/mana-neutral-still.webp";
+  // One still, two art-directed frames: the upright re-composition on phones, the wide one above.
+  // Both are the same photograph, re-composed rather than cropped into the box.
+  const poster = "/editorial/mana-neutral-still-wide.webp";
+  const posterPhone = "/editorial/mana-neutral-still-tall.webp";
   const root = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -60,8 +63,11 @@ export default function HeroBackdrop({ base: _base }: { base?: string }) {
 
   return (
     <div className="hero-bd" ref={root} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="hero-bd__media" src={poster} alt="" />
+      <picture>
+        <source media="(max-width: 767px)" srcSet={posterPhone} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="hero-bd__media" src={poster} alt="" />
+      </picture>
       <div className="hero-bd__veil" />
       <div className="hero-bd__glow" />
     </div>

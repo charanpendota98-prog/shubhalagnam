@@ -4179,6 +4179,7 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 /* ---- Cinematic hero backdrop (staging) ---- */
 .wedding-editorial > .hero-bd { position: absolute; inset: 0 0 21% 0; z-index: -1; overflow: hidden; background: #1a040c; }
 .hero-bd { overflow: hidden; }
+.hero-bd picture { display: contents; }
 .hero-bd__media { position: absolute; inset: -4% -30px; width: calc(100% + 60px); max-width: none; height: 108%; object-fit: cover; transform: translate3d(var(--mx, 0px), calc(var(--hy, 0px) + var(--my, 0px)), 0) scale(var(--hs, 1)); will-change: transform; }
 /* Layered depth (staging): two drifting gold light layers under the veil, parallaxed against the pointer.
    Rendered only when motion is allowed (HeroBackdrop omits them for reduced-motion, Save-Data, slow networks). */
