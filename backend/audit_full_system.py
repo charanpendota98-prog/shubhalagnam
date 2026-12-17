@@ -149,6 +149,14 @@ def run_deep_audit():
     )
     report("Duplicate Phone Detection / Flagging", is_dup_detected, "Blocks double registration or links to existing")
 
+    # The registrations above leave this client holding a member session cookie, and the
+    # app requires the CSRF cookie to be echoed back on every member write. Without this
+    # the photo and preference checks below were refused 403 csrf_required before reaching
+    # the handler, so they judged the photo engine without ever uploading a photo.
+    _csrf = client.cookies.get(main.MEMBER_CSRF_COOKIE)
+    if _csrf:
+        client.headers.update({"X-CSRF-Token": _csrf})
+
     # ---------------------------------------------------------
     # 3. Photo Upload Validation (Format, Dimensions, Clarity)
     # ---------------------------------------------------------
