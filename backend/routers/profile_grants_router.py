@@ -171,7 +171,8 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
 
     @router.get("/api/profile/{tsap_id}/grants/log")
     def api_grant_log(tsap_id: str, request: Request = None, limit: int = 100):
-        """Who was granted, who looked, when. Never the value that was looked at."""
+        """Recent activity: who was granted, who looked, when — across the log generations
+        the store keeps, not a lifetime history. Never the value that was looked at."""
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
