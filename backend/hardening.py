@@ -102,9 +102,22 @@ if PRODUCTION and SECRET_IS_DEV:
 # (matchsend + daily matches + showcase + profiles + photos). Money/data/exports → owner only.
 STAFF_KEY = os.getenv("STAFF_KEY", "").strip()
 
-# Browser member sessions are HttpOnly in production. The explicit opt-in keeps
-# the legacy header-only test harness isolated while the migration is rolled out.
-MEMBER_COOKIE_SESSIONS = PRODUCTION or _flag("MEMBER_COOKIE_SESSIONS") in ("1", "true", "yes", "on")
+# Browser member sessions are HttpOnly, and they are on in every environment.
+#
+# They used to be production-only: `PRODUCTION or _flag("MEMBER_COOKIE_SESSIONS")`.
+# Every preview and staging build therefore issued no session cookie at all while
+# production did, and the difference was silent. The login route returned a bearer
+# token in the JSON body, the app's session probe looked for the cookie, found none
+# and correctly reported nobody signed in, so a staging build behaved like a
+# signed-out production build and nothing said so. A screenshot harness captioned
+# four signed-out images as the signed-in panel before anyone noticed.
+#
+# The default now matches production everywhere. The legacy header-only harness keeps
+# a way out - MEMBER_COOKIE_SESSIONS=0 - but it is an explicit opt-out that says so at
+# startup, not the shape of every environment that forgot to set a variable. Production
+# ignores the opt-out entirely, so the flag can never weaken a live deployment.
+MEMBER_COOKIE_SESSIONS_OPT_OUT = _flag("MEMBER_COOKIE_SESSIONS") in ("0", "false", "no", "off")
+MEMBER_COOKIE_SESSIONS = PRODUCTION or not MEMBER_COOKIE_SESSIONS_OPT_OUT
 MEMBER_SESSION_COOKIE = "mv_member_session"
 MEMBER_CSRF_COOKIE = "mv_member_csrf"
 
@@ -128,7 +141,13 @@ TOKEN_TTL_SECONDS = _token_ttl_hours() * 3600
 
 print(f"[HARDENING] auth={'ENFORCED' if auth_enforced() else 'dev/test bypass'} | "
       f"secret={'env' if not SECRET_IS_DEV else 'derived(dev)'} | "
-      f"admin_key={'env' if not ADMIN_KEY_IS_DERIVED else 'derived'} | token_ttl={TOKEN_TTL_SECONDS // 3600}h")
+      f"admin_key={'env' if not ADMIN_KEY_IS_DERIVED else 'derived'} | token_ttl={TOKEN_TTL_SECONDS // 3600}h | "
+      f"cookie_sessions={'ON' if MEMBER_COOKIE_SESSIONS else 'OFF'}")
+if MEMBER_COOKIE_SESSIONS_OPT_OUT and not PRODUCTION:
+    print("[HARDENING] WARNING: MEMBER_COOKIE_SESSIONS is explicitly disabled in a non-production "
+          "environment. Login will issue no mv_member_session cookie, so this build will look signed "
+          "out wherever production looks signed in. Nothing here behaves like production.",
+          file=sys.stderr)
 
 
 # ---------------------------------------------------------------------------
