@@ -14,19 +14,36 @@ Design rules this module keeps:
 
   1. The check runs on the server for every read. ``interest.safe_user`` — the one
      serializer every public profile surface goes through — asks this module before
-     a birth field leaves the process, and the photo route asks before a byte is
-     served. Nothing here trusts a client to hide a field it was sent.
+     a birth field leaves the process, and the photo, card, preview-image and
+     broadcast paths ask before they render one. Nothing here trusts a client to
+     hide a field it was sent.
   2. Fail closed. No viewer identity means no birth field and no photo. A member who
      set a field to per-viewer has that field withheld from everyone without an
      active grant, including callers that never pass a viewer at all.
-  3. The extra birth facts (exact date of birth, birth time, birth place, dosham)
+  3. An unreadable store fails closed too. A missing store means "nobody has set
+     anything yet"; a corrupt one means "we cannot know who set what", and that
+     second state restricts every member's birth details rather than publishing
+     them. Mutations refuse to run against a corrupt store instead of overwriting
+     other members' settings with an empty file.
+  4. The extra birth facts (exact date of birth, birth time, birth place, dosham)
      are never public. They need an active grant whatever the member's mode is;
      ``public`` only covers the star/rasi/gothram that approved members already see.
-  4. A grant is bounded: it can expire, it can be revoked, and it dies with the
-     member's visibility — a blocked, hidden or deleted owner serves nothing.
-  5. The log is append-only JSONL, one line per event, capped by rotation. It holds
-     ids, a field name, an event name and a timestamp. A value copied into an audit
-     trail outlives every revocation, so values are never written.
+  5. A grant is bounded: it can expire, it can be revoked, and it dies with the
+     member's visibility — a blocked, hidden or deleted owner serves nothing. The
+     expiry is re-checked on every call, not only when the cache is built, because a
+     time-bounded grant that outlives its window is the failure a member will assume
+     cannot happen.
+  6. The log is append-only JSONL, one line per event, rotated with generations and
+     read across them. It holds ids, a field name, an event name and a timestamp. A
+     value copied into an audit trail outlives every revocation, so values are never
+     written. A mutation whose audit row cannot be written is rolled back rather than
+     succeeding silently; a failed row on a *read* is counted and reported through
+     ``audit_health`` instead of breaking the page.
+
+Staff surfaces are an explicit exception to rule 1: moderation and owner tooling read
+raw records (``/api/admin``, ``/control``) so a reviewer can see what a member
+submitted. That is intended, it is not a member-facing read, and it is why the checks
+here are wired into member-facing routes rather than into the stores themselves.
 
 State lives in ``MANA_VIVAHA_STATE_DIR/profile_grants.json`` (settings + grants) and
 ``profile_grants_log.jsonl`` (the audit trail), the same directory the other
@@ -38,6 +55,7 @@ import contextvars
 import json
 import os
 import re
+import sys
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -62,12 +80,24 @@ BIRTH_DETAIL_KEYS = ("dob", "birth_time", "birth_place", "star", "rasi", "gothra
 
 MAX_GRANTS = 5000
 LOG_MAX_BYTES = 8 * 1024 * 1024
+LOG_GENERATIONS = 3          # profile_grants_log.jsonl.1 .. .3 kept behind the live file
 LOG_READ_LIMIT = 500
+LOG_READ_MAX_LINES = 200000  # bounded read across generations
 
 _LOCK = threading.RLock()
+_LOG_LOCK = threading.RLock()
 _VIEWER: contextvars.ContextVar[str] = contextvars.ContextVar("profile_grants_viewer", default="")
 
 _ID_RE = re.compile(r"^[A-Za-z0-9-]{3,32}$")
+_AUDIT_FAILURES = {"count": 0, "warned": False}
+
+
+class StoreUnreadable(RuntimeError):
+    """The grant store exists but cannot be parsed, so nothing may be written to it."""
+
+
+class AuditWriteFailed(RuntimeError):
+    """A grant change could not be recorded, so it was rolled back."""
 
 
 # --------------------------------------------------------------------------- paths
@@ -141,8 +171,9 @@ def _default_state() -> Dict[str, Any]:
 # The serializer asks this module once per profile on every list response, so the
 # snapshot is cached and re-read only when the file changes on disk. All writes go
 # through _save, which refreshes the cache, so a single-process deployment always
-# sees its own writes.
-_CACHE: Dict[str, Any] = {"stamp": None, "state": None, "index": None}
+# sees its own writes. The grant index is a lookup accelerator only: expiry is
+# re-checked per call in _live_grant, so a cached row cannot outlive its window.
+_CACHE: Dict[str, Any] = {"stamp": None, "state": None, "index": None, "status": "absent"}
 
 
 def _stamp() -> Any:
@@ -167,50 +198,116 @@ def _load() -> Dict[str, Any]:
     stamp = _stamp()
     if stamp is not None and _CACHE.get("stamp") == stamp and _CACHE.get("state") is not None:
         return _CACHE["state"]
-    path = state_path()
     state = _default_state()
+    status = "absent"
+    path = state_path()
     try:
         with open(path, "r", encoding="utf-8") as handle:
             raw = json.load(handle)
-    except (FileNotFoundError, ValueError, OSError):
-        # A corrupt or missing store grants nothing. Start empty rather than guess.
-        raw = None
-    if isinstance(raw, dict):
+    except FileNotFoundError:
+        raw, status = None, "absent"
+    except (ValueError, OSError):
+        # The file exists but cannot be read: we cannot know who restricted what.
+        raw, status = None, "unreadable"
+    else:
+        if isinstance(raw, dict):
+            status = "ok"
+        else:
+            raw, status = None, "unreadable"
+    if status == "ok":
         settings = raw.get("settings")
         state["settings"] = settings if isinstance(settings, dict) else {}
         grants = raw.get("grants")
         state["grants"] = [g for g in grants if isinstance(g, dict)] if isinstance(grants, list) else []
-    _CACHE.update({"stamp": stamp, "state": state, "index": _index_grants(state)})
+    _CACHE.update({"stamp": stamp, "state": state, "status": status,
+                   "index": _index_grants(state)})
     return state
+
+
+def store_status() -> str:
+    """'ok', 'absent' (nobody has set anything yet) or 'unreadable' (fail closed)."""
+    with _LOCK:
+        _load()
+        return str(_CACHE.get("status") or "absent")
 
 
 def _save(state: Dict[str, Any]) -> None:
     atomic_json_dump(state_path(), state)
-    _CACHE.update({"stamp": _stamp(), "state": state, "index": _index_grants(state)})
+    _CACHE.update({"stamp": _stamp(), "state": state, "status": "ok",
+                   "index": _index_grants(state)})
+
+
+def _require_writable() -> None:
+    if store_status() == "unreadable":
+        raise StoreUnreadable("The grant store is unreadable; refusing to overwrite it")
 
 
 def _live_grant(owner: str, viewer: str, field: str) -> Optional[Dict[str, Any]]:
     with _LOCK:
         _load()
         index = _CACHE.get("index") or {}
-    return index.get((owner, viewer, field))
+        record = index.get((owner, viewer, field))
+    # Re-checked on every call: the index may have been built before the grant expired.
+    if record is not None and _grant_is_live(record):
+        return record
+    return None
 
 
 # -------------------------------------------------------------------------- log
-def _append_log(row: Dict[str, Any]) -> None:
-    """Append one audit row. Never include a field value here."""
-    try:
-        path = log_path()
+def _log_generation(index: int) -> str:
+    base = log_path()
+    return base if index == 0 else "%s.%d" % (base, index)
+
+
+def _rotate_log() -> None:
+    """Shift generations under the log lock. Called with _LOG_LOCK held."""
+    for generation in range(LOG_GENERATIONS, 0, -1):
+        older, newer = _log_generation(generation), _log_generation(generation - 1)
         try:
-            if os.path.getsize(path) > LOG_MAX_BYTES:
-                os.replace(path, path + ".1")
+            os.replace(newer, older)
         except OSError:
-            pass
-        atomic_append_line(path, json.dumps(row, sort_keys=True) + "\n")
-    except Exception:
-        # An audit write must never break the read it describes, and it must never
-        # be silently skipped on a mutation - mutations check the return value.
-        return
+            continue
+
+
+def _append_log(row: Dict[str, Any]) -> bool:
+    """Append one audit row. Returns False when the row could not be written.
+
+    Never include a field value here. Rotation and the append are serialised so two
+    concurrent appenders cannot both rotate (which would drop a generation), and the
+    cross-process lock file keeps that true once more than one worker runs.
+    """
+    line = json.dumps(row, sort_keys=True) + "\n"
+    with _LOG_LOCK:
+        handle = None
+        try:
+            path = log_path()
+            lock_path = path + ".lock"
+            try:
+                import fcntl
+                handle = open(lock_path, "a+")
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            except Exception:
+                handle = None  # best effort: the in-process lock still serialises
+            try:
+                if os.path.getsize(path) > LOG_MAX_BYTES:
+                    _rotate_log()
+            except OSError:
+                pass
+            atomic_append_line(path, line)
+            return True
+        except Exception:
+            return False
+        finally:
+            if handle is not None:
+                try:
+                    import fcntl
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                except Exception:
+                    pass
+                try:
+                    handle.close()
+                except Exception:
+                    pass
 
 
 def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "") -> bool:
@@ -223,22 +320,47 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
         "field": field if field in FIELDS else "",
         "surface": str(surface or "")[:64],
     }
-    _append_log(row)
-    return True
+    if _append_log(row):
+        return True
+    _AUDIT_FAILURES["count"] += 1
+    if not _AUDIT_FAILURES["warned"]:
+        _AUDIT_FAILURES["warned"] = True
+        try:
+            print("[PROFILE-GRANTS] audit write failed; a read continued without a log row",
+                  file=sys.stderr)
+        except Exception:
+            pass
+    return False
+
+
+def audit_health() -> Dict[str, Any]:
+    """How the audit trail itself is doing, so a member can see a degraded log."""
+    return {"audit_failures": int(_AUDIT_FAILURES["count"]),
+            "store_status": store_status(),
+            "log_generations": LOG_GENERATIONS}
+
+
+def _read_log_lines() -> List[str]:
+    """All log lines, oldest generation first, newest generation last."""
+    lines: List[str] = []
+    for generation in range(LOG_GENERATIONS, -1, -1):
+        try:
+            with open(_log_generation(generation), "r", encoding="utf-8") as handle:
+                lines.extend(handle.readlines())
+        except (FileNotFoundError, OSError):
+            continue
+        if len(lines) >= LOG_READ_MAX_LINES:
+            break
+    return lines
 
 
 def log_for_owner(owner_id: str, limit: int = LOG_READ_LIMIT) -> List[Dict[str, Any]]:
-    """The owner's own audit trail, newest first. Only this owner's rows."""
+    """The owner's own audit trail, newest first, across rotated generations."""
     owner = _norm(owner_id)
     if not owner:
         return []
-    try:
-        with open(log_path(), "r", encoding="utf-8") as handle:
-            lines = handle.readlines()
-    except (FileNotFoundError, OSError):
-        return []
     rows: List[Dict[str, Any]] = []
-    for line in reversed(lines):
+    for line in reversed(_read_log_lines()):
         line = line.strip()
         if not line:
             continue
@@ -258,6 +380,10 @@ def setting(owner_id: str, field: str) -> str:
     owner = _norm(owner_id)
     if not owner or field not in FIELDS:
         return MODE_PUBLIC
+    if store_status() == "unreadable":
+        # We cannot know what this member chose, so the restricting answer is the only
+        # safe one. An absent store is different: nobody has chosen anything yet.
+        return MODE_PER_VIEWER
     with _LOCK:
         state = _load()
         value = (state.get("settings") or {}).get(owner, {})
@@ -270,7 +396,13 @@ def settings_for_owner(owner_id: str) -> Dict[str, str]:
 
 
 def set_setting(owner_id: str, field: str, mode: str) -> Dict[str, str]:
-    """Change one field's mode. Raises ValueError for an unknown field or mode."""
+    """Change one field's mode. Raises ValueError for an unknown field or mode.
+
+    The load-mutate-save below is serialised by an in-process lock only. That is
+    correct for the single-worker deployment this app runs (PM2, one backend
+    process); a second worker would need a file lock here before two members'
+    settings could race. Whoever scales the worker count owns that change.
+    """
     owner = _norm(owner_id)
     if not owner:
         raise ValueError("owner_id is required")
@@ -280,12 +412,17 @@ def set_setting(owner_id: str, field: str, mode: str) -> Dict[str, str]:
     if wanted not in MODES:
         raise ValueError("mode must be one of: %s" % ", ".join(MODES))
     with _LOCK:
-        state = _load()
+        _require_writable()
+        previous = _load()
+        state = json.loads(json.dumps(previous))
         settings = state.setdefault("settings", {})
         per_owner = settings.setdefault(owner, {})
         per_owner[field] = wanted
         _save(state)
-    _log_event("setting_" + wanted, owner, owner, field, surface="settings")
+    if not _log_event("setting_" + wanted, owner, owner, field, surface="settings"):
+        with _LOCK:
+            _save(previous)  # no record, no change
+        raise AuditWriteFailed("The change could not be recorded; nothing was changed")
     return settings_for_owner(owner)
 
 
@@ -321,6 +458,9 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
 
     Re-granting replaces the live row instead of stacking duplicates, so revoking
     afterwards removes exactly the access the member can see in the list.
+
+    The load-mutate-save below is serialised by an in-process lock only; see the
+    note in ``set_setting`` before running more than one worker.
     """
     owner, viewer = _norm(owner_id), _norm(viewer_id)
     if not owner or not viewer:
@@ -349,7 +489,9 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
         "note": str(note or "")[:160],
     }
     with _LOCK:
-        state = _load()
+        _require_writable()
+        previous = _load()
+        state = json.loads(json.dumps(previous))
         kept: List[Dict[str, Any]] = []
         for existing in state.get("grants", []):
             same = (_norm(existing.get("owner_id")) == owner
@@ -366,7 +508,10 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
             kept = kept[-MAX_GRANTS:]
         state["grants"] = kept
         _save(state)
-    _log_event("grant", owner, viewer, field, surface="grant")
+    if not _log_event("grant", owner, viewer, field, surface="grant"):
+        with _LOCK:
+            _save(previous)  # a grant with no record is not a grant
+        raise AuditWriteFailed("The grant could not be recorded; nothing was granted")
     return dict(record)
 
 
@@ -374,9 +519,11 @@ def revoke(owner_id: str, viewer_id: str, field: str) -> bool:
     owner, viewer = _norm(owner_id), _norm(viewer_id)
     if not owner or not viewer or field not in FIELDS:
         return False
-    changed = False
     with _LOCK:
-        state = _load()
+        _require_writable()
+        previous = _load()
+        state = json.loads(json.dumps(previous))
+        changed = False
         for record in state.get("grants", []):
             if (_norm(record.get("owner_id")) == owner
                     and _norm(record.get("viewer_id")) == viewer
@@ -384,11 +531,14 @@ def revoke(owner_id: str, viewer_id: str, field: str) -> bool:
                     and _grant_is_live(record)):
                 record["revoked_at"] = _iso()
                 changed = True
-        if changed:
-            _save(state)
-    if changed:
-        _log_event("revoke", owner, viewer, field, surface="revoke")
-    return changed
+        if not changed:
+            return False
+        _save(state)
+    if not _log_event("revoke", owner, viewer, field, surface="revoke"):
+        with _LOCK:
+            _save(previous)  # a revoke with no record is not a revoke
+        raise AuditWriteFailed("The revoke could not be recorded; access is unchanged")
+    return True
 
 
 def grants_for_owner(owner_id: str) -> List[Dict[str, Any]]:
@@ -416,6 +566,30 @@ def has_grant(owner_id: str, viewer_id: str, field: str) -> bool:
     if not owner or not viewer or viewer == owner:
         return False
     return active_grant(owner, viewer, field) is not None
+
+
+def birth_public_visible(owner_id: str, viewer_id: str, surface: str = "") -> bool:
+    """May this viewer see the star/rasi/gothram that a card, preview or caption renders?
+
+    Under the default public mode: yes, as today. Under per-viewer: only with a live
+    grant, and never for a caller with no identity (a broadcast, a crawler, a worker).
+    """
+    owner, viewer = _norm(owner_id), _norm(viewer_id)
+    if not owner:
+        return False
+    if viewer and viewer == owner:
+        return True
+    if setting(owner, FIELD_BIRTH) != MODE_PER_VIEWER:
+        return True
+    if not viewer:
+        return False
+    if active_grant(owner, viewer, FIELD_BIRTH) is not None:
+        if surface:
+            _log_event("view_allowed", owner, viewer, FIELD_BIRTH, surface)
+        return True
+    if surface:
+        _log_event("view_denied", owner, viewer, FIELD_BIRTH, surface)
+    return False
 
 
 def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
@@ -508,6 +682,21 @@ def photo_view_allowed(owner_ids: Iterable[str], viewer_id: str,
     for owner in restricted:
         _log_event("view_allowed", owner, viewer, FIELD_PHOTO, surface)
     return True
+
+
+def card_view_allowed(owner_id: str, viewer_id: str, surface: str = "card") -> bool:
+    """The biodata card and the profile preview image render birth facts and a photo.
+
+    They are refused unless both would be shown to this viewer on the profile itself.
+    """
+    owner, viewer = _norm(owner_id), _norm(viewer_id)
+    if not owner:
+        return False
+    if viewer and viewer == owner:
+        return True
+    if not birth_public_visible(owner, viewer, surface=surface):
+        return False
+    return photo_view_allowed([owner], viewer, surface=surface)
 
 
 def valid_member_id(value: Any) -> bool:
