@@ -31,20 +31,8 @@ import { fileURLToPath } from "node:url";
 const TELUGU = /[\u0C00-\u0C7F]/;
 const LATIN_WORD = /[A-Za-z][A-Za-z'-]*/g;
 
-/** Everyday English words that stay English inside Telugu sentences. */
-export const ALLOWED_ENGLISH = new Set(
-  `login log in logout sign signup register registration account profile profiles otp badge badges password
-   phone mobile number whatsapp email mail id verified verification verify photo photos selfie app qr code
-   link url pdf biodata plan pro free premium credit credits payment pay upi card online offline chat call
-   message messages sms admin staff member members user users filter filters search save saved shortlist
-   match matches matrimony matrimonial community caste religion dob age height star rasi gothram horoscope
-   kundli referral refer invite reward rewards ok yes no new help support contact privacy policy terms
-   settings setting dashboard report block unblock follow share download upload edit delete cancel submit
-   next back home menu page tab tabs list view views click tap button form data wifi internet google
-   facebook instagram youtube telegram gmail mana vivaha manavivaha tsap hd jpg jpeg png webp mb kb now`
-    .split(/\s+/)
-    .filter(Boolean),
-);
+export { ALLOWED_ENGLISH } from "./i18n-allowed-english.mjs";
+import { ALLOWED_ENGLISH } from "./i18n-allowed-english.mjs";
 
 const S = String.raw`("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60(?:[^\x60\\$]|\\.|\$(?!\{))*\x60)`;
 const PAIR_SHAPES = [
@@ -230,8 +218,34 @@ export function summarize(rows) {
   return { total: rows.length, byCheck, topFiles };
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
+  // --fail-on money: the enforced mode. The ratio check above reports; this one
+  // fails the build on a new mixed-language phrase on a money surface.
+  if (args.includes("--fail-on")) {
+    const scope = args[args.indexOf("--fail-on") + 1];
+    if (scope !== "money") {
+      console.error(`i18n audit: unknown --fail-on scope "${scope ?? ""}"; the only enforced scope is money`);
+      process.exit(2);
+    }
+    const money = await import(new URL("./i18n-money-copy.mjs", import.meta.url).href);
+    const findings = money.scanMoneyCopy();
+    const baselineFile = money.baselinePath();
+    const baseline = fs.existsSync(baselineFile)
+      ? JSON.parse(fs.readFileSync(baselineFile, "utf8"))
+      : { findings: [] };
+    const known = new Set(baseline.findings.map((f) => f.key));
+    const seen = new Set(findings.map(money.findingKey));
+    const added = findings.filter((f) => !known.has(money.findingKey(f)));
+    const fixed = [...known].filter((k) => !seen.has(k));
+    console.log(`i18n audit --fail-on money: ${findings.length} findings, ${known.size} baselined`);
+    for (const f of added) console.log(`  NEW      ${f.file}:${f.line}  "${f.phrase}"`);
+    for (const k of fixed) console.log(`  RESOLVED ${k} (delete it from scripts/fixtures/i18n-money-copy-baseline.json)`);
+    if (added.length || fixed.length) process.exit(1);
+    console.log("i18n audit --fail-on money: clean");
+    return;
+  }
+
   const get = (flag, dflt) => {
     const i = args.indexOf(flag);
     return i >= 0 && args[i + 1] ? args[i + 1] : dflt;
@@ -267,4 +281,4 @@ function main() {
   for (const [f, n] of s.topFiles) console.log(`    ${String(n).padStart(4)}  ${f}`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
