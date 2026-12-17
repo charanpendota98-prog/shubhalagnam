@@ -23,12 +23,10 @@ export default function PrivacyPage() {
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం.
-            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ఎప్పుడైనా delete అడగొచ్చు —
-            అది మీ profile ని public search నుంచి hide చేస్తుంది; పూర్తి erasure కోసం క్రింద privacy/grievance contact కి erasure request పంపండి.</>
+            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ఎప్పుడైనా delete అడగొచ్చు. Delete చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు erasure request పంపండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు.</>
         ) : (
           <><b>In short:</b> we <b>never sell or rent</b> your data. Photos show per your private mode.
-            Numbers share only <b>after mutual accept</b>. You can ask to delete anytime —
-            this hides your profile from public search; for full erasure, send an erasure request to the privacy or grievance contact below.</>
+            Numbers share only <b>after mutual accept</b>. You can ask to delete anytime. Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back.</>
         )}
       </div>
 
@@ -187,14 +185,14 @@ export default function PrivacyPage() {
           {te ? (
             <>
               <li><b>చూడటం / correct చెయ్యడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
-              <li><b>Delete:</b> account delete మీ profile ని public search నుంచి hide చేస్తుంది; అది అన్ని stored records ను erase చేయదు. పూర్తి erasure కోసం క్రింద privacy contact కి <b>erasure request</b> పంపండి — identity verify చేసి process చేస్తాం; fixed completion time హామీ లేదు.</li>
+              <li><b>Delete:</b> Delete చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు erasure request పంపండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు. Identity verify చేసి process చేస్తాం; fixed completion time హామీ లేదు.</li>
               <li><b>Consent withdraw:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
               <li><b>Marketing opt-out:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
             </>
           ) : (
             <>
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
-              <li><b>Delete:</b> deleting your account hides the profile from public search; it does not erase all stored records. For full erasure, send an <b>erasure request</b> to the privacy contact below — we verify identity and process it under applicable law; no fixed completion time is promised.</li>
+              <li><b>Delete:</b> Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back. We verify identity and process it under applicable law; no fixed completion time is promised.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
             </>
