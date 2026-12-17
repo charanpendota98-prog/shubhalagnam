@@ -126,6 +126,7 @@ import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
 import observability as OBS  # optional scrape surface; no PII labels
 import ecosystem3 as ECOSYSTEM3
+import profile_grants as PROFILE_GRANTS  # P1-9 per-viewer grants + access log
 import identity_repo as IDENTITY_REPO
 import phase2_store as PHASE2
 import enterprise_sql as ESQL
@@ -134,6 +135,7 @@ from routers.ecosystem_router import build_ecosystem_router
 from routers.phase2_router import build_phase2_router
 from routers.enterprise_router import build_enterprise_router
 from routers.support_bot_router import build_support_bot_router
+from routers.profile_grants_router import build_profile_grants_router
 
 _PRODUCTION_ENV_NAMES = {"production", "prod", "live"}
 _WA_PAIRING_COOLDOWNS: Dict[tuple[str, str], float] = {}
@@ -2683,8 +2685,27 @@ def guarded_profile_photo(filename: str, request: Request):
                 has_signed_or_granted_access = True
             elif viewer_id and any(ECOSYSTEM3.has_photo_access(viewer_id, oid) for oid in owner_ids if oid):
                 has_signed_or_granted_access = True
+            elif viewer_id and PROFILE_GRANTS.photo_access_granted(owner_ids, viewer_id):
+                # P1-9: the member's own per-viewer grant counts exactly like an
+                # approved photo-access request; nothing else about this route changes.
+                has_signed_or_granted_access = True
         except Exception:
             has_signed_or_granted_access = False
+
+    # P1-9 - a member who set photo sharing to per-viewer lets in only the
+    # viewers they granted. This runs before the public-reference allowance on
+    # purpose: the member's per-viewer choice is narrower than "my photo is
+    # public", so it wins, and staff keep their existing moderation path below.
+    if not is_owner and owners:
+        staff_view = False
+        try:
+            require_admin(request, staff_ok=True)
+            staff_view = True
+        except HTTPException:
+            staff_view = False
+        if not staff_view and not PROFILE_GRANTS.photo_view_allowed(owner_ids, viewer_id, surface="photo"):
+            # Same uniform 404 as the other refusals: never confirm a private upload exists.
+            raise HTTPException(404, "Photo not found")
 
     if not has_public_photo_reference and not is_owner and not has_signed_or_granted_access:
         try:
@@ -3222,6 +3243,31 @@ async def _security_middleware(request: Request, call_next):
         pass
     return response
 
+
+@app.middleware("http")
+async def _viewer_scope_middleware(request: Request, call_next):
+    """P1-9 - bind the signed-in member for the whole request.
+
+    The per-viewer grant check runs inside ``interest.safe_user``, the one
+    serializer every public profile surface goes through, and that function is
+    reached from routes that never pass a Request along (home strips, similar
+    profiles, match lists, alerts). Binding the identity once here is what makes
+    the check run on every read surface rather than only on the routes that
+    happen to carry a viewer id. It fails closed: no identity, no granted field.
+    """
+    viewer_id = ""
+    try:
+        identity = token_from_request(request)
+        candidate = str((identity or {}).get("tsap_id") or "").strip().upper()
+        if candidate and not candidate.startswith("VENDOR:"):
+            viewer_id = candidate
+    except Exception:
+        viewer_id = ""
+    token = PROFILE_GRANTS.bind_viewer(viewer_id)
+    try:
+        return await call_next(request)
+    finally:
+        PROFILE_GRANTS.clear_viewer(token)
 
 # 🛡️ CORS FIX (P0, re-verified): mundu "*" + credentials (browser security hole).
 # Ippudu strict env allowlist ONLY — the previous `allow_origin_regex=r".*"` here
@@ -15482,6 +15528,7 @@ _MODULAR_ROUTER_CTX = {
     "media_filename": _media_filename,
     "is_approved_profile": _is_approved_profile,
     "safe_user": safe_user,
+    "is_synthetic_profile": _is_synthetic_profile,
     "vendor_is_active_listing": vendor_is_active_listing,
     "get_state": _router_runtime_state,
     "token_version": token_version,
@@ -15497,3 +15544,4 @@ app.include_router(build_ecosystem_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_phase2_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_enterprise_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_support_bot_router(_MODULAR_ROUTER_CTX))
+app.include_router(build_profile_grants_router(_MODULAR_ROUTER_CTX))
