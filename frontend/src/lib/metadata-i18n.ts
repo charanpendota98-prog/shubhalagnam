@@ -45,13 +45,29 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "కంట్రోల్ లాగిన్", description: "అధికారిక సిబ్బంది కోసం సురక్షిత లాగిన్." },
     en: { title: "Staff Sign In", description: "Secure sign-in for authorized Mana Vivaha staff." },
   },
+  "/contact": {
+    te: { title: "సంప్రదింపు", description: "సహాయం, ఫిర్యాదులు మరియు రీఫండ్ కోసం ఎలా సంప్రదించాలి." },
+    en: { title: "Contact", description: "How to reach support for help, complaints and refunds." },
+  },
   "/contact/resolve": {
     te: { title: "సంప్రదింపు లింక్", description: "సభ్యుడు పంచుకున్న సంప్రదింపు QR లింక్. ఫోన్ నంబర్ ఇక్కడ చూపబడదు." },
     en: { title: "Contact Link", description: "A contact QR link shared by a member. The phone number is never shown on this page." },
   },
+  "/data-deletion": {
+    te: { title: "ఖాతా తొలగింపు", description: "తొలగింపు ఏమి చేస్తుంది, ఏమి చేయదు, పూర్తి erasure ఎలా అడగాలి." },
+    en: { title: "Account deletion", description: "What deleting an account does and does not do, and how to ask for full erasure." },
+  },
+  "/data-rights": {
+    te: { title: "మీ డేటా హక్కులు", description: "మీ డేటా మీద ఉన్న హక్కులు, ఏ అభ్యర్థన ఎక్కడ అడగాలి." },
+    en: { title: "Your data rights", description: "The rights you have over your data and where to send each request." },
+  },
   "/districts": {
     te: { title: "జిల్లాల వారీగా మ్యాట్రిమోనీ", description: "తెలంగాణ మరియు ఆంధ్రప్రదేశ్ జిల్లాల వారీగా సభ్యులు సమర్పించిన ప్రొఫైళ్లను చూడండి." },
     en: { title: "District Matrimony Directory", description: "Browse member-submitted matrimony profiles by district across Telangana and Andhra Pradesh." },
+  },
+  "/help": {
+    te: { title: "సహాయం", description: "ప్రొఫైల్, భద్రత, రీఫండ్ మరియు నిబంధనల గురించి సాధారణ ప్రశ్నల లింకులు." },
+    en: { title: "Help", description: "Links to common questions about profiles, safety, refunds and terms." },
   },
   "/lagna-patrika": {
     te: { title: "లగ్న పత్రిక స్టూడియో", description: "మీరు అందించిన వివాహ వివరాలతో తెలుగు లగ్న పత్రిక రూపొందించండి." },

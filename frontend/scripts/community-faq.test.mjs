@@ -52,7 +52,10 @@ check("denies arranging or guaranteeing marriages", /no match, score or listing 
 check("no invented compatibility score", !/\d{1,3}%/.test(joinedEn));
 
 const joinedTe = te.map((row) => row.a).join(" ");
-check("Telugu copy keeps the same limits", /గ్యారంటీ లేదు/.test(joinedTe) && /వెరిఫై చేయము/.test(joinedTe));
+// Either spelling of "no guarantee" counts: the copy pass replaced the English loanword
+// గ్యారంటీ with హామీ, and page-faq.test.mjs has always accepted both. What this check
+// guards is that the Telugu states the limit at all, next to the "we do not verify" half.
+check("Telugu copy keeps the same limits", /(హామీ|గ్యారంటీ) లేదు/.test(joinedTe) && /వెరిఫై చేయము/.test(joinedTe));
 
 // ---------------------------------------------------------------- counts
 

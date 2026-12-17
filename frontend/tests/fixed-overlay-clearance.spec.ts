@@ -44,7 +44,24 @@ const PROBE = () => {
     const cs = getComputedStyle(el);
     if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity || "1") < 0.05) return false;
     const r = el.getBoundingClientRect();
-    return r.width > 2 && r.height > 2;
+    if (!(r.width > 2 && r.height > 2)) return false;
+    // A rect survives ancestor clipping: a checkbox scrolled out of its own list
+    // still reports a position where it is not painted, and elementFromPoint then
+    // returns whatever IS painted there, which reads as an overlay covering it.
+    // Require the rect to intersect the client box of the nearest clipping
+    // ancestor, the same test the browser uses to decide what to paint. Nearest
+    // rather than only: a list inside a scrollable panel clips twice, and the
+    // nearest is enough because anything it clips is already out of sight.
+    // A fixed element is not clipped by its ancestors, so it is left alone.
+    if (cs.position === "fixed") return true;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const acs = getComputedStyle(a);
+      if (!/(auto|scroll|hidden|clip)/.test(acs.overflowY + acs.overflowX)) continue;
+      const ar = a.getBoundingClientRect();
+      if (!(r.bottom > ar.top && r.top < ar.bottom && r.right > ar.left && r.left < ar.right)) return false;
+      break;
+    }
+    return true;
   };
   const name = (el: Element) => {
     const tag = el.tagName.toLowerCase();

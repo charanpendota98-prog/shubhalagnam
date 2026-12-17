@@ -2004,8 +2004,8 @@ def control_astro_check(boy_id: str, girl_id: str, request: Request):
     wa_lines = [
         "🪔 *మన వివాహ — Astrology evidence status*",
         "═══════════════════════════",
-        f"🤵 *వరుడు:* {u_boy.get('full_name') or u_boy.get('tsap_id') or '—'} ({u_boy.get('tsap_id') or '—'}) • నక్షత్రం: {u_boy.get('star') or '—'} • రాశి: {u_boy.get('rasi') or '—'} • గోత్రం: {boy_gothram or '—'}",
-        f"👰 *వధువు:* {u_girl.get('full_name') or u_girl.get('tsap_id') or '—'} ({u_girl.get('tsap_id') or '—'}) • నక్షత్రం: {u_girl.get('star') or '—'} • రాశి: {u_girl.get('rasi') or '—'} • గోత్రం: {girl_gothram or '—'}",
+        f"• *వరుడు:* {u_boy.get('full_name') or u_boy.get('tsap_id') or '—'} ({u_boy.get('tsap_id') or '—'}) • నక్షత్రం: {u_boy.get('star') or '—'} • రాశి: {u_boy.get('rasi') or '—'} • గోత్రం: {boy_gothram or '—'}",
+        f"• *వధువు:* {u_girl.get('full_name') or u_girl.get('tsap_id') or '—'} ({u_girl.get('tsap_id') or '—'}) • నక్షత్రం: {u_girl.get('star') or '—'} • రాశి: {u_girl.get('rasi') or '—'} • గోత్రం: {girl_gothram or '—'}",
         "───────────────────────────",
         porutham_text,
         verdict_text,
@@ -3438,7 +3438,7 @@ def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
         card_url=str(user.get("card_url") or ""),
         credits=int(user.get("credits", 3) or 0),
         message_telugu="✅ మీ నమోదు ఇప్పటికే భద్రంగా ఉంది. కనెక్షన్ తిరిగి ప్రయత్నించినందుకు అదే ప్రొఫైల్‌ను తెరిచాం; కొత్త అకౌంట్ సృష్టించలేదు.",
-        message_plan_telugu="🔒 Contact details are private and become available only through the accepted-request account flow.",
+        message_plan_telugu="Contact details are private and become available only through the accepted-request account flow.",
         next_steps=["Profile review (timing may vary)", "Complete remaining details in My Profile", "Use your profile ID to sign in or recover this session"],
         auto_post_queue=[str(value) for value in channels],
         top_3_matches=[],
@@ -4293,7 +4293,7 @@ async def register(
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
         review=review_gate.state_block(user),
-        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
+        message_plan_telugu=("మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
         message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
@@ -4456,8 +4456,6 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "state": record.get("state") or "",
         "has_photo": has_photo,
         "photo_url": "",
-        "selfie_verified": bool(record.get("selfie_verified", False)),
-        "id_verified": bool(record.get("id_verified", False)),
         "boosted": boosted,
         "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
@@ -4503,7 +4501,7 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 "window_seconds": int(window),
                 "retry_after": retry,
                 "message_telugu": (
-                    f"\u26a0\ufe0f చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
+                    f"చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
                 ),
             }
         bucket.append(now)
@@ -8146,6 +8144,7 @@ async def interest_send(payload: dict, request: Request = None):
             _en = ("You already sent a request to this profile. Please wait for their reply." if "already" in reason
                    else "Interest requests are only for the opposite gender." if "opposite gender" in reason
                    else "You cannot send a request to your own profile." if "mee profile" in reason.lower() or "మీ profile కి మీరు" in reason
+                   else "You withdrew a request to this profile, so it stays closed until the date the original request would have expired." if "withdraw" in reason
                    else "Daily request limit reached. Please try again tomorrow." if "Rojuki" in reason
                    else "Please enter a valid Profile ID." if "TSAP ID" in reason
                    else "")
@@ -8854,7 +8853,7 @@ def api_generate_lagna_patrika(payload: dict):
     bride_name = str(d.get("bride_name", "") or "").strip()
     groom_name = str(d.get("groom_name", "") or "").strip()
     if not bride_name or not groom_name:
-        raise HTTPException(400, "⚠️ వధూవరుల పేర్లు తప్పనిసరిగా ఇవ్వాలి")
+        raise HTTPException(400, "వధూవరుల పేర్లు తప్పనిసరిగా ఇవ్వాలి")
     bride_gothram = str(d.get("bride_gothram", "") or "").strip() or "జనకుల"
     bride_parents = d.get("bride_parents", "తల్లిదండ్రులు")
     bride_native = d.get("bride_native", "విజయవాడ")
@@ -8872,18 +8871,18 @@ def api_generate_lagna_patrika(payload: dict):
     theme = d.get("theme", "royal_gold")
 
     wa_text = (
-        f"🪔 *మన వివాహ — శుభ లగ్న పత్రిక* 🪔\n\n"
-        f"🙏 *శ్రీరస్తు - శుభమస్తు - అవిఘ్నమస్తు*\n\n"
-        f"👰 *వధువు:* {bride_name} ({bride_gothram} గోత్రం)\n"
+        f"• *మన వివాహ — శుభ లగ్న పత్రిక* •\n\n"
+        f"• *శ్రీరస్తు - శుభమస్తు - అవిఘ్నమస్తు*\n\n"
+        f"• *వధువు:* {bride_name} ({bride_gothram} గోత్రం)\n"
         f"తల్లిదండ్రులు: {bride_parents} · స్వస్థలం: {bride_native}\n\n"
-        f"🤵 *వరుడు:* {groom_name} ({groom_gothram} గోత్రం)\n"
+        f"• *వరుడు:* {groom_name} ({groom_gothram} గోత్రం)\n"
         f"తల్లిదండ్రులు: {groom_parents} · స్వస్థలం: {groom_native}\n\n"
-        f"🗓️ *వివాహ తేదీ:* {muhurtham_date}\n"
-        f"⏰ *శుభ ముహూర్తం:* {muhurtham_time} ({muhurtham_lagnam})\n"
-        f"🌟 *నక్షత్రం:* {muhurtham_star}\n"
-        f"🏛️ *కల్యాణ వేదిక:* {venue}\n\n"
-        f"✨ అందరూ విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు 💐\n\n"
-        f"🌐 మన వివాహ | manavivaha.in/lagna-patrika"
+        f"• *వివాహ తేదీ:* {muhurtham_date}\n"
+        f"• *శుభ ముహూర్తం:* {muhurtham_time} ({muhurtham_lagnam})\n"
+        f"• *నక్షత్రం:* {muhurtham_star}\n"
+        f"• *కల్యాణ వేదిక:* {venue}\n\n"
+        f"• అందరూ విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు\n\n"
+        f"• మన వివాహ | manavivaha.in/lagna-patrika"
     )
 
     return {
@@ -8908,7 +8907,7 @@ def api_generate_lagna_patrika(payload: dict):
         "muhurtham_date": muhurtham_date,
         "muhurtham_time": muhurtham_time,
         "venue": venue,
-        "message_telugu": "🌸 శుభ లగ్న పత్రిక విజయవంతంగా రూపొందించబడింది",
+        "message_telugu": "శుభ లగ్న పత్రిక విజయవంతంగా రూపొందించబడింది",
     }
 
 @app.get("/api/matches/compatibility-radar/{applicant_id}/{candidate_id}")
@@ -10028,7 +10027,7 @@ def _otp_send_locked(payload: dict):
                 return JSONResponse(status_code=429, content={
                     "success": False,
                     "retry_after": retry_after,
-                    "message_telugu": f"⏳ {retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
+                    "message_telugu": f"{retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
                 })
         except (TypeError, ValueError):
             pass
@@ -10321,6 +10320,54 @@ def set_public_preview_consent(tsap_id: str, payload: dict = Body(default={}), r
     except Exception as exc:
         _record_consent_reconciliation(actor, action, exc)
     return _public_preview_state(user)
+
+
+def _notification_state(user: Dict) -> Dict:
+    """The member's own answer to "may we send you match messages", from the gate itself.
+
+    digest_engine.is_opted_out is the single authority: it reads user["digest_opt_out"],
+    the notifications sub-flags and consent-ledger rows. The control must not keep its
+    own opinion, so it reports whatever that gate would decide right now.
+    """
+    opted_out = bool(digest_engine.is_opted_out(user))
+    return {"success": True, "marketing_messages": (not opted_out), "opted_out": opted_out}
+
+
+@app.get("/api/me/{tsap_id}/notifications")
+def get_notification_prefs(tsap_id: str, request: Request = None):
+    require_owner(request, tsap_id)
+    return _notification_state(_user_or_404(tsap_id))
+
+
+@app.post("/api/me/{tsap_id}/notifications")
+def set_notification_prefs(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """Member-facing switch for the match messages the digest engine sends.
+
+    The gate already honours user["digest_opt_out"]; this route writes the flag that
+    gate reads and records the decision in the consent ledger. The two directions are
+    not symmetric, for the same reason as public preview consent: OFF is a request to
+    stop being messaged, so the flag is stored first and a ledger failure becomes a
+    reconciliation line rather than an error shown to the member.
+    """
+    require_owner(request, tsap_id)
+    user = _user_or_404(tsap_id)
+    wanted = req_bool_strict((payload or {}).get("marketing_messages"), "marketing_messages")
+    had_key = "digest_opt_out" in user
+    before = user.get("digest_opt_out")
+    user["digest_opt_out"] = (not wanted)
+    action = "digest_opt_in" if wanted else "digest_opt_out"
+    actor = str(user.get("tsap_id") or tsap_id)
+    if not _persist_core_state():
+        if had_key:
+            user["digest_opt_out"] = before
+        else:
+            user.pop("digest_opt_out", None)
+        raise HTTPException(503, "Your choice could not be saved safely. Please try again.")
+    try:
+        log_consent(action, actor, "", note="member set marketing message preference")
+    except Exception as exc:
+        _record_consent_reconciliation(actor, action, exc)
+    return _notification_state(user)
 
 
 @app.get("/api/home/teasers")
@@ -11755,7 +11802,7 @@ def admin_abuse(request: Request = None):
     snap["verified_phones"] = len(VERIFIED_PHONES)
     snap["duplicate_phone_accounts"] = len([u for u in DB_USERS if u.get("duplicate_phone")])
     snap["consent_events"] = len(CONSENT_LEDGER)
-    snap["message_telugu"] = "🚨 ఈ numbers periguthunte attack/spam — rate limit tight చెయ్యండి (TSAP_RATE_LIMIT)"
+    snap["message_telugu"] = "ఈ numbers periguthunte attack/spam — rate limit tight చెయ్యండి (TSAP_RATE_LIMIT)"
     return snap
 
 

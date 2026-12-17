@@ -111,21 +111,22 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                 <Store aria-hidden="true" className="mr-2 inline h-6 w-6 text-gold" /><Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
               </>}
           lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
-                Catering • Photography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Makeup •
-                Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories.
+                {te
+                  ? "విందు భోజనం • ఫోటోగ్రఫీ • వీడియోగ్రఫీ • అలంకరణలు • కళ్యాణ మండపం • టెంట్ హౌస్ • పండిత్ • జ్యువెలరీ • పెళ్లి దుస్తులు • మేకప్ • మెహందీ • డీజే/బ్యాండ్ • ఆహ్వానాలు • కార్లు • ప్లానర్స్ • కేక్ • బహుమతులు • హనీమూన్ — 18 వర్గాలు."
+                  : "Catering • Photography • Videography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Bridal Wear • Makeup • Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories."}
                 <br />
-                {te ? <><b>Promo kit మరియు listing packages వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; listing కాదు); directory-listing package {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. External posting లేదా reach హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
-              </> : <>{te ? "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach గ్యారంటీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
+                {te ? <><b>ప్రమోషన్ కిట్ మరియు జాబితా ప్యాకేజీలు వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} ఒక రోజు పరిధి ఉన్న ప్రైవేట్ షేర్ కిట్ (అనుమతి తర్వాత 1 రోజు యాక్సెస్; జాబితా కాదు); డైరెక్టరీ జాబితా ప్యాకేజీ {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. బయటి పోస్టింగ్ లేదా ఎంతమంది చూస్తారనే హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
+              </> : <>{te ? "ప్యాకేజీ ధరలను నిర్ధారించలేకపోయాం. తాజా ధరలు, నిబంధనలు వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. బయటి పోస్టింగ్ లేదా ఎంతమంది చూస్తారనే హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
           actions={<><Link href="/vendors/register" className="rounded-full gold-gradient text-maroon px-4 py-2 text-xs font-bold">
                 {te ? <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />మీ business ని add చెయ్యండి</> : <><Store aria-hidden="true" className="mr-1 inline h-4 w-4" />Add your business</>}
               </Link>
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
-                Ad packages
+                {te ? "ప్రకటన ప్యాకేజీలు" : "Ad packages"}
               </LocaleAnchor></>}
-          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? `${cats.length} ${cats.length === 1 ? "category" : "categories"}` : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
-            <span className="mv-stage__chip">{typeof data?.total === "number" ? `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed` : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
+          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? (te ? `${cats.length} విభాగాలు` : `${cats.length} ${cats.length === 1 ? "category" : "categories"}`) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? (te ? `${data.total} వెండర్లు నమోదు` : `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed`) : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
             <span className="mv-stage__chip">{te ? "చెల్లింపు‌తో చేసే జాబితా రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
-            <span className="mv-stage__chip">{te ? "Enquiries dashboard లో రిజిస్టర్ అవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
+            <span className="mv-stage__chip">{te ? "రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో నమోదవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
         />
       </section>
@@ -239,7 +240,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           <h2 className="font-bold text-maroon text-xl"><IndianRupee aria-hidden="true" className="mr-1 inline h-3 w-3" /><Duo en="Promotion Kits & Listing Packages" te="ప్రచార సామగ్రి & జాబితా packages" /></h2>
           <p className="text-[12px] text-gray-600 mt-1 telugu">
             {(te ? pkgs?.headline_te : englishText(pkgs?.headline_en)) || (te
-              ? "Promo kit మరియు listing package terms వేర్వేరు. External posting లేదా reach గ్యారంటీ లేదు."
+              ? "ప్రమోషన్ కిట్ మరియు జాబితా ప్యాకేజీ నిబంధనలు వేర్వేరు. బయటి పోస్టింగ్ లేదా ఎంతమంది చూస్తారనే హామీ లేదు."
               : "Promotion-kit and listing terms differ. External posting or reach is not guaranteed.")}
           </p>
           <div className="mt-4 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -263,7 +264,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
 
           <div className="mt-4 grid md:grid-cols-2 gap-4">
             <div className="bg-white rounded-3xl border border-gold/30 p-4">
-              <div className="font-bold text-maroon"><><Plus aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "Add-ons (package తో కలిపి)" : "Add-ons (with package)"}</></div>
+              <div className="font-bold text-maroon"><><Plus aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "యాడ్-ఆన్లు (ప్యాకేజీతో కలిపి)" : "Add-ons (with package)"}</></div>
               <div className="mt-2 space-y-1 text-[12px]">
                 {(pkgs?.addons || []).map((a: any) => (
                   <div key={a.code} className="flex flex-wrap items-center justify-between gap-1 border-b border-gray-100 py-1.5">
@@ -279,7 +280,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                 {(te ? (pkgs?.how_it_works_telugu || []) : (pkgs?.how_it_works_en || []).map((step: string) => englishText(step)).filter(Boolean)).map((s: string, index: number) => <li key={`${index}-${s}`}>{s.replace(/^\d️⃣?\.?\s*/, "")}</li>)}
               </ol>
               <div className="mt-2 text-[11px] text-gray-700 bg-cream border border-gold/30 rounded-xl px-3 py-2">
-                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "Website ఎంటర్ చేసిన impressions, clicks, enquiries dashboard లో కనిపిస్తాయి. బయటి reach లేదా delivery దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
+                <><BarChart3 aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? "సైట్‌లో నమోదైన చూపులు, క్లిక్‌లు, రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో కనిపిస్తాయి. బయటి పరిధి లేదా డెలివరీ దీనితో నిర్ధారితం కాదు." : "Site-recorded impressions, clicks, and enquiries appear in the dashboard. This does not verify external reach or delivery."}</>
               </div>
             </div>
           </div>
@@ -296,10 +297,10 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           <div className="bg-navy text-white rounded-3xl p-5">
             <h3 className="font-bold"><><Megaphone aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ప్రచార సామగ్రి & delivery" : "Promotion assets & delivery"}</></h3>
             <ul className="mt-2 space-y-1 text-[12px] opacity-90">
-              <li>{te ? "• Promo text/poster tools share చేయడానికి material తయారు చేస్తాయి; channel కి post చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
-              <li>{te ? "• Website ad-slot placement ఉన్న packages లో మాత్రమే; impressions లేదా ranking గ్యారంటీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
-              <li>{te ? "• Enquiry form వివరాలు vendor dashboard లో రిజిస్టర్ అవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
-              <li>{te ? "• WhatsApp contact vendor స్వయంగా number అందిస్తేనే కనిపిస్తుంది; notification setup/delivery మీద ఆధారపడి ఉంటుంది." : "• A WhatsApp button appears only when the vendor provides that number; notifications depend on setup and delivery."}</li>
+              <li>{te ? "• ప్రమోషన్ టెక్స్ట్/పోస్టర్ సాధనాలు పంచుకోవడానికి సామగ్రి తయారు చేస్తాయి; ఛానెల్‌కు పోస్ట్ చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
+              <li>{te ? "• సైట్ ప్రకటన స్థలం ఉన్న ప్యాకేజీల్లో మాత్రమే; చూపులు లేదా ర్యాంకింగ్ హామీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
+              <li>{te ? "• రిక్వెస్ట్ ఫారమ్ వివరాలు వెండర్ డాష్‌బోర్డ్‌లో నమోదవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
+              <li>{te ? "• వెండర్ స్వయంగా నంబర్ ఇస్తేనే WhatsApp సంప్రదింపు కనిపిస్తుంది; నోటిఫికేషన్ ఏర్పాటు/డెలివరీ మీద ఆధారపడి ఉంటుంది." : "• A WhatsApp button appears only when the vendor provides that number; notifications depend on setup and delivery."}</li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/vendors/register" className="gold-gradient text-maroon font-bold text-[12px] px-4 py-2.5 rounded-xl">
@@ -314,7 +315,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
         </section>
 
         <div className="mt-8 text-[11px] text-gray-500 text-center">
-          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review business identity, service quality లేదా safety ని వెరిఫై చేయదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక terms స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
+          {te ? <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />జాబితా/చెల్లింపు పరిశీలన మీ వ్యాపార గుర్తింపు, సేవా నాణ్యత లేదా భద్రతను వెరిఫై చేయదు. లావాదేవీకి ముందు వివరాలు, రాతపూర్వక నిబంధనలు స్వయంగా తనిఖీ చేయండి. సమస్య ఉంటే: <Link href="/safety" className="underline">/safety</Link></> : <><TriangleAlert aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Listing/payment review does not verify business identity, service quality, or safety. Check details and written terms before a transaction. Report concerns at <Link href="/safety" className="underline">/safety</Link>.</>}
         </div>
       </div>
     </div>

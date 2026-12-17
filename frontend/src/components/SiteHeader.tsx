@@ -131,6 +131,7 @@ export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
   const studiosRef = useRef<HTMLDivElement>(null);
   const studiosButtonRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -218,6 +219,19 @@ export default function SiteHeader() {
     });
     return () => window.cancelAnimationFrame(frameId);
   }, [pathname]);
+
+  // Opening the menu must put the keyboard inside it, not leave focus on the
+  // button behind the panel. Escape already returns focus to that button.
+  useEffect(() => {
+    if (!open) return;
+    const frameId = window.requestAnimationFrame(() => {
+      const first = mobileMenuPanelRef.current?.querySelector<HTMLElement>(
+        'a[href], button:not([disabled]), summary'
+      );
+      first?.focus();
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [open]);
 
   useEffect(() => {
     if (!open && !studiosOpen && !moreOpen) return;
@@ -440,10 +454,15 @@ export default function SiteHeader() {
 
         {/* Right actions */}
         <div className="header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div className="hidden md:block"><LangToggle compact /></div>
-          <div className="md:hidden">
-            <LangToggle compact />
-          </div>
+          {/* One language control at every width: the labelled toggle. Its two
+              buttons each carry the accessible name of the language they select
+              and aria-pressed for the current one, which is the contract
+              a11y.spec.ts:39 (label-content-name-mismatch) and the specs that
+              find the current-language button by name both measure. The 44x44
+              globe that stood here from d2d2823d named itself for the other
+              language, carried no aria-pressed and kept its visible badge inside
+              an aria-hidden span, so it failed all of them at once. */}
+          <LangToggle compact />
           {/* The auth pills and the menu travel together: below 520px this group
               moves to its own row under the brand, so the language toggle can
               stay visible beside the brand instead of being hidden. */}
@@ -465,7 +484,7 @@ export default function SiteHeader() {
           ) : (
             <Link
               href="/login"
-              className="header-auth-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
+              className="header-auth-pill header-login-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
             >
               <Smartphone className="hidden sm:block w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
               <span>{te ? "లాగిన్" : "Login"}</span>
@@ -478,7 +497,8 @@ export default function SiteHeader() {
               href="/register"
               className="header-auth-pill header-auth-pill--register inline-flex px-4 py-2 rounded-full text-[13px] font-black maroon-gradient text-white shadow-soft hover:shadow-brand transition whitespace-nowrap"
             >
-              <span>{te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}</span>
+              <span className="hidden min-[1366px]:inline">{te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}</span>
+              <span className="min-[1366px]:hidden">{te ? "రిజిస్టర్" : "Register"}</span>
             </Link>
           )}
           <button type="button"
@@ -520,7 +540,7 @@ export default function SiteHeader() {
         data-open={open}
         className="mobile-menu min-[1366px]:hidden"
       >
-        <div className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
+        <div ref={mobileMenuPanelRef} className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
           <div className="mb-2 grid grid-cols-2 gap-2 border-b border-gold/25 pb-3">
             <Link
               href={sessionOk ? "/me" : "/login"}

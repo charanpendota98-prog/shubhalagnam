@@ -188,10 +188,42 @@ function scanTeluguLocators() {
     const source = decodeEscapes(read(file));
     let m;
     while ((m = call.exec(source))) {
-      const literals = m[1].match(/'[^']*'|"[^"]*"|`[^`]*`/g) || [];
+      // A regex locator pins copy as hard as a quoted one, and it was invisible
+      // here: getByRole("button", { name: /Vendor request పంపండి/ }) kept passing
+      // after that button was renamed, and three browser shards found it instead.
+      const literals = m[1].match(/'[^']*'|"[^"]*"|`[^`]*`|\/(?:[^\/\\\n]|\\.)+\/[gimsuy]*/g) || [];
       for (const literal of literals) {
-        const text = literal.slice(1, -1);
+        const isRegex = literal.startsWith("/");
+        const text = isRegex ? literal.slice(1, literal.lastIndexOf("/")) : literal.slice(1, -1);
         if (!TELUGU.test(text)) continue;
+        if (isRegex) {
+          // A `.not` assertion names copy the page must NOT render, so it is the
+          // opposite of a stale locator.
+          if (/\.\s*not\s*\.?\s*$/.test(source.slice(Math.max(0, m.index - 14), m.index))) continue;
+          // Judge each alternative separately, and take the runs from the raw
+          // alternative so that a wildcard splits them: /గోప్యత.*ఎక్స్‌పోర్ట్/ is
+          // two needles, not one string with a dot in the middle.
+          const alternatives = text.split("|");
+          const telugu = alternatives.filter((alt) => TELUGU.test(alt));
+          if (!telugu.length) continue;
+          const judged = telugu.map((alt) => {
+            const unescaped = alt.replace(/\\(.)/g, "$1");
+            // A number or a currency mark in a locator is a value the app
+            // interpolates (₹{price} చెల్లించండి, {n} సరిపోలే ప్రొఫైల్స్), not
+            // copy, so the literal cannot be compared to the source as text.
+            if (/[0-9₹$%]/.test(unescaped)) return { needle: unescaped.trim(), ok: true };
+            const hasWildcard = /[.*+?^$(){}[\]]/.test(unescaped);
+            if (!hasWildcard) return { needle: unescaped.trim(), ok: hay.includes(unescaped.trim()) };
+            // A wildcard splits the pattern into fragments the app must render
+            // as they are; the fragments are the needles, not the whole regex.
+            const runs = (unescaped.match(/[\u0C00-\u0C7F][\u0C00-\u0C7F\s\u200c\u200d]*/g) || []).map((run) => run.trim()).filter((run) => run.length > 3);
+            return { needle: runs.join(" + "), ok: runs.length > 0 && runs.every((run) => hay.includes(run)) };
+          });
+          if (judged.some((entry) => entry.ok)) continue;
+          const regexLine = source.slice(0, m.index).split("\n").length;
+          hits.push({ file: path.relative(REPO, file), line: regexLine, literal: literal.slice(0, 120) });
+          continue;
+        }
         // A count, a platform name or a label assembled at runtime is not a
         // stale sentence: judge each piece the app does supply.
         const pieces = text.split(/\$\{[^}]*\}/).map(flatten).filter((piece) => TELUGU.test(piece) && piece.trim());

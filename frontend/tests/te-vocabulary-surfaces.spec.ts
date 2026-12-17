@@ -64,7 +64,7 @@ for (const lang of ['te', 'en'] as const) {
     await page.goto(localeHref('/vendors', lang));
     const body = page.locator('body');
     if (lang === 'te') {
-      await expect(body).toContainText('safety ని వెరిఫై చేయదు');
+      await expect(body).toContainText('భద్రతను వెరిఫై చేయదు');
       await expect(body).not.toContainText(/ధృవీకర/);
     } else {
       await expect(body).toContainText('does not verify business identity, service quality, or safety');

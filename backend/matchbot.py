@@ -380,7 +380,9 @@ def delivery_text(briefing: Dict, user: Dict, lang: str = "te") -> str:
         extra = ("\n🔥 %d మంది మీకు interest పంపారు — స్పందించండి" % mutual["interests_received"]
                  if lang != "en" else
                  "\n🔥 %d sent you interest — respond" % mutual["interests_received"])
-    opt_out = (f"(To stop these messages: {site}/me → notifications, or reply STOP)"
+    # The footer may only name a control that exists. The switch lives on the account
+    # page (Notifications), and no inbound keyword handler is wired, so no "reply STOP".
+    opt_out = (f"(To stop these messages: {site}/me → Notifications)"
                if lang == "en" else
-               f"(ఈ మెసేజ్ ఆపాలంటే: {site}/me → notifications, లేదా STOP రిప్లై ఇవ్వండి)")
+               f"(ఈ మెసేజ్ ఆపాలంటే: {site}/me → Notifications)")
     return f"{head}\n\n{line}{extra}\n\n{cta}\n{opt_out}"

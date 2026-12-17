@@ -15,7 +15,7 @@ async function open(page: Page, seed?: (k: string) => void, arg?: unknown) {
 async function firePrompt(page: Page) {
   const deadline = Date.now() + 25_000;
   for (;;) {
-    await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt")));
+    await page.evaluate(() => { window.dispatchEvent(new Event("beforeinstallprompt")); window.scrollTo(0, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)); }); // the bar arms past the hero now
     if (await page.getByTestId("pwa-install-bar").isVisible().catch(() => false)) return true;
     if (Date.now() > deadline) return false;
     await page.waitForTimeout(1000);

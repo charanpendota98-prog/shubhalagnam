@@ -157,7 +157,7 @@ export default function ChannelsPage() {
             {CHANNEL_TIERS.map(t => (
               <button key={t.key} type="button" aria-pressed={tier === t.key} onClick={() => setTier(t.key)}
                 className={`min-h-9 px-3 py-1.5 rounded-full text-xs font-bold border ${tier === t.key ? "maroon-gradient text-white" : "bg-white"}`}>
-                {t.icon} {te ? ((t as { label_te?: string }).label_te || t.label) : t.label} ({t.count})
+                {te ? ((t.label_te as string) || t.label) : t.label} ({t.count})
               </button>
             ))}
           </div>

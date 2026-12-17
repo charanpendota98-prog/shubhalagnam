@@ -13,22 +13,25 @@ import { test, expect, type Page } from "@playwright/test";
  */
 
 const MOBILE = { width: 390, height: 844 };
-const AUTO_SHOW_WAIT_MS = 7_000; // PWA.tsx auto-shows ~6s after beforeinstallprompt
+// PWA.tsx no longer auto-shows on a timer: the bar arms once the visitor has
+// scrolled past the hero. These helpers fire beforeinstallprompt and then
+// scroll, so this wait covers hydration and the re-render, not a six-second delay.
+const AUTO_SHOW_WAIT_MS = 2_000;
 
 async function dispatchAutoInstallPromptOnce(page: Page) {
   await page.evaluate(() => {
-    window.dispatchEvent(new Event("beforeinstallprompt"));
+    window.dispatchEvent(new Event("beforeinstallprompt")); window.scrollTo(0, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)); // the bar arms past the hero now
   });
   await page.waitForTimeout(AUTO_SHOW_WAIT_MS);
 }
 
 async function dispatchAutoInstallPrompt(page: Page) {
-  // Dev-mode hydration can outlast a fixed wait: keep re-arming the prompt
-  // until the bar appears (6s after the last dispatch) or the budget ends.
+  // Dev-mode hydration can outlast a fixed wait: keep re-arming the prompt and
+  // the scroll until the bar appears, or the budget ends.
   const deadline = Date.now() + 30_000;
   for (;;) {
     await page.evaluate(() => {
-      window.dispatchEvent(new Event("beforeinstallprompt"));
+      window.dispatchEvent(new Event("beforeinstallprompt")); window.scrollTo(0, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)); // the bar arms past the hero now
     });
     const shown = await page
       .getByTestId("pwa-install-bar")

@@ -396,9 +396,17 @@ function ChipGroup({
 
 function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   const { lang } = useLang();
+  const te = lang === "te";
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5">
-      <label htmlFor="registration-consent" className="flex items-start gap-2.5 cursor-pointer">
+      <p className="font-bold text-[#7A0C2E]">{te ? "మీ డేటా: ఏమి తీసుకుంటాం, ఎందుకు" : "Your data: what we take and why"}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>{te ? "మీరు టైప్ చేసే ప్రొఫైల్ వివరాలు, ఫోటోలు, ఫోన్ నంబర్ — ప్రొఫైల్‌ను సభ్యులకు చూపించడానికి, మీరు ఎంచుకున్న ఛానెల్/WhatsApp షేరింగ్‌కు." : "The profile details you type, your photos and phone number — to show your profile to members and for the channel/WhatsApp sharing you choose."}</li>
+        <li>{te ? "సంప్రదింపు నంబర్ ఇరువైపులా ఒప్పుకున్న తర్వాతే షేర్ అవుతుంది." : "Contact numbers are shared only after both sides accept."}</li>
+        <li>{te ? "చెల్లింపు ఉంటే దాని రికార్డు మాత్రమే; కార్డ్ లేదా UPI వివరాలు భద్రపరచము." : "Payment records only, if you pay; card and UPI details are not stored."}</li>
+        <li>{te ? "మేము మీ డేటాను అమ్మము, అద్దెకు ఇవ్వము." : "We do not sell or rent your data."}</li>
+      </ul>
+      <label htmlFor="registration-consent" className="flex items-start gap-2.5 cursor-pointer border-t border-slate-200 pt-2">
         <input
           id="registration-consent"
           type="checkbox"
@@ -406,12 +414,12 @@ function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (che
           onChange={(event) => onChange(event.target.checked)}
           className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]"
         />
-        <span>{lang === "te"
-          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. నిబంధనలు & షరతులు మరియు గోప్యతా విధానం ప్రకారం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
-          : "I confirm that this profile is mine or that I have permission to submit it. I consent to processing under the Terms and Privacy Policy."}</span>
+        <span>{te
+          ? "ఈ ప్రొఫైల్ నాది లేదా దాని వివరాలను సమర్పించడానికి నాకు అనుమతి ఉంది. పైన చెప్పిన ప్రయోజనాల కోసం వివరాలను ప్రాసెస్ చేయడానికి నేను అంగీకరిస్తున్నాను."
+          : "I confirm that this profile is mine or that I have permission to submit it. I consent to processing for the purposes listed above."}</span>
       </label>
       <div className="pl-6 text-[11px]">
-        {lang === "te" ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-maroon underline">{lang === "te" ? "నిబంధనలు & షరతులు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-maroon underline">{lang === "te" ? "గోప్యతా విధానం" : "Privacy Policy"}</Link>
+        {te ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-[#7A0C2E] underline">{te ? "నిబంధనలు & షరతులు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-[#7A0C2E] underline">{te ? "గోప్యతా విధానం" : "Privacy Policy"}</Link> · <Link href="/data-rights" className="font-bold text-[#7A0C2E] underline">{te ? "మీ డేటా హక్కులు" : "Your data rights"}</Link> · <Link href="/data-deletion" className="font-bold text-[#7A0C2E] underline">{te ? "తొలగింపు" : "Deletion"}</Link>
       </div>
     </div>
   );
@@ -792,7 +800,7 @@ function RequiredProfilePhoto({
             </h3>
             <p className={`mt-1 text-xs leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఈ ప్రొఫైల్‌లో ఉన్న వ్యక్తి ఇటీవల తీసిన స్పష్టమైన portrait ఎంచుకోండి. ముఖం స్పష్టంగా, సహజ కాంతిలో ఉండాలి. Group photo, screenshot, heavy filter, text లేదా watermark వద్దు."
+                ? "ఈ ప్రొఫైల్‌లో ఉన్న వ్యక్తి ఇటీవల తీసిన స్పష్టమైన ఫోటో ఎంచుకోండి. ముఖం స్పష్టంగా, సహజ కాంతిలో ఉండాలి. గుంపు ఫోటో, స్క్రీన్‌షాట్, ఎక్కువ ఫిల్టర్, మీద రాసిన పాఠ్యం లేదా వాటర్‌మార్క్ వద్దు."
                 : "Choose a recent, clear portrait of the person represented by this profile. Keep the face unobstructed and use natural light. No group photos, screenshots, heavy filters, text, or watermarks."}
             </p>
           </div>
@@ -878,7 +886,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది default ఎంపిక. టిక్ తీసేస్తే, photo మరియు profile రివ్యూ ఆమోదం తర్వాత మీ ఫోటో public profile/search పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో రివ్యూ గుర్తింపు వెరిఫై కాదు."
+                ? "ఇది డిఫాల్ట్ ఎంపిక. టిక్ తీసేస్తే, ఫోటో మరియు ప్రొఫైల్ పరిశీలన ఆమోదం తర్వాత మీ ఫోటో బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు."
                 : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
             </span>
           </span>
@@ -907,7 +915,7 @@ function RequiredProfilePhoto({
 
       <p className={`px-4 pb-4 text-[11px] leading-relaxed text-slate-500 sm:px-5 ${te ? "telugu" : ""}`}>
         {te
-          ? "JPEG, PNG లేదా WebP · HEICను browser చదవగలిగితే ఉపయోగించవచ్చు · గరిష్ఠం 25 MB original · అప్‌లోడ్‌కు ముందు compress అవుతుంది. Server format, resolution, brightness, sharpnessను తనిఖీ చేస్తుంది; suitabilityను సిబ్బంది రివ్యూ చేస్తారు."
+          ? "JPEG, PNG లేదా WebP · బ్రౌజర్ HEIC చదవగలిగితే దాన్ని కూడా ఉపయోగించవచ్చు · గరిష్ఠం 25 MB అసలు ఫైల్ · అప్‌లోడ్‌కు ముందు కుదించబడుతుంది. సర్వర్ ఫార్మాట్, రిజల్యూషన్, వెలుతురు, స్పష్టతను తనిఖీ చేస్తుంది; తగినదో కాదో సిబ్బంది పరిశీలిస్తారు."
           : "JPEG, PNG, or WebP; HEIC works only if your browser can read it · up to 25 MB original · compressed before upload. The server checks file integrity, dimensions, brightness, sharpness and one detectable face. This is not identity or liveness verification. Detection can be wrong; staff still review suitability."}
       </p>
     </section>
@@ -2492,7 +2500,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <div className="bg-amber-50/70 border border-gold/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <label className="font-bold text-maroon block">{T("సిఫార్సు కోడ్", "Referral code")}:</label>
-                  <span className="text-slate-500 text-[11px]">{T("చెల్లుబాటు అయ్యే referral ద్వారా కొత్త సభ్యుడికి +1 interest-request credit వస్తుంది; ఇది నగదు కాదు.", "A valid referral gives the new member +1 interest-request credit; it is not cash.")}</span>
+                  <span className="text-slate-500 text-[11px]">{T("చెల్లుబాటు అయ్యే రెఫరల్ ద్వారా కొత్త సభ్యుడికి +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్ వస్తుంది; ఇది నగదు కాదు.", "A valid referral gives the new member +1 interest-request credit; it is not cash.")}</span>
                 </div>
                 <input
                   aria-label="Referral code"
@@ -2516,7 +2524,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("Public profile/search లో phone నంబర్లు చూపించము. Profile ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. Paid plan consentను దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
@@ -2843,7 +2851,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 {step === 2 && (
                   <div className="space-y-4">
                     {f.religion === "Hindu" && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-950">
-                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే optional profile references మాత్రమే; ఇవి verify అయిన జాతకం లేదా compatibility result కాదు. అసలైన జాతక పత్రం కోసం My Profile లో document రివ్యూ ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
+                      {T("ఇక్కడి నక్షత్రం, రాశి, గోత్రం మరియు దోషం వివరాలు మీరు నమోదు చేసే ఐచ్ఛిక ప్రొఫైల్ వివరాలు మాత్రమే; ఇవి వెరిఫై చేసిన జాతకం లేదా పొందిక ఫలితం కాదు. అసలైన జాతక పత్రం కోసం నా ప్రొఫైల్‌లో పత్ర పరిశీలన ఉపయోగించండి.", "Nakshatram, rasi, gothram, and dosham here are optional member-entered profile references only; they are not a verified horoscope or compatibility result. Use document review from My Profile for a real horoscope document.")}
                     </p>)}
                     <SearchSelect
                       label={community.field}

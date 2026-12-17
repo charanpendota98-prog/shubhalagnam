@@ -42,7 +42,7 @@ const CATEGORY_TABS: DirectoryTab<CommunityCategoryFilter>[] = [
 const LINK_TABS: DirectoryTab<"ALL" | "TELEGRAM" | "WHATSAPP">[] = [
   { key: "ALL", en: "Any listed link", te: "ఏదైనా లిస్టు చేసిన లింక్" },
   { key: "TELEGRAM", en: "Telegram listed", te: "Telegram లింక్ ఉంది" },
-  { key: "WHATSAPP", en: "WhatsApp channel listed", te: "WhatsApp channel లింక్ ఉంది" },
+  { key: "WHATSAPP", en: "WhatsApp channel listed", te: "WhatsApp ఛానల్ లింక్ ఉంది" },
 ];
 
 type CasteDisplayCard = {
@@ -209,7 +209,7 @@ export default function CastesClient() {
 
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/90 md:text-base">
               {te ? (
-                <>కాన్ఫిగర్ చేసిన channel registryలోని {EXTENDED_COMMUNITIES.length} హబ్‌లను చూడండి లేదా {CASTES_DETAILED.length} ప్రస్తుత నమోదు ఎంపికల జాబితాకు మారండి. ఇవి అధికారికంగా సంపూర్ణ జాబితాలు కావు. బాహ్య లింకుల అందుబాటు తనిఖీ చేయబడదు.</>
+                <>కాన్ఫిగర్ చేసిన ఛానల్ రిజిస్ట్రీలోని {EXTENDED_COMMUNITIES.length} హబ్‌లను చూడండి లేదా {CASTES_DETAILED.length} ప్రస్తుత నమోదు ఎంపికల జాబితాకు మారండి. ఇవి అధికారికంగా సంపూర్ణ జాబితాలు కావు. బాహ్య లింకుల అందుబాటు తనిఖీ చేయబడదు.</>
               ) : (
                 <>Browse {EXTENDED_COMMUNITIES.length} hubs in the configured channel registry, or switch to the separate list of {CASTES_DETAILED.length} current registration options. Neither list is an exhaustive or official classification. External link availability is not monitored.</>
               )}
@@ -269,8 +269,8 @@ export default function CastesClient() {
               </h2>
               <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-600">
                 {directoryMode === "HUBS"
-                  ? (te ? "ఈ హబ్‌లు కాన్ఫిగర్ చేసిన channel registry ఆధారంగా ఉన్నాయి. వర్గ ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే." : "These hubs come from the configured channel registry. Group tags are navigational, not official eligibility or verification labels.")
-                  : (te ? `${CASTES_DETAILED.length} నమోదు ఎంపికలు మరియు వాటి ఉపసమాజాలను వెతకండి. dedicated hub లింకులు కాన్ఫిగర్ చేసిన చోట మాత్రమే చూపిస్తాం.` : `Search all ${CASTES_DETAILED.length} current registration choices and their listed sub-communities. Dedicated hub links appear only where configured.`)}
+                  ? (te ? "ఈ హబ్‌లు కాన్ఫిగర్ చేసిన ఛానల్ రిజిస్ట్రీ ఆధారంగా ఉన్నాయి. వర్గ ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే." : "These hubs come from the configured channel registry. Group tags are navigational, not official eligibility or verification labels.")
+                  : (te ? `${CASTES_DETAILED.length} నమోదు ఎంపికలు మరియు వాటి ఉపసమాజాలను వెతకండి. ప్రత్యేక హబ్ లింకులు కాన్ఫిగర్ చేసిన చోట మాత్రమే చూపిస్తాం.` : `Search all ${CASTES_DETAILED.length} current registration choices and their listed sub-communities. Dedicated hub links appear only where configured.`)}
               </p>
             </div>
             <div className="grid w-full grid-cols-2 gap-2 xl:w-auto" role="group" aria-label={te ? "డైరెక్టరీ రకం" : "Directory source"}>
@@ -318,7 +318,7 @@ export default function CastesClient() {
                   })}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={te ? "లిస్టు చేసిన బయటి destination వడపోత" : "Filter by listed external destination"}>
+              <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={te ? "లిస్టు చేసిన బయటి లింక్ వడపోత" : "Filter by listed external destination"}>
                 <span className="mr-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{te ? "లింకులు" : "Listed links"}</span>
                 {LINK_TABS.map((tab) => (
                   <button
@@ -435,8 +435,8 @@ export default function CastesClient() {
                   </div>
 
                   <div className={`mt-3 grid grid-cols-2 gap-2 ${layout === "COMPACT" ? "lg:mt-0 lg:w-56 lg:shrink-0" : ""}`}>
-                    {brideTelegram ? <LocaleAnchor href={brideTelegram} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల Telegram destination తెరవండి` : `Open the listed Telegram destination for ${c.englishName} brides`} title={te ? "బయటి Telegram లింక్; అందుబాటు చెక్ చేయం" : "External Telegram link; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#229ED9] focus-visible:ring-offset-2"><TelegramIcon className="h-4 w-4" mono /> Telegram</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><TelegramIcon className="h-4 w-4" mono /> {te ? "Telegram లింక్ లేదు" : "No Telegram link"}</span>}
-                    {brideWhatsApp ? <LocaleAnchor href={brideWhatsApp} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల WhatsApp channel తెరవండి` : `Open the listed WhatsApp channel for ${c.englishName} brides`} title={te ? "బయటి WhatsApp channel; అందుబాటు చెక్ చేయం" : "External WhatsApp channel; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#128C4A] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#128C4A] focus-visible:ring-offset-2"><WhatsAppIcon className="h-4 w-4" mono /> WhatsApp</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><WhatsAppIcon className="h-4 w-4" mono /> {te ? "WhatsApp లింక్ లేదు" : "No WhatsApp link"}</span>}
+                    {brideTelegram ? <LocaleAnchor href={brideTelegram} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల Telegram లింక్ తెరవండి` : `Open the listed Telegram destination for ${c.englishName} brides`} title={te ? "బయటి Telegram లింక్; అందుబాటు చెక్ చేయం" : "External Telegram link; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#229ED9] focus-visible:ring-offset-2"><TelegramIcon className="h-4 w-4" mono /> Telegram</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><TelegramIcon className="h-4 w-4" mono /> {te ? "Telegram లింక్ లేదు" : "No Telegram link"}</span>}
+                    {brideWhatsApp ? <LocaleAnchor href={brideWhatsApp} target="_blank" rel="noopener noreferrer" aria-label={te ? `${c.englishName} వధువుల WhatsApp ఛానల్ తెరవండి` : `Open the listed WhatsApp channel for ${c.englishName} brides`} title={te ? "బయటి WhatsApp ఛానల్; అందుబాటు చెక్ చేయం" : "External WhatsApp channel; availability is not checked"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#128C4A] px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#128C4A] focus-visible:ring-offset-2"><WhatsAppIcon className="h-4 w-4" mono /> WhatsApp</LocaleAnchor> : <span className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-500"><WhatsAppIcon className="h-4 w-4" mono /> {te ? "WhatsApp లింక్ లేదు" : "No WhatsApp link"}</span>}
                   </div>
 
                   <div className={`mt-auto pt-4 ${layout === "COMPACT" ? "lg:mt-0 lg:w-48 lg:shrink-0 lg:pt-0" : ""}`}>
@@ -510,7 +510,7 @@ export default function CastesClient() {
                       </div>
                     ) : (
                       <p className="mt-3 text-[10px] leading-relaxed text-slate-500">
-                        {te ? "ఈ ఎంపికకు ప్రత్యేక channel hub లింక్‌ను registryలో కనుగొనలేదు." : "No direct channel-hub link is mapped to this registration option."}
+                        {te ? "ఈ ఎంపికకు ప్రత్యేక ఛానల్ హబ్ లింక్‌ను రిజిస్ట్రీలో కనుగొనలేదు." : "No direct channel-hub link is mapped to this registration option."}
                       </p>
                     )}
 
@@ -523,7 +523,7 @@ export default function CastesClient() {
                       </Link>
                     </div>
                     <p className="mt-2 text-center text-[10px] leading-relaxed text-slate-500">
-                      {te ? "మ్యాచ్‌లు సభ్యులు ఎంటర్ చేసిన caste / sub-community పదాలను బట్టి వడపోత చేస్తాయి." : "Profile search uses the member-entered caste or sub-community text; results depend on available profiles."}
+                      {te ? "మ్యాచ్‌లు సభ్యులు ఎంటర్ చేసిన కులం / ఉపసమాజం పదాలను బట్టి వడపోత చేస్తాయి." : "Profile search uses the member-entered caste or sub-community text; results depend on available profiles."}
                     </p>
                   </article>
                 </Reveal>

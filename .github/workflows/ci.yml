@@ -24,10 +24,19 @@ permissions:
   contents: read
 
 concurrency:
-  # One group per PR head or per main commit. A new push to a PR cancels the run it
-  # supersedes; a main commit is never cancelled.
+  # One group per PR head or per main commit, and a new push QUEUES behind a run that is
+  # still in flight instead of cancelling it.
+  #
+  # It used to cancel on every non-main ref. That reads as a saving of CI minutes, but it
+  # cancels in the middle of the eight browser shards, and the QA aggregate then refuses to
+  # call a cancelled shard a success, correctly. So a superseding push manufactured a red
+  # aggregate that had nothing to do with the code, on the run that was already halfway
+  # through answering the question. Seen on 6e6c9c71: shards 2, 4 and 5 cancelled and the
+  # aggregate red while every completed shard was green.
+  # Cancelling on purpose is a separate, explicit decision; it should not be the accidental
+  # consequence of pushing.
   group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: false
 
 jobs:
   backend:

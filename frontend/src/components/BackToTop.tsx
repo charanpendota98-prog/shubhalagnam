@@ -29,15 +29,9 @@ export default function BackToTop() {
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label={te ? "పైకి వెళ్లు" : "Back to top"}
       title={te ? "పైకి వెళ్లు" : "Back to top"}
-      /* Desktop: bottom-right, stacked above the floating support pill
-         (bottom 20px, ~48px tall) so the two never touch, and out of the left
-         content column — at the end of a long page the bottom-left placement
-         sat over the last filter checkbox on /matches, so a tap aimed at the
-         filter scrolled the page to the top instead. Below 1024px this button
-         does not render at all (hidden, lg:flex); the tab bar owns that corner. */
-      className="no-print fixed bottom-6 left-4 z-50 hidden h-11 w-11 items-center justify-center rounded-full maroon-gradient text-white text-lg shadow-xl transition hover:scale-105 lg:left-auto lg:right-6 lg:bottom-32 lg:flex"
+      className="no-print fixed bottom-6 left-4 z-50 hidden h-11 w-11 items-center justify-center rounded-full maroon-gradient text-white text-lg shadow-xl transition hover:scale-105 lg:flex"
     >
-      ⬆️
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" focusable="false"><path d="M9 14.5V3.5M4.5 8 9 3.5 13.5 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   );
 }

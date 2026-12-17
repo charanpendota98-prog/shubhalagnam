@@ -9,6 +9,7 @@ completeness nudge, assistant_tips priority, delivery_text (te/en, WA-safe),
 crash-safety (empty/junk), /api/assistant/briefing + /api/assistant/tips,
 and IDOR guard under ENFORCED auth (production mode).
 """
+import pathlib
 import os
 import sys
 import json
@@ -128,7 +129,18 @@ en = matchbot.delivery_text(b, ME, "en")
 check("telugu delivery non-empty", bool(te))
 check("english delivery non-empty", bool(en))
 check("telugu != english", te != en)
-check("delivery has opt-out line", "STOP" in te and "STOP" in en)
+check("delivery opt-out names the account notifications control",
+      "/me" in te and "/me" in en and "notifications" in te.lower() and "notifications" in en.lower(), (te[-90:], en[-90:]))
+check("delivery no longer promises a STOP keyword nothing reads", "STOP" not in te and "STOP" not in en)
+# Guard: the footer may only point at a control that exists. If the account page ever
+# loses the notifications switch, this fails instead of the footer quietly lying.
+_ROOT = pathlib.Path(__file__).resolve().parent.parent
+_CONTROL = _ROOT / "frontend/src/components/NotificationPrefs.tsx"
+_ME_PAGE = _ROOT / "frontend/src/app/(telugu)/me/page-client.tsx"
+check("the notifications switch exists and is the control the footer names",
+      _CONTROL.exists() and 'data-testid="notifications-opt-out"' in _CONTROL.read_text(encoding="utf-8"))
+check("the switch is rendered on the account page",
+      "<NotificationPrefs" in _ME_PAGE.read_text(encoding="utf-8"))
 check("delivery WA-safe (< 900 chars)", len(te) < 900, len(te))
 check("no raw phone in delivery", ME["phone"] not in te)
 

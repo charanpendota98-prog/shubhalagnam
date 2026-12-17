@@ -66,8 +66,6 @@ export const SITE_CONFIG = {
     contactNumber: SUPPORT_CONTACT_NUMBER,
     email: SUPPORT_EMAIL,
     location: BUSINESS_LOCATION,
-    id: "TeNDDG5ywwZIg3",
-    dateOfAcceptance: "2026-09-20 23:08:03 IST",
   },
 
   // ---------- Social (optional, empty = hide) ----------

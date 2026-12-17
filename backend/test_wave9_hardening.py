@@ -273,7 +273,32 @@ j = ok.json() if ok.status_code == 200 else {}
 check("F11 register → auth_token", bool(j.get("auth_token")), list(j)[:8])
 check("F12 register → phone_masked", "••" in str(j.get("phone_masked")), j.get("phone_masked"))
 check("F13 register → quality block", isinstance(j.get("quality"), dict) and "percent" in j["quality"])
-check("F14 register → plan clarity message", "🔒" in str(j.get("message_plan_telugu")))
+# F14 asserts the plan-clarity contract in words, and asserts the absence of emoji.
+# It used to check that a 🔒 was present, which pinned an implementation detail:
+# 3f1107d5 removed the free and lock emoji from member-facing copy on purpose and
+# left the words untouched, so the copy pass had to break the check. Same class as
+# the wave42 badge fix: the check now measures the property in both directions, so
+# re-adding an emoji to this string turns the gate red for the right reason.
+EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
+
+
+def _plan_clarity_problem(msg):
+    if not isinstance(msg, str) or not msg.strip():
+        return "plan clarity message missing or empty"
+    if "contact details" not in msg.lower():
+        return "contact-privacy sentence missing: %r" % msg
+    if "accepted-request" not in msg.lower():
+        return "accepted-request flow words missing: %r" % msg
+    m = EMOJI_RE.search(msg)
+    if m:
+        return "emoji %r in member-facing plan clarity copy: %r" % (m.group(0), msg)
+    return None
+
+
+_plan_fields = {k: v for k, v in j.items() if k.startswith("message_plan")}
+check("F14 register → plan clarity message",
+      bool(_plan_fields) and all(_plan_clarity_problem(v) is None for v in _plan_fields.values()),
+      {k: _plan_clarity_problem(v) for k, v in _plan_fields.items()})
 found_numbers = PHONE_RE.findall(json.dumps(j))
 check("F15 register response lo veru vaalla numbers ledu (sontha number matrame ok)",
       "phone_encrypted" not in json.dumps(j) and len(found_numbers) <= 2, found_numbers[:3])

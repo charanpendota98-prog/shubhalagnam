@@ -41,12 +41,12 @@ export default function RefundPage() {
           {te ? (
             <>
               <li><b>Zero usage (7 days):</b> Register అయి ₹99 లేదా అంతకంటే ఎక్కువ pay చేసి, <b>ఒక్క request కూడా</b> పంపకపోతే —
-                payment date నుంచి <b>7 రోజుల</b> లోపు అడిగితే <b>100% refund</b> (same payment method కి).</li>
+                payment date నుంచి <b>7 రోజుల</b> లోపు అడిగితే <b>100% refund</b> (అదే చెల్లింపు మార్గానికి).</li>
               <li><b>Decline / no response:</b> మీ request ని target వాళ్లు decline చేస్తే లేదా{" "}
                 <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది{" "}
                 (ఇది automatic గా జరుగుతుంది).</li>
-              <li><b>Duplicate / wrong payment:</b> ఒకటే order రెండు సార్లు pay అయితే, verify చేసి 3–5 working days లో refund.</li>
-              <li><b>Technical failure:</b> మీ payment success అయింది కానీ credits add అవ్వకపోతే — screenshot పంపండి, 24 గంటల్లో fix లేదా refund లక్ష్యం. ఇది 24 గంటల లక్ష్యం ఉన్న ఒకే ఒక సందర్భం; మిగిలిన అన్ని refund requests కి §3 లో చెప్పిన 2 working days నిర్ణయ సమయం వర్తిస్తుంది.</li>
+              <li><b>రెండుసార్లు చెల్లింపు / తప్పు చెల్లింపు:</b> ఒకే ఆర్డర్ రెండు సార్లు చెల్లిస్తే, పరిశీలించి 3–5 పని దినాల్లో రీఫండ్ ఇస్తాం.</li>
+              <li><b>సాంకేతిక లోపం:</b> మీ చెల్లింపు విజయవంతమైంది కానీ క్రెడిట్లు చేరకపోతే — స్క్రీన్‌షాట్ పంపండి, 24 గంటల్లో సరిచేయడం లేదా రీఫండ్ చేయడం లక్ష్యం. 24 గంటల లక్ష్యం ఉన్న ఒకే ఒక సందర్భం ఇది; మిగిలిన అన్ని రీఫండ్ రిక్వెస్ట్‌లకు §3 లో చెప్పిన 2 పని దినాల నిర్ణయ సమయం వర్తిస్తుంది.</li>
             </>
           ) : (
             <>
@@ -66,12 +66,12 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>Credits <b>వాడిన తర్వాత</b> (request పంపిన తర్వాత) — service deliver అయ్యింది కాబట్టి.</li>
-              <li>Numbers share అయిన తర్వాత లేదా match finalize అయ్యాక.</li>
-              <li>Fake / wrong details ఇచ్చి account block అయిన cases.</li>
-              <li>Terms violate చేసి ban అయిన accounts (fraud, advance money అడగడం, harassment).</li>
-              <li><b>Bureau / B2B plans</b> — monthly service కాబట్టి cycle start అయిన తర్వాత refund లేదు (cycle start అవ్వకపోతే 7 రోజుల లోపు adjust/refund).</li>
-              <li>Add-on services (boost / who-viewed / వేద గుణమేళనం report) — activate అయ్యాక refund లేదు.</li>
+              <li>Credits <b>వాడిన తర్వాత</b> (రిక్వెస్ట్ పంపిన తర్వాత) — సేవ అందింది కాబట్టి.</li>
+              <li>ఫోన్ నంబర్లు ఇచ్చాక లేదా సంబంధం ఖరారైన తర్వాత.</li>
+              <li>తప్పుడు వివరాలు ఇచ్చి ఖాతా బ్లాక్ అయిన సందర్భాలు.</li>
+              <li>నిబంధనలు ఉల్లంఘించి నిషేధానికి గురైన ఖాతాలు (మోసం, ముందు డబ్బు అడగడం, వేధింపు).</li>
+              <li><b>Bureau / B2B ప్లాన్లు</b> — నెలవారీ సేవ కాబట్టి చక్రం మొదలైన తర్వాత రీఫండ్ లేదు (చక్రం మొదలవకపోతే 7 రోజుల లోపు సర్దుబాటు లేదా రీఫండ్).</li>
+              <li>యాడ్-ఆన్ సేవలు (బూస్ట్ / ఎవరు చూసారు / వేద గుణమేళనం నివేదిక) — యాక్టివేట్ అయ్యాక రీఫండ్ లేదు.</li>
             </>
           ) : (
             <>
@@ -80,7 +80,7 @@ export default function RefundPage() {
               <li>Cases where the account was blocked for fake / wrong details.</li>
               <li>Accounts banned for violating terms (fraud, asking advance money, harassment).</li>
               <li><b>Bureau / B2B plans</b> — a monthly service, so no refund after the cycle starts (adjust/refund within 7 days if the cycle hasn&apos;t started).</li>
-              <li>Add-on services (boost / who-viewed / Vedic Gunamelanam report) — no refund after activation.</li>
+              <li>Add-on services — no refund after activation.</li>
             </>
           )}
         </ul>
@@ -91,11 +91,11 @@ export default function RefundPage() {
           {te ? (
             <>
               <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
-              <li>పంపాల్సినవి: Profile ID • payment date • amount • payment reference / transaction ID • reason (1 line)</li>
-              <li>Verify చేసి <b>2 working days</b> లో approve/decline తెలియజేస్తాం.</li>
+              <li>పంపాల్సినవి: ప్రొఫైల్ ID • చెల్లింపు తేదీ • మొత్తం • చెల్లింపు రిఫరెన్స్ / ట్రాన్సాక్షన్ ID • కారణం (ఒక వరుస)</li>
+              <li>పరిశీలించి <b>2 పని దినాల్లో</b> అనుమతి లేదా తిరస్కారం తెలియజేస్తాం.</li>
               <li>మీ email అందిన <b>24 గంటల్లో</b> మేము స్పందించి, request అందిందని, ఏమైనా వివరాలు మిస్ అయ్యాయా అని చెబుతాం. Approve లేదా decline నిర్ణయం మాత్రం <b>2 working days</b> లోపు తెలియజేస్తాం.</li>
-              <li>Approve అయితే <b>5–7 working days</b> లో మీ bank/UPI కి credited అవుతుంది (bank timing బట్టి).</li>
-              <li>Refund confirmation email మీకు పంపిస్తాం.</li>
+              <li>అనుమతి అయితే <b>5–7 పని దినాల్లో</b> మీ బ్యాంకు/UPI ఖాతాలో జమ అవుతుంది (బ్యాంకు సమయాన్ని బట్టి).</li>
+              <li>రీఫండ్ నిర్ధారణను ఇమెయిల్‌లో పంపిస్తాం.</li>
             </>
           ) : (
             <>
@@ -115,8 +115,8 @@ export default function RefundPage() {
           {te ? (
             <>
               <li>Plan cancel చెయ్యాలంటే — support కి చెప్పండి. మిగిలిన credits <b>validity వరకు</b> వాడుకోవచ్చు.</li>
-              <li><b>Auto-renewal లేదు</b> — మీ plan automatic గా renew అవ్వదు, reminder messages మాత్రమే వస్తాయి.</li>
-              <li>Account delete చెయ్యాలంటే — /privacy లో చెప్పిన privacy section లో process ఉంది (data delete + credits forfeit).</li>
+              <li><b>ఆటో-రిన్యూవల్ లేదు</b> — మీ ప్లాన్ దానంతట అదే రిన్యూ అవ్వదు, గుర్తుచేసే సందేశాలు మాత్రమే వస్తాయి.</li>
+              <li>Account delete చెయ్యాలంటే — /privacy లో చెప్పిన గోప్యతా విభాగంలో ప్రక్రియ ఉంది (డేటా తొలగింపు + క్రెడిట్లు రద్దు).</li>
             </>
           ) : (
             <>
@@ -132,9 +132,9 @@ export default function RefundPage() {
         <ul>
           {te ? (
             <>
-              <li>ప్రతి payment కి receipt email/WhatsApp లో వస్తుంది.</li>
+              <li>ప్రతి చెల్లింపుకీ రసీదు ఇమెయిల్/WhatsApp లో వస్తుంది.</li>
               <li><b>GST invoice</b> కావాలంటే payment తర్వాత 24 గంటల్లో అడగండి (GSTIN ఉంటే పంపండి) — మా team పంపిస్తుంది.</li>
-              <li>Prices అన్నీ INR లో, taxes తో సహా (చూపించిన price final).</li>
+              <li>ధరలన్నీ INR లో, పన్నులతో సహా (చూపించిన ధరే చివరి ధర).</li>
             </>
           ) : (
             <>
@@ -151,8 +151,8 @@ export default function RefundPage() {
           {te ? (
             <>
               <li>ముందు మా support కి చెప్పండి. మీ complaint కి వర్తించే response మరియు refund సమయాలు ఈ policy లో ఉన్నాయి.</li>
-              <li>Bank chargeback initiate చేస్తే, మా records (payment ID + service usage) పంపిస్తాం.</li>
-              <li>Fraudulent chargebacks అయితే account temporary suspend అవ్వచ్చు.</li>
+              <li>బ్యాంకు ఛార్జ్‌బ్యాక్ చేస్తే, మా రికార్డులు (చెల్లింపు ID + సేవ వాడకం) పంపిస్తాం.</li>
+              <li>మోసపూరిత ఛార్జ్‌బ్యాక్‌లు ఉంటే ఖాతా తాత్కాలికంగా నిలిపివేయబడవచ్చు.</li>
             </>
           ) : (
             <>
@@ -171,8 +171,8 @@ export default function RefundPage() {
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           <div>Website: <b>https://{SITE_CONFIG.domain}</b> • Telegram: {SITE_CONFIG.officialChannel}</div>
           {SITE_CONFIG.owner.location ? <div>Business: {SITE_CONFIG.legalName}, {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (refund requests కి 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
-          {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ deployment లో verified support contact configure కాలేదు; sensitive payment వివరాలను guessed address కు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
+          <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (రీఫండ్ రిక్వెస్ట్‌లకు 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
+          {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ డిప్లాయ్‌మెంట్‌లో నిర్ధారిత సహాయ సంప్రదింపు చిరునామా సెట్ కాలేదు; సున్నితమైన చెల్లింపు వివరాలను ఊహించిన చిరునామాకు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
         </div>
       </div>
 
