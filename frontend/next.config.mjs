@@ -177,6 +177,32 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
       },
       {
+        // 🔒 Account routes are per-member pages. They used to fall through to the
+        // extensionless-page rule, which marks every page `public, s-maxage=600`: a
+        // shared cache may then keep one member's account HTML and serve it to the next
+        // visitor for ten minutes, and a signed-in member gets the cached signed-out
+        // shell first with the client gate flipping it after hydration. Neither is
+        // acceptable for a page that is nobody's business but its owner's, so all four
+        // account routes are private and uncacheable at the edge and in the browser.
+        // One explicit source per route: an optional `(en/)?` group matched /en/me and
+        // left /me on the public rule, which is exactly the kind of quiet half-fix this
+        // is meant to end.
+        source: '/me',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/requests',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/en/me',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/en/requests',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
         source: '/:path*.:ext(png|jpg|jpeg|webp|avif|svg|ico|woff2|mp4)',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
       },
