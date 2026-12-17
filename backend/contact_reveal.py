@@ -57,6 +57,17 @@ _MESSAGES = {
 
 
 def message(reason: str) -> Dict[str, str]:
+    """A blocked pair answers exactly like a pair that is not mutual.
+
+    Callers still ask for "blocked" — the token route, the redeem re-check and any
+    future caller — and get the not-mutual wording, the same reason and the same
+    status. Naming the block would hand the blocked member the one fact this
+    feature exists to withhold, so the mapping lives here rather than in each
+    route: a route that forgets it cannot reopen the leak.
+    """
+    if reason == "blocked":
+        en, te = _MESSAGES["not_mutual"]
+        return {"reason": "not_mutual", "en": en, "te": te}
     en, te = _MESSAGES.get(reason, _MESSAGES["bad_token"])
     return {"reason": reason, "en": en, "te": te}
 
@@ -156,8 +167,12 @@ def resolve_token(token: str, caller_id: str, interests: List[Dict], is_blocked)
         if row["exp"] <= now:
             return {"ok": False, **message("expired")}
         if is_blocked(row["viewer"], row["target"]) or is_blocked(row["target"], row["viewer"]):
+            # The check stays (a block must fail closed at redeem time too), but the answer
+            # is the one a pair that is no longer mutual gets. A distinct "blocked" message
+            # would tell the blocked person what the blocker decided, which is exactly what
+            # the interest flow refuses to disclose.
             row["revoked"] = True
-            return {"ok": False, **message("blocked")}
+            return {"ok": False, **message("not_mutual")}
         if not is_mutual_accepted(interests, row["viewer"], row["target"]):
             row["revoked"] = True
             return {"ok": False, **message("revoked")}
