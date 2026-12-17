@@ -149,7 +149,13 @@ export default function GrantsPageClient() {
   const [settings, setSettings] = useState<Record<Field, Mode> | null>(null);
   const [grants, setGrants] = useState<Grant[]>([]);
   const [log, setLog] = useState<LogRow[]>([]);
-  const [logNote, setLogNote] = useState("");
+  // The log note and the revoke warning are written by the server in both languages,
+  // so the screen keeps both and picks by the member's language. Reading only the
+  // English one left the longest paragraph on the Telugu screen in English.
+  const [logNoteEn, setLogNoteEn] = useState("");
+  const [logNoteTe, setLogNoteTe] = useState("");
+  const [warnEn, setWarnEn] = useState("");
+  const [warnTe, setWarnTe] = useState("");
   const [audit, setAudit] = useState<{ audit_gaps?: number; store_status?: string }>({});
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState("");
@@ -172,7 +178,8 @@ export default function GrantsPageClient() {
       });
       setGrants(Array.isArray(data.grants) ? (data.grants as Grant[]) : []);
       setLog(Array.isArray(data.log) ? (data.log as LogRow[]) : []);
-      setLogNote(String(data.log_note_en || ""));
+      setLogNoteEn(String(data.log_note_en || ""));
+      setLogNoteTe(String(data.log_note_telugu || ""));
       setAudit(data.audit && typeof data.audit === "object" ? data.audit : {});
     } catch {
       setLoadFailed(true);
@@ -227,8 +234,12 @@ export default function GrantsPageClient() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const detail = String(data.detail || "");
-        setNote(/blocked/i.test(detail) ? copy.blockedViewer : /not found/i.test(detail) ? copy.unknownViewer : copy.saveFailed);
+        // A reason code, not the server's sentence: rewording the message must not
+        // change which refusal the member sees, and the screen keeps its own copy.
+        const detail = data.detail as { reason?: string } | string | undefined;
+        const reason = detail && typeof detail === "object" ? String(detail.reason || "") : "";
+        setNote(reason === "blocked_viewer" ? copy.blockedViewer
+          : reason === "unknown_viewer" ? copy.unknownViewer : copy.saveFailed);
         return;
       }
       setViewerId("");
@@ -246,6 +257,8 @@ export default function GrantsPageClient() {
     if (!tsapId || busy) return;
     setBusy("revoke:" + (grant.viewer_id || ""));
     setNote("");
+    setWarnEn("");
+    setWarnTe("");
     try {
       const res = await fetch(`/api/profile/${encodeURIComponent(tsapId)}/grants/revoke`, {
         method: "POST",
@@ -255,6 +268,8 @@ export default function GrantsPageClient() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(String(data.detail || "revoke failed"));
       setNote(copy.revoked);
+      setWarnEn(String(data.warning_en || ""));
+      setWarnTe(String(data.warning_telugu || ""));
       await load();
     } catch {
       setNote(copy.saveFailed);
@@ -461,7 +476,12 @@ export default function GrantsPageClient() {
             <h2 id="grants-log-heading" className="text-sm font-bold text-[color:var(--ds-maroon)]">
               {copy.logHeading}
             </h2>
-            <p className="mt-1 text-[11px] text-[color:var(--ds-ink)]">{logNote}</p>
+            <p className="mt-1 text-[11px] text-[color:var(--ds-ink)]">{te ? logNoteTe : logNoteEn}</p>
+            {(te ? warnTe : warnEn) ? (
+              <p role="status" className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900">
+                {te ? warnTe : warnEn}
+              </p>
+            ) : null}
             {log.length === 0 ? (
               <p className="mt-2 text-sm text-[color:var(--ds-ink)]">{copy.logEmpty}</p>
             ) : (
