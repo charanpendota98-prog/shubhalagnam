@@ -4,6 +4,7 @@ Run: python gen_frontend_channels.py
 """
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,12 +14,21 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "..", "frontend", "src", "lib", "channels.ts")
 
 TIER_LABEL = {
-    "L0_OFFICIAL": ("Official Hub", "📢", "Announcements and service information"),
-    "L1_REGION": ("Regions", "📍", "Telangana, Andhra Pradesh and NRI directory entries"),
-    "L2_RELIGION": ("Community", "🕊️", "Religion and community directory entries"),
-    "L3_CASTE": ("Community-wise", "💍", "Selected community directory entries"),
-    "L4_SPECIAL": ("Special", "⭐", "Additional member-submitted profile categories"),
+    "L0_OFFICIAL": ("Official Hub", "", "Announcements and service information"),
+    "L1_REGION": ("Regions", "ప్రాంతాలు", "Telangana, Andhra Pradesh and NRI directory entries"),
+    "L2_RELIGION": ("Community", "మతం / సమాజం", "Religion and community directory entries"),
+    "L3_CASTE": ("Community-wise", "సమాజాల వారీగా", "Selected community directory entries"),
+    "L4_SPECIAL": ("Special", "", "Additional member-submitted profile categories"),
 }
+
+# The registry names and descriptions are written for Telegram channel titles and carry emoji.
+# The website shows no emoji, so the strip happens here, at the boundary: the registry and the
+# Telegram copy keep their glyphs, and any future regeneration of this file stays clean.
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
+
+
+def _plain(text: str) -> str:
+    return " ".join(_EMOJI.sub("", str(text or "")).split())
 TIER_ORDER = ["L0_OFFICIAL", "L1_REGION", "L2_RELIGION", "L3_CASTE", "L4_SPECIAL"]
 
 
@@ -31,13 +41,13 @@ def main():
         rows.append({
             "key": key,
             "tier": ch["tier"],
-            "name": ch["name"],
+            "name": _plain(ch["name"]),
             "username": ("@" + ch["username"]) if ch.get("username") else "",
             "link": str(links.get("telegram", "") or ""),
             # No bot deep-link contract is configured; keep this distinct from the public invite URL.
             "deepLink": "",
             "whatsappLink": str(links.get("whatsapp", "") or ""),
-            "desc": " ".join(ch["desc"].split()).split(" Register FREE:")[0],
+            "desc": _plain(" ".join(ch["desc"].split()).split(" Register FREE:")[0]),
             "hashtags": ch.get("hashtags", []),
             "wave": ch.get("wave", 4),
             "routingEligible": bool(ch.get("live") and ch.get("routing_destination")),
@@ -49,7 +59,7 @@ def main():
     caste_options = [c for c in caste_options if c]
     caste_options = sorted(set(caste_options + ["Open"]), key=lambda value: (value.casefold(), value))
 
-    tiers = [{"key": t, "label": TIER_LABEL[t][0], "icon": TIER_LABEL[t][1],
+    tiers = [{"key": t, "label": TIER_LABEL[t][0], "label_te": TIER_LABEL[t][1],
               "hint": TIER_LABEL[t][2],
               "count": sum(1 for r in rows if r["tier"] == t)}
              for t in TIER_ORDER if any(r["tier"] == t for r in rows)]

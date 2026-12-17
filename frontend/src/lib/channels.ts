@@ -23,7 +23,6 @@ export const CHANNEL_TIERS = [
     "key": "L1_REGION",
     "label": "Regions",
     "label_te": "ప్రాంతాలు",
-    "icon": "📍",
     "hint": "Telangana, Andhra Pradesh and NRI directory entries",
     "count": 5
   },
@@ -31,7 +30,6 @@ export const CHANNEL_TIERS = [
     "key": "L2_RELIGION",
     "label": "Community",
     "label_te": "మతం / సమాజం",
-    "icon": "🕊️",
     "hint": "Religion and community directory entries",
     "count": 4
   },
@@ -39,7 +37,6 @@ export const CHANNEL_TIERS = [
     "key": "L3_CASTE",
     "label": "Community-wise",
     "label_te": "సమాజాల వారీగా",
-    "icon": "💍",
     "hint": "Selected community directory entries",
     "count": 76
   }
@@ -49,12 +46,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "ts_bride",
     "tier": "L1_REGION",
-    "name": "👰 TS Brides | తెలంగాణ వధువులు",
+    "name": "TS Brides | తెలంగాణ వధువులు",
     "username": "@TSBRIDE",
     "link": "https://t.me/TSBRIDE",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "👰 TS Brides — తెలంగాణ వధువులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "TS Brides — తెలంగాణ వధువులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
     "hashtags": [
       "#TSBride",
       "#Telangana",
@@ -67,12 +64,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "ts_groom",
     "tier": "L1_REGION",
-    "name": "🤵 TS Grooms | తెలంగాణ వరులు",
+    "name": "TS Grooms | తెలంగాణ వరులు",
     "username": "@TSGROOM1",
     "link": "https://t.me/TSGROOM1",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "🤵 TS Grooms — తెలంగాణ వరులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "TS Grooms — తెలంగాణ వరులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
     "hashtags": [
       "#TSGroom",
       "#Telangana",
@@ -85,12 +82,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "ap_bride",
     "tier": "L1_REGION",
-    "name": "👰 AP Brides | ఆంధ్రా వధువులు",
+    "name": "AP Brides | ఆంధ్రా వధువులు",
     "username": "@APBRIDE",
     "link": "https://t.me/APBRIDE",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "👰 AP Brides — ఆంధ్రా వధువులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "AP Brides — ఆంధ్రా వధువులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
     "hashtags": [
       "#APBride",
       "#AndhraPradesh"
@@ -102,12 +99,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "ap_groom",
     "tier": "L1_REGION",
-    "name": "🤵 AP Grooms | ఆంధ్రా వరులు",
+    "name": "AP Grooms | ఆంధ్రా వరులు",
     "username": "@APGROOM1",
     "link": "https://t.me/APGROOM1",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "🤵 AP Grooms — ఆంధ్రా వరులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "AP Grooms — ఆంధ్రా వరులు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
     "hashtags": [
       "#APGroom",
       "#AndhraPradesh"
@@ -119,12 +116,12 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "nri_global",
     "tier": "L1_REGION",
-    "name": "🌍 NRI Telugu Matrimony | విదేశీ సంబంధాలు",
+    "name": "NRI Telugu Matrimony | విదేశీ సంబంధాలు",
     "username": "",
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "🌍 NRI Telugu Matrimony — విదేశీ సంబంధాలు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
+    "desc": "NRI Telugu Matrimony — విదేశీ సంబంధాలు. Regional directory for member-submitted profiles. Personal details are not independently verified; availability and posting frequency may vary.",
     "hashtags": [
       "#NRI",
       "#TeluguAbroad",
@@ -137,7 +134,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "muslim_bride",
     "tier": "L2_RELIGION",
-    "name": "👰 Muslim Brides | Muslim వధువులు",
+    "name": "Muslim Brides | Muslim వధువులు",
     "username": "",
     "link": "https://t.me/+e0P4TAGx4XxiMWFl",
     "deepLink": "",
@@ -156,7 +153,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "muslim_groom",
     "tier": "L2_RELIGION",
-    "name": "🤵 Muslim Grooms | Muslim వరులు",
+    "name": "Muslim Grooms | Muslim వరులు",
     "username": "",
     "link": "https://t.me/+81zEc2fHMSMxMTBl",
     "deepLink": "",
@@ -175,7 +172,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "christian_bride",
     "tier": "L2_RELIGION",
-    "name": "👰 Christian Brides | Christian వధువులు",
+    "name": "Christian Brides | Christian వధువులు",
     "username": "",
     "link": "https://t.me/+TVXi2Bzl3F5lMjE9",
     "deepLink": "",
@@ -194,7 +191,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "christian_groom",
     "tier": "L2_RELIGION",
-    "name": "🤵 Christian Grooms | Christian వరులు",
+    "name": "Christian Grooms | Christian వరులు",
     "username": "",
     "link": "https://t.me/+Fs4NLy-bNu9kYWE1",
     "deepLink": "",
@@ -213,7 +210,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_reddy_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Reddy Brides | రెడ్డి వధువులు",
+    "name": "Reddy Brides | రెడ్డి వధువులు",
     "username": "",
     "link": "https://t.me/+DdStvgCtmb83M2Y1",
     "deepLink": "",
@@ -232,7 +229,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_reddy_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Reddy Grooms | రెడ్డి వరులు",
+    "name": "Reddy Grooms | రెడ్డి వరులు",
     "username": "",
     "link": "https://t.me/+bvcPm7h34VpmYTU1",
     "deepLink": "",
@@ -251,7 +248,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kamma_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Kamma Brides | కమ్మ వధువులు",
+    "name": "Kamma Brides | కమ్మ వధువులు",
     "username": "",
     "link": "https://t.me/+oQcIdTKMlINmZWY1",
     "deepLink": "",
@@ -270,7 +267,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kamma_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Kamma Grooms | కమ్మ వరులు",
+    "name": "Kamma Grooms | కమ్మ వరులు",
     "username": "",
     "link": "https://t.me/+Y9O_Y8323JA5YjY1",
     "deepLink": "",
@@ -289,7 +286,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kapu_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Kapu • Balija • Telaga Brides | కాపు • బలిజ • తెలగ వధువులు",
+    "name": "Kapu • Balija • Telaga Brides | కాపు • బలిజ • తెలగ వధువులు",
     "username": "",
     "link": "https://t.me/+2ZrBXtORoOo5NTU9",
     "deepLink": "",
@@ -308,7 +305,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kapu_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Kapu • Balija • Telaga Grooms | కాపు • బలిజ • తెలగ వరులు",
+    "name": "Kapu • Balija • Telaga Grooms | కాపు • బలిజ • తెలగ వరులు",
     "username": "",
     "link": "https://t.me/+S6KxwVibmQU0YmZl",
     "deepLink": "",
@@ -327,7 +324,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_velama_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Velama Brides | వెలమ వధువులు",
+    "name": "Velama Brides | వెలమ వధువులు",
     "username": "",
     "link": "https://t.me/+zKQU94Dcl8E2YWY1",
     "deepLink": "",
@@ -346,7 +343,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_velama_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Velama Grooms | వెలమ వరులు",
+    "name": "Velama Grooms | వెలమ వరులు",
     "username": "",
     "link": "https://t.me/+NnMufdM31dc0ZTE1",
     "deepLink": "",
@@ -365,7 +362,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_brahmin_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Brahmin Brides | బ్రాహ్మణ వధువులు",
+    "name": "Brahmin Brides | బ్రాహ్మణ వధువులు",
     "username": "",
     "link": "https://t.me/+tWfcyC7StAw1ZTU1",
     "deepLink": "",
@@ -384,7 +381,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_brahmin_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Brahmin Grooms | బ్రాహ్మణ వరులు",
+    "name": "Brahmin Grooms | బ్రాహ్మణ వరులు",
     "username": "",
     "link": "https://t.me/+9LByJC4Y-5VmM2Q9",
     "deepLink": "",
@@ -403,7 +400,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_vysya_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Arya Vysya • Komati Brides | వైశ్య • కోమటి వధువులు",
+    "name": "Arya Vysya • Komati Brides | వైశ్య • కోమటి వధువులు",
     "username": "",
     "link": "https://t.me/+ZEoszjmdKmYzMjI1",
     "deepLink": "",
@@ -422,7 +419,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_vysya_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Arya Vysya • Komati Grooms | వైశ్య • కోమటి వరులు",
+    "name": "Arya Vysya • Komati Grooms | వైశ్య • కోమటి వరులు",
     "username": "",
     "link": "https://t.me/+mhviMJhWFTNhZjBl",
     "deepLink": "",
@@ -441,7 +438,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_yadava_goud_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Yadava • Golla Brides | యాదవ • గొల్ల వధువులు",
+    "name": "Yadava • Golla Brides | యాదవ • గొల్ల వధువులు",
     "username": "",
     "link": "https://t.me/+kFpsLfat96Y0OWI1",
     "deepLink": "",
@@ -460,7 +457,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_yadava_goud_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Yadava • Golla Grooms | యాదవ • గొల్ల వరులు",
+    "name": "Yadava • Golla Grooms | యాదవ • గొల్ల వరులు",
     "username": "",
     "link": "https://t.me/+P4MPYpsRG1Y0Y2U9",
     "deepLink": "",
@@ -479,7 +476,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_mala_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Mala Brides | మాల వధువులు",
+    "name": "Mala Brides | మాల వధువులు",
     "username": "",
     "link": "https://t.me/+CCxqPaDSGxUwZjY1",
     "deepLink": "",
@@ -498,7 +495,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_mala_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Mala Grooms | మాల వరులు",
+    "name": "Mala Grooms | మాల వరులు",
     "username": "",
     "link": "https://t.me/+NLoRFKT5yJE5N2Fl",
     "deepLink": "",
@@ -517,7 +514,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_madiga_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Madiga Brides | మాదిగ వధువులు",
+    "name": "Madiga Brides | మాదిగ వధువులు",
     "username": "",
     "link": "https://t.me/+32QEp-PKOBVhODY1",
     "deepLink": "",
@@ -536,7 +533,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_madiga_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Madiga Grooms | మాదిగ వరులు",
+    "name": "Madiga Grooms | మాదిగ వరులు",
     "username": "",
     "link": "https://t.me/+_oenYepHzlQzYjdl",
     "deepLink": "",
@@ -555,7 +552,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_viswabrahmana_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Viswabrahmana (Viswakarma) Brides | విశ్వబ్రాహ్మణ వధువులు",
+    "name": "Viswabrahmana (Viswakarma) Brides | విశ్వబ్రాహ్మణ వధువులు",
     "username": "",
     "link": "https://t.me/+lkhMUXqcHdI4M2M1",
     "deepLink": "",
@@ -574,7 +571,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_viswabrahmana_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Viswabrahmana (Viswakarma) Grooms | విశ్వబ్రాహ్మణ వరులు",
+    "name": "Viswabrahmana (Viswakarma) Grooms | విశ్వబ్రాహ్మణ వరులు",
     "username": "",
     "link": "https://t.me/+qBJlaAISvXM4YWU9",
     "deepLink": "",
@@ -593,7 +590,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_munnuru_kapu_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Munnuru Kapu Brides | మున్నూరు కాపు వధువులు",
+    "name": "Munnuru Kapu Brides | మున్నూరు కాపు వధువులు",
     "username": "",
     "link": "https://t.me/+G9i5zZ1AXfJkNzE1",
     "deepLink": "",
@@ -612,7 +609,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_munnuru_kapu_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Munnuru Kapu Grooms | మున్నూరు కాపు వరులు",
+    "name": "Munnuru Kapu Grooms | మున్నూరు కాపు వరులు",
     "username": "",
     "link": "https://t.me/+8aF99CIpwwo5M2Fl",
     "deepLink": "",
@@ -631,7 +628,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_raju_kshatriya_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Raju • Kshatriya Brides | రాజు • క్షత్రియ వధువులు",
+    "name": "Raju • Kshatriya Brides | రాజు • క్షత్రియ వధువులు",
     "username": "",
     "link": "https://t.me/+m5LPLPhkIpw4ZGI9",
     "deepLink": "",
@@ -650,7 +647,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_raju_kshatriya_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Raju • Kshatriya Grooms | రాజు • క్షత్రియ వరులు",
+    "name": "Raju • Kshatriya Grooms | రాజు • క్షత్రియ వరులు",
     "username": "",
     "link": "https://t.me/+szuO6inGJ3MyZTFl",
     "deepLink": "",
@@ -669,7 +666,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_padmashali_weavers_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Padmashali • Devanga (Weavers) Brides | పద్మశాలి • దేవాంగ వధువులు",
+    "name": "Padmashali • Devanga (Weavers) Brides | పద్మశాలి • దేవాంగ వధువులు",
     "username": "",
     "link": "https://t.me/+WHy86f07cdFiMDY1",
     "deepLink": "",
@@ -688,7 +685,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_padmashali_weavers_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Padmashali • Devanga (Weavers) Grooms | పద్మశాలి • దేవాంగ వరులు",
+    "name": "Padmashali • Devanga (Weavers) Grooms | పద్మశాలి • దేవాంగ వరులు",
     "username": "",
     "link": "https://t.me/+pxZfSVa1rOEzN2Fl",
     "deepLink": "",
@@ -707,7 +704,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_mudiraj_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Mudiraj • Tenugollu Brides | ముదిరాజ • తెనుగొల్ల వధువులు",
+    "name": "Mudiraj • Tenugollu Brides | ముదిరాజ • తెనుగొల్ల వధువులు",
     "username": "",
     "link": "https://t.me/+XebU3qM_WR84YTdl",
     "deepLink": "",
@@ -726,7 +723,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_mudiraj_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Mudiraj • Tenugollu Grooms | ముదిరాజ • తెనుగొల్ల వరులు",
+    "name": "Mudiraj • Tenugollu Grooms | ముదిరాజ • తెనుగొల్ల వరులు",
     "username": "",
     "link": "https://t.me/+BMpylXf9XxcyZDBl",
     "deepLink": "",
@@ -745,7 +742,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_goud_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Goud Brides | గౌడ వధువులు",
+    "name": "Goud Brides | గౌడ వధువులు",
     "username": "",
     "link": "https://t.me/+oF8K9j6BCzE2YjVl",
     "deepLink": "",
@@ -764,7 +761,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_goud_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Goud Grooms | గౌడ వరులు",
+    "name": "Goud Grooms | గౌడ వరులు",
     "username": "",
     "link": "https://t.me/+HmRI0uILZ-NkY2Y9",
     "deepLink": "",
@@ -783,7 +780,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kuruma_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Kuruma Brides | కురుమ వధువులు",
+    "name": "Kuruma Brides | కురుమ వధువులు",
     "username": "",
     "link": "https://t.me/+W_8aTJ-3B-hhOGFl",
     "deepLink": "",
@@ -802,7 +799,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kuruma_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Kuruma Grooms | కురుమ వరులు",
+    "name": "Kuruma Grooms | కురుమ వరులు",
     "username": "",
     "link": "https://t.me/+YOoCmdgS_3thY2Jl",
     "deepLink": "",
@@ -821,7 +818,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_rajaka_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Rajaka Brides | రజక వధువులు",
+    "name": "Rajaka Brides | రజక వధువులు",
     "username": "",
     "link": "https://t.me/+uHfkj71Js_c1ZWJl",
     "deepLink": "",
@@ -840,7 +837,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_rajaka_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Rajaka Grooms | రజక వరులు",
+    "name": "Rajaka Grooms | రజక వరులు",
     "username": "",
     "link": "https://t.me/+4BStez9IoSAyNmQ1",
     "deepLink": "",
@@ -859,7 +856,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kummari_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Kummari Brides | కుమ్మరి వధువులు",
+    "name": "Kummari Brides | కుమ్మరి వధువులు",
     "username": "",
     "link": "https://t.me/+IilG4JDaWm9iMmE1",
     "deepLink": "",
@@ -878,7 +875,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_kummari_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Kummari Grooms | కుమ్మరి వరులు",
+    "name": "Kummari Grooms | కుమ్మరి వరులు",
     "username": "",
     "link": "https://t.me/+Z9UFsOSSY2szMjFl",
     "deepLink": "",
@@ -897,7 +894,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_perika_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Perika Brides | పెరిక వధువులు",
+    "name": "Perika Brides | పెరిక వధువులు",
     "username": "",
     "link": "https://t.me/+7BHlq1k9R7NhYWQ1",
     "deepLink": "",
@@ -916,7 +913,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_perika_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Perika Grooms | పెరిక వరులు",
+    "name": "Perika Grooms | పెరిక వరులు",
     "username": "",
     "link": "https://t.me/+MXvizI45UNFmOTE1",
     "deepLink": "",
@@ -935,7 +932,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_lambada_banjara_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Lambada • Banjara (ST) Brides | లంబాడ • బంజార వధువులు",
+    "name": "Lambada • Banjara (ST) Brides | లంబాడ • బంజార వధువులు",
     "username": "",
     "link": "https://t.me/+T7ybZrw8VYQ5NTRl",
     "deepLink": "",
@@ -954,7 +951,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_lambada_banjara_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Lambada • Banjara (ST) Grooms | లంబాడ • బంజార వరులు",
+    "name": "Lambada • Banjara (ST) Grooms | లంబాడ • బంజార వరులు",
     "username": "",
     "link": "https://t.me/+jOPvVBAKURgyY2Fl",
     "deepLink": "",
@@ -973,7 +970,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_bc_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Other BC Communities Brides | ఇతర BC కులాలు వధువులు",
+    "name": "Other BC Communities Brides | ఇతర BC కులాలు వధువులు",
     "username": "",
     "link": "https://t.me/+Y4lpZRyN2ZxiNmI1",
     "deepLink": "",
@@ -992,7 +989,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_bc_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Other BC Communities Grooms | ఇతర BC కులాలు వరులు",
+    "name": "Other BC Communities Grooms | ఇతర BC కులాలు వరులు",
     "username": "",
     "link": "https://t.me/+iyf8LbsJyCo3ZGFl",
     "deepLink": "",
@@ -1011,7 +1008,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_sc_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Other SC Communities Brides | ఇతర SC కులాలు వధువులు",
+    "name": "Other SC Communities Brides | ఇతర SC కులాలు వధువులు",
     "username": "",
     "link": "https://t.me/+UfRB95ZYdSBhZmQ1",
     "deepLink": "",
@@ -1030,7 +1027,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_sc_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Other SC Communities Grooms | ఇతర SC కులాలు వరులు",
+    "name": "Other SC Communities Grooms | ఇతర SC కులాలు వరులు",
     "username": "",
     "link": "https://t.me/+3w08vTaC3O42N2U9",
     "deepLink": "",
@@ -1049,7 +1046,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_st_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Other ST Communities Brides | ఇతర ST కులాలు వధువులు",
+    "name": "Other ST Communities Brides | ఇతర ST కులాలు వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1068,7 +1065,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_others_st_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Other ST Communities Grooms | ఇతర ST కులాలు వరులు",
+    "name": "Other ST Communities Grooms | ఇతర ST కులాలు వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1087,7 +1084,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_boya_valmiki_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Boya • Valmiki Brides | బోయ • వాల్మీకి వధువులు",
+    "name": "Boya • Valmiki Brides | బోయ • వాల్మీకి వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1106,7 +1103,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_boya_valmiki_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Boya • Valmiki Grooms | బోయ • వాల్మీకి వరులు",
+    "name": "Boya • Valmiki Grooms | బోయ • వాల్మీకి వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1125,7 +1122,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_vaddera_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Vaddera • Odde Brides | వడ్డెర • ఒడ్డె వధువులు",
+    "name": "Vaddera • Odde Brides | వడ్డెర • ఒడ్డె వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1144,7 +1141,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_vaddera_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Vaddera • Odde Grooms | వడ్డెర • ఒడ్డె వరులు",
+    "name": "Vaddera • Odde Grooms | వడ్డెర • ఒడ్డె వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1163,7 +1160,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_nayee_brahmin_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Nayee Brahmin • Mangali Brides | నాయీ బ్రాహ్మణ • మంగలి వధువులు",
+    "name": "Nayee Brahmin • Mangali Brides | నాయీ బ్రాహ్మణ • మంగలి వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1182,7 +1179,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_nayee_brahmin_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Nayee Brahmin • Mangali Grooms | నాయీ బ్రాహ్మణ • మంగలి వరులు",
+    "name": "Nayee Brahmin • Mangali Grooms | నాయీ బ్రాహ్మణ • మంగలి వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1201,7 +1198,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_gandla_telikula_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Gandla • Telikula Brides | గాండ్ల • తెలికుల వధువులు",
+    "name": "Gandla • Telikula Brides | గాండ్ల • తెలికుల వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1220,7 +1217,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_gandla_telikula_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Gandla • Telikula Grooms | గాండ్ల • తెలికుల వరులు",
+    "name": "Gandla • Telikula Grooms | గాండ్ల • తెలికుల వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1239,7 +1236,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_uppara_sagara_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Uppara • Sagara Brides | ఉప్పర • సాగర వధువులు",
+    "name": "Uppara • Sagara Brides | ఉప్పర • సాగర వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1258,7 +1255,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_uppara_sagara_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Uppara • Sagara Grooms | ఉప్పర • సాగర వరులు",
+    "name": "Uppara • Sagara Grooms | ఉప్పర • సాగర వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1277,7 +1274,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_bestha_gangaputra_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Bestha • Gangaputra Brides | బెస్త • గంగపుత్ర వధువులు",
+    "name": "Bestha • Gangaputra Brides | బెస్త • గంగపుత్ర వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1296,7 +1293,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_bestha_gangaputra_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Bestha • Gangaputra Grooms | బెస్త • గంగపుత్ర వరులు",
+    "name": "Bestha • Gangaputra Grooms | బెస్త • గంగపుత్ర వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1315,7 +1312,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_gavara_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Gavara Brides | గవర వధువులు",
+    "name": "Gavara Brides | గవర వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1334,7 +1331,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_gavara_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Gavara Grooms | గవర వరులు",
+    "name": "Gavara Grooms | గవర వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1353,7 +1350,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_jangam_lingayat_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Jangam • Lingayat Brides | జంగం • లింగాయత వధువులు",
+    "name": "Jangam • Lingayat Brides | జంగం • లింగాయత వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1372,7 +1369,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_jangam_lingayat_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Jangam • Lingayat Grooms | జంగం • లింగాయత వరులు",
+    "name": "Jangam • Lingayat Grooms | జంగం • లింగాయత వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1391,7 +1388,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_medari_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Medari • Medara Brides | మేదరి • మేదర వధువులు",
+    "name": "Medari • Medara Brides | మేదరి • మేదర వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1410,7 +1407,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_medari_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Medari • Medara Grooms | మేదరి • మేదర వరులు",
+    "name": "Medari • Medara Grooms | మేదరి • మేదర వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1429,7 +1426,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_dasari_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Dasari Brides | దాసరి వధువులు",
+    "name": "Dasari Brides | దాసరి వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1448,7 +1445,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_dasari_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Dasari Grooms | దాసరి వరులు",
+    "name": "Dasari Grooms | దాసరి వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1467,7 +1464,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_koya_gond_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Koya • Gond Brides | కోయ • గోండ వధువులు",
+    "name": "Koya • Gond Brides | కోయ • గోండ వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1486,7 +1483,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_koya_gond_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Koya • Gond Grooms | కోయ • గోండ వరులు",
+    "name": "Koya • Gond Grooms | కోయ • గోండ వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1505,7 +1502,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_adi_andhra_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Adi Andhra Brides | ఆది ఆంధ్ర వధువులు",
+    "name": "Adi Andhra Brides | ఆది ఆంధ్ర వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1524,7 +1521,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_adi_andhra_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Adi Andhra Grooms | ఆది ఆంధ్ర వరులు",
+    "name": "Adi Andhra Grooms | ఆది ఆంధ్ర వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1543,7 +1540,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_north_indian_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Marwari • Gujarati • Punjabi Brides | మార్వాడీ • గుజరాతీ • పంజాబీ వధువులు",
+    "name": "Marwari • Gujarati • Punjabi Brides | మార్వాడీ • గుజరాతీ • పంజాబీ వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1562,7 +1559,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_north_indian_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Marwari • Gujarati • Punjabi Grooms | మార్వాడీ • గుజరాతీ • పంజాబీ వరులు",
+    "name": "Marwari • Gujarati • Punjabi Grooms | మార్వాడీ • గుజరాతీ • పంజాబీ వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1581,7 +1578,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_other_states_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Marathi • Odia • Bengali Brides | మరాఠీ • ఒడియా • బెంగాలీ వధువులు",
+    "name": "Marathi • Odia • Bengali Brides | మరాఠీ • ఒడియా • బెంగాలీ వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1600,7 +1597,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_other_states_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Marathi • Odia • Bengali Grooms | మరాఠీ • ఒడియా • బెంగాలీ వరులు",
+    "name": "Marathi • Odia • Bengali Grooms | మరాఠీ • ఒడియా • బెంగాలీ వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1619,7 +1616,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_neighbour_south_bride",
     "tier": "L3_CASTE",
-    "name": "👰 Vokkaliga • Nair • Nadar Brides | వొక్కలిగ • నాయర్ • నాదార్ వధువులు",
+    "name": "Vokkaliga • Nair • Nadar Brides | వొక్కలిగ • నాయర్ • నాదార్ వధువులు",
     "username": "",
     "link": "",
     "deepLink": "",
@@ -1638,7 +1635,7 @@ export const ALL_CHANNELS: Channel[] = [
   {
     "key": "c_neighbour_south_groom",
     "tier": "L3_CASTE",
-    "name": "🤵 Vokkaliga • Nair • Nadar Grooms | వొక్కలిగ • నాయర్ • నాదార్ వరులు",
+    "name": "Vokkaliga • Nair • Nadar Grooms | వొక్కలిగ • నాయర్ • నాదార్ వరులు",
     "username": "",
     "link": "",
     "deepLink": "",
