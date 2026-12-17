@@ -13,11 +13,6 @@
   --peacock: #0f766e;
   --peacock-dark: #075e54;
   --header-h: 64px;
-  /* The BackToTop control is fixed at bottom-left from lg up: 44px tall (h-11),
-     24px off the bottom (bottom-6), plus a real gap. Anything that scrolls or
-     sticks near the bottom of the viewport has to clear that footprint, so the
-     number is declared once here rather than re-derived at each call site. */
-  --corner-control-clearance: calc(44px + 24px + 12px);
 }
 
 *, *::before, *::after {
