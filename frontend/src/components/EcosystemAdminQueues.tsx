@@ -104,7 +104,15 @@ export default function EcosystemAdminQueues() {
       // here is typed by hand, and a failed load says so instead of showing zeros.
       try {
         const sr = await fetch("/api/moderation/summary", { headers: h, credentials: "same-origin" });
-        setSummary(sr.ok ? await readApiJson(sr) : { unavailable: true });
+        const body = sr.ok ? await readApiJson(sr).catch(() => null) : null;
+        // A 200 is not a promise of shape: a proxy or an error page can answer with
+        // JSON that has no counts in it. Rendering that blindly threw inside the
+        // panel and took the whole queue down with it, so an unexpected body is
+        // treated as "could not be loaded" rather than trusted.
+        const shaped = body && typeof body === "object"
+          && body.reports && typeof body.reports === "object"
+          && body.appeals && typeof body.appeals === "object";
+        setSummary(shaped ? body : { unavailable: true });
       } catch {
         setSummary({ unavailable: true });
       }
@@ -330,19 +338,24 @@ export default function EcosystemAdminQueues() {
                 {/* Phone first: the note gets the full width, the buttons sit below it.
                     Side by side only from sm upward, where there is room to type. */}
                 <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center">
+                  {/* Staff-console control labels stay English in both languages, the
+                      same way the rest of this console does: the specs and screen
+                      readers address them by those names, and renaming them per
+                      language broke every Telugu case. Only the surrounding
+                      sentence is translated. */}
                   <input
                     value={replyText[a.id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [a.id]: e.target.value })}
-                    placeholder={te ? "నిర్ణయం గురించి గమనిక…" : "Resolution note…"}
-                    aria-label={te ? "అప్పీల్ నిర్ణయ గమనిక" : "Appeal resolution note"}
+                    placeholder={te ? "Resolution గమనిక…" : "Resolution note…"}
+                    aria-label="Appeal resolution note"
                     className="w-full min-h-11 rounded-lg border px-2 py-2 text-sm sm:flex-1 sm:min-w-[12rem]"
                   />
                   <div className="flex gap-1.5">
                     <button type="button" disabled={appealBusy} onClick={() => void resolveAppeal(a.id, "reinstated")} className="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-1 font-bold text-white sm:flex-none">
-                      {te ? "ప్రొఫైల్ పునరుద్ధరించు" : "Restore Profile"}
+                      Restore Profile
                     </button>
                     <button type="button" disabled={appealBusy} onClick={() => void resolveAppeal(a.id, "upheld")} className="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-gray-200 px-3 py-1 font-bold text-gray-800 sm:flex-none">
-                      {te ? "అప్పీల్ తిరస్కరించు" : "Deny Appeal"}
+                      Deny Appeal
                     </button>
                   </div>
                 </div>
