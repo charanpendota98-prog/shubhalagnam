@@ -2004,8 +2004,8 @@ def control_astro_check(boy_id: str, girl_id: str, request: Request):
     wa_lines = [
         "🪔 *మన వివాహ — Astrology evidence status*",
         "═══════════════════════════",
-        f"🤵 *వరుడు:* {u_boy.get('full_name') or u_boy.get('tsap_id') or '—'} ({u_boy.get('tsap_id') or '—'}) • నక్షత్రం: {u_boy.get('star') or '—'} • రాశి: {u_boy.get('rasi') or '—'} • గోత్రం: {boy_gothram or '—'}",
-        f"👰 *వధువు:* {u_girl.get('full_name') or u_girl.get('tsap_id') or '—'} ({u_girl.get('tsap_id') or '—'}) • నక్షత్రం: {u_girl.get('star') or '—'} • రాశి: {u_girl.get('rasi') or '—'} • గోత్రం: {girl_gothram or '—'}",
+        f"• *వరుడు:* {u_boy.get('full_name') or u_boy.get('tsap_id') or '—'} ({u_boy.get('tsap_id') or '—'}) • నక్షత్రం: {u_boy.get('star') or '—'} • రాశి: {u_boy.get('rasi') or '—'} • గోత్రం: {boy_gothram or '—'}",
+        f"• *వధువు:* {u_girl.get('full_name') or u_girl.get('tsap_id') or '—'} ({u_girl.get('tsap_id') or '—'}) • నక్షత్రం: {u_girl.get('star') or '—'} • రాశి: {u_girl.get('rasi') or '—'} • గోత్రం: {girl_gothram or '—'}",
         "───────────────────────────",
         porutham_text,
         verdict_text,
@@ -3438,7 +3438,7 @@ def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
         card_url=str(user.get("card_url") or ""),
         credits=int(user.get("credits", 3) or 0),
         message_telugu="✅ మీ నమోదు ఇప్పటికే భద్రంగా ఉంది. కనెక్షన్ తిరిగి ప్రయత్నించినందుకు అదే ప్రొఫైల్‌ను తెరిచాం; కొత్త అకౌంట్ సృష్టించలేదు.",
-        message_plan_telugu="🔒 Contact details are private and become available only through the accepted-request account flow.",
+        message_plan_telugu="Contact details are private and become available only through the accepted-request account flow.",
         next_steps=["Profile review (timing may vary)", "Complete remaining details in My Profile", "Use your profile ID to sign in or recover this session"],
         auto_post_queue=[str(value) for value in channels],
         top_3_matches=[],
@@ -4293,7 +4293,7 @@ async def register(
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
         review=review_gate.state_block(user),
-        message_plan_telugu=("🆓 మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · 🔒 Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
+        message_plan_telugu=("మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
         message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
@@ -4501,7 +4501,7 @@ def _search_rate_limit(request: Optional[Request], signed_in: bool) -> Optional[
                 "window_seconds": int(window),
                 "retry_after": retry,
                 "message_telugu": (
-                    f"\u26a0\ufe0f చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
+                    f"చాలా fast గా search చేస్తున్నారు — {retry} sec తర్వాత మళ్లీ try చెయ్యండి"
                 ),
             }
         bucket.append(now)
@@ -8853,7 +8853,7 @@ def api_generate_lagna_patrika(payload: dict):
     bride_name = str(d.get("bride_name", "") or "").strip()
     groom_name = str(d.get("groom_name", "") or "").strip()
     if not bride_name or not groom_name:
-        raise HTTPException(400, "⚠️ వధూవరుల పేర్లు తప్పనిసరిగా ఇవ్వాలి")
+        raise HTTPException(400, "వధూవరుల పేర్లు తప్పనిసరిగా ఇవ్వాలి")
     bride_gothram = str(d.get("bride_gothram", "") or "").strip() or "జనకుల"
     bride_parents = d.get("bride_parents", "తల్లిదండ్రులు")
     bride_native = d.get("bride_native", "విజయవాడ")
@@ -8871,18 +8871,18 @@ def api_generate_lagna_patrika(payload: dict):
     theme = d.get("theme", "royal_gold")
 
     wa_text = (
-        f"🪔 *మన వివాహ — శుభ లగ్న పత్రిక* 🪔\n\n"
-        f"🙏 *శ్రీరస్తు - శుభమస్తు - అవిఘ్నమస్తు*\n\n"
-        f"👰 *వధువు:* {bride_name} ({bride_gothram} గోత్రం)\n"
+        f"• *మన వివాహ — శుభ లగ్న పత్రిక* •\n\n"
+        f"• *శ్రీరస్తు - శుభమస్తు - అవిఘ్నమస్తు*\n\n"
+        f"• *వధువు:* {bride_name} ({bride_gothram} గోత్రం)\n"
         f"తల్లిదండ్రులు: {bride_parents} · స్వస్థలం: {bride_native}\n\n"
-        f"🤵 *వరుడు:* {groom_name} ({groom_gothram} గోత్రం)\n"
+        f"• *వరుడు:* {groom_name} ({groom_gothram} గోత్రం)\n"
         f"తల్లిదండ్రులు: {groom_parents} · స్వస్థలం: {groom_native}\n\n"
-        f"🗓️ *వివాహ తేదీ:* {muhurtham_date}\n"
-        f"⏰ *శుభ ముహూర్తం:* {muhurtham_time} ({muhurtham_lagnam})\n"
-        f"🌟 *నక్షత్రం:* {muhurtham_star}\n"
-        f"🏛️ *కల్యాణ వేదిక:* {venue}\n\n"
-        f"✨ అందరూ విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు 💐\n\n"
-        f"🌐 మన వివాహ | manavivaha.in/lagna-patrika"
+        f"• *వివాహ తేదీ:* {muhurtham_date}\n"
+        f"• *శుభ ముహూర్తం:* {muhurtham_time} ({muhurtham_lagnam})\n"
+        f"• *నక్షత్రం:* {muhurtham_star}\n"
+        f"• *కల్యాణ వేదిక:* {venue}\n\n"
+        f"• అందరూ విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు\n\n"
+        f"• మన వివాహ | manavivaha.in/lagna-patrika"
     )
 
     return {
@@ -8907,7 +8907,7 @@ def api_generate_lagna_patrika(payload: dict):
         "muhurtham_date": muhurtham_date,
         "muhurtham_time": muhurtham_time,
         "venue": venue,
-        "message_telugu": "🌸 శుభ లగ్న పత్రిక విజయవంతంగా రూపొందించబడింది",
+        "message_telugu": "శుభ లగ్న పత్రిక విజయవంతంగా రూపొందించబడింది",
     }
 
 @app.get("/api/matches/compatibility-radar/{applicant_id}/{candidate_id}")

@@ -9,6 +9,7 @@ import "./wedding-tools-workspace.css";
 import { useRef, useState } from "react";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { useLang } from "@/lib/lang";
+import { Download, Loader2, PencilLine } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { wrapCanvasText } from "@/lib/canvas-text";
 
@@ -33,25 +34,25 @@ const THEMES: {
   canvasEnd: string;
 }[] = [
   {
-    id: "gold", nameTe: "👑 స్వర్ణ పీతాంబరం", nameEn: "👑 Royal Gold",
+    id: "gold", nameTe: "స్వర్ణ పీతాంబరం", nameEn: "Royal Gold",
     background: "bg-gradient-to-b from-[#FFFDF0] via-[#FFF9D6] to-[#FFF3B0]",
     border: "border-[#D4AF37]", ink: "text-[#5C3B00]", accent: "#8A5A00",
     canvasStart: "#FFFDF0", canvasMiddle: "#FFF9D6", canvasEnd: "#FFF3B0",
   },
   {
-    id: "maroon", nameTe: "🪔 కుంకుమ మెరూన్", nameEn: "🪔 Temple Maroon",
+    id: "maroon", nameTe: "కుంకుమ మెరూన్", nameEn: "Temple Maroon",
     background: "bg-gradient-to-b from-[#FFF5F5] via-[#FFE8E8] to-[#FFD6D6]",
     border: "border-[#800000]", ink: "text-[#600000]", accent: "#800000",
     canvasStart: "#FFF5F5", canvasMiddle: "#FFE8E8", canvasEnd: "#FFD6D6",
   },
   {
-    id: "emerald", nameTe: "🌿 తిరుమల పట్టు", nameEn: "🌿 Emerald Silk",
+    id: "emerald", nameTe: "తిరుమల పట్టు", nameEn: "Emerald Silk",
     background: "bg-gradient-to-b from-[#F2FBF7] via-[#E2F7ED] to-[#C9EFE0]",
     border: "border-[#0F5A47]", ink: "text-[#063B2E]", accent: "#0F5A47",
     canvasStart: "#F2FBF7", canvasMiddle: "#E2F7ED", canvasEnd: "#C9EFE0",
   },
   {
-    id: "silk", nameTe: "🌸 రాయలసీమ కల్యాణం", nameEn: "🌸 Classic Silk",
+    id: "silk", nameTe: "రాయలసీమ కల్యాణం", nameEn: "Classic Silk",
     background: "bg-gradient-to-b from-[#FAF5FF] via-[#F3E8FF] to-[#E9D5FF]",
     border: "border-[#6B21A8]", ink: "text-[#4C1D95]", accent: "#6B21A8",
     canvasStart: "#FAF5FF", canvasMiddle: "#F3E8FF", canvasEnd: "#E9D5FF",
@@ -101,23 +102,23 @@ export default function LagnaPatrikaStudio() {
   const displayValue = (value: string) => value.trim() || "—";
 
   const shareText = [
-    te ? "🪔 మన వివాహ • Mana Vivaha — శుభ లగ్న పత్రిక 🪔" : "🪔 Mana Vivaha (మన వివాహ) — Wedding Invitation 🪔",
-    te ? "🙏 శ్రీరస్తు • శుభమస్తు • అవిఘ్నమస్తు" : "🙏 Sri Rastu • Shubhamastu • Avighnamastu",
+    te ? "• మన వివాహ • Mana Vivaha — శుభ లగ్న పత్రిక •" : "• Mana Vivaha (మన వివాహ) — Wedding Invitation •",
+    te ? "• శ్రీరస్తు • శుభమస్తు • అవిఘ్నమస్తు" : "• Sri Rastu • Shubhamastu • Avighnamastu",
     "",
-    `${te ? "👰 వధువు" : "👰 Bride"}: ${displayValue(details.brideName)}${details.brideGothram.trim() ? ` (${te ? "గోత్రం" : "Gotra"}: ${details.brideGothram.trim()})` : ""}`,
+    `${te ? "• వధువు" : "• Bride"}: ${displayValue(details.brideName)}${details.brideGothram.trim() ? ` (${te ? "గోత్రం" : "Gotra"}: ${details.brideGothram.trim()})` : ""}`,
     `${te ? "తల్లిదండ్రులు" : "Parents"}: ${[details.brideMother, details.brideFather].map((value) => value.trim()).filter(Boolean).join(" & ") || "—"}`,
     `${te ? "స్వస్థలం" : "Hometown"}: ${displayValue(details.brideNative)}`,
     "",
-    `${te ? "🤵 వరుడు" : "🤵 Groom"}: ${displayValue(details.groomName)}${details.groomGothram.trim() ? ` (${te ? "గోత్రం" : "Gotra"}: ${details.groomGothram.trim()})` : ""}`,
+    `${te ? "• వరుడు" : "• Groom"}: ${displayValue(details.groomName)}${details.groomGothram.trim() ? ` (${te ? "గోత్రం" : "Gotra"}: ${details.groomGothram.trim()})` : ""}`,
     `${te ? "తల్లిదండ్రులు" : "Parents"}: ${[details.groomMother, details.groomFather].map((value) => value.trim()).filter(Boolean).join(" & ") || "—"}`,
     `${te ? "స్వస్థలం" : "Hometown"}: ${displayValue(details.groomNative)}`,
     "",
-    `${te ? "🗓️ వివాహ తేదీ" : "🗓️ Wedding date"}: ${displayValue(details.date)}`,
-    `${te ? "⏰ శుభ ముహూర్తం" : "⏰ Auspicious time"}: ${displayValue(details.time)}${details.lagnam.trim() ? ` (${details.lagnam.trim()})` : ""}`,
-    `${te ? "🌟 నక్షత్రం" : "🌟 Nakshatra"}: ${displayValue(details.star)}`,
-    `${te ? "🏛️ కల్యాణ ప్లాట్‌ఫారమ్" : "🏛️ Venue"}: ${displayValue(details.venue)}`,
+    `${te ? "• వివాహ తేదీ" : "• Wedding date"}: ${displayValue(details.date)}`,
+    `${te ? "• శుభ ముహూర్తం" : "• Auspicious time"}: ${displayValue(details.time)}${details.lagnam.trim() ? ` (${details.lagnam.trim()})` : ""}`,
+    `${te ? "• నక్షత్రం" : "• Nakshatra"}: ${displayValue(details.star)}`,
+    `${te ? "• కల్యాణ ప్లాట్‌ఫారమ్" : "• Venue"}: ${displayValue(details.venue)}`,
     "",
-    te ? "✨ విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు." : "✨ Please join us and bless the couple.",
+    te ? "• విచ్చేసి నూతన వధూవరులను ఆశీర్వదించగలరు." : "• Please join us and bless the couple.",
     `${te ? "ఆహ్వానించేవారు" : "Invited by"}: ${displayValue(details.inviter)}`,
     "",
     `${te ? "డిజిటల్ లగ్న పత్రిక" : "Create your digital invitation"}: ${siteUrl}`,
@@ -181,11 +182,11 @@ export default function LagnaPatrikaStudio() {
       };
       add(te ? "॥ శ్రీరస్తు • శుభమస్తు • అవిఘ్నమస్తు ॥" : "Sri Rastu • Shubhamastu • Avighnamastu", 32, "bold", currentTheme.accent);
       add(slokaText, 22, "italic", "#555555", 30);
-      add(te ? "🪔 శుభ లగ్న పత్రిక 🪔" : "🪔 Auspicious Wedding Invitation 🪔", 42, "bold", currentTheme.accent, 34);
-      person(te ? "👰 వధువు" : "👰 Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative);
-      person(te ? "🤵 వరుడు" : "🤵 Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative);
+      add(te ? "• శుభ లగ్న పత్రిక •" : "• Auspicious Wedding Invitation •", 42, "bold", currentTheme.accent, 34);
+      person(te ? "• వధువు" : "• Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative);
+      person(te ? "• వరుడు" : "• Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative);
       const panelFirst = rows.length;
-      add(te ? "🗓️ శుభ ముహూర్త వివరాలు" : "🗓️ Wedding Ceremony Details", 30, "bold", currentTheme.accent, 20, 800);
+      add(te ? "• శుభ ముహూర్త వివరాలు" : "• Wedding Ceremony Details", 30, "bold", currentTheme.accent, 20, 800);
       add(`${te ? "తేదీ" : "Date"}: ${displayValue(details.date)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "సమయం" : "Time"}: ${displayValue(details.time)}`, 26, "", "#222222", 12, 800);
       add(`${te ? "లగ్నం" : "Lagnam"}: ${displayValue(details.lagnam)}`, 26, "", "#222222", 12, 800);
@@ -298,10 +299,10 @@ export default function LagnaPatrikaStudio() {
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 text-center">
           <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-gold/40 bg-gold/15 px-4 py-2 text-xs font-bold text-maroon">
-            🪔 {te ? "ఉచిత తెలుగు డిజిటల్ లగ్న పత్రిక స్టూడియో" : "Free Telugu Wedding Invitation Studio"}
+            {te ? "ఉచిత తెలుగు డిజిటల్ లగ్న పత్రిక స్టూడియో" : "Free Telugu Wedding Invitation Studio"}
           </div>
           <h1 className="text-3xl font-extrabold text-maroon sm:text-4xl">
-            {te ? "💍 శుభ లగ్న పత్రిక జనరేటర్" : "💍 Telugu Lagna Patrika Studio"}
+            {te ? "శుభ లగ్న పత్రిక జనరేటర్" : "Telugu Lagna Patrika Studio"}
           </h1>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-gray-700">
             {te
@@ -313,11 +314,11 @@ export default function LagnaPatrikaStudio() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <section className="min-w-0 space-y-6 rounded-3xl border border-gold/30 bg-white p-5 shadow-xl sm:p-6 lg:col-span-5" aria-labelledby="patrika-editor-title">
             <h2 id="patrika-editor-title" className="flex items-center gap-2 border-b border-gray-100 pb-3 text-lg font-bold text-maroon">
-              <span aria-hidden="true">✍️</span>{te ? "ఆహ్వాన వివరాలు" : "Invitation details"}
+              <PencilLine className="h-4 w-4" aria-hidden="true" />{te ? "ఆహ్వాన వివరాలు" : "Invitation details"}
             </h2>
 
             <fieldset>
-              <legend className="mb-2 text-xs font-bold uppercase text-gray-700">🎨 {te ? "థీమ్ ఎంచుకోండి" : "Choose a theme"}</legend>
+              <legend className="mb-2 text-xs font-bold uppercase text-gray-700">{te ? "థీమ్ ఎంచుకోండి" : "Choose a theme"}</legend>
               <div className="grid grid-cols-2 gap-2">
                 {THEMES.map((candidate) => (
                   <button
@@ -334,7 +335,7 @@ export default function LagnaPatrikaStudio() {
             </fieldset>
 
             <label className="block">
-              <span className="mb-1 block text-xs font-bold text-gray-700">🪔 {te ? "ప్రార్థనా శ్లోకం" : "Invocation"}</span>
+              <span className="mb-1 block text-xs font-bold text-gray-700">{te ? "ప్రార్థనా శ్లోకం" : "Invocation"}</span>
               <textarea
                 rows={2}
                 value={sloka}
@@ -345,21 +346,21 @@ export default function LagnaPatrikaStudio() {
             </label>
 
             <fieldset className="space-y-3 rounded-2xl border border-rose-200/70 bg-rose-50/60 p-4">
-              <legend className="px-1 text-sm font-extrabold text-rose-900">👰 {te ? "వధువు వివరాలు" : "Bride details"}</legend>
+              <legend className="px-1 text-sm font-extrabold text-rose-900">{te ? "వధువు వివరాలు" : "Bride details"}</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field("brideName", true)}{field("brideGothram")}{field("brideNative")}{field("brideMother")}{field("brideFather")}
               </div>
             </fieldset>
 
             <fieldset className="space-y-3 rounded-2xl border border-amber-200/70 bg-amber-50/60 p-4">
-              <legend className="px-1 text-sm font-extrabold text-amber-900">🤵 {te ? "వరుడి వివరాలు" : "Groom details"}</legend>
+              <legend className="px-1 text-sm font-extrabold text-amber-900">{te ? "వరుడి వివరాలు" : "Groom details"}</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field("groomName", true)}{field("groomGothram")}{field("groomNative")}{field("groomMother")}{field("groomFather")}
               </div>
             </fieldset>
 
             <fieldset className="space-y-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4">
-              <legend className="px-1 text-sm font-extrabold text-emerald-900">🗓️ {te ? "ముహూర్తం & ప్లాట్‌ఫారమ్" : "Muhurtham & venue"}</legend>
+              <legend className="px-1 text-sm font-extrabold text-emerald-900">{te ? "ముహూర్తం & ప్లాట్‌ఫారమ్" : "Muhurtham & venue"}</legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field("date", true)}{field("time")}{field("lagnam")}{field("star", true)}{field("venue", true)}{field("inviter", true)}
               </div>
@@ -371,7 +372,7 @@ export default function LagnaPatrikaStudio() {
 
           <section className="min-w-0 space-y-4 lg:col-span-7" aria-labelledby="patrika-preview-title">
             <div className="flex flex-col gap-3 rounded-2xl border border-gold/30 bg-white p-4 shadow-md sm:flex-row sm:items-center sm:justify-between">
-              <h2 id="patrika-preview-title" className="text-sm font-bold text-gray-800">✨ {te ? "లైవ్ ప్రివ్యూ & డౌన్‌లోడ్" : "Live preview & actions"}</h2>
+              <h2 id="patrika-preview-title" className="text-sm font-bold text-gray-800">{te ? "లైవ్ ప్రివ్యూ & డౌన్‌లోడ్" : "Live preview & actions"}</h2>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <LocaleAnchor
                   href={waShareUrl}
@@ -389,7 +390,7 @@ export default function LagnaPatrikaStudio() {
                   disabled={downloading}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-maroon px-4 py-2 text-sm font-bold text-white shadow-md transition hover:bg-maroon-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2 active:scale-[.98] disabled:cursor-wait disabled:opacity-60"
                 >
-                  <span aria-hidden="true">{downloading ? "⏳" : "📥"}</span>
+                  {downloading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
                   <span>{downloading ? (te ? "తయారవుతోంది…" : "Preparing…") : (te ? "HD కార్డ్ డౌన్‌లోడ్" : "Download HD card")}</span>
                 </button>
               </div>
@@ -406,15 +407,15 @@ export default function LagnaPatrikaStudio() {
                   <p className="mx-auto max-w-2xl break-words text-xs italic leading-relaxed text-gray-700 sm:text-sm">{slokaText}</p>
                 </header>
                 <h3 className={`inline-flex max-w-full items-center justify-center rounded-full border border-gold/40 bg-white/80 px-4 py-2 text-xl font-extrabold shadow-md sm:px-8 sm:text-2xl ${currentTheme.ink}`}>
-                  🪔 {te ? "శుభ లగ్న పత్రిక" : "Wedding Invitation"} 🪔
+                  • {te ? "శుభ లగ్న పత్రిక" : "Wedding Invitation"} •
                 </h3>
                 <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                  {previewPerson(te ? "👰 వధువు" : "👰 Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative, "rose")}
-                  {previewPerson(te ? "🤵 వరుడు" : "🤵 Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative, "amber")}
+                  {previewPerson(te ? "• వధువు" : "• Bride", details.brideName, details.brideGothram, details.brideMother, details.brideFather, details.brideNative, "rose")}
+                  {previewPerson(te ? "• వరుడు" : "• Groom", details.groomName, details.groomGothram, details.groomMother, details.groomFather, details.groomNative, "amber")}
                 </div>
                 <section className="rounded-2xl border border-gold/40 bg-white/85 p-4 text-center shadow-md sm:p-5">
                   <h4 className={`text-sm font-bold uppercase tracking-wide ${currentTheme.ink}`}>
-                    💍 {te ? "శుభ ముహూర్త వివరాలు" : "Ceremony details"}
+                    • {te ? "శుభ ముహూర్త వివరాలు" : "Ceremony details"}
                   </h4>
                   <p className="mt-2 break-words text-base font-extrabold text-maroon sm:text-lg">{displayValue(details.date)}</p>
                   <p className="break-words text-sm font-semibold text-gray-800">
@@ -422,7 +423,7 @@ export default function LagnaPatrikaStudio() {
                   </p>
                   <p className="mt-1 break-words text-sm text-gray-700"><span className="font-semibold">{te ? "నక్షత్రం:" : "Nakshatra:"}</span> {displayValue(details.star)}</p>
                   <p className="mt-3 break-words border-t border-gray-200 pt-3 text-sm text-gray-700">
-                    🏛️ <span className="font-semibold">{te ? "కల్యాణ ప్లాట్‌ఫారమ్:" : "Venue:"}</span> {displayValue(details.venue)}
+                    • <span className="font-semibold">{te ? "కల్యాణ ప్లాట్‌ఫారమ్:" : "Venue:"}</span> {displayValue(details.venue)}
                   </p>
                 </section>
                 <p className="break-words text-sm text-gray-700">
