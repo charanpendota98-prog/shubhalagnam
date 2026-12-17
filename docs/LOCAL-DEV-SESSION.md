@@ -22,9 +22,13 @@ outside: login returns 200, the page still says signed out.
    `BACKEND_URL=http://127.0.0.1:8000 npx next build && npx next start -p 3000`.
    `/requests` polls, so `waitUntil: "networkidle"` never settles there; use
    `domcontentloaded` plus a fixed wait.
-4. The requests page still asks for the profile ID even with a valid cookie
-   session in this setup. Type the member's TSAP ID and click "Load my dashboard"
-   / "నా రిక్వెస్ట్‌లు చూడండి". Only then does the inbox render.
+4. The requests page takes the member from the session once one exists: with a
+   valid cookie, `GET /api/auth/verify` answers `valid: true` with the member's
+   TSAP ID and the page loads their dashboard without anyone typing an ID. The
+   typed field and "Load my dashboard" / "నా రిక్వెస్ట్‌లు చూడండి" remain only for a
+   member who has no session yet. Before the cookie default was flipped this
+   looked like a page defect, because the session probe could never authenticate
+   in a local run and the page always fell back to the typed field.
 5. A working harness is `backend/scripts/local_demo_harness.py`: a throwaway
    backend with two synthetic members, one pending interest, its store in /tmp,
    and the face/text checks stubbed so it runs without OpenCV. Drive it with a
