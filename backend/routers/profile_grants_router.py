@@ -94,6 +94,10 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
             "modes": list(GRANTS.MODES),
             "grants": GRANTS.grants_for_owner(owner_id),
             "log": GRANTS.log_for_owner(owner_id, limit),
+            # The log keeps recent activity, not a lifetime history; the page must not
+            # imply otherwise, so the sentence travels with the data.
+            "log_note_en": GRANTS.LOG_KEPT_NOTE_EN,
+            "log_note_telugu": GRANTS.LOG_KEPT_NOTE_TE,
             # How the audit trail itself is doing: a member can see a degraded log.
             "audit": GRANTS.audit_health(),
         }
@@ -109,7 +113,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         mode = str(body.get("mode") or "").strip().lower()
         try:
             settings = GRANTS.set_setting(owner_id, field, mode)
-        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed) as error:
+        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed, OSError) as error:
             raise _store_failure(error)
         except ValueError as error:
             raise HTTPException(400, str(error))
@@ -131,7 +135,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         try:
             record = GRANTS.grant(owner_id, viewer_id, field, days=days,
                                   note=str(body.get("note") or ""))
-        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed) as error:
+        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed, OSError) as error:
             raise _store_failure(error)
         except ValueError as error:
             raise HTTPException(400, str(error))
@@ -149,10 +153,21 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         if not GRANTS.valid_member_id(viewer_id) or field not in GRANTS.FIELDS:
             raise HTTPException(400, "viewer_id and field are required")
         try:
-            changed = GRANTS.revoke(owner_id, viewer_id, field)
-        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed) as error:
+            result = GRANTS.revoke(owner_id, viewer_id, field)
+        except GRANTS.StoreUnreadable as error:
             raise _store_failure(error)
-        return {"success": True, "revoked": changed, "grants": GRANTS.grants_for_owner(owner_id)}
+        except OSError as error:
+            raise _store_failure(error)
+        body = {"success": True, "revoked": result["revoked"],
+                "grants": GRANTS.grants_for_owner(owner_id)}
+        if result["revoked"] and not result["audited"]:
+            # The access is gone; the record of it is late. Say so instead of pretending.
+            body["audited"] = False
+            body["warning_en"] = ("Access was removed. The activity log could not be written "
+                                  "just now; this removal is recorded as a gap for the operator.")
+            body["warning_telugu"] = ("యాక్సెస్ తొలగించబడింది. యాక్టివిటీ లాగ్ ఇప్పుడు రాయలేకపోయాము; "
+                                      "ఈ తొలగింపు gap గా నమోదు అవుతుంది.")
+        return body
 
     @router.get("/api/profile/{tsap_id}/grants/log")
     def api_grant_log(tsap_id: str, request: Request = None, limit: int = 100):
@@ -160,7 +175,9 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
-        return {"success": True, "log": GRANTS.log_for_owner(owner_id, limit)}
+        return {"success": True, "log": GRANTS.log_for_owner(owner_id, limit),
+                "log_note_en": GRANTS.LOG_KEPT_NOTE_EN,
+                "log_note_telugu": GRANTS.LOG_KEPT_NOTE_TE}
 
     @router.get("/api/profile/{tsap_id}/birth-details")
     def api_birth_details(tsap_id: str, request: Request = None):
