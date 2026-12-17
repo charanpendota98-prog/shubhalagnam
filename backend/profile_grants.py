@@ -116,10 +116,12 @@ LOG_READ_MAX_LINES = 200000  # bounded read across generations
 
 # Member-facing copy. The log keeps recent activity across a few generations, not a
 # lifetime history, and the page must not imply otherwise.
-LOG_KEPT_NOTE_EN = ("Recent activity: who you shared this with, and who opened it. We keep the "
-                    "most recent entries; older ones roll off.")
-LOG_KEPT_NOTE_TE = ("ఇటీవలి యాక్టివిటీ: మీరు ఎవరికి ఇచ్చారు, ఎవరు తెరిచారు. ఇటీవలి ఎంట్రీలు "
-                    "మాత్రమే ఉంచుతాము; పాతవి తొలగిపోతాయి.")
+# The screen renders these under its own "Recent activity" heading, so the note
+# never repeats the heading label.
+LOG_KEPT_NOTE_EN = ("Who you shared this with, and who opened it. We keep the most recent "
+                    "entries; older ones roll off.")
+LOG_KEPT_NOTE_TE = ("మీరు ఎవరికి ఇచ్చారు, ఎవరు తెరిచారు. ఇటీవలి ఎంట్రీలు మాత్రమే ఉంచుతాము; "
+                    "పాతవి తొలగిపోతాయి.")
 
 _LOCK = threading.RLock()
 _LOG_LOCK = threading.RLock()
