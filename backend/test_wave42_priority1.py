@@ -66,7 +66,15 @@ def test_admin_can_set_and_revoke_id_badge(monkeypatch):
     enabled = client.post("/api/admin/profiles/RED001/id-verification", headers=headers,
                           json={"verified": True, "method": "government_id", "note": "manual match"})
     assert enabled.status_code == 200 and enabled.json()["id_verified"] is True
-    assert client.get("/api/search/RED001").json()["profile"]["id_verified"] is True
+    # The badge lives on the record and stays there for members, but it is not part of
+    # the anonymous projection: both review flags came off every signed-out row on
+    # 2026-12-17, so this asserts their absence rather than their presence.
+    anon = client.get("/api/search/RED001").json()["profile"]
+    assert "id_verified" not in anon and "selfie_verified" not in anon
+    # ... and a signed-in member still sees it, which is the half that matters.
+    member = {"Authorization": "Bearer " + hardening.sign_token("GRO001")}
+    seen = client.get("/api/search/RED001", headers=member).json()["profile"]
+    assert seen["id_verified"] is True
     disabled = client.post("/api/admin/profiles/RED001/id-verification", headers=headers,
                            json={"verified": False, "method": "manual_review"})
     assert disabled.status_code == 200 and disabled.json()["id_verified"] is False
