@@ -164,6 +164,61 @@ test("no new test pins an English word against Telugu copy", () => {
 
 const TELUGU_LOCATOR_BASELINE = path.join(ROOT, "scripts/fixtures/i18n-telugu-locator-baseline.json");
 
+/**
+ * The locator scan above only sees a literal handed to a locator. A spec can
+ * pin the same copy through an equality matcher instead -
+ * `expect(await page.locator('h1').allTextContents()).toEqual(['<old sentence>'])`
+ * - and the scan above stays green. That is how the home h1 stayed pinned in
+ * wedding-preview.spec.ts while the guard passed. This scan closes that shape:
+ * a Telugu literal compared with a text-ish expression, where the app no longer
+ * renders it.
+ *
+ * Negative assertions are the opposite of a stale pin (they name copy the page
+ * must NOT show), so `.not` is skipped. A rendered string is often assembled
+ * from several source literals - the h1 is two of them joined by a <br> - so a
+ * literal is judged piece by piece at ${...} and sentence boundaries.
+ */
+const TEXT_MATCHER = /\b(?:toEqual|toStrictEqual|toBe|toMatch|toContain|toEqualText)\s*\(/g;
+const TEXT_RECEIVER = /allTextContents|innerText|textContent|\.text\(\)|\bh1\b/;
+
+function scanTextAssertions() {
+  const hay = appCopy();
+  const hits = [];
+  for (const file of walk(path.join(ROOT, "tests"), (n) => /\.(ts|mjs)$/.test(n))) {
+    const source = decodeEscapes(read(file));
+    let m;
+    while ((m = TEXT_MATCHER.exec(source))) {
+      const before = source.slice(Math.max(0, m.index - 260), m.index);
+      if (!TEXT_RECEIVER.test(before)) continue;
+      if (/\.\s*not\s*\.?\s*$/.test(before)) continue;
+      const close = source.indexOf(")", m.index);
+      const args = source.slice(m.index, close === -1 ? source.length : close + 1);
+      for (const literal of args.match(/'[^']*'|"[^"]*"|`[^`]*`/g) || []) {
+        const text = literal.slice(1, -1);
+        if (!TELUGU.test(text)) continue;
+        const pieces = text
+          .split(/\$\{[^}]*\}/)
+          .flatMap((part) => part.split(/(?<=\.)\s*/))
+          .map(flatten)
+          .filter((piece) => TELUGU.test(piece) && piece.trim());
+        if (!pieces.length || pieces.every((piece) => hay.includes(piece))) continue;
+        const line = source.slice(0, m.index).split("\n").length;
+        hits.push({ file: path.relative(REPO, file), line, literal: text.slice(0, 120) });
+      }
+    }
+  }
+  return hits;
+}
+
+test("no test asserts rendered Telugu the app no longer renders", () => {
+  assert.deepEqual(
+    scanTextAssertions().map((h) => `${h.file}:${h.line} asserted literal "${h.literal}"`),
+    [],
+    "a test asserts Telugu copy the app no longer renders; assert a stable handle or the settled copy instead",
+  );
+});
+
+
 function decodeEscapes(text) {
   return text.replace(/\\u\{?([0-9a-fA-F]{4})\}?/g, (m, hex) => String.fromCharCode(parseInt(hex, 16)));
 }
