@@ -1,4 +1,9 @@
 {
-  "note": "Rejected forms pinned only by tests/te-vocabulary-surfaces.spec.ts (its GONE array) and not yet in docs/telugu-vocabulary.json. Listed here so the static money-surface check can enforce them without editing Cherry's vocabulary decision file. If he accepts them, move them into docs/telugu-vocabulary.json and delete this file.",
-  "rejected": ["సెర్చ్", "అభ్యర్థన", "మొబైల్"]
+  "note": "Rejected forms pinned only by tests/te-vocabulary-surfaces.spec.ts (its GONE array) and not yet in docs/telugu-vocabulary.json. Listed here so the static money-surface check can enforce them without editing Cherry's vocabulary decision file. Created 2026-12-17 as a temporary. If he accepts them, move them into docs/telugu-vocabulary.json and delete this file.",
+  "rejected": [
+    "సెర్చ్",
+    "అభ్యర్థన",
+    "మొబైల్"
+  ],
+  "created": "2026-12-17"
 }

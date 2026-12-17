@@ -560,11 +560,6 @@
     "keyword": "రివ్యూ చేసే వరకు ఏదీ publish కాదు"
   },
   {
-    "file": "frontend/tests/te-vocabulary-surfaces.spec.ts",
-    "word": "safety",
-    "keyword": "safety ని వెరిఫై చేయదు"
-  },
-  {
     "file": "frontend/tests/verification-parity-fallback.spec.ts",
     "word": "Parity",
     "keyword": "Parity మళ్లీ చూడండి"

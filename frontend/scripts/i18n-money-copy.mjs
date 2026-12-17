@@ -174,6 +174,10 @@ export const findingKey = (f) => `${f.file}|${f.phrase}`;
  * because adding a rejected form to that file is a vocabulary decision and not
  * an engineering one.
  *
+ * This file is a temporary, created 2026-12-17. It can be deleted, along with the
+ * loop over specOnly.rejected below, once Cherry accepts the three forms into
+ * docs/telugu-vocabulary.json.
+ *
  * This check enforces the union on the money files only. Enforcing the
  * GONE-only three across the whole tree would fail on files outside this
  * patch's scope, which is a decision for the owner of the vocabulary rather than
