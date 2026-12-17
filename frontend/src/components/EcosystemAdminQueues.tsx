@@ -18,6 +18,8 @@ export default function EcosystemAdminQueues() {
   const te = lang === "te";
   const [verifs, setVerifs] = useState<any[]>([]);
   const [appeals, setAppeals] = useState<any[]>([]);
+  const [sla, setSla] = useState<any>(null);
+  const [summary, setSummary] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
   const ticketReadEpoch = useRef(0);
   const [ticketRead, setTicketRead] = useState<"loading" | "ready" | "error">("loading");
@@ -93,7 +95,19 @@ export default function EcosystemAdminQueues() {
         fetch("/api/admin/flags", { headers: h, credentials: "same-origin" }),
       ]);
       if (vr.ok) setVerifs((await readApiJson(vr)).items || []);
-      if (ar.ok) setAppeals((await readApiJson(ar)).appeals || []);
+      if (ar.ok) {
+        const appealData = await readApiJson(ar);
+        setAppeals(appealData.appeals || []);
+        if (appealData.sla) setSla(appealData.sla);
+      }
+      // Monthly counts come from the backend's own tally of stored rows. Nothing
+      // here is typed by hand, and a failed load says so instead of showing zeros.
+      try {
+        const sr = await fetch("/api/moderation/summary", { headers: h, credentials: "same-origin" });
+        setSummary(sr.ok ? await readApiJson(sr) : { unavailable: true });
+      } catch {
+        setSummary({ unavailable: true });
+      }
       if (apr.ok) setAppointments((await readApiJson(apr)).appointments || []);
       const parityData = pr.ok ? await readApiJson(pr).catch(() => null) : null;
       setParity(validParity(parityData) ? parityData : null);
@@ -284,31 +298,100 @@ export default function EcosystemAdminQueues() {
         <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
           <StatusText text="⚖️" /> {te ? "మోడరేషన్ అప్పీల్స్ క్యూ" : "Moderation Appeals Queue"} ({appeals.length})
         </h3>
+        {sla ? (
+          <p data-testid="appeal-sla" className="mt-1 text-[11px] font-bold text-slate-600">
+            {te ? sla.message_telugu : sla.message_en}
+          </p>
+        ) : null}
         {appeals.length === 0 ? (
           <p className="mt-1 text-xs text-gray-400">{te ? "పెండింగ్ అప్పీల్స్ లేవు" : "No pending moderation appeals"}</p>
         ) : (
           <div className="mt-2 space-y-2">
             {appeals.map((a) => (
-              <div key={a.id} className="rounded-xl border p-3 text-xs space-y-1.5">
+              <div key={a.id} data-testid="appeal-card" className="rounded-xl border p-3 text-xs space-y-1.5">
                 <div className="font-bold">{a.id} • Profile: {a.tsap_id}</div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    data-testid="appeal-wait"
+                    className={`rounded-full px-2 py-0.5 font-bold ${a.wait?.overdue ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-900"}`}
+                  >
+                    ⏱ {te ? (a.wait?.text_te || "వేచి ఉన్న సమయం తెలియదు") : (a.wait?.text_en || "waiting time unknown")}
+                  </span>
+                  <span className="text-gray-500">
+                    {te ? `గడువు: ${sla?.appeal_decision_days ?? 7} రోజులు` : `window: ${sla?.appeal_decision_days ?? 7} days`}
+                  </span>
+                  {a.wait?.overdue ? (
+                    <span className="rounded-full bg-red-600 px-2 py-0.5 font-bold text-white">
+                      {te ? "గడువు దాటింది" : "past the window"}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="text-gray-700">{a.reason} {a.context_note ? `— ${a.context_note}` : ""}</div>
-                <div className="flex flex-wrap gap-1.5">
+                {/* Phone first: the note gets the full width, the buttons sit below it.
+                    Side by side only from sm upward, where there is room to type. */}
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center">
                   <input
                     value={replyText[a.id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [a.id]: e.target.value })}
-                    placeholder={te ? "Resolution గమనిక…" : "Resolution note…"}
-                    aria-label="Appeal resolution note"
-                    className="flex-1 rounded-lg border px-2 py-1 text-xs"
+                    placeholder={te ? "నిర్ణయం గురించి గమనిక…" : "Resolution note…"}
+                    aria-label={te ? "అప్పీల్ నిర్ణయ గమనిక" : "Appeal resolution note"}
+                    className="w-full min-h-11 rounded-lg border px-2 py-2 text-sm sm:flex-1 sm:min-w-[12rem]"
                   />
-                  <button type="button" disabled={appealBusy} onClick={() => void resolveAppeal(a.id, "reinstated")} className="rounded-lg bg-emerald-700 px-3 py-1 font-bold text-white">
-                    Restore Profile
-                  </button>
-                  <button type="button" disabled={appealBusy} onClick={() => void resolveAppeal(a.id, "upheld")} className="rounded-lg bg-gray-200 px-3 py-1 font-bold text-gray-800">
-                    Deny Appeal
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button type="button" disabled={appealBusy} onClick={() => void resolveAppeal(a.id, "reinstated")} className="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-1 font-bold text-white sm:flex-none">
+                      {te ? "ప్రొఫైల్ పునరుద్ధరించు" : "Restore Profile"}
+                    </button>
+                    <button type="button" disabled={appealBusy} onClick={() => void resolveAppeal(a.id, "upheld")} className="min-h-11 flex-1 whitespace-nowrap rounded-lg bg-gray-200 px-3 py-1 font-bold text-gray-800 sm:flex-none">
+                      {te ? "అప్పీల్ తిరస్కరించు" : "Deny Appeal"}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* 2b. Monthly moderation summary - counted from stored rows */}
+      <div>
+        <h3 className="text-xs font-extrabold uppercase tracking-wide text-[#7A0C2E]">
+          <StatusText text="📊" /> {te ? "నెలవారీ మోడరేషన్ సారాంశం" : "Monthly moderation summary"}
+          {summary?.month ? ` (${summary.month})` : ""}
+        </h3>
+        {!summary ? (
+          <p role="status" className="mt-1 text-xs text-gray-500">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p>
+        ) : summary.unavailable ? (
+          <p role="alert" className="mt-1 text-xs font-bold text-amber-900">
+            {te ? "సారాంశం లోడ్ కాలేదు. ఇది సున్నా కాదు." : "Summary could not be loaded. This is not a zero."}
+          </p>
+        ) : (
+          <div data-testid="moderation-summary" className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border bg-white p-3 text-xs">
+              <div className="font-bold text-[#7A0C2E]">{te ? "ఫిర్యాదులు" : "Reports"}</div>
+              <ul className="mt-1 space-y-0.5 text-gray-700">
+                <li>{te ? "అందినవి" : "received"}: <b>{summary.reports.received}</b></li>
+                <li>{te ? "పరిష్కరించినవి" : "resolved"}: <b>{summary.reports.resolved}</b></li>
+                <li>
+                  {te ? "గడువులో" : "within the window"}: <b>{summary.reports.within_sla}</b>
+                  {summary.reports.within_sla_percent === null ? "" : ` (${summary.reports.within_sla_percent}%)`}
+                </li>
+                <li>{te ? "మధ్యస్థ మొదటి స్పందన (గంటలు)" : "median first response (h)"}: <b>{summary.reports.median_first_response_hours ?? "—"}</b></li>
+                <li>{te ? "ఇంకా తెరిచి ఉన్నవి" : "still open"}: <b>{summary.reports.open_backlog}</b>{summary.reports.open_overdue ? ` · ${te ? "గడువు దాటినవి" : "past window"}: ${summary.reports.open_overdue}` : ""}</li>
+              </ul>
+            </div>
+            <div className="rounded-xl border bg-white p-3 text-xs">
+              <div className="font-bold text-[#7A0C2E]">{te ? "అప్పీల్స్" : "Appeals"}</div>
+              <ul className="mt-1 space-y-0.5 text-gray-700">
+                <li>{te ? "అందినవి" : "received"}: <b>{summary.appeals.received}</b></li>
+                <li>{te ? "నిర్ణయించినవి" : "decided"}: <b>{summary.appeals.decided}</b></li>
+                <li>{te ? "సగటు నిర్ణయ సమయం (రోజులు)" : "average decision (days)"}: <b>{summary.appeals.average_wait_days ?? "—"}</b></li>
+                <li>{te ? "ఇంకా తెరిచి ఉన్నవి" : "still open"}: <b>{summary.appeals.open_backlog}</b>{summary.appeals.open_overdue ? ` · ${te ? "గడువు దాటినవి" : "past window"}: ${summary.appeals.open_overdue}` : ""}</li>
+              </ul>
+            </div>
+            <p className="sm:col-span-2 text-[10px] text-gray-500">
+              {te ? "అన్ని సంఖ్యలు నిల్వ ఉన్న రికార్డుల నుంచి లెక్కించబడ్డాయి — ఎవరూ చేతితో టైప్ చేయలేదు."
+                  : "Every figure is counted from stored records at request time. None of it is typed by hand."}
+            </p>
           </div>
         )}
       </div>

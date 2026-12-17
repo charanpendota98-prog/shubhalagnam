@@ -367,6 +367,9 @@ def _prof_label(u: Dict) -> str:
     return str((u or {}).get("job") or "").strip()
 import paypro as PP        # 🌊 WAVE 14: safe-pay + festival offers
 from device_fp import device_hash_from_headers  # v2.3 step 6b: store-only device signal
+import duplicate_pairs  # staff decisions about a PAIR of look-alike profiles
+import moderation_sla  # published SLA, waiting clock, monthly summary
+import unicodedata
 import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
 from interest import ADDONS, RENEWALS, is_addon, get_addon, get_renewal, plan_list_with_free, addon_list, renewal_offer, bureau_list
@@ -407,6 +410,17 @@ async def _app_lifespan(_application):
     is open (2026-12-15: two deploys showed visitors a 502 error page).
     """
     install_review_log_filters()
+    # One line so an operator (or the backup agent) can see where the staff
+    # duplicate-pair decisions are stored, and whether the backup writer covers
+    # that directory. A path outside MANA_VIVAHA_STATE_DIR survives restarts but
+    # is absent from backups, which would silently lose every dismissal.
+    try:
+        _pair_store = duplicate_pairs.describe()
+        print("[PAIR-DISMISSALS] %s (source=%s, backup=%s)"
+              % (_pair_store["path"], _pair_store["source"],
+                 "covered" if _pair_store["covered_by_backup"] else "NOT COVERED - " + _pair_store["note"]))
+    except Exception:
+        pass
     _application.state.ready = False
     OBS.set_ready(False)
     await _startup_publisher()
@@ -487,6 +501,17 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
             continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
             continue
+        # A possible duplicate belongs on the approval row: a human approves every
+        # account anyway, so this is the moment they are already looking at it. It
+        # names the other profile id (a profile id, not contact data), never a phone
+        # or an email, and it is evidence - the approve button still decides.
+        _person = (user.get("person_staff_hints") or {}).get("possible_duplicate")
+        _dup_of, _dup_fields = "", []
+        if isinstance(_person, dict) and _person.get("tsap_id"):
+            _other = str(_person.get("tsap_id") or "")
+            if _other and not duplicate_pairs.is_resolved(str(user.get("tsap_id", "")), _other):
+                _dup_of = _other
+                _dup_fields = [str(f) for f in (_person.get("matched") or [])]
         rows.append({"tsap_id": str(user.get("tsap_id", "")),
                      "full_name": str(user.get("full_name", ""))[:120],
                      "gender": str(user.get("gender", ""))[:20],
@@ -494,6 +519,8 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "district": str(user.get("district", ""))[:80],
                      "status": current,
                      "photo_status": str(user.get("photo_status", "none")),
+                     "duplicate_of": _dup_of,
+                     "duplicate_matched": _dup_fields,
                      "created_at": user.get("created_at", "")})
     matched = len(rows)
     pages = max(1, (matched + size - 1) // size)
@@ -3873,13 +3900,30 @@ async def register(
 
             # 🛡️ SMART COMPOSITE DUPLICATE DETECTION — Prevent same person from registering again with different phone
             def _clean_str(s: str) -> str:
-                return re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+                # NFC, case-fold, then keep every letter, mark and digit in any
+                # script. The old rule kept only [a-z0-9], which turned a name
+                # written in Telugu script into an empty string - so on a Telugu
+                # site nobody who registered in Telugu was ever screened. Marks
+                # matter: Telugu vowel signs are Mn/Mc, and str.isalnum() drops
+                # them, which would compare two different names as equal.
+                # Cross-script matching (Telugu script against Latin) is out of
+                # scope on purpose: transliteration is lossy both ways and a wrong
+                # name match is worse than a missed one.
+                text = unicodedata.normalize("NFC", str(s or "")).casefold()
+                return "".join(ch for ch in text if unicodedata.category(ch)[0] in ("L", "M", "N"))
 
             _norm_name = _clean_str(full_name)
             _norm_father = _clean_str(father_name)
             _norm_dob = str(dob or "").strip()[:10]
 
-            _dup_person = False
+            # Duplicate-PERSON screening: exact normalized name + DOB plus another
+            # matching field. This is a review signal, not proof of identity - Telugu
+            # names repeat heavily, a caste is shared by millions and a date of birth
+            # is not a secret, so two different people can collide on all three. It
+            # therefore NEVER refuses a registration: both profiles are marked and a
+            # human decides. The only hard refusals left are a duplicate phone and an
+            # already-verified email bound to another account, both above.
+            _person_dup = None
             if _norm_name and len(_norm_name) >= 3 and _norm_dob and len(_norm_dob) == 10:
                 for u in DB_USERS:
                     if u.get("seed_source"):
@@ -3892,20 +3936,30 @@ async def register(
                     req_district = str(district or "").strip().lower()
                     req_caste = str(caste or "").strip().lower()
 
-                    # Duplicate screening requires exact normalized name + DOB plus
-                    # another matching field. It is a review signal, not proof of identity.
                     if u_name == _norm_name and u_dob == _norm_dob:
                         same_father = bool(_norm_father and u_father and _norm_father == u_father)
                         same_district_caste = bool(req_district and u_district and req_district == u_district and req_caste and u_caste and req_caste == u_caste)
                         same_caste_only = bool(req_caste and u_caste and req_caste == u_caste and (not _norm_father or not u_father or _norm_father == u_father))
 
                         if same_father or same_district_caste or same_caste_only:
-                            _dup_person = True
+                            _matched = ["name", "dob"]
+                            if same_father:
+                                _matched.append("father_name")
+                            if same_district_caste:
+                                _matched.extend(["district", "caste"])
+                            elif same_caste_only:
+                                _matched.append("caste")
+                            _person_dup = {
+                                "tsap_id": str(u.get("tsap_id") or ""),
+                                "matched": _matched,
+                                "name": str(u.get("full_name") or ""),
+                                "at": datetime.utcnow().isoformat(),
+                            }
                             break
 
-            if _dup_person:
-                abuse_log("duplicate_identity_register", _norm_name)
-                raise HTTPException(409, "⚠️ ఈ వివరాలతో (పూర్తి పేరు, పుట్టిన తేదీ, తండ్రి పేరు/ప్రాంతం) ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది. ఒక వ్యక్తి ఒక్కసారి మాత్రమే రిజిస్టర్ చేసుకోవచ్చు. దయచేసి మీ పాత అకౌంట్‌తో లాగిన్ అవ్వండి.")
+            if _person_dup:
+                # A counter, not a refusal. Nothing downstream blocks on it.
+                abuse_log("duplicate_identity_flag", _norm_name)
 
             tsap_id = unique_tsap_id(caste)
             photo_ext = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[photo_verdict["checks"]["format"]]
@@ -4027,6 +4081,25 @@ async def register(
                 "expectations": expectations,
                 "exp_filters": {"ageMin": exp_age_min, "ageMax": exp_age_max, "job": exp_job, "location": exp_location, "caste": exp_caste},
             }
+            # A possible duplicate of an existing profile: mark this profile and the
+            # one it resembles, staff-only, and let the registration through. Nothing
+            # in any member-facing serializer reads person_staff_hints.
+            if _person_dup:
+                user["person_staff_hints"] = {"possible_duplicate": _person_dup}
+                for _other in DB_USERS:
+                    if not isinstance(_other, dict) or str(_other.get("tsap_id")) != _person_dup["tsap_id"]:
+                        continue
+                    _hints = _other.get("person_staff_hints")
+                    if not isinstance(_hints, dict):
+                        _hints = {}
+                    _seen = [x for x in (_hints.get("possible_duplicates") or []) if isinstance(x, dict)]
+                    if not any(str(x.get("tsap_id")) == str(tsap_id) for x in _seen):
+                        _seen.append({"tsap_id": str(tsap_id), "matched": _person_dup["matched"],
+                                      "at": _person_dup["at"]})
+                    _hints["possible_duplicates"] = _seen[-20:]
+                    _other["person_staff_hints"] = _hints
+                    break
+
             # 🛡️ Trust signals: duplicate-account, contact-quality and scam-wording
             # evidence for staff review. TRUST_SIGNALS unset means off (no field
             # written, nothing changes); it never rejects or hides a profile.
@@ -5240,7 +5313,7 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
                     if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints",
-                                 "trust", "text_checks", "message_checks")}
+                                 "person_staff_hints", "trust", "text_checks", "message_checks")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
     # Same privacy field the search route returns; this route is owner-only, so
@@ -7925,13 +7998,36 @@ def _trust_queue(limit: int = 100) -> dict:
             items.append(trust_signals.review_item(
                 tsap_id=tsap_id, kind="registration", signals=trust,
                 detail="; ".join(str(r.get("detail") or r.get("code")) for r in trust.get("reasons", [])[:6])))
+        person = (u.get("person_staff_hints") or {}).get("possible_duplicate")
+        if isinstance(person, dict) and person.get("tsap_id"):
+            other = str(person.get("tsap_id") or "")
+            if other and not duplicate_pairs.is_resolved(tsap_id, other):
+                matched = [str(f) for f in (person.get("matched") or [])]
+                items.append({"tsap_id": tsap_id, "other": other,
+                              "kind": "possible_duplicate_person", "score": 45, "band": "review",
+                              "reasons": [("MATCHED_%s" % f.upper()) for f in matched],
+                              "categories": [],
+                              "detail": "resembles %s on %s" % (other, ", ".join(matched) or "name+dob")})
         dup = (u.get("photo_staff_hints") or {}).get("photo_duplicate")
-        if isinstance(dup, dict) and dup.get("verdict") in ("near_duplicate", "same_file"):
-            items.append({"tsap_id": tsap_id, "kind": "photo_duplicate",
+        if (isinstance(dup, dict) and dup.get("verdict") in ("near_duplicate", "same_file")
+                and not duplicate_pairs.is_resolved(tsap_id, str(dup.get("tsap_id") or ""))):
+            other_tid = str(dup.get("tsap_id") or "").upper()
+            other_user = _find_user(other_tid) if other_tid else None
+            # What the signal actually measures: the same photo, not the same person. A
+            # reviewer who reads it as "same person" makes a wrong decision on a correct
+            # signal, so the row says photo and carries both images to compare.
+            items.append({"tsap_id": tsap_id, "other": other_tid, "kind": "photo_duplicate",
+                          "kind_label_en": "Same photo file on another profile",
+                          "kind_label_te": "అదే ఫోటో ఫైల్ మరో ప్రొఫైల్‌లో ఉంది",
                           "score": 50 if dup.get("verdict") == "same_file" else 40,
                           "band": "review", "reasons": ["PHOTO_ALREADY_USED"], "categories": [],
+                          "verdict": dup.get("verdict"),
+                          "label_en": dup.get("label") or photo_dup.verdict_label(dup.get("verdict")),
+                          "label_te": photo_dup.verdict_label(dup.get("verdict"), "te"),
+                          "photo_url": u.get("photo_url") or "",
+                          "other_photo_url": (other_user or {}).get("photo_url") or "",
                           "detail": "%s (%s) — dHash %s, corr %s" % (
-                              dup.get("label", ""), dup.get("tsap_id", ""), dup.get("dhash"), dup.get("corr"))})
+                              dup.get("label", ""), other_tid, dup.get("dhash"), dup.get("corr"))})
         text = u.get("text_checks") if isinstance(u.get("text_checks"), dict) else None
         if text and text.get("band") in ("review", "high"):
             items.append(trust_signals.review_item(
@@ -8102,12 +8198,25 @@ async def interest_send(payload: dict, request: Request = None):
     note = d.get("note", "")
     require_owner(request, from_id)   # 🛡️ IDOR: mee ID tarvupuna matrame interest pampali
     note = clean(note, 300, "interest_note", allow_newlines=True)
+    # The first message is the one place a stranger can hand over a phone number,
+    # and /requests promises contact details follow the owner's acceptance. The
+    # profile text fields already refuse this content, so the note refuses it with
+    # the same detector and the same kind of message rather than scrubbing silently.
+    if trust_signals.contact_details_in_text(note):
+        abuse_log("interest_note_contact", f"{from_id}→{to_id}")
+        return JSONResponse(status_code=400, content={
+            "success": False, "reason": "contact_details_in_note",
+            "message_en": "🔒 Keep phone numbers and email addresses out of your message — contact details are shared only if the profile owner accepts.",
+            "message_telugu": "🔒 మీ సందేశంలో ఫోన్ నంబర్ లేదా ఈమెయిల్ పెట్టవద్దు — ప్రొఫైల్ యజమాని అంగీకరించిన తర్వాతే సంప్రదింపు వివరాలు పంచుకుంటాం.",
+        })
 
     frm, to = _find_user(from_id), _find_user(to_id)
     if not frm:
         raise HTTPException(404, f"మీ TSAP ID దొరకలేదు: {from_id} — ముందు register చెయ్యండి")
     if not to:
-        raise HTTPException(404, f"Profile దొరకలేదు: {to_id}")
+        # Same refusal as hidden, removed, banned or blocked: from the sender's side
+        # all five look alike, so none of them reveals a moderation or block state.
+        raise HTTPException(404, f"Active approved profile not found: {to_id}")
     if not _is_approved_profile(frm):
         raise HTTPException(403, "Only an approved active member can send an interest request")
     _require_verified_email(frm)
@@ -8115,15 +8224,17 @@ async def interest_send(payload: dict, request: Request = None):
         # Do not let guessed IDs send requests to hidden, pending, or synthetic profiles.
         raise HTTPException(404, f"Active approved profile not found: {to_id}")
 
+    # A block, a hidden profile and a removed profile must look identical from here.
+    # Naming the block tells the person who was blocked that they were blocked, which
+    # is a social event the blocker did not consent to causing; the member retrying
+    # costs them nothing, because the daily limit caps it and no credit is charged.
+    # The reason stays in the internal abuse log only.
     if safety.is_blocked(from_id, to_id, DB_BLOCKS):
-        # 🐞 FIX: mundu block unna kooda "gender tappu" error vachedi (misleading message)
         abuse_log("blocked_interest_attempt", f"{from_id}→{to_id}")
         abuse_count("blocked_interest")
-        return JSONResponse(status_code=400, content={
-            "success": False, "reason": "blocked_user", "blocked": True,
-            "message_telugu": "🚫 ఈ profile తో contact block అయ్యింది — వేరే profiles చూడండి (safety first)"})
+        raise HTTPException(404, f"Active approved profile not found: {to_id}")
     if to.get("is_banned"):
-        raise HTTPException(400, "ఈ profile moderation లో teesesaru — interest pampaleeru")
+        raise HTTPException(404, f"Active approved profile not found: {to_id}")
 
     _expire_interest_state()
     # 💬 ready-made Telugu template (optional)
@@ -11306,6 +11417,39 @@ def api_report(payload: dict, request: Request = None):
             "stats": safety.report_stats(DB_REPORTS)}
 
 
+@app.get("/api/reports/mine")
+def api_reports_mine(tsap_id: str = "", request: Request = None):
+    """The member's own reports and what came of them.
+
+    Status and outcome only: the staff note stays internal, and no other
+    reporter's row is ever visible. A member who reports and hears nothing has
+    no way to tell a report from a lost message.
+    """
+    require_owner(request, tsap_id)
+    tid = str(tsap_id or "").strip().upper()
+    items = []
+    for r in DB_REPORTS:
+        if not isinstance(r, dict) or str(r.get("reporter_id", "")).upper() != tid:
+            continue
+        items.append({
+            "id": r.get("id", ""),
+            "target_id": r.get("target_id", ""),
+            "category": r.get("category", ""),
+            "category_en": r.get("category_en") or r.get("category", ""),
+            "category_te": r.get("category_telugu") or r.get("category_en") or r.get("category", ""),
+            "severity": r.get("severity", ""),
+            "status": r.get("status", "open"),
+            "at": r.get("at", ""),
+            "resolved_at": r.get("resolved_at", ""),
+            "action": r.get("action", ""),
+            "action_telugu": r.get("action_telugu", ""),
+            "repeat_count": int(r.get("repeat_count", 1) or 1),
+        })
+    items.sort(key=lambda x: str(x.get("at") or ""), reverse=True)
+    return {"count": len(items), "items": items, "sla": moderation_sla.sla(),
+            "note": "Your own reports only. Staff notes stay internal."}
+
+
 @app.get("/api/trust/queue")
 def api_trust_queue(limit: int = 100, request: Request = None):
     """Staff-only trust review queue: account clusters, reused photos, scam wording.
@@ -11316,10 +11460,102 @@ def api_trust_queue(limit: int = 100, request: Request = None):
     return _trust_queue(limit)
 
 
+@app.get("/api/safety/sla")
+def api_safety_sla():
+    """The published moderation service levels. Public on purpose.
+
+    A published number is a promise to members, so it lives in one module
+    (moderation_sla) that also produces the waiting clock and the monthly summary.
+    A member and a reviewer therefore never see two different answers.
+    """
+    return moderation_sla.sla()
+
+
+@app.get("/api/moderation/summary")
+def api_moderation_summary(month: str = "", request: Request = None):
+    """Monthly moderation counts, computed from the stored rows.
+
+    Nothing here is typed by hand and nothing is accepted from the caller: every
+    figure is counted from DB_REPORTS and the appeal store at request time.
+    """
+    require_admin(request, staff_ok=True)
+    try:
+        appeals = ECOSYSTEM3.list_admin_appeals("all")
+    except Exception:
+        appeals = []
+    return moderation_sla.monthly_summary(DB_REPORTS, appeals, month)
+
+
+@app.post("/api/moderation/duplicate/resolve")
+def api_moderation_duplicate_resolve(payload: dict, request: Request = None):
+    """Staff decision on a pair of look-alike profiles.
+
+    same_person      ban the NEWER profile (no merge: combining two members' contact
+                     details and photos is its own consent problem)
+    different_people dismiss the pair for good - stored against the pair key, never
+                     against either profile, so a later edit or a fresh flag cannot
+                     resurrect a pair a human already judged
+    not_sure         leave it open; nothing is written
+    """
+    require_admin(request, staff_ok=True)
+    session = CONTROL_AUTH.session(request)
+    if session and session.get("sid") != "api_key_session":
+        if not CONTROL_AUTH.csrf_valid(request, session):
+            raise HTTPException(403, "CSRF validation failed")
+    body = payload or {}
+    a = str(body.get("a") or "").strip().upper()
+    b = str(body.get("b") or "").strip().upper()
+    action = str(body.get("action") or "").strip().lower()
+    note = str(body.get("note") or "")[:200]
+    if not a or not b or a == b:
+        raise HTTPException(400, "two different profile ids are required")
+    if action == "different_people":
+        record = duplicate_pairs.dismiss(a, b, note=note)
+        MAUD.audit("duplicate_pair_dismissed", "admin", {"pair": record["pair"], "note": note})
+        if not record.get("saved"):
+            raise HTTPException(500, "the decision could not be stored")
+        return {"success": True, "action": action, "pair": record["pair"], "saved": True,
+                "message_en": "Marked as different people. This pair will not come back.",
+                "message_telugu": "వేరే వ్యక్తులు అని గుర్తించాం. ఈ జంట మళ్లీ కనిపించదు."}
+    if action == "same_person":
+        first, second = _find_user(a), _find_user(b)
+        if not first or not second:
+            raise HTTPException(404, "one of the profiles was not found")
+        newer = max((first, second), key=lambda u: str(u.get("created_at") or ""))
+        older = second if newer is first else first
+        newer["is_banned"] = True
+        newer["is_approved"] = False
+        newer["banned_at"] = datetime.utcnow().isoformat()
+        newer["banned_reason"] = ("duplicate of %s" % older.get("tsap_id"))[:200]
+        # Resolving the pair, either way, must stop it coming back: a decision
+        # that leaves the row in the queue is a row staff press again next week.
+        duplicate_pairs.decide(a, b, "same_person", note=note)
+        MAUD.audit("duplicate_pair_same_person", "admin",
+                   {"kept": older.get("tsap_id"), "banned": newer.get("tsap_id"), "note": note})
+        return {"success": True, "action": action, "kept": older.get("tsap_id"),
+                "banned": newer.get("tsap_id"),
+                "message_en": "%s kept, %s banned as the newer duplicate." % (older.get("tsap_id"), newer.get("tsap_id")),
+                "message_telugu": "%s ఉంచాం, కొత్త ప్రొఫైల్ %s నిషేధించాం." % (older.get("tsap_id"), newer.get("tsap_id"))}
+    if action == "not_sure":
+        return {"success": True, "action": action, "pair": duplicate_pairs.pair_key(a, b),
+                "message_en": "Left open for another look.",
+                "message_telugu": "మళ్లీ చూడడానికి తెరిచే ఉంచాం."}
+    raise HTTPException(400, "action must be same_person, different_people or not_sure")
+
+
 @app.get("/api/moderation/queue")
 def api_moderation_queue(limit: int = 50, request: Request = None):
+    """The one staff queue: open reports first, then trust signals.
+
+    Signals used to live only on /api/trust/queue, which no screen called, so a
+    flagged profile reached nobody. They are merged here because this is the queue
+    staff open. Reports are unchanged and still first."""
     require_admin(request, staff_ok=True)
-    return safety.moderation_queue(DB_REPORTS, DB_USERS, limit)
+    try:
+        _signals = _trust_queue(limit).get("items") or []
+    except Exception:
+        _signals = []
+    return safety.moderation_queue(DB_REPORTS, DB_USERS, limit, signals=_signals)
 
 
 @app.post("/api/moderation/resolve/{report_id}")

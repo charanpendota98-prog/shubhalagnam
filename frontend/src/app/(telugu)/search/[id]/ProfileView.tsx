@@ -146,6 +146,18 @@ export default function ProfileView() {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [reported, setReported] = useState(false);
+  // A Block button that looks available on a return visit and then says "already
+  // blocked" is a broken button, so the block list is read when the page loads.
+  useEffect(() => {
+    if (!shortlistSessionReady || !shortlistOwner || !shortlistAuthenticated || !loadedProfileId) return;
+    let active = true;
+    void apiGet<{ items?: { blocked?: string }[] }>(`/api/blocks/${encodeURIComponent(shortlistOwner)}`)
+      .then(({ ok, data }) => {
+        if (!active || !ok || !Array.isArray(data?.items)) return;
+        setBlocked(data.items.some((b) => String(b?.blocked || "").toUpperCase() === loadedProfileId));
+      }).catch(() => { /* the button stays available; the server is still the authority */ });
+    return () => { active = false; };
+  }, [shortlistSessionReady, shortlistOwner, shortlistAuthenticated, loadedProfileId]);
   const [unlocked, setUnlocked] = useState("");
   // 🔒 Contact QR dialog state — token-only, never the raw number.
   const [showContactQr, setShowContactQr] = useState(false);
@@ -918,12 +930,14 @@ export default function ProfileView() {
               <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
               <span>{te ? "వాట్సాప్ ప్రపోజల్ షేర్" : "WhatsApp Proposal Share"}</span>
             </button>
+            {String(myTsapId || "").toUpperCase() !== loadedProfileId ? (<>
             <button type="button" onClick={() => setSafetyPrompt(safetyPrompt === "block" ? "" : "block")} disabled={blocked || safetyPending || !shortlistSessionReady || loading} className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-bold text-rose-700 disabled:opacity-50">
               <Ban aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "బ్లాక్ చేయండి" : "Block"}
             </button>
             <button type="button" onClick={() => setSafetyPrompt(safetyPrompt === "report" ? "" : "report")} disabled={reported || safetyPending || !shortlistSessionReady || loading} className="rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800 disabled:opacity-50">
               <Flag aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "రిపోర్ట్ చేయండి" : "Report"}
             </button>
+            </>) : null}
             <Link href="/safety" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700"><ShieldCheck aria-hidden="true" className="mr-1.5 inline-block h-4 w-4 align-middle" />{te ? "భద్రతా సూచనలు" : "Safety tips"}</Link>
           </section>
           {safetyPrompt ? (

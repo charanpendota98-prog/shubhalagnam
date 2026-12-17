@@ -214,7 +214,17 @@ def verification_badge(user: Dict) -> Dict:
 
 # --------------------------------------------------------------- moderation
 def moderation_queue(reports: Optional[List[Dict]] = None, users: Optional[List[Dict]] = None,
-                     limit: int = 50) -> Dict:
+                     limit: int = 50, signals: Optional[List[Dict]] = None) -> Dict:
+    """Open reports first, then any trust signals handed in by the caller.
+
+    `signals` is the staff review queue built from stored trust signals
+    (duplicate person, reused photo, account cluster, scam wording). It is passed
+    in rather than imported so this module stays free of main's globals, and it
+    rides on this response because this is the queue staff actually open: a
+    separate endpoint nobody calls is not detection. Signals are read-only and
+    carry no action - a human decides. Report rows keep their exact shape, so the
+    resolve endpoint and its callers are untouched.
+    """
     reports = DB_REPORTS if reports is None else reports
     users = users or []
     order = {"high": 0, "medium": 1, "low": 2}
@@ -237,7 +247,10 @@ def moderation_queue(reports: Optional[List[Dict]] = None, users: Optional[List[
             "suggested_action": ("ban" if r["severity"] == "high" and len(same_target) >= 2 else
                                  "hide" if r["severity"] == "high" else "warn"),
         })
+    signal_items = [dict(sig, source="signal") for sig in (signals or []) if isinstance(sig, dict)]
+    signal_items.sort(key=lambda r: -int(r.get("score") or 0))
     return {"open": len(openr), "items": items, "actions": list(ACTION_RULES.keys()),
+            "signal_items": signal_items[:limit], "signals": len(signal_items),
             "message_telugu": "High severity reports ముందు చూడండి — scam/harassment కి వెంటనే చర్య తీసుకోండి"}
 
 

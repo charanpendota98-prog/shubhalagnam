@@ -27,11 +27,21 @@ const localizedCode = (value: unknown, te: boolean, fallback: string) => {
   return apiDisplayMessage({ message_en: text }, false, fallback);
 };
 
+/* Machine codes (PHOTO_ALREADY_USED and friends) stay untranslated so they can be
+   grepped; human band labels are translated, because the panel is otherwise Telugu. */
+function bandLabel(band: string | undefined, te: boolean): string {
+  const raw = String(band || "");
+  if (!te) return raw || "—";
+  const teBand: Record<string, string> = { review: "సమీక్ష", high: "అధికం", low: "తక్కువ", info: "సమాచారం" };
+  return teBand[raw] || raw || "—";
+}
+
 /* ---------------- 🛡️ MODERATION QUEUE ---------------- */
 export function ModerationQueue() {
   const { lang } = useLang();
   const te = lang === "te";
   const [items, setItems] = useState<Row[]>([]);
+  const [signals, setSignals] = useState<Row[]>([]);
   const [open, setOpen] = useState(0);
   const [actions, setActions] = useState<string[]>(["verify", "warn", "hide", "ban", "dismiss"]);
   const [note, setNote] = useState<Record<string, string>>({});
@@ -40,11 +50,32 @@ export function ModerationQueue() {
   const load = useCallback(async () => {
     try {
       const d = await fetch("/api/moderation/queue?limit=50", { headers: authHeaders(true) }).then((r) => readApiJson(r));
-      if (d.items) { setItems(d.items); setOpen(d.open ?? d.items.length); if (d.actions?.length) setActions(d.actions); }
+      if (d.items) {
+        setItems(d.items);
+        setSignals(Array.isArray(d.signal_items) ? d.signal_items : []);
+        setOpen(d.open ?? d.items.length);
+        if (d.actions?.length) setActions(d.actions);
+      }
       else setFlash(apiDisplayMessage(d, te, te ? "లోడ్ కాలేదు — admin key చెక్ చేయండి." : "Could not load reports. Check your admin key.") || (te ? "లోడ్ కాలేదు." : "Could not load reports."));
     } catch { setFlash(te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem. Please try again."); }
   }, [te]);
   useEffect(() => { void load(); }, [load]);
+
+  const resolvePair = async (a: string, b: string, action: string) => {
+    const confirmText = action === "same_person"
+      ? (te ? `${b} ప్రొఫైల్‌ను నిషేధించాలా? ఇది శాశ్వతం.` : `Ban ${b} as the newer duplicate? This is permanent.`)
+      : action === "different_people"
+        ? (te ? "వీరు వేరే వ్యక్తులు అని గుర్తించాలా? ఈ జంట మళ్లీ కనిపించదు." : "Mark these two as different people? This pair will not come back.")
+        : "";
+    if (confirmText && !window.confirm(confirmText)) return;
+    const r = await fetch("/api/moderation/duplicate/resolve",
+      { method: "POST", headers: H(), body: JSON.stringify({ a, b, action, note: note[`${a}-${b}`] || "" }) });
+    const d = await readApiJson(r);
+    setFlash(d.success
+      ? apiDisplayMessage({ message_en: d.message_en, message: d.message_telugu }, te, te ? "చర్య నమోదైంది." : "Decision recorded.")
+      : apiDisplayMessage(d, te, te ? "చర్యను పూర్తి చేయలేకపోయాం." : "Could not complete the action."));
+    void load();
+  };
 
   const resolve = async (id: string, action: string) => {
     if ((action === "ban" || action === "hide") && !window.confirm(te ? `${id} → ${actionLabel(action, true)}?` : `Confirm ${actionLabel(action, false).replace(/^\S+\s/, "").toLowerCase()} for ${id}?`)) return;
@@ -90,6 +121,79 @@ export function ModerationQueue() {
           </div>
         ))}
         {!items.length && <p className="text-xs text-gray-400">{te ? "తెరిచి ఉన్న నిప్లాట్‌ఫారమ్‌లు లేవు" : "No open reports"}</p>}
+      </div>
+
+      {/* Trust signals: duplicate person, reused photo, account cluster, scam wording.
+          Evidence only - nothing here has been actioned and nothing auto-hides. */}
+      <div className="mt-4">
+        <h4 className="text-xs font-bold uppercase tracking-wide text-gray-500">
+          {te ? "నమ్మక సంకేతాలు" : "Trust signals"} ({signals.length})
+        </h4>
+        <p className="mt-1 text-[11px] text-gray-500">
+          {te ? "ఇవి ఒక మనిషి చూడాల్సిన సూచనలు మాత్రమే. ఏదీ దానంతట తాను ప్రొఫైల్‌ను దాచదు, నిషేధించదు."
+              : "Evidence for a human reviewer only. Nothing here hides, bans or rejects a profile."}
+        </p>
+        <div className="mt-2 space-y-2 max-h-[60vh] overflow-auto pr-1 sm:max-h-[320px]">
+          {signals.map((s, i) => {
+            const isPhoto = s.kind === "photo_duplicate";
+            const kindLabel = isPhoto
+              ? (te ? (s.kind_label_te || "అదే ఫోటో ఫైల్ మరో ప్రొఫైల్‌లో ఉంది") : (s.kind_label_en || "Same photo file on another profile"))
+              : apiDisplayMessage({ message_en: String(s.kind || "").replace(/_/g, " ") }, false, "signal");
+            const detail = isPhoto
+              ? `${te ? (s.label_te || s.label_en || "") : (s.label_en || s.detail || "")} (${s.other || "—"})`
+              : s.detail;
+            return (
+            <div key={`${s.tsap_id || "signal"}-${s.kind || ""}-${i}`} className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono font-bold">{s.tsap_id || "—"}</span>
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-900">{kindLabel}</span>
+                <span className="text-gray-600">{te ? "స్కోరు" : "score"} {s.score ?? 0} · {te ? "బ్యాండ్" : "band"} {bandLabel(s.band, te)}</span>
+              </div>
+              {detail && <div className="mt-1 text-gray-700">{detail}</div>}
+              {isPhoto && (s.photo_url || s.other_photo_url) ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {[{ url: s.photo_url, id: s.tsap_id }, { url: s.other_photo_url, id: s.other }].map((p, k) =>
+                    p.url ? (
+                      <a key={k} href={String(p.url)} target="_blank" rel="noopener noreferrer" className="block">
+                        <img src={String(p.url)} alt={String(p.id || "")} className="h-24 w-24 rounded-lg border border-amber-200 object-cover" />
+                        <span className="mt-0.5 block text-center font-mono text-[10px] text-gray-600">{p.id || ""}</span>
+                      </a>
+                    ) : (
+                      <span key={k} className="flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-amber-200 text-center text-[10px] text-gray-500">
+                        {te ? "ఫోటో లేదు" : "no photo"}<br />{String(p.id || "")}
+                      </span>
+                    ),
+                  )}
+                </div>
+              ) : null}
+              {Array.isArray(s.reasons) && s.reasons.length > 0 && (
+                <div className="mt-1 text-[11px] text-gray-500">
+                  {s.reasons.map((r: any) => (typeof r === "string" ? r : r?.code)).filter(Boolean).join(" · ")}
+                </div>
+              )}
+              {(s.kind === "possible_duplicate_person" || isPhoto) && s.other ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => void resolvePair(String(s.tsap_id), String(s.other), "same_person")}
+                    className="rounded-full bg-red-100 px-3 py-1.5 font-bold text-red-700">
+                    {isPhoto
+                      ? (te ? "నకిలీ ఖాతా — కొత్తది నిషేధించు" : "Duplicate account — ban the newer")
+                      : (te ? "ఒకే వ్యక్తి — కొత్తది నిషేధించు" : "Same person — ban the newer")}
+                  </button>
+                  <button type="button" onClick={() => void resolvePair(String(s.tsap_id), String(s.other), "different_people")}
+                    className="rounded-full bg-emerald-100 px-3 py-1.5 font-bold text-emerald-800">
+                    {te ? "వేరే వ్యక్తులు" : "Different people"}
+                  </button>
+                  <button type="button" onClick={() => void resolvePair(String(s.tsap_id), String(s.other), "not_sure")}
+                    className="rounded-full bg-gray-100 px-3 py-1.5 font-bold text-gray-700">
+                    {te ? "ఇంకా స్పష్టం కాదు" : "Not sure"}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            );
+          })}
+          {!signals.length && <p className="text-xs text-gray-400">{te ? "సంకేతాలు లేవు" : "No signals"}</p>}
+        </div>
       </div>
       <EcosystemAdminQueues />
     </div>

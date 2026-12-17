@@ -441,7 +441,13 @@ _CATEGORY_PATTERNS = {
 
 _UPI_RE = re.compile(r"\b[a-z0-9._-]{2,}@(?:okhdfcbank|okicici|oksbi|okaxis|ybl|paytm|upi|apl|axl)\b")
 _URL_RE = re.compile(r"\b(?:https?://|www\.)\S+")
-_LONG_DIGITS = re.compile(r"(?<!\d)(?:\d[\s-]?){10,13}(?!\d)")
+# Dots join the separators: "98765.43210" is the same number written another way,
+# and a bio date such as 12.03.1990 has only 8 digits, so it stays clear.
+_LONG_DIGITS = re.compile(r"(?<!\d)(?:\d[\s.\-]?){10,13}(?!\d)")
+# Ten number words in a row is a phone number spelled out, not prose.
+_NUMBER_WORDS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+                 "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9"}
+_WORD_RUN = re.compile(r"\b(?:(?:%s)\b[\s.,-]*){10,}" % "|".join(_NUMBER_WORDS))
 
 
 _INLINE_EMAIL = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}")
@@ -465,10 +471,18 @@ def contact_details_in_text(text: str) -> bool:
         return True
     if _INLINE_EMAIL.search(view):
         return True
-    # "name at gmail dot com" folds to a plain address before the same test.
-    spelled = re.sub(r"\s+(?:at|@)\s+", "@", view)
+    # "name at gmail dot com", and the "at the rate" spelling of the same trick.
+    spelled = re.sub(r"\s+at\s+the\s+rate\s+", "@", view)
+    spelled = re.sub(r"\s*attherate\s*", "@", spelled)
+    spelled = re.sub(r"\s+(?:at|@)\s+", "@", spelled)
     spelled = re.sub(r"\s+dot\s+", ".", spelled)
-    return bool(_INLINE_EMAIL.search(spelled))
+    if _INLINE_EMAIL.search(spelled):
+        return True
+    # "nine eight seven six five four three two one zero" - only a run of ten or
+    # more number words counts, so "one of the two families" stays prose.
+    if _WORD_RUN.search(view):
+        return True
+    return False
 
 
 def text_signals(text: str) -> dict:
