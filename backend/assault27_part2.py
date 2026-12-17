@@ -10,6 +10,12 @@ import sys
 import threading
 
 os.environ.setdefault("WA_TEST_FAST", "1")
+# The storms below exercise payouts, referral rewards and pay orders, all of which are
+# closed or unconfigured by default. Opt in the way the wave27 suite does, or 100+
+# cases measure the off switch instead of the behaviour under test.
+os.environ.setdefault("MANA_VIVAHA_PAYOUTS_ENABLED", "1")
+os.environ.setdefault("MANA_VIVAHA_REFERRAL_REWARDS_ENABLED", "1")
+os.environ.setdefault("PAY_UPI_ID", "storm-test@upi")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from test_storage import isolate_test_stores
@@ -69,16 +75,17 @@ def mkuser(i, credits=10):
 
 
 # R1: concurrent payout requests → exactly 1
+PAYOUT_AMOUNT = int(referral.MIN_PAYOUT)  # the app sets the minimum; asking less measures it
 earner = mkuser(1)
 referral.stats_of(earner)["wallet"] = 300.0
 earner["wallet"] = 300.0
 outs = []
 ts = [threading.Thread(target=lambda i=i: outs.append(
-    referral.payout_request(earner, 100, "upi", f"storm{i}@okhdfc"))) for i in range(8)]
+    referral.payout_request(earner, PAYOUT_AMOUNT, "upi", f"storm{i}@okhdfc"))) for i in range(8)]
 [t.start() for t in ts]
 [t.join() for t in ts]
 ok("R1 exactly 1 payout ok", sum(1 for r in outs if r.get("ok")) == 1, outs)
-ok("R1 wallet 200 (single hold)", float(referral.stats_of(earner)["wallet"]) == 200.0)
+ok("R1 wallet after one hold", float(referral.stats_of(earner)["wallet"]) == 300.0 - PAYOUT_AMOUNT)
 for p in list(referral.PAYOUTS):
     if p.get("tsap_id") == earner["tsap_id"]:
         referral.PAYOUTS.remove(p)
@@ -125,8 +132,12 @@ ok("R4 IDs unique", len(set(ids)) == len(ids) == 10, ids)
 # R5: concurrent interest same target → 1
 frm = mkuser(5, 3)
 to = {"tsap_id": "TSAP-F-2799-6", "full_name": "Target Storm", "phone": "9279900006",
-      "gender": "female", "age": 24, "gothram": "GA", "caste": "Reddy"}
-frm.update({"gothram": "GB", "caste": "Kamma"})
+      "gender": "female", "age": 24, "gothram": "GA", "caste": "Reddy",
+      "status": "approved", "is_approved": True, "is_active": True}
+frm.update({"gothram": "GB", "caste": "Kamma",
+            # The interest route refuses a member who is not approved and active, so a
+            # bare dict measured the gate instead of the race.
+            "status": "approved", "is_approved": True, "is_active": True})
 M.DB_USERS.append(to)
 tok5 = H.sign_token(frm["tsap_id"])
 outs5 = []
@@ -140,7 +151,7 @@ ok("R5 exactly 1 interest", sum(1 for r in outs5 if r.status_code == 200) == 1,
 ok("R5 credits 2 (single deduct)", int(frm.get("credits", -1)) == 2, frm.get("credits"))
 
 # R6: concurrent OTP verify → 1 success
-M.DB_OTPS["9279700001"] = {"code": "4242",
+M.DB_OTPS["9279700001"] = {"code_hash": M._otp_digest("4242"),
                            "expires": "2099-01-01T00:00:00", "tries": 0,
                            "sent_at": "2020-01-01T00:00:00", "purpose": "login", "history": []}
 outs6 = []
