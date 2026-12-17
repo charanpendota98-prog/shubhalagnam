@@ -2697,11 +2697,9 @@ def guarded_profile_photo(filename: str, request: Request):
     # purpose: the member's per-viewer choice is narrower than "my photo is
     # public", so it wins, and staff keep their existing moderation path below.
     if not is_owner and owners:
-        staff_view = False
         try:
-            require_admin(request, staff_ok=True)
-            staff_view = True
-        except HTTPException:
+            staff_view = admin_role(request) in ("owner", "staff")
+        except Exception:
             staff_view = False
         if not staff_view and not PROFILE_GRANTS.photo_view_allowed(owner_ids, viewer_id, surface="photo"):
             # Same uniform 404 as the other refusals: never confirm a private upload exists.
@@ -2738,20 +2736,30 @@ def guarded_profile_card(filename: str, request: Request):
     is_owner = bool(viewer_id and viewer_id == tsap_id)
     if viewer_id and not is_owner and safety.is_blocked(viewer_id, tsap_id, DB_BLOCKS):
         raise HTTPException(404, "Card not found")
-    if not is_owner:
+    # Read the role without the abuse counter that require_admin bumps on every
+    # refusal: a member opening a card is not an abuse event.
+    try:
+        staff_view = admin_role(request) in ("owner", "staff")
+    except Exception:
+        staff_view = False
+    if not staff_view:
         if _member_viewer(request) is None:
-            try:
-                require_admin(request, staff_ok=True)
-            except HTTPException:
-                # Same uniform 404 as a private card: do not confirm the record exists.
-                raise HTTPException(404, "Card not found")
+            # Same uniform 404 as a private card: do not confirm the record exists.
+            raise HTTPException(404, "Card not found")
         # P1-9: this card renders star, gothram, rasi and dosham and embeds the photo,
         # so it obeys the same per-viewer decision as the profile and the photo route.
-        # The approval check also closes a pre-existing hole: a signed-in member could
-        # fetch the card of a deleted or unapproved member by guessing the TSAP ID.
-        if not _is_approved_profile(profile):
+        # The approval check closes the inherited hole where any signed-in member could
+        # fetch a deleted or unapproved member's card. It deliberately does not apply to
+        # the owner: the site's own rule is that an owner keeps access to their own
+        # record after hiding or deactivating it (backend/test_public_profile_visibility.py
+        # asserts exactly that), and a card only the owner can open is not an exposure.
+        # A member who restricts photos to named viewers withholds the card from everyone
+        # else as well, because the card embeds that photo. There is no photo-less card
+        # variant; adding one needs a second render path and a cache key that carries the
+        # viewer's access, which is not a change to make inside a security fix.
+        if not is_owner and not _is_approved_profile(profile):
             raise HTTPException(404, "Card not found")
-        if not PROFILE_GRANTS.card_view_allowed(tsap_id, viewer_id, surface="card"):
+        if not is_owner and not PROFILE_GRANTS.card_view_allowed(tsap_id, viewer_id, surface="card"):
             raise HTTPException(404, "Card not found")
     path = _media_file(CARD_MEDIA_DIR, filename)
     cache = "private, no-store"
@@ -13840,6 +13848,10 @@ def _operational_health_payload() -> dict:
             "orders": len(PP.PAY_ORDERS),
         },
         "wa_queue": wa_q,
+        # P1-9: a quarantined grant store restricts every member's birth details and
+        # per-viewer photos. An operator has to be able to see that without opening a
+        # member's grants page, so it sits here with the rest of the health view.
+        "profile_grants": PROFILE_GRANTS.audit_health(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
