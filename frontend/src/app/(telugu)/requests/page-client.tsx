@@ -6,7 +6,7 @@
  * • Interest pampu (1 credit; modati 3 FREE); notification queue/delivery separate states
  * • Inbox: vachina requests →  Accept /  Decline (decline returns one request credit once)
  * • Sent: pampina requests + status + accepted-request account contact access
- * • Plans: ₹99 → 5 requests | ₹199 → 12 | ₹299 → 25 | ₹499 → 50 (VIP)  — add-ons + renewal tho
+ * • Plans: ₹99/5 requests, ₹199/12, ₹299/25, ₹499/50 (VIP) — add-ons + renewal tho
  * • Anti-ban WhatsApp status (queue + random gap) chupisthundi
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,7 +28,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { stateFullName } from "@/lib/telugu-data";
 
-type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; per_profile: number; perks?: string[] };
+type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; perks?: string[] };
 type Addon = { code: string; price: number; label: string; label_en?: string; telugu: string; description_en?: string; kind: string };
 type Saved = { saved_at: string; profile: any };
 type Req = {
@@ -71,10 +71,10 @@ function validRequests(value: unknown, owner: string, kind: "inbox" | "sent"): v
 }
 
 const PLANS_FALLBACK: Plan[] = [
-  { code: "S_99", price: 99, profiles: 5, label: "Sambandham", telugu: "₹99 → 5 interest requests", badge: "Entry", per_profile: 20 },
-  { code: "S_199", price: 199, profiles: 12, label: "Family", telugu: "₹199 → 12 interest requests", badge: "", per_profile: 17 },
-  { code: "S_299", price: 299, profiles: 25, label: "Premium", telugu: "₹299 → 25 interest requests", badge: "", per_profile: 12 },
-  { code: "S_499", price: 499, profiles: 50, label: "VIP", telugu: "₹499 → 50 interest requests", badge: "VIP", per_profile: 10 },
+  { code: "S_99", price: 99, profiles: 5, label: "Sambandham", telugu: "5 ఆసక్తి రిక్వెస్ట్‌లు", badge: "Entry" },
+  { code: "S_199", price: 199, profiles: 12, label: "Family", telugu: "12 ఆసక్తి రిక్వెస్ట్‌లు", badge: "" },
+  { code: "S_299", price: 299, profiles: 25, label: "Premium", telugu: "25 ఆసక్తి రిక్వెస్ట్‌లు", badge: "" },
+  { code: "S_499", price: 499, profiles: 50, label: "VIP", telugu: "50 ఆసక్తి రిక్వెస్ట్‌లు", badge: "VIP" },
 ];
 
 const STATUS_STYLE: Record<string, string> = {
@@ -790,7 +790,7 @@ export default function RequestsPage() {
             <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి రిక్వెస్ట్")} subtitle={te ? "ప్లాన్‌ను బట్టి ఆసక్తి రిక్వెస్ట్‌ల సంఖ్య మారుతుంది. డిక్లైన్ చేసినా, లేదా ఏడు రోజుల్లో రిప్లై రాకపోయినా, ఒక రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
             {renewal && (
               <div className="mt-3 rounded-2xl bg-cream border border-gold/30 p-3 text-[12px] text-gray-700">
-                {te ? <> <b>Renewal price (పాత customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b>. చెల్లింపు ఇంకా తెరవలేదు — ధర సూచన కోసం మాత్రమే.</> : <> <b>Renewal price (existing customers):</b> ₹{renewal.price} → <b>{renewal.profiles} interest requests</b>. Paid checkout has not opened yet, so the price is shown for reference only.</>}
+                {te ? <> <b>Renewal price (పాత customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. చెల్లింపు ఇంకా తెరవలేదు — ధర సూచన కోసం మాత్రమే.</> : <> <b>Renewal price (existing customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. Paid checkout has not opened yet, so the price is shown for reference only.</>}
                 {myId && <div className="mt-3 max-w-sm"><PayBox planCode={renewal.code} price={renewal.price} label={te ? "ప్లాన్ రిన్యూ చేయండి" : "Renew plan"} tsapId={myId} /></div>}
               </div>
             )}

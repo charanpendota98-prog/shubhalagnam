@@ -16,7 +16,7 @@ import BureauWorkspaceConsole from "@/components/BureauWorkspaceConsole";
 
 type BureauPlan = {
   code: string; price: number; profiles: number; validity_days: number;
-  label: string; telugu: string; badge: string; per_profile: number; perks?: string[]; perksTe?: string[];
+  label: string; telugu: string; badge: string; perks?: string[]; perksTe?: string[];
 };
 
 export default function BureauPage() {
