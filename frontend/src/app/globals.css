@@ -3542,35 +3542,12 @@ textarea.ds-control { min-height: 6rem; }
   white-space: nowrap;
   color: var(--ds-text-muted);
 }
-.route-context__live {
-  display: inline-flex;
-  align-items: center;
-  gap: .3rem;
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding: .28rem .52rem;
-  border: 1px solid rgba(15,118,110,.22);
-  border-radius: var(--ds-radius-pill);
-  background: rgba(240,253,250,.8);
-  color: var(--peacock-dark);
-  font-size: .61rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.route-context__live i {
-  width: .36rem;
-  height: .36rem;
-  border-radius: 50%;
-  background: var(--ds-success);
-  box-shadow: 0 0 0 3px rgba(15,118,110,.12);
-}
 @media (max-width: 639px) {
   .route-context__inner { width: min(calc(100% - 1.25rem), var(--ds-content-max)); min-height: 2.85rem; gap: .4rem; }
   .route-context__icon { width: 1.7rem; height: 1.7rem; }
   .route-context__zone { font-size: .625rem; }
   .route-context__label { font-size: .7rem; }
   .route-context__note { display: none; }
-  .route-context__live { margin-left: auto; font-size: .58rem; padding-inline: .45rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .route-frame::before, .route-frame::after { filter: none; }
@@ -3618,7 +3595,6 @@ textarea.ds-control { min-height: 6rem; }
 .wedding-editorial-theme-notice{padding:9px 16px;background:#341f27;color:#fff4dc;text-align:center;font-size:11px;letter-spacing:.04em;position:relative;z-index:80}
 .wedding-editorial-theme .brand-header{background:rgba(255,253,248,.97);border-bottom:1px solid #dfd1ba;box-shadow:0 3px 16px #50342608;}
 .wedding-editorial-theme .route-context{background:#f4eee4;border-block:1px solid #e6d9c7;box-shadow:none;}
-.wedding-editorial-theme .route-context__live{border-color:#d3c3aa;background:#fffcf7;color:#694d30;}
 .wedding-editorial-theme .mv-intro{background:#f1e8db;color:#422535;border-bottom:1px solid #ddcbb5;}
 .wedding-editorial-theme .mv-intro h1{color:#551b31;letter-spacing:-.035em;}
 .wedding-editorial-theme .route-frame__content{background:#fbf8f2;}
@@ -3754,7 +3730,6 @@ html[data-lang="te"] .wedding-note h2{font-size:27px;}
 .wedding-editorial-theme .route-context__label{color:#fff5e5;font-weight:600;letter-spacing:.01em;}
 .wedding-editorial-theme .route-context__note{color:#cfbbc1;}
 .wedding-editorial-theme .route-context__slash{color:#8c6a76;}
-.wedding-editorial-theme .route-context__live{color:#e4cda4;background:#ffffff08;border-color:#ac8a5555;border-radius:3px;}
 .wedding-editorial-theme .mv-intro{background:radial-gradient(ellipse at 95% 0%,#704c3625,transparent 50%),linear-gradient(120deg,#281b22,#3b202d);border-bottom:1px solid #d2b17c;color:#fff4e4;}
 .wedding-editorial-theme .mv-intro h1{color:#fff4e4;font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.035em;line-height:1.15;}
 html[data-lang="te"] .wedding-editorial-theme .mv-intro h1{font-family:inherit;font-weight:700;line-height:1.6;letter-spacing:-.025em;}

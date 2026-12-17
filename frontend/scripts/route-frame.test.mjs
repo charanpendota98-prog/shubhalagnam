@@ -23,7 +23,7 @@ test("core workspaces have explicit bilingual context metadata", () => {
     assert.match(frame, new RegExp(`"${key.replace("/", "\\/")}":`), `${key} needs route context`);
   }
   assert.match(frame, /No star-only score, invented chart, or marriage verdict/);
-  assert.match(frame, /Star-only score, ఊహించిన chart లేదా వివాహ తీర్పు లేదు/);
+  assert.match(frame, /నక్షత్రం మాత్రమే చూసి ఇచ్చే మార్కు లేదు, ఊహించిన జాతక చిత్రం లేదా వివాహ తీర్పు లేదు/);
 });
 
 test("the default Telugu route context carries no English outside the allow-list", () => {
@@ -37,6 +37,95 @@ test("the default Telugu route context carries no English outside the allow-list
     assert.ok(value, `default ${field} must exist`);
     const outside = (value.match(/[A-Za-z][A-Za-z'-]*/g) || []).filter((w) => !ALLOWED_ENGLISH.has(w.toLowerCase()));
     assert.deepEqual(outside, [], `default ${field} carries English outside the allow-list: ${outside.join(", ")}`);
+  }
+});
+
+test("every visitor route that is not a member workspace declares its own context", () => {
+  // The fallback context says "Member workspace", which is true of a member's own
+  // area and false of a public page. /about got its own entry on 15 December; the
+  // rest of the visitor routes must not inherit the fallback, and their Telugu
+  // must read as Telugu: a Latin word in a Telugu field is allowed only when
+  // scripts/i18n-audit.mjs lists it as everyday English (QR, link, biodata,
+  // report). The staff surfaces are deliberately absent: the frame shows no trail
+  // there at all, which is the correct answer, not a missing context.
+  const visitor = [
+    "/contact", "/contact/resolve", "/compare", "/bureau", "/p", "/r",
+    "/referral/register", "/review", "/vendors/campaign", "/vendors/kit", "/vendors/register",
+    // The two parent routes were reachable with their own page and no redirect, so
+    // they get the same treatment: a visitor who lands on /vendors and then clicks
+    // into /vendors/kit must not get a trail on one and nothing on the other.
+    "/vendors", "/referral",
+  ];
+  const suppressed = frame.slice(frame.indexOf("const NO_CONTEXT_BAR"), frame.indexOf("function routeKey"));
+  for (const key of visitor) {
+    const index = frame.indexOf(`"${key}": {`);
+    assert.ok(index > 0, `${key} needs a route context of its own`);
+    const entry = frame.slice(index, frame.indexOf("},", index));
+    assert.match(entry, /intro: "none"/, `${key} owns its h1; the shared band must not add a second one`);
+    for (const field of ["zone", "label", "note", "zoneTe", "labelTe", "noteTe"]) {
+      const value = (entry.match(new RegExp(`${field}: "([^"]+)"`)) || [])[1] || "";
+      assert.ok(value, `${key} needs ${field}`);
+    }
+    for (const field of ["zoneTe", "labelTe", "noteTe"]) {
+      const value = (entry.match(new RegExp(`${field}: "([^"]+)"`)) || [])[1] || "";
+      assert.match(value, /[\u0C00-\u0C7F]/, `${key} ${field} must be Telugu`);
+      const outside = (value.match(/[A-Za-z][A-Za-z'-]*/g) || []).filter((word) => !ALLOWED_ENGLISH.has(word.toLowerCase()));
+      assert.deepEqual(outside, [], `${key} ${field} carries English outside the allow-list: ${outside.join(", ")}`);
+    }
+    assert.ok(
+      !suppressed.includes(`"${key}"`),
+      `${key} declares a context but the bar is suppressed for it, so nobody sees it`,
+    );
+  }
+  // A nested route only wins when its own directory declares the context, so a
+  // vendor id, a review token or a CMS slug still lands on its parent route.
+  assert.match(frame, /if \(ROUTES\[nested\]\) return nested;/);
+});
+
+test("no route context carries English outside the allow-list, apart from named initialisms", () => {
+  // The same rule the default context is held to, applied to every entry: a Latin
+  // word in a Telugu field has to be everyday English the site keeps in English
+  // (scripts/i18n-audit.mjs ALLOWED_ENGLISH). The four exceptions are named one by
+  // one, not matched by an all-caps pattern, because a pattern would also wave
+  // through anything else written in capitals:
+  //   RSVP  the reply term on /events, which members meet on the invitation itself
+  //   SLO   the reliability term on /status
+  //   DR    disaster recovery on /status
+  // The audit's own isNonCopy() already treats short all-caps tokens as non-copy,
+  // so the guard agrees with the audit instead of inventing a second rule.
+  const INITIALISMS = new Set(["RSVP", "SLO", "DR"]);
+  const body = frame.slice(frame.indexOf("const ROUTES"), frame.indexOf("\n};", frame.indexOf("const ROUTES")));
+  const offenders = [];
+  for (const entry of body.matchAll(/^ {2}"([^"]+)": \{(.*)\},?$/gm)) {
+    const [, route, rest] = entry;
+    for (const field of ["zoneTe", "labelTe", "noteTe", "headlineTe", "leadTe"]) {
+      const value = (rest.match(new RegExp(`${field}: '([^']*)'|${field}: "([^"]*)"`)) || []).slice(1).find(Boolean) || "";
+      if (!value) continue;
+      const outside = (value.match(/[A-Za-z][A-Za-z'-]*/g) || [])
+        .filter((word) => !ALLOWED_ENGLISH.has(word.toLowerCase()) && !INITIALISMS.has(word.toUpperCase()));
+      if (outside.length) offenders.push(`${route} ${field}: ${outside.join(", ")}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `English outside the allow-list in Telugu route copy:\n${offenders.join("\n")}`);
+});
+
+test("the routes that stay deliberately trail-less stay on the suppression list", () => {
+  // What this proves: the eight routes below are still listed in NO_CONTEXT_BAR, so
+  // the frame still suppresses their context bar. They lost their browser-level
+  // assertion when the wave-36 clean-up deleted the community-discovery, editorial
+  // community and wedding-tools preview specs, and this is the cheap static stand-in
+  // for it.
+  //
+  // What this does NOT prove: that they render trail-less. This reads the source, not
+  // the page. If one of these routes starts rendering a bar - a nested entry added
+  // above it, a key removed from the list, the frame's condition changed - this test
+  // will still pass. Restoring the browser assertion is the only thing that would
+  // catch that, and until it is restored the gap is real. /offline is not in this
+  // list because private-offline-preview.spec.ts still asserts its bar count in a
+  // browser.
+  const suppressed = frame.slice(frame.indexOf("const NO_CONTEXT_BAR"), frame.indexOf("function routeKey"));
+  for (const route of ["/castes", "/districts", "/channels", "/stories", "/biodata", "/lagna-patrika", "/muhurtham", "/pelli-choopulu"]) {
+    assert.ok(suppressed.includes(`"${route}"`), `${route} must stay on the suppression list until a browser test covers it`);
   }
 });
 

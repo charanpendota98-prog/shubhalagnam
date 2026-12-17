@@ -556,11 +556,6 @@
   },
   {
     "file": "frontend/tests/te-vocabulary-surfaces.spec.ts",
-    "word": "publish",
-    "keyword": "రివ్యూ చేసే వరకు ఏదీ publish కాదు"
-  },
-  {
-    "file": "frontend/tests/te-vocabulary-surfaces.spec.ts",
     "word": "safety",
     "keyword": "safety ని వెరిఫై చేయదు"
   },
