@@ -165,6 +165,19 @@ def run_suite():
     email_channel.EMAIL_MODE = "mock"
     c = TestClient(M.app)
 
+    # The app issues the CSRF cookie together with the member session cookie, and the
+    # double-submit check wants that exact value echoed back in the header. Until this
+    # was added every write below was refused at the gate (403 csrf_required) before it
+    # reached the handler, so the assertions after them were never evaluated: a green
+    # suite that was stopped at the door. Nothing here weakens the gate; it gives the
+    # harness the credential the browser would have.
+    csrf_cookie = M.MEMBER_CSRF_COOKIE
+
+    def post(path, **kwargs):
+        # Re-read the jar on every write so a rotated cookie cannot leave the header stale.
+        c.headers.update({"X-CSRF-Token": c.cookies.get(csrf_cookie) or ""})
+        return c.post(path, **kwargs)
+
     def register(name, phone, email, dob):
         from testutil_photos import TEST_PROFILE_PHOTO
         payload = {
@@ -174,7 +187,7 @@ def run_suite():
             "phone": phone, "password": "Test-passw0rd-2026!", "email": email,
             "photo_private": "true", "consent_confirmed": "true", "photo_consent_confirmed": "true",
         }
-        resp = c.post("/api/register", data=payload,
+        resp = post("/api/register", data=payload,
                       files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
         return resp
 
@@ -187,6 +200,9 @@ def run_suite():
         return FAIL
     a_id = r_a.json()["tsap_id"].upper()
     b_id = r_b.json()["tsap_id"].upper()
+    if not c.cookies.get(csrf_cookie):
+        raise SystemExit("the app did not issue a CSRF cookie with the member session")
+
 
     # 11a. search payload has no raw phone (approve in-store so it is listed)
     for u in M.DB_USERS:
@@ -195,7 +211,11 @@ def run_suite():
     # Deliberately signed out: the teaser is the payload a stranger gets, and the check
     # is that it carries no contact string. The teaser shape is pinned with it so a
     # future change that quietly starts returning member fields fails here.
-    s = c.get(f"/api/search/{b_id}")
+    # A cookie-less client, because `c` carries the member session from registration: the
+    # check said "signed out" while sending a session cookie, so it was reading the
+    # signed-in payload and failing on a shape it was never meant to see.
+    stranger = TestClient(M.app)
+    s = stranger.get(f"/api/search/{b_id}")
     body = s.text
     check("11a. search payload omits raw phone", s.status_code == 200 and "9862222222" not in body, s.status_code)
     _anon = s.json()
@@ -205,21 +225,21 @@ def run_suite():
           {"teaser": _anon.get("teaser"), "keys": sorted((_anon.get("profile") or {}).keys())[:8]})
 
     # 12. not mutual -> 403
-    r12 = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
+    r12 = post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
     check("12. issue without acceptance -> 403 not_mutual",
           r12.status_code == 403 and "not_mutual" in r12.text, (r12.status_code, r12.text[:200]))
 
     # accept an interest directly in store (respond flow covered elsewhere)
     M.DB_INTERESTS.append({"id": "cr-test-1", "from_id": a_id, "to_id": b_id,
                            "status": "accepted", "created_at": time.time()})
-    r12b = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
+    r12b = post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
     d12 = r12b.json() if r12b.headers.get("content-type", "").startswith("application/json") else {}
     check("12a. issue after acceptance -> 200 + token", r12b.status_code == 200 and bool(d12.get("token")),
           (r12b.status_code, r12b.text[:200]))
     check("12b. bilingual issue copy", bool(d12.get("message_telugu")) and bool(d12.get("message_en")))
 
     token = d12.get("token", "")
-    r13 = c.post("/api/contact/resolve", json={"token": token})
+    r13 = post("/api/contact/resolve", json={"token": token})
     d13 = r13.json() if r13.headers.get("content-type", "").startswith("application/json") else {}
     masked = S12.mask_phone("9862222222")
     check("13. resolve -> wa_link + masked only",
@@ -231,22 +251,22 @@ def run_suite():
           and "9862222222" not in str(d13.get("phone_masked", "")), d13)
     check("14a. issue response has no digits", "9862222222" not in r12b.text)
     # /api/unlock must not return raw digits any more
-    ru = c.post("/api/unlock", json={"viewer_id": a_id, "target_id": b_id})
+    ru = post("/api/unlock", json={"viewer_id": a_id, "target_id": b_id})
     check("14b. /api/unlock accepted -> success, no raw phone",
           ru.status_code == 200 and ru.json().get("success") is True and "phone" not in ru.json()
           and "9862222222" not in ru.text, (ru.status_code, ru.text[:200]))
 
-    r13b = c.post("/api/contact/resolve", json={"token": token})
+    r13b = post("/api/contact/resolve", json={"token": token})
     check("13a. replay via API -> 410", r13b.status_code == 410, r13b.status_code)
 
     # 13b. block revokes outstanding token and blocks new issue
-    r14 = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
+    r14 = post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
     token2 = r14.json().get("token", "") if r14.status_code == 200 else ""
-    rb = c.post("/api/block", json={"tsap_id": a_id, "block_id": b_id})
+    rb = post("/api/block", json={"tsap_id": a_id, "block_id": b_id})
     check("13b. block succeeds", rb.status_code == 200, (rb.status_code, rb.text[:200]))
-    r15 = c.post("/api/contact/resolve", json={"token": token2})
+    r15 = post("/api/contact/resolve", json={"token": token2})
     check("13c. outstanding token revoked by block -> 403/410", r15.status_code in (403, 410), r15.status_code)
-    r16 = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
+    r16 = post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
     check("13d. new issue after block -> 403", r16.status_code == 403, r16.status_code)
 
     # per-viewer cap and report revocation (unit level, fresh pair)
@@ -255,7 +275,7 @@ def run_suite():
     capped = CR.issue_token("TSAPCAP01", "TSAPCAP02")
     check("15. per-viewer outstanding cap -> too_many", capped.get("ok") is False and capped.get("reason") == "too_many", capped)
     tk = CR.issue_token("TSAPRPT01", "TSAPRPT02")["token"]
-    rr = c.post("/api/report", json={"reporter_id": "TSAPRPT01", "target_id": "TSAPRPT02", "category": "fake_profile", "detail": "x"})
+    rr = post("/api/report", json={"reporter_id": "TSAPRPT01", "target_id": "TSAPRPT02", "category": "fake_profile", "detail": "x"})
     CR.invalidate_pair("TSAPRPT01", "TSAPRPT02")
     check("15a. revoked pair token resolves as revoked",
           CR.resolve_token(tk, "TSAPRPT01", [{"from_id": "TSAPRPT01", "to_id": "TSAPRPT02", "status": "accepted"}], no_block).get("reason") == "revoked")
