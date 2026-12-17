@@ -7,12 +7,16 @@ const SITE = process.env.SITE_URL || "https://manavivaha.in";
 export default function sitemap(): MetadataRoute.Sitemap {
   // Deterministic content revision timestamp so crawlers are not misled by per-request Date() churn (MV-017).
   const now = new Date("2026-11-13T00:00:00.000Z");
-  const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
+  // Set this to the date the /channels copy change actually deploys, not the date the patch
+  // was cut: a lastmod a day or two early is the churn MV-017 exists to prevent. The deploy
+  // step owns this value. Routes without an entry here keep the baseline date above.
+  const CHANNELS_COPY_REVISED = "2026-12-17T00:00:00.000Z";
+  const routes: { path: string; priority: number; freq: MetadataRoute.Sitemap[number]["changeFrequency"]; updated?: string }[] = [
     { path: "/", priority: 1.0, freq: "daily" },
     { path: "/about", priority: 0.7, freq: "monthly" },
     { path: "/register", priority: 0.95, freq: "weekly" },
     { path: "/pricing", priority: 0.95, freq: "weekly" },
-    { path: "/channels", priority: 0.9, freq: "daily" },
+    { path: "/channels", priority: 0.9, freq: "daily", updated: CHANNELS_COPY_REVISED },
     { path: "/verify", priority: 0.8, freq: "monthly" },
     { path: "/terms", priority: 0.4, freq: "yearly" },
     { path: "/privacy", priority: 0.4, freq: "yearly" },
@@ -42,7 +46,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const base = routes.map((r) => ({
     url: `${SITE}${r.path}`,
-    lastModified: now,
+    lastModified: r.updated ? new Date(r.updated) : now,
     changeFrequency: r.freq,
     priority: r.priority,
   }));
