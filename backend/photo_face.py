@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 
 import photo_gate
 import sandbox_gates
@@ -14,15 +15,43 @@ import sandbox_gates
 _MODEL = Path(__file__).parent / 'models/face_detection_yunet/face_detection_yunet_2023mar.onnx'
 _MODEL_SHA = '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4'
 _GATE = threading.Lock()
+
+# ---- Capacity, stated as numbers ------------------------------------------------
+# How many face-check children this box runs at once. One, because each child peaks
+# around 170 MiB and the box is 1 GiB: two at once risks OOM, which is worse than a
+# short wait. Changing this number without measuring free memory turns a queueing
+# problem into an outage.
+FACE_CHECK_CONCURRENCY = 1
+# How long a member's request waits for the slot before being told the site is busy.
+# Under one child cycle, so a waiter has a real chance of getting in, and short enough
+# that waiters cannot tie up the server's worker threads.
+FACE_CHECK_WAIT_SECONDS = float(os.environ.get("MANA_VIVAHA_FACE_CHECK_WAIT_SECONDS", "3") or 3)
+# The child's own wall limit. A slow box makes contention worse, because the winner
+# holds the slot for longer.
+FACE_CHECK_CHILD_TIMEOUT_SECONDS = float(os.environ.get("MANA_VIVAHA_FACE_CHECK_TIMEOUT_SECONDS", "5") or 5)
 _MESSAGES = {
  'NO_FACE': ('No clear face was detected. Choose a recent, front-facing portrait with your face unobstructed. This automatic check can miss a valid photo; try another clear portrait.', 'స్పష్టమైన ముఖం కనిపించలేదు. ముఖం పూర్తిగా కనిపించేలా, ముందు నుంచి ఇటీవల తీసిన ఫోటోను ఎంచుకోండి. ఈ స్వయంచాలక తనిఖీ సరైన ఫోటోను కూడా గుర్తించకపోవచ్చు; మరో స్పష్టమైన ఫోటోతో ప్రయత్నించండి.'),
  'MULTIPLE_FACES': ('More than one face was detected. Choose a portrait showing only the person represented by this profile. Detection can be wrong; try another clear portrait.', 'ఒకటి కంటే ఎక్కువ ముఖాలు కనిపించాయి. ఈ ప్రొఫైల్‌లోని వ్యక్తి మాత్రమే ఉన్న ఫోటోను ఎంచుకోండి. తనిఖీలో పొరపాటు ఉండవచ్చు; మరో స్పష్టమైన ఫోటోతో ప్రయత్నించండి.'),
  'FACE_CHECK_UNAVAILABLE': ('The photo face check could not finish. Your form is still here. Try a smaller clear JPEG portrait or retry shortly. Your photo has not been approved.', 'ఫోటోలో ముఖాన్ని తనిఖీ చేయలేకపోయాం. మీ వివరాలు ఇక్కడే ఉన్నాయి. తక్కువ పరిమాణంలో ఉన్న స్పష్టమైన JPEG ఫోటోతో లేదా కొద్దిసేపటి తర్వాత ప్రయత్నించండి. మీ ఫోటో ఆమోదించబడలేదు.'),
+ # Busy is not the same truth as failed, and one string covering both made members
+ # decide wrongly about whether to retry. Busy means the site is working on other
+ # photos; the photo itself was never judged.
+ 'FACE_CHECK_BUSY': ('The site is checking other photos right now. Your form is still here and your photo has not been judged yet. Try again in a moment.', 'ఈ క్షణంలో సైట్ మరో ఫోటోలను తనిఖీ చేస్తోంది. మీ వివరాలు ఇక్కడే ఉన్నాయి, మీ ఫోటో ఇంకా తనిఖీ చేయబడలేదు. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.'),
 }
 
 def _failure(reason):
  en,te = _MESSAGES[reason]
- return {'ok':False,'reason':reason,'en':en,'te':te,'checks':{'face_eligibility':'unconfirmed' if reason=='FACE_CHECK_UNAVAILABLE' else 'not_eligible'}}
+ # FACE_CHECK_BUSY is the same 503 to the client as FACE_CHECK_UNAVAILABLE (both mean
+ # "not now"), but it is a different truth and it says so in the message. The umbrella
+ # reason keeps the API's status mapping unchanged; the code carries the distinction
+ # for logs and for the member's own reading of the message.
+ api_reason = 'FACE_CHECK_UNAVAILABLE' if reason == 'FACE_CHECK_BUSY' else reason
+ out = {'ok':False,'reason':api_reason,'en':en,'te':te,
+        'checks':{'face_eligibility':'unconfirmed' if api_reason=='FACE_CHECK_UNAVAILABLE' else 'not_eligible'}}
+ if reason == 'FACE_CHECK_BUSY':
+  out['code'] = 'FACE_CHECK_BUSY'
+  out['retry_after_seconds'] = int(FACE_CHECK_WAIT_SECONDS) or 1
+ return out
 
 def _clean_box(raw):
  """Detector box in original-frame pixels: four non-negative ints with a real size.
@@ -42,17 +71,21 @@ def check_photo_face(data: bytes) -> dict:
  if _bypass:
   print("[photo_face] SANDBOX FACE BYPASS ACTIVE (%s): face check skipped, not a production path" % _why, flush=True)
   return {'ok':True,'reason':'FACE_ELIGIBLE','en':'Sandbox bypass: the face check was skipped in a non-production environment.','te':'సాండ్‌బాక్స్ బైపాస్: ప్రొడక్షన్ కాని వాతావరణంలో ముఖ తనిఖీ దాటవేయబడింది.','checks':{'face_eligibility':'sandbox_bypass','sandbox_bypass':_why}}
- if not data or len(data)>5*1024*1024 or not _GATE.acquire(blocking=False):
+ if not data or len(data)>5*1024*1024:
   return _failure('FACE_CHECK_UNAVAILABLE')
- _fd=photo_gate.acquire_photo_gate()
+ _deadline=time.monotonic()+FACE_CHECK_WAIT_SECONDS
+ if not _GATE.acquire(timeout=max(0.0,_deadline-time.monotonic())):
+  # The slot did not free inside the member's wait: the site is busy, not broken.
+  return _failure('FACE_CHECK_BUSY')
+ _fd=photo_gate.acquire_photo_gate(wait_seconds=max(0.0,_deadline-time.monotonic()))
  if _fd is None:
   _GATE.release()
-  return _failure('FACE_CHECK_UNAVAILABLE')
+  return _failure('FACE_CHECK_BUSY')
  try:
   if not _MODEL.is_file() or hashlib.sha256(_MODEL.read_bytes()).hexdigest()!=_MODEL_SHA:
    return _failure('FACE_CHECK_UNAVAILABLE')
   env={'PATH':os.environ.get('PATH','/usr/bin:/bin'),'PYTHONPATH':os.environ.get('PYTHONPATH',''),'OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','OPENCV_LOG_LEVEL':'SILENT'}
-  p=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--worker'],input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,timeout=5,check=False)
+  p=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--worker'],input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,timeout=FACE_CHECK_CHILD_TIMEOUT_SECONDS,check=False)
   if p.returncode or len(p.stdout)>512:return _failure('FACE_CHECK_UNAVAILABLE')
   count=json.loads(p.stdout).get('faces')
   if type(count) is not int or count<0 or count>5000:return _failure('FACE_CHECK_UNAVAILABLE')
