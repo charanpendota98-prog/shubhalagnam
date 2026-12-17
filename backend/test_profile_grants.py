@@ -19,7 +19,8 @@ What is asserted:
   * the card, preview image, top-matches and broadcast caption obey the same decision;
   * an expired grant dies while the cache is warm, a corrupt store restricts instead
     of publishing, one log rotation loses nothing, concurrent appends lose no rows,
-    and a grant whose audit row cannot be written is rolled back.
+    and a grant whose audit row cannot be written is rolled back while a revoke is
+    applied and recorded as a gap.
 """
 from pathlib import Path
 import sys, os, json, secrets, hashlib
@@ -256,18 +257,24 @@ try:
 finally:
     G._now = _real_now
 
-# ── 8d. a corrupt store fails closed, and refuses to be overwritten ───────────
+# ── 8d. a corrupt store is quarantined, restricts, and can be restored per member ─
 state_file = Path(G.state_path())
 state_file.write_text("{ this is not json")
-assert G.store_status() == "unreadable"
+assert G.store_status() == "quarantined", G.store_status()
+quarantined = list(state_file.parent.glob(state_file.name + ".corrupt-*"))
+rows.append({"case": "corrupt store is moved aside, not re-parsed", "method": "unit", "path": "store",
+             "expected": 1, "actual": len(quarantined), "pass": len(quarantined) == 1, "leaked": []})
+assert len(quarantined) == 1, quarantined
 profile = search_payload(OWNER, H["granted"])
 rows[-1]["pass"] &= "star" not in profile
-assert "star" not in profile, "a corrupt store must restrict, not publish"
-check("corrupt store: birth details denied", "GET", "/api/profile/%s/birth-details" % OWNER, 403, H["granted"])
-check("corrupt store: a grant is refused, not written blind", "POST",
-      "/api/profile/%s/grants" % OWNER, 503, H["owner"], {"viewer_id": GRANTED, "field": "photo"})
-state_file.unlink()
-assert G.store_status() == "absent", "a missing store is a different state from a broken one"
+assert "star" not in profile, "a quarantined store must restrict, not publish"
+check("quarantined store: birth details denied", "GET", "/api/profile/%s/birth-details" % OWNER, 403,
+      H["granted"])
+check("quarantined store: a member can restore their own choice", "POST",
+      "/api/profile/%s/grants/settings" % OWNER, 200, H["owner"],
+      {"field": "birth_details", "mode": "public"})
+assert G.setting(OWNER, "birth_details") == "public", "the member's explicit choice wins"
+assert G.setting(STRANGER, "birth_details") == "per_viewer", "every other member stays restricted"
 G.set_setting(OWNER, "birth_details", "per_viewer")
 G.set_setting(OWNER, "photo", "per_viewer")
 G.grant(OWNER, GRANTED, "birth_details")
@@ -323,6 +330,62 @@ try:
 finally:
     G.atomic_append_line = _real_append
 
+# ── 8g. a revoke is never refused, and a failed grant undoes only its own row ─
+_real_append2 = G.atomic_append_line
+def _broken_append2(*args, **kwargs):
+    raise OSError("log path is a directory (synthetic)")
+
+G.grant(OWNER, GRANTED, "birth_details")
+assert G.active_grant(OWNER, GRANTED, "birth_details") is not None
+G.atomic_append_line = _broken_append2
+try:
+    _, body = check("revoke with a broken audit writer still removes access", "POST",
+                    "/api/profile/%s/grants/revoke" % OWNER, 200, H["owner"],
+                    {"viewer_id": GRANTED, "field": "birth_details"})
+    rows[-1]["pass"] &= (body or {}).get("revoked") is True and (body or {}).get("audited") is False
+    rows[-1]["pass"] &= bool((body or {}).get("warning_en"))
+    assert (body or {}).get("revoked") is True, body
+    assert G.active_grant(OWNER, GRANTED, "birth_details") is None, "the revoke must be applied"
+    assert G.audit_health()["audit_gaps"] >= 1, "the missing row must be recorded as a gap"
+
+    # A grant that cannot be recorded is still refused, and it undoes only its own row.
+    G.atomic_append_line = _real_append2
+    G.grant(OWNER, GRANTED, "birth_details")
+    G.atomic_append_line = _broken_append2
+    try:
+        G.grant(OWNER, STRANGER, "birth_details")
+        raised_grant = False
+    except G.AuditWriteFailed:
+        raised_grant = True
+    rows.append({"case": "failed grant undoes only its own row", "method": "unit", "path": "grant",
+                 "expected": "refused, other grant intact",
+                 "actual": "refused" if raised_grant else "succeeded",
+                 "pass": raised_grant and G.active_grant(OWNER, GRANTED, "birth_details") is not None,
+                 "leaked": []})
+    assert raised_grant, "a grant with no audit row must be refused"
+    assert G.active_grant(OWNER, GRANTED, "birth_details") is not None, "another member's grant was undone"
+finally:
+    G.atomic_append_line = _real_append2
+
+# ── 8h. an OSError while saving is a 503, not a 500 ─────────────────────────
+_real_dump = G.atomic_json_dump
+def _broken_dump(*args, **kwargs):
+    raise OSError("read-only state directory (synthetic)")
+G.atomic_json_dump = _broken_dump
+try:
+    check("read-only store returns 503, not 500", "POST", "/api/profile/%s/grants/settings" % OWNER,
+          503, H["owner"], {"field": "photo", "mode": "public"})
+finally:
+    G.atomic_json_dump = _real_dump
+
+# ── 8i. the quarantined store is visible to an operator ─────────────────────
+health = M._operational_health_payload()
+rows.append({"case": "operator health shows the quarantined store", "method": "unit", "path": "health",
+             "expected": "quarantined", "actual": health.get("profile_grants", {}).get("store_status"),
+             "pass": health.get("profile_grants", {}).get("store_status") == "quarantined", "leaked": []})
+assert health.get("profile_grants", {}).get("store_status") == "quarantined", health.get("profile_grants")
+assert health.get("profile_grants", {}).get("audit_gaps", 0) >= 1
+
 # ── 9. a hidden profile serves nothing, grant or not ─────────────────────────
 G.grant(OWNER, GRANTED, "birth_details")
 owner.update(status="deleted", is_active=False, is_approved=False)
@@ -330,6 +393,9 @@ assert M._persist_core_state()
 check("hidden profile birth details denied", "GET", "/api/profile/%s/birth-details" % OWNER, 404, H["granted"])
 check("hidden profile photo denied", "GET", "/photos/" + PHOTO, 404, H["granted"])
 check("hidden profile card denied", "GET", "/cards/%s.png" % OWNER, 404, H["granted"])
+# The owner keeps access to their own card after hiding: that is the site's existing
+# rule (backend/test_public_profile_visibility.py asserts it) and it is not an exposure.
+check("hidden profile card still served to its owner", "GET", "/cards/%s.png" % OWNER, 200, H["owner"])
 
 summary = {"count": len(rows), "pass": sum(1 for r in rows if r["pass"]),
            "fail": [(r["case"], r["actual"], r["leaked"]) for r in rows if not r["pass"]]}
