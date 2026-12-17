@@ -10027,7 +10027,7 @@ def _otp_send_locked(payload: dict):
                 return JSONResponse(status_code=429, content={
                     "success": False,
                     "retry_after": retry_after,
-                    "message_telugu": f"⏳ {retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
+                    "message_telugu": f"{retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
                 })
         except (TypeError, ValueError):
             pass
@@ -11802,7 +11802,7 @@ def admin_abuse(request: Request = None):
     snap["verified_phones"] = len(VERIFIED_PHONES)
     snap["duplicate_phone_accounts"] = len([u for u in DB_USERS if u.get("duplicate_phone")])
     snap["consent_events"] = len(CONSENT_LEDGER)
-    snap["message_telugu"] = "🚨 ఈ numbers periguthunte attack/spam — rate limit tight చెయ్యండి (TSAP_RATE_LIMIT)"
+    snap["message_telugu"] = "ఈ numbers periguthunte attack/spam — rate limit tight చెయ్యండి (TSAP_RATE_LIMIT)"
     return snap
 
 
