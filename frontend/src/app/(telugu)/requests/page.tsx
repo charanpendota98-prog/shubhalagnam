@@ -1,3 +1,8 @@
+// The account shell must not be prerendered. A prerendered /me or /requests is one
+// build-time copy of a per-member page: it is served from the shared cache to every
+// visitor, signed in or not, and it is the copy that carries no member state at all.
+export const dynamic = "force-dynamic";
+
 import {translateMetadata} from "@/lib/locale-metadata";
 import type { Metadata } from "next";
 import RequestsPageClient from "./page-client";
