@@ -44,8 +44,17 @@ const SITE_JSON_LD = {
       "@type": "Organization",
       "@id": `${SITE}/#org`,
       name: "Mana Vivaha",
-      alternateName: "మన వివాహ",
+      // The domain spelling is how people type the brand, and the Telugu name is
+      // how families say it. Both are true names for this organisation, so both
+      // are declared; no invented variant and no unverified sameAs profile.
+      alternateName: ["మన వివాహ", "Manavivaha"],
       url: SITE,
+      description:
+        "Telugu matrimony site for families in Telangana and Andhra Pradesh: member-submitted profiles, manual photo and ID review, and contact only after the profile owner accepts an interest request.",
+      areaServed: [
+        { "@type": "State", name: "Telangana" },
+        { "@type": "State", name: "Andhra Pradesh" },
+      ],
       logo: `${SITE}/icons/icon-512.png`,
       knowsLanguage: ["te", "en"],
       ...(CONTACT_POINT ? { contactPoint: CONTACT_POINT } : {}),
@@ -55,14 +64,12 @@ const SITE_JSON_LD = {
       "@id": `${SITE}/#site`,
       url: SITE,
       name: "Mana Vivaha — Telugu Matrimony",
-      alternateName: "మన వివాహ — తెలుగు మ్యాట్రిమోనీ",
+      alternateName: ["మన వివాహ — తెలుగు మ్యాట్రిమోనీ", "Manavivaha"],
       inLanguage: ["te-IN", "en-IN"],
       publisher: { "@id": `${SITE}/#org` },
-      potentialAction: {
-        "@type": "SearchAction",
-        target: { "@type": "EntryPoint", urlTemplate: `${SITE}/search/{search_term_string}` },
-        "query-input": "required name=search_term_string",
-      },
+      // No SearchAction: its template pointed at /search/{term}, which answers
+      // 404 — /search is a profile-ID lookup, not a query endpoint. Google also
+      // retired the sitelinks search box that read it.
     },
   ],
 };

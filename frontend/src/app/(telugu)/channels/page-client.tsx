@@ -9,6 +9,8 @@ import { useLang } from "@/lib/lang";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { Megaphone } from "lucide-react";
 import { resolveChannelLinks, useChannelDirectoryLinks } from "@/lib/channel-links";
+import { paginate, pageSummary, DIRECTORY_PAGE_SIZE } from "@/lib/pagination";
+import PaginationNav from "@/components/PaginationNav";
 
 const CHANNEL_NAME_COLLATOR = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const channelSortName = (name: string) => name.normalize("NFKD").replace(/^[^A-Za-z0-9]+/g, "").replace(/[^A-Za-z0-9]+/g, " ").trim();
@@ -58,7 +60,7 @@ function channelDisplayDescription(channel: Channel, telugu: boolean): string {
   return "Selected community directory listing. Community names are not exhaustive; profile details and external channel availability are not independently verified.";
 }
 
-export default function ChannelsPage() {
+export default function ChannelsPage({ page = 1 }: { page?: number }) {
   const { lang } = useLang();
   const te = lang === "te";
   const channelDirectory = useChannelDirectoryLinks();
@@ -102,7 +104,12 @@ export default function ChannelsPage() {
   // Home and directory use one shared, format-checked link policy.
   const getLinks = (c: Channel) => resolveChannelLinks(c, channelDirectory);
 
-  const listedChannels = list;
+  /* A filter or a search means the reader asked for a subset, so the whole match
+     set is shown and paging steps aside. Otherwise the page renders its own slice
+     into the HTML, which is what gives a crawler distinct addresses. */
+  const filtered = tier !== "ALL" || q.trim() !== "" || gender !== "all";
+  const slice = paginate(list, page, DIRECTORY_PAGE_SIZE);
+  const listedChannels = filtered ? list : slice.items;
 
   return (
     <div className="mv-community-workspace min-h-dvh bg-[#FFF8E7] p-4 pb-36">
@@ -177,7 +184,7 @@ export default function ChannelsPage() {
             )}
           </div>
           <p className="mt-3 text-[11px] font-medium text-slate-500" role="status" aria-live="polite">
-            {te ? `${list.length} / ${ALL_CHANNELS.length} జాబితాలు చూపిస్తున్నాం` : `Showing ${list.length} of ${ALL_CHANNELS.length} channel listings`}
+            {filtered ? (te ? `${list.length} / ${ALL_CHANNELS.length} జాబితాలు చూపిస్తున్నాం` : `Showing ${list.length} of ${ALL_CHANNELS.length} channel listings`) : pageSummary(slice, te)}
           </p>
         </div>
 
@@ -186,7 +193,7 @@ export default function ChannelsPage() {
           <div className="mt-4 bg-white rounded-[1.5rem] p-5 card-shadow">
             <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ జాబితాలు (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-              {te ? "ఈ పేజీ బయటి లింకులు పనిచేస్తున్నాయా అని చెక్ చేయదు. ఇక్కడ ఛానెల్ కోసం యజమాని ఇచ్చిన ఇన్వైట్ లింక్ మాత్రమే చూపిస్తాం; సహాయ ఫోన్ నంబర్ ను ఛానెల్ లింక్ గా ఉపయోగించము." : "This page does not check external link availability. It shows only owner-configured channel invites; a support contact is never substituted for a channel link."}
+              {te ? "ఇక్కడ ఉన్న ప్రతి ఎంట్రీ డైరెక్టరీలో లిస్ట్ అయింది అంతే — అది లైవ్ ఛానల్ అని కాదు. లింక్ పని చేస్తోందా అని మేము ఆటోమేటిక్‌గా చెక్ చేయము. ఛానెల్ కోసం యజమాని ఇచ్చిన ఇన్వైట్ లింక్ మాత్రమే చూపిస్తాం; సహాయ ఫోన్ నంబర్ ను ఛానెల్ లింక్ గా వాడము." : "Every entry here is listed in the directory, and that is all it means — it is not a live channel, and we do not check automatically whether a link still works. We show only the invite link the owner configured; a support phone number is never used as a channel link."}
             </p>
             <div className="grid md:grid-cols-2 gap-3 mt-3">
               {listedChannels.map((c: Channel) => {
@@ -218,11 +225,15 @@ export default function ChannelsPage() {
                           <WhatsAppIcon className="w-3.5 h-3.5" mono />
                           <span>{lnk.whatsappIsDirect ? (te ? "WhatsApp ఛానల్" : "WhatsApp Channel") : (te ? "WhatsApp support" : "WhatsApp Support")}</span>
                         </LocaleAnchor>
-                      ) : (
+                      ) : lnk.telegram ? (
                         <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[11px] font-semibold text-slate-500"
                           title={te ? "ఈ channel కోసం WhatsApp invite లేదా support contact configure చేయలేదు" : "No WhatsApp invite or support contact is configured for this channel"}>
                           <WhatsAppIcon className="w-3.5 h-3.5" mono />
-                          <span>{te ? "WhatsApp లింక్ లేదు" : "No WhatsApp link"}</span>
+                          <span>{te ? "WhatsApp లింక్ ఇంకా లేదు" : "No WhatsApp link yet"}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[11px] font-semibold text-slate-500">
+                          <span>{te ? "ఈ సమాజానికి ఇంకా ఛానల్ లింక్ లేదు" : "No channel link yet for this community"}</span>
                         </span>
                       )}
                     </div>
@@ -232,6 +243,8 @@ export default function ChannelsPage() {
             </div>
           </div>
         )}
+
+        {!filtered && <PaginationNav base="/channels" page={slice.page} totalPages={slice.totalPages} />}
 
         {list.length === 0 && (
           <div className="mt-4 bg-white rounded-[1.5rem] p-8 text-center text-sm text-gray-500">

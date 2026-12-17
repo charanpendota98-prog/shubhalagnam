@@ -1,6 +1,8 @@
+import DirectoryPage from "./directory";
 import {translateMetadata} from "@/lib/locale-metadata";
 import type { Metadata } from "next";
-import BureauPageClient from "./page-client";
+
+
 
 export const metadata: Metadata = translateMetadata({
   title: "Marriage Bureau & Agent Plans",
@@ -8,6 +10,6 @@ export const metadata: Metadata = translateMetadata({
   alternates: { canonical: "https://manavivaha.in/bureau" },
 },"/bureau","te");
 
-export default function BureauPage() {
-  return <BureauPageClient />;
+export default function BureauPagePage() {
+  return <DirectoryPage lang="te" />;
 }

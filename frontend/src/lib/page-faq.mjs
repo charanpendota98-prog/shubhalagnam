@@ -71,14 +71,14 @@ export const PAGE_FAQS = {
   },
   porutham: {
     en: [
-      { id: "what", q: "What does the Jathakam page do?", a: "It accepts an owner-uploaded horoscope document and shows whether that document is unavailable, pending review, or has a review status recorded. It does not generate a horoscope or a Porutham result from a star-only form." },
+      { id: "what", q: "What does the Jathakam page do?", a: "It accepts an owner-uploaded horoscope document and shows whether that document is unavailable, pending review, or has a review status recorded. It does not generate a horoscope or a Jathakam result from a star-only form." },
       { id: "meaning", q: "Does a review status prove a horoscope is authentic or decide a marriage?", a: "No. A review status is not an identity check, authenticity certificate, relationship judgement, or marriage guarantee. Ask a qualified astrologer and the families to inspect the original document." },
       { id: "details", q: "What evidence is required?", a: "Use your own profile and upload the real PDF or clear photo issued for that person. Birth time, place, planetary placements, and any interpretation are not invented when they are missing or unverified." },
       { id: "results", q: "Why is there no star-only score or chart?", a: "A star-only rule table is not a complete or necessarily correct Jathakam. The product therefore keeps the result unavailable until an appropriate real document and professional review exist." },
       { id: "privacy", q: "Who can upload or see a document?", a: "Uploads are owner-gated and tied to the profile that submitted them. Do not upload another person's private horoscope without permission; review status is shown only through the account flow." },
     ],
     te: [
-      { id: "what", q: "జాతకం పేజీ ఏమి చేస్తుంది?", a: "ఇది owner-upload చేసిన అసలైన జాతక పత్రాన్ని స్వీకరించి, పత్రం సమర్పించలేదా, review పెండింగ్‌లో ఉందా, లేదా review స్టేటస్ నమోదైందా అని మాత్రమే చూపిస్తుంది. Star-only form నుంచి జాతకం లేదా Porutham ఫలితం తయారు చేయదు." },
+      { id: "what", q: "జాతకం పేజీ ఏమి చేస్తుంది?", a: "ఇది owner-upload చేసిన అసలైన జాతక పత్రాన్ని స్వీకరించి, పత్రం సమర్పించలేదా, review పెండింగ్‌లో ఉందా, లేదా review స్టేటస్ నమోదైందా అని మాత్రమే చూపిస్తుంది. Star-only form నుంచి జాతకం ఫలితం తయారు చేయదు." },
       { id: "meaning", q: "Review స్టేటస్ జాతకం నిజమని లేదా వివాహాన్ని నిర్ధారిస్తుందా?", a: "కాదు. Review స్టేటస్ identity check, authenticity certificate, సంబంధ తీర్పు లేదా వివాహ హామీ కాదు. అసలైన పత్రాన్ని అర్హత ఉన్న జ్యోతిష్య నిపుణుడు మరియు కుటుంబాలు పరిశీలించాలి." },
       { id: "details", q: "ఏ ఆధారం కావాలి?", a: "మీ స్వంత profile ఉపయోగించి, ఆ వ్యక్తికి ఇచ్చిన నిజమైన PDF లేదా స్పష్టమైన ఫోటోను అప్‌లోడ్ చేయండి. జన్మ సమయం, ప్రదేశం, గ్రహస్థానాలు లేదా వివరణలు లేకపోతే లేదా verify కాకపోతే మేము ఊహించి నింపము." },
       { id: "results", q: "Star-only score లేదా chart ఎందుకు లేదు?", a: "కేవలం నక్షత్ర నియమ పట్టిక పూర్తి లేదా తప్పనిసరిగా సరైన జాతకం కాదు. అందుకే నిజమైన పత్రం మరియు తగిన professional review ఉండే వరకు ఫలితాన్ని అందుబాటులో లేదని ఉంచుతాము." },

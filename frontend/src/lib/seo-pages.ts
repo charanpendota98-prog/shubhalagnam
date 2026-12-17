@@ -174,9 +174,22 @@ export function allSeoSlugs(): string[] {
  *
  * These pages already exist and answer real searches ("Reddy brides in
  * Warangal"), but nothing linked into them, so crawlers never found them.
- * Only the communities the registry lists first are expanded: a district page
- * is only worth a sitemap entry where the community itself has enough demand
- * to make the page more than a doorway.
+ *
+ * What decides which communities are expanded is the registry's launch wave,
+ * not a measurement of demand. `CASTES` is generated from
+ * backend/channels_config.py in the order that file lists the clusters, and the
+ * first eight are exactly the clusters it marks wave 1 and wave 2: reddy,
+ * kamma, kapu, then velama, brahmin, vysya, yadava_goud, mala. Wave 3 begins at
+ * raju_kshatriya, so `limit: 8` is that boundary rather than an arbitrary cut.
+ *
+ * Why the boundary is defensible: a district page for a community with no
+ * inventory is a thin doorway page, and the launch waves are the closest thing
+ * this codebase has to a priority order. Nothing here counts published profiles
+ * per community or per district, so this is a priority decision, not evidence
+ * that the pages have anything behind them. An earlier version of this comment
+ * claimed the expansion happened "where the community itself has enough demand";
+ * no such test exists. If inventory counts ever become available to the build,
+ * the honest version of this function takes them as an argument.
  */
 export function districtSeoSlugs(limit = 0): string[] {
   if (!Number.isFinite(limit) || limit <= 0) return [];

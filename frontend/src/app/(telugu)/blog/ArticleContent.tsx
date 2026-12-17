@@ -5,12 +5,17 @@ import "@/components/editorial-workspace.css";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import HeroBackdrop from "@/components/HeroBackdrop";
-import type { BlogArticle } from "@/lib/blog";
+import { BLOG_ARTICLES, type BlogArticle } from "@/lib/blog";
 
 export default function ArticleContent({ article }: { article: BlogArticle }) {
   const { lang } = useLang();
   const te = lang === "te";
   const sections = te ? article.sections : article.sectionsEn;
+  /* Brand-anchored internal links: every guide points at the page that explains
+     what this site is, and at the site itself, in the brand's own words. The
+     other guides are linked by their own titles, which is what a reader would
+     search for. */
+  const otherGuides = BLOG_ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 3);
 
   return (
     <div lang={te ? "te-IN" : "en-IN"} className="mv-editorial-workspace mx-auto max-w-3xl px-4 py-8 sm:py-12">
@@ -79,6 +84,31 @@ export default function ArticleContent({ article }: { article: BlogArticle }) {
             </Link>
           </div>
         </aside>
+
+        <nav className="mt-8 border-t border-gold/25 pt-5" aria-label={te ? "సంబంధిత లింకులు" : "Related links"}>
+          <p className={`text-sm font-extrabold text-maroon ${te ? "telugu" : ""}`}>
+            {te ? "ఇవి కూడా చదవండి" : "Read next"}
+          </p>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li>
+              <Link href="/about" className="rounded-sm font-semibold text-maroon underline underline-offset-4 hover:text-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                {te ? "మన వివాహ (Mana Vivaha) అంటే ఏమిటి?" : "What Mana Vivaha (మన వివాహ) is"}
+              </Link>
+            </li>
+            <li>
+              <Link href="/" className="rounded-sm font-semibold text-maroon underline underline-offset-4 hover:text-maroon-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                {te ? "మన వివాహ — తెలుగు మ్యాట్రిమోనీ హోమ్" : "Mana Vivaha — Telugu matrimony home"}
+              </Link>
+            </li>
+            {otherGuides.map((guide) => (
+              <li key={guide.slug}>
+                <Link href={`/blog/${guide.slug}`} className="rounded-sm text-slate-700 underline underline-offset-4 hover:text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
+                  {te ? guide.title : guide.titleEn}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </article>
 
       <Link href="/blog" className={`mt-6 inline-block rounded-sm text-sm font-bold text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${te ? "telugu" : ""}`}>

@@ -170,7 +170,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     description: "తెలుగు వివాహ సంబంధం నిర్ణయించే ముందు కుటుంబం మాట్లాడుకోవాల్సిన విలువలు, ఆరోగ్యం, ఉద్యోగం, ఆర్థికం, జాతకం మరియు consent checklist.",
     descriptionEn: "A thoughtful checklist for conversations about consent, values, health, work, finances, family responsibilities, and horoscope traditions.",
     published: "2026-09-19",
-    updated: "2026-09-19",
+    updated: "2026-12-16",
     readMinutes: 9,
     keywords: ["Telugu pelli sambandham", "పెళ్లి checklist", "Telugu marriage tips"],
     intro: "Profile నచ్చడం ప్రారంభం మాత్రమే. నిర్ణయం ముందు ఇద్దరి అభిప్రాయాలు, కుటుంబ విలువలు, జీవన లక్ష్యాలు ప్రశాంతంగా మాట్లాడుకోవాలి.",
@@ -197,6 +197,40 @@ export const BLOG_ARTICLES: BlogArticle[] = [
         heading: "Final verification",
         paragraphs: ["చిరునామా, ఉద్యోగం, విద్య మరియు కుటుంబ పరిచయాలను independently verify చేయండి. Government ID రివ్యూ నమోదు చేసిన profile అయితే ఆ నిర్దిష్ట తనిఖీని మాత్రమే గుర్తించండి; అయినా మీ స్వంత due diligence తప్పనిసరి."],
       },
+      {
+        heading: "మొదటి కాల్: ఏమి మాట్లాడాలి?",
+        paragraphs: [
+          "రెండు కుటుంబాల మొదటి ఫోన్ కాల్ సాధారణంగా 10-15 నిమిషాలు ఉంటుంది. ఉద్దేశం నిర్ణయం తీసుకోవడం కాదు, ఇరువైపులా ఒకే విషయాలు మాట్లాడుతున్నారా అని తెలుసుకోవడం.",
+          "మొదట ఎవరు ఎక్కడ ఉంటున్నారు, కుటుంబ నేపథ్యం, పిల్లల ఉద్యోగం, ఉండాలనుకునే నగరం గురించి మాట్లాడండి. తర్వాత పెళ్లి ఎప్పుడు, ఎక్కడ, ఎంతమంది అనే అంచనాలు మాట్లాడవచ్చు.",
+          "ఇద్దరు పిల్లలు ఈ సంబంధం గురించి ఏమనుకుంటున్నారో స్పష్టంగా అడగండి. వాళ్ల అభిప్రాయం లేకుండా ముందుకు వెళ్లడం ఎప్పుడూ మంచిది కాదు.",
+        ],
+        tips: ["ముందుగా ఒక అజెండా", "అడగడం, వినడం", "పిల్లల అభిప్రాయం మొదట"],
+      },
+      {
+        heading: "సంభాషణలో ఎరుపు జెండాలు",
+        paragraphs: [
+          "అన్ని ప్రశ్నలకు సమాధానం ఇవ్వకపోవడం, వివరాలు మార్చడం, ఒకటే ప్రశ్నకు రెండు సార్లు వేరే సమాధానం రావడం. ఇవి ఆగి ఆలోచించాల్సిన సంకేతాలు.",
+          "అత్యవసరం అని ఒత్తిడి చేయడం, డబ్బు గురించి ముందుగానే అడగడం, ఫోటోలు లేదా పత్రాలు వెంటనే పంపమని బలవంతం చేయడం. సరైన సంబంధంలో ఈ తొందర ఉండదు.",
+          "మాట్లాడిన విషయాలు రాసుకోండి. తర్వాత ఇంట్లో అందరికీ ఒకే విషయం చెప్పడం సులభం అవుతుంది.",
+        ],
+      },
+      {
+        heading: "The first call: what to cover",
+        paragraphs: [
+          "The first call between two families usually runs ten to fifteen minutes. The aim is not to decide, but to find out whether both sides are discussing the same things.",
+          "Start with where each family lives, the family background, what the candidate does, and the city they expect to settle in. Then the expectations: when a wedding could happen, where, and roughly how many people.",
+          "Ask directly what the two people themselves think. Nothing good comes of moving forward without their view on the record.",
+        ],
+        tips: ["Agree an agenda first", "Ask, then listen", "The two people's view comes first"],
+      },
+      {
+        heading: "Red flags in the conversation",
+        paragraphs: [
+          "Questions that go unanswered, details that shift, and the same question getting a different answer the second time. Those are reasons to pause rather than push on.",
+          "Pressure to decide quickly, money questions before anything else, and demands to send photographs or documents immediately. A serious family does not need to hurry.",
+          "Write down what was said. It makes telling the rest of the household the same story much easier.",
+        ],
+      },
     ],
     sectionsEn: [
       {
@@ -219,6 +253,286 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       {
         heading: "Verify important details independently",
         paragraphs: ["Where appropriate and with consent, check address, work, education, and family references independently. A Government ID review records only that particular document check; your own due diligence is still important."],
+      },
+    ],
+  },
+  {
+    slug: "telugu-marriage-biodata-ela-rayali",
+    title: "తెలుగు వివాహ బయోడేటా ఎలా రాయాలి? వివరాలు, సంప్రదాయం, తప్పులు",
+    titleEn: "How to Write a Telugu Marriage Biodata: Details, Traditions, Mistakes",
+    description: "తెలుగు వివాహ బయోడేటాలో ఏ వివరాలు రాయాలి, గోత్రం-నక్షత్రం-రాశి వంటివి ఎలా నింపాలి, ఏ తప్పులు చేయకూడదో స్పష్టంగా తెలుసుకోండి.",
+    descriptionEn: "What belongs on a Telugu marriage biodata, how to handle gothram, nakshatra and other traditional fields, and the mistakes that cost families time.",
+    published: "2026-12-16",
+    updated: "2026-12-16",
+    readMinutes: 7,
+    keywords: ["Telugu marriage biodata", "వివాహ బయోడేటా", "biodata format Telugu", "biodata for marriage"],
+    intro: "బయోడేటా అంటే ఒక పేజీలో మీ కుటుంబం ఇంటి పరిచయం. మంచి సంబంధం రావడానికి అందులో ఉన్నది నిజం, స్పష్టం, చదవడానికి సులభం అయితే చాలు. పొడవుగా రాయాల్సిన అవసరం లేదు.",
+    introEn: "A biodata is your family's introduction on one page. A good match comes from it being true, clear and easy to read, not long. Most rejections happen over missing or inflated details, not over a short document.",
+    sections: [
+      {
+        heading: "బయోడేటా అంటే ఏమిటి, ఎవరు చదువుతారు?",
+        paragraphs: [
+          "పెళ్లి సంబంధం చూసేటప్పుడు మొదట ఇచ్చేది బయోడేటా. ఇది ఇద్దరి కుటుంబాలు ఒకరినొకరు అర్థం చేసుకోవడానికి ఇచ్చే సమాచార పత్రం. ఇది ప్రభుత్వ పత్రం కాదు, ఏదీ వెరిఫై చేసిన పత్రం కాదు. మీరు రాసినది మీరే బాధ్యత వహించాలి.",
+          "సాధారణంగా తల్లిదండ్రులు, పెద్దలు, కొన్నిసార్లు సంబంధిత యువకులు ఇది చదువుతారు. వాళ్లు వెతికేది మీ గురించి ఒక స్పష్టమైన చిత్రం: చదువు, ఉద్యోగం, కుటుంబం, సంప్రదాయం, ఇంటి ప్రాంతం.",
+        ],
+      },
+      {
+        heading: "తప్పనిసరిగా ఉండాల్సిన వివరాలు",
+        paragraphs: [
+          "పేరు, వయస్సు, ఎత్తు, వైవాహిక స్థితి (ఈ పెళ్లి మొదటి వివాహమా కాదా), చదువు, ఉద్యోగం, పని చేసే నగరం, కుటుంబం (తండ్రి, తల్లి, తోబుట్టువులు), స్వస్థలం, ఇప్పుడు ఉంటున్న ప్రాంతం, సంప్రదింపు వ్యక్తి.",
+          "ఆదాయం విషయంలో ఖచ్చితమైన సంఖ్య అవసరం లేదు. సంవత్సరానికి సుమారుగా ఎంత అనే శ్రేణి ఇవ్వడం సరిపోతుంది. ఊహించి పెద్ద సంఖ్య రాయడం తర్వాత ఇబ్బంది కలిగిస్తుంది.",
+          "మంచి ఫోటో ఒకటి చాలు: ముఖం స్పష్టంగా కనిపించే, ఇటీవల తీసిన ఫోటో. ఫిల్టర్లు, గ్రూప్ ఫోటోలు అవసరం లేదు.",
+        ],
+        tips: ["నిజమైన వివరాలే", "ఇటీవలి ఫోటో", "సంప్రదింపు వ్యక్తి పేరు, ఫోన్", "ఒక పేజీలో ఉండాలి"],
+      },
+      {
+        heading: "గోత్రం, నక్షత్రం, రాశి, మాంగ్లిక్: ఏమి రాయాలి?",
+        paragraphs: [
+          "హిందూ సంప్రదాయంలో గోత్రం, నక్షత్రం, రాశి, మాంగ్లిక్ స్థితి వంటివి బయోడేటాలో కనిపిస్తాయి. ఇవి జాతకానికి సంబంధించిన వివరాలు. మీ కుటుంబం, పురోహితుడు ఏవి అవసరమని చెబుతారో అవి మాత్రమే నింపండి. తెలియని వివరాన్ని ఊహించి రాయకండి; ఖాళీగా ఉంచడం మంచిది.",
+          "ముస్లిం కుటుంబాల్లో జమాత్, క్రిస్టియన్ కుటుంబాల్లో డినామినేషన్ వంటి వివరాలు ఉంటాయి. ఏ సమాజమైనా, ఏ వివరం ఎలా రాయాలో ఆ కుటుంబం, సమాజం నిర్ణయిస్తుంది. ఇక్కడ ఏ ఒక్క పద్ధతిని తప్పనిసరి చేయము.",
+          "జాతకం చూడాలనుకుంటే, అసలైన జాతక పత్రం ఉంటే దాన్ని విడిగా ఇవ్వండి. ఈ సైట్ జాతకం ఆధారంగా స్కోరు లేదా పెళ్లి తీర్పు తయారు చేయదు.",
+        ],
+      },
+      {
+        heading: "ఏ తప్పులు చేయకూడదు?",
+        paragraphs: [
+          "చదువు, ఉద్యోగం, ఆదాయం పెంచి రాయడం. మొదటి సంభాషణలో ఇది తెలిసిపోతుంది, అప్పుడు నమ్మకం పోతుంది.",
+          "పాత ఫోటో, ఇతరుల ఫోటో వాడటం. ఇది తర్వాత పెద్ద సమస్య అవుతుంది.",
+          "అవసరం లేని వ్యక్తిగత వివరాలు రాయడం: బ్యాంక్ వివరాలు, ఖచ్చితమైన చిరునామా, యువకుడి/యువతి వ్యక్తిగత ఫోన్ నంబర్. సంప్రదింపు కోసం కుటుంబంలో ఒకరి నంబర్ ఇవ్వడం సురక్షితం.",
+        ],
+      },
+      {
+        heading: "ఈ సైట్‌లో బయోడేటా తయారు చేయడం",
+        paragraphs: [
+          "బయోడేటా స్టూడియోలో వివరాలు నింపి, డిజైన్ ఎంచుకుని, ఒక క్లిక్‌తో హై రెజల్యూషన్ JPG డౌన్‌లోడ్ చేసుకోవచ్చు. ఆ ఫైల్‌ను WhatsApp లో పంపవచ్చు, ప్రింట్ చేయవచ్చు. ఖాతా అవసరం లేదు, ఉచితం.",
+          "గుర్తుంచుకోండి: ఆ పత్రంలో ఉండేది మీరు టైప్ చేసినదే. మేము దాన్ని వెరిఫై చేయము. వివరాలు మారితే కొత్తగా తయారు చేసి పంపడం మీ బాధ్యత.",
+        ],
+        tips: ["ఉచితం", "ఖాతా అవసరం లేదు", "HD JPG డౌన్‌లోడ్", "WhatsApp లో పంపవచ్చు"],
+      },
+    ],
+    sectionsEn: [
+      {
+        heading: "What a biodata is, and who reads it",
+        paragraphs: [
+          "A biodata is the first thing families exchange when a marriage proposal begins. It is a one-page summary written so that two families can understand each other. It is not a government document and nothing on it is independently verified; what you write is your responsibility.",
+          "Usually parents and elders read it, sometimes the person themselves. What they are looking for is a clear picture: education, work, family, tradition and where the family belongs.",
+        ],
+      },
+      {
+        heading: "The details that must be there",
+        paragraphs: [
+          "Name, age, height, marital status (whether this would be a first marriage), education, work, the city you work in, family (father, mother, siblings), native place, where you live now, and a contact person.",
+          "Income does not need an exact figure. A range is enough, and an inflated number becomes a problem the moment the two families talk. One recent photograph where the face is clear is better than several styled ones.",
+        ],
+        tips: ["Only true details", "A recent photograph", "A named contact person with a phone number", "One page"],
+      },
+      {
+        heading: "Gothram, nakshatra, rasi, manglik: what to fill",
+        paragraphs: [
+          "Hindu biodatas often carry gothram, nakshatra, rasi and manglik status. These belong to the horoscope side of the match. Fill only what your family and your priest say is expected, and leave a field blank rather than guessing.",
+          "Muslim biodatas may carry jamath and Christian biodatas a denomination. Which fields matter, and how they are written, is decided by the family and the community. This site does not impose one format.",
+          "If the families want a horoscope match, share the actual jathakam document separately. This site does not compute a star score or issue a marriage verdict.",
+        ],
+      },
+      {
+        heading: "The mistakes that cost time",
+        paragraphs: [
+          "Inflating education, job or income. It surfaces in the first real conversation and the family loses trust.",
+          "Using an old photograph or someone else's. It becomes a serious problem later.",
+          "Writing details nobody needs: bank information, an exact street address, the candidate's personal phone number. A family contact number is the safer choice.",
+        ],
+      },
+      {
+        heading: "Making one on this site",
+        paragraphs: [
+          "The biodata studio takes the details, offers a design, and downloads a high-resolution JPG in one click. That file can be sent on WhatsApp or printed. No account is needed and it is free.",
+          "One thing to be clear about: the document carries what you typed. We do not verify it. If a detail changes, making a new one and sending it is your responsibility.",
+        ],
+        tips: ["Free", "No account needed", "High-resolution JPG download", "Ready to send on WhatsApp"],
+      },
+    ],
+  },
+  {
+    slug: "jathakam-antey-emiti",
+    title: "జాతకం అంటే ఏమిటి? కుటుంబాలు ఏమి చూస్తాయి",
+    titleEn: "What a Jathakam Match Means, and What Families Actually Check",
+    description: "జాతకం అంటే ఏమిటి, జాతకం చూసేటప్పుడు కుటుంబాలు ఏమి పరిశీలిస్తాయి, ఈ సైట్ ఏమి చేస్తుంది, ఏమి చేయదు అనేది స్పష్టంగా.",
+    descriptionEn: "What a jathakam is, what families look at in a match, and exactly what this site does and does not do with a horoscope document.",
+    published: "2026-12-16",
+    updated: "2026-12-16",
+    readMinutes: 6,
+    keywords: ["jathakam match", "జాతకం అంటే ఏమిటి", "horoscope match Telugu"],
+    intro: "జాతకం అనేది పుట్టిన తేదీ, సమయం, స్థలం ఆధారంగా తయారయ్యే పత్రం. జాతకం చూడాలా వద్దా అనేది కుటుంబం నిర్ణయం. ఇక్కడ మేము ఏమి చేస్తామో, ఏమి చేయమో స్పష్టంగా చెబుతాము.",
+    introEn: "A jathakam is a document built from a birth date, time and place. Whether to check a match against it is a family's decision. This page is about what the document is, what families look at, and what this site does and does not do with it.",
+    sections: [
+      {
+        heading: "జాతకం అంటే ఏమిటి?",
+        paragraphs: [
+          "పుట్టిన రోజు, సమయం, స్థలం తెలిస్తే పురోహితుడు లేదా జ్యోతిష్యుడు జనన చార్టు తయారు చేస్తారు. అందులో రాశి, నక్షత్రం, లగ్నం వంటి వివరాలు ఉంటాయి. దీన్నే జాతక పత్రం అంటారు.",
+          "తెలుగు కుటుంబాల్లో ఇది సాధారణంగా పెళ్లి సంబంధం మొదటి దశలో చర్చకు వస్తుంది. కొన్ని కుటుంబాలు దీన్ని తప్పనిసరి చేస్తాయి, కొన్ని కుటుంబాలు చూడవు. ఇది ప్రాంతం, సమాజం, కుటుంబం మీద ఆధారపడి ఉంటుంది.",
+        ],
+      },
+      {
+        heading: "జాతకం చూసేటప్పుడు ఏమి పరిశీలిస్తారు?",
+        paragraphs: [
+          "సాధారణంగా రాశి, నక్షత్రం, నాడి, గణం వంటి అంశాలను పురోహితుడు పరిశీలిస్తారు. ఏ అంశానికి ఎంత ప్రాధాన్యం ఇవ్వాలి అనేది ప్రతి కుటుంబం, ప్రతి ప్రాంతం తమ పద్ధతిలో నిర్ణయించుకుంటుంది.",
+          "అందుకే ఇక్కడ ఏ ఒక్క సూత్రాన్ని నిజమని చెప్పము. మీ కుటుంబం నమ్మే పద్ధతి, మీ పురోహితుడి అభిప్రాయం ఇద్దరికీ తెలియడం ముఖ్యం. ఒక వైపు కుటుంబం మాత్రమే నిర్ణయించడం తర్వాత గొడవలకు దారి తీస్తుంది.",
+        ],
+      },
+      {
+        heading: "ఈ సైట్ ఏమి చేస్తుంది, ఏమి చేయదు",
+        paragraphs: [
+          "మీరు అనుమతి ఉన్న జాతక పత్రాన్ని అప్‌లోడ్ చేసి, దాని రివ్యూ స్థితిని చూడవచ్చు. అంతే.",
+          "ఈ సైట్ నక్షత్రాల ఆధారంగా స్కోరు ఇవ్వదు, జాతక చక్రాన్ని తయారు చేయదు, పెళ్లి జరగాలా వద్దా అనే తీర్పు చెప్పదు. అలాంటి తీర్పు ఇవ్వడం మా పని కాదు, అది నిజం కూడా కాదు.",
+          "జాతకం చూడాలంటే పురోహితుడిని సంప్రదించండి. ఆయన చెప్పేది కుటుంబాలకు ఒక అభిప్రాయం; అంతిమ నిర్ణయం ఇద్దరి వ్యక్తులదే.",
+        ],
+        tips: ["స్కోరు ఉండదు", "తయారు చేసిన చక్రం ఉండదు", "పెళ్లి తీర్పు ఉండదు"],
+      },
+      {
+        heading: "జాతకం లేకపోతే?",
+        paragraphs: [
+          "చాలా కుటుంబాలు జాతకం లేకుండానే ముందుకు వెళ్తాయి. పుట్టిన సమయం తెలియని సందర్భాలు కూడా ఉంటాయి. ఇది ఇద్దరి కుటుంబాల మధ్య నిర్ణయం, ఈ సైట్‌లో ఏదీ తప్పనిసరి కాదు.",
+          "జాతకం ఉందా లేదా అనేది మొదటి సంభాషణలోనే స్పష్టంగా చెప్పడం ఇరువైపులా సమయం ఆదా చేస్తుంది.",
+        ],
+      },
+      {
+        heading: "జాగ్రత్తలు",
+        paragraphs: [
+          "జాతక పత్రంలో పుట్టిన తేదీ, సమయం, స్థలం ఉంటాయి. ఇవి వ్యక్తిగత వివరాలు. అవసరమైన కుటుంబానికి మాత్రమే పంపండి.",
+          "ఇతరుల జాతక పత్రాన్ని వాళ్ల అనుమతి లేకుండా అప్‌లోడ్ చేయవద్దు. మీ పత్రం మీది, నిర్ణయం కూడా మీదే.",
+        ],
+      },
+    ],
+    sectionsEn: [
+      {
+        heading: "What a jathakam is",
+        paragraphs: [
+          "From a birth date, time and place, a priest or astrologer prepares a birth chart showing the rasi, nakshatra and lagna. That document is the jathakam.",
+          "In Telugu families it usually comes up early in a proposal. Some families treat it as essential, others do not look at it at all. That depends on the region, the community and the family.",
+        ],
+      },
+      {
+        heading: "What families look at in a match",
+        paragraphs: [
+          "A priest typically examines factors such as rasi, nakshatra, nadi and gana. How much weight each one carries is decided by the family and the region, not by a universal rule.",
+          "So this site states no formula as fact. What matters is that both families know which tradition they follow and what their priest advises. One side deciding alone usually becomes an argument later.",
+        ],
+      },
+      {
+        heading: "What this site does and does not do",
+        paragraphs: [
+          "You can upload a jathakam document you have permission to share and see its review state. That is the whole feature.",
+          "This site does not produce a star score, does not generate a chart, and does not issue a verdict on whether a marriage should happen. That is not our job, and a site cannot honestly make that call.",
+          "For an actual match, consult your priest. What he gives you is an opinion your families weigh; the decision belongs to the two people getting married.",
+        ],
+        tips: ["No score", "No generated chart", "No marriage verdict"],
+      },
+      {
+        heading: "If there is no jathakam",
+        paragraphs: [
+          "Many families proceed without one, and sometimes the exact birth time is simply not known. That is a decision between the two families; nothing on this site requires a horoscope.",
+          "Saying early whether a jathakam exists saves both sides time.",
+        ],
+      },
+      {
+        heading: "Handling it safely",
+        paragraphs: [
+          "A jathakam carries a birth date, time and place. That is personal information; send it only to the family that needs it.",
+          "Do not upload someone else's jathakam without their consent. The document is theirs and so is the decision.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "kutumba-aachaaralu-ela-nirdharinchukovali",
+    title: "కుటుంబ ఆచారాలు: ఏమి రాసుకోవాలి, ఇరువైపులా ఏమి నిర్ధారించుకోవాలి",
+    titleEn: "Family Customs: What to Write Down, and What to Confirm Together",
+    description: "పెళ్లి ఆచారాలు ఇంటికి ఇంటికి మారుతాయి. మీ కుటుంబం ఏమి ఆచరిస్తుందో ఎలా రాసుకోవాలి, ఇరువైపులా ఏమి నిర్ధారించుకోవాలో స్పష్టంగా.",
+    descriptionEn: "Wedding customs differ from family to family. How to write down what your family actually follows, and what to confirm with the other family before it becomes a problem.",
+    published: "2026-12-16",
+    updated: "2026-12-16",
+    readMinutes: 6,
+    keywords: ["Telugu wedding customs", "పెళ్లి ఆచారాలు", "family customs marriage", "pelli acharalu"],
+    intro: "ఒకే జిల్లాలో, ఒకే సమాజంలో కూడా ఇంటికి ఇంటికి ఆచారాలు మారుతాయి. ముందే మాట్లాడుకుంటే పెళ్లి సమయంలో గొడవలు తగ్గుతాయి. ఇక్కడ ఏ ఆచారాన్ని మేము నిర్ణయించము; ఏమి రాసుకోవాలో మాత్రమే చెబుతాము.",
+    introEn: "Customs differ from household to household, even inside one district and one community. Talking about them early removes most of the friction later. This page does not prescribe any custom; it is about how to write yours down and what to confirm together.",
+    sections: [
+      {
+        heading: "ముందే మాట్లాడకపోతే ఏమి జరుగుతుంది?",
+        paragraphs: [
+          "పెళ్లి తేదీ దగ్గరపడ్డాక ఆచారాల గురించి మాట్లాడితే, అప్పటికే ఖర్చులు, ఏర్పాట్లు మొదలై ఉంటాయి. అప్పుడు ఒకరు మార్చుకోవడం కష్టం, గొడవ కూడా అవుతుంది.",
+          "ప్రతి కుటుంబం తమ పద్ధతిని సరైనది అనుకుంటుంది. ఎవరూ తప్పు కాదు. రెండు వైపులా ఏమి ఆచరిస్తారో తెలిస్తే, మధ్యలో ఒక మార్గం వెతకడం సులభం అవుతుంది.",
+        ],
+      },
+      {
+        heading: "మీ కుటుంబం ఏమి ఆచరిస్తుందో రాసుకోండి",
+        paragraphs: [
+          "ఏయే కార్యక్రమాలు చేస్తారు (నిశ్చితార్థం, తాంబూలం, పెళ్లి, విందు), ఏ ఆచారం ఎవరు నిర్వహిస్తారు, పురోహితుడు ఎవరు, ఎన్ని రోజులు అనేది మొదట రాసుకోండి.",
+          "అలాగే భోజనం, బట్టలు, బహుమతులు, ఇంటికి వచ్చేవాళ్ల సంఖ్య, ఎక్కడ చేయాలనుకుంటున్నారు అనేవి కూడా రాసుకోండి. ఇవే తర్వాత ఎక్కువ చర్చలు వచ్చే విషయాలు.",
+          "రాసినది ఎవరూ తప్పు అని చెప్పడం లేదు. ఇది మీ కుటుంబం పద్ధతి, అంతే.",
+        ],
+        tips: ["కార్యక్రమాల జాబితా", "ఎవరు నిర్వహిస్తారు", "ఖర్చు ఎవరు భరిస్తారు", "ఎక్కడ, ఎప్పుడు"],
+      },
+      {
+        heading: "ఇరువైపులా నిర్ధారించుకోవాల్సినవి",
+        paragraphs: [
+          "ఏ ఆచారాలు రెండు వైపులా ఒకేలా ఉన్నాయి, ఏవి వేరుగా ఉన్నాయి, ఏవి మార్చుకోలేనివి అని నేరుగా అడగండి. ఊహించకండి.",
+          "ఏ కార్యక్రమానికి ఎంత ఖర్చు, ఎవరు భరిస్తారు అనేది ముందే మాట్లాడితే తర్వాత ఇబ్బంది ఉండదు. ఇది డబ్బు గురించి కాదు, స్పష్టత గురించి.",
+          "ఇద్దరు పిల్లలు ఏమి కోరుకుంటున్నారో కూడా అడగండి. పెద్దల ఆచారం ముఖ్యం, కానీ ఇద్దరి జీవితం వాళ్లది.",
+        ],
+      },
+      {
+        heading: "ఎక్కడ రాసుకోవాలి, ఎలా పంచుకోవాలి",
+        paragraphs: [
+          "ఒక చిన్న నోట్ లేదా చెక్‌లిస్ట్ సరిపోతుంది. రెండు కుటుంబాలకు ఒకే కాపీ ఉండాలి. ఏదైనా మారితే అందరికీ తెలిసేలా అప్‌డేట్ చేయండి.",
+          "మాట్లాడిన ప్రతి విషయం రాయడం వల్ల తర్వాత ఒకరు ఒకలా, మరొకరు ఇంకొకలా గుర్తుంచుకోవడం అనే సమస్య తగ్గుతుంది.",
+        ],
+      },
+      {
+        heading: "ఈ సైట్ ఏమి చేస్తుంది, ఏమి చేయదు",
+        paragraphs: [
+          "మన వివాహ ఏ ఆచారాన్ని తప్పనిసరి చేయదు, ఏ ఆచారాన్ని తప్పు అని చెప్పదు. బయోడేటాలో మీరు రాసిన వివరాలే ఉంటాయి, అంతే.",
+          "మీ కుటుంబ ఆచారాలు మీవి. ఇక్కడ ఏదీ వెరిఫై చేయబడదు; నిర్ణయం మీ కుటుంబాలదే.",
+        ],
+      },
+    ],
+    sectionsEn: [
+      {
+        heading: "What happens when nobody talks first",
+        paragraphs: [
+          "If customs are discussed once the date is close, the money is committed and the arrangements are already moving. Changing course then is hard, and it usually turns into an argument.",
+          "Every family believes its own way is the correct one. Nobody is wrong. Knowing what each side actually does makes it possible to find a middle path.",
+        ],
+      },
+      {
+        heading: "Write down what your family does",
+        paragraphs: [
+          "Start with the events you hold (engagement, తాంబూలం, the wedding, the reception), who leads each one, which priest you use, and how many days it runs.",
+          "Then the parts that cause the most discussion later: food, clothes, gifts, how many guests come, and where you want it held.",
+          "Writing it down does not mean anyone is grading it. It is simply your family's practice.",
+        ],
+        tips: ["The list of events", "Who leads each one", "Who pays for what", "Where and when"],
+      },
+      {
+        heading: "What to confirm together",
+        paragraphs: [
+          "Ask directly which customs are the same on both sides, which differ, and which are non-negotiable. Do not assume.",
+          "Agree early on what each event costs and who bears it. That conversation is about clarity, not about money.",
+          "Ask what the two people themselves want. The elders' customs matter, but the life being built is theirs.",
+        ],
+      },
+      {
+        heading: "Where to keep it, and how to share it",
+        paragraphs: [
+          "A short note or checklist is enough, and both families should hold the same copy. Update it when something changes so nobody is working from an old version.",
+          "Writing down what was agreed removes the usual problem: one family remembering it one way and the other remembering it another.",
+        ],
+      },
+      {
+        heading: "What this site does, and does not do",
+        paragraphs: [
+          "Mana Vivaha does not require any custom and does not call any custom wrong. A biodata carries what the family chose to write, nothing more.",
+          "Your customs are yours. Nothing here is verified, and the decision belongs to your families.",
+        ],
       },
     ],
   },
