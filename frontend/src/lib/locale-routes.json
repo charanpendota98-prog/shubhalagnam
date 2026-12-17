@@ -19,6 +19,7 @@
   "/login",
   "/matches",
   "/me",
+  "/me/privacy",
   "/muhurtham",
   "/offline",
   "/org/[slug]",
