@@ -202,3 +202,5 @@ with open("/tmp/assault27_report2.json", "w") as f:
 print(f"[p2] REPORT total_cases={total} fails={len(FAILS)}")
 for x in FAILS[:20]:
     print("  FAIL:", x)
+# A storm that prints its failures and exits 0 is a storm nobody can gate on.
+sys.exit(1 if FAILS else 0)
