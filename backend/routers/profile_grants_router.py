@@ -20,6 +20,11 @@ from fastapi import APIRouter, HTTPException, Request
 import profile_grants as GRANTS
 
 
+def _store_failure(error: Exception) -> HTTPException:
+    """A corrupt store or a failed audit row is a 503, never a silent success."""
+    return HTTPException(503, str(error))
+
+
 def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRouter:
     router = APIRouter(tags=["profile-grants"])
 
@@ -89,6 +94,8 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
             "modes": list(GRANTS.MODES),
             "grants": GRANTS.grants_for_owner(owner_id),
             "log": GRANTS.log_for_owner(owner_id, limit),
+            # How the audit trail itself is doing: a member can see a degraded log.
+            "audit": GRANTS.audit_health(),
         }
 
     @router.post("/api/profile/{tsap_id}/grants/settings")
@@ -102,6 +109,8 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         mode = str(body.get("mode") or "").strip().lower()
         try:
             settings = GRANTS.set_setting(owner_id, field, mode)
+        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed) as error:
+            raise _store_failure(error)
         except ValueError as error:
             raise HTTPException(400, str(error))
         return {"success": True, "settings": settings}
@@ -122,6 +131,8 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         try:
             record = GRANTS.grant(owner_id, viewer_id, field, days=days,
                                   note=str(body.get("note") or ""))
+        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed) as error:
+            raise _store_failure(error)
         except ValueError as error:
             raise HTTPException(400, str(error))
         return {"success": True, "grant": record, "settings": GRANTS.settings_for_owner(owner_id)}
@@ -137,7 +148,10 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         field = str(body.get("field") or "").strip().lower()
         if not GRANTS.valid_member_id(viewer_id) or field not in GRANTS.FIELDS:
             raise HTTPException(400, "viewer_id and field are required")
-        changed = GRANTS.revoke(owner_id, viewer_id, field)
+        try:
+            changed = GRANTS.revoke(owner_id, viewer_id, field)
+        except (GRANTS.StoreUnreadable, GRANTS.AuditWriteFailed) as error:
+            raise _store_failure(error)
         return {"success": True, "revoked": changed, "grants": GRANTS.grants_for_owner(owner_id)}
 
     @router.get("/api/profile/{tsap_id}/grants/log")
