@@ -31,7 +31,11 @@ async function mockGrants(page: Page) {
     if (path === '/api/auth/verify') return route.fulfill({json: {success: true, valid: true, tsap_id: ID}});
     if (path === `/api/profile/${ID}/grants/revoke`) {
       granted = false;
-      return route.fulfill({json: {success: true, revoked: true, grants: []}});
+      // The store applied the revoke but the log write failed: the member must still be
+      // told, in their own language, that the record of it is late.
+      return route.fulfill({json: {success: true, revoked: true, grants: [], audited: false,
+        warning_en: 'Access was removed. The activity log could not be written just now.',
+        warning_telugu: 'యాక్సెస్ తొలగించబడింది. యాక్టివిటీ లాగ్ ఇప్పుడు రాయలేకపోయాము.'}});
     }
     if (path === `/api/profile/${ID}/grants/settings`) {
       return route.fulfill({json: {success: true, settings: {birth_details: 'per_viewer', photo: 'per_viewer'}}});
@@ -69,6 +73,20 @@ for (const lang of ['te', 'en'] as Lang[]) {
       const panel = page.getByTestId('grants-page');
       await expect(panel).toBeVisible();
 
+      // The capture only: anything the browser pins over the page (the fixed bottom nav,
+      // the cookie notice) would sit across the middle of a tall screenshot. Hiding it
+      // changes nothing the member reads on the screen itself.
+      await page.evaluate(() => {
+        document.querySelectorAll<HTMLElement>('body *').forEach((element) => {
+          const position = getComputedStyle(element).position;
+          if (position === 'fixed' || position === 'sticky') element.style.visibility = 'hidden';
+        });
+        // The build's own floating dev indicator is not part of the screen either.
+        document.querySelectorAll<HTMLElement>('nextjs-portal').forEach((element) => {
+          element.style.display = 'none';
+        });
+      });
+
       // GRANTED: the named viewer is listed with a way to take it back.
       await expect(panel.getByText(GRANTED_VIEWER).first()).toBeVisible();
       const revokeLabel = lang === 'te' ? 'తిరిగి తీసేయండి' : 'Take it back';
@@ -82,7 +100,10 @@ for (const lang of ['te', 'en'] as Lang[]) {
       // REVOKED: the same screen after taking it back, with the empty state and the row.
       await revoke.click();
       await expect(panel.getByRole('button', {name: revokeLabel, exact: true})).toHaveCount(0);
-      await expect(panel.getByRole('status')).toContainText(lang === 'te' ? 'తీసేశారు' : 'taken back');
+      await expect(panel.getByRole('status').first()).toContainText(lang === 'te' ? 'తీసేశారు' : 'taken back');
+      await expect(panel.getByText(lang === 'te'
+        ? 'యాక్సెస్ తొలగించబడింది. యాక్టివిటీ లాగ్ ఇప్పుడు రాయలేకపోయాము.'
+        : 'Access was removed. The activity log could not be written just now.')).toBeVisible();
       await page.screenshot({path: `${OUT}/grants-${lang}-${width}-revoked.png`, fullPage: true});
       await panel.screenshot({path: `${OUT}/panel-${lang}-${width}-revoked.png`});
       expect(errors).toEqual([]);
