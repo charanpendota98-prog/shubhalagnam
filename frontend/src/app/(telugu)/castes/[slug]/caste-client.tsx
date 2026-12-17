@@ -63,8 +63,14 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
   const whatsappListed = Boolean(currentLinks.whatsapp);
   const otherRole = role === "bride" ? "groom" : "bride";
   const roleTelugu = role === "bride" ? "పెళ్లి కూతురు (Bride)" : "పెళ్లి కొడుకు (Groom)";
-  const myChanLabel = `${caste.name} ${role === "bride" ? "Brides" : "Grooms"}`;
-  const otherChanLabel = `${caste.name} ${role === "bride" ? "Grooms" : "Brides"}`;
+  // The channel label is generated, not written, and it used to hardcode the Latin
+  // words Brides and Grooms into a Telugu button. The word now follows the language,
+  // the community name stays exactly as it is, and every place that reads the label
+  // gets the right word without its own copy of the rule.
+  const brideWord = te ? "వధువుల" : "Brides";
+  const groomWord = te ? "వరుల" : "Grooms";
+  const myChanLabel = `${caste.name} ${role === "bride" ? brideWord : groomWord}`;
+  const otherChanLabel = `${caste.name} ${role === "bride" ? groomWord : brideWord}`;
   const roleEn = role === "bride" ? "Bride" : "Groom";
   const where = district ? `${district.name}, ${stateFullName(district.state, te)}` : te ? "తెలంగాణ + ఆంధ్ర ప్రదేశ్" : "Telangana + Andhra Pradesh";
   const sameCasteOtherRole = buildSlug(caste.key, role === "bride" ? "groom" : "bride", district?.slug);
@@ -260,7 +266,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
                 <LocaleAnchor href={otherLinks.telegram} target="_blank" rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 w-full border border-white/25 text-white font-bold text-[12px] py-2 rounded-xl hover:bg-white/10 transition">
                   <TelegramIcon className="w-3.5 h-3.5" mono />
-                  {te ? `${otherChanLabel} — listed Telegram link` : `${otherChanLabel} — listed Telegram link`}
+                  {te ? `${otherChanLabel} — నమోదైన Telegram లింక్` : `${otherChanLabel} — listed Telegram link`}
                 </LocaleAnchor>
               ) : null}
             </div>
