@@ -101,6 +101,15 @@ export default function SupportBot() {
     wasOpen.current = open;
   }, [open]);
 
+  // A page that has to hand a locked-out person to support can ask the chat to
+  // open instead of pointing at a launcher they must hunt for. Nothing else opens
+  // it, and while the bot is switched off there is nothing to open.
+  useEffect(() => {
+    const openFromPage = () => setOpen(true);
+    window.addEventListener("manavivaha:support-open", openFromPage);
+    return () => window.removeEventListener("manavivaha:support-open", openFromPage);
+  }, []);
+
   const send = useCallback(
     async (text: string) => {
       const q = text.trim().slice(0, 500);

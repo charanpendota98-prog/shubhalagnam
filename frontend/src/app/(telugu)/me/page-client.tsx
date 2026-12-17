@@ -15,7 +15,7 @@ import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Bell, BriefcaseBusiness, Cake, ChartNoAxesColumn, ClipboardList, CreditCard, Eye, EyeOff, Flame, Globe, GraduationCap, Handshake, Heart, House, KeyRound, Landmark, Laptop, LockKeyhole, MapPin, Mic, Orbit, Pencil, Share2, Target, Ticket, UserRound, Users, Zap } from "lucide-react";
+import { Bell, BriefcaseBusiness, Cake, ChartNoAxesColumn, ClipboardList, CreditCard, Eye, EyeOff, Flame, Globe, GraduationCap, Handshake, Heart, House, KeyRound, Landmark, Laptop, LockKeyhole, MapPin, Mic, Orbit, Pencil, Share2, Target, Ticket, Trash2, UserRound, Users, Zap } from "lucide-react";
 
 import ReferralHighlightStrip from "@/components/ReferralHighlightStrip";
 import VisitDigest from "@/components/VisitDigest";
@@ -25,6 +25,7 @@ import AuthGate from "@/components/AuthGate";
 import { useSession } from "@/lib/auth";
 import PushBell from "@/components/PushBell";
 import AccountEmailPanel from "@/components/AccountEmailPanel";
+import { AccountDeletionPanel, AccountDeletedNotice } from "@/components/AccountDeletionPanel";
 import PayBox from "@/components/PayBox";
 import MatchAssistant from "@/components/MatchAssistant";
 import StoryNudge from "@/components/StoryNudge";
@@ -70,7 +71,7 @@ import {
 } from "@/lib/telugu-data";
 
 type Row = Record<string, any>;
-type Tab = "preferences" | "edit" | "family" | "ledger" | "privacy" | "devices" | "support" | "streak" | "unlocks" | "boost" | "voice" | "jathakam" | "share" | "alerts";
+type Tab = "preferences" | "edit" | "family" | "ledger" | "privacy" | "devices" | "support" | "delete" | "streak" | "unlocks" | "boost" | "voice" | "jathakam" | "share" | "alerts";
 
 const TABS: [Tab, string, string][] = [
   ["preferences", "Partner Preferences", "కోరుకునే సంబంధం (ప్రిఫరెన్సెస్)"],
@@ -80,6 +81,7 @@ const TABS: [Tab, string, string][] = [
   ["privacy", "Privacy & Export", "గోప్యత & డేటా ఎక్స్‌పోర్ట్"],
   ["devices", "Devices & Elder Links", "పరికరాలు & పెద్దల లింక్‌లు"],
   ["support", "Support", "సపోర్ట్ టికెట్లు"],
+  ["delete", "Delete account", "ఖాతా తొలగించు"],
   ["streak", "Streak", "స్ట్రీక్"],
   ["unlocks", "Unlocks", "అన్‌లాక్‌లు"],
   ["boost", "Boost", "బూస్ట్"],
@@ -89,7 +91,7 @@ const TABS: [Tab, string, string][] = [
   ["alerts", "Alerts", "అలర్ట్స్"],
 ];
 
-const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: CreditCard, privacy: LockKeyhole, devices: KeyRound, support: Ticket, streak: Flame, unlocks: ClipboardList, boost: Zap, voice: Mic, jathakam: Orbit, share: Share2, alerts: Bell };
+const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: CreditCard, privacy: LockKeyhole, devices: KeyRound, support: Ticket, delete: Trash2, streak: Flame, unlocks: ClipboardList, boost: Zap, voice: Mic, jathakam: Orbit, share: Share2, alerts: Bell };
 function AccountTabLabel({ tab, children }: { tab: Tab; children: React.ReactNode }) { const Icon = TAB_ICONS[tab]; return <span className="flex items-center gap-2"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{children}</span></span>; }
 
 export default function MePage() {
@@ -124,6 +126,9 @@ export default function MePage() {
   const [deleteFeedback, setDeleteFeedback] = useState("");
   const [confirmDeleteCheck, setConfirmDeleteCheck] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Set once the destructive path has returned success. The whole page then stops
+  // rendering account chrome for a session the server has already ended.
+  const [accountDeleted, setAccountDeleted] = useState(false);
   const [deleteSuccessResult, setDeleteSuccessResult] = useState<{
     congratulations: boolean;
     message: string;
@@ -172,6 +177,15 @@ export default function MePage() {
     }
   };
 
+  // Switching the tab from the footer leaves the reader at the bottom of the page,
+  // looking at the control they just pressed. Bring the panel they asked for into view.
+  const openDeleteScreen = () => {
+    setTab("delete");
+    if (typeof document !== "undefined") {
+      document.getElementById("account-task-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   const handleDeleteAccount = async () => {
     if (!myId || !confirmDeleteCheck) return;
     setDeleting(true);
@@ -211,6 +225,13 @@ export default function MePage() {
       setDeleting(false);
     }
   };
+
+  // Nothing about this account is left to manage: every session is already dead.
+  if (accountDeleted) return (
+    <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
+      <AccountDeletedNotice myId={myId || ""} />
+    </div>
+  );
 
   // A stored profile ID is not a session. Before this, a stale ID in the browser
   // made the account page render its signed-in header and an error about "your
@@ -308,7 +329,7 @@ export default function MePage() {
           <ReferralHighlightStrip myId={myId} />
           <section className="account-sections" aria-label={te ? "ఖాతా విభాగాలు" : "Account sections"}>
             <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన ఖాతా ఎంపికలు" : "Main account controls"}>
-              {TABS.filter(([v]) => ["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (
+              {TABS.filter(([v]) => ["preferences", "edit", "family", "ledger", "privacy", "devices", "support", "delete"].includes(v)).map(([v, en, t]) => (
                 <button type="button" key={v} onClick={() => setTab(v)} aria-current={tab === v ? "page" : undefined} aria-controls="account-task-panel" className={tab === v ? "account-section is-active" : "account-section"}>
                   <AccountTabLabel tab={v}>{te ? t : en}</AccountTabLabel>
                 </button>
@@ -317,7 +338,7 @@ export default function MePage() {
             <details className="account-secondary-nav">
               <summary>{te ? "మరిన్ని ఖాతా సాధనాలు" : "More account tools"}</summary>
               <nav aria-label={te ? "ఇతర ఖాతా ఎంపికలు" : "Other account controls"}>
-                {TABS.filter(([v]) => !["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (
+                {TABS.filter(([v]) => !["preferences", "edit", "family", "ledger", "privacy", "devices", "support", "delete"].includes(v)).map(([v, en, t]) => (
                   <button type="button" key={v} onClick={() => setTab(v)} aria-current={tab === v ? "page" : undefined} aria-controls="account-task-panel" className={tab === v ? "account-section is-active" : "account-section"}>
                     <AccountTabLabel tab={v}>{te ? t : en}</AccountTabLabel>
                   </button>
@@ -333,6 +354,7 @@ export default function MePage() {
               <MemberEcosystemHub key={`${myId}:${tab}`} myId={myId} section={tab} />
             )}
             {tab === "devices" && <Phase2MemberWorkspace key={`${myId}:devices`} myId={myId} mode="security_links" />}
+            {tab === "delete" && <AccountDeletionPanel myId={myId} onDeleted={() => setAccountDeleted(true)} />}
             {tab === "streak" && <StreakPanel key={myId} myId={myId} />}
             {tab === "unlocks" && <UnlocksPanel key={myId} myId={myId} />}
             {tab === "boost" && <BoostPanel myId={myId} />}
@@ -375,6 +397,18 @@ export default function MePage() {
               <span className="inline-flex items-center gap-1"><Heart aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "వివాహం నిశ్చయమైంది" : "I am getting married"}</span>
               <span>•</span>
               <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}</span>
+            </button>
+            {/* The deletion screen is its own control, not a second meaning bolted onto
+                "hide": one pauses a search, the other closes the account. */}
+            <p className="pt-2 text-xs font-medium text-slate-500">
+              {te ? "ఖాతాను పూర్తిగా తొలగించాలా?" : "Do you want to delete the account itself?"}
+            </p>
+            <button type="button"
+              onClick={openDeleteScreen}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>{te ? "ఖాతా తొలగించు" : "Delete my account"}</span>
             </button>
           </div>
         </>

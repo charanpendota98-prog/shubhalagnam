@@ -42,8 +42,8 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "ఖాతా పేజీలోని delete ఎంపిక శాశ్వతం; తర్వాత మీ సెషన్ ముగుస్తుంది."
-              : "The delete option on the account page is the destructive one; your session ends after it."}
+              ? "ఖాతా పేజీలోని Delete account ఎంపిక శాశ్వతం; తర్వాత మీ సెషన్ ముగుస్తుంది, ఆ ఖాతాలోకి మళ్లీ లాగిన్ అవ్వలేరు."
+              : "The Delete account option on the account page is the destructive one; your session ends after it and you cannot sign in to that account again."}
           </li>
           <li>
             {te
@@ -58,7 +58,7 @@ export default function DataDeletionPageClient() {
         <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
           <li>{te ? "ప్రొఫైల్ public search మరియు డైరెక్టరీల నుంచి తొలగిపోతుంది." : "The profile comes out of public search and the directories."}</li>
           <li>{te ? "ఇచ్చిన సంప్రదింపు అనుమతులు, తెరిచి ఉన్న ఆసక్తి రిక్వెస్ట్‌లు రద్దు అవుతాయి." : "Contact grants you gave and open interest requests are revoked."}</li>
-          <li>{te ? "delete ఎంపిక అయితే మీ సెషన్లు ముగుస్తాయి." : "On the destructive path your sessions end."}</li>
+          <li>{te ? "delete ఎంపిక అయితే మీ సెషన్లు ముగుస్తాయి, ఆ ఖాతాలోకి మళ్లీ లాగిన్ అవ్వలేరు." : "On the destructive path your sessions end and that account can no longer be signed into."}</li>
         </ul>
       </section>
 

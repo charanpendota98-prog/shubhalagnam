@@ -3894,6 +3894,12 @@ async def register(
                         and hmac.compare_digest(str(_existing_phone_user.get("registration_key_hash") or ""), registration_key_hash)
                         and _check_password(password, str(_existing_phone_user.get("password_hash") or ""))):
                     return _registration_recovery_response(_existing_phone_user)
+                if _is_self_deleted(_existing_phone_user):
+                    # This number belongs to an account the member deleted. Sign-in
+                    # refuses that account, so the generic "please sign in" copy below
+                    # would send them to a door that does not open. Say what happened
+                    # and where to ask; this is not an abuse signal.
+                    raise HTTPException(409, _deleted_signin_detail())
                 abuse_log("duplicate_phone_register", phone[:3] + "****")
                 abuse_count("duplicate_phone_registers")
                 raise HTTPException(409, "📱 ఈ ఫోన్ నంబర్‌తో ప్రొఫైల్ ఇప్పటికే నమోదై ఉంది (already account exists with this mobile number). ఒకే వ్యక్తి ఒకే ప్రొఫైల్ నమోదు చేయగలరు — దయచేసి లాగిన్ అవ్వండి.")
@@ -5312,7 +5318,8 @@ def get_user_profile_for_edit(tsap_id: str, request: Request):
     # 🛡️ Defense-in-depth: even for the verified owner, never echo the
     # password hash or a live bearer token back out of a GET response body.
     safe_profile = {k: v for k, v in user.items()
-                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash", "photo_staff_hints",
+                    if k not in ("password_hash", "auth_token", "registration_key_hash", "device_hash",
+                                 "deletion_self_service", "photo_staff_hints",
                                  "person_staff_hints", "trust", "text_checks", "message_checks")}
     safe_profile["is_verified"] = safety.has_verification_evidence(user)
     safe_profile["verified"] = safety.has_verification_evidence(user)
@@ -5647,6 +5654,12 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     user["is_approved"] = False
     user["is_active"] = False
     user["deleted_at"] = datetime.utcnow().isoformat()
+    # Recorded only for the destructive path, because the stored `status` below is
+    # the same for "hide". Sign-in reads this field (see _refuse_deleted_signin).
+    if ends_session:
+        user["deletion_self_service"] = True
+    else:
+        user.pop("deletion_self_service", None)
     user["deletion_reason"] = reason
     user["deletion_feedback"] = feedback
     user["partner_name"] = partner_name
@@ -5814,6 +5827,10 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
 
     user["is_active"] = True
     user["restored_at"] = datetime.utcnow().isoformat()
+    # A restore is the documented way back, so it also clears the marker that made
+    # sign-in refuse this account (support restoring a deleted member reaches here,
+    # and a member restoring a hidden profile never had the marker).
+    user.pop("deletion_self_service", None)
     if restores_to_listing:
         user["status"] = prior_status if prior_status in {"active", "approved"} else "active"
         user["is_approved"] = True
@@ -9629,6 +9646,68 @@ def _pw_fail(phone: str) -> int:
         return rec["fails"]
 
 
+# ---------------------------------------------------------------------------
+# A DELETED ACCOUNT CANNOT BE SIGNED INTO AGAIN
+#
+# /api/user/delete-account with intent="delete" is the destructive path: it takes
+# the profile out of search, closes the member's open requests, revokes accepted
+# contacts and bumps the token version, so every session issued before it dies.
+# That was the whole path, but nothing stopped the member signing straight back in
+# with the same phone and password and receiving a fresh token - which put the
+# profile back within reach and made the delete screen's promise false. The screen
+# that sends the destructive path now exists, so the promise has to be true.
+#
+# Each guard runs AFTER that route has proved the credential, never before, so it
+# cannot tell an unauthenticated caller whether a number belongs to a deleted
+# account. Re-opening a deleted account stays a support decision: registration
+# already refuses a phone that has a record, so the member is told where to ask
+# instead of being sent to a sign-in door that does not open.
+#
+# Keep this address in step with frontend/src/lib/policy-facts.ts (the published
+# policy contact) and backend/support_kb.py.
+DELETION_SUPPORT_EMAIL = "manavivaha@gmail.com"
+
+DELETED_ACCOUNT_SIGNIN = {
+    "reason": "account_deleted",
+    "en": ("This account was deleted, so it cannot be signed into again. "
+           "If you deleted it by mistake, write to {email} from your registered email address, "
+           "or open the help chat on the site, and we will look at it."),
+    "te": ("ఈ ఖాతా తొలగించబడింది, ఇప్పుడు ఈ ఖాతాలోకి లాగిన్ అవ్వలేరు. "
+           "పొరపాటున తొలగించి ఉంటే, మీ నమోదిత ఈమెయిల్ నుంచి {email} కి రాయండి, లేదా సైట్‌లో సహాయం chat తెరిచి రాయండి — మేము చూస్తాం."),
+}
+
+
+def _deleted_signin_detail() -> dict:
+    return {key: (value.format(email=DELETION_SUPPORT_EMAIL) if isinstance(value, str) else value)
+            for key, value in DELETED_ACCOUNT_SIGNIN.items()}
+
+
+def _is_self_deleted(user) -> bool:
+    """True only for an account closed through the destructive path.
+
+    The stored `status` cannot answer this: "hide" writes the same "deleted"
+    status, because that is the stored shape of a profile that is out of search,
+    and hide has to stay reversible (the member signs back in and shows the
+    profile again). So the destructive path records itself in its own field, and
+    only that field closes the door.
+    """
+    if not isinstance(user, dict) or user.get("deletion_self_service") is not True:
+        return False
+    return str(user.get("status") or "").strip().lower() in {"deleted", "married_fixed"}
+
+
+def _refuse_deleted_signin(user) -> None:
+    """Refuse a session for an account the member deleted themselves.
+
+    The member's own words on the delete screen are that they cannot sign in
+    again, so every route that mints a member session has to agree. A member who
+    hid their profile is NOT self-deleted and signs in normally, which is what
+    keeps "hide" reversible.
+    """
+    if _is_self_deleted(user):
+        raise HTTPException(403, _deleted_signin_detail())
+
+
 @app.post("/api/auth/login-password")
 def auth_login_password(payload: dict, response: Response = None):
     """🔑 Number + password login (OTP alternative). 5 wrong → 15 min lock."""
@@ -9643,6 +9722,9 @@ def auth_login_password(payload: dict, response: Response = None):
     if not u or not u.get("password_hash") or not _check_password(pw, u["password_hash"]):
         left = 5 - _pw_fail(phone)
         raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {max(left, 0)}). పాస్‌వర్డ్ మర్చిపోతే వెరిఫై చేసిన ఈమెయిల్‌తో రీసెట్ చేయండి; ఫోన్ OTP అందుబాటులో లేదు.")
+    # Correct password, but the account was deleted: no session, and the message
+    # says what the member can do about it.
+    _refuse_deleted_signin(u)
     with _PW_LOCK:
         PW_LOCKS.pop(phone, None)
     auth_token = sign_token(u["tsap_id"])
@@ -9712,6 +9794,9 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
     if not u:
         raise HTTPException(404, "ఈ number తో account లేదు — ముందు register అవ్వండి")
+    # A reset proves the phone, not the right to the account: a deleted account
+    # does not get its password rewritten and does not get a session back.
+    _refuse_deleted_signin(u)
     user_before = copy.deepcopy(u)
     was_verified = phone in VERIFIED_PHONES
     previous_verified_at = VERIFIED_PHONE_AT.get(phone)
@@ -10087,6 +10172,8 @@ def reset_email(payload: dict, response: Response, request: Request):
     key = _EMAIL_KEY_PREFIX + addr
     user_before = copy.deepcopy(u)
     _email_otp_check(key, code, "reset_email")
+    # The code proves the mailbox. It does not reopen a deleted account.
+    _refuse_deleted_signin(u)
     u["password_hash"] = _hash_password(new_pw)
     # A password reset is a security event — every token issued before this
     # moment stops working immediately; the fresh token below is signed after
@@ -10237,6 +10324,9 @@ def otp_verify(payload: dict, response: Response = None):
         previous_verified_at = VERIFIED_PHONE_AT.get(phone)
         u = next((x for x in DB_USERS if x.get("phone") == phone), None)
         previous_phone_verified = u.get("phone_verified") if u else None
+        # The OTP proves the phone is still theirs; the account behind it was
+        # deleted, so no session is issued for it.
+        _refuse_deleted_signin(u)
 
         VERIFIED_PHONES.add(phone)
         VERIFIED_PHONE_AT[phone] = int(time.time())
@@ -15429,6 +15519,7 @@ def passkey_login_finish(payload: dict, request: Request, response: Response):
     DBSTORE.save(DBSTORE.snapshot(DB_USERS, DB_INTERESTS, DB_PAYMENTS, DB_OTPS, VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS), force=True)
     
     # Authenticate user
+    _refuse_deleted_signin(target_user)
     auth_token = sign_token(target_user["tsap_id"])
     _set_member_session_cookie(response, auth_token)
     return {
