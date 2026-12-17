@@ -92,14 +92,24 @@ export default function PWA() {
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setPromptEvent(e);
-      // Auto-show only away from auth screens: the bar overlaps the
-      // phone/password fields on mobile login (manual install events
-      // from explicit controls still work elsewhere).
-      setTimeout(() => {
-        if (!pwaInCooldown() && !isAuthRoute(pathRef.current) && !(["/matches", "/me", "/requests"].includes(pathRef.current) || pathRef.current.startsWith("/search/"))) {
-          setShow(true);
-        }
-      }, 6000);
+      // Auto-show only after the visitor has scrolled past the hero, and never
+      // on auth screens: the bar overlaps the phone/password fields on mobile
+      // login, and on the home page it covered the hero before anyone had read
+      // a word of it (manual install events from explicit controls still work
+      // everywhere).
+    };
+    const armBar = () => {
+      if (pwaInCooldown()) return false;
+      if (isAuthRoute(pathRef.current)) return false;
+      if (["/matches", "/me", "/requests"].includes(pathRef.current) || pathRef.current.startsWith("/search/")) return false;
+      setShow(true);
+      return true;
+    };
+    const onScroll = () => {
+      // Past the hero, not merely nudged: a restored scroll position or a deep
+      // anchor counts too, so this also fires without a fresh gesture.
+      if (window.scrollY <= Math.max(560, window.innerHeight * 0.8)) return;
+      if (armBar()) window.removeEventListener("scroll", onScroll);
     };
     const onManual = () => setShow(true);
     const onInstalled = () => { rememberInstalled(); setInstalled(true); setShow(false); };
@@ -107,10 +117,13 @@ export default function PWA() {
     const onStorage = (e: StorageEvent) => { if (e.key === DISMISSED_AT_KEY && e.newValue) setShow(false); };
     window.addEventListener("storage", onStorage);
     window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
     window.addEventListener("tsap:install-show", onManual);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("tsap:install-show", onManual);
       window.removeEventListener("appinstalled", onInstalled);
       window.removeEventListener("storage", onStorage);
@@ -153,7 +166,7 @@ export default function PWA() {
   const iosMode = isIOS && !promptEvent;
 
   return (
-    <div data-testid="pwa-install-bar" role="dialog" aria-label={te ? "యాప్ ఇన్‌స్టాల్" : "Install app"} className="pwa-install-bar fixed bottom-36 left-3 right-3 md:left-auto md:right-4 md:w-[360px] z-40 no-print">
+    <div data-testid="pwa-install-bar" role="dialog" aria-label={te ? "యాప్ ఇన్‌స్టాల్" : "Install app"} className="fixed bottom-36 left-3 right-3 md:bottom-4 md:left-auto md:right-4 md:w-[360px] z-40 no-print">
       <div className="bg-white rounded-2xl border border-gold/40 shadow-brand p-3 flex items-center gap-3 step-slide">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt={te ? "మన వివాహ" : "Mana Vivaha"} className="w-11 h-11 rounded-xl border border-gold/30" />
@@ -170,8 +183,8 @@ export default function PWA() {
           ) : (
             <div className="text-[11px] text-gray-600 telugu">
               {te
-                ? "హోమ్ స్క్రీన్‌పై షార్ట్‌కట్‌ను యాడ్ చేయండి. తాజా సంబంధాలు, రిక్వెస్ట్‌ల కోసం ఇంటర్నెట్ అవసరం."
-                : "Add a home screen shortcut. Live matches and requests need internet."}
+                ? "హోమ్ స్క్రీన్‌పై షార్ట్‌కట్ యాడ్ చేసుకోండి; తాజా సంబంధాలు, రిక్వెస్ట్‌ల కోసం ఇంటర్నెట్ అవసరం."
+                : "Add a home screen shortcut; live matches and requests need internet."}
             </div>
           )}
         </div>
