@@ -495,9 +495,17 @@ def _append_log(row: Dict[str, Any]) -> bool:
                     pass
 
 
-def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "",
-               critical: bool = False) -> bool:
-    row = {
+# View rows are the only rows a read can produce, and a restricted owner's profile can
+# be read many times a minute. They are queued and written in one batch instead of
+# taking the store lock on the request path: the record is the same, it is just not
+# paid for per render. Mutation rows (grant, revoke, setting, recovered) stay
+# synchronous and critical, because those are the ones a member would notice missing.
+_VIEW_BUFFER: List[Dict[str, Any]] = []
+VIEW_BUFFER_LIMIT = 25
+
+
+def _row(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "") -> Dict[str, Any]:
+    return {
         "id": uuid.uuid4().hex[:16],
         "at": _iso(),
         "event": event,
@@ -506,6 +514,38 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
         "field": field if field in FIELDS else "",
         "surface": str(surface or "")[:64],
     }
+
+
+def _log_view(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "") -> None:
+    """Queue a view row; it is written by flush_views(), or when the buffer fills."""
+    row = _row(event, owner_id, viewer_id, field, surface)
+    with _LOG_LOCK:
+        _VIEW_BUFFER.append(row)
+        if len(_VIEW_BUFFER) >= VIEW_BUFFER_LIMIT:
+            flush_views()
+
+
+def flush_views() -> int:
+    """Write every queued view row. Returns how many rows were written.
+
+    Called before the owner reads their log, so the member always sees their own
+    activity, and when the buffer fills so a busy server does not hold rows for long.
+    """
+    with _LOG_LOCK:
+        pending = list(_VIEW_BUFFER)
+        _VIEW_BUFFER.clear()
+        written = 0
+        for row in pending:
+            if _append_log(row):
+                written += 1
+            else:
+                _AUDIT_FAILURES["count"] += 1
+        return written
+
+
+def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "",
+               critical: bool = False) -> bool:
+    row = _row(event, owner_id, viewer_id, field, surface)
     if _append_log(row):
         return True
     _AUDIT_FAILURES["count"] += 1
@@ -527,6 +567,7 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
 
 def audit_health() -> Dict[str, Any]:
     """How the audit trail itself is doing, so a member can see a degraded log."""
+    flush_views()
     return {"audit_failures": int(_AUDIT_FAILURES["count"]),
             "audit_gaps": int(_AUDIT_FAILURES["gaps"]),
             "last_gap_at": _AUDIT_FAILURES["last_gap_at"],
@@ -561,6 +602,7 @@ def log_for_owner(owner_id: str, limit: int = LOG_READ_LIMIT) -> List[Dict[str, 
     owner = _norm(owner_id)
     if not owner:
         return []
+    flush_views()
     rows: List[Dict[str, Any]] = []
     for line in _read_log_lines():
         line = line.strip()
@@ -871,10 +913,10 @@ def birth_public_visible(owner_id: str, viewer_id: str, surface: str = "") -> bo
         return False
     if active_grant(owner, viewer, FIELD_BIRTH) is not None:
         if surface:
-            _log_event("view_allowed", owner, viewer, FIELD_BIRTH, surface)
+            _log_view("view_allowed", owner, viewer, FIELD_BIRTH, surface)
         return True
     if surface:
-        _log_event("view_denied", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_denied", owner, viewer, FIELD_BIRTH, surface)
     return False
 
 
@@ -894,13 +936,13 @@ def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
     if viewer and viewer == owner:
         return payload
     if viewer and active_grant(owner, viewer, FIELD_BIRTH) is not None:
-        _log_event("view_allowed", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_allowed", owner, viewer, FIELD_BIRTH, surface)
         return payload
     stripped = dict(payload)
     for key in PUBLIC_BIRTH_KEYS:
         stripped.pop(key, None)
     if viewer:
-        _log_event("view_denied", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_denied", owner, viewer, FIELD_BIRTH, surface)
     return stripped
 
 
@@ -919,9 +961,9 @@ def birth_details_for(owner_id: str, viewer_id: str, record: Dict[str, Any],
     if not viewer:
         return None
     if active_grant(owner, viewer, FIELD_BIRTH) is None:
-        _log_event("view_denied", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_denied", owner, viewer, FIELD_BIRTH, surface)
         return None
-    _log_event("view_allowed", owner, viewer, FIELD_BIRTH, surface)
+    _log_view("view_allowed", owner, viewer, FIELD_BIRTH, surface)
     return {key: record.get(key, "") for key in BIRTH_DETAIL_KEYS}
 
 
@@ -963,10 +1005,10 @@ def photo_view_allowed(owner_ids: Iterable[str], viewer_id: str,
         return False
     if not photo_access_granted(owners, viewer):
         for owner in restricted:
-            _log_event("view_denied", owner, viewer, FIELD_PHOTO, surface)
+            _log_view("view_denied", owner, viewer, FIELD_PHOTO, surface)
         return False
     for owner in restricted:
-        _log_event("view_allowed", owner, viewer, FIELD_PHOTO, surface)
+        _log_view("view_allowed", owner, viewer, FIELD_PHOTO, surface)
     return True
 
 
