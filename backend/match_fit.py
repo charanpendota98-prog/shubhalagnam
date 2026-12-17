@@ -13,9 +13,10 @@ What it does, exactly as the spec words it:
   * Nice-to-have choices count only when CONFIRMED by the member. Starting
     values never count. "Any" clears a choice. Each counted choice is
     matches / differs / unknown; must-have gates are not points.
-  * Order: matched count, then percentage, then profile completeness, then
-    recency, then profile id. The last two make the order total: the same
-    inputs give the same order however the candidate list is arranged.
+  * Order: own faith first, then matched count, then recency, then profile id.
+    No percentage and no completeness - a profile must not outrank another for
+    being longer - and the last two make the order total, so the same inputs
+    give the same order however the candidate list is arranged.
   * Never ranks by the other person's private preferences, verification or
     payment.
 
@@ -34,6 +35,7 @@ match anyone of this member's faith, and honouring it would empty the page.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -104,6 +106,11 @@ MUST_HAVE_ALLOWED = tuple(field.key for field in FIELDS if field.must_have)
 COMMUNITY_LABELS = {HINDU: "caste", MUSLIM: "biradari", CHRISTIAN: "denomination"}
 
 _VOCAB_CACHE: Optional[Dict[str, set]] = None
+
+
+def engine_enabled() -> bool:
+    """The one switch. Off means the site behaves exactly as it did before v2."""
+    return str(os.getenv("MANA_VIVAHA_MATCH_FIT_ENABLED", "0")).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _s(v: Any) -> str:
@@ -466,11 +473,58 @@ def _has_choice(key: str, prefs: Dict[str, Any]) -> bool:
     return bool(_values(prefs, key))
 
 
+def _age_row(prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    if not (prefs.get("age_min") or prefs.get("age_max")):
+        return None
+    lo = _int(prefs.get("age_min")) or 18
+    hi = _int(prefs.get("age_max")) or 70
+    age = _int(cand.get("age"))
+    if not age:
+        return {"key": "age", "status": "unknown", "chose": [str(lo), str(hi)], "listed": ""}
+    return {"key": "age", "status": "met" if lo <= age <= hi else "differs",
+            "chose": [str(lo), str(hi)], "listed": str(age)}
+
+
+def choice_rows(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
+                viewer_religion: Any, viewer: Optional[Dict[str, Any]] = None,
+                confirmed: Iterable[str] = ()) -> List[Dict[str, Any]]:
+    """Every preference the member has actually set, and what it compared with.
+
+    This is the card's explanation, not the score. A member who set a choice must
+    see what it compared even when they have not confirmed it (an unconfirmed
+    choice is still a saved choice); ``counted`` says whether it moved the rank.
+    Gates come first, because community and age are what a Telugu family reads
+    first, and a blank value is "not listed", never "does not match".
+    """
+    prefs = prefs if isinstance(prefs, dict) else {}
+    candidate = candidate if isinstance(candidate, dict) else {}
+    faith = MODELS.religion_class(viewer_religion)
+    conf = set(confirmed)
+    rows: List[Dict[str, Any]] = []
+    age_row = _age_row(prefs, candidate)
+    if age_row:
+        rows.append(dict(age_row, counted=False))
+    for key in ("castes", "marital_statuses"):
+        if not field_applies(key, faith):
+            continue
+        detail = _check_detail(key, prefs, candidate, viewer)
+        if detail:
+            rows.append(dict(detail, counted=False))
+    for key in NICE_KEYS:
+        if not field_applies(key, faith):
+            continue
+        detail = _check_detail(key, prefs, candidate, viewer)
+        if detail:
+            rows.append(dict(detail, counted=key in conf))
+    return rows
+
+
 def rank_key(result: Dict[str, Any], candidate: Dict[str, Any]) -> Tuple:
-    """Sort key (ascending). Count first, then percentage, then completeness,
-    then recency, then profile id; with fewer than 3 confirmed choices, newest
-    only. The id is the final tiebreak so the order is total: two runs over the
-    same profiles cannot depend on the order the store happened to hold them in."""
+    """Sort key (ascending): own faith first, then matched count, then recency,
+    then profile id; with fewer than 3 confirmed choices, newest only. No
+    percentage and no completeness. The id is the final tiebreak so the order is
+    total: two runs over the same profiles cannot depend on the order the store
+    happened to hold them in."""
     joined = _s(candidate.get("created_at") or candidate.get("joined_at"))
     ident = _s(candidate.get("tsap_id"))
     # Own faith first, always: another faith's profile never outranks one of the

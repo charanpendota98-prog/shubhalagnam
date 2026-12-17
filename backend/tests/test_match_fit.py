@@ -89,13 +89,24 @@ class TestFit(unittest.TestCase):
                                   confirmed=ALL, best_fit=True)
         self.assertEqual([i["candidate"] for i in out["items"]], [c, b, a, d])
 
-    def test_fewer_than_three_confirmed_keeps_newest(self):
-        old = cand(created_at="2026-01-01T00:00:00")
-        new = cand(district="Warangal", created_at="2026-02-01T00:00:00")
-        out = MF.order_candidates(PREFS, [old, new], viewer_religion="Hindu",
-                                  confirmed=["districts", "diet"], best_fit=True)
-        self.assertEqual([i["candidate"] for i in out["items"]], [new, old])
-        self.assertFalse(out["items"][0]["fit"]["show_count"])
+    def test_one_confirmed_choice_does_not_rank_and_three_do(self):
+        """The threshold is three, and it governs the ORDER, not only the label.
+
+        This test previously asserted that a single confirmed choice reordered the
+        list while the "N of M" label waited for three. That was rejected: a
+        position decided by one field reads as a verdict the engine cannot
+        support. So with one choice the order is newest first and nothing claims
+        a count; with three the choice moves the profile."""
+        meets = cand(created_at="2026-01-01T00:00:00")
+        misses = cand(district="Warangal", created_at="2026-02-01T00:00:00")
+        one = MF.order_candidates(PREFS, [misses, meets], viewer_religion="Hindu",
+                                  confirmed=["districts"], best_fit=True)
+        self.assertEqual([i["candidate"] for i in one["items"]], [misses, meets])
+        self.assertFalse(one["items"][0]["fit"]["show_count"])
+        three = MF.order_candidates(PREFS, [misses, meets], viewer_religion="Hindu",
+                                    confirmed=["districts", "diet", "educations"], best_fit=True)
+        self.assertEqual([i["candidate"] for i in three["items"]], [meets, misses])
+        self.assertTrue(three["items"][0]["fit"]["show_count"])
 
     def test_default_is_newest_even_with_best_fit_available(self):
         old = cand(created_at="2026-01-01T00:00:00")
