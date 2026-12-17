@@ -4780,3 +4780,18 @@ html {
   ::-webkit-scrollbar-thumb:hover { background: rgba(140, 104, 62, .9); }
   ::-webkit-scrollbar-corner { background: transparent; }
 }
+
+/* ==========================================================================
+   Every control answers the pointer (2026-12-18)
+
+   The premium UI audit counted controls at 390 with no transition and no
+   pointer affordance. The fix is the class, not the forty instances: buttons
+   and selects get the pointer and a colour transition, fields get the same
+   transition without the pointer (a text field should keep the caret cursor).
+   Element selectors, so any component that already styles itself still wins.
+   ========================================================================== */
+:is(button, select, [role="button"]) { cursor: pointer; }
+:is(button, select, input, textarea) {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+:is(button, select):disabled { cursor: not-allowed; }
