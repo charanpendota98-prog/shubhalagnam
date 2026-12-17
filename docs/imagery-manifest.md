@@ -216,3 +216,19 @@ recorded here so it is a decision rather than an omission:
 
 If a reviewer requires a control, the smallest change that satisfies 2.2.2 is a stop button on the
 lead frame that is only rendered while the cycle is running, which costs no bytes and no requests.
+
+## The phone hero stays dark, and why (2026-12-18)
+
+Two attempts to let the hero photograph show on a phone were measured against the contrast gate
+(`tests/hero-artwork.spec.ts`, six frames, both locales, 390 and 1440) and both failed:
+
+1. Scrim on the copy, light veil over the image: headline 3.88:1, gold second line 1.73:1. A scrim
+   carried by the text's own box also cannot be measured, because the gate hides that box to
+   sample what is behind the words.
+2. Scrim on the backdrop, dark at the top and light from 26% down: 8 of 8 cases failed.
+
+So the veil is unchanged: the phone hero is a dark, legible frame with the photograph as texture,
+and the visible wedding photography on a phone is the band, which carries three scenes at 1.7:1
+and 1:1 of the lead width plus the hero's own motion. If the hero photograph has to be visible on
+a phone, the change is a taller hero with the copy in its own solid panel below the image, which
+is a layout decision rather than a scrim.

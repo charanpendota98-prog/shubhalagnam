@@ -4744,13 +4744,10 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
    stay legible over a lit photograph.
    ========================================================================== */
 @media (max-width: 767px) {
-  .wedding-editorial--cinema > .wedding-editorial__intro {
-    padding-bottom: 96px;
-    background: linear-gradient(180deg, rgba(26, 4, 12, .94) 0%, rgba(26, 4, 12, .9) 58%, rgba(26, 4, 12, .42) 100%);
-  }
-  .wedding-editorial--cinema .hero-bd__veil {
-    background: linear-gradient(180deg, rgba(26, 4, 12, .28) 0%, rgba(26, 4, 12, .26) 42%, rgba(26, 4, 12, .62) 78%, rgba(26, 4, 12, .8) 100%);
-  }
+  /* The phone hero stays dark. Two attempts at a lighter scrim were measured and both failed the
+     contrast gate: the headline fell to 3.88:1 and the gold second line to 1.73:1 over the lit
+     photograph. A legible headline outranks a visible photograph, so the veil is unchanged and
+     the photograph is carried by the band instead. See docs/imagery-manifest.md. */
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption {
     display: inline-block;
     color: #fff3df;
