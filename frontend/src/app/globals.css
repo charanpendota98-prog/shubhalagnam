@@ -4795,3 +4795,82 @@ html {
   transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
 }
 :is(button, select):disabled { cursor: not-allowed; }
+
+/* ==========================================================================
+   The home first screen: a type scale and a spacing rhythm (2026-12-18)
+
+   The page had a type cliff (one display line, then everything between 10px
+   and 14px) and an even rhythm (every section 44px, cards 16px, gaps 10-18px,
+   96px above the band and 34px below it with no grouping idea behind either).
+   Even rhythm is the strongest machine tell a page can have, so the scale and
+   the rhythm are now explicit: five steps with a real jump between each, and
+   space that is tight inside a group and wide between groups.
+
+   Nothing here adds or removes a word. The headline keeps its two lines; the
+   second line is demoted to a deck so the category line leads, the eyebrow
+   above it goes (brand noise stacked on a label), and the copy is set against
+   the scale instead of beside it.
+   ========================================================================== */
+.wedding-editorial--cinema {
+  --mv-1: clamp(31px, 8.4vw, 46px);
+  --mv-2: clamp(17px, 4.6vw, 23px);
+  --mv-3: 15px;
+  --mv-4: 13px;
+  --mv-5: 11px;
+  --mv-gap-1: 6px;
+  --mv-gap-2: 14px;
+  --mv-gap-3: 36px;
+  --mv-gap-4: 28px;
+}
+@media (min-width: 768px) {
+  .wedding-editorial--cinema {
+    --mv-1: clamp(46px, 4.6vw, 68px);
+    --mv-2: clamp(20px, 1.7vw, 26px);
+    --mv-3: 16px;
+    --mv-4: 14px;
+    --mv-gap-3: 34px;
+  }
+}
+
+.wedding-editorial--cinema .wedding-editorial__intro > .wedding-eyebrow { display: none; }
+.wedding-editorial--cinema .wedding-editorial__intro h1 {
+  font-size: var(--mv-1);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  margin: 0 0 var(--mv-gap-3);
+}
+.wedding-editorial--cinema .wedding-editorial__intro h1 span {
+  display: block;
+  margin-top: var(--mv-gap-1);
+  font-size: .58em;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.4;
+  color: #e9c98d;
+}
+html[data-lang="te"] .wedding-editorial--cinema .wedding-editorial__intro h1 {
+  font-size: var(--mv-1);
+  line-height: 1.42;
+  letter-spacing: -.02em;
+}
+.wedding-editorial--cinema .wedding-editorial__lead {
+  font-size: var(--mv-3);
+  line-height: 1.75;
+  max-width: 40ch;
+  color: #e6dbdb;
+}
+.wedding-editorial--cinema .wedding-editorial__actions { margin: var(--mv-gap-4) 0 var(--mv-gap-2); }
+.wedding-editorial--cinema .wedding-editorial__terms { font-size: var(--mv-5); letter-spacing: .01em; }
+.wedding-editorial--cinema .wedding-editorial__principles { font-size: var(--mv-5); }
+
+@media (max-width: 767px) {
+  /* The phone first screen: the headline keeps its top edge where it was, and the air the deck
+     needs is taken from the intro's own top padding rather than from the button's position. */
+  .wedding-editorial--cinema > .wedding-editorial__intro { padding: 10px 2px 26px; }
+  /* On a phone the register button's position is the constraint, so the air under the heading is
+     what fits above it rather than the desktop value, and the display size is capped so the first
+     line stays one line. Measured: CTA y 176 before the scale, 167 te and 159 en after it. */
+  .wedding-editorial--cinema { --mv-1: clamp(29px, 7.9vw, 42px); }
+  .wedding-editorial--cinema .wedding-editorial__intro h1 { margin-bottom: 20px; }
+  .wedding-editorial--cinema .wedding-editorial__actions { margin-top: 0; }
+}
