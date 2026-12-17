@@ -2745,6 +2745,14 @@ def guarded_profile_card(filename: str, request: Request):
             except HTTPException:
                 # Same uniform 404 as a private card: do not confirm the record exists.
                 raise HTTPException(404, "Card not found")
+        # P1-9: this card renders star, gothram, rasi and dosham and embeds the photo,
+        # so it obeys the same per-viewer decision as the profile and the photo route.
+        # The approval check also closes a pre-existing hole: a signed-in member could
+        # fetch the card of a deleted or unapproved member by guessing the TSAP ID.
+        if not _is_approved_profile(profile):
+            raise HTTPException(404, "Card not found")
+        if not PROFILE_GRANTS.card_view_allowed(tsap_id, viewer_id, surface="card"):
+            raise HTTPException(404, "Card not found")
     path = _media_file(CARD_MEDIA_DIR, filename)
     cache = "private, no-store"
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": cache,
@@ -11356,7 +11364,10 @@ def api_top_matches(tsap_id: str, limit: int = 10, min_score: int = 65, include_
         r["state"] = prof.get("state")
         r["education"] = prof.get("education")
         r["job"] = prof.get("job")
-        r["star"] = prof.get("star")
+        # P1-9: star is grant-controlled, so it comes from the public serializer rather
+        # than the raw record. A per-viewer member's star is withheld here like everywhere
+        # else, and this row no longer has a door of its own.
+        r["star"] = safe_user(prof).get("star", "")
         r["verification"] = safety.verification_badge(prof)["level"]
         r["boosted"] = A11.is_boosted(prof)
         # Private-by-default voice intros must not leak a URL or has_voice to other members.
@@ -11736,10 +11747,17 @@ def api_og_profile(tsap_id: str, request: Request = None):
     u = _find_user(tsap_id)
     if not _is_approved_profile(u):
         raise HTTPException(404, "Active approved profile not found")
-    if _member_viewer(request) is None:
-        # Link previews are fetched by anonymous crawlers. The profile image renders the
-        # member's name, community, education and profession, so a stranger gets the site
-        # image instead of member data keyed by a guessable TSAP ID.
+    _og_viewer = _member_viewer(request)
+    _og_viewer_id = str((_og_viewer or {}).get("tsap_id", "")).strip().upper()
+    _og_owner_id = str(u.get("tsap_id", "")).strip().upper()
+    # Link previews are fetched by anonymous crawlers. The profile image renders the
+    # member's name, community, education and profession, so a stranger gets the site
+    # image instead of member data keyed by a guessable TSAP ID. P1-9 adds the second
+    # reason to fall back: this image also renders star and rasi, so a signed-in member
+    # without a live grant gets the site image too, not the member's birth facts.
+    _og_profile_ok = bool(_og_viewer_id) and PROFILE_GRANTS.birth_public_visible(
+        _og_owner_id, _og_viewer_id, surface="og_profile")
+    if not _og_profile_ok:
         generic = preview.og_generic_png("మన వివాహ — Telugu Matrimony",
                                          "Telugu community options • TS + AP", name="site")
         if not generic or not os.path.exists(generic):
