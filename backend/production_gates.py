@@ -88,6 +88,16 @@ def validate_core_database(db_path: str) -> dict:
         try:
             with open(path, encoding="utf-8") as handle:
                 value = json.load(handle)
+        except OSError as exc:
+            # A permission or I/O failure is not corruption, and telling someone to restore a backup here
+            # would invite them to overwrite a perfectly good store with an older one. Name the errno so
+            # the first reader knows which of the two problems they actually have.
+            raise RuntimeError(
+                "Production core database cannot be read at %s: %s (errno %s). This is a permission or I/O "
+                "problem, not corruption: check the file's owner, group and mode, and the traverse permission "
+                "on its directory, before doing anything else. Do not restore a backup for this."
+                % (path, exc.strerror or exc, exc.errno)
+            ) from exc
         except Exception as exc:
             raise RuntimeError(
                 "Production core database is unreadable or corrupt; preserve the file and restore a verified backup"
