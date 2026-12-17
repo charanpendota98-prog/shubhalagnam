@@ -199,6 +199,24 @@ check("owner sees own card", "GET", "/cards/%s.png" % OWNER, 200, H["owner"])
 G.grant(OWNER, GRANTED, "birth_details")
 check("granted viewer sees the card", "GET", "/cards/%s.png" % OWNER, 200, H["granted"])
 
+# A member who shares birth details but keeps the photo to chosen viewers still has a
+# card: the monogram variant, so restricting privacy does not make them disappear.
+variant_path = Path(M.CARD_MEDIA_DIR) / (OWNER + "-nophoto.png")
+Image.new("RGB", (33, 47), (198, 198, 198)).save(variant_path)
+G.revoke(OWNER, GRANTED, "photo")
+card_response = client.get("/cards/%s.png" % OWNER, headers=H["granted"])
+rows.append({"case": "photo withheld, birth shared: the monogram card is served", "method": "GET",
+             "path": "/cards/%s.png" % OWNER, "expected": "200 with the variant",
+             "actual": "%s/%s" % (card_response.status_code,
+                                  card_response.content == variant_path.read_bytes()),
+             "pass": card_response.status_code == 200 and card_response.content == variant_path.read_bytes(),
+             "leaked": []})
+assert card_response.status_code == 200, card_response.status_code
+assert card_response.content == variant_path.read_bytes(), "the variant must be the file served"
+check("the variant does not unlock the card for a viewer without birth access", "GET",
+      "/cards/%s.png" % OWNER, 404, H["stranger"])
+G.grant(OWNER, GRANTED, "photo", days=7)
+
 _, body = check("top-matches as a granted viewer", "GET", "/api/top-matches/%s?limit=10" % GRANTED, 200,
                 H["granted"])
 row = next((r for r in ((body or {}).get("results") or []) if r.get("tsap_id") == OWNER), None)
