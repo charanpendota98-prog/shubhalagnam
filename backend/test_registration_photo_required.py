@@ -10,6 +10,11 @@ import os
 import sys
 from pathlib import Path
 
+# Header-only harness: measures a pending photo as an anonymous viewer, so the client must not hold a session.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("ENV", "test")
 os.environ["TSAP_AUTH_MODE"] = "enforce"

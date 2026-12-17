@@ -46,6 +46,10 @@ def test_false_negative_and_false_positive_guidance(count,reason,monkeypatch):
 
 def test_api_rejection_never_creates_profile_or_stores_photo(monkeypatch):
  import os
+ # Header-only harness: registers fixtures and calls member routes with the body token in a header.
+ # Cookie sessions are on by default everywhere since 2026-12-17, so this
+ # module states the mode it actually tests instead of inheriting it.
+ os.environ["MEMBER_COOKIE_SESSIONS"] = "0"
  os.environ.update(APP_ENV='test',ENV='test',TSAP_AUTH_MODE='enforce',OTP_DEV_MODE='true')
  from test_storage import isolate_test_stores
  isolate_test_stores('face-eligibility')

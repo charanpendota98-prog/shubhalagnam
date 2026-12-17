@@ -27,6 +27,11 @@ for _name in (
     "DATABASE_URL", "TELEGRAM_CHANNEL_DESTINATIONS_JSON",
 ):
     os.environ.pop(_name, None)
+# Header-only harness: asserts that registration returns an owner token in the response body.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.update({
     "APP_ENV": "test", "ENV": "test", "TSAP_AUTH_MODE": "off",
     "PUBLISH_DRY_RUN": "true", "AUTO_POST_ON_REGISTER": "false",

@@ -15,6 +15,10 @@ import review_gate as RG  # noqa: E402
 
 @pytest.fixture(scope="module")
 def M():
+    # Header-only harness: drives the review gate with an X-Tsap-Token header and asserts on JSON status codes.
+    # Cookie sessions are on by default everywhere since 2026-12-17, so this
+    # module states the mode it actually tests instead of inheriting it.
+    os.environ["MEMBER_COOKIE_SESSIONS"] = "0"
     os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce",
                       OTP_DEV_MODE="true", WA_TEST_FAST="0")
     if "main" not in sys.modules:
