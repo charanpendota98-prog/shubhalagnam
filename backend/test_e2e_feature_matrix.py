@@ -544,6 +544,12 @@ check("M9 the deep audit runs end-to-end against the isolated app",
 check("M10 the deep audit actually executed its checks (not a silent no-op)",
       audit_text.count("\u2705") >= 10 and audit_text.count("SECTION") >= 3,
       audit_text.count("\u2705"))
+# M9 and M10 only prove the embedded audit ran. A run whose own report says ❌ is not
+# evidence of anything, so the failures it found are named here instead of being buried
+# in redirected stdout while this suite reports green.
+_audit_failures = [line.strip()[:90] for line in audit_text.splitlines() if "\u274c" in line]
+check("M10b the embedded deep audit reports no failures of its own",
+      not _audit_failures, _audit_failures[:6])
 
 # Manual storm/regression scripts are not import-safe (they run their storm on
 # import and two of them hammer live servers), so they are verified statically.
