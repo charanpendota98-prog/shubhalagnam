@@ -177,3 +177,6 @@ print()
 print("=== RESULT: %d pass / %d fail ===" % (len(PASS), len(FAIL)))
 for f in FAIL:
     print("  FAILED:", f)
+# Same reason as the storm scripts: a printed failure with a zero exit is invisible to
+# anything that gates on the exit code.
+sys.exit(1 if FAIL else 0)
