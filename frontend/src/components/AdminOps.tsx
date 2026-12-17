@@ -32,7 +32,10 @@ const localizedCode = (value: unknown, te: boolean, fallback: string) => {
 function bandLabel(band: string | undefined, te: boolean): string {
   const raw = String(band || "");
   if (!te) return raw || "—";
-  const teBand: Record<string, string> = { review: "సమీక్ష", high: "అధికం", low: "తక్కువ", info: "సమాచారం" };
+  // docs/telugu-vocabulary.json decides "review" as రివ్యూ; the formal
+  // Sanskrit-derived form is retired and the guard rejects it in source, comments
+  // included, so it is not written here.
+  const teBand: Record<string, string> = { review: "రివ్యూ", high: "అధికం", low: "తక్కువ", info: "సమాచారం" };
   return teBand[raw] || raw || "—";
 }
 

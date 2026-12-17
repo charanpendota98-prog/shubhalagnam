@@ -62,11 +62,39 @@ def _setup(main, client):
     return sender
 
 
+def _login(main, client, sender):
+    """Sign the sender in the way the app does.
+
+    The auth surface differs between branches: some builds hand the browser a
+    bearer token, the session branch sets a member cookie. Logging in through the
+    endpoint works on both, and it is what a member actually does.
+    """
+    sender["password_hash"] = main._hash_password("test-pass-1234")
+    r = client.post("/api/auth/login-password",
+                    json={"phone": sender["phone"], "password": "test-pass-1234"})
+    assert r.status_code == 200, r.text[:200]
+    token = ""
+    try:
+        token = str((r.json() or {}).get("auth_token") or "")
+    except Exception:
+        token = ""
+    headers = {"Authorization": "Bearer " + token} if token else {}
+    # Cookie-session builds also require the double-submit CSRF header on writes.
+    csrf = ""
+    try:
+        csrf = str(client.cookies.get("mv_member_csrf") or "")
+    except Exception:
+        csrf = ""
+    if csrf:
+        headers["X-CSRF-Token"] = csrf
+    return headers
+
+
 def _send(main, client, sender, target):
-    token = main._browser_auth_token(main.sign_token(sender["tsap_id"]))
+    headers = _login(main, client, sender)
     return client.post("/api/interest/send",
                        json={"from_id": sender["tsap_id"], "to_id": target, "note": "Hello there"},
-                       headers={"Authorization": "Bearer " + token})
+                       headers=headers)
 
 
 @pytest.mark.parametrize("target,label", [
