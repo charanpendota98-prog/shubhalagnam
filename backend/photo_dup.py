@@ -210,12 +210,27 @@ def best_match(fp: dict, known: dict, exclude: str | None = None):
     return owner, comparison
 
 
-def verdict_label(verdict: str) -> str:
-    """Staff-facing English label. Never shown to a member as an accusation."""
-    return {
-        "same_file": "The same file is already on another profile",
-        "near_duplicate": "A near-identical photo is already on another profile",
-        "similar": "Visually similar to another profile photo",
-        "different": "No matching photo found",
-        "unknown": "Photo could not be compared",
-    }.get(str(verdict or ""), "Photo could not be compared")
+_LABELS_EN = {
+    "same_file": "The same file is already on another profile",
+    "near_duplicate": "A near-identical photo is already on another profile",
+    "similar": "Visually similar to another profile photo",
+    "different": "No matching photo found",
+    "unknown": "Photo could not be compared",
+}
+# Telugu panel copy: staff read these in the same panel they work in, and an English
+# sentence in a Telugu row is the same defect as an English button in a Telugu panel.
+_LABELS_TE = {
+    "same_file": "అదే ఫైల్ మరో ప్రొఫైల్‌లో ఇప్పటికే ఉంది",
+    "near_duplicate": "దాదాపు ఒకేలా ఉన్న ఫోటో మరో ప్రొఫైల్‌లో ఉంది",
+    "similar": "మరో ప్రొఫైల్ ఫోటోతో పోలి ఉంది",
+    "different": "సరిపోలే ఫోటో లేదు",
+    "unknown": "ఫోటోను పోల్చలేకపోయాం",
+}
+
+
+def verdict_label(verdict: str, lang: str = "en") -> str:
+    """Staff-facing label. Never shown to a member as an accusation."""
+    key = str(verdict or "")
+    if str(lang).lower() in ("te", "telugu"):
+        return _LABELS_TE.get(key, _LABELS_TE["unknown"])
+    return _LABELS_EN.get(key, _LABELS_EN["unknown"])

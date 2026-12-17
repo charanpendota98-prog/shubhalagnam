@@ -122,7 +122,7 @@ check("answers are complete sentences", schema.mainEntity.every((row) => row.acc
 eq("blank rows are dropped", pageFaqSchema([{ q: "", a: "" }, items[0]]).mainEntity.length, 1);
 eq("garbage input yields empty schema", pageFaqSchema("nope").mainEntity, []);
 
-const crumbs = pageBreadcrumb({ path: "/porutham", trail: [{ en: "Porutham", te: "పొంతన" }] });
+const crumbs = pageBreadcrumb({ path: "/porutham", trail: [{ en: "Porutham", te: "జాతకం" }] });
 eq("breadcrumb type", crumbs["@type"], "BreadcrumbList");
 eq("positions are sequential", crumbs.itemListElement.map((row) => row.position), [1, 2]);
 check("home comes first", crumbs.itemListElement[0].name === "Home");

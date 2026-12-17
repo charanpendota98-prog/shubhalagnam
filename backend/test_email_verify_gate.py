@@ -16,6 +16,11 @@ import os
 import random
 import sys
 
+# Header-only harness: asserts on the register/login JSON and reuses the owner token in a header.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.setdefault("AUTO_POST_ON_REGISTER", "false")
 os.environ.setdefault("WA_ENABLED", "false")
 os.environ.setdefault("PAYMENTS_LIVE", "false")

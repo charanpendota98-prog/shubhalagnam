@@ -8,7 +8,11 @@ import sys
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("TSAP_AUTH_MODE", "on")
 os.environ.setdefault("OTP_DEV_MODE", "false")
-os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "1")
+# Two checks below assert the CSRF guard and that no bearer token is serialized for
+# JavaScript, and both only exist when member cookie sessions are on, so this script
+# states that mode as a requirement rather than inheriting it. setdefault would lose
+# to a job-level MEMBER_COOKIE_SESSIONS=0, which is exactly the case this is for.
+os.environ["MEMBER_COOKIE_SESSIONS"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from test_storage import isolate_test_stores  # noqa: E402

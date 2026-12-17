@@ -14,6 +14,11 @@ import random
 import re
 import sys
 
+# Header-only harness: exercises the photo upload path with an X-Tsap-Token header and asserts on 401/403.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.setdefault("WA_TEST_FAST", "1")
 os.environ.setdefault("OTP_DEV_MODE", "true")
 os.environ.setdefault("WA_LONG_PAUSE_CHANCE", "0")

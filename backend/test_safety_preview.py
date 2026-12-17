@@ -232,7 +232,14 @@ try:
         check("blocked user search lo kanipinchadu", bool(ids) and g["tsap_id"] not in ids, len(ids))
 
         ir = c.post("/api/interest/send", json={"from_id": b["tsap_id"], "to_id": g["tsap_id"]})
-        check("blocked user ki interest 400", ir.status_code == 400, ir.status_code)
+        # The trust and moderation work made a blocked target indistinguishable from a
+        # hidden, removed or never-existing one: same 404, same message, with the reason
+        # kept only in the internal abuse log. A blocked member must not be able to tell
+        # from the response that they were blocked. The old assertion pinned 400 with a
+        # reason of blocked_user, which is the contract that was deliberately overruled.
+        check("blocked user ki interest 404, indistinguishable from a missing profile",
+              ir.status_code == 404 and "Active approved profile not found" in ir.text,
+              (ir.status_code, ir.text[:120]))
 
         r = c.post("/api/unblock", json={"owner": b["tsap_id"], "blocked": g["tsap_id"]})
         check("POST /api/unblock 200", r.status_code == 200 and r.json()["success"])

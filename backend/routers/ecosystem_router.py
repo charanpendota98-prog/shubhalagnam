@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 import ecosystem3 as ECOSYSTEM3
+import moderation_sla
 import safety
 import topmatch
 
@@ -135,11 +136,27 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
 
     @router.get("/api/safety/appeals/{tsap_id}")
     def api_member_appeals(tsap_id: str, request: Request = None):
+        """The member's own appeals, each with how long it has waited.
+
+        The clock and the published window come from moderation_sla, so the member
+        and the reviewer see the same arithmetic about the same wait.
+        """
         tid = clean(tsap_id, 40, "tsap_id").upper()
         require_owner(request, tid)
         appeal_recovery()
         items = ECOSYSTEM3.list_member_appeals(tid)
-        return {"success": True, "count": len(items), "items": items, "appeals": items}
+        published = moderation_sla.sla()
+        for item in items:
+            open_now = str(item.get("status") or "open") == "open"
+            item["wait"] = (moderation_sla.wait_clock(item.get("created_at"),
+                                                     limit_hours=published["appeal_decision_days"] * 24)
+                            if open_now else moderation_sla.wait_clock(
+                                item.get("created_at"), now=moderation_sla.parse(item.get("resolved_at"))))
+            item["decided"] = not open_now
+            item["next_step_en"] = published["appeal_next_step_en"]
+            item["next_step_telugu"] = published["appeal_next_step_telugu"]
+        return {"success": True, "count": len(items), "items": items, "appeals": items,
+                "sla": published}
 
     @router.get("/api/admin/appeals")
     def api_admin_appeals(status: str = "open", request: Request = None):
@@ -147,7 +164,18 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         appeal_recovery()
         norm = "open" if status in ("open", "pending") else status
         items = ECOSYSTEM3.list_admin_appeals(norm)
-        return {"success": True, "count": len(items), "items": items, "appeals": items}
+        published = moderation_sla.sla()
+        for item in items:
+            open_now = str(item.get("status") or "open") == "open"
+            item["wait"] = (moderation_sla.wait_clock(item.get("created_at"),
+                                                     limit_hours=published["appeal_decision_days"] * 24)
+                            if open_now else moderation_sla.wait_clock(
+                                item.get("created_at"), now=moderation_sla.parse(item.get("resolved_at"))))
+            item["decided"] = not open_now
+        # Oldest first: the queue is ordered by who has waited longest, not by id.
+        items.sort(key=lambda a: -(a.get("wait") or {}).get("hours") or 0)
+        return {"success": True, "count": len(items), "items": items, "appeals": items,
+                "sla": published}
 
     @router.post("/api/admin/appeals/{appeal_id}/resolve")
     def api_admin_resolve_appeal(appeal_id: str, payload: dict, request: Request = None):

@@ -17,6 +17,11 @@ Run:  WA_TEST_FAST=1 /tmp/venv/bin/python test_wave9_hardening.py
 import os, sys, json, re, asyncio
 from unittest.mock import patch
 
+# Header-only harness: authenticates every call with an X-Tsap-Token header, so it wants the bearer path.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.setdefault("WA_TEST_FAST", "1")          # dev bypass (tests) — enforcement ni veru ga test chestam
 os.environ.setdefault("OTP_DEV_MODE", "true")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -397,8 +402,8 @@ check("H3 self block → 400", client.post("/api/block", json={"tsap_id": U1, "b
 check("H4 unknown profile block → 404", client.post("/api/block", json={"tsap_id": U1, "block_id": "TSAP-NOPE"}).status_code == 404)
 check("H5 block ids ledu → 400", client.post("/api/block", json={"tsap_id": U1}).status_code == 400)
 bid = client.post("/api/interest/send", json={"from_id": U1, "to_id": U2})
-check("H6 blocked ki interest → 400 + reason blocked_user",
-      bid.status_code == 400 and bid.json().get("reason") == "blocked_user", bid.text[:120])
+check("H6 blocked ki interest → same 404 as a hidden or missing profile",
+      bid.status_code == 404 and "Active approved profile not found" in bid.text, bid.text[:120])
 hnames = [x["tsap_id"] for x in client.get(f"/api/matches/{U1}?limit=50").json()["matches"]]
 check("H7 blocked matches lo ledu", U2 not in hnames, hnames[:5])
 snames = [x["tsap_id"] for x in client.get(

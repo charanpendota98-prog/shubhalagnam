@@ -292,12 +292,18 @@ check(34, "Phone Normalization Strips Country Code '+91'", "9848111111" in norm_
 check(35, "Phone Normalization Strips Leading Zero '0'", "9848111111" in norm_phone_2)
 
 # Self-Service Account Deletion Flow
+# The build issues a member session cookie at registration and a double-submit
+# CSRF token beside it. A cookie-bearing member write must send that token back
+# or the middleware refuses it with 403 before the route is reached, which a
+# browser always does and this harness did not. Without the token the check
+# measured the harness rather than the endpoint.
+_member_csrf = client.cookies.get(hardening.MEMBER_CSRF_COOKIE) or ""
 r_del = client.post("/api/user/delete-account", json={
     "tsap_id": "MV99999_NON_EXISTENT",
     "phone": "9000000000",
     "reason_code": "MARRIAGE_FIXED_MANA_VIVAHA",
     "feedback": "పెళ్లి కుదిరింది, ధన్యవాదాలు!"
-})
+}, headers={"x-csrf-token": _member_csrf} if _member_csrf else None)
 check(36, "Self-Service Account Deletion Endpoint Operational", r_del.status_code in [200, 400, 404])
 
 # Sliding-window rate limiting is present and has an explicit registration rule.

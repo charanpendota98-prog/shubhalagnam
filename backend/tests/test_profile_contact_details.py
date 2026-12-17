@@ -25,6 +25,10 @@ import trust_signals as TS  # noqa: E402  (pure module; main is NOT imported at 
 
 @pytest.fixture(scope="module")
 def M():
+    # Header-only harness: reads and writes contact fields with an X-Tsap-Token header, not a browser session.
+    # Cookie sessions are on by default everywhere since 2026-12-17, so this
+    # module states the mode it actually tests instead of inheriting it.
+    os.environ["MEMBER_COOKIE_SESSIONS"] = "0"
     os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce",
                       OTP_DEV_MODE="true", WA_TEST_FAST="0")
     if "main" not in sys.modules:

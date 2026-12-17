@@ -48,6 +48,10 @@ _REG = {
 
 @pytest.fixture(scope="module")
 def M():
+    # Header-only harness: uploads through the member API with an X-Tsap-Token header taken from registration.
+    # Cookie sessions are on by default everywhere since 2026-12-17, so this
+    # module states the mode it actually tests instead of inheriting it.
+    os.environ["MEMBER_COOKIE_SESSIONS"] = "0"
     os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce", OTP_DEV_MODE="true")
     os.environ.pop("PHOTO_QUALITY_V2", None)
     if "main" not in sys.modules:

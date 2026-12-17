@@ -116,10 +116,20 @@ user_b_same_phone = dict(user_a, full_name="Different Name", phone="9848012345")
 res_dup_phone = client.post("/api/register", data=user_b_same_phone)
 check("Duplicate phone -> 409 Rejected", res_dup_phone.status_code == 409)
 
-# Try to register user C with DIFFERENT phone but SAME identity (Name + DOB + Father + Caste)
+# Try to register user C with DIFFERENT phone but SAME identity (Name + DOB + Father + Caste).
+# This used to be a 409. It is now a flag: name + DOB + caste collides with real,
+# different people, and a member who cannot register is worse than a duplicate a
+# human can see. Both profiles are marked and the signup is allowed.
 user_c_same_person = dict(user_a, phone="9848099999", full_name="Sita Lakshmi Devi")
 res_dup_person = client.post("/api/register", data=user_c_same_person)
-check("Duplicate composite identity (Name+DOB+Father) -> 409 Rejected", res_dup_person.status_code == 409)
+check("Duplicate composite identity (Name+DOB+Father) -> 200, flagged not refused",
+      res_dup_person.status_code == 200, res_dup_person.text[:200])
+_dup_tid = (res_dup_person.json() or {}).get("tsap_id")
+_flagged = [u for u in main.DB_USERS
+            if str(u.get("tsap_id")) in (str(_dup_tid), str(uid_a))
+            and isinstance(u.get("person_staff_hints"), dict)]
+check("Both duplicate profiles carry a staff hint",
+      len(_flagged) == 2, [u.get("tsap_id") for u in _flagged])
 
 print("\n=== 3. ADMIN DATE FILTERING & PAID STATUS ===")
 # Admin profiles with today filter

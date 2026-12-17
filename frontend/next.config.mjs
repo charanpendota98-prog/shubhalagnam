@@ -1,4 +1,7 @@
 import {execFileSync} from "node:child_process";
+import {readdirSync, statSync} from "node:fs";
+import {dirname, join} from "node:path";
+import {fileURLToPath} from "node:url";
 
 /**
  * The release this build actually came from, baked in at build time.
@@ -21,6 +24,42 @@ function buildReleaseId() {
 }
 
 const releaseId = buildReleaseId();
+
+const appDir = join(dirname(fileURLToPath(import.meta.url)), "src", "app");
+const ACCOUNT_ROUTES = new Set(["/me", "/requests", "/en/me", "/en/requests"]);
+const publicPageRoutes = pageRoutes(appDir).filter((route) => !ACCOUNT_ROUTES.has(route));
+
+/**
+ * Every page route the app really has, read from src/app at config load.
+ *
+ * headers() in next.config matches request paths, not responses, so a blanket rule
+ * over "every extensionless path" also covers paths that do not exist: a 404 inherited
+ * the public ten-minute cache and a shared cache could keep answering 404 for a route
+ * we had just shipped. Enumerating the real pages, and giving the not-found catch-all
+ * its own no-store rule, keeps the public cache to pages that exist.
+ *
+ * Route groups `(telugu)` and `(english)` contribute no segment; `[id]` becomes `:id`;
+ * `[...missing]` is skipped here because it is the not-found surface, not a page.
+ */
+function pageRoutes(dir, base = "") {
+  const routes = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (entry.startsWith("(") && entry.endsWith(")")) {
+        routes.push(...pageRoutes(full, base));
+        continue;
+      }
+      if (entry.startsWith("[...")) continue;
+      const segment = entry.replace(/^\[(.+)\]$/, ":$1");
+      routes.push(...pageRoutes(full, `${base}/${segment}`));
+    } else if (entry === "page.tsx" || entry === "page.js" || entry === "page.jsx") {
+      routes.push(base === "" ? "/" : base);
+    }
+  }
+  return routes;
+}
+
 
 // A production build without BACKEND_URL bakes the fallback below
 // (http://localhost:8000) into routes-manifest.json, so every /api, /docs,
@@ -172,9 +211,53 @@ const nextConfig = {
         headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
       },
       {
-        // Every extensionless path is a page (assets are matched by the rule below).
-        source: '/:path((?!.*\\..*).*)',
+        // 🚫 app/(telugu)/[...missing] and its English twin render the not-found page for
+        // any path that does not exist, and they were inheriting the public ten-minute
+        // cache: a shared cache was allowed to keep answering 404 for a route we had just
+        // shipped, which is the failure this deploy exists to end. `:missing+` needs at
+        // least one segment, so the homepage keeps its public rule, and the per-page rules
+        // below override this one for every path that does exist. Defence against a cache
+        // remembering a route we just created, not against a stale 404 anyone has observed.
+        source: '/:missing+',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/en/:missing+',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      // Every page the app really has, one rule each. The list is read from src/app at
+      // config load, so a new page gets its rule without anyone remembering this file.
+      // These come after the not-found rule above so a real page keeps the public cache
+      // even though the catch-all pattern would also match its path.
+      ...publicPageRoutes.map((route) => ({
+        source: route,
         headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=600, stale-while-revalidate=600' }],
+      })),
+      {
+        // 🔒 Account routes are per-member pages. They used to fall through to the
+        // extensionless-page rule, which marks every page `public, s-maxage=600`: a
+        // shared cache may then keep one member's account HTML and serve it to the next
+        // visitor for ten minutes, and a signed-in member gets the cached signed-out
+        // shell first with the client gate flipping it after hydration. Neither is
+        // acceptable for a page that is nobody's business but its owner's, so all four
+        // account routes are private and uncacheable at the edge and in the browser.
+        // One explicit source per route: an optional `(en/)?` group matched /en/me and
+        // left /me on the public rule, which is exactly the kind of quiet half-fix this
+        // is meant to end.
+        source: '/me',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/requests',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/en/me',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
+      },
+      {
+        source: '/en/requests',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' }],
       },
       {
         source: '/:path*.:ext(png|jpg|jpeg|webp|avif|svg|ico|woff2|mp4)',

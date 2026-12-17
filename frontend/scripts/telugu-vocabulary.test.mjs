@@ -104,3 +104,26 @@ test("every chosen form is still in use", () => {
   const missing = vocabulary.words.filter((word) => hits(word.chosen).length === 0).map((word) => word.concept);
   assert.deepEqual(missing, [], `chosen forms with no occurrence: ${missing.join(", ")}`);
 });
+
+test("generated community FAQ copy carries no rejected form", async () => {
+  const { communityFaq, communityFaqSchema } = await import("../src/lib/community-faq.mjs");
+  const communities = ["Reddy", "Dudekula", "Church of South India (CSI)", "Kapu", "Mudiraj"];
+  const generated = [];
+  for (const community of communities) {
+    for (const role of ["bride", "groom"]) {
+      for (const te of [true, false]) {
+        const items = communityFaq({ community, role, district: "Hyderabad", count: 12, te });
+        for (const item of items) generated.push(`${item.q} ${item.a}`);
+        generated.push(JSON.stringify(communityFaqSchema(items)));
+      }
+    }
+  }
+  const problems = [];
+  for (const word of vocabulary.words) {
+    for (const form of word.rejected) {
+      const pattern = new RegExp(`(?<![${TELUGU}])${form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![${TELUGU}])`);
+      if (generated.some((row) => pattern.test(row))) problems.push(`${word.concept}: ${form} in generated community FAQ copy`);
+    }
+  }
+  assert.deepEqual(problems, [], `rejected forms reach generated copy:\n${problems.join("\n")}`);
+});

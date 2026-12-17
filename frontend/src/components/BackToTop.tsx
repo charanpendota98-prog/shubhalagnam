@@ -23,6 +23,10 @@ export default function BackToTop() {
 
   // 🛡️ R10 — register wizard lo footer buttons tho overlap + distraction vaddhu
   if (pathname?.startsWith("/register")) return null;
+  // 🛡️ Control panel is an app shell with its own header. At 1024-1280 this FAB
+  // sat on top of Dismiss, Deny Appeal and Refresh in that panel and stole their
+  // taps, so it is not rendered there at all. Public pages keep it.
+  if (pathname?.startsWith("/control")) return null;
   if (!show) return null;
   return (
     <button type="button"

@@ -53,7 +53,12 @@ export default function SafetyPage() {
   const [verify, setVerify] = useState<any>(null);
   const [badges, setBadges] = useState<any[]>([]);
   const [appeals, setAppeals] = useState<any[]>([]);
+  const [appealSla, setAppealSla] = useState<any>(null);
   const [appealReason, setAppealReason] = useState("");
+  // What happened to the member's own reports. Status and outcome only; the
+  // staff note stays internal.
+  const [myReports, setMyReports] = useState<{ owner: string; state: "loading" | "ready" | "error"; items: any[] }>({ owner: "", state: "loading", items: [] });
+  const reportReadSequence = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -84,9 +89,26 @@ export default function SafetyPage() {
     }
   }, []);
 
+  const loadMyReports = useCallback(async (id: string) => {
+    const sequence = ++reportReadSequence.current;
+    setMyReports((previous) => ({ owner: id, state: "loading", items: previous.owner === id ? previous.items : [] }));
+    const current = () => sequence === reportReadSequence.current && accountRef.current === id;
+    try {
+      const response = await fetch(`/api/reports/mine?tsap_id=${encodeURIComponent(id)}`, { headers: authHeaders(), credentials: "same-origin", cache: "no-store" });
+      if (response.status === 401 && current()) setNeedsLogin(true);
+      if (!response.ok) throw new Error("Reports unavailable");
+      const data = await response.json();
+      if (!data || !Array.isArray(data.items)) throw new Error("Invalid report list");
+      if (current()) setMyReports({ owner: id, state: "ready", items: data.items });
+    } catch {
+      if (current()) setMyReports((previous) => ({ owner: id, state: "error", items: previous.owner === id ? previous.items : [] }));
+    }
+  }, []);
+
   const loadMine = useCallback(async (id: string) => {
     if (!id) return;
     const blockRequest = loadBlocks(id);
+    void loadMyReports(id);
     try {
       const [v, bg, ap]: any[] = await Promise.all([
         fetch(`/api/verification/${encodeURIComponent(id)}`, { headers: authHeaders(), credentials: "same-origin" }).then((r) => r.ok ? r.json() : {}),
@@ -97,6 +119,7 @@ export default function SafetyPage() {
       setVerify(v.level ? v : null);
       setBadges(bg.badges || []);
       setAppeals(ap.appeals || ap.items || []);
+      if (ap.sla) setAppealSla(ap.sla);
     } catch { /* Other panels must not hide the independent block-list result. */ }
     finally { await blockRequest; }
   }, [loadBlocks]);
@@ -368,6 +391,55 @@ export default function SafetyPage() {
           </div>
         </div>
 
+        <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
+          <div className="font-bold text-maroon text-[15px]">
+            <Flag className="inline-block h-4 w-4 align-text-bottom mr-1" aria-hidden="true" focusable="false" />
+            {te ? "మీ ఫిర్యాదులు" : "Your reports"}
+            {myId && myReports.owner === myId && myReports.state === "ready" ? ` (${myReports.items.length})` : ""}
+          </div>
+          {!myId ? (
+            <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ ఫిర్యాదుల స్థితి చూడటానికి login అవ్వండి." : "Sign in to see what happened to your reports."}</div>
+          ) : (
+            <>
+              <p className="mt-1 text-[12px] text-gray-600">
+                {te ? "మీరు పంపిన ఫిర్యాదుల స్థితి మాత్రమే ఇక్కడ కనిపిస్తుంది. సిబ్బంది లోపలి నోట్స్ కనిపించవు." : "Status of the reports you sent. Staff notes stay internal."}
+              </p>
+              {myReports.owner === myId && myReports.state === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "ఫిర్యాదులు లోడ్ అవుతున్నాయి…" : "Loading your reports…"}</div>}
+              {myReports.owner === myId && myReports.state === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ ఫిర్యాదులు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your reports could not be loaded. Please retry."}</div>}
+              {myReports.owner === myId && myReports.state === "ready" && myReports.items.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా ఫిర్యాదులు లేవు." : "No reports yet."}</div>}
+              <div className="mt-2 space-y-2">
+                {myReports.owner === myId && myReports.state === "ready" && myReports.items.map((r: any) => (
+                  <div key={String(r.id)} className="bg-cream rounded-xl px-3 py-2 text-[12px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px]">{r.target_id}</span>
+                      <span className="font-bold">{te ? (r.category_te || r.category_en) : (r.category_en || r.category)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.status === "resolved" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
+                        {r.status === "resolved"
+                          ? (te ? "పరిష్కరించబడింది" : "Closed")
+                          : (te ? "రివ్యూలో ఉంది" : "In review")}
+                      </span>
+                      {r.repeat_count > 1 ? <span className="text-[10px] text-gray-500">×{r.repeat_count}</span> : null}
+                    </div>
+                    <div className="mt-1 text-gray-700">
+                      {r.status === "resolved"
+                        ? (te ? (r.action_telugu || r.action || "—") : (r.action ? String(r.action).replace(/_/g, " ") : "—"))
+                        : (te ? "మా బృందం చూస్తోంది." : "Our team is looking at it.")}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-gray-500">
+                      {String(r.at || "").slice(0, 10)}
+                      {r.resolved_at ? ` → ${String(r.resolved_at).slice(0, 10)}` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button type="button" onClick={() => myId && void loadMyReports(myId)} disabled={!myId || myReports.state === "loading"}
+                className="mt-2 px-3 py-2 rounded-xl border border-gold/40 text-maroon font-bold text-[12px] disabled:opacity-50">
+                {te ? "మళ్లీ లోడ్ చెయ్యి" : "Refresh my reports"}
+              </button>
+            </>
+          )}
+        </div>
+
         {/* ---- Member Moderation Appeal ---- */}
         <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
           <div className="font-bold text-maroon text-[15px]">
@@ -377,6 +449,12 @@ export default function SafetyPage() {
             {te
               ? "మీ ప్రొఫైల్ పొరపాటున రివ్యూ కోసం దాచబడిందని భావిస్తే, ఇక్కడ వివరాలు పంపండి. మా బృందం మాన్యువల్‌గా పరిశీలిస్తుంది."
               : "If your profile was placed under review and you want a human moderator to re-check your account, submit an appeal below."}
+          </p>
+          {/* The published promise, from the same module that runs the clock. */}
+          <p data-testid="appeal-sla" className="mt-1 text-[12px] font-bold text-maroon">
+            {te
+              ? (appealSla?.message_telugu || "ప్రతి ఫిర్యాదును 72 గంటల్లో, ప్రతి అప్పీల్‌ను 7 రోజుల్లో చూస్తాం.")
+              : (appealSla?.message_en || "We read every report within 72 hours and every appeal within 7 days.")}
           </p>
           <div className="mt-3 flex flex-col sm:flex-row gap-2">
             <input
@@ -399,6 +477,18 @@ export default function SafetyPage() {
                   <span className="text-gray-700 flex-1">{ap.reason}</span>
                   <span className="rounded-full border border-gold/40 bg-white px-2.5 py-0.5 text-[11px] font-bold">
                     {ap.status}{ap.resolution ? ` • ${ap.resolution}` : ""}
+                  </span>
+                  {ap.wait ? (
+                    <span
+                      data-testid="member-appeal-wait"
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${ap.wait.overdue ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-900"}`}
+                    >
+                      ⏱ {te ? ap.wait.text_te : ap.wait.text_en}
+                      {ap.wait.overdue ? (te ? " — గడువు దాటింది" : " — past the window") : ""}
+                    </span>
+                  ) : null}
+                  <span className="w-full text-[11px] text-gray-600">
+                    {te ? (ap.next_step_telugu || "") : (ap.next_step_en || "")}
                   </span>
                 </div>
               ))}

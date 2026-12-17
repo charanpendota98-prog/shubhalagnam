@@ -112,7 +112,7 @@ export function communityFaq(options = {}) {
     {
       id: "porutham",
       q: te
-        ? `${community} వేద గుణమేళనం / జాతక పొంతన ఉందా?`
+        ? `${community} వేద గుణమేళనం, జాతకం చూస్తారా?`
         : `Is there a ${community} Vedic Gunamelanam check?`,
       a: te ? PORUTHAM_TE : PORUTHAM_EN,
     },
