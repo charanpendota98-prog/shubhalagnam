@@ -18,6 +18,11 @@ Cover:
 import asyncio
 import os
 # Legacy payout machinery under test: payouts are closed by default (rewards R1).
+# Header-only harness: registers partner phones and drives the partner dashboard with bearer tokens.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ["MANA_VIVAHA_PAYOUTS_ENABLED"] = "1"
 os.environ["MANA_VIVAHA_REFERRAL_REWARDS_ENABLED"] = "1"  # PR-2: credit gate opt-in for this suite
 os.environ["MANA_VIVAHA_MIN_PAYOUT"] = "50"

@@ -14,6 +14,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+# Header-only harness: asserts the bearer token is absent from persisted profile state.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.setdefault("OTP_DEV_MODE", "true")
 os.environ["WA_ENABLED"] = "false"
 os.environ["WHATSAPP_MODE"] = "off"

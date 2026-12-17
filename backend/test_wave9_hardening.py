@@ -17,6 +17,11 @@ Run:  WA_TEST_FAST=1 /tmp/venv/bin/python test_wave9_hardening.py
 import os, sys, json, re, asyncio
 from unittest.mock import patch
 
+# Header-only harness: authenticates every call with an X-Tsap-Token header, so it wants the bearer path.
+# Cookie sessions are on by default everywhere since 2026-12-17, so this script
+# states the mode it actually tests instead of inheriting it.
+os.environ.setdefault("MEMBER_COOKIE_SESSIONS", "0")
+
 os.environ.setdefault("WA_TEST_FAST", "1")          # dev bypass (tests) — enforcement ni veru ga test chestam
 os.environ.setdefault("OTP_DEV_MODE", "true")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
