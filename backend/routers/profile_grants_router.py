@@ -63,11 +63,17 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
             raise HTTPException(400, "A member cannot grant access to their own record")
         viewer = find_user(viewer_id)
         if not viewer or is_synthetic_profile(viewer) or not _is_visible(viewer):
-            raise HTTPException(404, "Member not found")
+            # A reason code, not a sentence: the screen picks its own wording in the
+            # member's language, and a reworded message here cannot silently turn a
+            # specific refusal into a generic one.
+            raise HTTPException(404, {"reason": "unknown_viewer"})
         try:
             import safety
             if safety.is_blocked(owner_id, viewer_id, _blocks()):
-                raise HTTPException(400, "A blocked member cannot be granted access")
+                # Non-disclosing by construction: same code, same status and same
+                # wording as the birth-details GET gives for a pair with no grant, so
+                # neither answer tells the member that a block exists.
+                raise HTTPException(400, {"reason": "blocked_viewer"})
         except HTTPException:
             raise
         except Exception:
