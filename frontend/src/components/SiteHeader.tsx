@@ -125,12 +125,13 @@ export default function SiteHeader() {
   const router = useLocaleRouter();
   const { lang } = useLang();
   const te = lang === "te";
-  const [open, setOpen] = useState(false);
   const [studiosOpen, setStudiosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLElement>(null);
+  const previousPath = useRef(pathname);
   const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
   const studiosRef = useRef<HTMLDivElement>(null);
   const studiosButtonRef = useRef<HTMLButtonElement>(null);
@@ -212,42 +213,53 @@ export default function SiteHeader() {
   }, []);
 
   useEffect(() => {
+    const changed = previousPath.current !== pathname;
+    previousPath.current = pathname;
     const frameId = window.requestAnimationFrame(() => {
-      setOpen(false);
+      // An early native tap may already have opened it. Do not close on first hydration.
+      if (changed && mobileMenuRef.current) mobileMenuRef.current.open = false;
       setStudiosOpen(false);
       setMoreOpen(false);
     });
     return () => window.cancelAnimationFrame(frameId);
   }, [pathname]);
 
-  // Opening the menu must put the keyboard inside it, not leave focus on the
-  // button behind the panel. Escape already returns focus to that button.
+  // Native open/close has no React event or state. After hydration, keep the
+  // existing focus and Escape behavior as progressive enhancements.
   useEffect(() => {
-    if (!open) return;
-    const frameId = window.requestAnimationFrame(() => {
-      const first = mobileMenuPanelRef.current?.querySelector<HTMLElement>(
-        'a[href], button:not([disabled]), summary'
-      );
-      first?.focus();
-    });
-    return () => window.cancelAnimationFrame(frameId);
-  }, [open]);
+    const menu = mobileMenuRef.current;
+    if (!menu) return;
+    let frameId = 0;
+    const onToggle = () => {
+      window.cancelAnimationFrame(frameId);
+      if (menu.open) frameId = window.requestAnimationFrame(() => {
+        if (menu.open && document.activeElement === mobileMenuButtonRef.current) {
+          mobileMenuPanelRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled]), summary')?.focus();
+        }
+      });
+    };
+    menu.addEventListener("toggle", onToggle);
+    return () => {
+      menu.removeEventListener("toggle", onToggle);
+      window.cancelAnimationFrame(frameId);
+    };
+  }, []);
 
   useEffect(() => {
-    if (!open && !studiosOpen && !moreOpen) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const active = document.activeElement;
+      const menu = mobileMenuRef.current;
       if (studiosOpen && studiosRef.current?.contains(active)) studiosButtonRef.current?.focus();
       else if (moreOpen && moreRef.current?.contains(active)) moreButtonRef.current?.focus();
-      else if (open) mobileMenuButtonRef.current?.focus();
-      setOpen(false);
+      else if (menu?.open) mobileMenuButtonRef.current?.focus();
+      if (menu?.open) menu.open = false;
       setStudiosOpen(false);
       setMoreOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, studiosOpen, moreOpen]);
+  }, [studiosOpen, moreOpen]);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -278,7 +290,7 @@ export default function SiteHeader() {
   return (
     <header
       ref={headerRef}
-      className={`brand-header sticky top-0 ${open ? "z-[70]" : "z-50"} no-print border-b transition-shadow duration-300 ${
+      className={`brand-header sticky top-0 z-50 no-print border-b transition-shadow duration-300 ${
         scrolled ? "is-scrolled border-gold/35 shadow-[0_8px_26px_rgba(74,12,34,.1)]" : "border-gold/20"
       }`}
     >
@@ -501,101 +513,77 @@ export default function SiteHeader() {
               <span className="min-[1366px]:hidden">{te ? "రిజిస్టర్" : "Register"}</span>
             </Link>
           )}
-          <button type="button"
-            aria-label="Menu"
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((v) => !v)}
-            ref={mobileMenuButtonRef}
-            className="header-menu-button min-[1366px]:hidden min-h-11 min-w-11 rounded-xl border border-maroon/20 flex items-center justify-center text-maroon focus-brand"
-          >
-            <span className="relative block w-5 h-3.5">
-              <span
-                className={`absolute left-0 h-0.5 w-5 bg-maroon rounded transition-all ${
-                  open ? "top-1.5 rotate-45" : "top-0"
-                }`}
-              />
-              <span
-                className={`absolute left-0 top-1.5 h-0.5 w-5 bg-maroon rounded transition-all ${
-                  open ? "opacity-0" : "opacity-100"
-                }`}
-              />
-              <span
-                className={`absolute left-0 h-0.5 w-5 bg-maroon rounded transition-all ${
-                  open ? "top-1.5 -rotate-45" : "top-3"
-                }`}
-              />
-            </span>
-          </button>
+          <details className="header-menu-disclosure min-[1366px]:hidden" ref={mobileMenuRef} suppressHydrationWarning>
+            <summary
+              aria-label="Menu"
+              aria-controls="mobile-menu"
+              ref={mobileMenuButtonRef}
+              className="header-menu-button min-h-11 min-w-11 rounded-xl border border-maroon/20 flex items-center justify-center text-maroon focus-brand"
+            >
+              <span className="header-menu-glyph relative block w-5 h-3.5" aria-hidden="true">
+                <span className="absolute top-0 left-0 h-0.5 w-5 bg-maroon rounded transition-all" />
+                <span className="absolute top-1.5 left-0 h-0.5 w-5 bg-maroon rounded transition-all" />
+                <span className="absolute top-3 left-0 h-0.5 w-5 bg-maroon rounded transition-all" />
+              </span>
+            </summary>
+            <nav
+              id="mobile-menu"
+              aria-label={te ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}
+              className="mobile-menu min-[1366px]:hidden"
+            >
+              <div ref={mobileMenuPanelRef} className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
+                <div className={`mb-2 grid ${sessionOk ? "grid-cols-2 gap-2" : "grid-cols-1"} border-b border-gold/25 pb-3`}>
+                  <Link
+                    href={sessionOk ? "/me" : "/login"}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
+                  >
+                    {sessionOk ? <UserCircle2 className="h-4 w-4" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
+                    {sessionOk ? (te ? "నా ఖాతా" : "My account") : (te ? "లాగిన్" : "Login")}
+                  </Link>
+                  {sessionOk && (
+                    // The desktop session chip that carries the logout button is
+                    // hidden below 640px, so on a phone (a shared family phone in
+                    // particular) this menu is the only place to sign out.
+                    <button
+                      type="button"
+                      onClick={() => { void logout(); setLoggedOutToken(token); if (mobileMenuRef.current) mobileMenuRef.current.open = false; router.replace("/"); }}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      {te ? "లాగ్ అవుట్" : "Sign out"}
+                    </button>
+                  )}
+                </div>
+                {groupTitle("Menu", "మెనూ")}
+                <div className="space-y-1">
+                  {NAV_MOBILE_MAIN.map(menuLink)}
+                </div>
+                {groupTitle("Explore", "అన్వేషించండి")}
+                <div className="space-y-1">
+                  {NAV_MOBILE_EXPLORE.map(menuLink)}
+                </div>
+                {groupTitle("Partners", "భాగస్వాములు")}
+                <div className="space-y-1">
+                  {NAV_MOBILE_PARTNERS.map(menuLink)}
+                </div>
+                <details className="group mt-2 rounded-2xl border border-gold/25 bg-white/60">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-ink/80 focus-brand [&::-webkit-details-marker]:hidden">
+                    <Duo en="Tools & resources" te="సాధనాలు & సమాచారం" />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="space-y-1 px-1 pb-1">
+                    {NAV_MOBILE_MORE.map(menuLink)}
+                  </div>
+                </details>
+                <div className="flex justify-center pt-3">
+                  <LangToggle />
+                </div>
+              </div>
+            </nav>
+          </details>
           </div>
         </div>
       </div>
-
-      {/* Mobile menu card — grouped + scrollable */}
-      <nav
-        id="mobile-menu"
-        aria-label={te ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}
-        aria-hidden={!open}
-        inert={!open}
-        data-open={open}
-        className="mobile-menu min-[1366px]:hidden"
-      >
-        <div ref={mobileMenuPanelRef} className="mobile-menu__panel bg-[#fffdf8] shadow-xl border-t border-gold/25 px-4 pt-1 pb-4 overscroll-contain menu-scroll">
-          <div className="mb-2 grid grid-cols-2 gap-2 border-b border-gold/25 pb-3">
-            <Link
-              href={sessionOk ? "/me" : "/login"}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
-            >
-              {sessionOk ? <UserCircle2 className="h-4 w-4" aria-hidden="true" /> : <Smartphone className="h-4 w-4" aria-hidden="true" />}
-              {sessionOk ? (te ? "నా ఖాతా" : "My account") : (te ? "లాగిన్" : "Login")}
-            </Link>
-            {sessionOk ? (
-              // The desktop session chip that carries the logout button is
-              // hidden below 640px, so on a phone (a shared family phone in
-              // particular) this menu is the only place to sign out.
-              <button
-                type="button"
-                onClick={() => { void logout(); setLoggedOutToken(token); setOpen(false); router.replace("/"); }}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-maroon/25 bg-white px-3 py-2.5 text-sm font-bold text-maroon"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                {te ? "లాగ్ అవుట్" : "Sign out"}
-              </button>
-            ) : (
-              <Link
-                href="/register"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl maroon-gradient px-3 py-2.5 text-sm font-bold text-white"
-              >
-                {te ? "ఉచితంగా రిజిస్టర్ చేసుకోండి" : "Register free"}
-              </Link>
-            )}
-          </div>
-          {groupTitle("Menu", "మెనూ")}
-          <div className="space-y-1">
-            {NAV_MOBILE_MAIN.map(menuLink)}
-          </div>
-          {groupTitle("Explore", "అన్వేషించండి")}
-          <div className="space-y-1">
-            {NAV_MOBILE_EXPLORE.map(menuLink)}
-          </div>
-          {groupTitle("Partners", "భాగస్వాములు")}
-          <div className="space-y-1">
-            {NAV_MOBILE_PARTNERS.map(menuLink)}
-          </div>
-          <details className="group mt-2 rounded-2xl border border-gold/25 bg-white/60">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-ink/80 focus-brand [&::-webkit-details-marker]:hidden">
-              <Duo en="Tools & resources" te="సాధనాలు & సమాచారం" />
-              <ChevronDown className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="space-y-1 px-1 pb-1">
-              {NAV_MOBILE_MORE.map(menuLink)}
-            </div>
-          </details>
-          <div className="flex justify-center pt-3">
-            <LangToggle />
-          </div>
-        </div>
-      </nav>
     </header>
   );
 }

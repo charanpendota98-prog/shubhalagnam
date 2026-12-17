@@ -764,10 +764,23 @@ button:not(:disabled):active { transform: scale(0.97); }
   visibility: hidden;
   transition: max-height .24s ease, visibility 0s linear .24s;
 }
-.mobile-menu[data-open="true"] {
+.header-menu-disclosure[open] > .mobile-menu {
   max-height: calc(100dvh - var(--header-h, 64px));
   visibility: visible;
   transition: max-height .24s ease;
+}
+/* Native disclosure state keeps the control usable before React loads. */
+.brand-header:has(.header-menu-disclosure[open]) { z-index: 70; }
+.header-menu-disclosure > summary { cursor: pointer; }
+.header-menu-disclosure > summary::after { display: none !important; }
+.header-menu-disclosure[open] > summary .header-menu-glyph > :first-child {
+  top: .375rem;
+  rotate: 45deg;
+}
+.header-menu-disclosure[open] > summary .header-menu-glyph > :nth-child(2) { opacity: 0; }
+.header-menu-disclosure[open] > summary .header-menu-glyph > :last-child {
+  top: .375rem;
+  rotate: -45deg;
 }
 .mobile-menu__panel {
   max-height: calc(100dvh - var(--header-h, 64px));
@@ -780,7 +793,7 @@ button:not(:disabled):active { transform: scale(0.97); }
   /* The drawer stops above the tab bar, but only where the bar exists: below
      1024px and on a route that renders it. Subtracting a nav height that is not
      on screen is how a drawer loses a strip of its own content. */
-  body:has(.mobile-bottom-nav) .mobile-menu[data-open="true"],
+  body:has(.mobile-bottom-nav) .header-menu-disclosure[open] > .mobile-menu,
   body:has(.mobile-bottom-nav) .mobile-menu__panel {
     max-height: calc(100dvh - var(--header-h, 64px) - var(--bottom-nav-h, 0px));
   }
