@@ -49,9 +49,13 @@ MEMBER = {
 # empty), and paid placement is disclosed to every viewer because it is not member
 # identity. Compared with == so a key that disappears fails too: <= could only
 # catch an extra key and let a serializer that got stricter through unnoticed.
+# The selfie and ID review flags came off every anonymous row on 2026-12-17: a
+# verification badge is worth something to a member choosing a match and nothing
+# to a stranger, who has no use for it and no right to it. Members keep both on
+# the signed-in row.
 TEASER_ALLOWED = {
     "profile_for", "gender", "age", "marital_status", "district", "state",
-    "has_photo", "photo_url", "selfie_verified", "id_verified", "boosted",
+    "has_photo", "photo_url", "boosted",
     "placement_label", "teaser",
 }
 FORBIDDEN = (

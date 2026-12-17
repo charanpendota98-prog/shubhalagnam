@@ -4456,8 +4456,6 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "state": record.get("state") or "",
         "has_photo": has_photo,
         "photo_url": "",
-        "selfie_verified": bool(record.get("selfie_verified", False)),
-        "id_verified": bool(record.get("id_verified", False)),
         "boosted": boosted,
         "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
