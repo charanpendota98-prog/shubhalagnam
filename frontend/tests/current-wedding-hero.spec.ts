@@ -8,8 +8,10 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`current we
  await page.setViewportSize({width,height:960});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);
  await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],rows:[],stories:[],banners:[],ads:[],free_first:3}}));
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- const clips:string[]=[];page.on('request',r=>{if(r.url().endsWith('.mp4'))clips.push(r.url())});
  for(const reduced of [false,true]){
+  // One collector per pass. Sharing it made the reduced-motion pass inherit the motion pass's
+  // request and then assert an empty array that could never be empty.
+  const clips:string[]=[];page.on('request',r=>{if(r.url().endsWith('.mp4'))clips.push(r.url())});
   await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});await page.goto(localeHref('/',lang));
   const hero=page.locator('.wedding-editorial'),title=hero.locator('h1');await expect(hero).toHaveCount(1);await expect(title).toHaveCount(1);await expect(title).toHaveText(lang==='en'?'Two hearts.One beautiful beginning.':'రెండు మనసులు.ఒక అందమైన ఆరంభం.');await expect(title).toBeVisible();await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)).toBe(false);
