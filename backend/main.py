@@ -2213,6 +2213,10 @@ def control_add_profile(payload: dict, request: Request):
             "phone_verified": False,
             "about_myself": about_myself,
             "photo_url": photo_url,
+            # A photo entered here is member media and goes through the same human review as an
+            # uploaded one. Without this the field stays null, the photo review queue (which lists
+            # only "pending") never shows it, and the photo can never become public on any surface.
+            "photo_status": "pending" if photo_url else "none",
             "is_approved": False,
             "is_verified": False,
             "status": "pending",
