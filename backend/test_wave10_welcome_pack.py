@@ -226,6 +226,12 @@ with patch.object(main, "create_pro_card", None), \
 reg_body = registered.json()
 welcome = reg_body.get("welcome_pack") or {}
 reg_id = str(reg_body.get("tsap_id") or "")
+# Registration leaves this client holding a member session cookie, and the app wants the
+# CSRF cookie echoed on member writes. Without it the resend below was refused 403
+# csrf_required before the handler, and D7 read that refusal as a product failure.
+_member_csrf = client.cookies.get(main.MEMBER_CSRF_COOKIE)
+if _member_csrf:
+    client.headers.update({"X-CSRF-Token": _member_csrf})
 check("D1 registration accepts explicit consent and returns a welcome pack",
       registered.status_code == 200 and bool(reg_id) and isinstance(welcome, dict), reg_body)
 check("D2 local matching returns at most three real test fixtures without scores",
