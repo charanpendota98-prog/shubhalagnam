@@ -84,12 +84,19 @@ LOG_GENERATIONS = 3          # profile_grants_log.jsonl.1 .. .3 kept behind the 
 LOG_READ_LIMIT = 500
 LOG_READ_MAX_LINES = 200000  # bounded read across generations
 
+# Member-facing copy. The log keeps recent activity across a few generations, not a
+# lifetime history, and the page must not imply otherwise.
+LOG_KEPT_NOTE_EN = ("Recent activity: who you shared this with, and who opened it. We keep the "
+                    "most recent entries; older ones roll off.")
+LOG_KEPT_NOTE_TE = ("ఇటీవలి యాక్టివిటీ: మీరు ఎవరికి ఇచ్చారు, ఎవరు తెరిచారు. ఇటీవలి ఎంట్రీలు "
+                    "మాత్రమే ఉంచుతాము; పాతవి తొలగిపోతాయి.")
+
 _LOCK = threading.RLock()
 _LOG_LOCK = threading.RLock()
 _VIEWER: contextvars.ContextVar[str] = contextvars.ContextVar("profile_grants_viewer", default="")
 
 _ID_RE = re.compile(r"^[A-Za-z0-9-]{3,32}$")
-_AUDIT_FAILURES = {"count": 0, "warned": False}
+_AUDIT_FAILURES = {"count": 0, "warned": False, "gaps": 0, "last_gap_at": ""}
 
 
 class StoreUnreadable(RuntimeError):
@@ -165,7 +172,16 @@ def _iso(moment: Optional[datetime] = None) -> str:
 
 
 def _default_state() -> Dict[str, Any]:
-    return {"version": 1, "settings": {}, "grants": []}
+    return {"version": 1, "settings": {}, "grants": [], "fail_closed": False}
+
+
+def _gap_log_path() -> str:
+    """Where a row goes when the primary log path itself is broken.
+
+    A revoke must never be refused because the audit trail is unavailable, so the
+    row is written beside the broken path instead and counted as a gap.
+    """
+    return log_path() + ".gap.jsonl"
 
 
 # The serializer asks this module once per profile on every list response, so the
@@ -194,6 +210,36 @@ def _index_grants(state: Dict[str, Any]) -> Dict[Any, Dict[str, Any]]:
     return index
 
 
+def _quarantine_corrupt_store() -> None:
+    """Move a corrupt store aside once and leave a fail-closed marker in its place.
+
+    Re-parsing a broken file on every request would cost a parse per profile read and
+    give an operator no signal; leaving it alone would also mean the restrictions it
+    used to hold silently vanish the moment somebody deletes it. So the broken bytes
+    are kept for inspection, and the replacement store carries ``fail_closed``: every
+    member stays restricted until a setting is written explicitly (by the member) or
+    an operator removes the file deliberately.
+    """
+    path = state_path()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    try:
+        os.replace(path, "%s.corrupt-%s" % (path, stamp))
+    except OSError:
+        pass
+    replacement = _default_state()
+    replacement["fail_closed"] = True
+    replacement["quarantined_at"] = _iso()
+    try:
+        atomic_json_dump(path, replacement)
+    except OSError:
+        pass
+    try:
+        print("[PROFILE-GRANTS] grant store was unreadable; quarantined and every member "
+              "restricted until a setting is written again", file=sys.stderr)
+    except Exception:
+        pass
+
+
 def _load() -> Dict[str, Any]:
     stamp = _stamp()
     if stamp is not None and _CACHE.get("stamp") == stamp and _CACHE.get("state") is not None:
@@ -214,26 +260,39 @@ def _load() -> Dict[str, Any]:
             status = "ok"
         else:
             raw, status = None, "unreadable"
-    if status == "ok":
+    if status == "unreadable":
+        _quarantine_corrupt_store()
+        raw = {"version": 1, "settings": {}, "grants": [], "fail_closed": True}
+        status = "quarantined"
+        stamp = _stamp()
+    if status in ("ok", "quarantined"):
         settings = raw.get("settings")
         state["settings"] = settings if isinstance(settings, dict) else {}
         grants = raw.get("grants")
         state["grants"] = [g for g in grants if isinstance(g, dict)] if isinstance(grants, list) else []
+        state["fail_closed"] = bool(raw.get("fail_closed"))
     _CACHE.update({"stamp": stamp, "state": state, "status": status,
                    "index": _index_grants(state)})
     return state
 
 
 def store_status() -> str:
-    """'ok', 'absent' (nobody has set anything yet) or 'unreadable' (fail closed)."""
+    """'ok', 'absent' (nobody has set anything yet), 'quarantined' or 'unreadable'.
+
+    'quarantined' and 'unreadable' both fail closed; a quarantined store is a readable
+    file that carries the fail-closed marker after the broken bytes were moved aside.
+    """
     with _LOCK:
         _load()
         return str(_CACHE.get("status") or "absent")
 
 
 def _save(state: Dict[str, Any]) -> None:
+    """Persist the store. ``fail_closed`` survives every write: a member writing a
+    setting after a quarantine restores that member's own choice, never everyone's."""
     atomic_json_dump(state_path(), state)
-    _CACHE.update({"stamp": _stamp(), "state": state, "status": "ok",
+    status = "quarantined" if state.get("fail_closed") else "ok"
+    _CACHE.update({"stamp": _stamp(), "state": state, "status": status,
                    "index": _index_grants(state)})
 
 
@@ -310,7 +369,8 @@ def _append_log(row: Dict[str, Any]) -> bool:
                     pass
 
 
-def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "") -> bool:
+def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "",
+               critical: bool = False) -> bool:
     row = {
         "id": uuid.uuid4().hex[:16],
         "at": _iso(),
@@ -323,10 +383,19 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
     if _append_log(row):
         return True
     _AUDIT_FAILURES["count"] += 1
+    if critical:
+        # A mutation happened and its row did not reach the primary log. Keep the row
+        # beside the broken path so the member's record is late, not missing.
+        _AUDIT_FAILURES["gaps"] += 1
+        _AUDIT_FAILURES["last_gap_at"] = row["at"]
+        try:
+            atomic_append_line(_gap_log_path(), json.dumps(dict(row, gap=True), sort_keys=True) + "\n")
+        except Exception:
+            pass
     if not _AUDIT_FAILURES["warned"]:
         _AUDIT_FAILURES["warned"] = True
         try:
-            print("[PROFILE-GRANTS] audit write failed; a read continued without a log row",
+            print("[PROFILE-GRANTS] audit write failed; reads continue and mutations record a gap",
                   file=sys.stderr)
         except Exception:
             pass
@@ -336,12 +405,16 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
 def audit_health() -> Dict[str, Any]:
     """How the audit trail itself is doing, so a member can see a degraded log."""
     return {"audit_failures": int(_AUDIT_FAILURES["count"]),
+            "audit_gaps": int(_AUDIT_FAILURES["gaps"]),
+            "last_gap_at": _AUDIT_FAILURES["last_gap_at"],
             "store_status": store_status(),
-            "log_generations": LOG_GENERATIONS}
+            "log_generations": LOG_GENERATIONS,
+            "log_kept_note_en": LOG_KEPT_NOTE_EN,
+            "log_kept_note_telugu": LOG_KEPT_NOTE_TE}
 
 
 def _read_log_lines() -> List[str]:
-    """All log lines, oldest generation first, newest generation last."""
+    """All log lines: rotated generations plus any rows recorded during a log outage."""
     lines: List[str] = []
     for generation in range(LOG_GENERATIONS, -1, -1):
         try:
@@ -351,6 +424,11 @@ def _read_log_lines() -> List[str]:
             continue
         if len(lines) >= LOG_READ_MAX_LINES:
             break
+    try:
+        with open(_gap_log_path(), "r", encoding="utf-8") as handle:
+            lines.extend(handle.readlines())
+    except (FileNotFoundError, OSError):
+        pass
     return lines
 
 
@@ -360,7 +438,7 @@ def log_for_owner(owner_id: str, limit: int = LOG_READ_LIMIT) -> List[Dict[str, 
     if not owner:
         return []
     rows: List[Dict[str, Any]] = []
-    for line in reversed(_read_log_lines()):
+    for line in _read_log_lines():
         line = line.strip()
         if not line:
             continue
@@ -370,9 +448,8 @@ def log_for_owner(owner_id: str, limit: int = LOG_READ_LIMIT) -> List[Dict[str, 
             continue  # a torn line from a crash is skipped, never guessed at
         if isinstance(row, dict) and _norm(row.get("owner_id")) == owner:
             rows.append(row)
-            if len(rows) >= max(1, min(int(limit or LOG_READ_LIMIT), LOG_READ_LIMIT)):
-                break
-    return rows
+    rows.sort(key=lambda r: str(r.get("at", "")), reverse=True)
+    return rows[:max(1, min(int(limit or LOG_READ_LIMIT), LOG_READ_LIMIT))]
 
 
 # --------------------------------------------------------------------- settings
@@ -380,15 +457,20 @@ def setting(owner_id: str, field: str) -> str:
     owner = _norm(owner_id)
     if not owner or field not in FIELDS:
         return MODE_PUBLIC
-    if store_status() == "unreadable":
-        # We cannot know what this member chose, so the restricting answer is the only
-        # safe one. An absent store is different: nobody has chosen anything yet.
-        return MODE_PER_VIEWER
     with _LOCK:
         state = _load()
         value = (state.get("settings") or {}).get(owner, {})
-        mode = str((value or {}).get(field) or MODE_PUBLIC).strip().lower()
-    return mode if mode in MODES else MODE_PUBLIC
+        chosen = (value or {}).get(field)
+        fail_closed = bool(state.get("fail_closed"))
+    if chosen:
+        mode = str(chosen).strip().lower()
+        return mode if mode in MODES else MODE_PUBLIC
+    if fail_closed:
+        # The store was quarantined, so we cannot know what this member chose. The
+        # restricting answer is the only safe one until they choose again. An absent
+        # store is different: nobody has chosen anything yet.
+        return MODE_PER_VIEWER
+    return MODE_PUBLIC
 
 
 def settings_for_owner(owner_id: str) -> Dict[str, str]:
@@ -413,15 +495,22 @@ def set_setting(owner_id: str, field: str, mode: str) -> Dict[str, str]:
         raise ValueError("mode must be one of: %s" % ", ".join(MODES))
     with _LOCK:
         _require_writable()
-        previous = _load()
-        state = json.loads(json.dumps(previous))
-        settings = state.setdefault("settings", {})
-        per_owner = settings.setdefault(owner, {})
+        state = json.loads(json.dumps(_load()))
+        per_owner = state.setdefault("settings", {}).setdefault(owner, {})
+        previous_mode = per_owner.get(field)
         per_owner[field] = wanted
         _save(state)
     if not _log_event("setting_" + wanted, owner, owner, field, surface="settings"):
+        # Undo only this one field, re-loaded under the lock. Writing a whole earlier
+        # snapshot back would also undo another member's write made in the meantime.
         with _LOCK:
-            _save(previous)  # no record, no change
+            fresh = json.loads(json.dumps(_load()))
+            owner_settings = fresh.setdefault("settings", {}).setdefault(owner, {})
+            if previous_mode is None:
+                owner_settings.pop(field, None)
+            else:
+                owner_settings[field] = previous_mode
+            _save(fresh)
         raise AuditWriteFailed("The change could not be recorded; nothing was changed")
     return settings_for_owner(owner)
 
@@ -488,10 +577,10 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
         "revoked_at": "",
         "note": str(note or "")[:160],
     }
+    superseded: List[str] = []
     with _LOCK:
         _require_writable()
-        previous = _load()
-        state = json.loads(json.dumps(previous))
+        state = json.loads(json.dumps(_load()))
         kept: List[Dict[str, Any]] = []
         for existing in state.get("grants", []):
             same = (_norm(existing.get("owner_id")) == owner
@@ -500,6 +589,7 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
             if same and _grant_is_live(existing):
                 existing = dict(existing)
                 existing["revoked_at"] = _iso()  # superseded by the new grant
+                superseded.append(str(existing.get("id") or ""))
                 kept.append(existing)
                 continue
             kept.append(existing)
@@ -509,20 +599,33 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
         state["grants"] = kept
         _save(state)
     if not _log_event("grant", owner, viewer, field, surface="grant"):
+        # Undo only the rows this call touched, re-loaded under the lock, so a grant
+        # another member committed in the gap keeps its place.
         with _LOCK:
-            _save(previous)  # a grant with no record is not a grant
+            fresh = json.loads(json.dumps(_load()))
+            fresh["grants"] = [g for g in fresh.get("grants", []) if str(g.get("id") or "") != record["id"]]
+            for row in fresh["grants"]:
+                if str(row.get("id") or "") in superseded and row.get("revoked_at"):
+                    row["revoked_at"] = ""
+            _save(fresh)
         raise AuditWriteFailed("The grant could not be recorded; nothing was granted")
     return dict(record)
 
 
-def revoke(owner_id: str, viewer_id: str, field: str) -> bool:
+def revoke(owner_id: str, viewer_id: str, field: str) -> Dict[str, Any]:
+    """Take one viewer's access back.
+
+    Cutting access off is the one mutation that must prefer "applied, with a recorded
+    audit gap" over "refused". A member who cannot revoke has no remedy, while a
+    missing row is a gap an operator can see in ``audit_health`` and in the gap file.
+    Grants and setting changes keep the opposite rule: no row, no change.
+    """
     owner, viewer = _norm(owner_id), _norm(viewer_id)
     if not owner or not viewer or field not in FIELDS:
-        return False
+        return {"revoked": False, "audited": True}
     with _LOCK:
         _require_writable()
-        previous = _load()
-        state = json.loads(json.dumps(previous))
+        state = json.loads(json.dumps(_load()))
         changed = False
         for record in state.get("grants", []):
             if (_norm(record.get("owner_id")) == owner
@@ -532,13 +635,10 @@ def revoke(owner_id: str, viewer_id: str, field: str) -> bool:
                 record["revoked_at"] = _iso()
                 changed = True
         if not changed:
-            return False
+            return {"revoked": False, "audited": True}
         _save(state)
-    if not _log_event("revoke", owner, viewer, field, surface="revoke"):
-        with _LOCK:
-            _save(previous)  # a revoke with no record is not a revoke
-        raise AuditWriteFailed("The revoke could not be recorded; access is unchanged")
-    return True
+    audited = _log_event("revoke", owner, viewer, field, surface="revoke", critical=True)
+    return {"revoked": True, "audited": bool(audited)}
 
 
 def grants_for_owner(owner_id: str) -> List[Dict[str, Any]]:
