@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+import match_fit as MATCH_FIT
 from interest import sanitize_public_payload
-from quality import _height_cm, diet_preference_match, income_range_comparison
+from quality import _height_cm, diet_preference_match, income_range_comparison, ranking_completeness_percent
 
 
 # Values shown as profile facts only. Similarity is not a compatibility claim.
@@ -197,6 +198,69 @@ def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> 
     return rows
 
 
+# What each engine choice is called on the card, and what it compared. Kept
+# beside the engine's keys so a new key shows up as a named row rather than a
+# raw identifier. Telugu is a draft: NEEDS_TELUGU_REVIEW.
+# The card's own key names, kept because components already read them
+# (ProfileCompareStudio keys on "caste"). The engine's key travels beside it.
+_ENGINE_CARD_KEYS = {
+    "castes": "caste", "districts": "location", "educations": "education",
+    "jobs": "job", "sub_castes": "sub_caste", "mother_tongues": "mother_tongue",
+    "family_types": "family_type", "marital_statuses": "marital_status",
+}
+
+_ENGINE_LABELS: Dict[str, Tuple[str, str]] = {
+    "sub_castes": ("Sub-community", "ఉప-సమాజం"),
+    "educations": ("Education", "విద్య"),
+    "jobs": ("Profession", "వృత్తి"),
+    "districts": ("District", "జిల్లా"),
+    "states": ("State", "రాష్ట్రం"),
+    "diet": ("Diet", "ఆహారపు అలవాటు"),
+    "mother_tongues": ("Mother tongue", "మాతృభాష"),
+    "family_types": ("Family type", "కుటుంబ విధానం"),
+    "height": ("Height", "ఎత్తు"),
+    "min_salary": ("Income", "ఆదాయం"),
+    "stars": ("Birth star", "నక్షత్రం"),
+    "rasis": ("Moon sign", "రాశి"),
+    "gothram_exclude": ("Gothram", "గోత్రం"),
+    "dosham": ("Dosham", "దోషం"),
+    "sects": ("Sect", "శాఖ"),
+}
+
+
+def _engine_preference_rows(user: Dict[str, Any], match: Dict[str, Any]) -> List[Dict[str, str]]:
+    """One row per counted choice, saying what was compared with what.
+
+    The engine decides met / differs / unknown; this only puts it in words, so a
+    member can see which of their choices moved a profile instead of guessing.
+    """
+    prefs = user.get("partner_preferences")
+    if not isinstance(prefs, dict):
+        return []
+    confirmed = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else ()
+    rows: List[Dict[str, str]] = []
+    for check in MATCH_FIT.choice_rows(prefs, match, viewer_religion=user.get("religion"),
+                                       viewer=user, confirmed=confirmed):
+        key = check["key"]
+        label, label_te = _ENGINE_LABELS.get(key, (key, key))
+        chose = ", ".join(str(v) for v in check.get("chose") or [] if str(v).strip())
+        listed = str(check.get("listed") or "")
+        status = {"met": "met", "differs": "not_met"}.get(check["status"], "unknown")
+        if status == "unknown":
+            note = f"Candidate has not listed {label.lower()}; it cannot be compared with your choice ({chose})."
+            note_te = f"అభ్యర్థి {label_te} వివరం ఇవ్వలేదు; మీ ఎంపిక ({chose}) తో పోల్చలేము."
+        elif status == "met":
+            note = f"Candidate lists {listed}, which is one of your {label.lower()} choices ({chose})."
+            note_te = f"అభ్యర్థి {label_te} వివరం {listed}; ఇది మీ ఎంపికల్లో ({chose}) ఒకటి."
+        else:
+            note = f"Candidate lists {listed}; your {label.lower()} choices are {chose}."
+            note_te = f"అభ్యర్థి {label_te} వివరం {listed}; మీ ఎంపికలు {chose}."
+        rows.append({"key": _ENGINE_CARD_KEYS.get(key, key), "engine_key": key, "label": label,
+                     "status": status, "note": note, "note_te": note_te,
+                     "counted": bool(check.get("counted"))})
+    return rows
+
+
 def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: bool = False) -> Dict[str, Any]:
     """Legacy name retained for callers; returns facts and never returns a score.
 
@@ -240,7 +304,12 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
         observations_te.append(note_te)
         breakdown.append({"key": "age", "label": "Age", "telugu": "వయస్సు", "status": "listed", "note": note, "note_te": note_te})
 
-    preferences = _preference_comparisons(user, match)
+    # With the engine on, the counted choices come from the engine itself, so the
+    # card and the ordering can never disagree about what the member asked for.
+    if MATCH_FIT.engine_enabled():
+        preferences = _engine_preference_rows(user, match)
+    else:
+        preferences = _preference_comparisons(user, match)
     preference_notes = [row["note"] for row in preferences]
     return sanitize_public_payload({
         "notice": "Member-entered profile details and explicit preference comparisons only; not a compatibility or identity verdict.",
@@ -291,12 +360,34 @@ def find_top_matches_v2(
         if profile.get("tsap_id") and profile.get("tsap_id") == user.get("tsap_id"):
             continue
         ranked.append((_text(profile.get("created_at")), _text(profile.get("tsap_id")), profile))
-    # No preference tally or compatibility proxy influences ordering.
-    ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    if MATCH_FIT.engine_enabled():
+        # Matching v2: one decider. Religion first (the member's own faith unless
+        # they asked for everyone), then the member's own confirmed choices, then
+        # recency and id. The audience filters above are unchanged: gender, bans,
+        # blocks and approval stay the route's business.
+        prefs = user.get("partner_preferences") if isinstance(user.get("partner_preferences"), dict) else {}
+        prepared = []
+        for _created, _profile_id, profile in ranked:
+            row = dict(profile)
+            row["completeness"] = ranking_completeness_percent(profile)
+            prepared.append(row)
+        ordered = MATCH_FIT.order_candidates(
+            prefs, prepared, viewer_religion=user.get("religion"), viewer=user,
+            confirmed=prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else (),
+            must_have=prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else (),
+            best_fit=True,
+        )
+        ranked = [(item["candidate"].get("created_at") or "", item["candidate"].get("tsap_id") or "",
+                   item["candidate"], item["fit"]) for item in ordered["items"]]
+    else:
+        # No preference tally or compatibility proxy influences ordering.
+        ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
+        ranked = [(created, ident, profile, None) for created, ident, profile in ranked]
     rows: List[Dict[str, Any]] = []
-    for _created, _profile_id, profile in ranked[:max_rows]:
+    for _created, _profile_id, profile, fit in ranked[:max_rows]:
         comparison = score_match_v2(user, profile)
         rows.append({
+            "other_religion": bool(fit and fit.get("other_religion")),
             "profile": profile,
             "observations": comparison["observations"],
             "observations_te": comparison["observations_te"],

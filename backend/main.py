@@ -5523,9 +5523,12 @@ def save_partner_preferences(payload: dict, request: Request):
     user["exp_filters"] = {
         "ageMin": prefs["age_min"],
         "ageMax": prefs["age_max"],
-        "job": ", ".join(prefs["jobs"][:2]),
-        "location": ", ".join(prefs["districts"][:2]),
-        "caste": "no bar" if prefs["caste_no_bar"] else ", ".join(prefs["castes"][:2]),
+        # Display summary only. Matching v2 reads partner_preferences directly;
+        # this copy used to truncate to the first two values, which made a member
+        # who chose three communities read as a member who chose none of them.
+        "job": ", ".join(prefs["jobs"]),
+        "location": ", ".join(prefs["districts"]),
+        "caste": "no bar" if prefs["caste_no_bar"] else ", ".join(prefs["castes"]),
         "diet": prefs["diet"],
         "heightMin": prefs["height_min"],
         "heightMax": prefs["height_max"],
@@ -5624,9 +5627,10 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
             shown, _audience_checks = _evaluate_partner_preferences_match(user, audience_prefs, c)
             if not shown:
                 continue
-            row = dict(c)
-            row["completeness"] = _Q.ranking_completeness_percent(c)
-            pool.append((row, safe_user(c)))
+            # completeness is no longer attached for ranking: the order does
+            # not read it (see match_fit.rank_key), so computing it here was a
+            # per-request cost with no reader.
+            pool.append((dict(c), safe_user(c)))
         by_id = {id(r): cs for r, cs in pool}
         conf = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else []
         must = prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else []
