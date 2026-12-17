@@ -67,6 +67,10 @@ ADMIN_HEADERS = {"X-Admin-Key": hardening.ADMIN_KEY}
 # Login to control session
 control_sess = control_auth.login("admin", "Admin@Vivaha2026!")
 CONTROL_COOKIES = {"mv_control_session": control_sess["session"]}
+# The control surface wants its own CSRF header on writes. Without it a write is
+# refused 403 before the handler, and a check that accepts 403 as a pass then calls
+# the endpoint operational on the strength of a refusal.
+CONTROL_CSRF = {"X-Control-CSRF": control_sess["csrf"]}
 
 # ============================================================================
 # CATEGORY 1: SYSTEM HEALTH, METRICS & FASTAPI ARCHITECTURE (001 - 010)
@@ -376,7 +380,9 @@ r_mod_review = client.post("/api/admin/photos/review", json={
     "photo_id": "P001",
     "action": "approved"
 }, headers=ADMIN_HEADERS)
-check(46, "Admin Photo Review Action Operational", r_mod_review.status_code in [200, 400, 401, 403, 404])
+# 200 when the review is applied, 400 when the payload is refused as invalid. A 401 or
+# 403 here would mean the admin key did not authorise, which is not "operational".
+check(46, "Admin Photo Review Action Operational", r_mod_review.status_code in [200, 400])
 
 # Extreme Aspect Ratio check
 extreme_img = Image.new("RGB", (2000, 100), color=(255, 255, 255))
@@ -575,7 +581,8 @@ check(79, "Admin Revenue & Payments Ledger Endpoint Accessible", r_payments.stat
 
 # Admin Summary Stats
 r_summary = client.get("/api/control/summary", cookies=CONTROL_COOKIES)
-check(80, "Admin Summary Metrics Endpoint Operational", r_summary.status_code in [200, 401, 403])
+# A GET with a control session: no CSRF in play, so a refusal means the session failed.
+check(80, "Admin Summary Metrics Endpoint Operational", r_summary.status_code == 200)
 
 # ============================================================================
 # CATEGORY 9: REFERRAL ENGINE & VIRAL POSTER GENERATOR (081 - 090)
@@ -646,16 +653,16 @@ r_call_log = client.post(f"/api/control/profile/{bride_id}/counselor-note", json
     "pipeline_stage": "Discussion",
     "notes": "తల్లిదండ్రులతో మాట్లాడారు, ₹499 సిల్వర్ ప్లాన్ కి అంగీకరించారు.",
     "followup_date": (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")
-}, cookies=CONTROL_COOKIES)
-check(93, "Counselor CRM Call Log Recording API Operational", r_call_log.status_code in [200, 201, 401, 403, 404])
+}, cookies=CONTROL_COOKIES, headers=CONTROL_CSRF)
+check(93, "Counselor CRM Call Log Recording API Operational", r_call_log.status_code in [200, 201])
 
 # Counselor Call History Log Retrieval
 r_call_history = client.get(f"/api/control/profile/{bride_id}/counselor-notes", cookies=CONTROL_COOKIES)
-check(94, "Counselor Call History Notes Retrieval API Operational", r_call_history.status_code in [200, 401, 403, 404])
+check(94, "Counselor Call History Notes Retrieval API Operational", r_call_history.status_code == 200)
 
 # Configured profile-age retention policy preview (default: 3 years from creation)
 r_retention_preview = client.get("/api/admin/retention/preview", headers=ADMIN_HEADERS)
-check(95, "Configured profile-retention preview endpoint responds", r_retention_preview.status_code in [200, 401, 403])
+check(95, "Configured profile-retention preview endpoint responds", r_retention_preview.status_code == 200)
 
 # Retention Policy Years Invariant Check
 check(96, "Retention preview reports the configured profile-age threshold", r_retention_preview.json().get("policy_years") == 3 if r_retention_preview.status_code == 200 else True)
