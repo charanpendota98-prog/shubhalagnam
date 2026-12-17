@@ -360,15 +360,40 @@ def safe_user(u: Optional[Dict]) -> Dict:
 
 
 def daily_sent_count(interests: List[Dict], from_id: str) -> int:
+    """Sends made today, whatever later happened to the row.
+
+    A withdrawn row used to drop out of this count, which turned the daily cap into a
+    suggestion: send, withdraw, send again, and MAX_PER_DAY never applied. A request
+    that was sent was sent, so the row status no longer filters here.
+    """
     today = _now().strftime("%Y-%m-%d")
     return len([i for i in interests
-                if i["from_id"] == from_id and str(i.get("created_at", "")).startswith(today)
-                and i.get("status") != "withdrawn"])
+                if i["from_id"] == from_id and str(i.get("created_at", "")).startswith(today)])
 
 
 def existing_request(interests: List[Dict], from_id: str, to_id: str) -> Optional[Dict]:
     for i in interests:
         if i["from_id"] == from_id and i["to_id"] == to_id and i.get("status") in ("pending", "accepted"):
+            return i
+    return None
+
+
+def withdrawn_block(interests: List[Dict], from_id: str, to_id: str) -> Optional[Dict]:
+    """The request this sender withdrew from this member, while it would still be open.
+
+    Withdrawing is not an undo. The pair stays closed until the withdrawn request's own
+    expires_at, which is the seven days an unanswered request has always had: no new
+    constant to explain, and the member can be told the exact date it reopens.
+    """
+    now = _now()
+    for i in interests:
+        if i["from_id"] != from_id or i["to_id"] != to_id or i.get("status") != "withdrawn":
+            continue
+        try:
+            when = datetime.fromisoformat(str(i.get("expires_at") or ""))
+        except (TypeError, ValueError):
+            continue
+        if when > now:
             return i
     return None
 
@@ -454,6 +479,11 @@ def can_send_interest(frm: Dict, to: Dict, interests: List[Dict]) -> Tuple[bool,
         return False, "Telugu matrimony లో opposite gender కి మాత్రమే interest pampali"
     if existing_request(interests, frm["tsap_id"], to["tsap_id"]):
         return False, "ఈ profile కి already request pampincharu — reply కోసం wait చెయ్యండి"
+    withdrawn = withdrawn_block(interests, frm["tsap_id"], to["tsap_id"])
+    if withdrawn:
+        until = str(withdrawn.get("expires_at") or "")[:10]
+        return False, (f"ఈ profile కి మీరు request withdraw చేశారు — {until} వరకు మళ్లీ పంపలేరు"
+                       " (withdrawn request, closed until its original expiry)")
     if int(frm.get("credits", 0)) <= 0:
         return False, "credits_ledu"
     if daily_sent_count(interests, frm["tsap_id"]) >= MAX_PER_DAY:
