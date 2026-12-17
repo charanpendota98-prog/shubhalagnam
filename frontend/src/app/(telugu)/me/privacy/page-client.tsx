@@ -41,6 +41,8 @@ const COPY = {
       "Approved members can see your star, rasi and gothram. Your exact date of birth, birth time, birth place and dosham are never shown to anyone unless you grant that person.",
     photoDefault:
       "Your photo follows the setting you already chose: public, or private until you approve a request.",
+    photoStillFound:
+      "If you keep your photo to chosen people, your profile still appears in lists with a card that shows your details instead of your photo. Tightening your photo does not remove you from the site.",
     neverHeading: "Never shared with anyone",
     neverBody: "Your phone number, email and password are not part of this screen and are never shown on a profile.",
     fieldsHeading: "Your two choices",
@@ -92,6 +94,8 @@ const COPY = {
       "ఆమోదించబడిన సభ్యులు మీ నక్షత్రం, రాశి, గోత్రం చూడగలరు. మీ పుట్టిన తేదీ, పుట్టిన సమయం, పుట్టిన స్థలం, దోషం మీరు అనుమతి ఇచ్చిన వ్యక్తికి తప్ప ఎవరికీ కనిపించవు.",
     photoDefault:
       "మీ ఫోటో మీరు ఇప్పటికే ఎంచుకున్న సెట్టింగ్‌ను అనుసరిస్తుంది: అందరికీ కనిపించేలా, లేదా మీరు అనుమతించే వరకు ప్రైవేట్‌గా.",
+    photoStillFound:
+      "మీరు ఫోటోను ఎంచుకున్న వారికి మాత్రమే పరిమితం చేసినా, మీ ప్రొఫైల్ జాబితాల్లో ఫోటోకు బదులు మీ వివరాలతో కనిపిస్తుంది. ఫోటో పరిమితి మిమ్మల్ని సైట్ నుంచి తొలగించదు.",
     neverHeading: "ఎవరికీ చూపించనివి",
     neverBody: "మీ ఫోన్ నంబర్, ఈమెయిల్, పాస్‌వర్డ్ ఈ స్క్రీన్‌లో భాగం కావు; ప్రొఫైల్‌లో ఎప్పుడూ కనిపించవు.",
     fieldsHeading: "మీ రెండు ఎంపికలు",
@@ -309,6 +313,7 @@ export default function GrantsPageClient() {
         </h2>
         <p className="mt-2 text-sm text-stone-700">{copy.defaultBody}</p>
         <p className="mt-1 text-sm text-stone-700">{copy.photoDefault}</p>
+        <p className="mt-1 text-sm text-stone-700">{copy.photoStillFound}</p>
       </section>
 
       <section aria-labelledby="grants-never-heading" className="mt-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
