@@ -27,6 +27,7 @@ import re
 import threading
 from datetime import datetime
 from typing import Dict, List, Optional
+import profile_grants as PROFILE_GRANTS
 
 # NOTE: channels_config import LAZY (cycle avoid) — functions lopala import.
 
@@ -187,7 +188,6 @@ def build_masked_whatsapp(profile: Dict, tsap_id: str = "", score: int | None = 
     # has not shared them with an external channel, and a broadcast has no viewer identity
     # to check a grant against, so the caption leaves them out rather than publishing a
     # choice the member made for named viewers only.
-    import profile_grants as PROFILE_GRANTS
     birth_visible = PROFILE_GRANTS.birth_public_visible(
         str(tsap_id or profile.get("tsap_id") or ""), "", surface="publisher")
     community_line = (f"💍 Community: {profile.get('caste') or '—'}  |  Gothram: {profile.get('gothram') or '—'}\n"
