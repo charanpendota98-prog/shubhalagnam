@@ -62,10 +62,16 @@ RECOVERY AFTER A QUARANTINE — the steps to follow if the store is ever unreada
   4. Until it is resolved, every member's birth details and per-viewer photos are
      withheld from everyone. A member who opens their privacy settings and saves a
      choice restores that member only, so nobody has to wait for the operator to act.
-  5. To restore everyone at once: repair the quarantined file by hand, confirm it
-     parses, replace the live profile_grants.json with it, and remove the
-     "fail_closed": true key. Nothing else reads that key and the next request picks
-     the file up without a restart.
+  5. To restore everyone at once: repair the quarantined file by hand and confirm it
+     parses, then MERGE it, do not replace it. Replacing the live file with the
+     repaired copy throws away every choice a member saved during the quarantine and
+     publishes the very fields they had just restricted. Run, from the backend
+     directory:
+         python -c "import profile_grants as g; print(g.merge_recovered_store('/path/to/profile_grants.json.corrupt-<timestamp>'))"
+     It keeps the live settings for every member who has one, fills in the members who
+     have none from the repaired copy, unions the grants, and clears the fail-closed
+     marker. The next request picks it up without a restart; the summary it prints says
+     what was kept, what was restored and how many grants the store now holds.
   6. Do NOT delete the live file to "clear" the state. A missing store reads as
      "nobody has chosen anything yet", which is the public default for every member;
      deleting it would turn the restriction off instead of off-and-on-again. Deleting
@@ -75,6 +81,7 @@ RECOVERY AFTER A QUARANTINE — the steps to follow if the store is ever unreada
 from __future__ import annotations
 
 import contextvars
+import glob
 import json
 import os
 import re
@@ -84,7 +91,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
-from atomic_store import atomic_append_line, atomic_json_dump
+from atomic_store import atomic_append_line, atomic_json_dump, atomic_write_bytes
 
 FIELD_BIRTH = "birth_details"
 FIELD_PHOTO = "photo"
@@ -233,27 +240,40 @@ def _index_grants(state: Dict[str, Any]) -> Dict[Any, Dict[str, Any]]:
     return index
 
 
-def _quarantine_corrupt_store() -> None:
-    """Move a corrupt store aside once and leave a fail-closed marker in its place.
+def _quarantine_corrupt_store(raw_bytes: bytes) -> bool:
+    """Keep a copy of a corrupt store, then leave a fail-closed marker in its place.
 
     Re-parsing a broken file on every request would cost a parse per profile read and
     give an operator no signal; leaving it alone would also mean the restrictions it
     used to hold silently vanish the moment somebody deletes it. So the broken bytes
-    are kept for inspection, and the replacement store carries ``fail_closed``: every
-    member stays restricted until a setting is written explicitly (by the member) or
-    an operator removes the file deliberately.
+    are copied aside for inspection, and the replacement store carries ``fail_closed``.
+
+    Order matters and is the whole point of this function: copy first, then write the
+    replacement over the live path, and only report success once the live path holds a
+    readable fail-closed store. Renaming first and failing the replacement write would
+    leave no live store at all, and "no store" reads as "nobody has chosen anything",
+    which is the public default: a disk-full error would publish every per-viewer
+    member's birth details instead of restricting them.
     """
     path = state_path()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    copy_path = "%s.corrupt-%s" % (path, stamp)
     try:
-        os.replace(path, "%s.corrupt-%s" % (path, stamp))
+        atomic_write_bytes(copy_path, raw_bytes, mode=0o600)
     except OSError:
-        pass
+        # Could not preserve the bytes, so do not touch the live file at all: the next
+        # request re-detects the corruption and fails closed in memory.
+        return False
     replacement = _default_state()
     replacement["fail_closed"] = True
     replacement["quarantined_at"] = _iso()
+    replacement["quarantined_from"] = os.path.basename(copy_path)
     try:
         atomic_json_dump(path, replacement)
+    except OSError:
+        return False
+    try:
+        os.chmod(copy_path, 0o600)
     except OSError:
         pass
     try:
@@ -261,6 +281,7 @@ def _quarantine_corrupt_store() -> None:
               "restricted until a setting is written again", file=sys.stderr)
     except Exception:
         pass
+    return True
 
 
 def _load() -> Dict[str, Any]:
@@ -270,30 +291,71 @@ def _load() -> Dict[str, Any]:
     state = _default_state()
     status = "absent"
     path = state_path()
+    raw_bytes = b""
     try:
-        with open(path, "r", encoding="utf-8") as handle:
-            raw = json.load(handle)
+        with open(path, "rb") as handle:
+            raw_bytes = handle.read()
+        raw = json.loads(raw_bytes.decode("utf-8"))
     except FileNotFoundError:
         raw, status = None, "absent"
-    except (ValueError, OSError):
-        # The file exists but cannot be read: we cannot know who restricted what.
+    except (ValueError, UnicodeDecodeError):
+        # The bytes exist and do not parse: we cannot know who restricted what, so this
+        # is the one case that quarantines.
         raw, status = None, "unreadable"
+    except OSError:
+        # A read error (EACCES, EMFILE, EIO, ESTALE) says nothing about the contents.
+        # Fail closed in memory, leave the file alone, and try again on the next call;
+        # quarantining here would take the whole feature down for a transient condition.
+        blocked = _default_state()
+        blocked["fail_closed"] = True
+        _CACHE["status"] = "unavailable"   # reported, not cached: the next call retries
+        return blocked
     else:
         if isinstance(raw, dict):
             status = "ok"
         else:
             raw, status = None, "unreadable"
     if status == "unreadable":
-        _quarantine_corrupt_store()
+        if not _quarantine_corrupt_store(raw_bytes):
+            # The copy or the replacement write failed, so the live file was left alone.
+            # Report it as a transient unavailability: fail closed in memory, retry later.
+            blocked = _default_state()
+            blocked["fail_closed"] = True
+            _CACHE["status"] = "unavailable"
+            return blocked
         raw = {"version": 1, "settings": {}, "grants": [], "fail_closed": True}
         status = "quarantined"
         stamp = _stamp()
+    if status == "absent":
+        # A quarantined copy with no live store means the live path went missing after a
+        # corruption. That must read as restricted, never as "nobody has chosen anything".
+        try:
+            leftovers = glob.glob(path + ".corrupt-*")
+        except Exception:
+            leftovers = []
+        if leftovers:
+            replacement = _default_state()
+            replacement["fail_closed"] = True
+            replacement["quarantined_at"] = _iso()
+            replacement["quarantined_from"] = os.path.basename(leftovers[-1])
+            try:
+                atomic_json_dump(path, replacement)
+                raw, status, stamp = replacement, "quarantined", _stamp()
+            except OSError:
+                blocked = _default_state()
+                blocked["fail_closed"] = True
+                _CACHE["status"] = "unavailable"
+                return blocked
     if status in ("ok", "quarantined"):
         settings = raw.get("settings")
         state["settings"] = settings if isinstance(settings, dict) else {}
         grants = raw.get("grants")
         state["grants"] = [g for g in grants if isinstance(g, dict)] if isinstance(grants, list) else []
         state["fail_closed"] = bool(raw.get("fail_closed"))
+        if state["fail_closed"] and status == "ok":
+            # A store that carries the marker is quarantined however it was reached,
+            # including a fresh process reading the file the quarantine wrote.
+            status = "quarantined"
     _CACHE.update({"stamp": stamp, "state": state, "status": status,
                    "index": _index_grants(state)})
     return state
@@ -351,6 +413,44 @@ def _rotate_log() -> None:
             continue
 
 
+def _fold_gap_file() -> None:
+    """Move rows recorded during a log outage into the main trail once it works again.
+
+    One rule for the audit trail instead of two: the gap file exists only while the
+    primary path is failing, and its rows are appended to the log and the file removed
+    the next time an append succeeds. Called with _LOG_LOCK held.
+    """
+    gap = _gap_log_path()
+    try:
+        if os.path.getsize(gap) == 0:
+            os.remove(gap)
+            return
+        with open(gap, "r", encoding="utf-8") as handle:
+            pending = [line for line in handle if line.strip()]
+    except OSError:
+        return
+    try:
+        for line in pending:
+            atomic_append_line(log_path(), line if line.endswith("\n") else line + "\n")
+        os.remove(gap)
+    except OSError:
+        return
+
+
+def _append_gap_row(row: Dict[str, Any]) -> None:
+    """Record a mutation whose row did not reach the primary log. Bounded like the log."""
+    gap = _gap_log_path()
+    try:
+        if os.path.getsize(gap) > LOG_MAX_BYTES:
+            os.replace(gap, gap + ".1")
+    except OSError:
+        pass
+    try:
+        atomic_append_line(gap, json.dumps(dict(row, gap=True), sort_keys=True) + "\n")
+    except Exception:
+        pass
+
+
 def _append_log(row: Dict[str, Any]) -> bool:
     """Append one audit row. Returns False when the row could not be written.
 
@@ -376,6 +476,7 @@ def _append_log(row: Dict[str, Any]) -> bool:
             except OSError:
                 pass
             atomic_append_line(path, line)
+            _fold_gap_file()
             return True
         except Exception:
             return False
@@ -411,10 +512,7 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
         # beside the broken path so the member's record is late, not missing.
         _AUDIT_FAILURES["gaps"] += 1
         _AUDIT_FAILURES["last_gap_at"] = row["at"]
-        try:
-            atomic_append_line(_gap_log_path(), json.dumps(dict(row, gap=True), sort_keys=True) + "\n")
-        except Exception:
-            pass
+        _append_gap_row(row)
     if not _AUDIT_FAILURES["warned"]:
         _AUDIT_FAILURES["warned"] = True
         try:
@@ -447,11 +545,12 @@ def _read_log_lines() -> List[str]:
             continue
         if len(lines) >= LOG_READ_MAX_LINES:
             break
-    try:
-        with open(_gap_log_path(), "r", encoding="utf-8") as handle:
-            lines.extend(handle.readlines())
-    except (FileNotFoundError, OSError):
-        pass
+    for gap_path in (_gap_log_path() + ".1", _gap_log_path()):
+        try:
+            with open(gap_path, "r", encoding="utf-8") as handle:
+                lines.extend(handle.readlines())
+        except (FileNotFoundError, OSError):
+            continue
     return lines
 
 
@@ -662,6 +761,68 @@ def revoke(owner_id: str, viewer_id: str, field: str) -> Dict[str, Any]:
         _save(state)
     audited = _log_event("revoke", owner, viewer, field, surface="revoke", critical=True)
     return {"revoked": True, "audited": bool(audited)}
+
+
+def merge_recovered_store(repaired_path: str) -> Dict[str, Any]:
+    """Fold a repaired store back in during recovery, keeping every choice made since.
+
+    Step 5 of the recovery procedure used to say "replace the live file with the
+    repaired copy", which throws away any setting a member saved during the quarantine
+    and publishes exactly the fields they had just restricted. This function is the
+    mechanical version: live settings win for any member who has an entry there, the
+    repaired copy fills in the members who have none, the two grant lists are unioned
+    by (owner, viewer, field), and the fail-closed marker is cleared only because this
+    is the function that ends the quarantine.
+
+    Returns a summary for the operator: what was kept, what was brought in, what the
+    store now holds.
+    """
+    source = os.path.abspath(str(repaired_path or ""))
+    try:
+        with open(source, "r", encoding="utf-8") as handle:
+            repaired = json.load(handle)
+    except (FileNotFoundError, ValueError, OSError) as error:
+        raise ValueError("repaired store cannot be read: %s" % error)
+    if not isinstance(repaired, dict):
+        raise ValueError("repaired store is not a JSON object")
+    with _LOCK:
+        live = json.loads(json.dumps(_load()))
+        live_settings = live.get("settings") if isinstance(live.get("settings"), dict) else {}
+        repaired_settings = repaired.get("settings") if isinstance(repaired.get("settings"), dict) else {}
+        kept, added = [], []
+        merged_settings: Dict[str, Any] = {}
+        for owner, fields in repaired_settings.items():
+            if not isinstance(fields, dict):
+                continue
+            if owner in live_settings:
+                kept.append(_norm(owner))
+                continue
+            merged_settings[owner] = fields
+            added.append(_norm(owner))
+        merged_settings.update(live_settings)   # a live choice always wins
+
+        rows: List[Dict[str, Any]] = []
+        seen: Dict[Any, Dict[str, Any]] = {}
+        for record in list(live.get("grants") or []) + list(repaired.get("grants") or []):
+            if not isinstance(record, dict):
+                continue
+            key = (_norm(record.get("owner_id")), _norm(record.get("viewer_id")), record.get("field"))
+            if key in seen:
+                continue            # live rows are read first, so they win
+            seen[key] = record
+            rows.append(record)
+
+        state = _default_state()
+        state["settings"] = merged_settings
+        state["grants"] = rows[-MAX_GRANTS:]
+        state["fail_closed"] = False
+        state["recovered_at"] = _iso()
+        state["recovered_from"] = os.path.basename(source)
+        _save(state)
+    _log_event("recovered", "", "", "", surface="recovery")
+    return {"settings_kept_from_live": kept, "settings_restored_from_copy": added,
+            "grants": len(state["grants"]), "fail_closed": False,
+            "recovered_from": os.path.basename(source)}
 
 
 def grants_for_owner(owner_id: str) -> List[Dict[str, Any]]:
