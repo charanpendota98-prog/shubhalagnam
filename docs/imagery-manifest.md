@@ -172,3 +172,63 @@ creation record beside it, so the folder stays one file to one record:
 That is 89,062 B for the band on a phone against 289,900 B for the originals: 200,838 B less, and
 the picture is the same picture. `srcPhone` in `wedding-scenes.ts` is the only thing that selects
 them, through a `<picture>` source at 767px and narrower.
+
+## Hindu first, and the band changes (2026-12-18)
+
+The home band now leads with Hindu and keeps changing, which is the user's 00:57 direction: the
+photos should change, multiple photos are better to look at, and Hindu is the main identity.
+
+| Slot | Scene | Faith | Size on screen |
+| --- | --- | --- | --- |
+| hero | `home-cinema` (`home-cinema-mobile` on phones) + clip | Hindu | full bleed |
+| lead frame, cycling | `band-hindu`, `muhurtham-homam`, `porutham-jathakam` | Hindu | 2.1fr of the band |
+| side card | `band-christian` | Christian | 1fr |
+| side card | `band-muslim` | Muslim | 1fr |
+
+The lead frame advances every 6.2 seconds with a 1.2 second crossfade, first change 2.6 seconds
+after the page's `load`, and only while it is on screen. It does not cycle at all under
+`prefers-reduced-motion: reduce`, Save-Data or 2G/3G: there it is the first frame and nothing else.
+Only the first frame is requested up front; the other two are requested when the cycle reaches
+them, so nothing in the band delays a button.
+
+`muhurtham-homam` and `porutham-jathakam` were retired on 2026-12-17 because the cinema scenes
+took their original pages. They are active again here: the home band is a different page, so
+neither file repeats across routes.
+
+Phone derivatives used by the band and the note: `band-hindu-480`, `muhurtham-homam-480`,
+`porutham-jathakam-480`, `band-christian-360`, `band-muslim-360`,
+`home-note-pelli-choopulu-480`; desktop uses `band-hindu-720`, `muhurtham-homam-720`,
+`porutham-jathakam-720`, `band-christian-480`, `band-muslim-480`. Each has its own record.
+
+## Accepted trade: no pause control on the cycle (2026-12-18)
+
+The lead frame changes every 6.2 seconds, which is auto-updating content that runs longer than five
+seconds, so WCAG 2.2.2 wants a mechanism to pause it. There is no pause button. The reasoning,
+recorded here so it is a decision rather than an omission:
+
+- the cycle never starts under `prefers-reduced-motion: reduce`, which is the preference a person
+  who does not want moving content sets;
+- it pauses whenever the frame is off screen, so it only moves while someone is looking at it;
+- it is decoration with no information that is only available while it moves: the same three
+  scenes are on the page as stills, and every one of them is described in alt text;
+- a pause button in a band of three small cards would be a new control on the home page, which is
+  the kind of thing the user asked to keep simple.
+
+If a reviewer requires a control, the smallest change that satisfies 2.2.2 is a stop button on the
+lead frame that is only rendered while the cycle is running, which costs no bytes and no requests.
+
+## The phone hero stays dark, and why (2026-12-18)
+
+Two attempts to let the hero photograph show on a phone were measured against the contrast gate
+(`tests/hero-artwork.spec.ts`, six frames, both locales, 390 and 1440) and both failed:
+
+1. Scrim on the copy, light veil over the image: headline 3.88:1, gold second line 1.73:1. A scrim
+   carried by the text's own box also cannot be measured, because the gate hides that box to
+   sample what is behind the words.
+2. Scrim on the backdrop, dark at the top and light from 26% down: 8 of 8 cases failed.
+
+So the veil is unchanged: the phone hero is a dark, legible frame with the photograph as texture,
+and the visible wedding photography on a phone is the band, which carries three scenes at 1.7:1
+and 1:1 of the lead width plus the hero's own motion. If the hero photograph has to be visible on
+a phone, the change is a taller hero with the copy in its own solid panel below the image, which
+is a layout decision rather than a scrim.

@@ -4721,3 +4721,169 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
+
+/* ==========================================================================
+   Home band, Hindu leading (2026-12-18)
+
+   One large Hindu frame that changes, two smaller community cards beside it.
+   Three sizes on one screen: the hero, the lead frame, the side cards.
+   ========================================================================== */
+.faith-band { grid-template-columns: 2.1fr 1fr 1fr; align-items: end; gap: 18px; }
+.faith-band__card--lead img { aspect-ratio: 4 / 3; }
+.faith-band__card--side img { aspect-ratio: 3 / 4; }
+.faith-band__frames { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #2a1a20; }
+.faith-band__frame { position: absolute; inset: 0; opacity: 0; transition: opacity 1200ms ease; }
+.faith-band__frame[data-on="1"] { opacity: 1; }
+.faith-band__frames img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+@media (prefers-reduced-motion: reduce) { .faith-band__frame { transition: none; } }
+
+@media (max-width: 767px) {
+  /* Phones: the lead frame is about 1.7x the width of a side card, so the Hindu wedding is the
+     one you see first and the other two are still on the same screen with their labels. */
+  .wedding-editorial--cinema > .faith-band--phones { grid-template-columns: 1.7fr 1fr 1fr; gap: 8px; align-items: end; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card--lead img { aspect-ratio: 1 / 1; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card--side img { aspect-ratio: 3 / 4; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__frames { aspect-ratio: 1 / 1; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card--lead figcaption { color: #f6e6c9; font-size: 9px; letter-spacing: .12em; padding-top: 7px; }
+}
+
+/* ==========================================================================
+   Phone hero: the photograph has to be visible (2026-12-18, 01:05)
+
+   At 390 the veil was so heavy that the cinematic frame Cherry paid for did
+   nothing on the device he judges on. The fix is the shape of the scrim, not
+   the brightness of the image: the copy carries its own gradient, the veil
+   over the photograph is much lighter, and the band labels get a chip so they
+   stay legible over a lit photograph.
+   ========================================================================== */
+@media (max-width: 767px) {
+  /* The phone hero stays dark. Two attempts at a lighter scrim were measured and both failed the
+     contrast gate: the headline fell to 3.88:1 and the gold second line to 1.73:1 over the lit
+     photograph. A legible headline outranks a visible photograph, so the veil is unchanged and
+     the photograph is carried by the band instead. See docs/imagery-manifest.md. */
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption {
+    display: inline-block;
+    color: #fff3df;
+    font-size: 10px;
+    letter-spacing: .1em;
+    padding: 3px 7px;
+    margin-top: 6px;
+    border-radius: 4px;
+    background: rgba(20, 4, 10, .78);
+  }
+}
+
+/* ==========================================================================
+   One scrollbar that belongs to the site (2026-12-18)
+
+   The operating system's scrollbar was the loudest browser tell on every
+   route. This is a thin thumb over an invisible track, in the palette's gold,
+   wide enough to grab (10px against the platform's 15-17px default) and with
+   the platform property for each engine. Keyboard and trackpad scrolling are
+   untouched: only the painted scrollbar changes.
+   ========================================================================== */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 104, 62, .62) transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(140, 104, 62, .62); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(140, 104, 62, .9); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+/* ==========================================================================
+   Every control answers the pointer (2026-12-18)
+
+   The premium UI audit counted controls at 390 with no transition and no
+   pointer affordance. The fix is the class, not the forty instances: buttons
+   and selects get the pointer and a colour transition, fields get the same
+   transition without the pointer (a text field should keep the caret cursor).
+   Element selectors, so any component that already styles itself still wins.
+   ========================================================================== */
+:is(button, select, [role="button"]) { cursor: pointer; }
+:is(button, select, input, textarea) {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+:is(button, select):disabled { cursor: not-allowed; }
+
+/* ==========================================================================
+   The home first screen: a type scale and a spacing rhythm (2026-12-18)
+
+   The page had a type cliff (one display line, then everything between 10px
+   and 14px) and an even rhythm (every section 44px, cards 16px, gaps 10-18px,
+   96px above the band and 34px below it with no grouping idea behind either).
+   Even rhythm is the strongest machine tell a page can have, so the scale and
+   the rhythm are now explicit: five steps with a real jump between each, and
+   space that is tight inside a group and wide between groups.
+
+   Nothing here adds or removes a word. The headline keeps its two lines; the
+   second line is demoted to a deck so the category line leads, the eyebrow
+   above it goes (brand noise stacked on a label), and the copy is set against
+   the scale instead of beside it.
+   ========================================================================== */
+.wedding-editorial--cinema {
+  --mv-1: clamp(31px, 8.4vw, 46px);
+  --mv-2: clamp(17px, 4.6vw, 23px);
+  --mv-3: 15px;
+  --mv-4: 13px;
+  --mv-5: 11px;
+  --mv-gap-1: 6px;
+  --mv-gap-2: 14px;
+  --mv-gap-3: 36px;
+  --mv-gap-4: 28px;
+}
+@media (min-width: 768px) {
+  .wedding-editorial--cinema {
+    --mv-1: clamp(46px, 4.6vw, 68px);
+    --mv-2: clamp(20px, 1.7vw, 26px);
+    --mv-3: 16px;
+    --mv-4: 14px;
+    --mv-gap-3: 34px;
+  }
+}
+
+.wedding-editorial--cinema .wedding-editorial__intro > .wedding-eyebrow { display: none; }
+.wedding-editorial--cinema .wedding-editorial__intro h1 {
+  font-size: var(--mv-1);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  margin: 0 0 var(--mv-gap-3);
+}
+.wedding-editorial--cinema .wedding-editorial__intro h1 span {
+  display: block;
+  margin-top: var(--mv-gap-1);
+  font-size: .58em;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.4;
+  color: #e9c98d;
+}
+html[data-lang="te"] .wedding-editorial--cinema .wedding-editorial__intro h1 {
+  font-size: var(--mv-1);
+  line-height: 1.42;
+  letter-spacing: -.02em;
+}
+.wedding-editorial--cinema .wedding-editorial__lead {
+  font-size: var(--mv-3);
+  line-height: 1.75;
+  max-width: 40ch;
+  color: #e6dbdb;
+}
+.wedding-editorial--cinema .wedding-editorial__actions { margin: var(--mv-gap-4) 0 var(--mv-gap-2); }
+.wedding-editorial--cinema .wedding-editorial__terms { font-size: var(--mv-5); letter-spacing: .01em; }
+.wedding-editorial--cinema .wedding-editorial__principles { font-size: var(--mv-5); }
+
+@media (max-width: 767px) {
+  /* The phone first screen: the headline keeps its top edge where it was, and the air the deck
+     needs is taken from the intro's own top padding rather than from the button's position. */
+  .wedding-editorial--cinema > .wedding-editorial__intro { padding: 10px 2px 26px; }
+  /* On a phone the register button's position is the constraint, so the air under the heading is
+     what fits above it rather than the desktop value, and the display size is capped so the first
+     line stays one line. Measured: CTA y 176 before the scale, 167 te and 159 en after it. */
+  .wedding-editorial--cinema { --mv-1: clamp(29px, 7.9vw, 42px); }
+  .wedding-editorial--cinema .wedding-editorial__intro h1 { margin-bottom: 20px; }
+  .wedding-editorial--cinema .wedding-editorial__actions { margin-top: 0; }
+}
