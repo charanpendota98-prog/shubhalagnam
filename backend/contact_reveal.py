@@ -59,11 +59,13 @@ _MESSAGES = {
 def message(reason: str) -> Dict[str, str]:
     """A blocked pair answers exactly like a pair that is not mutual.
 
-    Callers still ask for "blocked" — the token route, the redeem re-check and any
-    future caller — and get the not-mutual wording, the same reason and the same
-    status. Naming the block would hand the blocked member the one fact this
-    feature exists to withhold, so the mapping lives here rather than in each
-    route: a route that forgets it cannot reopen the leak.
+    The guarantee is about callers of this function, not about the whole surface:
+    every caller that asks for "blocked" gets the not-mutual reason, status and
+    wording, so a caller cannot reopen the disclosure by choosing the wrong key.
+    Routes that write their own sentence instead of calling this function are
+    outside it, and two do: the grants POST refuses a blocked grantee with its own
+    400, and the birth-details GET answers its own 404. Both are written to say
+    nothing about a block, and neither is covered by the mapping below.
     """
     if reason == "blocked":
         en, te = _MESSAGES["not_mutual"]
