@@ -4733,3 +4733,32 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   .wedding-editorial--cinema > .faith-band--phones .faith-band__frames { aspect-ratio: 1 / 1; border-radius: 8px; }
   .wedding-editorial--cinema > .faith-band--phones .faith-band__card--lead figcaption { color: #f6e6c9; font-size: 9px; letter-spacing: .12em; padding-top: 7px; }
 }
+
+/* ==========================================================================
+   Phone hero: the photograph has to be visible (2026-12-18, 01:05)
+
+   At 390 the veil was so heavy that the cinematic frame Cherry paid for did
+   nothing on the device he judges on. The fix is the shape of the scrim, not
+   the brightness of the image: the copy carries its own gradient, the veil
+   over the photograph is much lighter, and the band labels get a chip so they
+   stay legible over a lit photograph.
+   ========================================================================== */
+@media (max-width: 767px) {
+  .wedding-editorial--cinema > .wedding-editorial__intro {
+    padding-bottom: 96px;
+    background: linear-gradient(180deg, rgba(26, 4, 12, .94) 0%, rgba(26, 4, 12, .9) 58%, rgba(26, 4, 12, .42) 100%);
+  }
+  .wedding-editorial--cinema .hero-bd__veil {
+    background: linear-gradient(180deg, rgba(26, 4, 12, .28) 0%, rgba(26, 4, 12, .26) 42%, rgba(26, 4, 12, .62) 78%, rgba(26, 4, 12, .8) 100%);
+  }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card figcaption {
+    display: inline-block;
+    color: #fff3df;
+    font-size: 10px;
+    letter-spacing: .1em;
+    padding: 3px 7px;
+    margin-top: 6px;
+    border-radius: 4px;
+    background: rgba(20, 4, 10, .78);
+  }
+}

@@ -199,3 +199,20 @@ Phone derivatives used by the band and the note: `band-hindu-480`, `muhurtham-ho
 `porutham-jathakam-480`, `band-christian-360`, `band-muslim-360`,
 `home-note-pelli-choopulu-480`; desktop uses `band-hindu-720`, `muhurtham-homam-720`,
 `porutham-jathakam-720`, `band-christian-480`, `band-muslim-480`. Each has its own record.
+
+## Accepted trade: no pause control on the cycle (2026-12-18)
+
+The lead frame changes every 6.2 seconds, which is auto-updating content that runs longer than five
+seconds, so WCAG 2.2.2 wants a mechanism to pause it. There is no pause button. The reasoning,
+recorded here so it is a decision rather than an omission:
+
+- the cycle never starts under `prefers-reduced-motion: reduce`, which is the preference a person
+  who does not want moving content sets;
+- it pauses whenever the frame is off screen, so it only moves while someone is looking at it;
+- it is decoration with no information that is only available while it moves: the same three
+  scenes are on the page as stills, and every one of them is described in alt text;
+- a pause button in a band of three small cards would be a new control on the home page, which is
+  the kind of thing the user asked to keep simple.
+
+If a reviewer requires a control, the smallest change that satisfies 2.2.2 is a stop button on the
+lead frame that is only rendered while the cycle is running, which costs no bytes and no requests.
