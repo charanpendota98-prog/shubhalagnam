@@ -48,6 +48,29 @@ here are wired into member-facing routes rather than into the stores themselves.
 State lives in ``MANA_VIVAHA_STATE_DIR/profile_grants.json`` (settings + grants) and
 ``profile_grants_log.jsonl`` (the audit trail), the same directory the other
 satellite stores use, so the test harness isolates both automatically.
+
+RECOVERY AFTER A QUARANTINE — the steps to follow if the store is ever unreadable
+  1. The backend log carries one line: "[PROFILE-GRANTS] grant store was unreadable;
+     quarantined and every member restricted until a setting is written again".
+  2. Check /api/admin/health with the admin key and read profile_grants.store_status.
+     It says "quarantined" while the marker is in place, and audit_gaps shows any
+     mutation whose log row was late.
+  3. The broken bytes were moved aside, not deleted, to
+     profile_grants.json.corrupt-<UTC timestamp> next to the live store. Keep that
+     file: it is the only copy of the settings and grants that were in the store
+     before the corruption.
+  4. Until it is resolved, every member's birth details and per-viewer photos are
+     withheld from everyone. A member who opens their privacy settings and saves a
+     choice restores that member only, so nobody has to wait for the operator to act.
+  5. To restore everyone at once: repair the quarantined file by hand, confirm it
+     parses, replace the live profile_grants.json with it, and remove the
+     "fail_closed": true key. Nothing else reads that key and the next request picks
+     the file up without a restart.
+  6. Do NOT delete the live file to "clear" the state. A missing store reads as
+     "nobody has chosen anything yet", which is the public default for every member;
+     deleting it would turn the restriction off instead of off-and-on-again. Deleting
+     is only correct when you mean "start from no settings at all", with the members
+     told first.
 """
 from __future__ import annotations
 
