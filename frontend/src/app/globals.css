@@ -4708,3 +4708,28 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
+
+/* ==========================================================================
+   Home band, Hindu leading (2026-12-18)
+
+   One large Hindu frame that changes, two smaller community cards beside it.
+   Three sizes on one screen: the hero, the lead frame, the side cards.
+   ========================================================================== */
+.faith-band { grid-template-columns: 2.1fr 1fr 1fr; align-items: end; gap: 18px; }
+.faith-band__card--lead img { aspect-ratio: 4 / 3; }
+.faith-band__card--side img { aspect-ratio: 3 / 4; }
+.faith-band__frames { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #2a1a20; }
+.faith-band__frame { position: absolute; inset: 0; opacity: 0; transition: opacity 1200ms ease; }
+.faith-band__frame[data-on="1"] { opacity: 1; }
+.faith-band__frames img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+@media (prefers-reduced-motion: reduce) { .faith-band__frame { transition: none; } }
+
+@media (max-width: 767px) {
+  /* Phones: the lead frame is about 1.7x the width of a side card, so the Hindu wedding is the
+     one you see first and the other two are still on the same screen with their labels. */
+  .wedding-editorial--cinema > .faith-band--phones { grid-template-columns: 1.7fr 1fr 1fr; gap: 8px; align-items: end; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card--lead img { aspect-ratio: 1 / 1; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card--side img { aspect-ratio: 3 / 4; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__frames { aspect-ratio: 1 / 1; border-radius: 8px; }
+  .wedding-editorial--cinema > .faith-band--phones .faith-band__card--lead figcaption { color: #f6e6c9; font-size: 9px; letter-spacing: .12em; padding-top: 7px; }
+}

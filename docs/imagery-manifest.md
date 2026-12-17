@@ -172,3 +172,30 @@ creation record beside it, so the folder stays one file to one record:
 That is 89,062 B for the band on a phone against 289,900 B for the originals: 200,838 B less, and
 the picture is the same picture. `srcPhone` in `wedding-scenes.ts` is the only thing that selects
 them, through a `<picture>` source at 767px and narrower.
+
+## Hindu first, and the band changes (2026-12-18)
+
+The home band now leads with Hindu and keeps changing, which is the user's 00:57 direction: the
+photos should change, multiple photos are better to look at, and Hindu is the main identity.
+
+| Slot | Scene | Faith | Size on screen |
+| --- | --- | --- | --- |
+| hero | `home-cinema` (`home-cinema-mobile` on phones) + clip | Hindu | full bleed |
+| lead frame, cycling | `band-hindu`, `muhurtham-homam`, `porutham-jathakam` | Hindu | 2.1fr of the band |
+| side card | `band-christian` | Christian | 1fr |
+| side card | `band-muslim` | Muslim | 1fr |
+
+The lead frame advances every 6.2 seconds with a 1.2 second crossfade, first change 2.6 seconds
+after the page's `load`, and only while it is on screen. It does not cycle at all under
+`prefers-reduced-motion: reduce`, Save-Data or 2G/3G: there it is the first frame and nothing else.
+Only the first frame is requested up front; the other two are requested when the cycle reaches
+them, so nothing in the band delays a button.
+
+`muhurtham-homam` and `porutham-jathakam` were retired on 2026-12-17 because the cinema scenes
+took their original pages. They are active again here: the home band is a different page, so
+neither file repeats across routes.
+
+Phone derivatives used by the band and the note: `band-hindu-480`, `muhurtham-homam-480`,
+`porutham-jathakam-480`, `band-christian-360`, `band-muslim-360`,
+`home-note-pelli-choopulu-480`; desktop uses `band-hindu-720`, `muhurtham-homam-720`,
+`porutham-jathakam-720`, `band-christian-480`, `band-muslim-480`. Each has its own record.

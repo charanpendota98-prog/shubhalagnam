@@ -57,10 +57,15 @@ export type WeddingScene = {
   /** What the frame shows, for a reader who cannot see it. Never names a real person. */
   alt: { en: string; te: string };
   /**
-   * An upright re-composition of the same scene for phones, when the wide frame loses its
-   * subject in a narrow viewport.
+   * A smaller cut of the same scene for phones, when the frame is drawn small enough that the
+   * full file would be wasted bytes.
    */
   srcPhone?: string;
+  /**
+   * A smaller cut for the tablet/desktop frame, when the scene is drawn large but the original
+   * file is far wider than the box.
+   */
+  srcTablet?: string;
   /**
    * A silent camera-move loop cut from this scene, for the one page that wants motion. The
    * still above stays the poster, so nothing flashes and the page is complete without the clip.
@@ -96,6 +101,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "home-note-pelli-choopulu": {
     src: "/editorial/scenes/home-note-pelli-choopulu.webp",
+    srcPhone: "/editorial/scenes/home-note-pelli-choopulu-480.webp",
     width: 960,
     height: 720,
     faith: "Hindu",
@@ -135,7 +141,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "muhurtham-homam": {
-    src: "/editorial/scenes/muhurtham-homam.webp",
+    src: "/editorial/scenes/muhurtham-homam-720.webp",
+    srcPhone: "/editorial/scenes/muhurtham-homam-480.webp",
     width: 1600,
     height: 900,
     faith: "Hindu",
@@ -145,7 +152,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "porutham-jathakam": {
-    src: "/editorial/scenes/porutham-jathakam.webp",
+    src: "/editorial/scenes/porutham-jathakam-720.webp",
+    srcPhone: "/editorial/scenes/porutham-jathakam-480.webp",
     width: 1600,
     height: 900,
     faith: "Hindu",
@@ -155,7 +163,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "band-hindu": {
-    src: "/editorial/scenes/band-hindu.webp",
+    src: "/editorial/scenes/band-hindu-720.webp",
     srcPhone: "/editorial/scenes/band-hindu-480.webp",
     width: 1100,
     height: 825,
@@ -166,8 +174,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "band-christian": {
-    src: "/editorial/scenes/band-christian.webp",
-    srcPhone: "/editorial/scenes/band-christian-480.webp",
+    src: "/editorial/scenes/band-christian-480.webp",
+    srcPhone: "/editorial/scenes/band-christian-360.webp",
     width: 1100,
     height: 825,
     faith: "Christian",
@@ -177,8 +185,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     },
   },
   "band-muslim": {
-    src: "/editorial/scenes/band-muslim.webp",
-    srcPhone: "/editorial/scenes/band-muslim-480.webp",
+    src: "/editorial/scenes/band-muslim-480.webp",
+    srcPhone: "/editorial/scenes/band-muslim-360.webp",
     width: 1100,
     height: 825,
     faith: "Muslim",
@@ -342,8 +350,19 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
 /** The home hero: one full-bleed scene, behind the copy. */
 export const HOME_HERO_SCENE: WeddingSceneKey = "home-cinema";
 
-/** The three communities, one card each, on the home page only. */
-export const HOME_HERO_SCENES: WeddingSceneKey[] = ["band-hindu", "band-christian", "band-muslim"];
+/**
+ * The home band leads with Hindu and lets it change: one large frame that cycles through three
+ * Hindu wedding scenes, then one smaller card each for the Christian and Muslim weddings. A
+ * visitor sees four weddings on the page and every community still sees itself on the first
+ * screen. Hindu leading is a hierarchy of scale and repetition, never the removal of the others.
+ */
+export const HINDU_CYCLE_SCENES: WeddingSceneKey[] = ["band-hindu", "muhurtham-homam", "porutham-jathakam"];
+
+/** The two smaller cards beside the Hindu frame, in display order. */
+export const HOME_BAND_SIDE_SCENES: WeddingSceneKey[] = ["band-christian", "band-muslim"];
+
+/** Every scene the home band can show, for tests and for the manifest. */
+export const HOME_HERO_SCENES: WeddingSceneKey[] = [...HINDU_CYCLE_SCENES, ...HOME_BAND_SIDE_SCENES];
 
 /** The home editorial note ("a good introduction starts with a conversation"). */
 export const HOME_NOTE_SCENE: WeddingSceneKey = "home-note-pelli-choopulu";
