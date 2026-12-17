@@ -46,6 +46,33 @@ class SupportedAuthTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'initialization marker'): self.check_db(self.empty)
         self.check_db(dict(self.empty, storage_format=G.STORAGE_FORMAT))
 
+    def test_unreadable_store_is_not_reported_as_corruption(self):
+        """A store we cannot read and a store that is corrupt must not share one message.
+
+        The distinction is the point, so this asserts the distinction rather than the wording:
+        the permission case must name the errno and must NOT carry the "restore a verified backup"
+        advice, and the corrupt case must still carry it. Delete the OSError branch in
+        production_gates._read_store and the permission case falls through to the corruption
+        message, which makes the assertNotIn below fail. That is what keeps the branch from being
+        merged back into the broad handler by a later tidy-up.
+        """
+        Path(self.path).write_text(json.dumps(dict(self.empty, storage_format=G.STORAGE_FORMAT)))
+        with patch('builtins.open', side_effect=PermissionError(13, 'Permission denied')):
+            with self.assertRaises(RuntimeError) as caught:
+                G.validate_core_database(self.path)
+        permission_message = str(caught.exception)
+        self.assertIn('errno 13', permission_message)
+        self.assertIn('permission or I/O problem, not corruption', permission_message)
+        self.assertNotIn('restore a verified backup', permission_message)
+
+        corrupt = os.path.join(ROOT, 'corrupt-db.json')
+        Path(corrupt).write_text('{"users": [')
+        with self.assertRaises(RuntimeError) as corrupt_caught:
+            G.validate_core_database(corrupt)
+        corrupt_message = str(corrupt_caught.exception)
+        self.assertIn('restore a verified backup', corrupt_message)
+        self.assertNotIn('errno', corrupt_message)
+
     def test_db_false_greens(self):
         for bad in [{'users':'invalid'}, [], dict(self.empty, users='invalid'), dict(self.empty, users=[{'tsap_id':'X','demo':True}]), dict(self.empty, users=[{'tsap_id':'X'},{'tsap_id':'x'}]), dict(self.empty, users=[{'tsap_id':'X','phone':'9'},{'tsap_id':'Y','phone':'9'}])]:
             with self.subTest(payload=bad), self.assertRaises(RuntimeError): self.check_db(bad)
