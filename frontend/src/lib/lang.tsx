@@ -114,15 +114,36 @@ const initialFieldValues = new WeakMap<HTMLElement, string>();
    keystroke or selection - and its value differs from the one it started with. A value
    React writes never fires a trusted event, so programmatic changes can never mark a
    field dirty, and the order in which anything is captured stops mattering. */
-const userTouched = new WeakSet<HTMLElement>();
+const userTouchedNodes = new WeakSet<HTMLElement>();
+const userTouchedKeys = new Set<string>();
+
+/* Keyed by the field's IDENTITY as well as by the node. A re-render can replace the node
+   under a member who has already typed - the /me preferences panel does exactly that when
+   a note appears above the field - and a node-keyed record forgets them, so the field
+   reads clean, the switch navigates, and their selection is replaced by the stored value.
+   The key is computed at the moment of the check, which is BEFORE the language changes,
+   so a language-dependent aria-label is the same string on both sides. */
+function fieldKey(el: HTMLElement): string {
+  const anyEl = el as HTMLInputElement;
+  const id = anyEl.id || "";
+  const name = anyEl.name || "";
+  const label = el.getAttribute("aria-label") || "";
+  const tag = el.tagName.toLowerCase();
+  if (id) return `${tag}#${id}`;
+  if (name) return `${tag}[name=${name}]`;
+  if (label) return `${tag}[aria=${label}]`;
+  return "";
+}
 
 function noteTrustedInput(event: Event) {
   if (!event.isTrusted) return;
   const el = event.target;
-  if (el instanceof HTMLElement) {
-    const tag = el.tagName.toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select") userTouched.add(el);
-  }
+  if (!(el instanceof HTMLElement)) return;
+  const tag = el.tagName.toLowerCase();
+  if (tag !== "input" && tag !== "textarea" && tag !== "select") return;
+  userTouchedNodes.add(el);
+  const key = fieldKey(el);
+  if (key) userTouchedKeys.add(key);
 }
 
 function isDirty(el: HTMLElement): boolean {
@@ -134,7 +155,9 @@ function isDirty(el: HTMLElement): boolean {
     if (type === "file") return (input.files?.length ?? 0) > 0;
     if (type === "checkbox" || type === "radio") return input.checked !== (el as any).mvInitCheckedValue;
   }
-  if (!userTouched.has(el)) return false;
+  const key = fieldKey(el);
+  if (key && userTouchedKeys.has(key)) return true;
+  if (!userTouchedNodes.has(el)) return false;
   const current = (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "";
   const initial = initialFieldValues.get(el);
   if (initial === undefined) return current.trim().length > 0;
