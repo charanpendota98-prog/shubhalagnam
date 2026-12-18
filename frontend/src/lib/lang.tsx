@@ -98,110 +98,25 @@ function holdsUnrecoverableResult(): boolean {
   } catch { return false; }
 }
 
-/* A field is unsaved when its value DIFFERS FROM WHAT IT STARTED AS, not when it is
-   non-empty. The difference matters: /vendors/campaign opens with level "district" and
-   days 7, and every page that ships a pre-filled select looked like it held unsaved work
-   before the visitor had touched anything - so the switch repainted instead of navigating
-   and the member's address bar kept the old language. The initial values are recorded on
-   first observation, before any script can change them, and compared on every call. */
-const initialFieldValues = new WeakMap<HTMLElement, string>();
+/* THE MEMBER HAS DONE SOMETHING A RELOAD WOULD DESTROY: one flag on the document, set by
+   the first trusted input or change anywhere on the page. That is the whole rule, and it
+   replaced three attempts at naming the field - a value baseline, a DOM node, an identity
+   key - each of which was wrong in a different way: the baseline could be captured after
+   the change, a node can be replaced by a re-render, and a key built from attributes is
+   empty for a control named by its label. None of those can lose a member here, because
+   nothing is stored per field.
 
-/* THE MEMBER'S OWN INPUT IS THE AUTHORITY, not a comparison.
-   A select whose value React sets after hydration differs from the value it had when it
-   was inserted, so a baseline comparison reads it as an edit forever - /safety at 1280
-   showed exactly that, an empty category at domcontentloaded and a hydrated one after.
-   A field is now unsaved when it has received a TRUSTED input or change event - a real
-   keystroke or selection - and its value differs from the one it started with. A value
-   React writes never fires a trusted event, so programmatic changes can never mark a
-   field dirty, and the order in which anything is captured stops mattering. */
-const userTouchedNodes = new WeakSet<HTMLElement>();
-const userTouchedKeys = new Set<string>();
-
-/* Keyed by the field's IDENTITY as well as by the node. A re-render can replace the node
-   under a member who has already typed - the /me preferences panel does exactly that when
-   a note appears above the field - and a node-keyed record forgets them, so the field
-   reads clean, the switch navigates, and their selection is replaced by the stored value.
-   The key is computed at the moment of the check, which is BEFORE the language changes,
-   so a language-dependent aria-label is the same string on both sides. */
-function fieldKey(el: HTMLElement): string {
-  const anyEl = el as HTMLInputElement;
-  const id = anyEl.id || "";
-  const name = anyEl.name || "";
-  const aria = el.getAttribute("aria-label") || "";
-  /* The visible label counts too: a control named by a <label for> or by wrapping has no
-     id, name or aria-label of its own, and the home search selects are exactly that - the
-     name Playwright resolves for them comes from the label, so a key built from attributes
-     alone was empty and those fields were remembered only by node. */
-  const labelled = (el as HTMLInputElement).labels?.[0]?.textContent?.trim() || "";
-  const tag = el.tagName.toLowerCase();
-  if (id) return `${tag}#${id}`;
-  if (name) return `${tag}[name=${name}]`;
-  if (aria) return `${tag}[aria=${aria}]`;
-  if (labelled) return `${tag}[label=${labelled}]`;
-  return "";
-}
+   What it gives up: a member who types and then clears the field still counts as touched
+   and gets a repaint instead of a navigation. That is the safe direction - it keeps a URL
+   that holds the old language rather than losing work that cannot come back. */
+let documentTouched = false;
 
 function noteTrustedInput(event: Event) {
-  if (!event.isTrusted) return;
-  const el = event.target;
-  if (!(el instanceof HTMLElement)) return;
-  const tag = el.tagName.toLowerCase();
-  if (tag !== "input" && tag !== "textarea" && tag !== "select") return;
-  userTouchedNodes.add(el);
-  const key = fieldKey(el);
-  if (key) userTouchedKeys.add(key);
-}
-
-function isDirty(el: HTMLElement): boolean {
-  const tag = el.tagName.toLowerCase();
-  if (tag === "input") {
-    const input = el as HTMLInputElement;
-    const type = (input.type || "text").toLowerCase();
-    if (type === "hidden" || type === "submit" || type === "button" || type === "reset") return false;
-    if (type === "file") return (input.files?.length ?? 0) > 0;
-    if (type === "checkbox" || type === "radio") return input.checked !== (el as any).mvInitCheckedValue;
-  }
-  const key = fieldKey(el);
-  if (key && userTouchedKeys.has(key)) return true;
-  if (!userTouchedNodes.has(el)) return false;
-  const current = (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "";
-  const initial = initialFieldValues.get(el);
-  if (initial === undefined) return current.trim().length > 0;
-  return current !== initial;
-}
-
-/* The baseline has to be taken BEFORE the member can type, or the first sighting is the
-   edit and the guard believes an edit is the default - the same bug inverted. So every
-   field on the page is recorded when the provider mounts, and a field that appears later
-   (a panel opening, a form swapping) is recorded the moment it is added, not when it is
-   first compared. */
-function primeField(el: Element) {
-  if (!(el instanceof HTMLElement)) return;
-  const tag = el.tagName.toLowerCase();
-  if (tag !== "input" && tag !== "textarea" && tag !== "select") return;
-  if (!initialFieldValues.has(el)) {
-    initialFieldValues.set(el, (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "");
-    if (tag === "input") {
-      const input = el as HTMLInputElement;
-      (el as any).mvInitCheckedValue = input.checked;
-      (el as any).mvInitChecked = true;
-    }
-  }
-}
-
-function primeAllFields(root: ParentNode = document) {
-  try { root.querySelectorAll("input, textarea, select").forEach(primeField); } catch { /* ignore */ }
+  if (event.isTrusted) documentTouched = true;
 }
 
 function hasUnsavedInput(): boolean {
-  try {
-    const fields = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, select"));
-    /* Anything not yet recorded is recorded now and treated as clean: it appeared after the
-       observer could see it, and refusing to navigate on a field nobody has touched is the
-       behaviour this commit exists to remove. */
-    fields.forEach(primeField);
-    return fields.some(isDirty);
-  } catch { return true; }
+  return documentTouched;
 }
 
 export function LangProvider({ children, initialLang = "te" }: { children: React.ReactNode; initialLang?: Lang }) {
@@ -224,20 +139,11 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
     const onInput = (e: Event) => noteTrustedInput(e);
     document.addEventListener("input", onInput, true);
     document.addEventListener("change", onInput, true);
-    primeAllFields();
-    let observer: MutationObserver | null = null;
-    try {
-      observer = new MutationObserver((records) => {
-        for (const r of records) r.addedNodes.forEach((n) => {
-          if (n instanceof HTMLElement) { primeField(n); primeAllFields(n); }
-        });
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    } catch { /* no observer means later fields are primed on first comparison */ }
+    /* No observer and no per-field priming: a field that appears late needs nothing
+       special, because the flag is set by the member's own event wherever it lands. */
     return () => {
       document.removeEventListener("input", onInput, true);
       document.removeEventListener("change", onInput, true);
-      try { observer?.disconnect(); } catch { /* ignore */ }
     };
   }, []);
 
