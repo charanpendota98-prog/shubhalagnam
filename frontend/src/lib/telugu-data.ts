@@ -247,6 +247,11 @@ export const DISTRICTS_BY_STATE: Record<string, string[]> = {
 export const DISTRICT_TELUGU: Record<string, string> = (() => {
   const map: Record<string, string> = {
     "Vijayawada (NTR)": "విజయవాడ",
+    // The short names the campaign district picker and vendor pages use. Each is
+    // the ordinary Telugu name of that place, so it maps to itself rather than to
+    // the district that contains it.
+    "Vijayawada": "విజయవాడ",
+    "Medchal": "మెడ్చల్",
     "Rajahmundry": "రాజమండ్రి",
     "Bhimavaram": "భీమవరం",
     "Ongole": "ఒంగోలు",
