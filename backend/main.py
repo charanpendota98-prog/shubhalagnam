@@ -11433,6 +11433,7 @@ def api_report(payload: dict, request: Request = None):
     return {"success": True, "kind": kind, "report": rec,
             "auto_hidden": bool(rec.get("auto_flagged")),
             "ack_telugu": safety.report_ack_text(),
+            "ack_en": safety.report_ack_text_en(),
             "stats": safety.report_stats(DB_REPORTS)}
 
 
@@ -11633,7 +11634,8 @@ def api_block(payload: dict, request: Request = None):
     if _already:
         return {"success": True, "already_blocked": True, "block": _already,
                 "total_blocks": len(safety.block_list(me, DB_BLOCKS)),
-                "message_telugu": "🚫 ఈ profile ముందు nunche block లో ఉంది"}
+                "message_telugu": "🚫 ఈ ప్రొఫైల్ ఇప్పటికే బ్లాక్ లో ఉంది",
+                "message_en": "🚫 This profile is already blocked."}
     ok, kind, rec = safety.block_user(me, you, clean(d.get("reason", ""), 120, "reason"), DB_BLOCKS)
     if not ok:
         raise HTTPException(400, kind)
@@ -11644,7 +11646,8 @@ def api_block(payload: dict, request: Request = None):
     contact_reveal.invalidate_pair(me, you)   # block kills outstanding contact QR tokens
     return {"success": True, "kind": kind, "block": rec,
             "total_blocks": len(safety.block_list(me, DB_BLOCKS)),
-            "message_telugu": "🚫 Block చేశారు — వాళ్లు మీ profile chudalenu, interest కూడా pampalenru"}
+            "message_telugu": "🚫 బ్లాక్ చేశాం — వాళ్లు మీ ప్రొఫైల్ చూడలేరు, ఆసక్తి కూడా పంపలేరు",
+            "message_en": "🚫 Blocked — they can no longer see your profile or send interest."}
 
 
 @app.post("/api/unblock")
@@ -11662,7 +11665,8 @@ def api_unblock(payload: dict, request: Request = None):
             DB_BLOCKS.insert(min(index, len(DB_BLOCKS)), block)
         raise HTTPException(503, "Unblock could not be saved safely. Please retry.")
     return {"success": ok, "kind": msg, "total_blocks": len(safety.block_list(me, DB_BLOCKS)),
-            "message_telugu": "✅ Unblock అయ్యింది — ఇప్పుడు interest కూడా పంపొచ్చు" if ok else "ఈ user block list లో లేదు"}
+            "message_telugu": ("✅ అన్‌బ్లాక్ అయింది — ఇప్పుడు ఆసక్తి కూడా పంపవచ్చు" if ok else "ఈ ప్రొఫైల్ బ్లాక్ జాబితాలో లేదు"),
+            "message_en": ("✅ Unblocked — you can send interest again." if ok else "This profile is not in your block list.")}
 
 
 @app.get("/api/blocks/{tsap_id}")

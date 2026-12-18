@@ -119,3 +119,46 @@ for(const lang of ['te','en'])test(`home search filters survive language ${lang}
  const afterName=lang==='te'?'Min Age':'కనిష్ఠ వయస్సు';
  await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:beforeName,exact:true});await age.selectOption('26');await switchLanguage(page,lang);const ageAfter=page.getByRole('combobox',{name:afterName,exact:true});await expect(ageAfter).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
 });
+
+/**
+ * The other half of the language contract, added when the switch learned to navigate.
+ *
+ * This spec is named for preserving typed state, and until now it asserted something
+ * stricter than its own name: that the address never changes. Those are two different
+ * claims. A visitor with work in progress must not be reloaded, and a visitor with
+ * nothing to lose should get an address they can share and reload into.
+ *
+ * Both cases below can fail, and each fails for a different reason:
+ * - the pristine case goes red if the toggle stops navigating, so the English address
+ *   stops existing and the language lives only in the tab;
+ * - the reload case goes red if the cookie write is dropped, because the page that
+ *   repainted in place would come back in Telugu.
+ */
+test('a pristine page navigates, so the language is in the address',async({page})=>{
+ await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0,packages:[]}}));
+ await page.goto('/about');
+ await expect(page.locator('html')).toHaveAttribute('lang','te-IN');
+ await page.getByRole('button',{name:'Show in English',exact:true}).first().click();
+ await page.waitForURL(u=>u.pathname==='/en'||u.pathname.startsWith('/en/'),{timeout:15000});
+ expect(new URL(page.url()).pathname).toBe('/en/about');
+ await expect(page.locator('html')).toHaveAttribute('lang','en-IN');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await expect(page.locator('html')).toHaveAttribute('lang','en-IN');
+ expect(new URL(page.url()).pathname).toBe('/en/about');
+});
+
+test('a page that repainted in place still remembers the choice after a reload',async({page})=>{
+ // Typed state is what stops the navigation here, so the cookie is the only thing that
+ // can carry the choice across the reload.
+ await page.route('**/api/**',r=>r.fulfill({json:{password_login:true,phone_otp:false,passkeys_configured:false}}));
+ await page.goto('/login');
+ await page.locator('#login-phone').fill('9000000001');
+ await page.locator('#login-pw').fill('synthetic-test-only');
+ const url=page.url();
+ await page.getByRole('button',{name:'Show in English',exact:true}).first().click();
+ await expect(page.locator('html')).toHaveAttribute('lang','en-IN');
+ expect(page.url()).toBe(url);
+ await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await expect(page.locator('html')).toHaveAttribute('lang','en-IN');
+});

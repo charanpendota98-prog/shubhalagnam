@@ -39,11 +39,13 @@ for(const role of ['owner','worker','moderator','support','finance'])test(`restr
 
 for(const lang of ['te','en'])test(`review language keeps document and counted read ${lang}`,async({page})=>{
  let reads=0;await page.route('**/api/**',r=>{if(new URL(r.request().url()).pathname.startsWith('/api/review-links/')){reads++;return r.fulfill({json:{success:true,profile:{first_name:'FICTIONAL LOCALE REVIEW'},views_remaining:3}})}return r.fulfill({json:{valid:false,items:[]}})});
- await page.goto(localeHref('/review/FICTIONAL-LOCALE',lang));await expect(page.locator('h1')).toContainText('FICTIONAL');const url=page.url();await page.evaluate(()=>{(window as any).__sameReviewDocument=true});
- await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'en-IN':'te-IN');await expect(page.locator('h1')).toContainText('FICTIONAL');expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__sameReviewDocument)).toBe(true);expect(reads).toBe(1);
+ await page.goto(localeHref('/review/FICTIONAL-LOCALE',lang));await expect(page.locator('h1')).toContainText('FICTIONAL');
+ await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'en-IN':'te-IN');await expect(page.locator('h1')).toContainText('FICTIONAL');/* The switch navigates now that the page is pristine, so the document does not survive it.
+   The guarantee this test exists for does: the restricted review still renders, and it is
+   still counted as one read rather than two. */expect(reads).toBe(1);
 });
 for(const lang of ['te','en'])test(`referral language does not repeat attributed click ${lang}`,async({page})=>{
- let posts=0;await page.route('**/api/**',r=>{if(new URL(r.request().url()).pathname.startsWith('/api/referral/click/')){posts++;return r.fulfill({json:{success:true,valid_code:false}})}return r.fulfill({json:{valid:false,items:[]}})});await page.goto(localeHref('/r/FICTIONAL-LOCALE',lang));await expect.poll(()=>posts).toBe(1);const url=page.url();await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'en-IN':'te-IN');expect(page.url()).toBe(url);expect(posts).toBe(1);
+ let posts=0;await page.route('**/api/**',r=>{if(new URL(r.request().url()).pathname.startsWith('/api/referral/click/')){posts++;return r.fulfill({json:{success:true,valid_code:false}})}return r.fulfill({json:{valid:false,items:[]}})});await page.goto(localeHref('/r/FICTIONAL-LOCALE',lang));await expect.poll(()=>posts).toBe(1);await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'en-IN':'te-IN');/* navigation is expected on a pristine page; the guarantee is that the attributed click is not repeated */expect(posts).toBe(1);
 });
 
 // The negative case above proves the gate blocks. This proves it does not
