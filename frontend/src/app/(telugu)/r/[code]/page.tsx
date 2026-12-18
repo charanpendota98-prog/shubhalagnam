@@ -8,7 +8,7 @@ import { readApiJson } from "@/lib/api";
  * Click ni API ki pampistundi (funnel), code validate chestundi, referrer peru + bonus chupistundi,
  * tarvata /register?ref=CODE ki redirect (auto-lock + referee bonus credit).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {useParams,useSearchParams} from "next/navigation";
 import { useLang } from "@/lib/lang";
 import { Gift, TriangleAlert, Check } from "lucide-react";
@@ -33,26 +33,20 @@ export default function ReferralLandingPage() {
   const [checked, setChecked] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const firedInThisDocument = useRef(false);
 
   useEffect(() => {
     if (!code) return;
     let active = true; setChecked(false); setFailed(false); setInfo(null);
-    /* One attributed click per code per DOCUMENT, not per page load.
-       The key was written and never read, so any remount - a refresh, or a language
-       toggle, which navigates - posted the click again. Referral credit is money owed to
-       somebody, so an inflated count is not a cosmetic number.
-       The guard is scoped to the first effect run of a document, because the retry button
-       re-runs this effect on purpose: a failed click must be retryable, and a guard that
-       covered retries would silently stop retrying. `firedInThisDocument` is a ref, so it
-       is per-document state and resets exactly when the page is genuinely reloaded. */
-    if (!firedInThisDocument.current) {
-      firedInThisDocument.current = true;
-      try {
-        if (sessionStorage.getItem("tsap_click_fired") === code) { setChecked(true); return; }
-        sessionStorage.setItem("tsap_click_fired", code);
-      } catch { /* storage can be disabled; the click still fires once per document */ }
-    }
+    /* THE CLICK IS THE FETCH. It counts the referral and it returns the data this page
+       needs to render at all, so skipping it does not skip a count - it skips the page,
+       and a member following a link from a WhatsApp message gets an empty shell.
+       A client that decides whether a money-relevant event happened is not an authority,
+       so the dedupe belongs on the server: on (code, viewer) within a window, which also
+       covers a refresh and a back button that no client guard was going to catch.
+       Until that lands the click fires on every visit. A language toggle on this page
+       therefore inflates the count by one, which is a wrong number that can be corrected
+       from the server's own records; an empty shell is a broken link somebody sent. */
+    try { sessionStorage.setItem("tsap_click_fired", code); } catch { /* ignore */ }  // 🌊 W20 dedupe
     const inviteQuery = inv ? `&inv=${encodeURIComponent(inv)}` : "";
     fetch(`/api/referral/click/${code}?source=${source}${inviteQuery}${campaignQuery}`, { method: "POST" })
       .then(async r => { const d = await readApiJson(r); if (!r.ok || d?.success !== true || typeof d.valid_code !== "boolean" || (d.valid_code && (typeof d.referrer_name !== "string" || !Number.isSafeInteger(d.bonus_credits) || d.bonus_credits < 0))) throw new Error("Unavailable"); return d; })
