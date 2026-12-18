@@ -764,10 +764,15 @@ function DobFields({ value, onChange, minAge }: { value: string; onChange: (v: s
  * shown on the photo card, where the photo is, rather than only in the page banner.
  */
 const PHOTO_REJECTION_REASONS = new Set([
-  "PHOTO_REQUIRED",
+  "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
   "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "GLARE", "PHOTO_OF_PHOTO",
   "TEXT_WATERMARK", "NO_FACE", "MULTIPLE_FACES", "FACE_CHECK_UNAVAILABLE",
+  // PHOTO_QUALITY_V2 and PHOTO_DUP_GATE are off today, so FACE_BLURRY,
+  // FACE_TOO_SMALL and PHOTO_REUSED cannot fire yet. They are listed anyway: a gate
+  // switched on later must not turn a photo rejection into a banner at the top of
+  // the page, and nothing else here would remind anyone that this list was curated.
+  "FACE_BLURRY", "FACE_TOO_SMALL",
 ]);
 
 function RequiredProfilePhoto({
