@@ -3741,6 +3741,7 @@ async def register(
         await _photo_quality_gate(photo_data, photo_verdict["checks"], _staff_hints)
         _photo_dup_check(photo_data, photo_verdict["checks"],
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
+        _photo_source_check(photo_data, _staff_hints, photo_file.filename or "")
         # A duplicate match is staff evidence: keep it with the other staff-only
         # photo hints instead of the checks the member can read back.
         _dup = photo_verdict["checks"].pop("photo_dup_match", None)
@@ -7880,6 +7881,27 @@ async def _photo_quality_gate(data: bytes, checks: dict, staff_hints: Optional[d
     checks.update(_qv["checks"])
 
 
+def _photo_source_check(data: bytes, staff_hints: dict, filename: str = "") -> None:
+    """Record where the file says it came from. Never rejects: staff evidence only.
+
+    A stock portrait used once has no duplicate to match, so this is the only signal
+    available on first use. It reads metadata only - no pixel analysis beyond what
+    the photo pipeline already does - and a clean result proves nothing, because
+    metadata can be stripped or forged. A file that names a stock origin goes to the
+    staff queue; a weaker mark is stored for counting.
+    """
+    if os.environ.get("TRUST_SIGNALS", "").strip().lower() not in _TRUST_MODES:
+        return
+    try:
+        import photo_source
+
+        sig = photo_source.signals(data, filename)
+    except Exception:
+        return
+    if sig.get("band") in ("watch", "review"):
+        staff_hints["photo_source"] = sig
+
+
 def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=None):
     """Record the photo's perceptual hash; with PHOTO_DUP_GATE on, reject a near-identical
     photo already on another profile. The hash is a similarity key, not a recognition feature.
@@ -9347,6 +9369,7 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
         await _photo_quality_gate(data, verdict["checks"], _staff_hints)
         _photo_dup_check(data, verdict["checks"], exclude_tid=_tid,
                          face_box=(face_verdict.get("checks") or {}).get("face_box"))
+        _photo_source_check(data, _staff_hints, file.filename or "")
         _dup = verdict["checks"].pop("photo_dup_match", None)
         if _dup:
             _staff_hints["photo_duplicate"] = _dup
