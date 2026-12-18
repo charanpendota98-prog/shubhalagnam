@@ -95,6 +95,12 @@ type Totals = {
 type Analytics = {
   role: string;
   totals: Totals;
+  /** Queue ages. `oldest_pending_hours` is the profile-approval side; the photo
+   *  queue has its own clock, because approving a photo does not approve a profile. */
+  queue_aging?: {
+    oldest_pending_hours?: number | null;
+    photos?: { oldest_pending_hours?: number | null; pending_with_date?: number };
+  };
   signups: { today: number; last_7d: number; series: { date: string; count: number }[] };
   top_castes: { label: string; count: number }[];
   top_states: { label: string; count: number }[];
@@ -226,6 +232,16 @@ async function jget(url: string) {
   if (r.status === 401) throw new Error("401");
   if (!r.ok) throw new Error("load");
   return readApiJson(r);
+}
+
+/** "3d 4h" / "5h" / "under 1h": an age a person reads at a glance. */
+function ageText(hours: number | null | undefined, te: boolean): string {
+  if (hours == null || !Number.isFinite(hours) || hours < 0) return "";
+  if (hours < 1) return te ? "1 గంట లోపు" : "under 1h";
+  const days = Math.floor(hours / 24);
+  const rest = Math.floor(hours % 24);
+  if (days === 0) return te ? `${rest} గం` : `${rest}h`;
+  return te ? `${days} రో ${rest} గం` : `${days}d ${rest}h`;
 }
 
 export default function Dashboard() {
@@ -1290,6 +1306,8 @@ export default function Dashboard() {
   }
 
   const t = an.totals;
+  const photoOldest = an.queue_aging?.photos?.oldest_pending_hours ?? null;
+  const profileOldest = an.queue_aging?.oldest_pending_hours ?? null;
   const safeWorkerTabs = [
     { k: "overview" as const, label: L.tabOverview },
     { k: "workerOps" as const, label: tr("🛠️ వర్కర్ ఆపరేషన్స్", "🛠️ Worker operations") },
@@ -1379,6 +1397,11 @@ export default function Dashboard() {
                 <StatusText aria-hidden="true" text="📸" />
                 <span>{L.photoQueue}</span>
                 <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-black">{t.photos_pending}</span>
+                {t.photos_pending > 0 && ageText(photoOldest, te) ? (
+                  <span className="text-[10px] font-bold text-[#7A0C2E]/80">
+                    {te ? "పాతది" : "oldest"} {ageText(photoOldest, te)}
+                  </span>
+                ) : null}
               </Link>
             ) : null}
             <Link
@@ -2547,14 +2570,15 @@ export default function Dashboard() {
             {owner&&<OwnerCommandCenter onOpen={setTab}/>}
             {/* KPI Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              {[
+              {([
                 { label: L.profilesTot, val: t.profiles, icon: "👥" },
-                { label: L.pendingTot, val: t.pending, icon: "⏳", alert: t.pending > 0 },
+                { label: L.pendingTot, val: t.pending, icon: "⏳", alert: t.pending > 0,
+                  sub: t.pending > 0 ? ageText(profileOldest, te) : "" },
                 { label: L.approvedTot, val: t.approved, icon: "✅" },
                 { label: L.recordedChecksTot, val: t.recorded_checks, icon: "🛡️" },
                 { label: L.withPhotoTot, val: t.with_photo, icon: "📸" },
                 { label: L.reportsTot, val: t.open_reports, icon: "🚩", alert: t.open_reports > 0 },
-              ].map((k) => (
+              ] as { label: string; val: number; icon: string; alert?: boolean; sub?: string }[]).map((k) => (
                 <div key={k.label} className="bg-white rounded-2xl p-4 border border-gold/25 shadow-xs">
                   <div className="flex items-center justify-between text-slate-400 text-sm">
                     <span><StatusText text={k.icon} /></span>
@@ -2562,6 +2586,7 @@ export default function Dashboard() {
                   </div>
                   <div className="text-2xl font-black text-navy mt-2">{k.val}</div>
                   <div className="text-[11px] font-bold text-slate-600 mt-0.5">{k.label}</div>
+                  {k.sub ? <div className="text-[10px] font-bold text-rose-700 mt-0.5">{te ? "పాతది" : "oldest"} {k.sub}</div> : null}
                 </div>
               ))}
             </div>
