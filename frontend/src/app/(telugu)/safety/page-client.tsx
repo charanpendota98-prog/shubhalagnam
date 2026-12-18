@@ -174,7 +174,7 @@ export default function SafetyPage() {
       const d = await r.json();
       const ok = r.ok && d.success === true;
       const fallback = remove
-        ? (te ? "Unblock మార్పు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not save the unblock. Please retry.")
+        ? (te ? "అన్‌బ్లాక్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save the unblock. Please retry.")
         : (te ? "Block మార్పు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not save the block. Please retry.");
       setMsg({ ok, text: ok ? (d.message_telugu || (remove ? "Profile unblocked." : "Profile blocked.")) : (typeof d.detail === "string" ? d.detail : fallback) });
       if (ok) await loadMine(myId);

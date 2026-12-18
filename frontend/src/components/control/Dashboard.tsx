@@ -170,7 +170,7 @@ type AdCampaignItem = {
 
 const T = {
   te: {
-    ops: "అడ్మిన్ & ఆపరేషన్స్ హబ్", dash: "డాష్‌బోర్డ్", signedAs: "సైన్ ఇన్",
+    ops: "అడ్మిన్ & ఆపరేషన్స్ హబ్", dash: "డాష్‌బోర్డ్", signedAs: "లాగిన్",
     signout: "సైన్ అవుట్", refresh: "రిఫ్రెష్", loading: "లోడ్ అవుతోంది…",
     tabMatchmaker: "⚡ స్మార్ట్ మ్యాచ్ మేకర్",
     tabDirectory: "📇 డైరెక్టరీ & సంప్రదింపుస్",
@@ -178,16 +178,16 @@ const T = {
     tabAddProfile: "➕ ప్రొఫైల్ చేర్చండి", tabAds: "📢 జిల్లా & రాష్ట్ర ప్రకటనలు",
     tabVendors: "🏪 పెళ్లి సేవలు & వెండర్లు",
     tabSpotlight: "🌟 స్పాట్‌లైట్ / Profiles of Day", tabStories: "💑 సభ్యుల కథలు",
-    tabReferrals: "🤝 రెఫరల్స్ & పేఅవుట్స్", tabReports: "🚩 రిపోర్ట్‌లు",
+    tabReferrals: "🤝 రెఫరల్స్ & పేఅవుట్స్", tabReports: "🚩 ఫిర్యాదులు",
     tabRevenue: "💰 రాబడి", tabAudit: "📝 ఆడిట్ లాగ్",
-    tabChannels: "📡 టెలిగ్రామ్ & వాట్సాప్ ఛానెల్స్", tabNumbers: "📱 వాట్సాప్ & ఫోన్ నంబర్లు",
+    tabChannels: "📡 టెలిగ్రామ్ & వాట్సాప్ ఛానళ్లు", tabNumbers: "📱 వాట్సాప్ & ఫోన్ నంబర్లు",
     photoQueue: "ఫోటో రివ్యూ", profilesTot: "మొత్తం ప్రొఫైళ్లు", pendingTot: "రివ్యూలో ఉన్నవి", approvedTot: "ఆమోదించినవి",
     recordedChecksTot: "ఫోన్ OTP / ఫోటో / ID రివ్యూ", withPhotoTot: "ఫోటో ఉన్నవి", malesTot: "పురుషులు (వరులు)",
-    femalesTot: "స్త్రీలు (వధువులు)", reportsTot: "ఓపెన్ రిపోర్ట్‌లు", interestsTot: "పంపిన సంబంధాలు",
+    femalesTot: "స్త్రీలు (వధువులు)", reportsTot: "ఓపెన్ ఫిర్యాదులు", interestsTot: "పంపిన సంబంధాలు",
     postsTot: "ఛానల్ పోస్ట్‌లు", signupsToday: "నేటి రిజిస్ట్రేషన్లు", signups7d: "గత 7 రోజుల రిజిస్ట్రేషన్లు",
     topCastes: "అగ్ర కులాలు", topStates: "రాష్ట్రాలు", topDistricts: "అగ్ర జిల్లాలు",
     planSplit: "ప్లాన్‌ల వారీగా రాబడి", recentAudit: "ఇటీవలి ఆడిట్ చర్యలు",
-    emptyQueue: "రివ్యూలో ప్రొఫైళ్లు లేవు", emptyReports: "ఓపెన్ రిపోర్ట్‌లు లేవు",
+    emptyQueue: "రివ్యూలో ప్రొఫైళ్లు లేవు", emptyReports: "ఓపెన్ ఫిర్యాదులు లేవు",
     emptySpotlight: "స్పాట్‌లైట్ రిక్వెస్ట్లు లేవు", emptyPayouts: "పెండింగ్ పేఅవుట్‌లు లేవు",
     approve: "ఆమోదించు", reject: "తిరస్కరించు", pending: "పెండింగ్", all: "అన్నీ",
     active: "యాక్టివ్", paused: "పాజ్ చేయబడింది", expired: "గడువు ముగిసింది",
@@ -1599,7 +1599,7 @@ export default function Dashboard() {
                       <div className="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
                         {candidate.education && <span><StatusText text="🎓" /><b>{tr("విద్య:", "Education:")}</b> {candidate.education}</span>}
                         {candidate.job && <span><StatusText text="💼" /><b>{tr("ఉద్యోగం:", "Occupation:")}</b> {candidate.job}</span>}
-                        {candidate.salary && <span><StatusText text="💰" /><b>{tr("ఇన్‌కమ్:", "Income:")}</b> {candidate.salary}</span>}
+                        {candidate.salary && <span><StatusText text="💰" /><b>{tr("ఆదాయం:", "Income:")}</b> {candidate.salary}</span>}
                         {(candidate.district || candidate.state) && <span>📍 <b>{tr("ప్లేస్:", "Location:")}</b> {[candidate.district, candidate.state].filter(Boolean).join(", ")}</span>}
                       </div>
                     </div>
@@ -1743,7 +1743,7 @@ export default function Dashboard() {
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
                 {/* Caste Select */}
-                <select aria-label={tr("సంఘం", "Community")}
+                <select aria-label={tr("సమాజం", "Community")}
                   value={mmFilters.caste}
                   onChange={(e) => {
                     setMmFilters({ ...mmFilters, caste: e.target.value });
@@ -1846,7 +1846,7 @@ export default function Dashboard() {
                     row.star || row.rasi ? `⭐ ${tr("నక్షత్రం / రాశి", "Nakshatram / rasi")}: ${row.star || "—"} / ${row.rasi || "—"}` : "",
                     row.education ? `🎓 ${tr("విద్య", "Education")}: ${row.education}` : "",
                     row.job ? `💼 ${tr("ఉద్యోగం", "Occupation")}: ${row.job}` : "",
-                    row.salary ? `💰 ${tr("ఇన్‌కమ్", "Income")}: ${row.salary}` : "",
+                    row.salary ? `💰 ${tr("ఆదాయం", "Income")}: ${row.salary}` : "",
                     row.district || row.state ? `🏡 ${tr("ప్లేస్", "Location")}: ${[row.district, row.state].filter(Boolean).join(", ")}` : "",
                     `🔍 ${tr("ప్రొఫైల్", "Profile")}: ${profileUrl}`,
                   ].filter(Boolean);
@@ -2811,7 +2811,7 @@ export default function Dashboard() {
           <div className="bg-white rounded-3xl p-6 border border-gold/30 shadow-xs space-y-4">
             <h3 className="font-black text-lg text-[#7A0C2E] flex items-center gap-2">
               <StatusText text="📡" />
-              <span>{tr("టెలిగ్రామ్ & వాట్సాప్ ఛానెల్‌ల మెయింటెనెన్స్", "Telegram and WhatsApp channels")}</span>
+              <span>{tr("టెలిగ్రామ్ & వాట్సాప్ ఛానల్‌ల మెయింటెనెన్స్", "Telegram and WhatsApp channels")}</span>
             </h3>
             <ChannelCoverage />
             <ChannelsConsole />
@@ -2889,7 +2889,7 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <label className="block text-slate-700 mb-1">{tr("కులం / సమాజం", "Caste / community")} *</label>
-                  <select aria-label={tr("సంఘం", "Community")}
+                  <select aria-label={tr("సమాజం", "Community")}
                     required
                     disabled={!newProf.religion}
                     value={newProf.caste}
@@ -3816,7 +3816,7 @@ export default function Dashboard() {
 
                 {/* Clear Selection */}
                 <button type="button"
-                  aria-label={te ? "ఎంపికలను డిలీట్ చేయండి" : "Clear selection"}
+                  aria-label={te ? "ఎంపికలను తీసేయండి" : "Clear selection"}
                   onClick={() => setSelectedProfiles([])}
                   className="px-2.5 py-2 rounded-xl border border-slate-300 text-slate-500 font-bold text-xs hover:bg-slate-100"
                   title="Clear selected list"
@@ -4370,7 +4370,7 @@ export default function Dashboard() {
                       <th className="border border-slate-300 p-2">{tr("లింగం / వయస్సు", "Gender / age")}</th>
                       <th className="border border-slate-300 p-2">{tr("సమాజం & గోత్రం", "Community & gothram")}</th>
                       <th className="border border-slate-300 p-2">{tr("విద్య & ఉద్యోగం", "Education & occupation")}</th>
-                      <th className="border border-slate-300 p-2">{tr("ఇన్‌కమ్ / ప్లేస్", "Income / location")}</th>
+                      <th className="border border-slate-300 p-2">{tr("ఆదాయం / ప్లేస్", "Income / location")}</th>
                       <th className="border border-slate-300 p-2">{tr("ఫోన్ నంబర్", "Phone number")}</th>
                       <th className="border border-slate-300 p-2 text-center">{tr("ప్లాన్ స్టేటస్", "Plan status")}</th>
                     </tr>

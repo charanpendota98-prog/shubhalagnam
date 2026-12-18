@@ -285,7 +285,7 @@ export default function SecondMarriagePage() {
               <span className="text-amber-200"><Handshake aria-hidden="true" className="h-6 w-6" /></span>
               <div>
                 <div className="text-xs font-black text-amber-200">{te ? "ఒప్పుకోలు తర్వాత సంప్రదింపు" : "Consent-led contact"}</div>
-                <div className="text-[10px] text-rose-100">{te ? "యజమాని అక్సెప్ట్ తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in accepted-request account views"}</div>
+                <div className="text-[10px] text-rose-100">{te ? "యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో వివరాలు కనిపిస్తాయి" : "Owner acceptance grants contact access in the request you sent"}</div>
               </div>
             </div>
           </div>
@@ -625,7 +625,7 @@ export default function SecondMarriagePage() {
                     )}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                      {(star || rasi) && <span className="w-full text-[10px] font-semibold text-amber-900">{te ? "జాతక సజెషన్‌లు — సభ్యుడు ఎంటర్ చేసినవి; పూర్తి/verify అయిన జాతకం కాదు" : "Astrology references — member-entered; not a complete or verified horoscope"}</span>}
+                      {(star || rasi) && <span className="w-full text-[10px] font-semibold text-amber-900">{te ? "జాతక వివరాలు — సభ్యులే ఇచ్చినవి; పూర్తి జాతకం కాదు, వెరిఫై చేసినది కాదు" : "Astrology references — member-entered; not a complete or verified horoscope"}</span>}
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {star && (
                           <span className="bg-amber-100 text-amber-900 font-bold px-2.5 py-0.5 rounded-full text-[10.5px]">
@@ -702,7 +702,7 @@ export default function SecondMarriagePage() {
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
               {te
-                ? "కన్వర్సేషన్‌ను కంటిన్యూ చేయాలా వద్దా మీరే నిర్ణయించండి. యజమాని అక్సెప్ట్ తర్వాత అక్సెప్ట్ చేసిన రిక్వెస్ట్‌ల ఖాతా వీక్షణల్లో సంప్రదింపు వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp సందేశం‌లో అవి ఉండవచ్చు; పంపిణీ లేదా చదివిన స్టేటస్ కన్ఫర్మ్ అవ్వదు."
+                ? "సంభాషణ కొనసాగించాలా వద్దా మీరే నిర్ణయించుకోండి. ప్రొఫైల్ యజమాని అంగీకరించాక, అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో సంప్రదింపు వివరాలు కనిపిస్తాయి. అమలులో ఉన్న WhatsApp సందేశం‌లో అవి ఉండవచ్చు; పంపడం లేదా చదివిన స్టేటస్ నిర్ధారణ అవ్వదు."
                 : "Choose whether to continue the conversation. Owner acceptance grants contact access in account views; a configured WhatsApp notification may include the details, but delivery/read status is not confirmed."}
             </p>
             {SITE_CONFIG.supportWhatsapp ? (

@@ -23,12 +23,10 @@ export default function PrivacyPage() {
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం.
-            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ఎప్పుడైనా delete అడగొచ్చు —
-            అది మీ profile ని public search నుంచి hide చేస్తుంది; పూర్తి erasure కోసం క్రింద privacy/grievance contact కి erasure request పంపండి.</>
+            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. ఎప్పుడైనా delete అడగొచ్చు. Delete చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు తొలగించమని అడగండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు.</>
         ) : (
           <><b>In short:</b> we <b>never sell or rent</b> your data. Photos show per your private mode.
-            Numbers share only <b>after mutual accept</b>. You can ask to delete anytime —
-            this hides your profile from public search; for full erasure, send an erasure request to the privacy or grievance contact below.</>
+            Numbers share only <b>after mutual accept</b>. You can ask to delete anytime. Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back.</>
         )}
       </div>
 
@@ -40,11 +38,11 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Profile:</b> పేరు, gender, పుట్టిన తేదీ/వయస్సు, ఎత్తు, వైవాహిక స్థితి, కులం, మతం, జిల్లా/రాష్ట్రం, చదువు, ఉద్యోగం, జీతం పరిధి, గోత్రం, నక్షత్రం/రాశి (మీ అనుమతితో), about, ఫోటో(లు).</li>
-              <li><b>Contact:</b> mobile number, WhatsApp number (అవసరమైతే), guardian contact (అవసరమైతే). Login మీరు పెట్టుకున్న phone number మరియు password తోనే; phone OTP వాడము.</li>
-              <li><b>Activity:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (security కోసం).</li>
-              <li><b>Payments:</b> payment ID, amount, plan వంటి records. Card/UPI payment credentials మా దగ్గర store చేయము. Paid checkout ప్రస్తుతం అందుబాటులో లేదు. Verified checkout destination కనిపించే వరకు డబ్బు పంపవద్దు. Payment handling వివరాలను paid checkout ప్రారంభించే ముందు update చేస్తాం.</li>
-              <li><b>Support:</b> మీరు పంపిన messages/screenshots (complaints resolve చెయ్యడానికి).</li>
+              <li><b>ప్రొఫైల్:</b> పేరు, gender, పుట్టిన తేదీ/వయస్సు, ఎత్తు, వైవాహిక స్థితి, కులం, మతం, జిల్లా/రాష్ట్రం, చదువు, ఉద్యోగం, జీతం పరిధి, గోత్రం, నక్షత్రం/రాశి (మీ అనుమతితో), about, ఫోటో(లు).</li>
+              <li><b>సంప్రదింపు:</b> mobile number, WhatsApp number (అవసరమైతే), guardian contact (అవసరమైతే). Login మీరు పెట్టుకున్న phone number మరియు password తోనే; phone OTP వాడము.</li>
+              <li><b>యాక్టివిటీ:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (security కోసం).</li>
+              <li><b>చెల్లింపులు:</b> payment ID, amount, plan వంటి records. Card/UPI payment credentials మా దగ్గర store చేయము. Paid checkout ప్రస్తుతం అందుబాటులో లేదు. Verified checkout destination కనిపించే వరకు డబ్బు పంపవద్దు. Payment handling వివరాలను paid checkout ప్రారంభించే ముందు update చేస్తాం.</li>
+              <li><b>సపోర్ట్:</b> మీరు పంపిన messages/screenshots (complaints resolve చెయ్యడానికి).</li>
             </>
           ) : (
             <>
@@ -66,7 +64,7 @@ export default function PrivacyPage() {
               <li>Requests ను account views లో నమోదు చేసి చూపించడం; external notification delivery నిర్ధారించబడదు.</li>
               <li>మోసం గుర్తించడం, moderation, block/report పరిష్కారం, safety alerts.</li>
               <li>చెల్లింపులు, receipts, GST invoices మరియు referral payouts నిర్వహించడం.</li>
-              <li>Service updates (plan expiry reminder, కొత్త matches) — marketing messages కి <b>opt-out</b> option ఉంది.</li>
+              <li>Service updates (plan expiry reminder, కొత్త matches) — marketing messages ఆపేయడానికి <b>ఆప్షన్</b> ఉంది.</li>
             </>
           ) : (
             <>
@@ -84,11 +82,11 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Other members:</b> మీరు request accept చేసిన తర్వాతే — number/WhatsApp share.</li>
-              <li><b>Channels (public):</b> profile card లో పేరు, age, caste, job, district కనిపిస్తుంది — <b>phone number ఎప్పుడూ public గా పెట్టము</b>. Photo మీ privacy setting బట్టి (private mode అయితే channels లో కూడా చూపించము లేదా blur చేసి పెడతాం).</li>
-              <li><b>Payment gateway:</b> ప్రస్తుతం live payment gateway అందుబాటులో లేదు. Paid checkout ప్రారంభించే ముందు provider మరియు data sharing వివరాలను ఇక్కడ update చేస్తాం.</li>
-              <li><b>WhatsApp:</b> configured service ద్వారా notification queue కావచ్చు. Queue స్థితి delivery లేదా message చదివారనే నిర్ధారణ కాదు.</li>
-              <li><b>Legal:</b> court/police order ఉంటేనే — required minimum data.</li>
+              <li><b>ఇతర సభ్యులు:</b> మీరు request accept చేసిన తర్వాతే — number/WhatsApp share.</li>
+              <li><b>ఛానళ్లు (పబ్లిక్):</b> profile card లో పేరు, age, caste, job, district కనిపిస్తుంది — <b>phone number ఎప్పుడూ public గా పెట్టము</b>. Photo మీ privacy setting బట్టి (private mode అయితే channels లో కూడా చూపించము లేదా blur చేసి పెడతాం).</li>
+              <li><b>పేమెంట్ గేట్‌వే:</b> ప్రస్తుతం live payment gateway అందుబాటులో లేదు. Paid checkout ప్రారంభించే ముందు provider మరియు data sharing వివరాలను ఇక్కడ update చేస్తాం.</li>
+              <li><b>వాట్సాప్:</b> configured service ద్వారా notification queue కావచ్చు. Queue స్థితి delivery లేదా message చదివారనే నిర్ధారణ కాదు.</li>
+              <li><b>లీగల్:</b> court/police order ఉంటేనే — required minimum data.</li>
               <li>మేము మీ data ని <b>third-party advertisers కి అమ్మము లేదా rent కి ఇవ్వము</b>.</li>
             </>
           ) : (
@@ -108,16 +106,16 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Photo private mode:</b> channel/WhatsApp posts లో photo చూపించం (మీ request బట్టి) — profile లోనే కనిపిస్తుంది.</li>
-              <li><b>Watermark:</b> photo మీద watermark ఉండవచ్చు; watermark ఉన్నా copying లేదా misuse జరగవచ్చు.</li>
-              <li><b>Numbers:</b> profile owner accept చేసిన తర్వాత accepted-request account views లో contact వివరాలు కనిపిస్తాయి. Configured external notification queue కావచ్చు; delivery లేదా reading నిర్ధారించబడదు. Declined profiles numbers ఇవ్వము.</li>
-              <li>Screenshot/share చెయ్యడం బయట వాళ్లకి — <b>term violation</b> (report చేసిన వాళ్ల account ban అవుతుంది).</li>
+              <li><b>ఫోటో ప్రైవేట్ మోడ్:</b> channel/WhatsApp posts లో photo చూపించం (మీ request బట్టి) — profile లోనే కనిపిస్తుంది.</li>
+              <li><b>వాటర్‌మార్క్:</b> photo మీద watermark ఉండవచ్చు; watermark ఉన్నా copying లేదా misuse జరగవచ్చు.</li>
+              <li><b>ఫోన్ నంబర్లు:</b> profile owner accept చేసిన తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో contact వివరాలు కనిపిస్తాయి. Configured external notification queue కావచ్చు; delivery లేదా reading నిర్ధారించబడదు. Declined profiles numbers ఇవ్వము.</li>
+              <li>Screenshot/share చెయ్యడం బయట వాళ్లకి — <b>నిబంధనల ఉల్లంఘన</b> (report చేసిన వాళ్ల account ban అవుతుంది).</li>
             </>
           ) : (
             <>
               <li><b>Photo private mode:</b> photos don&apos;t show in channel/WhatsApp posts (per your request) — visible in profile only.</li>
               <li><b>Watermark:</b> a watermark may be applied; it cannot prevent copying or misuse.</li>
-              <li><b>Numbers:</b> contact details appear in accepted-request account views after the profile owner accepts. A configured external notification may be queued; delivery or reading is not confirmed. Contact details of declined profiles are not disclosed.</li>
+              <li><b>Numbers:</b> contact details appear in the request you sent after the profile owner accepts. A configured external notification may be queued; delivery or reading is not confirmed. Contact details of declined profiles are not disclosed.</li>
               <li>Screenshotting/sharing outside — a <b>term violation</b> (reported accounts get banned).</li>
             </>
           )}
@@ -149,7 +147,7 @@ export default function PrivacyPage() {
           {te ? (
             <>
               <li>Password ఉన్న accounts, encrypted transport (HTTPS), access మా అధికారం ఉన్న team members కి మాత్రమే.</li>
-              <li>Support team members కి కూడా <b>need-to-know</b> access మాత్రమే — logs audit చేస్తాం.</li>
+              <li>Support team members కి కూడా <b>అవసరమైన వాళ్లకే</b> యాక్సెస్ — logs audit చేస్తాం.</li>
               <li>Security incident జరిగితే — assessment తర్వాత applicable law ప్రకారం అవసరమైన notification/action తీసుకుంటాం; fixed deadline హామీ ఇవ్వము.</li>
             </>
           ) : (
@@ -166,10 +164,10 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Active profile:</b> మీరు account ఉన్న వరకు.</li>
-              <li><b>Automated cleanup job:</b> configured retention threshold దాటిన profiles ను archive చేసి active records నుంచి తొలగిస్తుంది. Default threshold 3 సంవత్సరాలు profile create చేసిన తేదీ నుంచి (last login నుంచి కాదు); balance/pending payout/active plan ఉన్న కొన్ని profiles skip అవుతాయి. Archive copy కి ప్రస్తుతం నిర్దిష్ట purge కాలం లేదు.</li>
-              <li><b>Visitor analytics:</b> memory-only events 30 రోజుల తర్వాత expire అవుతాయి; 10,000 cap దాటితే oldest entries తొలగిస్తాం; process restart తో clear అవుతాయి.</li>
-              <li><b>Payment, consent, support, safety records:</b> service, dispute handling, security లేదా applicable legal/accounting అవసరాల కోసం అవసరమైనంతకాలం ఉంచవచ్చు; ఇక్కడ fixed year-based deadline హామీ ఇవ్వము.</li>
+              <li><b>యాక్టివ్ ప్రొఫైల్:</b> మీరు account ఉన్న వరకు.</li>
+              <li><b>ఆటోమేటిక్ క్లీనప్ జాబ్:</b> configured retention threshold దాటిన profiles ను archive చేసి active records నుంచి తొలగిస్తుంది. Default threshold 3 సంవత్సరాలు profile create చేసిన తేదీ నుంచి (last login నుంచి కాదు); balance/pending payout/active plan ఉన్న కొన్ని profiles skip అవుతాయి. Archive copy కి ప్రస్తుతం నిర్దిష్ట purge కాలం లేదు.</li>
+              <li><b>విజిటర్ అనలిటిక్స్:</b> memory-only events 30 రోజుల తర్వాత expire అవుతాయి; 10,000 cap దాటితే oldest entries తొలగిస్తాం; process restart తో clear అవుతాయి.</li>
+              <li><b>చెల్లింపు, సమ్మతి, సపోర్ట్, సేఫ్టీ రికార్డులు:</b> service, dispute handling, security లేదా applicable legal/accounting అవసరాల కోసం అవసరమైనంతకాలం ఉంచవచ్చు; ఇక్కడ fixed year-based deadline హామీ ఇవ్వము.</li>
             </>
           ) : (
             <>
@@ -186,15 +184,15 @@ export default function PrivacyPage() {
         <ul>
           {te ? (
             <>
-              <li><b>చూడటం / correct చెయ్యడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
-              <li><b>Delete:</b> account delete మీ profile ని public search నుంచి hide చేస్తుంది; అది అన్ని stored records ను erase చేయదు. పూర్తి erasure కోసం క్రింద privacy contact కి <b>erasure request</b> పంపండి — identity verify చేసి process చేస్తాం; fixed completion time హామీ లేదు.</li>
-              <li><b>Consent withdraw:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
-              <li><b>Marketing opt-out:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
+              <li><b>చూడటం / సరిచేయడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
+              <li><b>డిలీట్:</b> డిలీట్ చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు తొలగించమని అడగండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు. Identity verify చేసి process చేస్తాం; fixed completion time హామీ లేదు.</li>
+              <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
+              <li><b>మార్కెటింగ్ మెసేజ్‌లు ఆపేయడం:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
             </>
           ) : (
             <>
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
-              <li><b>Delete:</b> deleting your account hides the profile from public search; it does not erase all stored records. For full erasure, send an <b>erasure request</b> to the privacy contact below — we verify identity and process it under applicable law; no fixed completion time is promised.</li>
+              <li><b>Delete:</b> Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back. We verify identity and process it under applicable law; no fixed completion time is promised.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
             </>
@@ -236,10 +234,10 @@ export default function PrivacyPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
-        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">Refund</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">{te ? "నిబంధనలు" : "Terms"}</Link>
+        <Link href="/refund" className="underline text-[#7A0C2E] font-bold">{te ? "రీఫండ్" : "Refund"}</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
       </div>
     </div>
   );

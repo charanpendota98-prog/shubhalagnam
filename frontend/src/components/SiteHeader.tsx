@@ -63,7 +63,7 @@ const NAV_MAIN: NavItem[] = [
   { href: "/matches", en: "Matches", te: "సంబంధాలు" },
   { href: "/second-marriage", en: "Second Marriage", te: "పునర్వివాహం" },
   { href: "/spotlight", en: "Spotlight", te: "స్పాట్‌లైట్" },
-  { href: "/channels", en: "Channels", te: "ఛానెళ్లు" },
+  { href: "/channels", en: "Channels", te: "ఛానళ్లు" },
   // Keep common laptop widths uncluttered; these remain one tap away in the menu.
   { href: "/castes", en: "Communities", te: "కులాలు", xl: true },
   { href: "/pricing", en: "Payments", te: "చెల్లింపులు", xl: true },

@@ -207,7 +207,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                     <div className="text-[11px] text-gray-500 mt-0.5">{[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).length ? `${[city, districtName && districtName !== city ? districtName : ""].filter(Boolean).join(", ")}` : ""}</div>
                   </div>
                   <div className="text-right shrink-0">
-                    {v.listing_details_reviewed && <div title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల రివ్యూ" : "Listing details reviewed"}</div>}
+                    {v.listing_details_reviewed && <div title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">✓ {te ? "Listing వివరాల రివ్యూ" : "Listing details reviewed"}</div>}
                     {v.package === "V_PREMIUM" && <div className="mt-1 text-[10px] font-bold text-maroon bg-gold/20 rounded-full px-2 py-0.5"><Crown aria-hidden="true" className="mr-1 inline h-3 w-3" />Premium</div>}
                   </div>
                 </div>
@@ -296,7 +296,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           <div className="bg-navy text-white rounded-3xl p-5">
             <h3 className="font-bold"><><Megaphone aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "ప్రచార సామగ్రి & delivery" : "Promotion assets & delivery"}</></h3>
             <ul className="mt-2 space-y-1 text-[12px] opacity-90">
-              <li>{te ? "• ప్రమోషన్ టెక్స్ట్/పోస్టర్ సాధనాలు పంచుకోవడానికి సామగ్రి తయారు చేస్తాయి; ఛానెల్‌కు పోస్ట్ చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
+              <li>{te ? "• ప్రమోషన్ టెక్స్ట్/పోస్టర్ సాధనాలు పంచుకోవడానికి సామగ్రి తయారు చేస్తాయి; ఛానల్‌కు పోస్ట్ చేయవు." : "• Promo tools generate share-ready text/posters; they do not post to channels."}</li>
               <li>{te ? "• సైట్ ప్రకటన స్థలం ఉన్న ప్యాకేజీల్లో మాత్రమే; చూపులు లేదా ర్యాంకింగ్ హామీ కాదు." : "• Website ad-slot placement applies only to eligible packages; impressions or rank are not guaranteed."}</li>
               <li>{te ? "• రిక్వెస్ట్ ఫారమ్ వివరాలు వెండర్ డాష్‌బోర్డ్‌లో నమోదవుతాయి." : "• Enquiry form submissions are recorded in the vendor dashboard."}</li>
               <li>{te ? "• వెండర్ స్వయంగా నంబర్ ఇస్తేనే WhatsApp సంప్రదింపు కనిపిస్తుంది; నోటిఫికేషన్ ఏర్పాటు/డెలివరీ మీద ఆధారపడి ఉంటుంది." : "• A WhatsApp button appears only when the vendor provides that number; notifications depend on setup and delivery."}</li>

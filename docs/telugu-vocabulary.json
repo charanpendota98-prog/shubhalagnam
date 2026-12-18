@@ -99,10 +99,15 @@
     },
     {
       "concept": "community",
-      "chosen": "సంఘ",
+      "chosen": "సమాజ",
       "rejected": [
-        "కమ్యూనిటీ"
-      ]
+        "కమ్యూనిటీ",
+        "సంఘ",
+        "సంఘం",
+        "సంఘాలు",
+        "సంఘాల"
+      ],
+      "note": "Chosen 2026-12-18. The caste field keeps కులం for Hindu and సమాజం for the religion-adaptive option; the channel word is సమాజ ఛానల్."
     },
     {
       "concept": "interest",

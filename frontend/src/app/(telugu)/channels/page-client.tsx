@@ -35,7 +35,7 @@ const TELUGU_CAVEAT: Record<string, string> = {
   L2_RELIGION:
     "మతం, సమాజం వారీగా జాబితా. వ్యక్తిగత వివరాలు స్వతంత్రంగా వెరిఫై చేయబడలేదు; లభ్యత, పోస్టింగ్ ఫ్రీక్వెన్సీ మారవచ్చు.",
   L3_CASTE:
-    "ఎంచుకున్న సమాజం వారీగా జాబితా. సమాజాల పేర్లు పూర్తి జాబితా కాదు; ప్రొఫైల్ వివరాలు, బయటి ఛానెల్ లభ్యత స్వతంత్రంగా వెరిఫై చేయబడలేదు.",
+    "ఎంచుకున్న సమాజం వారీగా జాబితా. సమాజాల పేర్లు పూర్తి జాబితా కాదు; ప్రొఫైల్ వివరాలు, బయటి ఛానల్ లభ్యత స్వతంత్రంగా వెరిఫై చేయబడలేదు.",
 };
 
 function channelDisplayDescription(channel: Channel, telugu: boolean): string {
@@ -128,14 +128,14 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
           <h1 className="font-bold text-xl"><Megaphone aria-hidden="true" className="mr-2 inline h-5 w-5 align-[-0.15em]" /><Duo en="Mana Vivaha — Channel Directory" te="మన వివాహ — ఛానల్ డైరెక్టరీ" /></h1>
           <p className="text-xs sm:text-sm mt-2 opacity-90 leading-relaxed">
             {te
-              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, ప్రచురణ సెటప్, ఛానెల్ అనుమతి ఉంటే సంబంధిత చోటుకు పోస్ట్ క్యూలో వెళ్లవచ్చు. సందేశం చేరుతుందని హామీ కాదు. ఇక్కడి Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
+              ? <>ప్రొఫైల్ ఆమోదం తర్వాత, ప్రచురణ సెటప్, ఛానల్ అనుమతి ఉంటే సంబంధిత చోటుకు పోస్ట్ క్యూలో వెళ్లవచ్చు. సందేశం చేరుతుందని హామీ కాదు. ఇక్కడి Telegram/WhatsApp లింకులు పనిచేస్తున్నాయా అని మేము ఆటోమేటిక్‌గా తనిఖీ చేయము.</>
               : <>After profile approval, a post may be queued for relevant destinations if publishing is configured and the service has access. Delivery is not guaranteed. Telegram and WhatsApp link availability is not checked automatically.</>}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
             {[
               { l: te ? "జాబితాలు" : "Channel listings", v: CHANNEL_STATS.total },
               { l: te ? "Telegram లింకులు" : "Telegram links listed", v: directoryCounts.telegram },
-              { l: te ? "WhatsApp ఛానెల్ లింకులు" : "WhatsApp channel links", v: directoryCounts.whatsapp },
+              { l: te ? "WhatsApp ఛానల్ లింకులు" : "WhatsApp channel links", v: directoryCounts.whatsapp },
               { l: te ? "సమాజం-వారీ జాబితాలు" : "Community-specific listings", v: CHANNEL_STATS.by_tier.L3_CASTE },
             ].map((s) => (
               <div key={s.l} className="rounded-xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur-sm">
@@ -155,7 +155,7 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
         <div className="mt-4 bg-white rounded-[1.5rem] p-4 card-shadow">
           <input value={q} onChange={e => setQ(e.target.value)}
             placeholder={te ? "వెతకండి — Reddy, NRI, Brahmin..." : "Search — Reddy, NRI, Brahmin..."}
-            className="w-full p-3 rounded-xl bg-gray-50 border text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7A0C2E]" aria-label={te ? "ఛానల్స్ వెతకండి" : "Search channels"} />
+            className="w-full p-3 rounded-xl bg-gray-50 border text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7A0C2E]" aria-label={te ? "ఛానళ్లు వెతకండి" : "Search channels"} />
           <div className="flex flex-wrap gap-2 mt-3">
             <button type="button" aria-pressed={tier === "ALL"} onClick={() => setTier("ALL")}
               className={`min-h-9 px-3 py-1.5 rounded-full text-xs font-bold border ${tier === "ALL" ? "maroon-gradient text-white" : "bg-white"}`}>
@@ -193,7 +193,7 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
           <div className="mt-4 bg-white rounded-[1.5rem] p-5 card-shadow">
             <h2 className="font-bold text-[#7A0C2E] text-sm">{te ? `ఛానల్ జాబితాలు (${listedChannels.length})` : `Channel directory (${listedChannels.length})`}</h2>
             <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-              {te ? "ఇక్కడ ఉన్న ప్రతి ఎంట్రీ డైరెక్టరీలో లిస్ట్ అయింది అంతే — అది లైవ్ ఛానల్ అని కాదు. లింక్ పని చేస్తోందా అని మేము ఆటోమేటిక్‌గా చెక్ చేయము. ఛానెల్ కోసం యజమాని ఇచ్చిన ఇన్వైట్ లింక్ మాత్రమే చూపిస్తాం; సహాయ ఫోన్ నంబర్ ను ఛానెల్ లింక్ గా వాడము." : "Every entry here is listed in the directory, and that is all it means — it is not a live channel, and we do not check automatically whether a link still works. We show only the invite link the owner configured; a support phone number is never used as a channel link."}
+              {te ? "ఇక్కడ ఉన్న ప్రతి ఎంట్రీ డైరెక్టరీలో లిస్ట్ అయింది అంతే — అది లైవ్ ఛానెల్ అని కాదు. లింక్ పని చేస్తోందా అని మేము ఆటోమేటిక్‌గా చెక్ చేయము. ఛానల్ కోసం యజమాని ఇచ్చిన ఇన్వైట్ లింక్ మాత్రమే చూపిస్తాం; సహాయ ఫోన్ నంబర్ ను ఛానల్ లింక్ గా వాడము." : "Every entry here is listed in the directory, and that is all it means — it is not a live channel, and we do not check automatically whether a link still works. We show only the invite link the owner configured; a support phone number is never used as a channel link."}
             </p>
             <div className="grid md:grid-cols-2 gap-3 mt-3">
               {listedChannels.map((c: Channel) => {
@@ -248,7 +248,7 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
 
         {list.length === 0 && (
           <div className="mt-4 bg-white rounded-[1.5rem] p-8 text-center text-sm text-gray-500">
-            {te ? "ఈ filter కి channels లేవు — వేరొకటి try చెయ్యండి" : "No channels for this filter — try another"}
+            {te ? "ఈ ఫిల్టర్‌కు ఛానెళ్లు లేవు — వేరే ఫిల్టర్ ప్రయత్నించండి." : "No channels for this filter — try another"}
           </div>
         )}
 

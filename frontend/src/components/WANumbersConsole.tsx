@@ -131,7 +131,7 @@ export default function WANumbersConsole({ controlCsrf = "" }: { controlCsrf?: s
         setQrByName((current) => ({ ...current, [name]: image }));
         setFlash(te ? "📷 QR చూపిస్తున్నాం. WhatsApp Linked Devices లో scan చేయండి." : "📷 QR shown. Scan it from WhatsApp Linked Devices.");
       } else {
-        setFlash(apiDisplayMessage(d, te, te ? "QR ఇంకా రెడీగా లేదు." : "QR is not ready yet."));
+        setFlash(apiDisplayMessage(d, te, te ? "QR ఇంకా సిద్ధంగా లేదు." : "QR is not ready yet."));
       }
       await loadAuth(name);
     } catch { setFlash(te ? "QR లోడ్ కాలేదు." : "Could not load the QR."); }

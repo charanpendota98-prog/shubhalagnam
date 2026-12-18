@@ -337,7 +337,7 @@ export default function ReferralAdminConsole({ me }: { me: Me }) {
             <span className="font-mono">{b.kind === "device_hash" ? `${b.value.slice(0, 6)}…` : b.value}</span>
             <span className="text-slate-500">{b.reason} · {b.created_by} · {b.created_at}</span>
             {b.lifted_at
-              ? <span className="rounded bg-emerald-100 px-2 py-1 text-emerald-900">{tr("డిలీట్ అయింది", "Lifted")} {b.lifted_at}</span>
+              ? <span className="rounded bg-emerald-100 px-2 py-1 text-emerald-900">{tr("తీసేశారు", "Lifted")} {b.lifted_at}</span>
               : canWrite && (
                 <button type="button" disabled={busy === `lift-${b.ban_id}`} onClick={() =>
                   void act(`lift-${b.ban_id}`, () => post(`/api/control/referral/bans/${encodeURIComponent(b.ban_id)}/lift`, { reason: "lifted via console" }),

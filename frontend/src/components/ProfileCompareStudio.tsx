@@ -471,7 +471,7 @@ export default function ProfileCompareStudio() {
             {order === "preferences" && hasExpectations && (
               <p className="mt-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-5 text-gray-700">
                 {te
-                  ? "ఈ క్రమం మీరు దాచుకున్న అభిరుచులలో ఎన్ని సరిపోతున్నాయో లెక్క మాత్రమే. ఇది శాతం కాదు, ఫలితానికి హామీ కాదు."
+                  ? "ఈ క్రమం మీరు దాచుకున్న అంచనాలలో ఎన్ని సరిపోతున్నాయో లెక్క మాత్రమే. ఇది శాతం కాదు, ఫలితానికి హామీ కాదు."
                   : "This order is only a count of how many of your saved expectations each profile meets. It is not a score, a percentage, or a prediction."}
               </p>
             )}
@@ -487,7 +487,7 @@ export default function ProfileCompareStudio() {
                 {te ? "ప్రింట్" : "Print"}
               </button>
               <button type="button" onClick={() => { invalidate(); setIds([...EMPTY_IDS]); }} className="min-h-10 rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon">
-                {te ? "పోలికను డిలీట్ చేయండి" : "Clear comparison"}
+                {te ? "పోలికను తీసేయండి" : "Clear comparison"}
               </button>
             </div>
             <p role="status" aria-live="polite" className="mt-2 text-sm text-gray-600">{copyMessage}</p>

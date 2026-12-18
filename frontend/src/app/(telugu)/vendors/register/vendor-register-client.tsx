@@ -60,7 +60,7 @@ export default function VendorRegisterPage() {
     if (!f.category) e.push(te ? "మీ వర్గాన్ని ఎంచుకోండి" : "Select your category");
     if (!/^\d{10}$/.test((f.phone || "").replace(/\D/g, ""))) e.push(te ? "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Enter a 10-digit mobile number");
     if (!f.city.trim()) e.push(te ? "నగరం/పట్టణం ఇవ్వండి" : "Enter city/town");
-    if (!f.state) e.push(te ? "State ఎంచుకోండి" : "Select a state");
+    if (!f.state) e.push(te ? "రాష్ట్రం ఎంచుకోండి" : "Select a state");
     if (!pkgs.some(p => p.code === f.package)) e.push(te ? "ప్యాకేజీని ఎంచుకోండి" : "Select a package");
     return e;
   };
@@ -179,7 +179,7 @@ export default function VendorRegisterPage() {
             <ol className="mt-2 space-y-1 text-[12px] text-gray-700 list-decimal list-inside">
               {isShareKitPackage ? <>
                 <li>{te ? "చెల్లింపు రిఫరెన్స్ మరియు వ్యాపార వివరాల పరిశీలన తర్వాతే ప్రైవేట్ షేర్ కిట్ సిద్ధమవుతుంది." : "The private share kit becomes available only after payment-reference and business-details review."}</li>
-                <li>{te ? "ఇందులో డైరెక్టరీ జాబితా, సైట్‌లో చోటు, లేదా బయటి ఛానెళ్లలో పోస్టింగ్ / రీచ్ గ్యారంటీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
+                <li>{te ? "ఇందులో డైరెక్టరీ జాబితా, సైట్‌లో చోటు, లేదా బయటి ఛానెళ్లలో పోస్టింగ్ / రీచ్ హామీ ఉండదు." : "This package does not include a directory listing, website placement, or guaranteed external posting or reach."}</li>
                 <li>{te ? "మీరు materials స్వయంగా రివ్యూ చేసి share చేయవచ్చు; పంపిణీ లేదా delivery ను ఈ site చేయదు." : "Review and share the materials yourself; this site does not distribute them or confirm delivery."}</li>
               </> : <>
                 <li>{te ? "చెల్లింపు రిఫరెన్స్ రివ్యూ తర్వాత జాబితా ఆన్ అవుతుంది; ఇది వ్యాపారం / ఐడీ వెరిఫికేషన్ కాదు" : "Listing activation after payment-reference review; this is not business or identity verification"}</li>
@@ -232,7 +232,7 @@ export default function VendorRegisterPage() {
             lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
             Catering, photography, decorations, hall, tent, pandit, jewellery, makeup, DJ, invitations, cars, planner —
             {te ? <>Package బట్టి deliverables, duration మారతాయి: {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit (approval తర్వాత 1 రోజు access; directory listing కాదు); directory-listing packages {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో నమోదు అవుతాయి; WhatsApp notification మీ explicit WhatsApp number మరియు delivery setup మీద ఆధారపడి ఉంటుంది.</> : <>Deliverables and terms depend on the package: the {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. Enquiries are recorded in your dashboard; WhatsApp notifications require your explicitly supplied number and configured delivery.</>}
-          </> : <>{te ? "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach గ్యారంటీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
+          </> : <>{te ? "Package ధరలు కన్ఫర్మ్ చేయలేకపోయాం. తాజా ధరలు, terms వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. External posting లేదా reach హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
             actions={<><span className="mv-stage__chip"><><Check aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "రెండు నిమిషాల ఫారం" : "Two-minute form"}</></span>
             <span className="mv-stage__chip">{te ? "షేర్ చేయడానికి సిద్ధమైన ప్రచారం మెటీరియల్" : "Share-ready promo material"}</span>
             <span className="mv-stage__chip mv-stage__chip--gold">{te ? "రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో" : "Enquiries in dashboard"}</span></>}
@@ -276,28 +276,28 @@ export default function VendorRegisterPage() {
             <label className="block text-sm font-semibold text-gray-700"><span>Experience (years)</span><input className="input-mobile" placeholder="Experience (years)" value={f.experience_years} onChange={(e) => set("experience_years", e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" aria-label="Experience (years)" /></label>
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
-            <label className="block text-sm font-semibold text-gray-700"><span>Mobile number * (10 digits)</span><input className="input-mobile" placeholder="Mobile number * (10 digits)" value={f.phone}
+            <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ఫోన్ నంబర్ * (10 అంకెలు)" : "Mobile number * (10 digits)"}</span><input className="input-mobile" placeholder="Mobile number * (10 digits)" value={f.phone}
               onChange={(e) => set("phone", e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" aria-label="Mobile number * (10 digits)" /></label>
-            <label className="block text-sm font-semibold text-gray-700"><span>WhatsApp number</span><input className="input-mobile" placeholder={te ? "WhatsApp number (optional; ఖాళీగా ఉంటే button చూపదు)" : "WhatsApp number (optional; leave blank to hide WhatsApp button)"} value={f.whatsapp}
+            <label className="block text-sm font-semibold text-gray-700"><span>{te ? "వాట్సాప్ నంబర్" : "WhatsApp number"}</span><input className="input-mobile" placeholder={te ? "WhatsApp number (optional; ఖాళీగా ఉంటే button చూపదు)" : "WhatsApp number (optional; leave blank to hide WhatsApp button)"} value={f.whatsapp}
               onChange={(e) => set("whatsapp", e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" aria-label="WhatsApp number" /></label>
           </div>
           <div className="grid sm:grid-cols-3 gap-3">
-            <label className="block text-sm font-semibold text-gray-700"><span>City / town *</span><input className="input-mobile" placeholder="City / town *" value={f.city} onChange={(e) => set("city", e.target.value)} aria-label="City / town *" /></label>
-            <label className="block text-sm font-semibold text-gray-700"><span>District</span><input className="input-mobile" placeholder="District" value={f.district} onChange={(e) => set("district", e.target.value)} aria-label="District" /></label>
-            <label className="block text-sm font-semibold text-gray-700"><span>State</span>
+            <label className="block text-sm font-semibold text-gray-700"><span>{te ? "నగరం / పట్టణం *" : "City / town *"}</span><input className="input-mobile" placeholder={te ? "నగరం / పట్టణం *" : "City / town *"} value={f.city} onChange={(e) => set("city", e.target.value)} aria-label="City / town *" /></label>
+            <label className="block text-sm font-semibold text-gray-700"><span>{te ? "జిల్లా" : "District"}</span><input className="input-mobile" placeholder={te ? "జిల్లా" : "District"} value={f.district} onChange={(e) => set("district", e.target.value)} aria-label="District" /></label>
+            <label className="block text-sm font-semibold text-gray-700"><span>{te ? "రాష్ట్రం" : "State"}</span>
             <select className="input-mobile" value={f.state} onChange={(e) => set("state", e.target.value)} aria-label="State">
-              <option value="">{te ? "State ఎంచుకోండి" : "Select state"}</option>
-              <option value="TS">Telangana</option>
-              <option value="AP">Andhra Pradesh</option>
-              <option value="KA">Karnataka</option>
-              <option value="OTHER">Other</option>
+              <option value="">{te ? "రాష్ట్రం ఎంచుకోండి" : "Select state"}</option>
+              <option value="TS">{te ? "తెలంగాణ" : "Telangana"}</option>
+              <option value="AP">{te ? "ఆంధ్రప్రదేశ్" : "Andhra Pradesh"}</option>
+              <option value="KA">{te ? "కర్ణాటక" : "Karnataka"}</option>
+              <option value="OTHER">{te ? "ఇతర" : "Other"}</option>
             </select></label>
           </div>
-          <label className="block text-sm font-semibold text-gray-700"><span>Service areas</span><input className="input-mobile" placeholder={te ? "సేవలు అందించే నగరాలు, జిల్లాలు ఎంటర్ చేయండి" : "List the cities and districts you serve"}
+          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "సేవలు అందించే ప్రాంతాలు" : "Service areas"}</span><input className="input-mobile" placeholder={te ? "సేవలు అందించే నగరాలు, జిల్లాలు ఎంటర్ చేయండి" : "List the cities and districts you serve"}
             value={f.service_areas} onChange={(e) => set("service_areas", e.target.value)} aria-label="Service areas" /></label>
-          <label className="block text-sm font-semibold text-gray-700"><span>Rate range</span><input className="input-mobile" placeholder={te ? "ధరల పరిధి మరియు ధర నిర్ణయించే పాలసీ" : "Describe your price range and pricing basis"}
+          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "ధరల పరిధి" : "Rate range"}</span><input className="input-mobile" placeholder={te ? "ధరల పరిధి మరియు ధర నిర్ణయించే పాలసీ" : "Describe your price range and pricing basis"}
             value={f.price_range} onChange={(e) => set("price_range", e.target.value)} aria-label="Rate range" /></label>
-          <label className="block text-sm font-semibold text-gray-700"><span>About your services</span><textarea className="input-mobile min-h-[90px]" placeholder={te ? "మీ సేవలు, అనుభవం గురించి సంక్షిప్తంగా రాయండి" : "Describe your services and experience"}
+          <label className="block text-sm font-semibold text-gray-700"><span>{te ? "మీ సేవల గురించి" : "About your services"}</span><textarea className="input-mobile min-h-[90px]" placeholder={te ? "మీ సేవలు, అనుభవం గురించి సంక్షిప్తంగా రాయండి" : "Describe your services and experience"}
             value={f.about} onChange={(e) => set("about", e.target.value)} aria-label="About your services" /></label>
           <label className="block text-sm font-semibold text-gray-700"><span>Photo/logo URL</span><input className="input-mobile" placeholder={te ? "ఫోటో / లోగో URL (ఐచ్ఛికం)" : "Photo/logo URL (optional)"}
             value={f.photo_url} onChange={(e) => set("photo_url", e.target.value)} aria-label="Photo/logo URL" /></label>

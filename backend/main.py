@@ -15013,7 +15013,7 @@ def api_castes_list():
         "allow_custom": True,
         "is_exhaustive": False,
         "note": "Community labels are optional aids, not an official exhaustive classification. Self-described names are accepted.",
-        "message_telugu": "💍 ఎంపిక చేసిన సంఘాల జాబితా • మీ పేరును స్వయంగా నమోదు చేయవచ్చు",
+        "message_telugu": "💍 ఎంపిక చేసిన సమాజాల జాబితా • మీ పేరును స్వయంగా నమోదు చేయవచ్చు",
     }
 
 
@@ -15079,7 +15079,7 @@ def real_platform_stats() -> dict:
         "featured_profiles_today": featured_profiles_today,
         "interests_sent": len(DB_INTERESTS or []),
         "helpline": helpline,
-        "message_telugu": f"{total} తెలుగు ప్రొఫైల్స్ • {len(castes)} సంఘ పేర్లు • {len(districts)} ప్రాంతాలు",
+        "message_telugu": f"{total} తెలుగు ప్రొఫైల్స్ • {len(castes)} సమాజ పేర్లు • {len(districts)} ప్రాంతాలు",
     }
 
 

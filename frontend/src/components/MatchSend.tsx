@@ -175,7 +175,7 @@ export default function MatchSend() {
       setCopyList(te
         ? d.copy_list || ""
         : apiDisplayMessage({ message_en: d.copy_list }, false, "An English shortlist copy is not available for some submitted profile details."));
-      setFlash(te ? `✅ ${d.shortlisted_count} shortlist profiles → ${d.buyer_id}; సంప్రదింపు వివరాలు యజమాని అంగీకరించాకే` : `✅ ${d.shortlisted_count} shortlist profiles prepared for ${d.buyer_id}; contact details stay consent-gated`);
+      setFlash(te ? `✅ ${d.shortlisted_count} షార్ట్‌లిస్ట్ profiles → ${d.buyer_id}; సంప్రదింపు వివరాలు యజమాని అంగీకరించాకే` : `✅ ${d.shortlisted_count} shortlist profiles prepared for ${d.buyer_id}; contact details stay consent-gated`);
       void loadOrders();
     } else setFlash(d.detail || "Deliver fail");
   };
@@ -277,7 +277,7 @@ export default function MatchSend() {
                     aria-label="UTR" className="w-44 rounded-lg border px-2 py-1.5" />
                   <button type="button" onClick={() => void markPaid()} className="rounded-lg bg-green-600 px-3 py-1.5 font-bold text-white"><StatusText text="✅ Paid" /></button>
                 </div>
-                <p className="mt-1 text-[11px] text-gray-500">{te ? "Order లేకుండా పంపితే complimentary shortlist మాత్రమే; phone numbers/సంప్రదింపు వివరాలు ఇవ్వదు." : "Without an order this is a complimentary shortlist only; it never grants phone or contact access."}</p>
+                <p className="mt-1 text-[11px] text-gray-500">{te ? "Order లేకుండా పంపితే complimentary షార్ట్‌లిస్ట్ మాత్రమే; phone numbers/సంప్రదింపు వివరాలు ఇవ్వదు." : "Without an order this is a complimentary shortlist only; it never grants phone or contact access."}</p>
               </div>
             ) : (
               <div className="rounded-2xl border bg-slate-50 p-4 text-xs text-slate-600">

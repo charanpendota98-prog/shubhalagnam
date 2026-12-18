@@ -16,7 +16,7 @@ const OFFICIAL_EN = "No. Mana Vivaha is an independent listing platform, not an 
 const OFFICIAL_TE = "కాదు. మన వివాహ ఒక స్వతంత్ర జాబితా వేదిక; ఇది అధికారిక {community} సంస్థ కాదు. సమాజం Telegram/WhatsApp గ్రూపులు ఐచ్ఛికం — admin లేదా group owner లింక్ ఇచ్చినప్పుడు మాత్రమే అది కనిపిస్తుంది.";
 
 const SEARCH_EN = "Yes. Open search and filter by community{district} — saved searches can alert you when new matches appear, and shortlists are private to your account.";
-const SEARCH_TE = "అవును. Search లో community{district} ఫిల్టర్ వాడండి — saved searches ద్వారా కొత్త matches వచ్చినప్పుడు అలర్ట్ పొందవచ్చు, shortlists మీ ఖాతాలోనే ప్రైవేట్ గా ఉంటాయి.";
+const SEARCH_TE = "అవును. Search లో community{district} ఫిల్టర్ వాడండి — saved searches ద్వారా కొత్త matches వచ్చినప్పుడు అలర్ట్ పొందవచ్చు, షార్ట్‌లిస్ట్‌లు మీ ఖాతాలోనే ప్రైవేట్ గా ఉంటాయి.";
 
 const PUBLISH_EN = "After profile approval, a post may be queued for relevant destinations such as the {community} {role} community if publishing is configured and has channel access. Delivery is not guaranteed, and availability is not checked automatically.";
 const PUBLISH_TE = "Profile ఆమోదం తర్వాత, publishing configured అయి channel access ఉంటే {community} {role} వంటి సంబంధిత destinations కు post queue కావచ్చు. Delivery హామీ కాదు; availability ఆటోమేటిక్‌గా check చేయబడదు.";
