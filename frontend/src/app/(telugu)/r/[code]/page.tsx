@@ -37,7 +37,15 @@ export default function ReferralLandingPage() {
   useEffect(() => {
     if (!code) return;
     let active = true; setChecked(false); setFailed(false); setInfo(null);
-    try { sessionStorage.setItem("tsap_click_fired", code); } catch { /* ignore */ }  // 🌊 W20 dedupe
+    /* The attributed click is one-shot per code, and this is the guard that makes it so.
+       The key was written and never read, so a refresh - or, since the language switch
+       navigates, a language toggle - posted the click again. Referral credit is money
+       owed to somebody, so an inflated count is not a cosmetic number. Reading the key
+       before posting makes the page idempotent against any remount, not just this one. */
+    try {
+      if (sessionStorage.getItem("tsap_click_fired") === code) { setChecked(true); return; }
+      sessionStorage.setItem("tsap_click_fired", code);
+    } catch { /* storage can be disabled; the click still fires once per mount */ }
     const inviteQuery = inv ? `&inv=${encodeURIComponent(inv)}` : "";
     fetch(`/api/referral/click/${code}?source=${source}${inviteQuery}${campaignQuery}`, { method: "POST" })
       .then(async r => { const d = await readApiJson(r); if (!r.ok || d?.success !== true || typeof d.valid_code !== "boolean" || (d.valid_code && (typeof d.referrer_name !== "string" || !Number.isSafeInteger(d.bonus_credits) || d.bonus_credits < 0))) throw new Error("Unavailable"); return d; })
