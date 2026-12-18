@@ -48,10 +48,6 @@
     "literal": "సెల్ఫీ approve కాలేదు. మళ్లీ పంపండి. స్పష్టంగా లేదు"
   },
   {
-    "file": "frontend/tests/static-main-content.spec.ts",
-    "literal": "పేజీ సిద్ధమవుతోంది"
-  },
-  {
     "file": "frontend/tests/verification-auth-svg.spec.ts",
     "literal": "పరీక్ష విద్య"
   }

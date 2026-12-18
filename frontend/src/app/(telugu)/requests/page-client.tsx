@@ -70,11 +70,18 @@ function validRequests(value: unknown, owner: string, kind: "inbox" | "sent"): v
   return counts.every(k => requestCount(value[k]) && value[k] === value[key].filter((r: Req) => r.status === k).length);
 }
 
+// Only used when /api/plans fails, so these bullets must say exactly what the API
+// would have said. They are copied from backend/interest.py PLANS[].perksTe and
+// scripts/plan-fallback-parity.test.mjs fails the moment the two drift.
 const PLANS_FALLBACK: Plan[] = [
-  { code: "S_99", price: 99, profiles: 5, label: "Sambandham", telugu: "5 ఆసక్తి రిక్వెస్ట్‌లు", badge: "Entry" },
-  { code: "S_199", price: 199, profiles: 12, label: "Family", telugu: "12 ఆసక్తి రిక్వెస్ట్‌లు", badge: "" },
-  { code: "S_299", price: 299, profiles: 25, label: "Premium", telugu: "25 ఆసక్తి రిక్వెస్ట్‌లు", badge: "" },
-  { code: "S_499", price: 499, profiles: 50, label: "VIP", telugu: "50 ఆసక్తి రిక్వెస్ట్‌లు", badge: "VIP" },
+  { code: "S_99", price: 99, profiles: 5, label: "Sambandham", telugu: "5 ఆసక్తి రిక్వెస్ట్‌లు", badge: "Entry",
+    perksTe: ["5 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 30 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"] },
+  { code: "S_199", price: 199, profiles: 12, label: "Family", telugu: "12 ఆసక్తి రిక్వెస్ట్‌లు", badge: "",
+    perksTe: ["12 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 45 రోజులు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"] },
+  { code: "S_299", price: 299, profiles: 25, label: "Premium", telugu: "25 ఆసక్తి రిక్వెస్ట్‌లు", badge: "",
+    perksTe: ["25 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 60 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"] },
+  { code: "S_499", price: 499, profiles: 50, label: "VIP", telugu: "50 ఆసక్తి రిక్వెస్ట్‌లు", badge: "VIP",
+    perksTe: ["50 రిక్వెస్ట్‌లు", "క్రెడిట్ల గడువు 90 రోజులు", "ప్లాన్ గడువు ముగిసేవరకు మీ ప్రొఫైల్ చూసిన వారి పేర్లు", "ఎదుటి వ్యక్తి అంగీకరించాక, మీ ఖాతాలో అంగీకరించిన రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి", "మీ ఖాతాలో చూపిన వాపసు నిబంధనలు వర్తిస్తాయి"] },
 ];
 
 const STATUS_STYLE: Record<string, string> = {
