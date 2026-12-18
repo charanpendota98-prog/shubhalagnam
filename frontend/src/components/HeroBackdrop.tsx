@@ -92,7 +92,18 @@ export default function HeroBackdrop({
     <div className="hero-bd" ref={root} aria-hidden="true">
       <picture>
         <source media="(max-width: 767px)" srcSet={posterPhone} />
-        <img className="hero-bd__media" src={poster} alt="" />
+        {/* This is the largest paint on every page that has a hero, so it is the one image that
+            earns a priority hint; the scene carries intrinsic dimensions so the box is known
+            before the bytes arrive. */}
+        <img
+          className="hero-bd__media"
+          src={poster}
+          alt=""
+          width={scene.width}
+          height={scene.height}
+          fetchPriority="high"
+          decoding="async"
+        />
       </picture>
       {clip ? (
         <video

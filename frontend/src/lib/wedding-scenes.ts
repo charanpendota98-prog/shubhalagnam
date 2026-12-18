@@ -106,6 +106,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "member-stage-neutral": {
     src: "/editorial/scenes/member-stage-neutral.webp",
+    srcPhone: "/editorial/scenes/member-stage-neutral-mobile.webp",
     width: 1600,
     height: 900,
     faith: "All",
@@ -319,6 +320,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-pricing": {
     src: "/editorial/scenes/detail-pricing.webp",
+    srcPhone: "/editorial/scenes/detail-pricing-mobile.webp",
     width: 1600,
     height: 900,
     faith: "All",
