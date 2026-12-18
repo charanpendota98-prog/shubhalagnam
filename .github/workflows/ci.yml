@@ -67,7 +67,12 @@ jobs:
       MEMBER_COOKIE_SESSIONS: "0"
       # The boot gate refuses to start a process that cannot say what kind of
       # deployment it is, which is the point of it. CI is a test box, so it says so.
-      APP_ENV: "ci"
+      # "test" and not "ci": the isolated payment-fixture path accepts only an empty
+      # value or "test" (_test_payment_fixtures_enabled), and the backend suite buys
+      # credits through it. With "ci" that path closes, the buy returns a provider
+      # order instead of a fixture, and test_interest_antiban dies on a KeyError
+      # before it asserts anything.
+      APP_ENV: "test"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
