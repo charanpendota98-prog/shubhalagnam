@@ -286,7 +286,16 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           and all("tsap_id" not in row for row in signed_out_list.get("results", [])),
           {"teaser": signed_out_list.get("teaser"), "rows": len(signed_out_list.get("results", []))})
 
-    teasers = endpoint_payloads.get("/api/home/teasers", {}).get("teasers", [])
+    # Same split as the search check above: a signed-out caller gets an envelope and no
+    # members (fix/anon-member-counts, 2026-12-19), so eligibility and row shape are
+    # checked on the member view, which is where a member actually sees the strip.
+    anon_teasers = endpoint_payloads.get("/api/home/teasers", {})
+    check("signed-out homepage teasers are an empty envelope with a sign-in prompt",
+          anon_teasers.get("teasers") == [] and anon_teasers.get("total_approved") == 0
+          and anon_teasers.get("signin_required") is True,
+          {k: anon_teasers.get(k) for k in ("teasers", "total_approved", "signin_required")})
+    teasers = client.get("/api/home/teasers",
+                         headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)}).json().get("teasers", [])
     remarriage = endpoint_payloads.get("/api/second-marriage/profiles?gender=Bride", {}).get("profiles", [])
     inventory = endpoint_payloads.get("/api/inventory", {})
     stats = endpoint_payloads.get("/api/stats", {})
