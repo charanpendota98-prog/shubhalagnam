@@ -4680,6 +4680,39 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 .wedding-editorial--cinema > .hero-bd { inset: 0 0 236px 0; }
 .wedding-editorial--cinema > .wedding-editorial__search { margin-top: 26px; }
 
+/* The hero's own caption, carried over from the retired collage (WeddingHeroMotion) when the
+   full-bleed scene replaced it. It was never hidden by a breakpoint - it went with the
+   component - so it is added here, in the component that renders the hero now, and only from
+   1024 up: on phones the community strip occupies that band and a caption would push the
+   search card down. */
+.wedding-editorial__caption { display: none; }
+/* It goes back where it was - the foot of the scene, bottom right - rather than into the copy
+   column: in the column it cost 98px of hero height and pushed the search card down by that
+   much, which is the one thing the phone hero got right and the desktop hero should keep.
+   Positioned over the scene, it costs nothing and reads the way the retired panel read. */
+@media (min-width: 1024px) {
+  .wedding-editorial--cinema { position: relative; }
+  .wedding-editorial__caption { display: block; position: absolute; right: 5%; bottom: 560px; max-width: 300px; text-align: right; color: #f9e6c9; text-shadow: 0 2px 18px rgba(0,0,0,.85); pointer-events: none; }
+  .wedding-editorial__caption > span { display: block; font-size: 9px; letter-spacing: .2em; color: #e6cda4; }
+  .wedding-editorial__caption em { display: block; font-family: Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.4; margin-top: 9px; }
+  html[data-lang="te"] .wedding-editorial__caption em { font-family: inherit; font-style: normal; font-size: 16px; line-height: 1.7; }
+}
+
+/* The right half of the hero reads dim next to the near-black copy column: the same scene, with
+   the veil eased on the right and a warm lift over it so the eye has somewhere to land. Phones
+   keep the veil as it is - the composition there is the part that works. */
+@media (min-width: 1024px) {
+  .wedding-editorial--cinema > .hero-bd .hero-bd__veil {
+    background: linear-gradient(90deg, rgba(26,4,12,.92) 0%, rgba(26,4,12,.66) 38%, rgba(26,4,12,.16) 72%, rgba(26,4,12,.04) 100%),
+                linear-gradient(180deg, rgba(26,4,12,.26), rgba(26,4,12,.7));
+  }
+  .wedding-editorial--cinema > .hero-bd::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(115% 85% at 80% 40%, rgba(255,226,180,.20), rgba(255,214,150,.07) 45%, transparent 68%);
+    mix-blend-mode: screen;
+  }
+}
+
 /* Faith band: three detail frames, no face, faith written under the frame. */
 .faith-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; }
 .faith-band__card { margin: 0; position: relative; background: transparent; }
