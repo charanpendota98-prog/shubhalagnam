@@ -476,14 +476,22 @@ quick_unlock = src_page("frontend/src/components/QuickUnlockModal.tsx")
 pricing_page = src_page("frontend/src/app/(telugu)/pricing/page-client.tsx")
 profile_view = src_page("frontend/src/app/(telugu)/search/[id]/ProfileView.tsx")
 # Registration moved to a client component and renders the policy directly.
+# These checks assert the product fact, not one phrasing of it. Contact access still
+# requires the profile owner's acceptance and still appears on the request the member
+# sent; the copy now says that in plainer words ("the request you sent") instead of the
+# older "accepted-request account views". Pinning the exact phrase would make the guard
+# the reason the sentence can never get better, so it accepts either wording.
+CONTACT_PLACE = ("the request you sent", "request you sent", "accepted-request account views")
+NOTIFICATION_UNSURE = ("not guaranteed", "may not arrive")
 check("registration explains FREE vs paid using current policy", "clarity" in register_page and "FREE లో ఇచ్చేది" in register_page
-      and "accepted-request account views" in register_page)
+      and any(p in register_page for p in CONTACT_PLACE))
 check("matches UI renders masked contact and a request-credit action",
       "phone_masked" in matches_page and "Contact:" in matches_page
       and "setUnlockTarget(row)" in matches_page and 'price: 99' in quick_unlock and 'credits: 5' in quick_unlock)
 check("pricing explains owner acceptance and notification uncertainty",
-      "Owner acceptance grants contact access in accepted-request account views" in pricing_page
-      and "notification delivery is not guaranteed" in pricing_page)
+      "Owner acceptance grants contact access" in pricing_page
+      and any(p in pricing_page for p in CONTACT_PLACE)
+      and any(p in pricing_page for p in NOTIFICATION_UNSURE))
 check("profile view renders a locked/masked contact state",
       "••••••••••" in profile_view and "Protected & Locked" in profile_view
       and "gated by profile-owner acceptance" in profile_view)

@@ -15,7 +15,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`profile sa
  });
  await page.goto(localeHref('/search/FICTIONAL',lang));
  const tools=page.locator('.profile-tools');
- const names=lang==='en'?['Shortlist','Block','Report','Safety tips']:['షార్ట్‌లిస్ట్','బ్లాక్ చేయండి','రిపోర్ట్ చేయండి','భద్రతా సూచనలు'];
+ const names=lang==='en'?['Shortlist','Block','Report','Safety tips']:['షార్ట్‌లిస్ట్','బ్లాక్ చేయండి','ఫిర్యాదు చేయండి','భద్రతా సూచనలు'];
  for(const name of names){const control=tools.getByRole(name===names[3]?'link':'button',{name,exact:true});await expect(control).toBeVisible();await expect(control).toBeEnabled();await expect(control.locator('svg')).toHaveCount(1);expect(await control.evaluate(el=>el.querySelector('svg')?.closest('[aria-hidden="true"]')!==null)).toBe(true);const box=await control.boundingBox();expect(box!.height).toBeGreaterThanOrEqual(44);}
  const adjacent=lang==='en'?[['link','HD Color Biodata JPG'],['button','Print Biodata'],['button','WhatsApp Proposal Share']]:[['link','HD కలర్ బయోడేటా JPG'],['button','ప్రింట్ బయోడేటా'],['button','వాట్సాప్ ప్రపోజల్ షేర్']];
  for(const [role,label] of adjacent){const control=tools.getByRole(role as 'link'|'button',{name:label,exact:true});await expect(control).toBeVisible();await expect(control.locator('svg[aria-hidden="true"]')).toHaveCount(1);}

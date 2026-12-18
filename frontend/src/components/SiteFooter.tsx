@@ -163,7 +163,7 @@ export default function SiteFooter() {
               te ? "పాస్‌వర్డ్‌తో ఖాతా యాక్సెస్" : "Password-protected account access",
               te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ రివ్యూ" : "Profile review before public approval",
               te ? "మీ ఫోటో ఎవరికి కనిపించాలో ఎంచుకోవచ్చు. తయారైన కార్డులపై వాటర్‌మార్క్ ఉండవచ్చు" : "Optional photo privacy settings • generated cards may carry a watermark",
-              te ? "అవతలి వ్యక్తి అక్సెప్ట్ చేసాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details show in your account only after the other person accepts. Message delivery is not guaranteed",
+              te ? "అవతలి వ్యక్తి అంగీకరించాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details show in your account only after the other person accepts. Message delivery is not guaranteed",
               te ? "అనుమానాస్పద ప్రొఫైల్‌పై ఫిర్యాదు చేయండి" : "Report suspicious profiles",
             ].map((txt) => (
               <div key={txt} className="flex items-start gap-1.5">
@@ -175,7 +175,7 @@ export default function SiteFooter() {
           <div className="mt-4 text-xs opacity-75">
             <div><Link href="/about" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "మా గురించి" : "About Mana Vivaha"}</Link></div>
             <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Channels we list"}</Link></div>
-            <div>Telegram: {SITE_CONFIG.officialChannel} <span className="opacity-80">({te ? "సమాజ ఛానెల్, సహాయం కోసం కాదు" : "community channel, not support"})</span></div>
+            <div>Telegram: {SITE_CONFIG.officialChannel} <span className="opacity-80">({te ? "సమాజ ఛానల్, సహాయం కోసం కాదు" : "community channel, not support"})</span></div>
             <div>{te ? "సైట్" : "Site"}: {SITE_CONFIG.domain}</div>
             <div>{te ? "సహాయ ఇమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor></div>
             {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో హెల్ప్" : "WhatsApp support"}</LocaleAnchor></div> : null}

@@ -44,7 +44,7 @@ export default function RefundPage() {
                 payment date నుంచి <b>7 రోజుల</b> లోపు అడిగితే <b>100% refund</b> (అదే చెల్లింపు మార్గానికి).</li>
               <li><b>Decline / no response:</b> మీ request ని target వాళ్లు decline చేస్తే లేదా{" "}
                 <b>7 రోజుల</b> లో respond అవ్వకపోతే — ఆ <b>1 credit మళ్లీ మీ account కి</b> refund అవుతుంది{" "}
-                (ఇది automatic గా జరుగుతుంది).</li>
+                (మీరు ఏమీ చేయక్కర్లేదు — ఇది ఆటోమేటిక్‌గా జరుగుతుంది).</li>
               <li><b>రెండుసార్లు చెల్లింపు / తప్పు చెల్లింపు:</b> ఒకే ఆర్డర్ రెండు సార్లు చెల్లిస్తే, పరిశీలించి 3–5 పని దినాల్లో రీఫండ్ ఇస్తాం.</li>
               <li><b>సాంకేతిక లోపం:</b> మీ చెల్లింపు విజయవంతమైంది కానీ క్రెడిట్లు చేరకపోతే — స్క్రీన్‌షాట్ పంపండి, 24 గంటల్లో సరిచేయడం లేదా రీఫండ్ చేయడం లక్ష్యం. 24 గంటల లక్ష్యం ఉన్న ఒకే ఒక సందర్భం ఇది; మిగిలిన అన్ని రీఫండ్ రిక్వెస్ట్‌లకు §3 లో చెప్పిన 2 పని దినాల నిర్ణయ సమయం వర్తిస్తుంది.</li>
             </>
@@ -54,7 +54,7 @@ export default function RefundPage() {
                 ask within <b>7 days</b> of payment date for <b>100% refund</b> (to the same payment method).</li>
               <li><b>Decline / no response:</b> if the target declines your request or doesn&apos;t
                 respond within <b>7 days</b> — that <b>1 credit is refunded to your account</b>{" "}
-                (this happens automatically).</li>
+                (this happens automatically, with nothing for you to do).</li>
               <li><b>Duplicate / wrong payment:</b> if one order gets paid twice, we verify and refund in 3–5 working days.</li>
               <li><b>Technical failure:</b> payment succeeded but credits weren&apos;t added — send a screenshot; we target a fix or refund within 24 hours. This is the one case with a 24-hour target; every other refund request follows the 2-working-day decision in section 3.</li>
             </>
@@ -177,10 +177,10 @@ export default function RefundPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
-        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">Privacy</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">{te ? "నిబంధనలు" : "Terms"}</Link>
+        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "గోప్యత" : "Privacy"}</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
       </div>
     </div>
   );

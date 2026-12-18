@@ -177,7 +177,7 @@ export default function EventsPageClient() {
     <div className="mv-editorial-workspace max-w-6xl mx-auto px-4 py-8 space-y-8">
       <SceneStage
         compact
-        eyebrow={te ? "సమాజం ప్లాట్‌ఫారమ్‌లు • వివాహ బండిల్స్ • సంఘ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
+        eyebrow={te ? "సమాజం ప్లాట్‌ఫారమ్‌లు • వివాహ బండిల్స్ • సమాజ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
         title={te ? "పరిచయ ప్లాట్‌ఫారమ్‌లు & వివాహ సేవల హబ్" : "Verified Parichaya Vedikas & Wedding Services Hub"}
         lead={
           te
@@ -354,12 +354,12 @@ export default function EventsPageClient() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm space-y-3">
           <h2 className="text-lg font-bold text-stone-900 telugu">
-            {te ? "వెరిఫై చేసిన సంఘ పోర్టల్స్ (Org Portals)" : "Verified Community Association Portals"}
+            {te ? "వెరిఫై చేసిన సమాజ పోర్టల్స్ (Org Portals)" : "Verified Community Association Portals"}
           </h2>
           {reads.portals !== "ready" ? readNotice("portals") : portals.length === 0 ? (
             <p className="text-sm text-stone-600 telugu">
               {te
-                ? "ఇంకా సంఘ పోర్టల్స్ నమోదు అవ్వలేదు. అప్రూవల్ తీసుకున్న సంఘాలు /org/[slug] వద్ద కనిపిస్తాయి."
+                ? "ఇంకా సమాజ పోర్టల్స్ నమోదు అవ్వలేదు. అప్రూవల్ తీసుకున్న సమాజాలు /org/[slug] వద్ద కనిపిస్తాయి."
                 : "No verified association portals published yet. Approved community organizations appear here with strict owner-consent boundaries."}
             </p>
           ) : (
@@ -438,7 +438,7 @@ export default function EventsPageClient() {
             />
           </label>
           <label className="text-xs font-semibold text-stone-700 space-y-1">
-            <span>{te ? "సంఘం / ప్లేస్" : "Community Focus"}</span>
+            <span>{te ? "సమాజం / ప్లేస్" : "Community Focus"}</span>
             <input
               value={ambCommunity}
               onChange={(e) => setAmbCommunity(e.target.value)}

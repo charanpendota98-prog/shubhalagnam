@@ -42,8 +42,8 @@ export default function DataDeletionPageClient() {
           </li>
           <li>
             {te
-              ? "ఖాతా పేజీలోని delete ఎంపిక శాశ్వతం; తర్వాత మీ సెషన్ ముగుస్తుంది."
-              : "The delete option on the account page is the destructive one; your session ends after it."}
+              ? "ఖాతా పేజీలోని delete ఎంపిక ప్రొఫైల్‌ను సైట్ నుంచి తీసేస్తుంది; తర్వాత మీ సెషన్ ముగుస్తుంది."
+              : "The delete option on the account page takes the profile off the site; your session ends after it."}
           </li>
           <li>
             {te
@@ -55,11 +55,7 @@ export default function DataDeletionPageClient() {
 
       <section aria-labelledby="del-does" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <h2 id="del-does" className="text-lg font-bold text-[#7A0C2E]">{te ? "తొలగింపు ఏమి చేస్తుంది" : "What deletion does"}</h2>
-        <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
-          <li>{te ? "ప్రొఫైల్ public search మరియు డైరెక్టరీల నుంచి తొలగిపోతుంది." : "The profile comes out of public search and the directories."}</li>
-          <li>{te ? "ఇచ్చిన సంప్రదింపు అనుమతులు, తెరిచి ఉన్న ఆసక్తి రిక్వెస్ట్‌లు రద్దు అవుతాయి." : "Contact grants you gave and open interest requests are revoked."}</li>
-          <li>{te ? "delete ఎంపిక అయితే మీ సెషన్లు ముగుస్తాయి." : "On the destructive path your sessions end."}</li>
-        </ul>
+        <p className="mt-3 text-sm text-stone-700">{te ? 'Delete చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు తొలగించమని అడగండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు.' : 'Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back.'}</p>
       </section>
 
       <section aria-labelledby="del-not" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-stone-800">

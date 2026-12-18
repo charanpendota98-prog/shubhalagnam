@@ -99,8 +99,8 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కిస్తాం": "Age is calculated from the date of birth.",
   "DOB ఎంచుకున్న తర్వాత లెక్కిస్తాం": "Calculated after you enter your date of birth",
   "మతం ఎంచుకోండి (Select religion)": "Select a religion",
-  "కులం / సంఘం ఎంచుకోండి…": "Select a community…",
-  "సంఘాల జాబితా లోడ్ అవుతోంది…": "Loading communities…",
+  "కులం / సమాజం ఎంచుకోండి…": "Select a community…",
+  "సమాజాల జాబితా లోడ్ అవుతోంది…": "Loading communities…",
   "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి.": "Using the local list. Choose ‘Other / self-described’ if your community is not listed.",
   "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి.": "Options depend on religion. Choose ‘Other / self-described’ if your community is not listed.",
   "మీరు ఉపయోగించే పేరు నమోదు చేయండి": "Enter the name you use",
@@ -119,15 +119,15 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "పాస్‌వర్డ్ (Password)": "Password",
   "జిల్లా / నగరం (District / City)": "District / city",
   "జిల్లా (District)": "District",
-  "కులం / సంఘం (Caste / Community)": "Community",
+  "కులం / సమాజం (Caste / Community)": "Community",
   "ఉపకులం (Sub-caste - Optional)": "Sub-community (optional)",
-  "ఉపకులం / ఉపసంఘం (Optional)": "Sub-community (optional)",
+  "ఉపకులం / ఉపసమాజం (Optional)": "Sub-community (optional)",
   "కనీసం 8 అక్షరాలు (min 8 chars)": "At least 8 characters",
   "కనీసం 8 అక్షరాలు": "At least 8 characters",
   "రాష్ట్రం ఎంచుకోండి (Select state)": "Select a state",
   "విద్యార్హత ఎంచుకోండి (Optional)": "Select education (optional)",
   "ఉద్యోగం ఎంచుకోండి (Optional)": "Select an occupation (optional)",
-  "కులం / సంఘం": "Community",
+  "కులం / సమాజం": "Community",
   "ఉపకులం": "Sub-community",
   "గోత్రం": "Gothram",
   "జిల్లా": "District",
@@ -209,30 +209,30 @@ function derivedGenderFor(registrant: string) {
 function profileNameCopy(registrant: string, te: boolean) {
   switch (registrant) {
     case "son":
-      return { label: te ? "కుమారుడి పూర్తి పేరు (Son's full name)" : "Son's full name", placeholder: te ? "కుమారుడి పేరు నమోదు చేయండి" : "Enter your son's name" };
+      return { label: te ? "కుమారుడి పూర్తి పేరు" : "Son's full name", placeholder: te ? "కుమారుడి పేరు రాయండి" : "Enter your son's name" };
     case "daughter":
-      return { label: te ? "కుమార్తె పూర్తి పేరు (Daughter's full name)" : "Daughter's full name", placeholder: te ? "కుమార్తె పేరు నమోదు చేయండి" : "Enter your daughter's name" };
+      return { label: te ? "కుమార్తె పూర్తి పేరు" : "Daughter's full name", placeholder: te ? "కుమార్తె పేరు నమోదు చేయండి" : "Enter your daughter's name" };
     case "brother":
-      return { label: te ? "సోదరుడి పూర్తి పేరు (Brother's full name)" : "Brother's full name", placeholder: te ? "సోదరుడి పేరు నమోదు చేయండి" : "Enter your brother's name" };
+      return { label: te ? "సోదరుడి పూర్తి పేరు" : "Brother's full name", placeholder: te ? "సోదరుడి పేరు నమోదు చేయండి" : "Enter your brother's name" };
     case "sister":
-      return { label: te ? "సోదరి పూర్తి పేరు (Sister's full name)" : "Sister's full name", placeholder: te ? "సోదరి పేరు నమోదు చేయండి" : "Enter your sister's name" };
+      return { label: te ? "సోదరి పూర్తి పేరు" : "Sister's full name", placeholder: te ? "సోదరి పేరు నమోదు చేయండి" : "Enter your sister's name" };
     case "relative":
-      return { label: te ? "బంధువు పూర్తి పేరు (Relative's full name)" : "Relative's full name", placeholder: te ? "బంధువు పేరు నమోదు చేయండి" : "Enter your relative's name" };
+      return { label: te ? "బంధువు పూర్తి పేరు" : "Relative's full name", placeholder: te ? "బంధువు పేరు నమోదు చేయండి" : "Enter your relative's name" };
     case "self":
-      return { label: te ? "మీ పూర్తి పేరు (Your full name)" : "Your full name", placeholder: te ? "మీ పూర్తి పేరు నమోదు చేయండి" : "Enter your full name" };
+      return { label: te ? "మీ పూర్తి పేరు" : "Your full name", placeholder: te ? "మీ పూర్తి పేరు నమోదు చేయండి" : "Enter your full name" };
     default:
-      return { label: te ? "ప్రొఫైల్ వ్యక్తి పూర్తి పేరు (Full name)" : "Full name", placeholder: te ? "పూర్తి పేరు నమోదు చేయండి" : "Enter the full name" };
+      return { label: te ? "పూర్తి పేరు" : "Full name", placeholder: te ? "పూర్తి పేరు నమోదు చేయండి" : "Enter the full name" };
   }
 }
 
-// కులం is the Hindu term and సంఘం the Muslim/Christian one; while religion is
+// కులం is the Hindu term and సమాజం the Muslim/Christian one; while religion is
 // still unchosen the combined label stands. The home search card shows the same
 // combined label because it has no religion selected, so the two pages agree.
 function communityCopy(religion: string, te: boolean) {
   const hindu = religion === "Hindu";
   const other = religion === "Muslim" || religion === "Christian";
-  const noun = hindu ? (te ? "కులం" : "caste") : other ? (te ? "సంఘం" : "community") : (te ? "కులం / సంఘం" : "caste or community");
-  const sub = hindu ? (te ? "ఉపకులం" : "sub-caste") : other ? (te ? "ఉపసంఘం" : "sub-community") : (te ? "ఉపకులం / ఉపసంఘం" : "sub-caste or sub-community");
+  const noun = hindu ? (te ? "కులం" : "caste") : other ? (te ? "సమాజం" : "community") : (te ? "కులం / సమాజం" : "caste or community");
+  const sub = hindu ? (te ? "ఉపకులం" : "sub-caste") : other ? (te ? "ఉపసమాజం" : "sub-community") : (te ? "ఉపకులం / ఉపసమాజం" : "sub-caste or sub-community");
   return {
     noun,
     field: te ? `${noun} (${hindu ? "Caste" : other ? "Community" : "Caste / Community"})` : hindu ? "Caste" : "Community",
@@ -402,7 +402,7 @@ function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (che
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 space-y-1.5">
       <p className="font-bold text-[#7A0C2E]">{te ? "మీ డేటా: ఏమి తీసుకుంటాం, ఎందుకు" : "Your data: what we take and why"}</p>
       <ul className="list-disc space-y-1 pl-5">
-        <li>{te ? "మీరు టైప్ చేసే ప్రొఫైల్ వివరాలు, ఫోటోలు, ఫోన్ నంబర్ — ప్రొఫైల్‌ను సభ్యులకు చూపించడానికి, మీరు ఎంచుకున్న ఛానెల్/WhatsApp షేరింగ్‌కు." : "The profile details you type, your photos and phone number — to show your profile to members and for the channel/WhatsApp sharing you choose."}</li>
+        <li>{te ? "మీరు టైప్ చేసే ప్రొఫైల్ వివరాలు, ఫోటోలు, ఫోన్ నంబర్ — ప్రొఫైల్‌ను సభ్యులకు చూపించడానికి, మీరు ఎంచుకున్న ఛానల్/WhatsApp షేరింగ్‌కు." : "The profile details you type, your photos and phone number — to show your profile to members and for the channel/WhatsApp sharing you choose."}</li>
         <li>{te ? "సంప్రదింపు నంబర్ ఇరువైపులా ఒప్పుకున్న తర్వాతే షేర్ అవుతుంది." : "Contact numbers are shared only after both sides accept."}</li>
         <li>{te ? "చెల్లింపు ఉంటే దాని రికార్డు మాత్రమే; కార్డ్ లేదా UPI వివరాలు భద్రపరచము." : "Payment records only, if you pay; card and UPI details are not stored."}</li>
         <li>{te ? "మేము మీ డేటాను అమ్మము, అద్దెకు ఇవ్వము." : "We do not sell or rent your data."}</li>
@@ -915,7 +915,7 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది డిఫాల్ట్ ఎంపిక. టిక్ తీసేస్తే, ఫోటో మరియు ప్రొఫైల్ పరిశీలన ఆమోదం తర్వాత మీ ఫోటో బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు."
+                ? "ఇది డిఫాల్ట్ ఎంపిక. టిక్ తీసేస్తే, ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు."
                 : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
             </span>
           </span>
@@ -944,7 +944,7 @@ function RequiredProfilePhoto({
 
       <p className={`px-4 pb-4 text-[11px] leading-relaxed text-slate-500 sm:px-5 ${te ? "telugu" : ""}`}>
         {te
-          ? "JPEG, PNG లేదా WebP · బ్రౌజర్ HEIC చదవగలిగితే దాన్ని కూడా ఉపయోగించవచ్చు · గరిష్ఠం 25 MB అసలు ఫైల్ · అప్‌లోడ్‌కు ముందు కుదించబడుతుంది. సర్వర్ ఫార్మాట్, రిజల్యూషన్, వెలుతురు, స్పష్టతను తనిఖీ చేస్తుంది; తగినదో కాదో సిబ్బంది పరిశీలిస్తారు."
+          ? "JPEG, PNG లేదా WebP · బ్రౌజర్ HEIC చదవగలిగితే దాన్ని కూడా ఉపయోగించవచ్చు · గరిష్ఠం 25 MB అసలు ఫైల్ · అప్‌లోడ్‌కు ముందు కుదించబడుతుంది. సర్వర్ ఫైల్ సరైనదో కాదో, కొలతలు, వెలుతురు, స్పష్టత, ఒక ముఖం కనిపిస్తోందా అని చూస్తుంది. ఇది గుర్తింపు తనిఖీ కాదు, లైవ్‌నెస్ తనిఖీ కాదు; డిటెక్షన్ తప్పు కావచ్చు. తగినదో కాదో సిబ్బంది రివ్యూ చేస్తారు."
           : "JPEG, PNG, or WebP; HEIC works only if your browser can read it · up to 25 MB original · compressed before upload. The server checks file integrity, dimensions, brightness, sharpness and one detectable face. This is not identity or liveness verification. Detection can be wrong; staff still review suitability."}
       </p>
     </section>
@@ -1454,7 +1454,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     if (!f.religion) e.push(T("మతం ఎంచుకోండి (Select religion)", "Select religion"));
     if (!f.caste) e.push(T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community"));
     if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name"));
-    if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసంఘం పేరు నమోదు చేయండి", "Enter your subgroup name"));
+    if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name"));
     if (!f.state) e.push(T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region"));
     if (!f.district) e.push(T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city"));
     if (!/^\d{10}$/.test(String(f.phone))) e.push(T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number"));
@@ -1484,7 +1484,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       if (!f.religion) e.push(T("మతం ఎంచుకోండి (Select religion)", "Select religion"));
       if (!f.caste) e.push(T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community"));
       if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push(T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name"));
-      if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసంఘం పేరు నమోదు చేయండి", "Enter your subgroup name"));
+      if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push(T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name"));
     }
     if (s === 3) {
       if (!f.work_type) e.push(T("వృత్తి / ఉద్యోగ రంగం ఎంచుకోండి (Select Work Sector)", "Select Work Sector"));
@@ -1814,7 +1814,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <h3 className="text-sm font-bold text-blue-900 mb-2"><Mail aria-hidden="true" className="mv-registration-result-icon" /> {te ? "ఈమెయిల్ వెరిఫికేషన్" : "Email Verification"}</h3>
                 <p className="text-xs text-blue-800 mb-3">{emailVerified ? T("ఈ ఈమెయిల్ పాస్‌వర్డ్ రికవరీకి సిద్ధంగా ఉంది.", "This email is ready for password recovery.") : emailResendFeedback === "sent" ? T("కొత్త కోడ్ పంపే రిక్వెస్ట్ అంగీకరించాం. మీ ఈమెయిల్ చూడండి; ఇంకా వెరిఫికేషన్ అవసరం.", "A new code request was accepted. Check your email; verification is still required.") : result.email_verify?.sent
                   ? (te ? "రికవరీ కోసం మీ ఈమెయిల్‌కు 8 అంకెల కోడ్ పంపాం." : "An 8-digit code has been sent to your email.")
-                  : (te ? "కోడ్ పంపడం సాధ్యపడలేదు. మీ ఈమెయిల్ ఇంకా వెరిఫై కాలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
+                  : (te ? "కోడ్ పంపలేకపోయాం. మీ ఈమెయిల్ ఇంకా వెరిఫై కాలేదు; పాస్‌వర్డ్‌ను భద్రంగా ఉంచండి." : "The code could not be sent. Your email is not verified yet; keep your password safe.")}</p>
                 {!emailVerified && <form onSubmit={verifyRegistrationEmail} className="space-y-2">
                   <label htmlFor="email-verify-code" className="block text-xs font-semibold text-blue-900">{T("ఈమెయిల్‌లో వచ్చిన 8 అంకెల కోడ్", "Eight-digit email code")}</label>
                   <div className="flex flex-wrap gap-2">
@@ -1993,7 +1993,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-maroon/30 bg-white px-4 py-2 text-xs font-bold text-maroon"
                 >
                   <Radio aria-hidden="true" className="mv-registration-result-icon" />
-                  <span>{T("అన్ని ఛానెళ్లు", "All channels")}</span>
+                  <span>{T("అన్ని ఛానళ్లు", "All channels")}</span>
                 </Link>
               </div>
             </div>
@@ -2059,7 +2059,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   }
 
   const registrationSteps = STEPS.map((item) => item.n === 2 && f.religion !== "Hindu"
-    ? { ...item, label: "Community", labelTe: "సంఘం", hint: "మీరు ఎంచుకున్న మతానికి సంబంధించిన సంఘం వివరాలు", hintEn: "Community details for your selected religion" }
+    ? { ...item, label: "Community", labelTe: "సమాజం", hint: "మీరు ఎంచుకున్న మతానికి సంబంధించిన సమాజం వివరాలు", hintEn: "Community details for your selected religion" }
     : item);
   const stepMeta = registrationSteps[step - 1];
 
@@ -2270,7 +2270,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <span>{T("ఉచిత త్వరిత నమోదు", "Free quick registration")}</span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {T("ఇప్పుడు తప్పనిసరి వివరాలు మాత్రమే: ఎవరి కోసం, పేరు, పుట్టిన తేదీ, మతం & సంఘం, ప్రాంతం, ఫోన్, పాస్‌వర్డ్, ఫోటో. మిగతా వివరాలను తర్వాత పూర్తి చేయవచ్చు.", "Only the required details now: who it is for, name, date of birth, religion and community, location, phone, password and photo. You can add the rest later.")}
+                    {T("ఇప్పుడు తప్పనిసరి వివరాలు మాత్రమే: ఎవరి కోసం, పేరు, పుట్టిన తేదీ, మతం & సమాజం, ప్రాంతం, ఫోన్, పాస్‌వర్డ్, ఫోటో. మిగతా వివరాలను తర్వాత పూర్తి చేయవచ్చు.", "Only the required details now: who it is for, name, date of birth, religion and community, location, phone, password and photo. You can add the rest later.")}
                   </p>
                 </div>
 
@@ -2376,7 +2376,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   disabled={!f.religion}
                   teMap={CASTE_TELUGU}
                   placeholder={community.placeholder}
-                  hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
+                  hint={casteLoading ? "సమాజాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                 />
               </div>
               {f.caste === "Other / self-described" && (
@@ -2504,7 +2504,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   onChange={(v) => set("email", v.trim().toLowerCase())}
                   type="email"
                   placeholder="your.email@example.com"
-                  hint={te ? "ఐచ్ఛికం. వెరిఫై చేసిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
+                  hint={te ? "ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
                 />
                 <TextField
                   label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
@@ -2574,7 +2574,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in accepted-request account views; WhatsApp notification delivery is not guaranteed. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; WhatsApp the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
@@ -2913,7 +2913,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       disabled={!f.religion}
                       teMap={CASTE_TELUGU}
                       placeholder={community.placeholder}
-                      hint={casteLoading ? "సంఘాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
+                      hint={casteLoading ? "సమాజాల జాబితా లోడ్ అవుతోంది…" : casteListOffline ? "ఆఫ్‌లైన్ జాబితా ఉపయోగిస్తున్నాం; జాబితా పూర్తి కాకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి." : "మతాన్ని బట్టి జాబితా మారుతుంది. జాబితాలో లేకపోతే ‘ఇతర / మీరే రాసుకున్నది’ ఎంచుకోండి."}
                     />
                     {f.caste === "Other / self-described" && (
                       <TextField

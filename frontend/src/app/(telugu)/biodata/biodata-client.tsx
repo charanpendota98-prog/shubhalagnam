@@ -432,7 +432,7 @@ export default function BiodataPage() {
       ].filter(Boolean).join("\n") : "",
       field(data.education) || field(data.educationDetail) ? `🎓 *${te ? "విద్య" : "Education"}:* ${[field(data.education), field(data.educationDetail)].filter(Boolean).join(" · ")}` : "",
       field(data.job) || field(data.company) ? `💼 *${te ? "ఉద్యోగం / సంస్థ" : "Work / company"}:* ${[field(data.job), field(data.company)].filter(Boolean).join(" · ")}` : "",
-      field(data.salary) ? `💰 *${te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}:* ${field(data.salary)}` : "",
+      field(data.salary) ? `💰 *${te ? "వార్షిక ఆదాయం" : "Annual income"}:* ${field(data.salary)}` : "",
       field(data.workLocation) ? `📍 *${te ? "పని ప్లేస్" : "Work location"}:* ${field(data.workLocation)}` : "",
       data.fatherName || field(data.fatherOccupation) || data.motherName || field(data.motherOccupation) || field(data.siblings) || field(data.nativePlace) || field(data.properties)
         ? `👨‍👩‍👧 *${te ? "కుటుంబ వివరాలు" : "Family details"}:*\n${[
@@ -794,8 +794,8 @@ export default function BiodataPage() {
                 />
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">{te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}</label>
-                <input aria-label={te ? "వార్షిక ఇన్‌కమ్" : "Annual income"}
+                <label className="font-bold text-slate-700 block mb-1">{te ? "వార్షిక ఆదాయం" : "Annual income"}</label>
+                <input aria-label={te ? "వార్షిక ఆదాయం" : "Annual income"}
                   type="text"
                   value={data.salary}
                   onChange={(e) => setData({ ...data, salary: e.target.value })}

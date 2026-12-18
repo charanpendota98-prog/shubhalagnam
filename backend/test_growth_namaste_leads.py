@@ -489,9 +489,15 @@ def test_pricing_pages_and_payments():
     # renewal + FAQ inka unnayi; pata "Compare" table / "Vivaha VIP" label / "Single Request" text kaadu
     check("/pricing has all four paid tiers and current add-ons", all(x in pricing_client for x in
           ("S_99", "S_199", "S_299", "S_499", "Add-ons", "Renewal", "Referral")))
+    # The fact this pins: the ₹99 floor is stated, contact access still requires the
+    # owner's acceptance, and the page still says where the contact details appear.
+    # It does not pin one wording of that last part - the copy moved from
+    # "accepted-request account views" to "the request you sent", which is the same
+    # promise in plainer words, so either satisfies the guard.
     check("/pricing states the ₹99 floor and consent-based contact sharing", "₹99" in pricing_client
           and "Owner acceptance grants contact access" in pricing_client
-          and "accepted-request account views" in pricing_client and "₹29 →" not in pricing_client)
+          and any(p in pricing_client for p in ("the request you sent", "request you sent", "accepted-request account views"))
+          and "₹29 →" not in pricing_client)
     check("/refund policy lo decline-refund + 7-day + GST", all(x in pages["refund"] for x in
           ("7 ", "declin", "GST", "6")))
     # The terms must state legal-age eligibility, the no-chat model, prohibited conduct,

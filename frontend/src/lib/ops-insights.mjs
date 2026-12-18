@@ -23,7 +23,7 @@ export const FUNNEL_LABELS = {
 export const INTEREST_STATUS_LABELS = {
   pending: { en: "Awaiting reply", te: "సమాధానం కోసం" },
   accepted: { en: "Accepted", te: "ఒప్పుకున్నారు" },
-  declined: { en: "Declined", te: "తిరస్కరించారు" },
+  declined: { en: "Declined", te: "డిక్లైన్ చేశారు" },
   expired: { en: "Expired", te: "ఎక్స్‌పైరీ అయింది" },
   withdrawn: { en: "Withdrawn", te: "ఉపసంహరించారు" },
 };

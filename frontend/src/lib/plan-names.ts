@@ -24,13 +24,13 @@ const BUCKET_KINDS: Record<string, { en: string; te: string }> = {
 };
 
 /** Neutral label used when a record carries a code no plan maps to. */
-const NEUTRAL = { en: "Plan credits", te: "ప్లాన్ క్రెడిట్స్" };
+const NEUTRAL = { en: "Plan credits", te: "ప్లాన్ క్రెడిట్లు" };
 
 export function bucketKindLabel(kind: unknown, te: boolean): string {
   const key = String(kind ?? "").trim().toLowerCase();
   const named = BUCKET_KINDS[key];
   if (named) return te ? named.te : named.en;
-  return te ? "క్రెడిట్స్" : "Credits";
+  return te ? "క్రెడిట్లు" : "Credits";
 }
 
 export function planDisplayName(code: unknown, te: boolean): string {

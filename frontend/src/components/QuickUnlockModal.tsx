@@ -157,7 +157,7 @@ export default function QuickUnlockModal({
         // 🔒 /api/unlock no longer returns raw digits — masked only. The actual
         // reveal happens through the single-use contact QR on the profile page.
         setUnlockedPhone(String(data.phone_masked || "yes"));
-        setSuccessMsg(apiDisplayMessage(data, te, te ? "✅ అక్సెప్ట్ తర్వాత సంప్రదింపు వివరాలు అందుబాటులో ఉన్నాయి." : "✅ Contact details are available after acceptance."));
+        setSuccessMsg(apiDisplayMessage(data, te, te ? "✅ అంగీకరించాక సంప్రదింపు వివరాలు అందుబాటులో ఉన్నాయి." : "✅ Contact details are available after acceptance."));
         if (onUnlocked) onUnlocked(String(data.phone_masked || "yes"));
       } else if (data.reason === "consent_required" || data.reason === "no_credits") {
         // Keep the request-credit options visible; paid credits cannot bypass consent.
@@ -269,7 +269,7 @@ export default function QuickUnlockModal({
       if (res.ok && d.success) {
         setSuccessMsg(
           te
-            ? "✅ మీ UTR పంపారు! అడ్మిన్ బ్యాంక్ స్టేట్‌మెంట్ వెరిఫై చేసి క్రెడిట్స్ యాడ్ చేస్తారు."
+            ? "✅ మీ UTR పంపారు! అడ్మిన్ బ్యాంక్ స్టేట్‌మెంట్ వెరిఫై చేసి క్రెడిట్లు యాడ్ చేస్తారు."
             : "✅ UTR submitted! Admin will verify and activate credits immediately."
         );
         setPayOrder({ ...payOrder, status: "claimed" });
@@ -377,12 +377,12 @@ export default function QuickUnlockModal({
           </div>
 
           <h3 className="text-lg font-black mt-1">
-            {te ? "అక్సెప్ట్ తర్వాతే సంప్రదింపు వివరాలు" : "Contact details after acceptance"}
+            {te ? "అంగీకరించాకే సంప్రదింపు వివరాలు" : "Contact details after acceptance"}
           </h3>
           <p className="text-xs text-amber-100/90 mt-0.5">
             {te
               ? "ఆసక్తి రిక్వెస్ట్ పంపండి. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో details కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు."
-              : "Send an interest. After owner acceptance, details appear in accepted-request account views; notification delivery is not guaranteed."}
+              : "Send an interest. After owner acceptance, details appear in the request you sent; the WhatsApp message may not arrive."}
           </p>
         </div>
 
@@ -429,7 +429,7 @@ export default function QuickUnlockModal({
 
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950" role="note">
             {te
-              ? "ఒక్క credit = ఒక ఆసక్తి రిక్వెస్ట్. Credits phone number ను నేరుగా అన్‌లాక్ చేయవు; profile ప్రొఫైల్ యజమాని అంగీకరించాక మాత్రమే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి."
+              ? "ఒక క్రెడిట్ = ఒక ఆసక్తి రిక్వెస్ట్. క్రెడిట్లు ఫోన్ నంబర్‌ను నేరుగా అన్‌లాక్ చేయవు; ప్రొఫైల్ యజమాని అంగీకరించాక మాత్రమే సంప్రదింపు వివరాలు అందుబాటులో ఉంటాయి."
               : "One credit sends one interest request. Credits do not directly unlock a phone number; contact details are available only after the profile owner accepts."}
           </div>
 
@@ -437,7 +437,7 @@ export default function QuickUnlockModal({
           {unlockedPhone ? (
             <div className="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-4 text-center space-y-3 animate-fade">
               <div className="text-emerald-700 font-black text-sm">
-                <PartyPopper aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "అక్సెప్ట్ తర్వాత సంప్రదింపు వివరాలు అందుబాటులో ఉన్నాయి" : "Contact details available after acceptance"}
+                <PartyPopper aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "అంగీకరించాక సంప్రదింపు వివరాలు అందుబాటులో ఉన్నాయి" : "Contact details available after acceptance"}
               </div>
               <div className="text-2xl sm:text-3xl font-black font-mono tracking-wider text-emerald-900 bg-white py-2.5 px-4 rounded-xl border border-emerald-300 shadow-inner">
                 {unlockedPhone}
@@ -534,7 +534,7 @@ export default function QuickUnlockModal({
                   ? `${currentPkg.credits} ఆసక్తి రిక్వెస్ట్ క్రెడిట్లు మీ ఖాతాకు జమ అయ్యాయి. ఆసక్తి రిక్వెస్ట్ పంపడానికి ఈ విండో మూసి కొనసాగండి.`
                   : `${currentPkg.credits} interest-request credits were added to your account. Close this window to continue and send an interest.`}
               </p>
-              <p className="text-xs text-emerald-800">{te ? "ప్రొఫైల్ యజమాని అంగీకరించాక సంప్రదింపు వివరాలు అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in accepted-request account views; notification delivery is not guaranteed."}</p>
+              <p className="text-xs text-emerald-800">{te ? "ప్రొఫైల్ యజమాని అంగీకరించాక సంప్రదింపు వివరాలు అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో కనిపిస్తాయి; సందేశం చేరుతుందని హామీ లేదు." : "After owner acceptance, contact details appear in the request you sent; the WhatsApp message may not arrive."}</p>
               <button type="button" onClick={onClose} className="w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white">{te ? "కంటిన్యూ చేయండి" : "Continue"}</button>
             </div>
           ) : (

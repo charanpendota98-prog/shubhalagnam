@@ -31,7 +31,7 @@ const COPY = {
     features: [
       { icon: <IdCard className="h-5 w-5" aria-hidden="true" />, t: "Recorded review status", d: "A photo or government-ID review may be recorded; it does not guarantee identity or other profile details." },
       { icon: <Lock className="h-5 w-5" aria-hidden="true" />, t: "Photo privacy", d: "Choose photo visibility; copies shared outside the service are beyond our control." },
-      { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "Consent-based contact access", d: "No in-app chat. Owner acceptance grants contact access in accepted-request account views; notification delivery is not guaranteed." },
+      { icon: <Handshake className="h-5 w-5" aria-hidden="true" />, t: "Consent-based contact access", d: "No in-app chat. Owner acceptance grants contact access in the request you sent; the WhatsApp message may not arrive." },
       { icon: <IndianRupee className="h-5 w-5" aria-hidden="true" />, t: "Clear pricing", d: "Free plan: 3 interest requests + profile card. Paid plans and their prices are listed on the pricing page; add-ons may cost extra." },
     ],
     cta: "Get started now",

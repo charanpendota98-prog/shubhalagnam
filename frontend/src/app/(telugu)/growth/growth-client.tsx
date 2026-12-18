@@ -227,7 +227,7 @@ export default function GrowthPage() {
                   <thead>
                     <tr className="text-left text-gray-500">
                       <th className="py-1">{te ? "లీడ్" : "Lead"}</th><th>{te ? "నంబర్" : "Number"}</th><th>{te ? "లింగం" : "Gender"}</th><th>{te ? "జిల్లా" : "District"}</th>
-                      <th>{te ? "మూలం" : "Source"}</th><th>{te ? "స్టేటస్" : "Status"}</th><th>{te ? "సంప్రదింపు అక్సెప్ట్" : "Contact consent"}</th><th>{te ? "Follow-up" : "Follow-up"}</th>
+                      <th>{te ? "మూలం" : "Source"}</th><th>{te ? "స్టేటస్" : "Status"}</th><th>{te ? "సంప్రదింపు అంగీకారం" : "Contact consent"}</th><th>{te ? "Follow-up" : "Follow-up"}</th>
                     </tr>
                   </thead>
                   <tbody>

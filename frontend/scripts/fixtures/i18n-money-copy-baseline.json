@@ -13,22 +13,10 @@
       "text": "రీఫండ్ & రద్దు విధానం (Refund & Cancellation Policy)"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Brother's full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Brother's full name",
-      "text": "సోదరుడి పూర్తి పేరు (Brother's full name)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Date of Birth",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Date of Birth",
       "text": "పుట్టిన తేదీ (Date of Birth)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Daughter's full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Daughter's full name",
-      "text": "కుమార్తె పూర్తి పేరు (Daughter's full name)"
     },
     {
       "key": "src/app/(telugu)/register/page-client.tsx|digit mobile number",
@@ -49,12 +37,6 @@
       "text": "${sub} పేరు (Enter subgroup name)"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Full name",
-      "text": "ప్రొఫైల్ వ్యక్తి పూర్తి పేరు (Full name)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Housewife Homemaker",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Housewife Homemaker",
@@ -71,12 +53,6 @@
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Password Minimum",
       "text": "పాస్‌వర్డ్ (Password - Minimum 8 characters)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Relative's full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Relative's full name",
-      "text": "బంధువు పూర్తి పేరు (Relative's full name)"
     },
     {
       "key": "src/app/(telugu)/register/page-client.tsx|Rich Affluent",
@@ -169,18 +145,6 @@
       "text": "ఎత్తు ఎంచుకోండి (Select your height)"
     },
     {
-      "key": "src/app/(telugu)/register/page-client.tsx|Sister's full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Sister's full name",
-      "text": "సోదరి పూర్తి పేరు (Sister's full name)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Son's full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Son's full name",
-      "text": "కుమారుడి పూర్తి పేరు (Son's full name)"
-    },
-    {
       "key": "src/app/(telugu)/register/page-client.tsx|Sub caste Optional",
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Sub caste Optional",
@@ -209,12 +173,6 @@
       "file": "src/app/(telugu)/register/page-client.tsx",
       "phrase": "Upper Middle Class",
       "text": "అప్పర్ మిడిల్ క్లాస్ (Upper Middle Class)"
-    },
-    {
-      "key": "src/app/(telugu)/register/page-client.tsx|Your full name",
-      "file": "src/app/(telugu)/register/page-client.tsx",
-      "phrase": "Your full name",
-      "text": "మీ పూర్తి పేరు (Your full name)"
     },
     {
       "key": "src/app/(telugu)/vendors/register/vendor-register-client.tsx|External posting",

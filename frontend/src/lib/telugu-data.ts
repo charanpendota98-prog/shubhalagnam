@@ -247,6 +247,11 @@ export const DISTRICTS_BY_STATE: Record<string, string[]> = {
 export const DISTRICT_TELUGU: Record<string, string> = (() => {
   const map: Record<string, string> = {
     "Vijayawada (NTR)": "విజయవాడ",
+    // The short names the campaign district picker and vendor pages use. Each is
+    // the ordinary Telugu name of that place, so it maps to itself rather than to
+    // the district that contains it.
+    "Vijayawada": "విజయవాడ",
+    "Medchal": "మెడ్చల్",
     "Rajahmundry": "రాజమండ్రి",
     "Bhimavaram": "భీమవరం",
     "Ongole": "ఒంగోలు",
@@ -467,7 +472,7 @@ export const EDUCATION_CATEGORIES: EducationCategory[] = [
     categoryTe: "సైన్స్, ఆర్ట్స్, టీచింగ్ & పరిశోధన",
     items: [
       { code: "PhD", en: "Ph.D / Doctorate", te: "పిహెచ్.డి (డాక్టరేట్)", display: "Ph.D / Doctorate (డాక్టరేట్)" },
-      { code: "PostDoc", en: "Post Doctorate", te: "పోస్ట్ డాక్టరేట్ రీవెతుకుడు", display: "Post Doctorate (పరిశోధన)" },
+      { code: "PostDoc", en: "Post Doctorate", te: "పోస్ట్ డాక్టరేట్ (పరిశోధన)", display: "Post Doctorate (పరిశోధన)" },
       { code: "BSc", en: "B.Sc (Sciences)", te: "బి.ఎస్సీ", display: "B.Sc (బి.ఎస్సీ)" },
       { code: "MSc", en: "M.Sc (Sciences)", te: "ఎం.ఎస్సీ", display: "M.Sc (ఎం.ఎస్సీ)" },
       { code: "BA", en: "B.A (Arts / Humanities)", te: "బి.ఎ", display: "B.A (బి.ఎ)" },
@@ -829,8 +834,8 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Caste No Bar", "Intercaste", "Any"]
   },
   {
-    en: OTHER_COMMUNITY_OPTION, te: "ఇతర / స్వయంగా పేర్కొన్న సంఘం",
-    display: "ఇతర / స్వయంగా పేర్కొన్న సంఘం (ఇతర / మీరే రాసుకున్నది)",
+    en: OTHER_COMMUNITY_OPTION, te: "ఇతర / స్వయంగా పేర్కొన్న సమాజం",
+    display: "ఇతర / స్వయంగా పేర్కొన్న సమాజం (ఇతర / మీరే రాసుకున్నది)",
     subcastes: []
   },
 ].map((community) => ({

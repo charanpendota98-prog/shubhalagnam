@@ -101,7 +101,7 @@ export default function TermsPage() {
             <>
               <li><b>అనవసర చాటింగ్ / DM ఫీచర్ ఉండదు</b> — స్పామ్ మరియు మోసాలను అరికట్టడానికి ఇరు కుటుంబాల సమ్మతి ఆధారిత విధానం మాత్రమే అమలులో ఉంటుంది.</li>
               <li>మీ <b>Interest Request</b> account లో నమోదు అవుతుంది. Configured service ద్వారా external notification queue కావచ్చు; delivery లేదా message చదివారనే నిర్ధారణ కాదు.</li>
-              <li>Profile owner accept చేసిన తర్వాత accepted-request account views లో contact వివరాలు కనిపిస్తాయి. తిరస్కరించిన requests contact వివరాలు బహిర్గతం కావు.</li>
+              <li>Profile owner accept చేసిన తర్వాత అంగీకరించిన రిక్వెస్ట్‌ల పేజీలో contact వివరాలు కనిపిస్తాయి. తిరస్కరించిన requests contact వివరాలు బహిర్గతం కావు.</li>
               <li>ఒక రిక్వెస్ట్ = ఒక క్రెడిట్. ఒకవేళ తిరస్కరించబడినా లేదా 7 రోజుల్లో స్పందన లేకపోయినా క్రెడిట్ 100% రీఫండ్ చేయబడుతుంది.</li>
               <li>రోజువారీ పరిమితులు మరియు డూప్లికేట్ ప్రొటెక్షన్ నిబంధనలు ఖచ్చితంగా అమలు చేయబడతాయి.</li>
             </>
@@ -109,7 +109,7 @@ export default function TermsPage() {
             <>
               <li><b>No casual chatting / DM feature</b> — to eliminate spam and protect privacy, communication is strictly consent-driven between families.</li>
               <li>Your <b>Interest Request</b> is recorded in your account. An external notification may be queued through a configured service; delivery or reading is not confirmed.</li>
-              <li>Contact details appear in accepted-request account views after the profile owner accepts. Contact details of declined requests are not disclosed.</li>
+              <li>Contact details appear in the request you sent after the profile owner accepts. Contact details of declined requests are not disclosed.</li>
               <li>One request = one credit. On decline or no-response within 7 days, your credit is 100% refunded to your balance.</li>
               <li>Daily limits and anti-spam duplicate request guards are strictly enforced.</li>
             </>

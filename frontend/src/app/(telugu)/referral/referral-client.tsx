@@ -948,7 +948,7 @@ export default function ReferralPage() {
             {/* Referral credit and payout rules */}
             <div className="bg-white rounded-3xl p-6 border border-gold/30 shadow-sm space-y-4">
               <h3 className="font-extrabold text-maroon text-base">
-                🔎 {te ? "క్రెడిట్స్ మరియు payout" : "Credits and payout"}
+                🔎 {te ? "క్రెడిట్లు మరియు payout" : "Credits and payout"}
               </h3>
               <div className="space-y-3 text-xs leading-relaxed text-gray-700">
                 <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">

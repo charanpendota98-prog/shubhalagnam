@@ -190,7 +190,7 @@ export function matchReasons(row, filters, options = {}) {
       id: "verified",
       icon: "🪪",
       en: "A review check is recorded (not an identity guarantee)",
-      te: "రివ్యూ రికార్డ్ అయింది (ఇది ఐడీ గ్యారంటీ కాదు)",
+      te: "రివ్యూ రికార్డ్ అయింది (ఇది ఐడీ హామీ కాదు)",
     });
   }
 

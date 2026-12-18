@@ -151,7 +151,7 @@ export default function ElderReviewClient() {
                   [te ? "నక్షత్రం / రాశి" : "Star / Rasi", [p.star, p.rasi].filter(Boolean).join(" / ") || "—"],
                   [te ? "విద్య" : "Education", [p.education, p.education_detail].filter(Boolean).join(" ") || "—"],
                   [te ? "ఉద్యోగం" : "Occupation", p.job || "—"],
-                  [te ? "ఇన్‌కమ్" : "Income", p.salary || "—"],
+                  [te ? "ఆదాయం" : "Income", p.salary || "—"],
                   [te ? "ప్లేస్" : "Location", [p.district, p.state, p.country].filter(Boolean).join(", ") || "—"],
                 ].map(([label, val]) => (
                   <div key={String(label)} className="rounded-xl bg-[#FAF7F2] p-3">

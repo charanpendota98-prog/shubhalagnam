@@ -188,7 +188,7 @@ export default function VendorDetailPage() {
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
                 <span>{v.icon}</span> {v.business_name}
-                {v.listing_details_reviewed && <span title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు గ్యారంటీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[11px] font-bold bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">✓ {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}</span>}
+                {v.listing_details_reviewed && <span title={te ? "పంపిన listing వివరాలను staff రివ్యూ చేశారు; ఇది వ్యాపార ఐడీ, లైసెన్స్ లేదా సేవా నాణ్యతకు హామీ కాదు." : "Staff reviewed the submitted listing details; this does not certify business identity, licensing, or service quality."} className="text-[11px] font-bold bg-emerald-500/90 text-white px-2 py-0.5 rounded-full">✓ {te ? "Listing వివరాలు రివ్యూ చేశారు" : "Listing details reviewed"}</span>}
               </h1>
               <div className="text-[13px] opacity-90 mt-1">{displayCategory}{displayLocation ? ` · 📍 ${displayLocation}` : ""}</div>
               <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
@@ -279,7 +279,7 @@ export default function VendorDetailPage() {
                     </button>
                     <label className="mt-3 flex items-start gap-2 text-[11px] leading-5 text-gray-600">
                       <input type="checkbox" checked={leadConsent} onChange={(e) => setLeadConsent(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#7A0C2E]" />
-                      <span>{te ? "నా పేరు, phone, enquiry వివరాలను ఈ vendor కి పంపడానికి ఒప్పుకుంటున్నాను. Site operations కోసం కూడా ఈ వివరాలు process కావచ్చు. Vendor రిప్లై లేదా WhatsApp delivery సమయం గ్యారంటీ కాదు." : "I agree to send my name, phone, and enquiry details to this vendor. The site may also process these details for operations. Vendor response and WhatsApp delivery times are not guaranteed."}</span>
+                      <span>{te ? "నా పేరు, phone, enquiry వివరాలను ఈ vendor కి పంపడానికి ఒప్పుకుంటున్నాను. Site operations కోసం కూడా ఈ వివరాలు process కావచ్చు. Vendor రిప్లై లేదా WhatsApp delivery సమయం హామీ కాదు." : "I agree to send my name, phone, and enquiry details to this vendor. The site may also process these details for operations. Vendor response and WhatsApp delivery times are not guaranteed."}</span>
                     </label>
                   </>
                 )}
@@ -327,7 +327,7 @@ export default function VendorDetailPage() {
               </div>
               <div className="bg-navy text-white rounded-3xl p-5 text-[12px]">
                 <div className="font-bold">{te ? "మీ business కూడా?" : "Your business too?"}</div>
-                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, జాబితా / ప్లేస్‌మెంట్‌కు అర్హత ఉందా అనేది మారుతుంది. ప్రచారం మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ గ్యారంటీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
+                <div className="opacity-90 mt-1">{te ? "ప్యాకేజీని బట్టి ఏమి అందుతుంది, ఎన్ని రోజులు, జాబితా / ప్లేస్‌మెంట్‌కు అర్హత ఉందా అనేది మారుతుంది. ప్రచారం మెటీరియల్‌ను మీరే షేర్ చేయాలి; బయట పోస్టింగ్ లేదా రీచ్ హామీ లేదు." : "Deliverables, duration, and listing or placement eligibility vary by package. You share promotional assets yourself; external posting or reach is not guaranteed."}</div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Link href="/vendors#packages" className="inline-flex items-center rounded-xl border border-white/30 px-3 py-2 text-[11px] font-bold underline underline-offset-2">{te ? "Packages, ధరలు చూడండి" : "View packages & pricing"}</Link>
                   <Link href="/vendors/register" className="inline-flex items-center rounded-xl gold-gradient px-3 py-2 text-[11px] font-bold text-maroon">{te ? "🏪 నా business add చెయ్" : "🏪 Add my business"}</Link>

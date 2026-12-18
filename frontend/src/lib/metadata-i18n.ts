@@ -22,7 +22,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Matrimony Advice & Guides", description: "Practical guides to profile writing, online safety, and thoughtful marriage introductions." },
   },
   "/bureau": {
-    te: { title: "మ్యారేజ్ బ్యూరో సేవలు", description: "మ్యారేజ్ బ్యూరోలు మరియు ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్లాన్లు; బల్క్ నమోదు, నెలవారీ రిపోర్ట్ లేదా ఛానెల్ పోస్టింగ్ ఇవి ఇవ్వవు." },
+    te: { title: "మ్యారేజ్ బ్యూరో సేవలు", description: "మ్యారేజ్ బ్యూరోలు మరియు ఏజెంట్ల కోసం B2B రిక్వెస్ట్-క్రెడిట్ ప్లాన్లు; బల్క్ నమోదు, నెలవారీ రిపోర్ట్ లేదా ఛానల్ పోస్టింగ్ ఇవి ఇవ్వవు." },
     en: { title: "Marriage Bureau Services", description: "B2B request-credit plans for marriage bureaus and agents. The package does not include bulk registration, monthly reports or channel posting." },
   },
   "/castes": {
@@ -98,8 +98,8 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Pelli Choopulu Guide", description: "A practical guide to questions, boundaries, and safety before, during, and after a first family introduction." },
   },
   "/porutham": {
-    te: { title: "జాతక పత్రం రివ్యూ", description: "Owner-upload చేసిన అసలైన జాతక పత్రం యొక్క రివ్యూ స్టేటస్‌ని మాత్రమే చూడండి. Star-only score, కల్పిత chart లేదా వివాహ తీర్పు తయారు చేయము." },
-    en: { title: "Real Jathakam Evidence Review", description: "Upload an owner-authorised horoscope document and view its review state. No star-only score, fabricated chart, or marriage verdict is generated." },
+    te: { title: "జాతక పత్రం రివ్యూ", description: "యజమాని అప్‌లోడ్ చేసిన అసలైన జాతక పత్రానికి రివ్యూ స్టేటస్ మాత్రమే చూపిస్తాం. నక్షత్రాల ఆధారంగా స్కోరు కాదు, కల్పిత జాతక చక్రం కాదు, వివాహ తీర్పు కాదు." },
+    en: { title: "Jathakam Review", description: "The profile owner uploads the real Jathakam document, and you see its review status. No score from stars alone, no invented chart, and no verdict on the marriage." },
   },
   "/pricing": {
     te: { title: "ధరలు మరియు ప్లాన్లు", description: "ప్లాన్లు, అందులో ఏమి ఉంటుందో చూడండి. ఉచిత నమోదుతో మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం; అదనపు సేవలు, స్పాన్సర్డ్ సేవలు వేరు." },
@@ -174,7 +174,7 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     en: { title: "Vendor Registration", description: "Submit your wedding business, service category and location for review and learn how to list it in the Mana Vivaha directory." },
   },
   "/events": {
-    te: { title: "సమాజ కార్యక్రమాలు & వివాహ బండిల్స్", description: "వెరిఫై చేసిన సమాజ కార్యక్రమాలు, వివాహ సేవల బండిల్స్ మరియు సంఘ పోర్టల్స్." },
+    te: { title: "సమాజ కార్యక్రమాలు & వివాహ బండిల్స్", description: "వెరిఫై చేసిన సమాజ కార్యక్రమాలు, వివాహ సేవల బండిల్స్ మరియు సమాజ పోర్టల్స్." },
     en: { title: "Community Events & Wedding Bundles", description: "Verified community events, wedding service bundles and association portals." },
   },
   "/saved-searches": {

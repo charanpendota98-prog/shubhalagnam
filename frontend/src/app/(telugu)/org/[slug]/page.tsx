@@ -6,7 +6,7 @@ import OrgPortalClient from "./page-client";
 const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
 const originalMetadata: Metadata = translateMetadata({
-  title: "సంఘ పోర్టల్",
+  title: "సమాజ పోర్టల్",
   description:
     "Curated community organization portal displaying approved public profile summaries while keeping contact details strictly owner-controlled.",
 },"/org/[slug]","te");
