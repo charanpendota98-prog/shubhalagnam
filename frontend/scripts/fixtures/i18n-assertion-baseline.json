@@ -545,16 +545,6 @@
     "keyword": "దశ ${step} / 5"
   },
   {
-    "file": "frontend/tests/safety-factual-copy.spec.ts",
-    "word": "anonymous",
-    "keyword": "రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submis"
-  },
-  {
-    "file": "frontend/tests/safety-factual-copy.spec.ts",
-    "word": "submission",
-    "keyword": "రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submis"
-  },
-  {
     "file": "frontend/tests/te-vocabulary-surfaces.spec.ts",
     "word": "publish",
     "keyword": "రివ్యూ చేసే వరకు ఏదీ publish కాదు"
