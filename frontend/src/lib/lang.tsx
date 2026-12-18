@@ -50,7 +50,10 @@ function go(e){
   e.preventDefault();
   e.stopPropagation();
   var root=document.documentElement;
-  var mustStay=root.dataset.langBusy==="1"||root.dataset.langKeep==="1"||touched;
+  var path=location.pathname||"/";
+  if(path==="/en"||path.indexOf("/en/")===0)path=path.slice(3)||"/";
+  var credential=path.indexOf("/review/")===0&&path.indexOf("/",8)===-1;
+  var mustStay=root.dataset.langBusy==="1"||root.dataset.langKeep==="1"||touched||credential;
   if(mustStay){window.__mvLangPending=lang;return;}
   try{localStorage.setItem("tsap_lang",lang);}catch(_){}
   try{document.cookie="mv_lang="+lang+"; path=/; max-age=31536000; samesite=lax";}catch(_){}
@@ -97,6 +100,27 @@ function applyDocumentTitle(lang: Lang, pathname?: string) {
   } catch { /* no document, nothing to title */ }
 }
 
+/** IS THIS ADDRESS A CREDENTIAL RATHER THAN A LOCATOR?
+ *
+ *  A review link (/review/<token>) is issued to one person and its server counts a read
+ *  the first time it sees a given (link, browser) pair. A reviewer with cookies blocked
+ *  carries no marker, so every request is a new pair and costs one of the few views the
+ *  owner granted. Rewriting the address there - which is a request on the next reload -
+ *  would charge that reviewer a read for tapping a language pill.
+ *
+ *  So on these routes the switch repaints and the address stays exactly as issued, byte
+ *  for byte. That is a deliberate exception to "the address and the text must agree": on
+ *  a credential the safe behaviour is to preserve it, and the page is not linked, not
+ *  crawled and not shared - the token holder arrived by a private link.
+ *
+ *  Narrow on purpose, and named here so it cannot grow by accident: a referral code
+ *  (/r/<code>), a CMS page (/p/<slug>) and the public preview page are locators, meant to
+ *  be shared, and their addresses follow the language like every other page. */
+const CREDENTIAL_ADDRESS = /^\/review\/[^/]+$/;
+function addressIsACredential(pathname: string): boolean {
+  try { return CREDENTIAL_ADDRESS.test(baseLocalePath(pathname.split(/[?#]/)[0])); } catch { return false; }
+}
+
 /** Rewrite the address of the document the member is already on, without navigating.
  *
  *  This is the case the invariant could not be met without: a page holding typed work
@@ -108,6 +132,7 @@ function applyDocumentTitle(lang: Lang, pathname?: string) {
  *  history.state is passed through untouched: the App Router keeps its own entry state
  *  there, and dropping it breaks back and forward for the rest of the session. */
 function moveAddress(lang: Lang) {
+  if (addressIsACredential(window.location.pathname)) return;
   try {
     const here = window.location.pathname + window.location.search + window.location.hash;
     const twin = localeHref(window.location.pathname, lang) + window.location.search + window.location.hash;
@@ -259,7 +284,9 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
        switch guessing, because only the upload knows when it has settled. */
     let busy = false;
     try { busy = document.documentElement.dataset.langBusy === "1"; } catch { /* ignore */ }
-    if (!twin || busy || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);moveAddress(next);return;}
+    /* A credential address is held for the same reason an upload is: navigating there
+       spends something the visitor cannot get back. */
+    if (!twin || busy || hasUnsavedInput() || holdsUnrecoverableResult() || addressIsACredential(base)) {repaint(next);moveAddress(next);return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
     repaint(next);

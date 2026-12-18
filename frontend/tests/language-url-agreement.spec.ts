@@ -207,3 +207,57 @@ test('every static route serves the title the table gives it, in both languages'
     expect(LOCALE_ROUTES,`${route} is listed as excluded but is not a route any more`).toContain(route);
   }
 });
+
+/**
+ * THE ONE EXEMPTION, AND HOW NARROW IT IS.
+ *
+ * A review link is issued to one person and its server counts a read the first time it
+ * sees a given (link, browser) pair. A reviewer with cookies blocked carries no marker,
+ * so every request is a new pair and costs one of the views the owner granted. Rewriting
+ * the address there would charge that reviewer a read for tapping a language pill, so on
+ * a credential address the switch repaints and the address stays exactly as issued.
+ *
+ * The second case exists so this cannot quietly become "nothing rewrites its address".
+ */
+for(const lang of ['te','en'] as const)for(const width of [390,1280])test(`a review link keeps its address byte for byte when the language changes ${lang} ${width}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.route('**/api/**',r=>{
+    const p=new URL(r.request().url()).pathname;
+    if(p.startsWith('/api/review-links/'))return r.fulfill({json:{success:true,label:'FICTIONAL REVIEW LINK',views_remaining:3,profile:{first_name:'FICTIONAL MEMBER',age:29,height:'5 ft 8 in',marital_status:'Never Married',education:'FICTIONAL',job:'Fictional',district:'Hyderabad',state:'Telangana',about_myself:'Fictional fixture for a language test.'}}});
+    return r.fulfill({json:{success:true,items:[]}});
+  });
+  const address=lang==='en'?'/en/review/FICTIONAL-TOKEN':'/review/FICTIONAL-TOKEN';
+  await page.goto(address,{waitUntil:'domcontentloaded'});
+  await expect(page.locator('h1')).toContainText('FICTIONAL',{timeout:20000});
+  await hydrated(page);
+  const before=await documentState(page);
+  const bodyBefore=(await page.locator('body').innerText()).replace(/\s+/g,' ');
+  const issued=page.url();
+  await page.evaluate(()=>{(window as any).__sameReviewDocument='kept';});
+
+  const other=lang==='te'?'en':'te';
+  await page.getByRole('button',{name:lang==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().click();
+  await expect(page.locator('html')).toHaveAttribute('lang',other==='en'?'en-IN':'te-IN');
+  await expect.poll(()=>page.title(),{timeout:10000}).toContain(other==='en'?'Family Biodata Review':'కుటుంబ బయోడేటా రివ్యూ');
+
+  const after=await documentState(page);
+  const bodyAfter=(await page.locator('body').innerText()).replace(/\s+/g,' ');
+  expect(page.url(),'a review link is a credential: the address must come back exactly as issued').toBe(issued);
+  expect(after.path).toBe(before.path);
+  expect(after.lang,'the document language follows the switch').not.toBe(before.lang);
+  expect(after.title,'the title follows the document, not the address').not.toBe(before.title);
+  expect(bodyAfter,'the page follows the switch').not.toBe(bodyBefore);
+  expect(await page.evaluate(()=>(window as any).__sameReviewDocument),'nothing reloaded, so no read was spent').toBe('kept');
+});
+
+test('the exemption is narrow: a public page still rewrites its address on the same toggle',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await quietApi(page);
+  await page.goto('/about',{waitUntil:'domcontentloaded'});
+  await hydrated(page);
+  await page.getByRole('button',{name:'Show in English',exact:true}).first().click();
+  await expect.poll(()=>new URL(page.url()).pathname,{timeout:15000}).toBe('/en/about');
+  const now=await documentState(page);
+  expect(now.lang).toBe('en-IN');
+  expect(now.title).toContain('About');
+});
