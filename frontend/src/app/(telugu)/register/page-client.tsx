@@ -1647,6 +1647,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       }
 
       registrationCompleteRef.current = true;
+      /* A submitted registration is state the member cannot re-obtain: the details are
+         sent, and the next thing they do is wait for an emailed code. A language change
+         that navigated here would reload the page, drop this result, and take the code
+         field, the resend control and the fact that they are mid-verification with it.
+         So the page pins the switch in place, the same way the contact-resolve page does
+         when it holds a single-use token. */
+      try { document.documentElement.dataset.langKeep = "1"; } catch { /* ignore */ }
       setResult(confirmation);
       try {
         localStorage.removeItem(DRAFT_KEY);
