@@ -103,7 +103,7 @@ export default function SiteFooter() {
         { href: "/bureau", teL: "పెళ్లి సంబంధాల బ్యూరోలు, మధ్యవర్తులు", enL: "Bureau / Broker B2B" },
         { href: "/vendors", teL: "పెళ్లి సేవల వ్యాపారులు (18 రకాలు)", enL: "Wedding Vendors (18 categories)" },
         { href: "/vendors/register",
-          teL: shareKitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార kit — ₹${shareKitPrice}` : "వ్యాపారులకు ప్రచార kit",
+          teL: shareKitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార కిట్ — ₹${shareKitPrice}` : "వ్యాపారులకు ప్రచార కిట్",
           enL: shareKitPrice ? `Vendor one-day promo kit — ₹${shareKitPrice}` : "Vendor promo kits" },
       ],
     },

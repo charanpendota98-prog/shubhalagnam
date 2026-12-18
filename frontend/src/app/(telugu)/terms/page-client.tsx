@@ -121,7 +121,7 @@ export default function TermsPage() {
         <ul>
           {te ? (
             <>
-              <li><b>Advance / registration / visa / hospital money అడగడం</b> — ఇది fraud. Report అయితే ban + police complaint.</li>
+              <li><b>ముందుగా డబ్బు (advance), నమోదు రుసుము (registration fee), వీసా (visa) లేదా ఆసుపత్రి (hospital) పేరుతో డబ్బు అడగడం</b> — ఇది fraud. Report అయితే ban + police complaint.</li>
               <li>వేధింపులు, కులం/మతం పేరుతో దూషణలు, వెంటపడటం, పదేపదే అయిష్టమైన requests.</li>
               <li>Business promotions, ads, other websites links channel/WhatsApp లో పెట్టడం.</li>
               <li>Other profiles data (photos/numbers) ని బయట share చెయ్యడం.</li>
