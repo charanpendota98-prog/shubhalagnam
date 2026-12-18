@@ -183,7 +183,6 @@ function decodeTitle(raw:string){
 }
 
 test('every static route serves the title the table gives it, in both languages',async({request})=>{
-  test.setTimeout(180_000);
   const checked:string[]=[];
   const explained:string[]=[];
   for(const route of LOCALE_ROUTES){
