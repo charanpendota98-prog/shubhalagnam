@@ -21,7 +21,6 @@ _TEST_ROOT = Path(isolate_test_stores("audit-remediations"))
 # Header-only harness: calls member routes with a bearer header and asserts the exact
 # 401 they return. Cookie sessions are on by default everywhere since 2026-12-17, so
 # this module states the mode it actually tests instead of inheriting it.
-os.environ["MEMBER_COOKIE_SESSIONS"] = "0"
 os.environ.update(
     {
         "APP_ENV": "test",

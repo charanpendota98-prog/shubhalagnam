@@ -50,6 +50,43 @@ def is_synthetic_profile(profile: Optional[Dict]) -> bool:
         or profile.get("inventory_status") or profile.get("seed")
     )
 
+def assert_paths_outside_code(paths, *, code_dir, environment=None, env=None) -> None:
+    """Refuse a production process whose data lives inside its own code.
+
+    Every store in this tree falls back to a path next to the module when its
+    environment variable is missing (db_store.py:18, quality.py:32, referral.py:101,
+    ads.py:29, main.py:6847 and main.py:7002 among them). That fallback is what
+    turned a configuration accident into a writable release tree: with the
+    production variables missing, the process's write target was the directory it
+    executes from, and on a host where that user can restart the process, editing
+    a file it runs is persistence without any privilege escalation.
+
+    Development keeps the local fallback, and should: a laptop has no durable
+    volume. Production refuses.
+    """
+    environment = environment or classify_environment(env or os.environ)
+    if environment != "production":
+        return
+    code = os.path.realpath(code_dir)
+    offending = []
+    for label, value, _is_directory in paths:
+        if not value:
+            continue
+        resolved = os.path.realpath(value)
+        try:
+            inside = os.path.commonpath((code, resolved)) == code
+        except ValueError:
+            inside = False
+        if inside:
+            offending.append("%s -> %s" % (label, resolved))
+    if offending:
+        raise RuntimeError(
+            "Production data paths resolve inside the code directory (%s): %s. A writable "
+            "release tree is persistence: the process could edit the file it runs. Set the "
+            "environment variable that names each store so it points at the durable volume."
+            % (code, "; ".join(sorted(offending))))
+
+
 def validate_storage(paths, token_path: str) -> dict:
     """Fail closed unless every durable store/media path is on the mounted data root."""
     root_value = os.getenv("MANA_VIVAHA_PERSISTENT_ROOT", "").strip()
@@ -257,10 +294,55 @@ PATH_SPECS = [
 ]
 
 
-def validate_operator_config(env, auth_enabled, control_accounts):
+# Origins that only mean "a page served on this machine". A production box must
+# not accept credentialed requests from them: allow_credentials is true on this
+# app's CORS middleware, so a localhost origin is a member's own page talking to
+# the site with that member's cookies.
+LOCAL_ORIGIN_MARKERS = ("localhost", "127.0.0.1", "[::1]", "0.0.0.0")
+
+
+def is_local_origin(origin: str) -> bool:
+    value = str(origin or "").strip().lower()
+    return any(marker in value for marker in LOCAL_ORIGIN_MARKERS)
+
+
+def validate_public_surface(env, cors_origins, *, passkey_rp_id="", passkey_origins=(),
+                            environment=None) -> list:
+    """Check the public surface a production box presents, and say what to fix.
+
+    A default that fails OPEN is a hole and refuses to boot: credentialed CORS
+    from a localhost origin is exactly that. A default that fails CLOSED is a
+    degraded feature and gets a warning: a passkey RP ID of localhost means
+    members cannot use passkeys here, which opens nothing.
+
+    Returns warnings. Raises for the hole.
+    """
+    environment = environment or classify_environment(env)
+    if environment != "production":
+        return []
+    local = [o for o in (cors_origins or []) if is_local_origin(o)]
+    if local:
+        raise RuntimeError(
+            "CORS_ORIGINS allows local origins in production (%s). This app sets "
+            "allow_credentials=True, so a page served from the member's own machine "
+            "could make authenticated requests to the live site. Set CORS_ORIGINS to "
+            "the live site origins only." % ", ".join(sorted(local)))
+    warnings = []
+    if is_local_origin(passkey_rp_id) or any(is_local_origin(o) for o in (passkey_origins or ())):
+        warnings.append(
+            "passkeys are bound to localhost (PASSKEY_RP_ID=%r), so members cannot "
+            "use passkeys on this box. Set PASSKEY_RP_ID and PASSKEY_ALLOWED_ORIGINS "
+            "to the live site. This is a degraded feature, not an open door, so it "
+            "does not stop the boot." % passkey_rp_id)
+    return warnings
+
+
+def validate_operator_config(env, auth_enabled, control_accounts, *, environment=None):
     from request_credit_policy import validate_request_credit_policy
     validate_request_credit_policy(env)
-    if str(env.get('APP_ENV', '')).strip().lower() not in {'production','prod','live'}:
+    # One classification, made once at startup and passed in, rather than each
+    # check reading APP_ENV for itself.
+    if (environment or classify_environment(env)) != 'production':
         raise RuntimeError('APP_ENV must explicitly select production')
     if not auth_enabled:
         raise RuntimeError('Authentication bypass flags are forbidden in production')

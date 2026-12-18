@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 import os
 import sys
 
@@ -94,31 +95,51 @@ finally:
         os.environ["MANA_VIVAHA_PERSISTENT_ROOT"] = original_root
 
 print("\n=== PRODUCTION STARTUP FAIL-CLOSED CHECK ===")
-original_app_env = os.environ.get("APP_ENV")
-original_startup_db = main.DBSTORE.DB_FILE
-original_startup_empty_flag = os.environ.get("MANA_VIVAHA_ALLOW_EMPTY_PRODUCTION_DB")
+# In a CHILD PROCESS, because the answer is decided at import. APP_ENV is read once
+# by hardening and once more by the lifespan, and a test that sets it after importing
+# this module asks about a process that cannot exist: the startup gate now refuses to
+# run when those two answers disagree, which is exactly what an in-process mutation
+# produces. The child gets APP_ENV=production before it imports anything, and the
+# parent asserts three things about it - non-zero exit, a message naming the database
+# rather than the environment, and the stale bypass variable really present in the
+# child's environment. That last assertion is what makes this test worth having.
 startup_db_file = os.path.join(TEST_ROOT, "startup-db-gate", "data_db.json")
-main.DBSTORE.DB_FILE = startup_db_file
-os.environ["APP_ENV"] = "production"
-os.environ["MANA_VIVAHA_ALLOW_EMPTY_PRODUCTION_DB"] = "true"  # legacy/stale env must not bypass the startup gate
-try:
-    try:
-        asyncio.run(main._startup_publisher())
-        check("production startup refuses a missing DB even with a stale bypass env", False, "no exception")
-    except RuntimeError as exc:
-        check("production startup refuses a missing DB even with a stale bypass env",
-              "missing" in str(exc).lower(), str(exc))
-    check("blocked production startup leaves DB path absent", not os.path.exists(startup_db_file), startup_db_file)
-finally:
-    main.DBSTORE.DB_FILE = original_startup_db
-    if original_app_env is None:
-        os.environ.pop("APP_ENV", None)
-    else:
-        os.environ["APP_ENV"] = original_app_env
-    if original_startup_empty_flag is None:
-        os.environ.pop("MANA_VIVAHA_ALLOW_EMPTY_PRODUCTION_DB", None)
-    else:
-        os.environ["MANA_VIVAHA_ALLOW_EMPTY_PRODUCTION_DB"] = original_startup_empty_flag
+if os.path.exists(startup_db_file):
+    os.remove(startup_db_file)
+_child_dir = os.path.join(TEST_ROOT, "startup-db-gate")
+os.makedirs(_child_dir, exist_ok=True)
+_child_script = os.path.join(_child_dir, "startup_child.py")
+with open(_child_script, "w", encoding="utf-8") as _fh:
+    _fh.write(
+        "import asyncio, os, sys\n"
+        "sys.path.insert(0, %r)\n" % os.path.dirname(os.path.abspath(__file__)) +
+        "\n"
+        "print('CHILD_APP_ENV=' + os.environ.get('APP_ENV', ''), flush=True)\n"
+        "print('CHILD_BYPASS=' + os.environ.get('MANA_VIVAHA_ALLOW_EMPTY_PRODUCTION_DB', ''), flush=True)\n"
+        "import main\n"
+        "asyncio.run(main._startup_publisher())\n"
+        "print('CHILD_STARTED', flush=True)\n"
+    )
+_child_env = dict(os.environ)
+_child_env["APP_ENV"] = "production"
+_child_env["TSAP_DB_FILE"] = startup_db_file
+_child_env["MANA_VIVAHA_ALLOW_EMPTY_PRODUCTION_DB"] = "true"  # stale env must not bypass the gate
+# The secrets a production process is entitled to demand. Without them the child
+# refuses at import for a different reason and the missing database is never reached,
+# which would make this test pass while proving nothing.
+_child_env.setdefault("ADMIN_KEY", "9f2c" + "a1" * 28)
+_child_env.setdefault("TSAP_AUTH_SECRET", "7b3d" + "c2" * 30)
+_child_env["CORS_ORIGINS"] = "https://manavivaha.in"
+_child = subprocess.run([sys.executable, _child_script], cwd=os.path.dirname(os.path.abspath(__file__)),
+                        env=_child_env, capture_output=True, text=True, timeout=180)
+_child_out = (_child.stdout or "") + (_child.stderr or "")
+check("production startup refuses a missing DB even with a stale bypass env",
+      _child.returncode != 0, _child_out[-600:])
+check("the refusal names the database, not the environment",
+      "missing" in _child_out.lower() or "database" in _child_out.lower(), _child_out[-400:])
+check("the stale bypass variable was present in the child's environment",
+      "CHILD_BYPASS=true" in _child_out and "CHILD_APP_ENV=production" in _child_out, _child_out[-300:])
+check("blocked production startup leaves DB path absent", not os.path.exists(startup_db_file), startup_db_file)
 
 print("\n=== CORE DATABASE STARTUP INTEGRITY GATE ===")
 original_db_file = main.DBSTORE.DB_FILE
