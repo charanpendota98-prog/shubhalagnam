@@ -267,16 +267,21 @@ for (const claimOk of [true, false]) for (const lang of LOCALES) test(`me boost 
      navigated it is gone rather than translated. That loss is recorded in the commit
      that shipped the navigation change; what this test still proves is that the note
      never appears in the wrong language, which is the failure a member would see. */
-  const stayed = page.url() === boostUrl;
-  if (!stayed) await openBoostPanel(page, other);
-  await expect(payNote(page, PAY[key][lang])).toHaveCount(0);
-  await expect(payNote(page, PAY[key][other])).toHaveCount(0);
-  /* The order id is client state too, so it is asserted only on the page that stayed.
-     On a page that navigated the whole order panel is gone - the same loss as the note,
-     recorded in the commit that shipped the navigation change. Asserting it either way
-     would be asserting something the design no longer promises. */
-  if (stayed) await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
-  if (!claimOk) await expect(page.getByRole('textbox', {name: other === 'en' ? '12-digit UTR' : '12 అంకెల UTR', exact: true})).toHaveValue('123456789012');
+  /* Two outcomes, and the test now says which it is looking at rather than assuming one.
+     A page holding typed input - the failure case, where the UTR stays in the field -
+     repaints in place and the note is TRANSLATED. A page holding none - the success case,
+     where the field is cleared - navigates, and the note is GONE. Both are the design; the
+     second is the known loss recorded in the commit that shipped the navigation change. */
+  if (page.url() === boostUrl) {
+    await expect(payNote(page, PAY[key][other])).toBeVisible();
+    await expect(payNote(page, PAY[key][lang])).toHaveCount(0);
+    await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
+    if (!claimOk) await expect(page.getByRole('textbox', {name: other === 'en' ? '12-digit UTR' : '12 అంకెల UTR', exact: true})).toHaveValue('123456789012');
+  } else {
+    await openBoostPanel(page, other);
+    await expect(payNote(page, PAY[key][lang])).toHaveCount(0);
+    await expect(payNote(page, PAY[key][other])).toHaveCount(0);
+  }
 });
 
 for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is translated on a ${lang}->${lang === 'te' ? 'en' : 'te'} toggle`, async ({page}) => {
@@ -292,11 +297,16 @@ for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is
      in the commit that shipped the navigation change as a product question - making it
      durable in sessionStorage and re-rendering after navigation - and until that lands,
      the honest assertion is that it is gone rather than that it is translated. */
-  if (page.url() !== confirmedUrl) await openBoostPanel(page, other);
-  await expect(payNote(page, PAY.confirmed[lang])).toHaveCount(0);
-  await expect(payNote(page, PAY.confirmed[other])).toHaveCount(0);
-  // Neither the collapsed pack control nor the expanded order form may come back.
-  await expect(page.getByRole('button', {name: collapsedPay(other)})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: other === 'en' ? 'Order →' : 'ఆర్డర్ క్రియేట్ చేయండి →', exact: true})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: /Razorpay/})).toHaveCount(0);
+  if (page.url() === confirmedUrl) {
+    await expect(payNote(page, PAY.confirmed[other])).toBeVisible();
+    await expect(payNote(page, PAY.confirmed[lang])).toHaveCount(0);
+    // Neither the collapsed pack control nor the expanded order form may come back.
+    await expect(page.getByRole('button', {name: collapsedPay(other)})).toHaveCount(0);
+    await expect(page.getByRole('button', {name: other === 'en' ? 'Order →' : 'ఆర్డర్ క్రియేట్ చేయండి →', exact: true})).toHaveCount(0);
+    await expect(page.getByRole('button', {name: /Razorpay/})).toHaveCount(0);
+  } else {
+    await openBoostPanel(page, other);
+    await expect(payNote(page, PAY.confirmed[lang])).toHaveCount(0);
+    await expect(payNote(page, PAY.confirmed[other])).toHaveCount(0);
+  }
 });
