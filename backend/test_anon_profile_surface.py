@@ -100,10 +100,28 @@ class AnonymousProfileSurfaceTests(unittest.TestCase):
                              f"{label} row carries identity keys: {IDENTITY_KEYS & set(row)}")
 
     def test_home_teasers_return_teasers_only(self) -> None:
-        response = self.client.get("/api/home/teasers?limit=8")
-        self.assertNoIdentity("/api/home/teasers", response)
-        payload = response.json()
-        self.assertEqual(payload["total_approved"], 3, "approved count is wrong")
+        # Two correct answers, one per audience. Changed 2026-12-19 with
+        # fix/anon-member-counts: the older assertion pinned total_approved == 3 for a
+        # signed-out caller, which is the enumeration this test file exists to prevent.
+        # Anonymous now gets zeros and a sign-in prompt; a member with a token still
+        # gets the strip, and it is still teaser-only.
+        anon = self.client.get("/api/home/teasers?limit=8")
+        self.assertNoIdentity("/api/home/teasers", anon)
+        anon_payload = anon.json()
+        self.assertEqual(anon_payload["total_approved"], 0,
+                         "a signed-out caller must not learn the member count")
+        self.assertEqual(anon_payload["teasers"], [], "a signed-out caller gets no member rows")
+        self.assertTrue(anon_payload.get("signin_required"), "the prompt is the point of the envelope")
+
+        from hardening import sign_token
+
+        signed = self.client.get("/api/home/teasers?limit=8",
+                                 headers={"X-Tsap-Token": sign_token({"tsap_id": APPROVED_ID})})
+        self.assertNoIdentity("/api/home/teasers (signed in)", signed)
+        payload = signed.json()
+        self.assertEqual(payload["total_approved"], 3, "approved count is wrong for a signed-in member")
+        self.assertFalse(payload.get("signin_required"), "a member must not be told to sign in")
+        self.assertTrue(payload["teasers"], "a signed-in member must still see the strip")
         for row in payload["teasers"]:
             self.assertFalse(IDENTITY_KEYS & set(row), f"identity keys in teaser: {IDENTITY_KEYS & set(row)}")
             self.assertTrue(PUBLIC_KEYS >= set(row))
