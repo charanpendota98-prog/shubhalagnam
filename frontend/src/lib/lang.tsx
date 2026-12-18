@@ -98,23 +98,41 @@ function holdsUnrecoverableResult(): boolean {
   } catch { return false; }
 }
 
+/* A field is unsaved when its value DIFFERS FROM WHAT IT STARTED AS, not when it is
+   non-empty. The difference matters: /vendors/campaign opens with level "district" and
+   days 7, and every page that ships a pre-filled select looked like it held unsaved work
+   before the visitor had touched anything - so the switch repainted instead of navigating
+   and the member's address bar kept the old language. The initial values are recorded on
+   first observation, before any script can change them, and compared on every call. */
+const initialFieldValues = new WeakMap<HTMLElement, string>();
+
+function isDirty(el: HTMLElement): boolean {
+  const tag = el.tagName.toLowerCase();
+  if (tag === "input") {
+    const input = el as HTMLInputElement;
+    const type = (input.type || "text").toLowerCase();
+    if (type === "hidden" || type === "submit" || type === "button" || type === "reset") return false;
+    if (type === "file") return (input.files?.length ?? 0) > 0;
+    if (type === "checkbox" || type === "radio") {
+      const key = "mvInitChecked";
+      if (!(el as any)[key]) { (el as any)[key] = true; (el as any).mvInitCheckedValue = input.checked; }
+      return input.checked !== (el as any).mvInitCheckedValue;
+    }
+  }
+  if (!initialFieldValues.has(el)) {
+    const value = tag === "select" || tag === "textarea" || tag === "input"
+      ? (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value
+      : "";
+    initialFieldValues.set(el, value);
+  }
+  const current = (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "";
+  return current !== initialFieldValues.get(el);
+}
+
 function hasUnsavedInput(): boolean {
   try {
     const fields = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, select"));
-    return fields.some((el) => {
-      const tag = el.tagName.toLowerCase();
-      if (tag === "input") {
-        const input = el as HTMLInputElement;
-        const type = (input.type || "text").toLowerCase();
-        if (type === "hidden" || type === "submit" || type === "button" || type === "reset") return false;
-        if (type === "file") return (input.files?.length ?? 0) > 0;
-        if (type === "checkbox" || type === "radio") return input.checked;
-        return input.value.trim().length > 0;
-      }
-      if (tag === "textarea") return (el as HTMLTextAreaElement).value.trim().length > 0;
-      const select = el as HTMLSelectElement;
-      return select.value.trim().length > 0;
-    });
+    return fields.some(isDirty);
   } catch { return true; }
 }
 
@@ -140,11 +158,21 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
        English on a page that repainted in place must not be dropped back into Telugu by
        a reload. Only a route with an /en twin is eligible, because the others have no
        English address to be on. */
+    /* Both directions, or the choice evaporates. A member on /en who taps Telugu repaints
+       in place and stays on the /en address; on reload this effect used to look at the URL,
+       see /en, and serve English - accepting the choice and then discarding it, which is
+       worse than never offering the switch. Remembered language now wins over the URL
+       prefix whichever way the two disagree, and only a route with an /en twin moves. */
     const remembered = storedLang();
     const path = window.location.pathname;
-    if (remembered === "en" && !path.startsWith("/en") && hasEnglishRoute(baseLocalePath(path))) {
+    const base = baseLocalePath(path);
+    const hasTwin = hasEnglishRoute(base);
+    if (remembered === "en" && !path.startsWith("/en") && hasTwin) {
       update("en", false);
       window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "en" } }));
+    } else if (remembered === "te" && path.startsWith("/en") && hasTwin) {
+      update("te", false);
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "te" } }));
     }
   }, [initialLang, update]);
 
