@@ -119,7 +119,7 @@ from hardening import (
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
     req_phone, req_int, req_choice, req_bool, req_bool_strict, validation_error, seen as idem_seen, abuse_count, clamp_int,
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
-    TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE,
+    TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
     MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid,
     SEARCH_READ_LIMITS,
 )
@@ -2851,6 +2851,24 @@ async def _startup_publisher():
     # production branch: a box with APP_ENV missing skipped all of them, came up
     # as a non-production instance, and looked healthy.
     environment = PRODUCTION_GATES.classify_environment(os.environ)
+    # hardening derived credentials at import under its own answer to "is this
+    # production". If that answer and this one disagree, the process would run
+    # with production credentials under non-production validation, or the other
+    # way round. Nothing changes APP_ENV in between today; that is a coincidence,
+    # not a property, so the two answers are checked against each other here.
+    if (environment == "production") != bool(PRODUCTION):
+        raise RuntimeError(
+            "APP_ENV changed between import and startup: hardening derived its "
+            "credentials as %s, this process classifies itself as %s. Refusing to "
+            "start with one answer for secrets and another for validation."
+            % ("production" if PRODUCTION else "non-production", environment))
+    # A production box must not accept credentialed requests from a localhost
+    # origin, and must be told when its passkeys cannot work. The first refuses
+    # the boot; the second only warns, because it opens nothing.
+    for _warning in PRODUCTION_GATES.validate_public_surface(
+            os.environ, _CORS_ORIGINS, passkey_rp_id=PASSKEY_RP_ID,
+            passkey_origins=PASSKEY_ALLOWED_ORIGINS, environment=environment):
+        print("[CONFIG] WARNING: " + _warning, file=sys.stderr)
     # Never bring an unconfigured operations plane online in production.
     if environment == "production":
         _validate_production_storage()
@@ -2858,7 +2876,8 @@ async def _startup_publisher():
         print("[DB] production persistence validated: users=%d records=%s file=%s" % (
             db_state["users"], "present" if db_state["has_records"] else "explicitly initialized empty",
             db_state["file"]))
-        PRODUCTION_GATES.validate_operator_config(os.environ, auth_enforced(), CONTROL_AUTH._accounts())
+        PRODUCTION_GATES.validate_operator_config(os.environ, auth_enforced(),
+                                                   CONTROL_AUTH._accounts(), environment=environment)
 
     # Restore private saved searches before serving member requests.
     load_saved_searches()
