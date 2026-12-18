@@ -37,13 +37,13 @@ export default function DataDeletionPageClient() {
         <ul className="mt-3 space-y-1.5 text-sm text-stone-700">
           <li>
             {te
-              ? "మీ ఖాతా పేజీలో ప్రొఫైల్ hide చెయ్యవచ్చు; తిరిగి చూపించుకోవచ్చు."
-              : "From your account page you can hide your profile, and show it again later."}
+              ? "మీ ఖాతా పేజీలో ప్రొఫైల్ మూసివేయవచ్చు; మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు."
+              : "From your account page you can close your profile; you can sign in again and show it again."}
           </li>
           <li>
             {te
-              ? "ఖాతా పేజీలోని delete ఎంపిక ప్రొఫైల్‌ను సైట్ నుంచి తీసేస్తుంది; తర్వాత మీ సెషన్ ముగుస్తుంది."
-              : "The delete option on the account page takes the profile off the site; your session ends after it."}
+              ? "డేటాను పూర్తిగా తొలగించడం ఖాతా పేజీలో లేదు — అది ఈ పేజీలో చెప్పిన erasure request ద్వారా ఒక వ్యక్తి చేతితో జరుగుతుంది, మరియు తర్వాత వెనక్కి తీసుకోలేరు."
+              : "Erasing the data itself is not on the account page: it happens through the erasure request described on this page, by a person, and it cannot be undone."}
           </li>
           <li>
             {te
@@ -55,7 +55,7 @@ export default function DataDeletionPageClient() {
 
       <section aria-labelledby="del-does" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <h2 id="del-does" className="text-lg font-bold text-[#7A0C2E]">{te ? "తొలగింపు ఏమి చేస్తుంది" : "What deletion does"}</h2>
-        <p className="mt-3 text-sm text-stone-700">{te ? 'Delete చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు తొలగించమని అడగండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు.' : 'Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back.'}</p>
+        <p className="mt-3 text-sm text-stone-700">{te ? 'మూసివేత మీ ప్రొఫైల్‌ను సైట్ నుంచి, search నుంచి వెంటనే తీస్తుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి. మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి; మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు, కానీ ముగిసిన సంప్రదింపులు తిరిగి రావు. డేటాను పూర్తిగా తొలగించడం వేరే పని — అది erasure request ద్వారా మా support చేతితో జరుగుతుంది, మరియు తర్వాత వెనక్కి తీసుకోలేరు.' : 'Closing takes your profile off the site and out of search immediately, withdraws requests you had open, and ends contacts you had accepted. Your record, the photo files you uploaded, and your payment and audit records are kept; you can sign in again and show your profile again, but contacts that were ended do not come back. Erasing the data itself is a different act: our support does it by hand through an erasure request, and it cannot be undone.'}</p>
       </section>
 
       <section aria-labelledby="del-not" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-stone-800">
