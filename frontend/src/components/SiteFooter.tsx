@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { legalFooterLines } from "@/lib/footer-legal";
 import {
   RefreshCw, MapPin, Scale, Coffee, ScrollText, IdCard, CalendarDays,
   CheckCircle2, AlertTriangle, Heart, type LucideIcon,
@@ -63,29 +64,12 @@ export default function SiteFooter() {
     "/biodata": IdCard,
     "/muhurtham": CalendarDays,
   };
+  /* Column contents decided by measurement, 2026-12-18: 19 of the 26 internal
+     destinations this footer used to carry are already in the header, and a
+     footer that repeats the nav pays twice for the same links on every page.
+     What is left here is what a visitor cannot reach from the header: the
+     policy set, the events page, about, and the channel directory once. */
   const cols: { titleTe: string; titleEn: string; links: { href: string; teL: string; enL: string }[] }[] = [
-    {
-      titleTe: "చూడండి", titleEn: "Explore",
-      links: [
-        signedIn
-          ? { href: "/me", teL: "నా ఖాతా, ప్రొఫైల్", enL: "My account & profile" }
-          : { href: "/register", teL: "ఉచితంగా రిజిస్టర్ చేసుకోండి", enL: "Register (FREE)" },
-        { href: "/matches", teL: "సంబంధాలు, వడపోతలు", enL: "Matches & Filters" },
-        { href: "/second-marriage", teL: "పునర్వివాహం", enL: "Second Marriage (Remarriage)" },
-        { href: "/districts", teL: "జిల్లాల వారీగా సంబంధాలు (తెలంగాణ/ఆంధ్రప్రదేశ్)", enL: "TS & AP Districts Hub" },
-        { href: "/compare", teL: "సంబంధాల పోలిక స్టూడియో", enL: "Profile Compare Studio" },
-        { href: "/pelli-choopulu", teL: "పెళ్లి చూపుల గైడ్", enL: "Pelli Choopulu Guide" },
-        { href: "/lagna-patrika", teL: "శుభ లగ్న పత్రిక స్టూడియో", enL: "Lagna Patrika Studio" },
-        { href: "/biodata", teL: "బయోడేటా తయారు చేసుకోండి", enL: "Biodata Studio" },
-        { href: "/muhurtham", teL: "వివాహ ముహూర్తాలు 2026-27", enL: "Vivaha Muhurthams 2026-27" },
-        { href: "/castes", teL: "సమాజాల వారీగా", enL: "Community directory" },
-        { href: "/channels", teL: `${CHANNEL_STATS.total} ఛానళ్ల వివరాలు`, enL: `${CHANNEL_STATS.total} channel directory listings` },
-        { href: "/stories", teL: "విజయ గాథలు", enL: "Success stories" },
-        { href: "/events", teL: "పరిచయ వేదికలు, పెళ్లి సేవల ప్యాకేజీలు", enL: "Community Events & Bundles" },
-        { href: "/safety", teL: "నమ్మకం, భద్రత సమాచారం", enL: "Trust & Safety Center" },
-      ],
-    },
-
     {
       titleTe: "ధరలు, విధానాలు", titleEn: "Pricing & Policies",
       links: [
@@ -97,22 +81,18 @@ export default function SiteFooter() {
       ],
     },
     {
-      titleTe: "సంపాదించండి", titleEn: "Earn",
+      titleTe: "ఇంకా", titleEn: "More",
       links: [
-        { href: "/referral", teL: "స్నేహితుల పరిచయ పథకం, నిబంధనలు", enL: "Referral Program & Terms" },
-        { href: "/referral/register", teL: "పరిచయ పథకంలో చేరండి", enL: "Become a Referrer" },
-        { href: "/bureau", teL: "పెళ్లి సంబంధాల బ్యూరోలు, మధ్యవర్తులు", enL: "Bureau / Broker B2B" },
-        { href: "/vendors", teL: "పెళ్లి సేవల వ్యాపారులు (18 రకాలు)", enL: "Wedding Vendors (18 categories)" },
-        { href: "/vendors/register",
-          teL: shareKitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార కిట్ — ₹${shareKitPrice}` : "వ్యాపారులకు ప్రచార కిట్",
-          enL: shareKitPrice ? `Vendor one-day promo kit — ₹${shareKitPrice}` : "Vendor promo kits" },
+        { href: "/events", teL: "పరిచయ వేదికలు, పెళ్లి సేవల ప్యాకేజీలు", enL: "Community Events & Bundles" },
+        { href: "/about", teL: "మా గురించి", enL: "About Mana Vivaha" },
+        { href: "/channels", teL: "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు", enL: "Channels we list" },
       ],
     },
   ];
 
   return (
     <footer className="mt-10 navy-gradient text-white no-print">
-      <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-8 text-sm">
+      <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 text-sm">
         {/* Brand — 💍 R13: kotha marriage logo + peru Telugu lo */}
         <div>
           <div className="flex items-center gap-2.5">
@@ -120,8 +100,10 @@ export default function SiteFooter() {
             <img src={SITE_CONFIG.logoImage} alt={te ? "మన వివాహ చిహ్నం" : "Mana Vivaha logo"} width={40} height={40}
               className="w-10 h-10 rounded-xl object-cover" />
             <div>
-              <div className="brand-wordmark brand-wordmark-dark font-bold leading-none telugu text-[18px]">మన వివాహ</div>
-              <div className="text-[10px] opacity-70">మన వివాహ • {te ? "తెలుగు వారి పవిత్ర మ్యాట్రిమోనీ" : "Telugu Authentic Matrimony"}</div>
+              <div className={te ? "brand-wordmark brand-wordmark-dark font-bold leading-none telugu text-[18px]" : "brand-wordmark brand-wordmark-dark font-bold leading-none text-[18px]"}>
+                {te ? SITE_CONFIG.brandNameTe : "Mana Vivaha"}
+              </div>
+              <div className="text-[10px] opacity-70">{te ? SITE_CONFIG.brandNameTe : "Mana Vivaha"} • {te ? "తెలుగు వారి పవిత్ర మ్యాట్రిమోనీ" : "Telugu Authentic Matrimony"}</div>
             </div>
           </div>
           <div className="text-xs opacity-75 mt-3 telugu leading-relaxed">
@@ -160,34 +142,53 @@ export default function SiteFooter() {
             {te ? "నమ్మకం, సెక్యూరిటీ" : "Trust & Safety"}
           </div>
           <div className="mt-3 space-y-2 text-xs opacity-85">
-            {[
-              te ? "పాస్‌వర్డ్‌తో ఖాతా యాక్సెస్" : "Password-protected account access",
-              te ? "పబ్లిక్ ఆమోదానికి ముందు ప్రొఫైల్ రివ్యూ" : "Profile review before public approval",
-              te ? "మీ ఫోటో ఎవరికి కనిపించాలో ఎంచుకోవచ్చు. తయారైన కార్డులపై వాటర్‌మార్క్ ఉండవచ్చు" : "Optional photo privacy settings • generated cards may carry a watermark",
-              te ? "అవతలి వ్యక్తి అంగీకరించాకే మీ ఖాతా‌లో ఆ రిక్వెస్ట్ వద్ద సంప్రదింపు వివరాలు కనిపిస్తాయి. మెసేజ్ ఖచ్చితంగా చేరుతుందని హామీ లేదు" : "Contact details show in your account only after the other person accepts. Message delivery is not guaranteed",
-              te ? "అనుమానాస్పద ప్రొఫైల్‌పై ఫిర్యాదు చేయండి" : "Report suspicious profiles",
-            ].map((txt) => (
-              <div key={txt} className="flex items-start gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" strokeWidth={2.25} aria-hidden="true" />
-                <span>{txt}</span>
-              </div>
-            ))}
+            <div className="flex items-start gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-400" strokeWidth={2.25} aria-hidden="true" />
+              <span>{te
+                ? "పాస్‌వర్డ్ రక్షణ, ప్రొఫైల్ రివ్యూ, ఫోటో గోప్యత — వివరాలు భద్రతా కేంద్రంలో."
+                : "Password protection, profile review and photo privacy — the detail is in the Safety Center."}</span>
+            </div>
+            <Link href="/safety" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">
+              {te ? "నమ్మకం, భద్రతా కేంద్రం" : "Trust & Safety Center"}
+            </Link>
           </div>
           <div className="mt-4 text-xs opacity-75">
-            <div><Link href="/about" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "మా గురించి" : "About Mana Vivaha"}</Link></div>
-            <div><Link href="/channels" className="inline-flex min-h-11 items-center py-1 underline underline-offset-2">{te ? "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు" : "Channels we list"}</Link></div>
             <div>Telegram: {SITE_CONFIG.officialChannel} <span className="opacity-80">({te ? "సమాజ ఛానల్, సహాయం కోసం కాదు" : "community channel, not support"})</span></div>
             <div>{te ? "సైట్" : "Site"}: {SITE_CONFIG.domain}</div>
-            <div>{te ? "సహాయ ఇమెయిల్" : "Support email"}: <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor></div>
             {SITE_CONFIG.supportLink ? <div><LocaleAnchor href={SITE_CONFIG.supportLink} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{te ? "WhatsAppలో హెల్ప్" : "WhatsApp support"}</LocaleAnchor></div> : null}
             {SITE_CONFIG.supportPhoneDisplay ? <div>{te ? "ఫోన్" : "Phone"}: <LocaleAnchor href={`tel:${SITE_CONFIG.supportPhoneDisplay.replace(/[^\d+]/g, "")}`} className="underline underline-offset-2">{SITE_CONFIG.supportPhoneDisplay}</LocaleAnchor></div> : null}
           </div>
         </div>
       </div>
 
+      {/* Legal block (Consumer Protection (E-Commerce) Rules 2020 r.4(2) and
+          r.4(4)): the entity, where it is, and a named route for complaints.
+          Every field comes from deployment config and renders only when it is
+          set — an empty legal name or grievance officer is a gap to fill, not
+          something to invent here. */}
+      <div className="max-w-7xl mx-auto px-4 pb-8 text-[11px] leading-relaxed opacity-80">
+        <div className="font-bold text-gold text-[13px] uppercase tracking-wide mb-2">
+          {te ? "ఎవరు నడుపుతున్నారు, ఫిర్యాదు ఎక్కడ" : "Who runs this, and where to complain"}
+        </div>
+        <div className="space-y-1">
+          {legalFooterLines({
+            legalName: SITE_CONFIG.legalName,
+            location: SITE_CONFIG.owner.location,
+            grievanceOfficer: SITE_CONFIG.legal.grievanceOfficer,
+            contactNumber: SITE_CONFIG.legal.contactNumber,
+          }).map((line) => (
+            <div key={line.key}>{te ? line.te : line.en}: {line.value}</div>
+          ))}
+          <div>
+            {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
+            <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor>
+          </div>
+        </div>
+      </div>
+
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row items-center justify-between gap-2 text-[11px] opacity-70">
-          <div className="inline-flex items-center gap-1">© {year} {SITE_CONFIG.brandName}{SITE_CONFIG.legalName ? ` (${SITE_CONFIG.legalName})` : ""} • {te ? "తెలంగాణ, ఆంధ్రప్రదేశ్ కోసం ప్రేమతో" : "Made for TS/AP with"} <Heart className="w-3 h-3 inline text-rose-400" fill="currentColor" strokeWidth={0} aria-hidden="true" /></div>
+          <div className="inline-flex items-center gap-1">© {year} {te ? SITE_CONFIG.brandNameTe : "Mana Vivaha"}{SITE_CONFIG.legalName ? ` (${SITE_CONFIG.legalName})` : ""} • {te ? "తెలంగాణ, ఆంధ్రప్రదేశ్ కోసం ప్రేమతో" : "Made for TS/AP with"} <Heart className="w-3 h-3 inline text-rose-400" fill="currentColor" strokeWidth={0} aria-hidden="true" /></div>
           <div className="inline-flex items-center gap-1.5 text-center md:text-right">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" strokeWidth={2.25} aria-hidden="true" />
             {te ? "ముందుగా డబ్బు అడిగితే జాగ్రత్త. వివరాలు కన్ఫర్మ్ చేయండి. అనుమానంగా ఉంటే ఫిర్యాదు చేయండి." : "Report advance-money demands immediately — beware of fraud!"}
