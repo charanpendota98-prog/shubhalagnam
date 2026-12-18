@@ -48,10 +48,20 @@ const MIN_AGE_LABEL: Record<Locale, string> = {en: 'Minimum age', te: 'కని
    tests the path the guard is built to skip.
    This drives the select the way a member does: focus it and press ArrowDown, which the
    browser turns into a trusted input and change. */
-async function chooseByKeyboard(page: Page, selector: string, optionIndex: number) {
+async function chooseByKeyboard(page: Page, selector: string, value: string) {
   const select = page.locator(selector);
+  /* Arrow keys move RELATIVE to the current selection, so the number of presses is the
+     distance from where the select is to where it should be - not the option's index in
+     the list. Pressing the index landed eight steps past the target the first time. */
+  const info = await select.evaluate((el, want) => {
+    const s = el as HTMLSelectElement;
+    const values = Array.from(s.options).map((o) => o.value);
+    return { current: s.selectedIndex, target: values.indexOf(want), values };
+  }, value);
+  if (info.target < 0) throw new Error(`option ${value} not found`);
   await select.focus();
-  for (let i = 0; i < optionIndex; i++) await page.keyboard.press('ArrowDown');
+  const step = info.target > info.current ? 'ArrowDown' : 'ArrowUp';
+  for (let i = 0; i < Math.abs(info.target - info.current); i++) await page.keyboard.press(step);
   await page.keyboard.press('Enter');
 }
 
@@ -91,10 +101,7 @@ async function saveFromPanel(page: Page, lang: Locale, panel: Panel, kind: Kind)
   }
   if (panel === 'preferences') {
     const sel = `#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`;
-    const target = Number(await page.locator(sel).locator('option', {hasText: '26'}).first().getAttribute('value').catch(() => '26'));
-    const opts = await page.locator(`${sel} option`).evaluateAll((os) => os.map((o) => Number((o as HTMLOptionElement).value)));
-    const idx = opts.indexOf(26);
-    await chooseByKeyboard(page, sel, idx);
+    await chooseByKeyboard(page, sel, '26');
     await expect(page.locator(sel)).toHaveValue('26');
   }
   if (panel === 'edit') await page.locator('#me-full_name').fill('Unsaved Synthetic Edit');
@@ -166,8 +173,7 @@ for (const lang of LOCALES) test(`me preferences save finishing after a ${lang}-
   await page.goto(localeHref('/me', lang));
   {
     const sel = `#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`;
-    const opts = await page.locator(`${sel} option`).evaluateAll((os) => os.map((o) => Number((o as HTMLOptionElement).value)));
-    await chooseByKeyboard(page, sel, opts.indexOf(26));
+    await chooseByKeyboard(page, sel, '26');
     await expect(page.locator(sel)).toHaveValue('26');
   }
   await actionIn(page, 'preferences', lang).click();
