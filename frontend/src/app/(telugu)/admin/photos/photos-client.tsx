@@ -15,8 +15,18 @@ import ProtectedImage from "@/components/ProtectedImage";
 
 type Item = {
   kind: string; revision: string; tsap_id: string; name: string; url: string;
-  checks: Record<string, string | number>; at: string;
+  checks: Record<string, unknown>; at: string;
 };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function text(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
 
 const REJECT_REASONS = [
   { en: "Not your photo (wrong person)", te: "ఇది మీ ఫోటో కాదు — మీ సొంత ఫోటో పంపండి" },
@@ -36,8 +46,17 @@ export default function AdminPhotosPage() {
   const sequence = useRef(0);
   const [busy, setBusy] = useState("");
   const [reasonIdx, setReasonIdx] = useState<Record<string, number>>({});
+  const [enlarged, setEnlarged] = useState<Item | null>(null);
 
   useEffect(() => { setKey(getAdminKey()); }, []);
+
+  // Escape closes the full-size photo. The close button is the visible way back.
+  useEffect(() => {
+    if (!enlarged) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setEnlarged(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enlarged]);
 
   const load = useCallback(async () => {
     const request = ++sequence.current;
@@ -114,17 +133,61 @@ export default function AdminPhotosPage() {
       <div className="mt-4 grid sm:grid-cols-2 gap-3">
         {items.map((it) => {
           const k = it.tsap_id + it.kind;
+          const checks = it.checks || {};
+          const source = asRecord(checks.photo_source);
+          const dup = asRecord(checks.photo_duplicate);
           return (
             <div key={k} className="rounded-2xl border border-gold/30 bg-white p-3 card-shadow">
               <div className="flex flex-col gap-3 sm:flex-row">
-                <ProtectedImage src={it.url} alt={`${it.kind} review image unavailable`} admin
-                  className="w-28 h-36 object-cover rounded-xl border border-slate-200" />
+                <button type="button" onClick={() => setEnlarged(it)}
+                  aria-label={te ? "ఫోటోను పూర్తి సైజులో చూడండి" : "View photo at full size"}
+                  className="relative h-36 w-28 shrink-0 self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
+                  <ProtectedImage src={it.url} alt={`${it.kind} review image unavailable`} admin
+                    className="w-28 h-36 object-cover rounded-xl border border-slate-200" />
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1 right-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    {te ? "పెద్దది" : "Expand"}
+                  </span>
+                </button>
                 <div className="w-full min-w-0 flex-1">
                   <div className="font-bold text-[13px]"><StatusText text={`${it.kind === "selfie" ? "🤳 Selfie" : "📸 Photo"} · ${it.name}`} /></div>
                   <div className="font-mono text-[11px] text-gray-500">{it.tsap_id}</div>
                   <div className="text-[11px] text-gray-600 mt-1">
-                    {it.checks?.w ?? "-"}×{it.checks?.h ?? "-"} · {it.checks?.kb ?? "-"}KB · blur {it.checks?.blur_score ?? "-"} · bright {it.checks?.brightness ?? "-"}
+                    {text(checks.w) || "-"}×{text(checks.h) || "-"} · {text(checks.kb) || "-"}KB · blur {text(checks.blur_score) || "-"} · bright {text(checks.brightness) || "-"}
                   </div>
+                  <dl className="mt-1 space-y-0.5 text-[11px] text-gray-600">
+                    <div>
+                      <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:</dt>
+                      <dd className="inline">
+                        {source ? (
+                          <>
+                            <span className="font-semibold">{text(source.band) || text(source.level) || text(source.verdict) || (te ? "బ్యాండ్ లేదు" : "band not stated")}</span>
+                            {text(source.reason) ? <span> · {text(source.reason)}</span> : null}
+                          </>
+                        ) : "photo_source" in checks ? (
+                          <span>{te ? "మూల సంకేతం ఏదీ దొరకలేదు." : "No origin signal found for this photo."}</span>
+                        ) : (
+                          <span>{te ? "ఫోటో మూలం ఇంకా తనిఖీ చేయబడలేదు — ఈ బిల్డ్‌లో మూల తనిఖీ లేదు, కాబట్టి ఇక్కడ చదవడానికి ఏమీ లేదు." : "Photo origin is not checked yet — this build has no source check, so there is nothing to read here."}</span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-semibold text-gray-700">{te ? "ఇదే ఫోటో" : "Duplicate"}:</dt>
+                      <dd className="inline">
+                        {dup && text(dup.tsap_id) ? (
+                          <span>
+                            {text(dup.label) || (text(dup.verdict) === "same_file" ? (te ? "అదే ఫోటో ఫైల్" : "same photo file") : (te ? "దాదాపు అదే ఫోటో" : "near-identical photo"))}
+                            {" · "}{te ? "ప్రొఫైల్" : "profile"} <span className="whitespace-nowrap font-mono">{text(dup.tsap_id)}</span>
+                          </span>
+                        ) : dup ? (
+                          <span>{te ? "డూప్లికేట్ సంకేతం ఉంది కానీ ప్రొఫైల్ id లేదు." : "A duplicate signal is present but names no profile id."}</span>
+                        ) : "photo_duplicate" in checks ? (
+                          <span>{te ? "డూప్లికేట్ మ్యాచ్ ఏదీ దొరకలేదు." : "No duplicate match found for this photo."}</span>
+                        ) : (
+                          <span>{te ? "డూప్లికేట్ ఫలితం ఈ పేలోడ్‌లో లేదు — మ్యాచ్ లేదని కాదు." : "No duplicate result in this payload. That is not the same as no match."}</span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
                   <div className="mt-2 flex gap-2">
                     <button type="button" disabled={!!busy || status !== "ready"} onClick={() => void review(it, "approved")}
                       className="flex-1 rounded-xl bg-emerald-600 text-white text-[12px] font-bold py-2 disabled:opacity-50">
@@ -146,6 +209,24 @@ export default function AdminPhotosPage() {
           );
         })}
       </div>
+
+      {enlarged ? (
+        <div role="dialog" aria-modal="true" aria-label={te ? "ఫోటో పూర్తి సైజు" : "Photo at full size"}
+          className="fixed inset-0 z-50 flex flex-col gap-3 bg-black/85 p-4"
+          onClick={() => setEnlarged(null)}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate font-mono text-[11px] text-white/80">{enlarged.tsap_id}</p>
+            <button autoFocus type="button" onClick={() => setEnlarged(null)}
+              className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-bold text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              {te ? "మూసివేయండి (Esc)" : "Close (Esc)"}
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center" onClick={(event) => event.stopPropagation()}>
+            <ProtectedImage src={enlarged.url} alt={`${enlarged.kind} review image unavailable`} admin
+              className="max-h-full max-w-full rounded-lg object-contain" />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
