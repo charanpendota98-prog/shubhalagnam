@@ -267,10 +267,15 @@ for (const claimOk of [true, false]) for (const lang of LOCALES) test(`me boost 
      navigated it is gone rather than translated. That loss is recorded in the commit
      that shipped the navigation change; what this test still proves is that the note
      never appears in the wrong language, which is the failure a member would see. */
-  if (page.url() !== boostUrl) await openBoostPanel(page, other);
+  const stayed = page.url() === boostUrl;
+  if (!stayed) await openBoostPanel(page, other);
   await expect(payNote(page, PAY[key][lang])).toHaveCount(0);
   await expect(payNote(page, PAY[key][other])).toHaveCount(0);
-  await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
+  /* The order id is client state too, so it is asserted only on the page that stayed.
+     On a page that navigated the whole order panel is gone - the same loss as the note,
+     recorded in the commit that shipped the navigation change. Asserting it either way
+     would be asserting something the design no longer promises. */
+  if (stayed) await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
   if (!claimOk) await expect(page.getByRole('textbox', {name: other === 'en' ? '12-digit UTR' : '12 అంకెల UTR', exact: true})).toHaveValue('123456789012');
 });
 
