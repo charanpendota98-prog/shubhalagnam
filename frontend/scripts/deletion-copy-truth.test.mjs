@@ -59,39 +59,91 @@ test("the endpoint does not claim full erasure", () => {
   assert.match(del, /does not erase all profile, payment, audit, or archive records/);
 });
 
-// One sentence, both pages, both locales. If you reword it, reword it in both
-// places: a member who reads /privacy and then /data-deletion must not be told
-// two different things about the same button.
-const TE =
-  "Delete చేస్తే మీ ప్రొఫైల్ సైట్ నుంచి, search నుంచి వెంటనే తొలగిపోతుంది, మీ సెషన్లు ముగుస్తాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు మూసుకుపోతాయి. ప్రొఫైల్, చెల్లింపు, ఆడిట్ రికార్డులు, ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి; వాటిని పూర్తిగా తొలగించాలంటే గోప్యతా సంప్రదింపు చిరునామాకు తొలగించమని అడగండి. మీరు మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు, కానీ మూసుకుపోయిన సంప్రదింపులు తిరిగి రావు.";
-const EN =
-  "Deleting takes your profile off the site and out of search immediately, ends your sessions, and closes contacts you had accepted. Your profile, payment and audit records, your photos and any voice intro are kept; to have those erased, send an erasure request to the privacy contact. You can show your profile again later, but contacts that were closed do not come back.";
+// The copy pins FACTS, not sentences. An earlier version of this file pinned the
+// exact wording of the delete sentence, which meant the guard enforced whatever the
+// sentence said - including a sentence that told members a delete ends their sessions
+// when the account page's only control sends no intent and therefore hides. A guard
+// that pins prose locks in a lie as easily as a truth. These pin the four facts the
+// member is told, and each one is checkable against the endpoint below.
+const FACTS = {
+  reversibleClose: {
+    en: "sign in again",
+    te: "sign in చేసి",
+    why: "close is reversible by the member",
+  },
+  eraseIsRequest: {
+    en: "erasure request",
+    te: "erasure request",
+    why: "erasure goes through a request, not a control",
+  },
+  eraseIsFinal: {
+    en: "cannot be undone",
+    te: "వెనక్కి తీసుకోలేరు",
+    why: "erasure is not reversible",
+  },
+  filesAreKept: {
+    en: "photo files",
+    te: "ఫోటో ఫైళ్లు",
+    why: "stored files are kept by close",
+  },
+};
 
-test("both pages carry the same delete sentence in both locales", () => {
+test("both pages state the same four facts in both locales", () => {
   for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
-    assert.ok(source.includes(TE), `${name} is missing the Telugu delete sentence`);
-    assert.ok(source.includes(EN), `${name} is missing the English delete sentence`);
+    for (const [fact, forms] of Object.entries(FACTS)) {
+      assert.ok(source.includes(forms.en), `${name} (English) is missing the fact "${fact}": ${forms.why}`);
+      assert.ok(source.includes(forms.te), `${name} (Telugu) is missing the fact "${fact}": ${forms.why}`);
+    }
   }
 });
 
-test("the copy names the media it keeps and the undo it offers", () => {
-  for (const source of [privacy, dataDeletion]) {
-    assert.ok(source.includes("ఫోటోలు, వాయిస్ పరిచయం ఉంచబడతాయి"));
-    assert.ok(source.includes("your photos and any voice intro are kept"));
-    assert.ok(source.includes("మళ్లీ ప్రొఫైల్ చూపించుకోవచ్చు"));
-    assert.ok(source.includes("show your profile again later"));
+test("no page claims the account page's control ends the session", () => {
+  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
+    assert.ok(!/ends your sessions/.test(source), `${name} says a member action ends their sessions`);
+    assert.ok(!/మీ సెషన్లు ముగుస్తాయి/.test(source), `${name} says a member action ends their sessions`);
   }
 });
 
-test("delete is never described as a hide alone", () => {
+test("no page points at a delete control the account page does not offer", () => {
   for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
     assert.ok(
-      !/public search నుంచి hide చేస్తుంది/.test(source),
-      `${name} describes delete as hiding the profile; that is the other button`,
+      !/delete option on the account page/i.test(source),
+      `${name} points at a delete option; the account page's control sends no intent and hides`,
+    );
+    assert.ok(!/delete ఎంపిక/.test(source), `${name} points at a delete option on the account page`);
+  }
+});
+
+test("the copy's restore claim is backed by the restore endpoint", () => {
+  const restore = endpoint("restore_profile_visibility");
+  assert.ok(
+    /"deleted"/.test(restore),
+    'the copy tells a member they can show their profile again, but restore_profile_visibility no longer accepts status "deleted". Change the copy or the endpoint.',
+  );
+  assert.ok(
+    /hidden_from_status/.test(restore),
+    "restore_profile_visibility no longer reads the recorded prior status, so the copy's \"show it again\" would not restore the prior listing.",
+  );
+});
+
+test("no page says erasure can be undone", () => {
+  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
+    assert.ok(
+      !/(?<!cannot )be undone/.test(source),
+      `${name} tells a member that erasure can be undone; it cannot`,
     );
     assert.ok(
-      !/hides the profile from public search/.test(source),
-      `${name} describes delete as hiding the profile; that is the other button`,
+      !/తొలగించిన తర్వాత వెనక్కి తీసుకోవచ్చు/.test(source),
+      `${name} tells a member that erasure can be undone; it cannot`,
+    );
+  }
+});
+
+test("the copy's erase claim is backed by there being no self-service erase", () => {
+  for (const source of [privacy, dataDeletion]) {
+    assert.ok(
+      !/self-service erase is available|erase your data yourself/i.test(source),
+      "the copy offers a self-service erase the repository does not implement",
     );
   }
 });
