@@ -61,6 +61,8 @@ export type WeddingScene = {
    * subject in a narrow viewport.
    */
   srcPhone?: string;
+  /** A 780-wide cut of the phone frame, for DPR2 phones: the browser picks between the two. */
+  srcPhoneSmall?: string;
   /**
    * A silent camera-move loop cut from this scene, for the one page that wants motion. The
    * still above stays the poster, so nothing flashes and the page is complete without the clip.
@@ -72,6 +74,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   "home-cinema": {
     src: "/editorial/scenes/home-cinema.webp",
     srcPhone: "/editorial/scenes/home-cinema-mobile.webp",
+    srcPhoneSmall: "/editorial/scenes/home-cinema-780.webp",
     width: 1800,
     height: 771,
     faith: "Hindu",

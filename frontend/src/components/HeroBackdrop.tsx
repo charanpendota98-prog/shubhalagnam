@@ -26,6 +26,9 @@ export default function HeroBackdrop({
   const scene = WEDDING_SCENES[sceneKey ?? DEFAULT_HERO_SCENE];
   const poster = scene.src;
   const posterPhone = scene.srcPhone ?? scene.src;
+  // Two cuts of the phone frame: 780 for DPR2 (most phones) and the full phone file for DPR3,
+  // so the browser picks on density instead of every phone downloading the larger one.
+  const phoneSet = scene.srcPhoneSmall ? `${scene.srcPhoneSmall} 780w, ${posterPhone} 900w` : posterPhone;
   const root = useRef<HTMLDivElement | null>(null);
   // Chosen after mount, so exactly one clip is ever requested and only when motion is allowed.
   const [clip, setClip] = useState<string | null>(null);
@@ -91,7 +94,7 @@ export default function HeroBackdrop({
   return (
     <div className="hero-bd" ref={root} aria-hidden="true">
       <picture>
-        <source media="(max-width: 767px)" srcSet={posterPhone} />
+        <source media="(max-width: 767px)" srcSet={phoneSet} sizes="100vw" />
         {/* This is the largest paint on every page that has a hero, so it is the one image that
             earns a priority hint; the scene carries intrinsic dimensions so the box is known
             before the bytes arrive. */}

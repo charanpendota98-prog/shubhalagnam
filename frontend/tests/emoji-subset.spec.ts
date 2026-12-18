@@ -19,10 +19,12 @@ for(const part of range.split(',')){
 const isEmoji=(c:number)=>(c>=0x1F300&&c<=0x1FAFF)||(c>=0x2600&&c<=0x27BF)||(c>=0x2B00&&c<=0x2BFF);
 const ROUTES=['/','/en','/register','/pricing','/castes','/channels','/matches'];
 
-test('the shipped face is a subset, not the full emoji font',async({request})=>{
+test('the subsetted face is present and small',async({request})=>{
   const res=await request.get('/icons/fonts/manavivaha-emoji-v2.woff2');
-  expect(res.status()).toBe(200);
-  expect((await res.body()).byteLength).toBeLessThan(12000);
+  // Missing and oversized are different failures: one is a broken build, the other is a font
+  // that was regenerated without the subset. Say which.
+  expect(res.status(),'the subsetted emoji face is missing from the build: regenerate it with frontend/scripts/emoji/subset.py from manifest.json').toBe(200);
+  expect((await res.body()).byteLength,'the emoji face is larger than a subset should be: manifest.json still lists the full codepoint set').toBeLessThan(12000);
 });
 
 for(const route of ROUTES)test(`every emoji on ${route} is inside the subsetted face`,async({page})=>{
