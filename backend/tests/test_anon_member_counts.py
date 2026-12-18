@@ -98,3 +98,31 @@ def test_the_public_strip_still_carries_no_name_or_contact(M, client, monkeypatc
     row = client.get("/api/home/teasers").json()["teasers"][0]
     for forbidden in ("full_name", "phone", "email", "salary", "father_name", "company"):
         assert forbidden not in row, "%s must never reach an anonymous row" % forbidden
+
+
+def test_a_signed_in_member_still_gets_the_strip_and_the_counts(M, client, monkeypatch):
+    """The half that was already safe is not the half that needed proving.
+
+    Anonymous denial and signed-in access must both be asserted, because a helper
+    that fails closed would keep every anonymous test green while handing members
+    an empty site.
+    """
+    from hardening import sign_token
+
+    monkeypatch.delenv("PUBLIC_MEMBER_COUNTS", raising=False)
+    _seed(M)
+    headers = {"X-Tsap-Token": sign_token({"tsap_id": "TSAP-ANON00"})}
+
+    teasers = client.get("/api/home/teasers", headers=headers)
+    assert teasers.status_code == 200
+    body = teasers.json()
+    assert body["count"] >= 1, "a signed-in member must still see the strip"
+    assert body["total_approved"] >= 1
+    assert "signin_required" not in body
+
+    facets = client.get("/api/facets", headers=headers)
+    assert facets.status_code == 200
+    fbody = facets.json()
+    assert fbody["total"] >= 1, "a signed-in member must still see facet counts"
+    assert "signin_required" not in fbody
+    assert any(values for values in fbody["facets"].values()), "facets must carry real counts"
