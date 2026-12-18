@@ -59,6 +59,13 @@ export async function proxy(request:NextRequest){
   *    English AND the navigation did not come from inside the site. A same-origin link
   *    to a Telugu address is a request for Telugu, and the pill writes the cookie
   *    before it navigates, so a member who asked for Telugu is never bounced back.
+  *  - THE HEADER CAN BE ABSENT. Older Safari, some in-app webviews and anything that
+  *    strips it send no sec-fetch-site at all, and absent is neither "same-origin" nor
+  *    "cross-site". It is treated like an entry from outside the site, so the preference
+  *    applies and the address moves. That is the deliberate direction: the outcome is a
+  *    URL change, never a page whose address disagrees with its text. Do not "tighten"
+  *    this into a redirect that only fires when the header is present - that would
+  *    silently stop moving every visitor whose browser strips it.
   *  - No English twin means no English address to move to: the page stays Telugu.
   *
   * Done here rather than in the layouts on purpose. The layouts are static server

@@ -1,4 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
+import {LOCALE_ROUTES,localeHref} from '../src/lib/locale-path';
+import {getLocalizedPageMetadata} from '../src/lib/metadata-i18n';
 
 /**
  * THE ADDRESS, THE LANGUAGE, THE TITLE AND THE TEXT MUST AGREE.
@@ -141,5 +143,67 @@ test('a stored preference does not change what a scriptless browser receives',as
     expect(now.lang,`${c.preference} on ${c.path}`).toBe(c.expect.lang);
     expect(now.title,`${c.preference} on ${c.path}`).toContain(c.expect.title);
     expect(now.h1,`${c.preference} on ${c.path}`).toContain(c.expect.h1);
+  }
+});
+
+/**
+ * THE SERVED TITLE IS THE TITLE THE TABLE GIVES IT.
+ *
+ * lib/lang.tsx rewrites document.title from lib/metadata-i18n's table on every page that
+ * has an entry, including on mount. So if a page's server metadata ever stops matching
+ * that table, hydration silently overwrites the real title with the table's - a page
+ * whose title in the tab is not the title its author wrote. Nothing compared the two
+ * until this test; the table was only ever checked for its own shape.
+ *
+ * A route is either checked here or listed below with the reason it cannot be, so the
+ * suite cannot go green by quietly skipping things. Each language is checked against the
+ * same table the effect reads.
+ */
+
+/** Routes this table cannot own, each with the reason it cannot. */
+const NOT_OWNED_BY_THE_TABLE: Record<string,string> = {
+  "/admin": "control-gated: without a verified control session the proxy answers /control/login, so this route never serves a page of its own here",
+  "/admin/photos": "control-gated, same as /admin",
+  "/owner": "control-gated, same as /admin",
+  "/growth": "control-gated, same as /admin",
+  "/control": "the portal entrance forwards a signed-out visitor to /control/login",
+  "/control/workspace": "control-gated, same as /admin",
+  "/control/legacy": "retired console: it only ever forwards to /control/login",
+  "/public-preview": "has no entry in the table, so the language effect leaves its own metadata alone; listed so that adding an entry later is a deliberate act and not a silent overwrite",
+};
+
+const DYNAMIC_REASON = "renders a per-record title from data (a member, an article, a caste, a review token), which a fixed table cannot own";
+
+/** The title tag is HTML-escaped; the table holds the decoded text. */
+function decodeTitle(raw:string){
+  return raw
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')
+    .replace(/&#x27;|&#39;/g,"'").replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')
+    .trim();
+}
+
+test('every static route serves the title the table gives it, in both languages',async({request})=>{
+  test.setTimeout(180_000);
+  const checked:string[]=[];
+  const explained:string[]=[];
+  for(const route of LOCALE_ROUTES){
+    const reason=route.includes("[")?DYNAMIC_REASON:NOT_OWNED_BY_THE_TABLE[route];
+    if(reason){explained.push(route);continue;}
+    for(const lang of ['te','en'] as const){
+      const path=localeHref(route,lang);
+      const copy=getLocalizedPageMetadata(route,lang);
+      expect(copy,`${path}: the table has no entry for a static route, so hydration would overwrite whatever title the page renders`).toBeTruthy();
+      const res=await request.get(path);
+      expect(res.status(),`${path} status`).toBe(200);
+      const served=decodeTitle((await res.text()).match(/<title>([\s\S]*?)<\/title>/)?.[1]??'');
+      expect(served,`${path}: the served title and the table disagree, and the language effect would overwrite the served one`).toBe(copy!.title);
+      checked.push(path);
+    }
+  }
+  // Every route is accounted for: checked in both languages, or explained once.
+  expect(checked.length/2+explained.length,'every route is either checked or explained').toBe(LOCALE_ROUTES.length);
+  // The reason map cannot rot: a route that no longer exists must be removed from it.
+  for(const route of Object.keys(NOT_OWNED_BY_THE_TABLE)){
+    expect(LOCALE_ROUTES,`${route} is listed as excluded but is not a route any more`).toContain(route);
   }
 });
