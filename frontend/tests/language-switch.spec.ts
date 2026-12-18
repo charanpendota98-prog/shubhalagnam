@@ -74,7 +74,6 @@ for (const width of [390, 1280]) {
         await page.goto(path, { waitUntil: "domcontentloaded" });
 
         await clickEnglish(page);
-        await page.waitForURL((u) => u.pathname === "/en" || u.pathname.startsWith("/en/"), { timeout: 15_000 });
 
         // The path is preserved: /castes goes to /en/castes, not to /en.
         const expected = path === "/" ? "/en" : `/en${path}`;
