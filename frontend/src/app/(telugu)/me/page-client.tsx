@@ -786,7 +786,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (ageMin > ageMax) {
-      setMsg({ ok: false, text: te ? "Min Age, Max Age కంటే ఎక్కువగా ఉండకూడదు." : "Minimum age must not exceed maximum age." });
+      setMsg({ ok: false, text: te ? "కనిష్ఠ వయస్సు గరిష్ఠ వయస్సు కంటే ఎక్కువ ఉండకూడదు." : "Minimum age must not exceed maximum age." });
       return;
     }
     const heightCentimeters = (height: string) => {
@@ -797,7 +797,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
     };
     const minHeight = heightCentimeters(heightMin), maxHeight = heightCentimeters(heightMax);
     if (minHeight !== null && maxHeight !== null && minHeight > maxHeight) {
-      setMsg({ ok: false, text: te ? "Min Height, Max Height కంటే ఎక్కువగా ఉండకూడదు." : "Minimum height must not exceed maximum height." });
+      setMsg({ ok: false, text: te ? "కనిష్ఠ ఎత్తు గరిష్ఠ ఎత్తు కంటే ఎక్కువ ఉండకూడదు." : "Minimum height must not exceed maximum height." });
       return;
     }
     setSaving(true);
