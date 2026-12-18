@@ -1,7 +1,7 @@
 import {NextResponse,type NextRequest} from "next/server";
 import {controlCookieName,verifyControlCookie} from "@/lib/control-session";
 import {isServiceResourcePath} from "@/lib/reserved-resources.mjs";
-import {hasEnglishRoute} from "@/lib/locale-path";
+import {hasEnglishRoute,localeHref} from "@/lib/locale-path";
 import {restrictedRoutePolicy,restrictedRouteLoginPath} from "@/lib/restricted-routes";
 
 // App Router's thrown notFound() can return an empty error shell before hydration
@@ -42,6 +42,40 @@ export async function proxy(request:NextRequest){
   if(policy==="portal")return verified?NextResponse.next():NextResponse.redirect(login);
   if(!session)return NextResponse.redirect(login);
   if(!verified)return NextResponse.next({status:404});
+ }
+ /* THE LANGUAGE PREFERENCE MOVES THE ADDRESS OR IT DOES NOTHING.
+  *
+  * A member who taps the pill on a pristine page is navigated to the English address,
+  * so the language they are reading is in the URL. On a page holding typed work the
+  * client rewrites the address in place instead of navigating (lib/lang.tsx). What was
+  * missing is the third case: a member who already chose English, arriving at a Telugu
+  * address from a bookmark, a typed URL or a link somewhere else.
+  *
+  * That is decided here, before the document is rendered, and in one direction only.
+  *  - /en is an explicit request for English. It outranks any stored preference and is
+  *    never redirected, so a Telugu preference cannot turn /en into a Telugu page with
+  *    an English address - the defect this exists to end.
+  *  - A Telugu address is redirected to its /en twin only when the visitor prefers
+  *    English AND the navigation did not come from inside the site. A same-origin link
+  *    to a Telugu address is a request for Telugu, and the pill writes the cookie
+  *    before it navigates, so a member who asked for Telugu is never bounced back.
+  *  - No English twin means no English address to move to: the page stays Telugu.
+  *
+  * Done here rather than in the layouts on purpose. The layouts are static server
+  * components; reading cookies() in one would opt every page under it into dynamic
+  * rendering, and the prerendered HTML is what a crawler and a browser without
+  * JavaScript are served. The proxy runs before render, keeps those pages static, and
+  * already owns this app's route-level redirects and 404s. No cookie, no redirect, so
+  * the no-JavaScript and crawler answers are exactly what they were.
+  */
+ const englishAddress=p==="/en"||p.startsWith("/en/");
+ if((request.method==="GET"||request.method==="HEAD")&&!englishAddress&&hasEnglishRoute(p)&&request.cookies.get("mv_lang")?.value==="en"&&request.headers.get("sec-fetch-site")!=="same-origin"){
+  const english=new URL(localeHref(p,"en"),request.url);
+  english.search=request.nextUrl.search;
+  const moved=NextResponse.redirect(english,307);
+  // The answer depends on a cookie, so no shared cache may keep it.
+  moved.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
+  return moved;
  }
  const service=isServiceResourcePath(p);
  const staticFile=new Set(["/favicon.ico","/favicon.png","/og-image.png","/logo.png","/dp-tsbride.png","/dp-tsgroom1.png","/vercel.svg","/next.svg","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml"]).has(p);

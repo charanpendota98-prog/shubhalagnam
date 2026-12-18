@@ -7,9 +7,11 @@ import { getLocalizedPageMetadata } from "@/lib/metadata-i18n";
 import {baseLocalePath,localeHref,hasEnglishRoute} from "@/lib/locale-path";
 export type Lang = "te" | "en";
 const STORE_KEY = "tsap_lang";
-/** The cookie is what makes a language choice survive a reload even on a page that
- *  repainted in place instead of navigating. The URL is the address; the cookie is
- *  the memory. Both are written on every toggle. */
+/** The cookie is how the SERVER learns the preference, and the server is the only thing
+ *  that may act on it: a visitor who prefers English is moved from a Telugu address to
+ *  its /en twin before the page is rendered (src/proxy.ts). It never decides what a
+ *  given address renders - that is the URL's job, and a stored preference that could
+ *  override the address is the defect this cookie now cannot cause. */
 const COOKIE_KEY = "mv_lang";
 const EVENT_NAME = "manavivaha:language";
 
@@ -76,6 +78,44 @@ function applyDocumentLanguage(lang: Lang) {
   root.dataset.lang = lang;
 }
 
+/** The tab, the history entry and the bookmark carry the title, so it is part of the
+ *  language and moves in the same call as documentElement.lang and the text.
+ *
+ *  It used to move one render later, from LocalizedHeadMetadata's effect: the body
+ *  would repaint in English, lang would say en-IN, and the title would still be the
+ *  Telugu one until React committed and ran the effect. Three things that describe one
+ *  document cannot be allowed to disagree for a frame - a member reads the tab, and a
+ *  page that says Telugu in the tab while it reads English is the same defect as an
+ *  /en address that renders Telugu.
+ *
+ *  A path with no localized copy of its own (a member profile, a CMS page) keeps the
+ *  title the server gave it: those titles are data, not language. */
+function applyDocumentTitle(lang: Lang, pathname?: string) {
+  try {
+    const copy = getLocalizedPageMetadata(baseLocalePath(pathname ?? window.location.pathname), lang);
+    if (copy) document.title = copy.title;
+  } catch { /* no document, nothing to title */ }
+}
+
+/** Rewrite the address of the document the member is already on, without navigating.
+ *
+ *  This is the case the invariant could not be met without: a page holding typed work
+ *  repaints in place rather than reloading (see setLang), so the address would keep
+ *  saying Telugu while the page reads English. replaceState moves the address and keeps
+ *  everything else - typed values, a chosen file, an upload, a single-use result - where
+ *  it is. It is the only way to keep both promises at once.
+ *
+ *  history.state is passed through untouched: the App Router keeps its own entry state
+ *  there, and dropping it breaks back and forward for the rest of the session. */
+function moveAddress(lang: Lang) {
+  try {
+    const here = window.location.pathname + window.location.search + window.location.hash;
+    const twin = localeHref(window.location.pathname, lang) + window.location.search + window.location.hash;
+    if (twin === here) return;
+    window.history.replaceState(window.history.state, "", twin);
+  } catch { /* an address that cannot be rewritten is still better than a reload */ }
+}
+
 type Ctx = { lang: Lang; setLang: (lang: Lang) => void; t: (te: string, en: string) => string };
 const LangCtx = createContext<Ctx | null>(null);
 
@@ -108,23 +148,14 @@ function LocalizedHeadMetadata({ lang }: { lang: Lang }) {
   return null;
 }
 
-/** Persist the choice twice: localStorage for this tab's own reads, and a cookie so a
- *  reload can restore it even when the switch did not navigate. */
+/** Persist the choice twice: localStorage for this tab's own reads, and a cookie because
+ *  the server is what moves a returning English-preferring visitor from a Telugu address
+ *  to its /en twin (src/proxy.ts). The address still decides what a page renders. */
 function remember(lang: Lang) {
   try { localStorage.setItem(STORE_KEY, lang); } catch { /* storage can be disabled */ }
   try { document.cookie = `${COOKIE_KEY}=${lang}; path=/; max-age=31536000; samesite=lax`; } catch { /* cookies can be disabled */ }
 }
 
-function storedLang(): Lang | null {
-  try {
-    const hit = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${COOKIE_KEY}=`));
-    if (hit) {
-      const value = hit.split("=")[1];
-      if (value === "te" || value === "en") return value;
-    }
-  } catch { /* cookies can be disabled */ }
-  return null;
-}
 
 /** Is there typed work on this page that a navigation would destroy?
  *
@@ -159,8 +190,9 @@ function holdsUnrecoverableResult(): boolean {
    nothing is stored per field.
 
    What it gives up: a member who types and then clears the field still counts as touched
-   and gets a repaint instead of a navigation. That is the safe direction - it keeps a URL
-   that holds the old language rather than losing work that cannot come back. */
+   and gets a repaint instead of a navigation. That is the safe direction - it keeps the
+   typed work and rewrites the address to match the language it repainted into, rather
+   than reloading and losing the work to get the address right. */
 let documentTouched = false;
 
 function noteTrustedInput(event: Event) {
@@ -186,6 +218,7 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
 
   const update = useCallback((next: Lang, persist: boolean) => {
     applyDocumentLanguage(next);
+    applyDocumentTitle(next);
     setLangState(next);
     if (persist) {
       try { localStorage.setItem(STORE_KEY, next); } catch { /* storage may be disabled */ }
@@ -199,26 +232,15 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
 
   useEffect(() => {
     update(initialLang, false);
-    /* The URL decides first. Where it does not say, the cookie does: a visitor who chose
-       English on a page that repainted in place must not be dropped back into Telugu by
-       a reload. Only a route with an /en twin is eligible, because the others have no
-       English address to be on. */
-    /* Both directions, or the choice evaporates. A member on /en who taps Telugu repaints
-       in place and stays on the /en address; on reload this effect used to look at the URL,
-       see /en, and serve English - accepting the choice and then discarding it, which is
-       worse than never offering the switch. Remembered language now wins over the URL
-       prefix whichever way the two disagree, and only a route with an /en twin moves. */
-    const remembered = storedLang();
-    const path = window.location.pathname;
-    const base = baseLocalePath(path);
-    const hasTwin = hasEnglishRoute(base);
-    if (remembered === "en" && !path.startsWith("/en") && hasTwin) {
-      update("en", false);
-      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "en" } }));
-    } else if (remembered === "te" && path.startsWith("/en") && hasTwin) {
-      update("te", false);
-      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "te" } }));
-    }
+    /* THE ADDRESS DECIDES, AND THIS EFFECT NO LONGER ARGUES WITH IT.
+       It used to read the mv_lang cookie and force the remembered language onto the
+       document in both directions. That is what produced the live defect: /en, which is
+       an explicit request for English, was rendered in Telugu (with lang=te-IN) because
+       the member had once tapped Telugu, and the reverse left English text at a Telugu
+       address. The provider now starts from the language of the route group the server
+       rendered, and the only thing a stored preference can still do is move a visitor
+       from a Telugu address to its /en twin - one direction, on the server, before
+       render (src/proxy.ts). */
   }, [initialLang, update]);
 
   const setLang = useCallback((next: Lang) => {
@@ -228,14 +250,16 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
     /* Navigate only when the address can change and there is nothing to lose. A
        pristine page navigates, so the English address is shareable and the language
        is in the URL. A page with typed input repaints in place, so a half-filled form
-       is never thrown away; the cookie still carries the choice across a reload. */
+       is never thrown away - and its address is rewritten to match what it now shows,
+       because an address that says Telugu while the page reads English is the defect
+       this switch used to cause. */
     const twin = hasEnglishRoute(base);
     /* An upload in flight is held: a navigation aborts the request and the member has to
        pick the file again. The page marks itself busy for the duration rather than the
        switch guessing, because only the upload knows when it has settled. */
     let busy = false;
     try { busy = document.documentElement.dataset.langBusy === "1"; } catch { /* ignore */ }
-    if (!twin || busy || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);return;}
+    if (!twin || busy || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);moveAddress(next);return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
     repaint(next);
