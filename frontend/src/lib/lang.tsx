@@ -4,9 +4,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { usePathname } from "next/navigation";
 import { getLocalizedPageMetadata } from "@/lib/metadata-i18n";
 
-import {baseLocalePath,localeHref,hasEnglishRoute,usesInPlaceLanguage} from "@/lib/locale-path";
+import {baseLocalePath,localeHref,hasEnglishRoute} from "@/lib/locale-path";
 export type Lang = "te" | "en";
 const STORE_KEY = "tsap_lang";
+/** The cookie is what makes a language choice survive a reload even on a page that
+ *  repainted in place instead of navigating. The URL is the address; the cookie is
+ *  the memory. Both are written on every toggle. */
+const COOKIE_KEY = "mv_lang";
 const EVENT_NAME = "manavivaha:language";
 
 let currentLang: Lang = "te";
@@ -52,6 +56,50 @@ function LocalizedHeadMetadata({ lang }: { lang: Lang }) {
   return null;
 }
 
+/** Persist the choice twice: localStorage for this tab's own reads, and a cookie so a
+ *  reload can restore it even when the switch did not navigate. */
+function remember(lang: Lang) {
+  try { localStorage.setItem(STORE_KEY, lang); } catch { /* storage can be disabled */ }
+  try { document.cookie = `${COOKIE_KEY}=${lang}; path=/; max-age=31536000; samesite=lax`; } catch { /* cookies can be disabled */ }
+}
+
+function storedLang(): Lang | null {
+  try {
+    const hit = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${COOKIE_KEY}=`));
+    if (hit) {
+      const value = hit.split("=")[1];
+      if (value === "te" || value === "en") return value;
+    }
+  } catch { /* cookies can be disabled */ }
+  return null;
+}
+
+/** Is there typed work on this page that a navigation would destroy?
+ *
+ *  Deliberately conservative: a text-like field holding a non-empty value, a checked
+ *  consent-style box the visitor ticked, a chosen file, or a textarea with anything in
+ *  it. A search box with a query counts, because losing it is the same surprise. It is
+ *  better to repaint when we did not need to than to discard a form. */
+function hasUnsavedInput(): boolean {
+  try {
+    const fields = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, select"));
+    return fields.some((el) => {
+      const tag = el.tagName.toLowerCase();
+      if (tag === "input") {
+        const input = el as HTMLInputElement;
+        const type = (input.type || "text").toLowerCase();
+        if (type === "hidden" || type === "submit" || type === "button" || type === "reset") return false;
+        if (type === "file") return (input.files?.length ?? 0) > 0;
+        if (type === "checkbox" || type === "radio") return input.checked;
+        return input.value.trim().length > 0;
+      }
+      if (tag === "textarea") return (el as HTMLTextAreaElement).value.trim().length > 0;
+      const select = el as HTMLSelectElement;
+      return select.value.trim().length > 0;
+    });
+  } catch { return true; }
+}
+
 export function LangProvider({ children, initialLang = "te" }: { children: React.ReactNode; initialLang?: Lang }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
 
@@ -63,18 +111,38 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
     }
   }, []);
 
+  const repaint = useCallback((next: Lang) => {
+    update(next, true);
+    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: next } }));
+  }, [update]);
+
   useEffect(() => {
     update(initialLang, false);
+    /* The URL decides first. Where it does not say, the cookie does: a visitor who chose
+       English on a page that repainted in place must not be dropped back into Telugu by
+       a reload. Only a route with an /en twin is eligible, because the others have no
+       English address to be on. */
+    const remembered = storedLang();
+    const path = window.location.pathname;
+    if (remembered === "en" && !path.startsWith("/en") && hasEnglishRoute(baseLocalePath(path))) {
+      update("en", false);
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "en" } }));
+    }
   }, [initialLang, update]);
 
   const setLang = useCallback((next: Lang) => {
-    if(next === "en" && !hasEnglishRoute(window.location.pathname)) return;
-    try {localStorage.setItem(STORE_KEY,next);} catch { /* storage can be disabled */ }
-    if(usesInPlaceLanguage(window.location.pathname)){update(next,true);window.dispatchEvent(new CustomEvent(EVENT_NAME,{detail:{lang:next}}));return;}
+    const base = baseLocalePath(window.location.pathname.split(/[?#]/)[0]);
+    if(next === "en" && !hasEnglishRoute(base)) return;
+    remember(next);
+    /* Navigate only when the address can change and there is nothing to lose. A
+       pristine page navigates, so the English address is shareable and the language
+       is in the URL. A page with typed input repaints in place, so a half-filled form
+       is never thrown away; the cookie still carries the choice across a reload. */
+    const twin = hasEnglishRoute(base);
+    if (!twin || hasUnsavedInput()) {repaint(next);return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
-    update(next, true);
-    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: next } }));
+    repaint(next);
   }, [update]);
 
   const value = useMemo<Ctx>(() => ({
