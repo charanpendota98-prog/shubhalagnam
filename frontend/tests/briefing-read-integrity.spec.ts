@@ -21,9 +21,37 @@ for(const mode of ['sparse','owner','matches-object','tips-object','profile-null
  else{await expect(panel.getByRole('alert')).toBeVisible();await expect(panel.getByText('Fictional candidate',{exact:false})).toHaveCount(0);recover();await panel.getByRole('button').click();await expect(panel.getByText('Fictional candidate',{exact:false})).toBeVisible()}
  expect(errors).toEqual([]);expect(writes()).toBe(0);
 });
-test('briefing ignores superseded response after language change',async({page})=>{
+test('briefing ignores a superseded response across a language switch',async({page})=>{
+ /* The contract changed on 2026-12-18: a route with an /en twin now NAVIGATES when the
+    language is switched, so the choice lives in the address and survives a reload. That
+    removes the race this test used to exercise - the document is replaced, so there is no
+    in-flight request left on the page the member is looking at. Every route that used to
+    swap in place has a twin (36 static routes and the dynamic shapes were checked), so
+    in-place switching is unreachable rather than merely unused.
+
+    What protects the old property now, stated rather than assumed:
+    - the reload is the guard: a response to a request issued by the previous document
+      cannot paint into the new one;
+    - tests/language-switch.spec.ts asserts the address changes and survives a reload on
+      eleven routes, which is what makes the reload the mechanism rather than a hope;
+    - this test still asserts the stale payload never renders, because a stale response can
+      also arrive from a retry, not only from a language change.
+    The assertions below are non-empty and language-specific on purpose: an empty-to-empty
+    comparison passes for the wrong reason. */
  let release!:()=>void;const pending=new Promise<void>(resolve=>release=resolve);let started=false,reads=0;
  await page.addInitScript(()=>{localStorage.setItem('tsap_id','TEST-BRIEFING');localStorage.setItem('tsap_lang','en')});
  await page.route('**/api/**',async r=>{const p=new URL(r.request().url()).pathname;if(p==='/api/auth/verify')return r.fulfill({json:{valid:true,tsap_id:owner}});if(p.includes('/assistant/briefing/')){reads++;const d=brief();if(reads===1){started=true;await pending;d.summary_telugu='STALE SUMMARY'}else d.summary_telugu='CURRENT SUMMARY';return r.fulfill({json:d})}return r.fulfill({json:{success:true,items:[]}})});
- await page.goto(localeHref('/me','en'));await page.locator('.account-activity summary').click();await expect.poll(()=>started).toBe(true);await page.getByRole('button',{name:'తెలుగులో చూపించండి',exact:true}).first().click();await expect(page).toHaveURL(/\/me$/);await expect(page.locator('.account-activity')).toHaveAttribute('open','');await expect(page.getByText('CURRENT SUMMARY',{exact:true})).toBeVisible();release();await page.waitForTimeout(350);await expect(page.getByText('CURRENT SUMMARY',{exact:true})).toBeVisible();await expect(page.getByText('STALE SUMMARY',{exact:true})).toHaveCount(0);
+ await page.goto(localeHref('/me','en'));await page.locator('.account-activity summary').click();await expect.poll(()=>started).toBe(true);
+ await page.getByRole('button',{name:'తెలుగులో చూపించండి',exact:true}).first().click();
+ // The address is the assertion: the toggle navigates to the Telugu twin of /me.
+ await page.waitForURL(u=>u.pathname==='/me',{timeout:15_000});await page.waitForTimeout(900);
+ expect(new URL(page.url()).pathname).toBe('/me');
+ expect(await page.evaluate(()=>document.documentElement.lang)).toBe('te-IN');
+ await page.locator('.account-activity summary').click();
+ // Non-empty and language-specific: a page that never switched cannot show this heading.
+ await expect(page.getByRole('heading',{name:'పరిశీలించడానికి ప్రొఫైళ్లు',exact:true})).toBeVisible();
+ await expect(page.getByText('CURRENT SUMMARY',{exact:true})).toBeVisible();
+ release();await page.waitForTimeout(350);
+ await expect(page.getByText('CURRENT SUMMARY',{exact:true})).toBeVisible();
+ await expect(page.getByText('STALE SUMMARY',{exact:true})).toHaveCount(0);
 });
