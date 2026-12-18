@@ -1,4 +1,5 @@
 "use client";
+import { termsPromotionPhrase, termsServicePhrase } from "@/lib/channel-status";
 import "@/components/trust-workspace.css";
 
 /** TERMS OF USE — neat Telugu / clean English via toggle. */
@@ -34,14 +35,14 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>మన వివాహ (Manavivaha) ఒక <b>Telugu matrimony platform</b> — Telangana, Andhra Pradesh &amp;
-                other-state/NRI Telugu families కి <b>profiles + channels + WhatsApp sharing</b> service.</li>
+                other-state/NRI Telugu families కి <b>{termsServicePhrase(te)}</b>.</li>
               <li>మేము <b>broker కాదు, marriage guarantee ఇవ్వము</b> — మా పని: correct profiles ని correct families కి చేర్చడం,
                 safe &amp; respect తో.</li>
               <li>Website: {SITE_CONFIG.domain} • Telegram channel directory • WhatsApp sharing • Telegram: {SITE_CONFIG.officialChannel}</li>
             </>
           ) : (
             <>
-              <li>మన వివాహ (Manavivaha) is a <b>Telugu matrimony platform</b> — a <b>profiles + channels + WhatsApp sharing</b> service
+              <li>మన వివాహ (Manavivaha) is a <b>Telugu matrimony platform</b> — a <b>{termsServicePhrase(te)}</b>
                 for Telangana, Andhra Pradesh &amp; other-state/NRI Telugu families.</li>
               <li>We are <b>not brokers and give no marriage guarantee</b> — our job: bringing the right profiles to the right families,
                 safely &amp; respectfully.</li>
@@ -81,14 +82,14 @@ export default function TermsPage() {
             <>
               <li>ఇచ్చే details <b>నిజం</b> గా ఉండాలి — age, marital status, job, income, caste, photo.</li>
               <li>Fake ఫోటోలు, ఇతరుల ఫోటోలు, edit చేసిన ఫోటోలు → <b>వెంటనే ban</b> + legal action.</li>
-              <li>మీ profile కి copyright మీదే. Profile post ని మా channels/WhatsApp లో promote చెయ్యడానికి <b>permission ఇస్తున్నారు</b> (name, photo, details తో — మీ privacy settings బట్టి).</li>
+              <li>మీ profile కి copyright మీదే. Profile post ని {termsPromotionPhrase(te)} promote చెయ్యడానికి <b>permission ఇస్తున్నారు</b> (name, photo, details తో — మీ privacy settings బట్టి).</li>
               <li>Photo private mode / watermark — ఈ options ఉన్నాయి, మీ ఇష్టం.</li>
             </>
           ) : (
             <>
               <li>Details you give must be <b>true</b> — age, marital status, job, income, caste, photo.</li>
               <li>Fake photos, other people&apos;s photos, morphed images → <b>immediate ban</b> + legal action.</li>
-              <li>Your profile&apos;s copyright stays yours. You give <b>permission</b> to promote your profile post on our channels/WhatsApp (name, photo, details — per your privacy settings).</li>
+              <li>Your profile&apos;s copyright stays yours. You give <b>permission</b> to promote your profile post on {termsPromotionPhrase(false)} (name, photo, details — per your privacy settings).</li>
               <li>Photo private mode / watermark — these options exist, your choice.</li>
             </>
           )}
@@ -131,7 +132,7 @@ export default function TermsPage() {
             <>
               <li><b>Asking for advance / registration / visa / hospital money</b> — this is fraud. On report: ban + police complaint.</li>
               <li>Harassment, caste/religion abuse, stalking, repeated unwanted requests.</li>
-              <li>Posting business promotions, ads, or other websites&apos; links in channels/WhatsApp.</li>
+              <li>Posting business promotions, ads, or other websites&apos; links in {termsPromotionPhrase(te)}.</li>
               <li>Sharing other profiles&apos; data (photos/numbers) outside.</li>
               <li>Automated scraping, bots, bulk fake registrations.</li>
             </>
