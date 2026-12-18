@@ -119,9 +119,11 @@ for (const lang of ["te", "en"] as const) {
     }) => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await page.goto(localeHref("/channels", lang));
-      const pills = page.locator(
-        'a[aria-label*="Telegram"], a[aria-label*="టెలిగ్రామ్"]',
-      );
+      // By destination, not by copy. The pill's aria-label carries the English word
+      // "Telegram" in both locales, so the Telugu alternative was dead weight that looked
+      // locale-aware and the i18n guard was right to name it. Every Telegram listing link
+      // points at t.me, which no copy change can break.
+      const pills = page.locator('a[href*="t.me/"]');
       await expect(pills).toHaveCount(TELEGRAM_PILLS);
       for (let i = 0; i < TELEGRAM_PILLS; i++) {
         const pill = pills.nth(i);
