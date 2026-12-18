@@ -39,7 +39,10 @@ REASONS = {
     "BAD_FORMAT": ("Not a valid photo file", "ఇది సరైన ఫోటో ఫైల్ కాదు — JPG/PNG/WebP పెట్టండి"),
     "TOO_BIG": ("Photo larger than 5 MB", "ఫోటో 5MB కన్నా పెద్దది — చిన్న ఫోటో పంపండి"),
     "TOO_SMALL_FILE": ("Photo file is empty/corrupt", "ఫోటో ఖాళీ/పాడైంది — మళ్లీ upload చెయ్యండి"),
-    "LOW_RES": ("Image resolution too low", "ఫోటో resolution చాలా తక్కువ — high-quality original photo పెట్టండి (min 350px)"),
+    # The English line said only "Image resolution too low" while the Telugu one
+    # named the minimum; a member reading English was told the photo was wrong
+    # without being told what would be right.
+    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least 350 pixels on the shorter side.", "ఫోటో resolution చాలా తక్కువ — high-quality original photo పెట్టండి (min 350px)"),
     "IMAGE_DIMENSIONS": ("Image dimensions are too large", "ఫోటో dimensions చాలా ఎక్కువగా ఉన్నాయి — చిన్న resolution ఉన్న copy పంపండి"),
     "ANIMATED": ("Animated images are not supported", "Animated చిత్రం వద్దు — ఒకే ఫ్రేమ్ ఉన్న అసలు ఫోటో పంపండి"),
     "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
