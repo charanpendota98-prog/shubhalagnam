@@ -33,12 +33,35 @@ async function stubApi(page: Page) {
   await page.route("**/api/**", (r) => r.fulfill({ json: API_STUB }));
 }
 
-/** The toggle is client state: clicking before hydration does nothing. */
+/**
+ * The toggle is client state: a click before hydration does nothing.
+ *
+ * This used to be a fixed 900ms sleep, and it flaked once in 66 runs at 1280 on
+ * /blog - the click landed before hydration, the URL never moved, and the test
+ * timed out looking exactly like a product failure. A sleep is a guess about
+ * hydration; the condition below is a fact about the control.
+ *
+ * If the first click still produces no navigation, that is printed before a single
+ * retry, because a retry that hides the flake would make this spec prove nothing.
+ * The retry is skipped entirely if the address already moved.
+ */
+const isEnglishUrl = (url: URL) => url.pathname === "/en" || url.pathname.startsWith("/en/");
+
 async function clickEnglish(page: Page) {
-  await page.waitForTimeout(900);
   const toggle = page.getByRole("button", { name: "English" }).first();
   await expect(toggle).toBeVisible();
+  await expect(toggle).toBeEnabled();
   await toggle.click();
+  try {
+    await page.waitForURL(isEnglishUrl, { timeout: 5_000 });
+  } catch {
+    if (isEnglishUrl(new URL(page.url()))) return;
+    console.log(
+      `[language-switch] first click produced no navigation within 5s; address is still ${page.url()}. ` +
+      `Clicking once more so the failure is visible rather than swallowed.`
+    );
+    await page.getByRole("button", { name: "English" }).first().click();
+  }
 }
 
 for (const width of [390, 1280]) {
