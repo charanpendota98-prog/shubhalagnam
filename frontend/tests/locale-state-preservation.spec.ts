@@ -18,10 +18,16 @@ async function pickByKeyboard(page: Page, loc: Locator, value: string) {
 }
 
 async function switchLanguage(page:Page,from:string){
- const url=page.url();await page.evaluate(()=>{(window as any).__localeStateDocument='kept'});
+ const before=new URL(page.url());const to=from==='te'?'en':'te';
+ await page.evaluate(()=>{(window as any).__localeStateDocument='kept'});
  await page.getByRole('button',{name:from==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().click();
  await expect(page.locator('html')).toHaveAttribute('lang',from==='te'?'en-IN':'te-IN');
- expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__localeStateDocument)).toBe('kept');
+ /* Same document - nothing reloaded, so nothing typed was lost - and its address now
+    says which language it is reading. The address used to be left alone here, which
+    meant a page could read English at a Telugu address; the rewrite is what keeps the
+    two from disagreeing without throwing the member's work away. */
+ expect(new URL(page.url()).pathname).toBe(localeHref(before.pathname,to));
+ expect(await page.evaluate(()=>(window as any).__localeStateDocument)).toBe('kept');
 }
 // Fill helper inserted from the existing bilingual synthetic registration fixture.
 async function fill(page:Page,lang:string){
@@ -120,9 +126,9 @@ test('the header language toggle preserves typed state instead of reloading a wo
  // visitor who switches language keeps what they had already typed, stays on the same
  // document, and is never reloaded mid-workflow.
  await page.addInitScript(()=>localStorage.setItem('tsap_lang','en'));await page.route('**/api/**',r=>r.fulfill({json:{password_login:true,phone_otp:false,passkeys_configured:false}}));
- await page.goto('/login');await page.locator('#login-phone').fill('9000000001');await page.locator('#login-pw').fill('synthetic-test-only');const url=page.url();await page.evaluate(()=>{(window as any).__langSame=true});
+ await page.goto('/login');await page.locator('#login-phone').fill('9000000001');await page.locator('#login-pw').fill('synthetic-test-only');await page.evaluate(()=>{(window as any).__langSame=true});
  await page.getByRole('button',{name:'Show in English',exact:true}).first().click();
- await expect(page.locator('html')).toHaveAttribute('lang','en-IN');await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');await expect(page.locator('#login-phone')).toHaveValue('9000000001');expect(page.url()).toBe(url);expect(await page.evaluate(()=>(window as any).__langSame)).toBe(true);
+ await expect(page.locator('html')).toHaveAttribute('lang','en-IN');await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');await expect(page.locator('#login-phone')).toHaveValue('9000000001');expect(new URL(page.url()).pathname).toBe('/en/login');expect(await page.evaluate(()=>(window as any).__langSame)).toBe(true);
 });
 for(const lang of ['te','en'])test(`home search filters survive language ${lang}`,async({page})=>{
  // The control is relabelled when the language switches, so the locator has to be
@@ -168,10 +174,11 @@ test('a page that repainted in place still remembers the choice after a reload',
  await page.goto('/login');
  await page.locator('#login-phone').fill('9000000001');
  await page.locator('#login-pw').fill('synthetic-test-only');
- const url=page.url();
  await page.getByRole('button',{name:'Show in English',exact:true}).first().click();
  await expect(page.locator('html')).toHaveAttribute('lang','en-IN');
- expect(page.url()).toBe(url);
+ // The address carries the choice now, so the reload lands on the English page - the
+ // cookie is no longer the only thing standing between the member and Telugu.
+ expect(new URL(page.url()).pathname).toBe('/en/login');
  await expect(page.locator('#login-pw')).toHaveValue('synthetic-test-only');
  await page.reload({waitUntil:'domcontentloaded'});
  await expect(page.locator('html')).toHaveAttribute('lang','en-IN');

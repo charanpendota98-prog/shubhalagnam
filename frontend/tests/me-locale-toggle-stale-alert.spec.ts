@@ -127,6 +127,20 @@ async function openPanel(page: Page, lang: Locale, panel: Panel) {
  *  not move, which was true while 36 routes repainted in place; it is not the contract
  *  any more. What the tests below still check is the thing that matters: the note does
  *  not reappear in the wrong language. */
+/** DID THE DOCUMENT SURVIVE THE TOGGLE, OR DID THE SWITCH NAVIGATE?
+ *
+ *  The address cannot answer this any more. On a page holding typed work the switch
+ *  repaints and rewrites the address in place with history.replaceState, so an address
+ *  that changed no longer means a document that reloaded - and reading it that way made
+ *  these branches open a panel that was already open and wait 90 seconds for a tab that
+ *  had never closed. A marker written before the toggle and read after it answers the
+ *  question the branches actually ask: is this still the same document? */
+async function documentSurvives(page: Page, act: () => Promise<unknown>): Promise<boolean> {
+  await page.evaluate(() => { (window as any).__meDocumentMarker = String(Math.random()); });
+  await act();
+  return page.evaluate(() => Boolean((window as any).__meDocumentMarker));
+}
+
 async function toggleLanguage(page: Page, from: Locale): Promise<Locale> {
   const to = from === 'te' ? 'en' : 'te';
   await page.getByRole('button', {name: from === 'te' ? 'Show in English' : 'తెలుగులో చూపించండి', exact: true}).click();
@@ -142,15 +156,15 @@ for (const panel of ['preferences', 'edit', 'streak'] as Panel[]) for (const kin
   await mockMemberApi(page, kind);
   await page.goto(localeHref('/me', lang));
   await saveFromPanel(page, lang, panel, kind);
-  const urlBefore = page.url();
-  const other = await toggleLanguage(page, lang);
+  const keptDocument = await documentSurvives(page, async () => await toggleLanguage(page, lang));
+  const other: Locale = lang === 'te' ? 'en' : 'te';
   /* Two outcomes, both intended. A page holding typed input repaints in place and keeps
      its panel, so the note can be looked for immediately. A page holding none - streak,
      boost - navigates, the panel closes with the reload, and the note that lived in
      client memory is gone. That loss is recorded in the commit rather than hidden by a
      helper: it is the same loss a plain reload causes, and the language switch is only
      the first thing that made us look at it. */
-  if (page.url() !== urlBefore) await openPanel(page, other, panel);
+  if (!keptDocument) await openPanel(page, other, panel);
   await expect(actionIn(page, panel, other)).toBeVisible();
   await expect(noteIn(page, panel, kind, lang)).toHaveCount(0);
   await expect(noteIn(page, panel, kind, other)).toHaveCount(0);
@@ -295,8 +309,7 @@ for (const claimOk of [true, false]) for (const lang of LOCALES) test(`me boost 
   await utr.fill('123456789012');
   await page.getByRole('button', {name: lang === 'en' ? 'Submit UTR' : 'సమర్పించు', exact: true}).click();
   await expect(payNote(page, PAY[key][lang])).toBeVisible();
-  const boostUrl = page.url();
-  await toggleLanguage(page, lang);
+  const keptDocument = await documentSurvives(page, async () => await toggleLanguage(page, lang));
   /* The UTR note is client state and does not survive a navigation, so on a page that
      navigated it is gone rather than translated. That loss is recorded in the commit
      that shipped the navigation change; what this test still proves is that the note
@@ -306,7 +319,7 @@ for (const claimOk of [true, false]) for (const lang of LOCALES) test(`me boost 
      repaints in place and the note is TRANSLATED. A page holding none - the success case,
      where the field is cleared - navigates, and the note is GONE. Both are the design; the
      second is the known loss recorded in the commit that shipped the navigation change. */
-  if (page.url() === boostUrl) {
+  if (keptDocument) {
     await expect(payNote(page, PAY[key][other])).toBeVisible();
     await expect(payNote(page, PAY[key][lang])).toHaveCount(0);
     await expect(page.getByText('syn-order-1', {exact: false})).toBeVisible();
@@ -323,15 +336,14 @@ for (const lang of LOCALES) test(`me boost payment-confirmed box survives and is
   await openBoostPay(page, lang, 'razorpay', true);
   await page.getByRole('button', {name: /Razorpay/}).click();
   await expect(payNote(page, PAY.confirmed[lang])).toBeVisible();
-  const confirmedUrl = page.url();
-  await toggleLanguage(page, lang);
+  const keptDocument = await documentSurvives(page, async () => await toggleLanguage(page, lang));
   /* THE PAYMENT-CONFIRMED BOX DOES NOT SURVIVE A NAVIGATION, and this is the one on the
      known-loss list that matters: a member who sees a payment confirmation vanish because
      they tapped the language pill will think the payment did not happen. It is recorded
      in the commit that shipped the navigation change as a product question - making it
      durable in sessionStorage and re-rendering after navigation - and until that lands,
      the honest assertion is that it is gone rather than that it is translated. */
-  if (page.url() === confirmedUrl) {
+  if (keptDocument) {
     await expect(payNote(page, PAY.confirmed[other])).toBeVisible();
     await expect(payNote(page, PAY.confirmed[lang])).toHaveCount(0);
     // Neither the collapsed pack control nor the expanded order form may come back.
