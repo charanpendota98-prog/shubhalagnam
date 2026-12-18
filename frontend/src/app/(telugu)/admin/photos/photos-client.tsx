@@ -7,6 +7,7 @@ import { Camera } from "lucide-react";
  * Admin key (X-Admin-Key) tho matrame. Wrong-person/group/celebrity → reject + Telugu reason.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import Link from "@/components/LocaleLink";
@@ -47,16 +48,25 @@ export default function AdminPhotosPage() {
   const [busy, setBusy] = useState("");
   const [reasonIdx, setReasonIdx] = useState<Record<string, number>>({});
   const [enlarged, setEnlarged] = useState<Item | null>(null);
+  // Portalled to <body> so the site header and tab bar cannot paint over it.
+  const [canPortal, setCanPortal] = useState(false);
+  // The thumbnail that opened the full-size view, so closing puts the reviewer back there.
+  const opener = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => { setKey(getAdminKey()); }, []);
+  useEffect(() => { setKey(getAdminKey()); setCanPortal(true); }, []);
+
+  const closeEnlarged = useCallback(() => {
+    setEnlarged(null);
+    opener.current?.focus();
+  }, []);
 
   // Escape closes the full-size photo. The close button is the visible way back.
   useEffect(() => {
     if (!enlarged) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setEnlarged(null); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeEnlarged(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [enlarged]);
+  }, [enlarged, closeEnlarged]);
 
   const load = useCallback(async () => {
     const request = ++sequence.current;
@@ -139,7 +149,7 @@ export default function AdminPhotosPage() {
           return (
             <div key={k} className="rounded-2xl border border-gold/30 bg-white p-3 card-shadow">
               <div className="flex flex-col gap-3 sm:flex-row">
-                <button type="button" onClick={() => setEnlarged(it)}
+                <button type="button" onClick={(event) => { opener.current = event.currentTarget; setEnlarged(it); }}
                   aria-label={te ? "ఫోటోను పూర్తి సైజులో చూడండి" : "View photo at full size"}
                   className="relative h-36 w-28 shrink-0 self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
                   <ProtectedImage src={it.url} alt={`${it.kind} review image unavailable`} admin
@@ -156,7 +166,7 @@ export default function AdminPhotosPage() {
                   </div>
                   <dl className="mt-1 space-y-0.5 text-[11px] text-gray-600">
                     <div>
-                      <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:</dt>
+                      <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:{" "}</dt>
                       <dd className="inline">
                         {source ? (
                           <>
@@ -166,12 +176,12 @@ export default function AdminPhotosPage() {
                         ) : "photo_source" in checks ? (
                           <span>{te ? "మూల సంకేతం ఏదీ దొరకలేదు." : "No origin signal found for this photo."}</span>
                         ) : (
-                          <span>{te ? "ఫోటో మూలం ఇంకా తనిఖీ చేయబడలేదు — ఈ బిల్డ్‌లో మూల తనిఖీ లేదు, కాబట్టి ఇక్కడ చదవడానికి ఏమీ లేదు." : "Photo origin is not checked yet — this build has no source check, so there is nothing to read here."}</span>
+                          <span>{te ? "ఫోటో మూలం ఇంకా తనిఖీ చేయబడలేదు — ఈ బిల్డ్‌లో మూల తనిఖీ లేదు." : "Photo origin is not checked yet: this build has no source check."}</span>
                         )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="inline font-semibold text-gray-700">{te ? "ఇదే ఫోటో" : "Duplicate"}:</dt>
+                      <dt className="inline font-semibold text-gray-700">{te ? "ఇదే ఫోటో" : "Duplicate"}:{" "}</dt>
                       <dd className="inline">
                         {dup && text(dup.tsap_id) ? (
                           <span>
@@ -210,13 +220,13 @@ export default function AdminPhotosPage() {
         })}
       </div>
 
-      {enlarged ? (
+      {enlarged && canPortal ? createPortal(
         <div role="dialog" aria-modal="true" aria-label={te ? "ఫోటో పూర్తి సైజు" : "Photo at full size"}
-          className="fixed inset-0 z-50 flex flex-col gap-3 bg-black/85 p-4"
-          onClick={() => setEnlarged(null)}>
+          className="fixed inset-0 z-[100] flex flex-col gap-3 bg-black/85 p-4"
+          onClick={closeEnlarged}>
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 truncate font-mono text-[11px] text-white/80">{enlarged.tsap_id}</p>
-            <button autoFocus type="button" onClick={() => setEnlarged(null)}
+            <button autoFocus type="button" onClick={closeEnlarged}
               className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-bold text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
               {te ? "మూసివేయండి (Esc)" : "Close (Esc)"}
             </button>
@@ -225,7 +235,8 @@ export default function AdminPhotosPage() {
             <ProtectedImage src={enlarged.url} alt={`${enlarged.kind} review image unavailable`} admin
               className="max-h-full max-w-full rounded-lg object-contain" />
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </div>
   );
