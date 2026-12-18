@@ -68,9 +68,16 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
   }, [initialLang, update]);
 
   const setLang = useCallback((next: Lang) => {
-    if(next === "en" && !hasEnglishRoute(window.location.pathname)) return;
+    const base = baseLocalePath(window.location.pathname.split(/[?#]/)[0]);
+    const twin = hasEnglishRoute(base);
+    if(next === "en" && !twin) return;
     try {localStorage.setItem(STORE_KEY,next);} catch { /* storage can be disabled */ }
-    if(usesInPlaceLanguage(window.location.pathname)){update(next,true);window.dispatchEvent(new CustomEvent(EVENT_NAME,{detail:{lang:next}}));return;}
+    /* A route with an /en twin always navigates, including the ones that used to
+       swap text in place. An in-place swap left the URL on the Telugu path, so the
+       choice died on reload and could not be shared. The twin is the address of the
+       other language; the address is the only place a language choice survives.
+       In-place stays only where no twin exists, because there is nowhere to go. */
+    if (!twin) {update(next,true);window.dispatchEvent(new CustomEvent(EVENT_NAME,{detail:{lang:next}}));return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
     update(next, true);
