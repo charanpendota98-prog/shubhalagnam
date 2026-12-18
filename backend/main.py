@@ -10560,13 +10560,38 @@ def set_notification_prefs(tsap_id: str, payload: dict = Body(default={}), reque
     return _notification_state(user)
 
 
+def _public_member_counts_allowed() -> bool:
+    """Whether a signed-out caller may see real member rows and counts of members.
+
+    Off by default. The teaser strip and the facet counts are a reason to register, but
+    a total plus a shuffled sample of real profiles is also an enumeration route:
+    repeated calls collect the whole set, and with a small member base a caste-and-
+    district count of one describes an individual. PUBLIC_MEMBER_COUNTS=on restores
+    the previous behaviour once the owner has decided what a logged-out visitor may
+    see; until then an anonymous caller gets the envelope and no data.
+    """
+    return os.environ.get("PUBLIC_MEMBER_COUNTS", "").strip().lower() in ("1", "true", "on")
+
+
+def _caller_signed_in(request) -> bool:
+    """True when the request carries a real member token; never trusts a query id."""
+    try:
+        return bool(token_from_request(request)) if request is not None else False
+    except Exception:
+        return False
+
+
 @app.get("/api/home/teasers")
-def home_teasers(limit: int = 8):
+def home_teasers(limit: int = 8, request: Request = None):
     """Public window onto real approved profiles — teaser fields only, never a name.
 
     This route used to return safe_user(), which carries the member's name, community,
     education, occupation, salary and a masked phone to any anonymous caller.
     """
+    if not _public_member_counts_allowed() and not _caller_signed_in(request):
+        return {"success": True, "count": 0, "total_approved": 0, "teasers": [],
+                "signin_required": True,
+                "cta_telugu": "🔒 పూర్తి వివరాలు, సంప్రదింపు కోసం ఉచితంగా రిజిస్టర్ చేసుకోండి."}
     pool = [u for u in DB_USERS if _is_approved_profile(u)]
     total_approved = len(pool)
     random.shuffle(pool)
@@ -11935,9 +11960,15 @@ def submit_profile_for_review(tsap_id: str, request: Request = None):
 
 
 @app.get("/api/facets")
-def search_facets_endpoint(gender: Optional[str] = None, limit: int = 12):
+def search_facets_endpoint(gender: Optional[str] = None, limit: int = 12, request: Request = None):
     """🔎 Search UI chips కి counts (caste/district/education/job) — advanced filter UX."""
     limit = clamp_int(limit, "limit", 1, 30, 12)
+    if not _public_member_counts_allowed() and not _caller_signed_in(request):
+        return {"total": 0,
+                "facets": {"caste": [], "district": [], "education": [], "job": [],
+                           "marital_status": [], "state": [], "star": []},
+                "signin_required": True,
+                "note_telugu": "🔒 ఈ counts చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం."}
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if gender:
         items = [u for u in items if str(u.get("gender", "")).lower() == clean(gender, 10).lower()]
