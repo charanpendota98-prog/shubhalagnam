@@ -6,8 +6,21 @@ export async function loadPricingSnapshot(base, fetcher = fetch) {
       return response.ok ? await response.json() : null;
     } catch { return null; }
   }
+  /* /api/plans is the only read that can empty the page: without a free plan the
+     plan cards do not render and the page shows its "unavailable" panel instead.
+     Everything else degrades to an empty section, so a supplementary endpoint being
+     slow must never take the prices with it. One retry, because this is a loopback
+     call to a local process and a second attempt costs microseconds - and because on
+     18 December one visitor in five got the panel while the same endpoint answered
+     in 8ms from the box, which a retry turns into a slow page instead of an error. */
+  async function readCatalogue() {
+    const first = await read('/api/plans');
+    if (Array.isArray(first?.plans) && first.plans.length > 0) return first;
+    console.warn('[pricing-snapshot] /api/plans did not return a usable catalogue; retrying once');
+    return read('/api/plans');
+  }
   const [catalogue, promotions, announcements, payment, spotlight] = await Promise.all([
-    read('/api/plans'), read('/api/offers/active'), read('/api/cms/banners?page=pricing'), read('/api/pay/config'),
+    readCatalogue(), read('/api/offers/active'), read('/api/cms/banners?page=pricing'), read('/api/pay/config'),
     read('/api/spotlight/rates'),
   ]);
   const plansReady = Array.isArray(catalogue?.plans) && catalogue.plans.length > 0 && catalogue.plans.some(p => p.price === 0);
