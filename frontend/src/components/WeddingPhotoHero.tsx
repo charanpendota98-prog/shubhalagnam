@@ -65,6 +65,10 @@ export default function WeddingPhotoHero() {
             <span>{te ? "సభ్యుని అంగీకరించాక సంప్రదింపు వివరాలు" : "Contact after owner acceptance"}</span>
           </div>
         </div>
+        <p className="wedding-editorial__caption">
+          <span>MANA VIVAHA</span>
+          <em>{te ? "కలిసి, ఒక అందమైన ఆరంభం." : "A little moment. A beautiful beginning."}</em>
+        </p>
         <FaithBand className="faith-band--phones" />
         <div className="wedding-editorial__search">
           <span className="wedding-editorial__search-number" aria-hidden="true">
