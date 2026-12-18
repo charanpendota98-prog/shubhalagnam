@@ -2729,6 +2729,13 @@ def guarded_profile_card(filename: str, request: Request):
     identity = token_from_request(request)
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
     is_owner = bool(viewer_id and viewer_id == tsap_id)
+    if not is_owner and not _is_approved_profile(profile):
+        # Same predicate the profile page uses (main.py:324), called rather than copied, so
+        # a hidden, deleted or unapproved member's card cannot outlive their profile. The
+        # owner keeps their own card, which is the site's existing rule and not an exposure.
+        # The refusal is the same 404 as a nonexistent id: a deleted member must not be
+        # distinguishable from one that never existed.
+        raise HTTPException(404, "Card not found")
     if viewer_id and not is_owner and safety.is_blocked(viewer_id, tsap_id, DB_BLOCKS):
         raise HTTPException(404, "Card not found")
     if not is_owner:
@@ -2839,8 +2846,13 @@ def guarded_voice_intro(filename: str, request: Request):
 
 
 async def _startup_publisher():
+    # Say what this box is before doing anything else, and refuse to guess. The
+    # production checks below used to be the only gate, and they lived inside the
+    # production branch: a box with APP_ENV missing skipped all of them, came up
+    # as a non-production instance, and looked healthy.
+    environment = PRODUCTION_GATES.classify_environment(os.environ)
     # Never bring an unconfigured operations plane online in production.
-    if _is_production_environment():
+    if environment == "production":
         _validate_production_storage()
         db_state = _validate_production_core_database()
         print("[DB] production persistence validated: users=%d records=%s file=%s" % (
