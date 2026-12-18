@@ -186,7 +186,7 @@ export default function HomeVendorsShowcase() {
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 <Button href="/vendors" variant="outline">{te ? "అన్ని సేవలు చూడండి" : "View all services"}</Button>
-                <Button href="/vendors/register" variant="light">{te ? "మీ వ్యాపారాన్ని చేర్చండి" : "Add your business"}</Button>
+                <Button href="/vendors/register" variant="secondary">{te ? "మీ వ్యాపారాన్ని చేర్చండి" : "Add your business"}</Button>
               </div>
             </div>
           )
