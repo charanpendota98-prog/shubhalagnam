@@ -37,9 +37,9 @@ export default function WeddingPhotoHero() {
             MANA VIVAHA <span aria-hidden="true"> / </span> {te ? "తెలుగు హృదయాల కోసం" : "FOR TELUGU HEARTS"}
           </p>
           <h1>
-            {te ? "రెండు మనసులు." : "Two hearts."}
+            {te ? "పెళ్లి సంబంధాలు." : "Marriage alliances."}
             <br />
-            <span>{te ? "ఒక అందమైన ఆరంభం." : "One beautiful beginning."}</span>
+            <span>{te ? "ఒక మంచి పరిచయం." : "A good beginning."}</span>
           </h1>
           <p className="wedding-editorial__lead">
             {te

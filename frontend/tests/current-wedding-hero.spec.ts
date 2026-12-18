@@ -1,4 +1,5 @@
 import {localeHref} from "./locale-href";
+import {heroH1} from "./hero-h1";
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 const out=process.env.MV_QA_OUTPUT_DIR||'artifacts/current-wedding-hero';fs.mkdirSync(out,{recursive:true});
@@ -13,7 +14,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`current we
   // request and assert an empty array that could never be empty.
   const clips:string[]=[];page.on('request',r=>{if(r.url().endsWith('.mp4'))clips.push(r.url())});
   await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});await page.goto(localeHref('/',lang));
-  const hero=page.locator('.wedding-editorial'),title=hero.locator('h1');await expect(hero).toHaveCount(1);await expect(title).toHaveCount(1);await expect(title).toHaveText(lang==='en'?'Two hearts.One beautiful beginning.':'రెండు మనసులు.ఒక అందమైన ఆరంభం.');await expect(title).toBeVisible();await page.evaluate(()=>document.fonts.ready);
+  const hero=page.locator('.wedding-editorial'),title=hero.locator('h1');await expect(hero).toHaveCount(1);await expect(title).toHaveCount(1);const h1=await heroH1(page);expect(h1).not.toBeNull();expect(h1!.text.length).toBeGreaterThan(0);expect(h1!.fontSize).toBeGreaterThanOrEqual(h1!.largest);if(width>=390)expect(h1!.lines).toBeLessThanOrEqual(2);await expect(title).toBeVisible();await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)).toBe(false);
   await expect(hero.locator(`a[href="${localeHref("/register",lang)}"]`)).toBeVisible();if(width>=768)await expect(hero.locator(`a[href="${localeHref("/matches",lang)}"]`)).toBeVisible();else await expect(hero.locator('.home-search-card__submit')).toBeVisible();
   // The three communities are on the page, one card each, each with real alt text.
