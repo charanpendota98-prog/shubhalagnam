@@ -108,7 +108,22 @@ const nextConfig = {
   allowedDevOrigins: ["*.e2b.app"],
 
   // Type errors must fail production builds; silently shipping broken UI is unsafe.
-  typescript: { ignoreBuildErrors: false },
+  //
+  // The one exception is the deploy build on the production box, and it is not an
+  // exception to the check - it is a refusal to run the same check twice on a box
+  // that gets a fifth of a core. The gate (ci.yml, job `frontend`) runs
+  // `npx tsc --noEmit` on this same tsconfig for every commit, and the deploy
+  // script only sets DEPLOY_SKIP_TYPECHECK=1 after proving the commit it is about
+  // to build is the current main head AND that the gate for that exact sha
+  // passed. Measured on the box, 2026-12-18: a 49-minute build spent 38.1 minutes
+  // in this phase; the same check takes under two minutes on a CI runner.
+  //
+  // If that proof ever fails the flag is not set and the check runs here, so the
+  // cost of a broken proof is a slow build, not an unproven artifact. What the
+  // flag would hide if the proof were wrong: a type error that the gate had not
+  // seen, which is why the proof is an assertion that fails loudly rather than a
+  // convention.
+  typescript: { ignoreBuildErrors: process.env.DEPLOY_SKIP_TYPECHECK === "1" },
 
   // /api/* ni backend ki proxy — browser localhost ni touch cheyyadu (CORS + docker friendly)
   // Docker: BACKEND_URL=http://backend:8000 · Local/sandbox: http://localhost:8000
