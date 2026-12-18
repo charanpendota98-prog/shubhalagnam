@@ -80,13 +80,28 @@ async function saveFromPanel(page: Page, lang: Locale, panel: Panel, kind: Kind)
   await expect(noteIn(page, panel, kind, lang)).toBeVisible();
 }
 
-/** In-place switch: the URL must not move, otherwise the panel would remount and pass vacuously. */
+/** Open a panel after a navigation, the way saveFromPanel opens it in the first place.
+ *  A page with typed input repaints in place and keeps its panel; a page without one
+ *  reloads and the panel is closed, so the note can only be looked for after reopening. */
+async function openPanel(page: Page, lang: Locale, panel: Panel) {
+  if (panel === 'edit') await page.getByRole('button', {name: lang === 'en' ? 'Edit Profile' : 'నా ప్రొఫైల్ సవరణ', exact: true}).click();
+  if (panel === 'streak') {
+    await page.locator('.account-secondary-nav summary').click();
+    await page.getByRole('button', {name: lang === 'en' ? 'Streak' : 'స్ట్రీక్', exact: true}).click();
+  }
+  if (panel === 'edit') await page.locator('#me-full_name').waitFor();
+}
+
+/** The switch navigates unless the page holds typed input, so the address moves to the
+ *  twin route and the page reloads. The old version of this helper asserted the URL did
+ *  not move, which was true while 36 routes repainted in place; it is not the contract
+ *  any more. What the tests below still check is the thing that matters: the note does
+ *  not reappear in the wrong language. */
 async function toggleLanguage(page: Page, from: Locale): Promise<Locale> {
-  const url = page.url();
+  const to = from === 'te' ? 'en' : 'te';
   await page.getByRole('button', {name: from === 'te' ? 'Show in English' : 'తెలుగులో చూపించండి', exact: true}).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', from === 'te' ? 'en-IN' : 'te-IN');
-  expect(page.url()).toBe(url);
-  return from === 'te' ? 'en' : 'te';
+  await expect(page.locator('html')).toHaveAttribute('lang', to === 'te' ? 'te-IN' : 'en-IN');
+  return to;
 }
 
 for (const panel of ['preferences', 'edit', 'streak'] as Panel[]) for (const kind of ['success', 'failure'] as Kind[]) for (const lang of LOCALES) test(`me ${panel} ${kind} note clears when the language toggles ${lang}->${lang === 'te' ? 'en' : 'te'}`, async ({page}) => {
@@ -97,9 +112,15 @@ for (const panel of ['preferences', 'edit', 'streak'] as Panel[]) for (const kin
   await mockMemberApi(page, kind);
   await page.goto(localeHref('/me', lang));
   await saveFromPanel(page, lang, panel, kind);
+  const urlBefore = page.url();
   const other = await toggleLanguage(page, lang);
-  // The panel is still mounted and now reads in the new language, so an absent note below
-  // means the stale notification was dropped, not that the workspace was thrown away.
+  /* Two outcomes, both intended. A page holding typed input repaints in place and keeps
+     its panel, so the note can be looked for immediately. A page holding none - streak,
+     boost - navigates, the panel closes with the reload, and the note that lived in
+     client memory is gone. That loss is recorded in the commit rather than hidden by a
+     helper: it is the same loss a plain reload causes, and the language switch is only
+     the first thing that made us look at it. */
+  if (page.url() !== urlBefore) await openPanel(page, other, panel);
   await expect(actionIn(page, panel, other)).toBeVisible();
   await expect(noteIn(page, panel, kind, lang)).toHaveCount(0);
   await expect(noteIn(page, panel, kind, other)).toHaveCount(0);
