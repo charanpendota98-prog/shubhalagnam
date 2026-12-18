@@ -115,6 +115,16 @@ function noteTrustedInput(event: Event) {
   if (event.isTrusted) documentTouched = true;
 }
 
+/* Attached when this module loads, NOT in an effect. An effect runs after hydration, and a
+   member - or a test - can act in the gap: the gate showed a select changed before the
+   provider mounted, the flag never set, and the switch navigating away from the choice.
+   A module-scope listener is live as soon as the bundle runs, which is the earliest moment
+   any script on the page could have handled the same event. */
+if (typeof document !== "undefined") {
+  document.addEventListener("input", noteTrustedInput, true);
+  document.addEventListener("change", noteTrustedInput, true);
+}
+
 function hasUnsavedInput(): boolean {
   return documentTouched;
 }
@@ -134,18 +144,6 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
     update(next, true);
     window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: next } }));
   }, [update]);
-
-  useEffect(() => {
-    const onInput = (e: Event) => noteTrustedInput(e);
-    document.addEventListener("input", onInput, true);
-    document.addEventListener("change", onInput, true);
-    /* No observer and no per-field priming: a field that appears late needs nothing
-       special, because the flag is set by the member's own event wherever it lands. */
-    return () => {
-      document.removeEventListener("input", onInput, true);
-      document.removeEventListener("change", onInput, true);
-    };
-  }, []);
 
   useEffect(() => {
     update(initialLang, false);
