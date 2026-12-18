@@ -8,7 +8,7 @@ import { readApiJson } from "@/lib/api";
  * Click ni API ki pampistundi (funnel), code validate chestundi, referrer peru + bonus chupistundi,
  * tarvata /register?ref=CODE ki redirect (auto-lock + referee bonus credit).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {useParams,useSearchParams} from "next/navigation";
 import { useLang } from "@/lib/lang";
 import { Gift, TriangleAlert, Check } from "lucide-react";
@@ -33,19 +33,26 @@ export default function ReferralLandingPage() {
   const [checked, setChecked] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const firedInThisDocument = useRef(false);
 
   useEffect(() => {
     if (!code) return;
     let active = true; setChecked(false); setFailed(false); setInfo(null);
-    /* The attributed click is one-shot per code, and this is the guard that makes it so.
-       The key was written and never read, so a refresh - or, since the language switch
-       navigates, a language toggle - posted the click again. Referral credit is money
-       owed to somebody, so an inflated count is not a cosmetic number. Reading the key
-       before posting makes the page idempotent against any remount, not just this one. */
-    try {
-      if (sessionStorage.getItem("tsap_click_fired") === code) { setChecked(true); return; }
-      sessionStorage.setItem("tsap_click_fired", code);
-    } catch { /* storage can be disabled; the click still fires once per mount */ }
+    /* One attributed click per code per DOCUMENT, not per page load.
+       The key was written and never read, so any remount - a refresh, or a language
+       toggle, which navigates - posted the click again. Referral credit is money owed to
+       somebody, so an inflated count is not a cosmetic number.
+       The guard is scoped to the first effect run of a document, because the retry button
+       re-runs this effect on purpose: a failed click must be retryable, and a guard that
+       covered retries would silently stop retrying. `firedInThisDocument` is a ref, so it
+       is per-document state and resets exactly when the page is genuinely reloaded. */
+    if (!firedInThisDocument.current) {
+      firedInThisDocument.current = true;
+      try {
+        if (sessionStorage.getItem("tsap_click_fired") === code) { setChecked(true); return; }
+        sessionStorage.setItem("tsap_click_fired", code);
+      } catch { /* storage can be disabled; the click still fires once per document */ }
+    }
     const inviteQuery = inv ? `&inv=${encodeURIComponent(inv)}` : "";
     fetch(`/api/referral/click/${code}?source=${source}${inviteQuery}${campaignQuery}`, { method: "POST" })
       .then(async r => { const d = await readApiJson(r); if (!r.ok || d?.success !== true || typeof d.valid_code !== "boolean" || (d.valid_code && (typeof d.referrer_name !== "string" || !Number.isSafeInteger(d.bonus_credits) || d.bonus_credits < 0))) throw new Error("Unavailable"); return d; })
