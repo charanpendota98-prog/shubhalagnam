@@ -106,6 +106,25 @@ function holdsUnrecoverableResult(): boolean {
    first observation, before any script can change them, and compared on every call. */
 const initialFieldValues = new WeakMap<HTMLElement, string>();
 
+/* THE MEMBER'S OWN INPUT IS THE AUTHORITY, not a comparison.
+   A select whose value React sets after hydration differs from the value it had when it
+   was inserted, so a baseline comparison reads it as an edit forever - /safety at 1280
+   showed exactly that, an empty category at domcontentloaded and a hydrated one after.
+   A field is now unsaved when it has received a TRUSTED input or change event - a real
+   keystroke or selection - and its value differs from the one it started with. A value
+   React writes never fires a trusted event, so programmatic changes can never mark a
+   field dirty, and the order in which anything is captured stops mattering. */
+const userTouched = new WeakSet<HTMLElement>();
+
+function noteTrustedInput(event: Event) {
+  if (!event.isTrusted) return;
+  const el = event.target;
+  if (el instanceof HTMLElement) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") userTouched.add(el);
+  }
+}
+
 function isDirty(el: HTMLElement): boolean {
   const tag = el.tagName.toLowerCase();
   if (tag === "input") {
@@ -115,8 +134,11 @@ function isDirty(el: HTMLElement): boolean {
     if (type === "file") return (input.files?.length ?? 0) > 0;
     if (type === "checkbox" || type === "radio") return input.checked !== (el as any).mvInitCheckedValue;
   }
+  if (!userTouched.has(el)) return false;
   const current = (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "";
-  return current !== initialFieldValues.get(el);
+  const initial = initialFieldValues.get(el);
+  if (initial === undefined) return current.trim().length > 0;
+  return current !== initial;
 }
 
 /* The baseline has to be taken BEFORE the member can type, or the first sighting is the
@@ -170,6 +192,9 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
   }, [update]);
 
   useEffect(() => {
+    const onInput = (e: Event) => noteTrustedInput(e);
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("change", onInput, true);
     primeAllFields();
     let observer: MutationObserver | null = null;
     try {
@@ -180,7 +205,11 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
       });
       observer.observe(document.body, { childList: true, subtree: true });
     } catch { /* no observer means later fields are primed on first comparison */ }
-    return () => { try { observer?.disconnect(); } catch { /* ignore */ } };
+    return () => {
+      document.removeEventListener("input", onInput, true);
+      document.removeEventListener("change", onInput, true);
+      try { observer?.disconnect(); } catch { /* ignore */ }
+    };
   }, []);
 
   useEffect(() => {
