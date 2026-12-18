@@ -28,7 +28,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { stateFullName } from "@/lib/telugu-data";
 
-type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; perks?: string[] };
+type Plan = { code: string; price: number; profiles: number; label: string; telugu: string; badge: string; perks?: string[]; perksTe?: string[] };
 type Addon = { code: string; price: number; label: string; label_en?: string; telugu: string; description_en?: string; kind: string };
 type Saved = { saved_at: string; profile: any };
 type Req = {
@@ -790,7 +790,7 @@ export default function RequestsPage() {
             <SectionHeading eyebrow={duo("Credits", "క్రెడిట్లు")} title={duo("Plans — 1 credit = 1 interest request", "ప్లాన్లు — 1 క్రెడిట్ = 1 ఆసక్తి రిక్వెస్ట్")} subtitle={te ? "ప్లాన్‌ను బట్టి ఆసక్తి రిక్వెస్ట్‌ల సంఖ్య మారుతుంది. డిక్లైన్ చేసినా, లేదా ఏడు రోజుల్లో రిప్లై రాకపోయినా, ఒక రిక్వెస్ట్ క్రెడిట్ ఒకసారి తిరిగి వస్తుంది. క్యాష్ రీఫండ్ కాదు." : "Plans differ in how many interest requests they include. Decline or seven-day no-response expiry returns one request credit once (not a cash refund)."} telugu align="left" />
             {renewal && (
               <div className="mt-3 rounded-2xl bg-cream border border-gold/30 p-3 text-[12px] text-gray-700">
-                {te ? <> <b>Renewal price (పాత customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. చెల్లింపు ఇంకా తెరవలేదు — ధర సూచన కోసం మాత్రమే.</> : <> <b>Renewal price (existing customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. Paid checkout has not opened yet, so the price is shown for reference only.</>}
+                {te ? <> <b>పునరుద్ధరణ ధర (పాత సభ్యులకు):</b> <b>{renewal.profiles} ఆసక్తి రిక్వెస్ట్‌లు</b>, ₹{renewal.price}. చెల్లింపు ఇంకా మొదలవలేదు — ఇది సూచన ధర మాత్రమే.</> : <> <b>Renewal price (existing customers):</b> <b>{renewal.profiles} interest requests</b> at ₹{renewal.price}. Paid checkout has not opened yet, so the price is shown for reference only.</>}
                 {myId && <div className="mt-3 max-w-sm"><PayBox planCode={renewal.code} price={renewal.price} label={te ? "ప్లాన్ రిన్యూ చేయండి" : "Renew plan"} tsapId={myId} /></div>}
               </div>
             )}
@@ -803,7 +803,7 @@ export default function RequestsPage() {
                     <div className="font-bold text-[14px] text-ink">{p.profiles} {te ? "ఆసక్తి రిక్వెస్ట్‌లు" : "interest requests"}</div>
                     <div className="text-[11px] text-gray-500">{te ? p.label : apiDisplayMessage({ message_en: (p as any).label_en, message: p.label }, false, p.code)}</div>
                     <ul className="mt-3 text-[12px] text-gray-700 space-y-1">
-                      {(p.perks || [`${p.profiles} interest requests`, "Notification availability varies", "Contact sharing after owner acceptance", "Refund policy as shown in account"])
+                      {(te && p.perksTe ? p.perksTe : p.perks || [`${p.profiles} interest requests`, "Notification availability varies", "Contact sharing after owner acceptance", "Refund policy as shown in account"])
                         .filter((perk: string) => te || Boolean(apiDisplayMessage(perk, false, "")))
                         .map((perk: string) => (
                           <li key={perk}> {te ? perk : apiDisplayMessage({ message_en: perk, message: perk }, false, "")}</li>
@@ -819,7 +819,7 @@ export default function RequestsPage() {
               ))}
             </div>
             <div className="mt-4 text-[12px] text-gray-600 bg-cream border border-gold/30 rounded-2xl p-4">
-{te ? <> <b>Free plan:</b> నమోదు సమయంలో 3 interest requests. <b>Referral:</b> valid attachment పై కొత్త user కు +1, referrer కు +2 request credits (cash కాదు). Referrer కు ₹50 ఒక్కసారి మాత్రమే—మొదటి consumer-plan payment కనీసం ₹99 అయితే అర్హత ఉండవచ్చు; exclusions మరియు manual review వర్తిస్తాయి. <b>Bureau/agents:</b> ₹999 / 30 days → 25 request credits.</> : <> <b>Free plan:</b> 3 interest requests on registration. <b>Referral:</b> a valid attachment gives +1 request credit to the new user and +2 to the referrer (not cash). The referrer may qualify for ₹50 once only on the first paid consumer-plan payment of at least ₹99; exclusions and manual review apply. <b>Bureau/agents:</b> ₹999 / 30 days → 25 request credits.</>}
+{te ? <> <b>ఉచిత ప్లాన్:</b> నమోదు సమయంలో 3 ఆసక్తి రిక్వెస్ట్‌లు. <b>రెఫరల్:</b> చెల్లుబాటయ్యే రిఫరల్‌తో చేరితే కొత్త సభ్యుడికి +1, పరిచయం చేసిన వారికి +2 పరిచయ రిక్వెస్ట్ క్రెడిట్లు (నగదు కాదు). కొత్త సభ్యుడు మొదటిసారి అర్హత ఉన్న వ్యక్తిగత ప్లాన్ కోసం కనీసం ₹99 చెల్లించినప్పుడే, పరిచయం చేసిన వారికి ఒక్కసారి ₹50 బహుమతికి అర్హత ఉండవచ్చు; మినహాయింపులు వర్తిస్తాయి, రివ్యూ తర్వాతే బహుమతి చెల్లింపును నిర్ణయిస్తారు. <b>బ్యూరో / ఏజెంట్లు:</b> ₹999 / 30 రోజులు → 25 రిక్వెస్ట్ క్రెడిట్లు.</> : <> <b>Free plan:</b> 3 interest requests on registration. <b>Referral:</b> a valid attachment gives +1 request credit to the new user and +2 to the referrer (not cash). The referrer may qualify for ₹50 once only on the first paid consumer-plan payment of at least ₹99; exclusions and manual review apply. <b>Bureau/agents:</b> ₹999 / 30 days → 25 request credits.</>}
             </div>
 
             {/*  ADD-ONS */}

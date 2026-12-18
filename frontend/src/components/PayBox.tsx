@@ -232,7 +232,7 @@ export default function PayBox({ planCode, price, label, purpose = "credits", ts
     return (
       <div role="status" className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
         <div className="font-semibold">{displayLabel} · ₹{price}</div>
-        <div className="mt-1">{te ? "చెల్లింపులు ఇంకా స్టార్ట్ కాలేదు. ధర సజెషన్ కోసం మాత్రమే. ఇప్పుడు డబ్బు పంపవద్దు." : "Payments are not open yet. The price is shown for reference only. Please do not send money."}</div>
+        <div className="mt-1">{te ? "చెల్లింపులు ఇంకా మొదలవలేదు. ఇది సూచన ధర మాత్రమే. ఇప్పుడు డబ్బు పంపవద్దు." : "Payments are not open yet. The price is shown for reference only. Please do not send money."}</div>
       </div>
     );
   }
