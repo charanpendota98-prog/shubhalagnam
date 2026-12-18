@@ -23,6 +23,7 @@ if _backend_dir not in sys.path:
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form, Body
 from starlette.concurrency import run_in_threadpool
 from photo_face import check_photo_face
+import queue_age
 import review_gate
 import photo_dup
 import photo_quality
@@ -428,6 +429,8 @@ async def _app_lifespan(_application):
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
     _application.state.startup_snapshot_task = snapshot_task
+    queue_task = asyncio.create_task(_queue_age_reporter())
+    _application.state.queue_age_task = queue_task
     try:
         yield
     finally:
@@ -437,6 +440,7 @@ async def _app_lifespan(_application):
         # file and renames it into place, so a cancelled copy leaves no partial
         # zip, and a deploy must not be held up by it.
         snapshot_task.cancel()
+        queue_task.cancel()
         await _shutdown_flush_db()
 
 
@@ -696,6 +700,10 @@ def control_analytics(request: Request):
                     if row.get("alert") is True and str(row.get("alert_consent_at") or "").strip())
     trend_previous = sum(d["count"] for d in days[-14:-7])
 
+    # The photo queue runs on its own clock: approving a photo does not approve
+    # the profile, and the two waits are worked on two different screens.
+    _photo_queue_age = queue_age.snapshot(DB_USERS, now)
+
     result = {
         "success": True, "role": item["role"], "generated_at": now.isoformat(),
         "totals": {
@@ -713,8 +721,14 @@ def control_analytics(request: Request):
         },
         "queue_aging": {
             "buckets": aging,
+            # The flat keys below are the profile-approval side, which is what
+            # this endpoint aged before the photo queue had an age of its own.
             "oldest_pending_hours": round(oldest_hours, 1),
             "pending_with_date": pending_with_date,
+            "photos": {
+                "oldest_pending_hours": _photo_queue_age["oldest_photo_hours"],
+                "pending_with_date": _photo_queue_age["photos_pending_dated"],
+            },
         },
         "funnel": funnel,
         "engagement": {
@@ -14559,6 +14573,24 @@ async def _startup_backup39():
         raise
     except Exception as _e:
         print("[BACKUP39] snapshot skip:", _e)
+
+
+# One line a day about the two human queues. The only watcher today is a person
+# who happens to open the dashboard, which is exactly the person who is not
+# opening it, so the same numbers also go to the log where an outside watcher
+# sees them without a new dashboard and without a new dependency.
+_QUEUE_REPORT_INTERVAL_S = 24 * 3600
+
+
+async def _queue_age_reporter():
+    while True:
+        try:
+            print(queue_age.log_line(queue_age.snapshot(DB_USERS)))
+        except asyncio.CancelledError:
+            raise
+        except Exception as _e:
+            print("[QUEUE] report skip:", _e)
+        await asyncio.sleep(_QUEUE_REPORT_INTERVAL_S)
 
 
 @app.get("/api/offers/active")
