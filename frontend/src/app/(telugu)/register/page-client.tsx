@@ -2657,7 +2657,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
               <div className="text-slate-600 space-y-1">
                 <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; WhatsApp the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
