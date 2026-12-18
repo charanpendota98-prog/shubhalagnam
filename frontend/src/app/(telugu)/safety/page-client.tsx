@@ -135,7 +135,7 @@ export default function SafetyPage() {
     if (!sessionReady) return;
     if (!myId) {
       setNeedsLogin(true);
-      setMsg({ ok: false, text: te ? "Report పంపడానికి ముందు మీ ఖాతా‌లో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
+      setMsg({ ok: false, text: te ? "రిపోర్ట్ పంపడానికి ముందు మీ ఖాతా‌లో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
       return;
     }
     if (!report.target_id.trim()) { setMsg({ ok: false, text: te ? "ఎవరిని రిపోర్ట్ చేయాలి — ప్రొఫైల్ ID ఇవ్వండి" : "Whom to report — enter Profile ID" }); return; }
@@ -150,11 +150,14 @@ export default function SafetyPage() {
       if (r.status === 401) { setNeedsLogin(true); setBusy(false); return; }
       const d = await r.json();
       if (d.success) {
-        setMsg({ ok: true, text: (d.auto_hidden ? "🚨 Multi-reporter safety hold triggered for review. " : "") + (d.ack_telugu || "Report recorded for review.") });
+        const hold = d.auto_hidden
+          ? (te ? "🚨 చాలా మంది రిపోర్ట్ చేశారు — ఈ ప్రొఫైల్ రివ్యూ కోసం ఆపేశాం. " : "🚨 Multi-reporter safety hold triggered for review. ")
+          : "";
+        setMsg({ ok: true, text: hold + (te ? (d.ack_telugu || "రిపోర్ట్ రివ్యూ కోసం నమోదు అయింది.") : (d.ack_en || "Report recorded for review.")) });
         setReport({ target_id: "", category: "fake_profile", detail: "" });
         loadMine(myId);
       } else {
-        setMsg({ ok: false, text: d.detail || (te ? "Report పంపలేదు" : "Report not sent") });
+        setMsg({ ok: false, text: d.detail || (te ? "రిపోర్ట్ పంపలేదు" : "Report not sent") });
       }
     } catch { setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య — మళ్లీ ప్రయత్నించండి" : "Network problem — retry" }); }
     setBusy(false);
@@ -175,11 +178,11 @@ export default function SafetyPage() {
       const ok = r.ok && d.success === true;
       const fallback = remove
         ? (te ? "అన్‌బ్లాక్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not save the unblock. Please retry.")
-        : (te ? "Block మార్పు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not save the block. Please retry.");
-      setMsg({ ok, text: ok ? (d.message_telugu || (remove ? "Profile unblocked." : "Profile blocked.")) : (typeof d.detail === "string" ? d.detail : fallback) });
+        : (te ? "బ్లాక్ మార్పు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not save the block. Please retry.");
+      setMsg({ ok, text: ok ? (te ? (d.message_telugu || (remove ? "ప్రొఫైల్ అన్‌బ్లాక్ అయింది." : "ప్రొఫైల్ బ్లాక్ అయింది.")) : (d.message_en || (remove ? "Profile unblocked." : "Profile blocked."))) : (typeof d.detail === "string" ? d.detail : fallback) });
       if (ok) await loadMine(myId);
     } catch {
-      setMsg({ ok: false, text: te ? "Block మార్పును కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not confirm the block change. Please retry." });
+      setMsg({ ok: false, text: te ? "బ్లాక్ మార్పును కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Could not confirm the block change. Please retry." });
     } finally { blockPending.current = false; setBlockBusy(false); }
   };
   const doBlock = (blocked: string) => changeBlock(blocked, false);
@@ -222,26 +225,31 @@ export default function SafetyPage() {
         setMsg({ ok: true, text: te ? d.message_telugu : d.message_en });
         loadMine(myId);
       } else {
-        setMsg({ ok: false, text: d.detail || "Appeal could not be submitted." });
+        setMsg({ ok: false, text: d.detail || (te ? "అప్పీల్ పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "Appeal could not be submitted.") });
       }
     } catch {
-      setMsg({ ok: false, text: "Network problem — retry" });
+      setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య — మళ్లీ ప్రయత్నించండి" : "Network problem — retry" });
     }
     setBusy(false);
   };
 
   const sev = (s: string) => s === "high" ? "bg-rose-100 text-rose-800 border-rose-300"
     : s === "medium" ? "bg-amber-100 text-amber-800 border-amber-300" : "bg-gray-100 text-gray-700 border-gray-300";
+  // The data key stays as the API sends it; only the chip's word changes. An
+  // unknown severity falls through to the raw value rather than to an empty chip.
+  const SEVERITY_TE: Record<string, string> = {high: "సీరియస్", medium: "మీడియం", low: "తక్కువ"};
+  const SEVERITY_EN: Record<string, string> = {high: "High", medium: "Medium", low: "Low"};
+  const severityLabel = (s: string) => (te ? SEVERITY_TE[s] : SEVERITY_EN[s]) ?? s;
 
   return (
     <div className="mv-trust-workspace min-h-dvh bg-cream pb-36">
       <section className="relative isolate">
         <SceneStage
           scene="detail-safety"
-          eyebrow="Trust & Safety • మన వివాహ"
+          eyebrow={te ? "భద్రత & విశ్వాసం • మన వివాహ" : "Trust & Safety • Mana Vivaha"}
           title={<Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" />}
           lead={
-            te ? <>సందేహాస్పద ప్రొఫైల్‌ను రిపోర్ట్ చేయండి లేదా బ్లాక్ చేయండి. బ్యాడ్జ్‌లు నమోదైన పరిశీలన వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. In-app chat లేదు; spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>
+            te ? <>సందేహాస్పద ప్రొఫైల్‌ను రిపోర్ట్ చేయండి లేదా బ్లాక్ చేయండి. బ్యాడ్జ్‌లు నమోదైన పరిశీలన వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. యాప్‌లో చాట్ లేదు; స్పామ్ లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>
           }
           actions={
             <>
@@ -256,7 +264,7 @@ export default function SafetyPage() {
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
         {needsLogin && (
-          <AuthGate note={te ? "Report, Block, మరియు మోడరేషన్ అప్పీల్ కోసం లాగిన్ అవసరం." : "Sign in to report, block, or submit a moderation appeal."} />
+          <AuthGate note={te ? "రిపోర్ట్, బ్లాక్, మోడరేషన్ అప్పీల్ కోసం లాగిన్ అవసరం." : "Sign in to report, block, or submit a moderation appeal."} />
         )}
         {msg && (
           <div role="status" aria-live="polite" className={`rounded-2xl px-4 py-3 text-[13px] border whitespace-pre-line ${msg.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900"}`}>
@@ -274,7 +282,7 @@ export default function SafetyPage() {
                 <div className="text-[12px] text-gray-700 mt-1 telugu">{t.telugu}</div>
               </div>
             ))}
-            {!tips.length && <div className="text-[12px] text-gray-500">{te ? "Load అవుతుంది…" : "Loading…"}</div>}
+            {!tips.length && <div className="text-[12px] text-gray-500">{te ? "లోడ్ అవుతుంది…" : "Loading…"}</div>}
           </div>
         </div>
 
@@ -284,7 +292,7 @@ export default function SafetyPage() {
         <div className="bg-white rounded-[1.5rem] border border-rose-200 p-5">
           <div className="font-bold text-rose-800 text-[16px] flex items-center gap-2" data-testid="safety-report-title"><Flag className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "గోప్యంగా రిపోర్ట్ చేయండి" : "Submit a confidential report"}</div>
           <div className="text-[12px] text-gray-600 mt-1">
-            {te ? "నకిలీ ప్రొఫైల్ / ముందుగా డబ్బు / వేధింపు / ఫోటో దుర్వినియోగం — మీ ఖాతా‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది అనామక సమర్పణ కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
+            {te ? "నకిలీ ప్రొఫైల్ / ముందుగా డబ్బు / వేధింపు / ఫోటో దుర్వినియోగం — మీ ఖాతా‌లో లాగిన్ అయి రిపోర్ట్ చేయండి. రివ్యూ కోసం రిపోర్ట్ మీ ఖాతా ప్రొఫైల్ ID తో రికార్డ్ అవుతుంది; ఇది అనామక సమర్పణ కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-3">
             <div className="md:col-span-1">
@@ -293,15 +301,22 @@ export default function SafetyPage() {
                 placeholder="RED001" className="input-mobile font-mono" aria-label={te ? "ఎవరిని రిపోర్ట్ చేయాలి? (ప్రొఫైల్ ID)" : "Whom to report? (Profile ID)"} />
             </div>
             <div className="md:col-span-1">
-              <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ ఖాతా Profile ID" : "Your account Profile ID"}</label>
+              <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ ఖాతా ప్రొఫైల్ ID" : "Your account Profile ID"}</label>
               <input id="safety-account-id" value={myId} readOnly
                 placeholder={sessionReady ? (te ? "ముందు లాగిన్ అవ్వండి" : "Sign in first") : (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
             </div>
             <div className="md:col-span-1">
-              <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
-              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}>
-                {cats.map((c) => <option key={c.key} value={c.key}>{te ? `${c.te} — ${c.desc.slice(0, 40)}` : c.en}</option>)}
+              <label htmlFor="safety-category" className="text-[12px] font-bold">{te ? "రకం" : "Category"}</label>
+              <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "రకం" : "Category"} aria-describedby={te ? "safety-category-desc" : undefined}>
+                {cats.map((c) => <option key={c.key} value={c.key}>{te ? c.te : c.en}</option>)}
               </select>
+              {/* The description belongs beside the field, not truncated inside the
+                  option text where it is unreadable on a phone. */}
+              {te && (
+                <p id="safety-category-desc" className="mt-1 text-[11px] text-gray-600">
+                  {cats.find((x) => x.key === report.category)?.desc || ""}
+                </p>
+              )}
             </div>
           </div>
           <div className="mt-3">
@@ -323,7 +338,7 @@ export default function SafetyPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               {cats.map((c) => (
                 <span key={c.key} className={`text-[10px] font-bold px-2 py-1 rounded-full border ${sev(c.severity)}`}>
-                  {te ? c.te : c.en} • {c.severity}
+                  {te ? c.te : c.en} • {severityLabel(c.severity)}
                 </span>
               ))}
             </div>
@@ -374,16 +389,16 @@ export default function SafetyPage() {
             <div className="font-bold text-maroon text-[15px]"><Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ బ్లాక్ జాబితా" : "Your block list"}{myId && blockReadState === "ready" ? ` (${blocks.length})` : ""}</div>
             {!myId ? <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ బ్లాక్ జాబితా చూడటానికి లాగిన్ అవ్వండి." : "Sign in to view your block list."}</div> : <>
               {blockReadState === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "బ్లాక్ జాబితా లోడ్ అవుతోంది…" : "Loading your block list…"}</div>}
-              {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ బ్లాక్ జాబితా లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన list. ప్రస్తుత స్టేటస్ కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
-              {blockReadState === "ready" && blocks.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఎవరూ block చెయ్యలేదు" : "Nobody blocked"} <ThumbsUp className="inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" /></div>}
-              <button type="button" onClick={() => void loadBlocks(myId)} disabled={blockReadState === "loading" || blockBusy} className="mt-2 px-3 py-2 rounded-xl border border-gold/40 text-maroon font-bold text-[12px] disabled:opacity-50">{blockReadState === "error" ? (te ? "Block list మళ్లీ ప్రయత్నించండి" : "Retry block list") : (te ? "Block list మళ్లీ లోడ్ చెయ్యి" : "Refresh block list")}</button>
+              {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ బ్లాక్ జాబితా లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన జాబితా. ప్రస్తుత స్టేటస్ కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
+              {blockReadState === "ready" && blocks.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఎవరూ బ్లాక్ చేయలేదు" : "Nobody blocked"} <ThumbsUp className="inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" /></div>}
+              <button type="button" onClick={() => void loadBlocks(myId)} disabled={blockReadState === "loading" || blockBusy} className="mt-2 px-3 py-2 rounded-xl border border-gold/40 text-maroon font-bold text-[12px] disabled:opacity-50">{blockReadState === "error" ? (te ? "బ్లాక్ జాబితా మళ్లీ ప్రయత్నించండి" : "Retry block list") : (te ? "బ్లాక్ జాబితా మళ్లీ లోడ్ చేయి" : "Refresh block list")}</button>
             </>}
             <div className="mt-2 space-y-2">
               {blocks.map((b) => (
                 <div key={b.blocked} className="flex items-center gap-2 bg-cream rounded-xl px-3 py-2">
                   <span className="font-mono text-[12px] flex-1">{b.blocked}</span>
                   <span className="text-[10px] text-gray-500">{String(b.at).slice(0, 10)}</span>
-                  <button type="button" onClick={() => doUnblock(b.blocked)} disabled={blockBusy || blockReadState !== "ready" || !myId} className="text-[11px] font-bold text-maroon underline disabled:opacity-50 disabled:no-underline">unblock</button>
+                  <button type="button" onClick={() => doUnblock(b.blocked)} disabled={blockBusy || blockReadState !== "ready" || !myId} className="text-[11px] font-bold text-maroon underline disabled:opacity-50 disabled:no-underline">{te ? "అన్‌బ్లాక్" : "Unblock"}</button>
                 </div>
               ))}
             </div>
@@ -497,7 +512,7 @@ export default function SafetyPage() {
         </div>
 
         <div className="text-[11px] text-gray-500 text-center">
-{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా సహాయం: మా WhatsApp (profile లో) •
+{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా సహాయం: మా WhatsApp (ప్రొఫైల్ లో) •
           <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Our support: our WhatsApp (in profile) •
           <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />We stay out of your conversations: after consent you talk directly.</>}
         </div>

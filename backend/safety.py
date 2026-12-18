@@ -26,7 +26,7 @@ REPORT_CATEGORIES = {
     "fake_profile": {"en": "Fake profile", "te": "నకిలీ ప్రొఫైల్", "severity": "high",
                      "desc": "ఫోటో/పేరు/వివరాలు నిజం కాదు (ఫోటోలు వేరే వాళ్లవి)"},
     "advance_money": {"en": "Advance-money request", "te": "ముందు డబ్బు అడిగారు", "severity": "high",
-                      "desc": "Advance/registration/visa కోసం డబ్బు అడిగారు లేదా ఒత్తిడి చేశారు"},
+                      "desc": "అడ్వాన్స్ / రిజిస్ట్రేషన్ / వీసా కోసం డబ్బు అడిగారు లేదా ఒత్తిడి చేశారు"},
     "harassment": {"en": "Harassment or abusive language", "te": "వేధింపు / అసభ్య మాటలు", "severity": "high",
                    "desc": "అసభ్యంగా మాట్లాడారు, బెదిరించారు, బ్లాక్‌మెయిల్ చేశారు"},
     "wrong_photo": {"en": "Incorrect photo", "te": "ఫోటో మార్చేశారు", "severity": "medium",
@@ -325,7 +325,25 @@ def safety_tips() -> List[Dict]:
 
 
 def report_ack_text(target_name: str = "profile") -> str:
-    return ("🙏 Report పంపినందుకు ధన్యవాదాలు.\n"
-            "ఈ report రివ్యూ కోసం నమోదు చేయబడింది; చర్య సమయం, ఫలితం మారవచ్చు.\n"
-            "🔒 Report చేసిన వారి వివరాలు reported profile owner‌కు చూపించము.\n"
-            "⚠️ డబ్బు అడిగినట్లయితే screenshots లేదా payment details‌ను భద్రపరచండి.")
+    """The last thing a member reads after reporting. Written, not swapped.
+
+    Line 3 tells a member that the owner of the profile they reported is never
+    shown their details. That holds on every path in this code: a report row is
+    readable only by the reporter (/api/reports/mine filters on reporter_id) and
+    by staff in the moderation queue, and the target's own account learns only
+    that it is pending or hidden, because the auto-flag reason carries counts and
+    never identities. Staff can see who reported, which is why the sentence names
+    the profile owner rather than promising that nobody sees it.
+    """
+    return ('🙏 రిపోర్ట్ పంపినందుకు ధన్యవాదాలు.\n'
+            'ఈ రిపోర్ట్ రివ్యూ కోసం నమోదు అయింది; చర్యకు సమయం పట్టవచ్చు, ఫలితం మారవచ్చు.\n'
+            '🔒 మీరు రిపోర్ట్ చేసిన ప్రొఫైల్ యజమానికి మీ వివరాలు చూపించము.\n'
+            '⚠️ డబ్బు అడిగినట్లయితే స్క్రీన్\u200cషాట్లు, చెల్లింపు వివరాలు భద్రపరచుకోండి.')
+
+
+def report_ack_text_en() -> str:
+    """The English surface's acknowledgement: same four facts, same hedges."""
+    return ('🙏 Thank you for sending the report.\n'
+            'This report is recorded for review; action can take time and the outcome may vary.\n'
+            '🔒 We do not show your details to the owner of the profile you reported.\n'
+            '⚠️ If money was asked for, keep the screenshots and payment details.')

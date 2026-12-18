@@ -70,10 +70,15 @@ tgt = next(u for u in users if u["tsap_id"] == "TSAP-M-2001")
 check("auto-flag target is_approved False + reason", tgt["is_approved"] is False and "auto_flag" in tgt.get("hidden_reason", ""))
 _ack = safety.report_ack_text()
 check("report acknowledgement confirms review without a false 24-hour promise",
-      # The acknowledgement is Telugu copy: it names the review with the settled word
-      # (రివ్యూ) and must not promise a 24-hour turnaround.
-      "report" in _ack.lower() and "రివ్యూ" in _ack and "24" not in _ack
+      # The acknowledgement is Telugu copy: it names the report and the review with
+      # the flow's own words (రిపోర్ట్, రివ్యూ) and must not promise a 24-hour turnaround.
+      # The old assertion required the Latin word "report", which was the defect.
+      "రిపోర్ట్" in _ack and "రివ్యూ" in _ack and "24" not in _ack
       and "హామీ" not in _ack and "మారవచ్చు" in _ack)
+_en_ack = safety.report_ack_text_en()
+check("english acknowledgement is English and makes the same hedge",
+      "report" in _en_ack.lower() and "review" in _en_ack and "24" not in _en_ack
+      and "ర" not in _en_ack)
 
 print("=== 3. STATS + MODERATION QUEUE ===")
 st = safety.report_stats(reports)
