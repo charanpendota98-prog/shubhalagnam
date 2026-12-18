@@ -60,6 +60,10 @@ function ResolveInner() {
     }
     void apiPost<ResolveOk>("/api/contact/resolve", { token }).then(({ ok, data, needsLogin, errorTelugu }) => {
       if (ok && data?.ok && data.wa_link) {
+        /* The token is single-use and the fragment was stripped on mount, so a navigation
+           from here would leave the member on a page saying their link is invalid. Tell
+           the language switch to repaint in place rather than navigate. */
+        try { document.documentElement.dataset.langKeep = "1"; } catch { /* ignore */ }
         setState({ phase: "ready", waLink: String(data.wa_link), masked: String(data.phone_masked || "") });
       } else if (needsLogin) {
         setState({ phase: "login" });

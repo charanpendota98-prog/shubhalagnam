@@ -80,6 +80,24 @@ function storedLang(): Lang | null {
  *  consent-style box the visitor ticked, a chosen file, or a textarea with anything in
  *  it. A search box with a query counts, because losing it is the same surprise. It is
  *  better to repaint when we did not need to than to discard a form. */
+/** Does this page hold a result a navigation would destroy for good?
+ *
+ *  Not a list of routes, and deliberately not a classification: a page declares it by
+ *  setting data-lang-keep on <html> once it is holding something that cannot be
+ *  re-obtained. The contact-resolve page is the case that forced this - it reads a
+ *  single-use token from the URL fragment on mount and strips the fragment, so a
+ *  navigation consumes the only thing the member came for and leaves them on a page
+ *  saying their link is invalid.
+ *
+ *  The question a page answers by setting it: would navigating away lose a result that
+ *  cannot be fetched again? A new page answers it by reading itself, not by being added
+ *  to a list here. */
+function holdsUnrecoverableResult(): boolean {
+  try {
+    return document.documentElement.dataset.langKeep === "1";
+  } catch { return false; }
+}
+
 function hasUnsavedInput(): boolean {
   try {
     const fields = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, select"));
@@ -139,7 +157,7 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
        is in the URL. A page with typed input repaints in place, so a half-filled form
        is never thrown away; the cookie still carries the choice across a reload. */
     const twin = hasEnglishRoute(base);
-    if (!twin || hasUnsavedInput()) {repaint(next);return;}
+    if (!twin || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
     repaint(next);
