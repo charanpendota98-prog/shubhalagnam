@@ -13,6 +13,58 @@ const STORE_KEY = "tsap_lang";
 const COOKIE_KEY = "mv_lang";
 const EVENT_NAME = "manavivaha:language";
 
+/**
+ * THE FIRST TAP ON THE PILL USED TO BE LOST.
+ *
+ * The pill is server-rendered markup whose buttons carry a React onClick and nothing
+ * else, so until the client tree hydrates a tap lands on a button nobody is listening
+ * to. The DOM delivered the click and the button took focus - so it looked handled -
+ * and the language did not change; the second tap always worked. Measured on /about at
+ * 390 with no settle: 3 of 4 first taps dead, 0 of 4 dead with an 800ms settle, 0 of 4
+ * dead at 1280. Roughly half of first taps on every page, in the first second.
+ *
+ * So the server also renders this: a capture-phase listener that acts on the same rules
+ * setLang acts on, using only what it can read without React.
+ *
+ *  - Nothing to lose (no upload in flight, no unrecoverable result on the page, nothing
+ *    typed): follow the URL the server already computed, exactly as setLang would.
+ *  - Something to lose: queue the choice and let the provider apply it the moment it
+ *    mounts. Slower than a tap that works, and still not a tap that vanishes.
+ *
+ * It removes itself when the provider mounts, so React owns the pill afterwards.
+ */
+const EARLY_PILL_SCRIPT = `(function(){try{
+if(window.__mvLangEarly)return;
+var touched=false;
+function note(){touched=true;}
+document.addEventListener("input",note,true);
+document.addEventListener("change",note,true);
+function go(e){
+  var el=e.target;
+  var b=el&&el.closest?el.closest(".lang-toggle button[data-href]"):null;
+  if(!b)return;
+  var lang=b.getAttribute("data-lang");
+  if(lang!=="te"&&lang!=="en")return;
+  e.preventDefault();
+  e.stopPropagation();
+  var root=document.documentElement;
+  var mustStay=root.dataset.langBusy==="1"||root.dataset.langKeep==="1"||touched;
+  if(mustStay){window.__mvLangPending=lang;return;}
+  try{localStorage.setItem("tsap_lang",lang);}catch(_){}
+  try{document.cookie="mv_lang="+lang+"; path=/; max-age=31536000; samesite=lax";}catch(_){}
+  var href=b.getAttribute("data-href");
+  if(href){window.location.assign(href);return;}
+  window.__mvLangPending=lang;
+}
+document.addEventListener("click",go,true);
+window.__mvLangEarly=function(){
+  document.removeEventListener("click",go,true);
+  document.removeEventListener("input",note,true);
+  document.removeEventListener("change",note,true);
+  delete window.__mvLangEarly;
+};
+}catch(_){}})();`;
+
 let currentLang: Lang = "te";
 export function getLang(): Lang { return currentLang; }
 
@@ -189,6 +241,18 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
     repaint(next);
   }, [update]);
 
+  /* The pill's stand-in has done its job the moment this mounts: from here the
+     handler above is attached, and two handlers on one tap would navigate and repaint
+     at once. A choice queued while the page was still holding something is applied
+     now, through the same setLang, so it obeys the same rules. */
+  useEffect(() => {
+    const host = window as unknown as { __mvLangEarly?: () => void; __mvLangPending?: Lang };
+    const pending = host.__mvLangPending;
+    if (typeof host.__mvLangEarly === "function") host.__mvLangEarly();
+    delete host.__mvLangPending;
+    if (pending === "te" || pending === "en") setLang(pending);
+  }, [setLang]);
+
   const value = useMemo<Ctx>(() => ({
     lang,
     setLang,
@@ -197,6 +261,7 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
 
   return (
     <LangCtx.Provider value={value}>
+      <script id="lang-pill-early" dangerouslySetInnerHTML={{ __html: EARLY_PILL_SCRIPT }} />
       {children}
       <LocalizedHeadMetadata lang={lang} />
     </LangCtx.Provider>
@@ -232,6 +297,8 @@ export function LangToggle({ compact = false }: { compact?: boolean }) {
             key={option}
             type="button"
             onClick={() => setLang(option)}
+            data-href={selected ? undefined : localeHref(path, option)}
+            data-lang={option}
             aria-pressed={selected}
             aria-label={option === "te" ? "తెలుగులో చూపించండి" : "Show in English"}
             lang={option === "te" ? "te-IN" : "en-IN"}
