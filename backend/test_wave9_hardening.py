@@ -382,7 +382,13 @@ s = client.get("/api/search?limit=-1").json()
 check("G10 search limit clamp (1..100)", s.get("limit", 0) >= 1, s.get("limit"))
 check("G11 search age_min>age_max → 400", client.get("/api/search?age_min=60&age_max=20").status_code == 400)
 check("G12 search sort junk → 400", client.get("/api/search?sort=weird").status_code == 400)
+# Signed-out callers get no counts since fix/anon-member-counts (2026-12-19): the
+# facet totals described the member base to anyone. The counts are a member surface now.
 fac = client.get("/api/facets").json()
+check("G13a signed-out facets are an empty envelope",
+      fac.get("total") == 0 and fac.get("signin_required") is True
+      and all(v == [] for v in (fac.get("facets") or {}).values()), fac.get("facets"))
+fac = client.get("/api/facets", headers=member_hdr).json()
 check("G13 facets counts unnayi", fac.get("facets", {}).get("caste") and len(fac["facets"]["caste"]) > 0)
 s2m = client.get("/api/search?with_facets=true&limit=5", headers=member_hdr).json()
 check("G14 signed-in search with_facets returns facets", bool(s2m.get("facets")), s2m.get("facets"))

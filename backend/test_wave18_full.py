@@ -147,6 +147,15 @@ if approved_test_profile:
     approved_test_profile["is_approved"] = True
 NTID = reg("Wave Eighteen Unapproved", "9963666611").json().get("tsap_id", "")
 t = client.get("/api/home/teasers?limit=6").json()
+# A signed-out caller gets an envelope and no members since fix/anon-member-counts
+# (2026-12-19): the strip was an exact member count plus rows reshuffled on every call,
+# which is an enumeration route. The row checks below run on the member view, because
+# that is where a member actually sees the strip.
+check("C1a signed-out teasers are an empty envelope",
+      t.get("count") == 0 and t.get("teasers") == [] and t.get("signin_required") is True,
+      {k: t.get(k) for k in ("count", "signin_required")})
+t = client.get("/api/home/teasers?limit=6",
+               headers={"X-Tsap-Token": main.sign_token({"tsap_id": TID})}).json()
 ids = [x.get("tsap_id") for x in t.get("teasers", [])]
 # The public teaser projection publishes no photo at all: photo_url is always empty and
 # only has_photo is exposed, so the blur flag the old check required no longer exists by
