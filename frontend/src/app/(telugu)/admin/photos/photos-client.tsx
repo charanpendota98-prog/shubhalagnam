@@ -170,6 +170,15 @@ export default function AdminPhotosPage() {
           const checks = it.checks || {};
           const source = asRecord(checks.photo_source);
           const dup = asRecord(checks.photo_duplicate);
+          const sourceBand = text(source?.band).toLowerCase();
+          // CAMERA_EXIF and NO_EXIF are restraint, not findings: printing them would read as suspicion.
+          const sourceReasons = Array.isArray(source?.reasons)
+            ? (source?.reasons as unknown[])
+                .filter((r) => !["CAMERA_EXIF", "NO_EXIF"].includes(text(asRecord(r)?.code).toUpperCase()))
+                .map((r) => text(asRecord(r)?.detail))
+                .filter(Boolean)
+            : [];
+          const sourceNote = text(source?.note);
           return (
             <div key={k} className="rounded-2xl border border-gold/30 bg-white p-3 card-shadow">
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -193,10 +202,18 @@ export default function AdminPhotosPage() {
                       <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:{" "}</dt>
                       <dd className="inline">
                         {source ? (
-                          <>
-                            <span className="font-semibold">{text(source.band) || text(source.level) || text(source.verdict) || (te ? "బ్యాండ్ లేదు" : "band not stated")}</span>
-                            {text(source.reason) ? <span> · {text(source.reason)}</span> : null}
-                          </>
+                          sourceBand === "clear" ? (
+                            <span>{te ? "స్పష్టం — మూల సంకేతం లేదు; ఇది ఫోన్ ఫోటోకి సాధారణం." : "Clear — no origin signal, which is normal for a phone photo."}</span>
+                          ) : sourceBand ? (
+                            <>
+                              <span className="font-semibold capitalize">{sourceBand}</span>
+                              {sourceReasons.length
+                                ? <span> · {sourceReasons.join("; ")}</span>
+                                : sourceNote ? <span> · {sourceNote}</span> : null}
+                            </>
+                          ) : (
+                            <span>{te ? "మూల ఫలితం ఉంది కానీ band తెలియజేయలేదు." : "An origin result is present but reports no band."}</span>
+                          )
                         ) : "photo_source" in checks ? (
                           <span>{te ? "మూల సంకేతం ఏదీ దొరకలేదు." : "No origin signal found for this photo."}</span>
                         ) : (
