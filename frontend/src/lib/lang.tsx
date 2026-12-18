@@ -113,25 +113,42 @@ function isDirty(el: HTMLElement): boolean {
     const type = (input.type || "text").toLowerCase();
     if (type === "hidden" || type === "submit" || type === "button" || type === "reset") return false;
     if (type === "file") return (input.files?.length ?? 0) > 0;
-    if (type === "checkbox" || type === "radio") {
-      const key = "mvInitChecked";
-      if (!(el as any)[key]) { (el as any)[key] = true; (el as any).mvInitCheckedValue = input.checked; }
-      return input.checked !== (el as any).mvInitCheckedValue;
-    }
-  }
-  if (!initialFieldValues.has(el)) {
-    const value = tag === "select" || tag === "textarea" || tag === "input"
-      ? (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value
-      : "";
-    initialFieldValues.set(el, value);
+    if (type === "checkbox" || type === "radio") return input.checked !== (el as any).mvInitCheckedValue;
   }
   const current = (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "";
   return current !== initialFieldValues.get(el);
 }
 
+/* The baseline has to be taken BEFORE the member can type, or the first sighting is the
+   edit and the guard believes an edit is the default - the same bug inverted. So every
+   field on the page is recorded when the provider mounts, and a field that appears later
+   (a panel opening, a form swapping) is recorded the moment it is added, not when it is
+   first compared. */
+function primeField(el: Element) {
+  if (!(el instanceof HTMLElement)) return;
+  const tag = el.tagName.toLowerCase();
+  if (tag !== "input" && tag !== "textarea" && tag !== "select") return;
+  if (!initialFieldValues.has(el)) {
+    initialFieldValues.set(el, (el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value ?? "");
+    if (tag === "input") {
+      const input = el as HTMLInputElement;
+      (el as any).mvInitCheckedValue = input.checked;
+      (el as any).mvInitChecked = true;
+    }
+  }
+}
+
+function primeAllFields(root: ParentNode = document) {
+  try { root.querySelectorAll("input, textarea, select").forEach(primeField); } catch { /* ignore */ }
+}
+
 function hasUnsavedInput(): boolean {
   try {
     const fields = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, select"));
+    /* Anything not yet recorded is recorded now and treated as clean: it appeared after the
+       observer could see it, and refusing to navigate on a field nobody has touched is the
+       behaviour this commit exists to remove. */
+    fields.forEach(primeField);
     return fields.some(isDirty);
   } catch { return true; }
 }
@@ -151,6 +168,20 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
     update(next, true);
     window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: next } }));
   }, [update]);
+
+  useEffect(() => {
+    primeAllFields();
+    let observer: MutationObserver | null = null;
+    try {
+      observer = new MutationObserver((records) => {
+        for (const r of records) r.addedNodes.forEach((n) => {
+          if (n instanceof HTMLElement) { primeField(n); primeAllFields(n); }
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    } catch { /* no observer means later fields are primed on first comparison */ }
+    return () => { try { observer?.disconnect(); } catch { /* ignore */ } };
+  }, []);
 
   useEffect(() => {
     update(initialLang, false);
