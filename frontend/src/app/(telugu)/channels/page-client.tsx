@@ -211,7 +211,7 @@ export default function ChannelsPage({ page = 1 }: { page?: number }) {
                       {lnk.telegram && (
                         <LocaleAnchor href={lnk.telegram} target="_blank" rel="noopener noreferrer"
                           aria-label={te ? `${channelDisplayName(c, te)} Telegram జాబితా తెరవండి` : `Open Telegram listing for ${channelDisplayName(c, te)}`}
-                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#229ED9] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-soft transition hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#156F94] px-3.5 py-1.5 text-[11px] font-bold text-white shadow-soft transition hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
                           <TelegramIcon className="w-3.5 h-3.5" mono />
                           <span>{te ? "Telegram link" : "Open Telegram"}</span>
                         </LocaleAnchor>
