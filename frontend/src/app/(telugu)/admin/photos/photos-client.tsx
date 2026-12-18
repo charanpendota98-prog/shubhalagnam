@@ -183,7 +183,7 @@ export default function AdminPhotosPage() {
             <div key={k} className="rounded-2xl border border-gold/30 bg-white p-3 card-shadow">
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button type="button" onClick={(event) => { opener.current = event.currentTarget; setEnlarged(it); }}
-                  aria-label={te ? "ఫోటోను పూర్తి సైజులో చూడండి" : "View photo at full size"}
+                  aria-label={te ? "పెద్దది - ఫోటోను పూర్తి సైజులో చూడండి" : "Expand - view photo at full size"}
                   className="relative h-36 w-28 shrink-0 self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
                   <ProtectedImage src={it.url} alt={`${it.kind} review image unavailable`} admin
                     className="w-28 h-36 object-cover rounded-xl border border-slate-200" />
