@@ -2729,6 +2729,13 @@ def guarded_profile_card(filename: str, request: Request):
     identity = token_from_request(request)
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
     is_owner = bool(viewer_id and viewer_id == tsap_id)
+    if not is_owner and not _is_approved_profile(profile):
+        # Same predicate the profile page uses (main.py:324), called rather than copied, so
+        # a hidden, deleted or unapproved member's card cannot outlive their profile. The
+        # owner keeps their own card, which is the site's existing rule and not an exposure.
+        # The refusal is the same 404 as a nonexistent id: a deleted member must not be
+        # distinguishable from one that never existed.
+        raise HTTPException(404, "Card not found")
     if viewer_id and not is_owner and safety.is_blocked(viewer_id, tsap_id, DB_BLOCKS):
         raise HTTPException(404, "Card not found")
     if not is_owner:
@@ -15013,7 +15020,7 @@ def api_castes_list():
         "allow_custom": True,
         "is_exhaustive": False,
         "note": "Community labels are optional aids, not an official exhaustive classification. Self-described names are accepted.",
-        "message_telugu": "💍 ఎంపిక చేసిన సమాజాల జాబితా • మీ పేరును స్వయంగా నమోదు చేయవచ్చు",
+        "message_telugu": "💍 ఎంపిక చేసిన సంఘాల జాబితా • మీ పేరును స్వయంగా నమోదు చేయవచ్చు",
     }
 
 
@@ -15079,7 +15086,7 @@ def real_platform_stats() -> dict:
         "featured_profiles_today": featured_profiles_today,
         "interests_sent": len(DB_INTERESTS or []),
         "helpline": helpline,
-        "message_telugu": f"{total} తెలుగు ప్రొఫైల్స్ • {len(castes)} సమాజ పేర్లు • {len(districts)} ప్రాంతాలు",
+        "message_telugu": f"{total} తెలుగు ప్రొఫైల్స్ • {len(castes)} సంఘ పేర్లు • {len(districts)} ప్రాంతాలు",
     }
 
 
