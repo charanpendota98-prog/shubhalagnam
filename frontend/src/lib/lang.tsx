@@ -127,11 +127,17 @@ function fieldKey(el: HTMLElement): string {
   const anyEl = el as HTMLInputElement;
   const id = anyEl.id || "";
   const name = anyEl.name || "";
-  const label = el.getAttribute("aria-label") || "";
+  const aria = el.getAttribute("aria-label") || "";
+  /* The visible label counts too: a control named by a <label for> or by wrapping has no
+     id, name or aria-label of its own, and the home search selects are exactly that - the
+     name Playwright resolves for them comes from the label, so a key built from attributes
+     alone was empty and those fields were remembered only by node. */
+  const labelled = (el as HTMLInputElement).labels?.[0]?.textContent?.trim() || "";
   const tag = el.tagName.toLowerCase();
   if (id) return `${tag}#${id}`;
   if (name) return `${tag}[name=${name}]`;
-  if (label) return `${tag}[aria=${label}]`;
+  if (aria) return `${tag}[aria=${aria}]`;
+  if (labelled) return `${tag}[label=${labelled}]`;
   return "";
 }
 
