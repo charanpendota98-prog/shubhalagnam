@@ -758,6 +758,18 @@ function DobFields({ value, onChange, minAge }: { value: string; onChange: (v: s
   );
 }
 
+/**
+ * Reason codes the registration endpoint returns when it rejects the photo itself
+ * (photo_validate.py, photo_text.py, photo_face.py, plus PHOTO_REQUIRED). These are
+ * shown on the photo card, where the photo is, rather than only in the page banner.
+ */
+const PHOTO_REJECTION_REASONS = new Set([
+  "PHOTO_REQUIRED",
+  "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
+  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "GLARE", "PHOTO_OF_PHOTO",
+  "TEXT_WATERMARK", "NO_FACE", "MULTIPLE_FACES", "FACE_CHECK_UNAVAILABLE",
+]);
+
 function RequiredProfilePhoto({
   file,
   preview,
@@ -768,6 +780,7 @@ function RequiredProfilePhoto({
   photoPrivate,
   photoConsent,
   onChoose,
+  onRetake,
   onPrivacyChange,
   onPhotoConsentChange,
 }: {
@@ -780,6 +793,8 @@ function RequiredProfilePhoto({
   photoPrivate: boolean;
   photoConsent: boolean;
   onChoose: (file?: File) => void;
+  /** Called before the picker opens from a server rejection, so the reason clears. */
+  onRetake: () => void;
   onPrivacyChange: (isPrivate: boolean) => void;
   onPhotoConsentChange: (confirmed: boolean) => void;
 }) {
@@ -791,7 +806,7 @@ function RequiredProfilePhoto({
   const consentId = useId();
 
   return (
-    <section aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
+    <section id="profile-photo-card" aria-labelledby={`${privacyId}-title`} className="overflow-hidden rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-br from-white via-amber-50/70 to-rose-50/60 shadow-sm">
       <div className="flex flex-col gap-4 p-4 sm:p-5 md:flex-row md:items-start">
         <div className="flex min-w-0 flex-1 gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#7A0C2E] text-2xl text-white shadow-md" aria-hidden="true"><Camera className="h-6 w-6" /></div>
@@ -872,7 +887,15 @@ function RequiredProfilePhoto({
         </div>
       ) : null}
 
-      {error ? <p className={`mx-4 mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 sm:mx-5 ${te ? "telugu" : ""}`} role="alert">{error}</p> : null}
+      {error ? (
+        <div className="mx-4 mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 sm:mx-5">
+          <p className={`text-xs font-semibold leading-relaxed text-rose-800 ${te ? "telugu" : ""}`} role="alert">{error}</p>
+          <button type="button" onClick={() => { onRetake(); galleryRef.current?.click(); }} disabled={preparing || submitting}
+            className="mt-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#7A0C2E]/30 bg-white px-3 py-1.5 text-[11px] font-black text-[#7A0C2E] hover:bg-rose-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
+            <Camera aria-hidden="true" className="h-3.5 w-3.5" />{te ? "మరో ఫోటో ఎంచుకోండి" : "Choose another photo"}
+          </button>
+        </div>
+      ) : null}
 
       <div className="mx-4 mb-4 rounded-2xl border border-slate-200/80 bg-white/75 p-3 sm:mx-5">
         <label htmlFor={privacyId} className="flex cursor-pointer items-start gap-2.5">
@@ -958,6 +981,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   ) : "";
   const photoError = photoErrorCode ? profilePhotoErrorMessage(photoErrorCode, te) : "";
   const [photoPreparing, setPhotoPreparing] = useState(false);
+  // A photo the server rejected, shown on the photo card rather than only in the
+  // page banner. Cleared the moment a new photo is chosen.
+  const [photoServerError, setPhotoServerError] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [refLocked, setRefLocked] = useState("");
   const [passkeyPw, setPasskeyPw] = useState("");
@@ -1177,6 +1203,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const selectProfilePhoto = async (file?: File) => {
     if (!file) return;
     setPhotoPreparing(true);
+    setPhotoServerError("");
     setPhotoErrorCode(null);
     setPhotoSelected(false);
     setPhotoFile(null);
@@ -1586,6 +1613,22 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
       const { status, data: d } = await sendRegistration(fd, setSubmitProgress);
       if (status < 200 || status >= 300) {
+        // A rejection of the photo itself belongs next to the photo, not in a banner
+        // at the top of a long page: the member has to know which part to change.
+        const detail = d && typeof d === "object" ? (d as any).detail : null;
+        const reason = detail && typeof detail === "object" ? String(detail.reason || "") : "";
+        if (reason && PHOTO_REJECTION_REASONS.has(reason)) {
+          const photoMessage = te
+            ? String(detail.message_telugu || detail.te || detail.message_en || "")
+            : String(detail.message_en || detail.en || detail.message_telugu || "");
+          setPhotoServerError(photoMessage || registrationFailureMessage(d, te));
+          setErrs([]);
+          setStep(5);
+          window.requestAnimationFrame(() => {
+            document.getElementById("profile-photo-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+          return;
+        }
         const msg = registrationFailureMessage(d, te);
         throw new Error(msg);
       }
@@ -2545,12 +2588,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 file={photoFile}
                 preview={photoPreview}
                 info={photoInfo}
-                error={photoError}
+                error={photoError || photoServerError}
                 preparing={photoPreparing}
                 submitting={busy}
                 photoPrivate={!!f.photo_private}
                 photoConsent={!!f.photo_consent_confirmed}
                 onChoose={selectProfilePhoto}
+                onRetake={() => setPhotoServerError("")}
                 onPrivacyChange={(isPrivate) => set("photo_private", isPrivate)}
                 onPhotoConsentChange={(confirmed) => set("photo_consent_confirmed", confirmed)}
               />
@@ -3129,12 +3173,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       file={photoFile}
                       preview={photoPreview}
                       info={photoInfo}
-                      error={photoError}
+                      error={photoError || photoServerError}
                       preparing={photoPreparing}
                       submitting={busy}
                       photoPrivate={!!f.photo_private}
                       photoConsent={!!f.photo_consent_confirmed}
                       onChoose={selectProfilePhoto}
+                      onRetake={() => setPhotoServerError("")}
                       onPrivacyChange={(isPrivate) => set("photo_private", isPrivate)}
                       onPhotoConsentChange={(confirmed) => set("photo_consent_confirmed", confirmed)}
                     />

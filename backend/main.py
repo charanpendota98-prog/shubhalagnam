@@ -9524,8 +9524,13 @@ def admin_photos_review(payload: dict, request: Request):
             if kind == "photo":
                 _regenerate_profile_card(u)
             raise HTTPException(503, "Photo review could not be saved safely. Please try again.")
+        # Say what actually happens. The reason is stored and the member sees it on
+        # their own photo screen; nothing is sent to them when this decision is made.
         return {"success": True, "tsap_id": u["tsap_id"], "kind": kind, "decision": decision,
-                "message_telugu": ("✅ Approve అయ్యింది" if decision == "approved" else "❌ Reject అయ్యింది — user కి reason వెళ్లింది")}
+                "message_telugu": ("✅ Approve అయ్యింది" if decision == "approved"
+                                   else "❌ Reject అయ్యింది — reason సేవ్ అయింది. సభ్యుడు తమ ఫోటో స్టేటస్ స్క్రీన్‌లో చూస్తారు; ఇప్పుడు ఎవరికీ నోటిఫికేషన్ పంపబడదు."),
+                "message_en": ("Approved" if decision == "approved"
+                               else "Rejected — the reason is saved and the member sees it on their photo status screen. No notification is sent to them now.")}
 
 
 # ---------------------------------------------------------------------------
