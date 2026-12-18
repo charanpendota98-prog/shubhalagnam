@@ -178,7 +178,12 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
        is in the URL. A page with typed input repaints in place, so a half-filled form
        is never thrown away; the cookie still carries the choice across a reload. */
     const twin = hasEnglishRoute(base);
-    if (!twin || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);return;}
+    /* An upload in flight is held: a navigation aborts the request and the member has to
+       pick the file again. The page marks itself busy for the duration rather than the
+       switch guessing, because only the upload knows when it has settled. */
+    let busy = false;
+    try { busy = document.documentElement.dataset.langBusy === "1"; } catch { /* ignore */ }
+    if (!twin || busy || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
     repaint(next);
