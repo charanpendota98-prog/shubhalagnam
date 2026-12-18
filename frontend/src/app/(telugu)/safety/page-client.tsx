@@ -156,7 +156,7 @@ export default function SafetyPage() {
       } else {
         setMsg({ ok: false, text: d.detail || (te ? "Report పంపలేదు" : "Report not sent") });
       }
-    } catch { setMsg({ ok: false, text: te ? "Network problem — మళ్లీ try చెయ్యండి" : "Network problem — retry" }); }
+    } catch { setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య — మళ్లీ ప్రయత్నించండి" : "Network problem — retry" }); }
     setBusy(false);
   };
 
@@ -256,7 +256,7 @@ export default function SafetyPage() {
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
         {needsLogin && (
-          <AuthGate note={te ? "Report, Block, మరియు Moderation Appeal కోసం లాగిన్ అవసరం." : "Sign in to report, block, or submit a moderation appeal."} />
+          <AuthGate note={te ? "Report, Block, మరియు మోడరేషన్ అప్పీల్ కోసం లాగిన్ అవసరం." : "Sign in to report, block, or submit a moderation appeal."} />
         )}
         {msg && (
           <div role="status" aria-live="polite" className={`rounded-2xl px-4 py-3 text-[13px] border whitespace-pre-line ${msg.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900"}`}>
@@ -266,7 +266,7 @@ export default function SafetyPage() {
 
         {/* ---- tips ---- */}
         <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
-          <div className="font-bold text-maroon text-[16px]"><Lightbulb className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Safety tips (Telugu లో చదవండి — 2 నిమిషాలు)" : "Safety tips (read in Telugu — 2 minutes)"}</div>
+          <div className="font-bold text-maroon text-[16px]"><Lightbulb className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "భద్రతా సూచనలు (తెలుగులో చదవండి — 2 నిమిషాలు)" : "Safety tips (read in Telugu — 2 minutes)"}</div>
           <div className="mt-3 grid md:grid-cols-2 gap-3">
             {tips.map((t) => (
               <div key={t.title} className="bg-cream rounded-2xl p-3 border border-gold/25">
@@ -284,7 +284,7 @@ export default function SafetyPage() {
         <div className="bg-white rounded-[1.5rem] border border-rose-200 p-5">
           <div className="font-bold text-rose-800 text-[16px] flex items-center gap-2" data-testid="safety-report-title"><Flag className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />{te ? "గోప్యంగా రిపోర్ట్ చేయండి" : "Submit a confidential report"}</div>
           <div className="text-[12px] text-gray-600 mt-1">
-            {te ? "Fake profile / advance money / harassment / photo misuse — మీ ఖాతా‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది anonymous submission కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
+            {te ? "నకిలీ ప్రొఫైల్ / ముందుగా డబ్బు / వేధింపు / ఫోటో దుర్వినియోగం — మీ ఖాతా‌లో లాగిన్ అయి report చేయండి. రివ్యూ కోసం report మీ ఖాతా Profile ID తో రికార్డ్ అవుతుంది; ఇది అనామక సమర్పణ కాదు." : "Fake profile / advance money / harassment / photo misuse — sign in to report. Your account Profile ID is recorded with the report for moderation review; this is not an anonymous submission."}
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-3">
             <div className="md:col-span-1">
@@ -305,9 +305,9 @@ export default function SafetyPage() {
             </div>
           </div>
           <div className="mt-3">
-            <label className="text-[12px] font-bold">{te ? "ఏం జరిగింది? (detail — screenshots proof గా పెట్టుకోండి)" : "What happened? (detail — keep screenshots as proof)"}</label>
+            <label className="text-[12px] font-bold">{te ? "ఏం జరిగింది? (వివరం — స్క్రీన్‌షాట్లు రుజువుగా పెట్టుకోండి)" : "What happened? (detail — keep screenshots as proof)"}</label>
             <textarea value={report.detail} onChange={(e) => setReport({ ...report, detail: e.target.value })}
-              rows={3} placeholder={te ? "ఉదా: advance ₹5,000 అడిగారు, registration fee అని చెప్పారు…" : "E.g. asked ₹5,000 advance as registration fee…"} className="input-mobile telugu" aria-label={te ? "ఏం జరిగింది" : "What happened"} />
+              rows={3} placeholder={te ? "ఉదా: ముందుగా ₹5,000 అడిగారు, నమోదు రుసుము అని చెప్పారు…" : "E.g. asked ₹5,000 advance as registration fee…"} className="input-mobile telugu" aria-label={te ? "ఏం జరిగింది" : "What happened"} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={submitReport} disabled={busy || !sessionReady}
@@ -365,7 +365,7 @@ export default function SafetyPage() {
               ))}
             </div>
             <div className="mt-2 text-[11px] text-gray-500">
-              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి numeric trust score లేదా గుర్తింపు హామీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
+              {te ? "బ్యాడ్జ్‌లు పంపిన ఆధారాల బృంద రివ్యూను మాత్రమే సూచిస్తాయి; ఇవి సంఖ్యాపరమైన నమ్మక స్కోరు లేదా గుర్తింపు హామీ కావు." : "Badges reflect staff review of submitted evidence only; they are not a numeric trust score or identity guarantee."}
             </div>
           </div>
 

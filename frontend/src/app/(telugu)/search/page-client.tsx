@@ -25,7 +25,7 @@ export default function SearchIndexPage() {
     <div className="mv-discovery-workspace search-landing min-h-[calc(100svh-10rem)] px-4 py-8 sm:px-6 lg:py-14">
       <div className="mx-auto grid w-full max-w-5xl items-stretch gap-5 lg:grid-cols-[1.05fr_.95fr]">
         <section className="search-landing__intro rounded-[2rem] p-6 text-white shadow-[0_26px_60px_-28px_rgba(92,8,34,.8)] sm:p-9 relative isolate overflow-hidden"><HeroBackdrop scene="search-families" />
-          <span className="ds-badge ds-badge--light">{te ? "సురక్షిత profile lookup" : "Secure profile lookup"}</span>
+          <span className="ds-badge ds-badge--light">{te ? "సురక్షిత ప్రొఫైల్ వెతుకుడు" : "Secure profile lookup"}</span>
           <div className="mt-8 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl" aria-hidden="true">⌕</div>
           <h1 className="mt-5 max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
             <Duo en="Open a profile shared with you" te="మీతో share చేసిన profile తెరవండి" />
@@ -33,7 +33,7 @@ export default function SearchIndexPage() {
           <p className="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
             <Duo
               en="Use the exact Profile ID from the member. Search does not guess names, reveal private contacts, or turn profile fields into a compatibility result."
-              te="సభ్యుడు ఇచ్చిన exact Profile ID వాడండి. Search పేర్లు ఊహించదు, private contacts చూపించదు, profile fields ను compatibility result గా మార్చదు."
+              te="సభ్యుడు ఇచ్చిన ఖచ్చితమైన ప్రొఫైల్ ID వాడండి. వెతుకుడు పేర్లు ఊహించదు, వ్యక్తిగత సంప్రదింపు వివరాలు చూపించదు, ప్రొఫైల్ వివరాలను పొందిక ఫలితంగా మార్చదు."
             />
           </p>
           <div className="mt-8 grid gap-2.5 sm:grid-cols-3">
@@ -62,7 +62,7 @@ export default function SearchIndexPage() {
               <span className="rounded-xl bg-gold-soft px-3 py-2 text-xl" aria-hidden="true">🔎</span>
             </div>
             <p className="mt-3 text-sm leading-6 text-slate-600">
-              <Duo en="The ID is normally shared after registration or by a profile owner." te="ఈ ID సాధారణంగా registration తర్వాత లేదా profile owner share చేస్తారు." />
+              <Duo en="The ID is normally shared after registration or by a profile owner." te="ఈ ID సాధారణంగా నమోదు తర్వాత లేదా ప్రొఫైల్ యజమాని పంచుకుంటారు." />
             </p>
             <form className="mt-7 space-y-4" onSubmit={(event) => { event.preventDefault(); go(); }}>
               <Field id="profile-search-id" label={te ? "ప్రొఫైల్ ID" : "Profile ID"} hint={te ? "ఉదా: MV-1234" : "Example: MV-1234"}>
@@ -101,7 +101,7 @@ export default function SearchIndexPage() {
       </div>
       <p className="mx-auto mt-5 max-w-5xl text-center text-xs text-slate-500">
         <Link href="/safety" className="font-bold text-maroon underline-offset-4 hover:underline">
-          <Duo en="Read safety guidance before making contact" te="Contact చేయడానికి ముందు safety guidance చదవండి" />
+          <Duo en="Read safety guidance before making contact" te="సంప్రదింపు చేసే ముందు భద్రతా సూచనలు చదవండి" />
         </Link>
       </p>
     </div>
