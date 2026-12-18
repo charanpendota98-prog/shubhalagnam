@@ -28,14 +28,27 @@ import pytest
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-import control_auth as CONTROL_AUTH  # noqa: E402
-import db_store as DBSTORE  # noqa: E402
+# control_auth and db_store are imported inside the helpers rather than here: both
+# pull in hardening, which reads TSAP_AUTH_SECRET and APP_ENV once at import. A
+# module-level import in this file would fix the app's secret before the other
+# test modules set theirs, and every cookie test after it would fail on a signature
+# mismatch - the same import-order trap as the cookie flag itself.
 
 
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+def _control_password_hash(password: str) -> str:
+    import control_auth
+    return control_auth.password_hash(password)
+
+
+def _storage_format():
+    import db_store
+    return db_store.STORAGE_FORMAT
 
 
 def _store_files(root: Path) -> dict:
@@ -90,7 +103,8 @@ def _production_env(root: Path) -> dict:
         "TSAP_AUTH_SECRET": "production-boot-secret-" + "p" * 40,
         "ADMIN_KEY": "production-boot-admin-" + "k" * 40,
         "CONTROL_ACCOUNTS_JSON": json.dumps({
-            "owner": {"username": "owner", "password_hash": CONTROL_AUTH.password_hash("boot-test-owner-pass")},
+            "owner": {"username": "owner",
+                      "password_hash": _control_password_hash("boot-test-owner-pass")},
         }),
         "MANA_VIVAHA_PERSISTENT_ROOT": str(root),
         "MANA_VIVAHA_STATE_DIR": str(root / "state"),
@@ -124,7 +138,7 @@ def _bootstrap_store(root: Path) -> None:
         # The initialization marker: an empty store without it is refused at
         # startup, because a brand-new install is meant to come through
         # bootstrap_core_db.py rather than be inferred from an empty file.
-        "storage_format": DBSTORE.STORAGE_FORMAT,
+        "storage_format": _storage_format(),
     }), encoding="utf-8")
 
 
@@ -190,3 +204,13 @@ def test_a_production_deploy_with_a_localhost_origin_is_refused(root):
     code, output = _boot(env)
     assert code != 0, "a production deploy with a localhost origin started anyway:\n" + output
     assert "CORS_ORIGINS" in output, output
+
+
+def test_a_production_deploy_whose_store_lives_in_its_code_is_refused(root):
+    """The other side of this morning's incident: a process that did start without
+    its environment must not be allowed to write inside the code it runs."""
+    env = _production_env(root)
+    env["TSAP_DB_FILE"] = str(BACKEND / "data_db.json")
+    code, output = _boot(env)
+    assert code != 0, "a production deploy writing into its own code directory started:\n" + output
+    assert "code directory" in output, output

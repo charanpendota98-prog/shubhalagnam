@@ -18,12 +18,7 @@ from fastapi.testclient import TestClient
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
-from test_storage import isolate_test_stores
 
-isolate_test_stores("boot-environment-gate")
-os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce",
-                  MEMBER_COOKIE_SESSIONS="true", OTP_DEV_MODE="true",
-                  TSAP_AUTH_SECRET="boot-gate-secret-" + "z" * 40)
 
 import main as M  # noqa: E402
 import production_gates as PG  # noqa: E402

@@ -280,7 +280,13 @@ def _production_storage_paths() -> list:
 
 
 def _validate_production_storage() -> dict:
-    return PRODUCTION_GATES.validate_storage(_production_storage_paths(), TOKEN_VERSIONS_PATH)
+    paths = _production_storage_paths()
+    # Before the durable-volume check: a store resolving inside the code directory
+    # is a writable release tree, which is persistence rather than a misplacement.
+    PRODUCTION_GATES.assert_paths_outside_code(
+        paths, code_dir=os.path.dirname(os.path.abspath(__file__)),
+        environment="production")
+    return PRODUCTION_GATES.validate_storage(paths, TOKEN_VERSIONS_PATH)
 
 
 def _validate_production_core_database() -> dict:

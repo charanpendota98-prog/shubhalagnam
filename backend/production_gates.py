@@ -50,6 +50,43 @@ def is_synthetic_profile(profile: Optional[Dict]) -> bool:
         or profile.get("inventory_status") or profile.get("seed")
     )
 
+def assert_paths_outside_code(paths, *, code_dir, environment=None, env=None) -> None:
+    """Refuse a production process whose data lives inside its own code.
+
+    Every store in this tree falls back to a path next to the module when its
+    environment variable is missing (db_store.py:18, quality.py:32, referral.py:101,
+    ads.py:29, main.py:6847 and main.py:7002 among them). That fallback is what
+    turned a configuration accident into a writable release tree: with the
+    production variables missing, the process's write target was the directory it
+    executes from, and on a host where that user can restart the process, editing
+    a file it runs is persistence without any privilege escalation.
+
+    Development keeps the local fallback, and should: a laptop has no durable
+    volume. Production refuses.
+    """
+    environment = environment or classify_environment(env or os.environ)
+    if environment != "production":
+        return
+    code = os.path.realpath(code_dir)
+    offending = []
+    for label, value, _is_directory in paths:
+        if not value:
+            continue
+        resolved = os.path.realpath(value)
+        try:
+            inside = os.path.commonpath((code, resolved)) == code
+        except ValueError:
+            inside = False
+        if inside:
+            offending.append("%s -> %s" % (label, resolved))
+    if offending:
+        raise RuntimeError(
+            "Production data paths resolve inside the code directory (%s): %s. A writable "
+            "release tree is persistence: the process could edit the file it runs. Set the "
+            "environment variable that names each store so it points at the durable volume."
+            % (code, "; ".join(sorted(offending))))
+
+
 def validate_storage(paths, token_path: str) -> dict:
     """Fail closed unless every durable store/media path is on the mounted data root."""
     root_value = os.getenv("MANA_VIVAHA_PERSISTENT_ROOT", "").strip()

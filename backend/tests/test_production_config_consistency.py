@@ -21,12 +21,7 @@ from fastapi.testclient import TestClient
 
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
-from test_storage import isolate_test_stores
 
-isolate_test_stores("production-config-consistency")
-os.environ.update(APP_ENV="test", ENV="test", TSAP_AUTH_MODE="enforce",
-                  MEMBER_COOKIE_SESSIONS="true", OTP_DEV_MODE="true",
-                  TSAP_AUTH_SECRET="config-consistency-secret-" + "c" * 40)
 
 import main as M  # noqa: E402
 import production_gates as PG  # noqa: E402
@@ -87,3 +82,26 @@ def test_the_lifespan_still_boots_when_both_answers_agree(monkeypatch):
     monkeypatch.setenv("APP_ENV", "test")
     with TestClient(M.app):
         assert True
+
+
+def test_a_production_store_inside_the_code_directory_is_refused():
+    """The fallback that made this morning's incident a persistence surface: with
+    its environment missing, a store wrote next to the module, so the process's
+    write target was the directory it executes from."""
+    with pytest.raises(RuntimeError, match="code directory"):
+        PG.assert_paths_outside_code(
+            [("core profiles/payments database", str(BACKEND / "data_db.json"), False)],
+            code_dir=str(BACKEND), environment="production")
+
+
+def test_a_production_store_on_the_durable_volume_passes():
+    PG.assert_paths_outside_code(
+        [("core profiles/payments database", "/var/tmp/mv-prod/data_db.json", False)],
+        code_dir=str(BACKEND), environment="production")
+
+
+def test_development_may_keep_its_local_fallback():
+    """A laptop has no durable volume, and the dev harness depends on the fallback."""
+    PG.assert_paths_outside_code(
+        [("core profiles/payments database", str(BACKEND / "data_db.json"), False)],
+        code_dir=str(BACKEND), environment="non-production")
