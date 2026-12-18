@@ -106,6 +106,87 @@ test('register page states the review gate and the request count in one word 390
   for (const gone of GONE) await expect(body).not.toContainText(gone);
 });
 
+/**
+ * Tier 1: the money and member-promise pages.
+ *
+ * Each row pins one sentence that renders without depending on data. The Telugu
+ * surface must carry that sentence and must not carry the English sentence that
+ * stands in the same place. English product terms these pages legitimately use
+ * (GST, DPDP Act, WhatsApp, Profile ID inside a Telugu sentence) are not policed
+ * here: the assertion names one sentence, not a language, so it cannot pass by
+ * being vague.
+ */
+const TIER_ONE: Array<{route: string; te: string; en: string; session?: boolean}> = [
+  {route: '/refund', te: '5. GST, ఇన్వాయిస్‌లు & రసీదులు', en: '5. GST, invoices & receipts'},
+  {route: '/terms', te: '2. ఎవరు join అవ్వచ్చు (Eligibility)', en: '2. Eligibility (who can join)'},
+  {route: '/privacy', te: '7. ఎంత కాలం store చేస్తాం', en: '7. How long we store (retention)'},
+  {route: '/data-rights', te: 'మీ డేటా మీద మీకు ఉన్న హక్కులు', en: 'What you can ask us to do with your data'},
+  {route: '/data-deletion', te: 'తొలగింపు ఏమి చేస్తుంది, ఏమి చేయదు', en: 'What deletion does, and what it does not'},
+  {route: '/safety', te: 'ఎవరిని రిపోర్ట్ చేయాలి — ప్రొఫైల్ ID ఇవ్వండి', en: 'Whom to report — enter Profile ID'},
+  {route: '/matches', te: 'ఈ వెతుకుడును సేవ్ చేయండి', en: 'Save this search', session: true},
+  {route: '/shortlist', te: 'మీ షార్ట్‌లిస్ట్', en: 'Your shortlist', session: true},
+  {route: '/search', te: 'సురక్షిత ప్రొఫైల్ వెతుకుడు', en: 'Secure profile lookup'},
+  {route: '/compare', te: 'సంబంధాలను పక్కపక్కన పోల్చండి', en: 'Compare member profiles side by side'},
+];
+
+for (const surface of TIER_ONE) {
+  test(`${surface.route} carries its own sentence in Telugu 390`, async ({page}) => {
+    await page.setViewportSize({width: 390, height: 900});
+    await page.addInitScript((owner: boolean) => {
+      localStorage.setItem('tsap_lang', 'te');
+      if (owner) localStorage.setItem('tsap_id', 'SURFACE-OWNER');
+    }, Boolean(surface.session));
+    await stubs(page);
+    await page.goto(localeHref(surface.route, 'te'));
+    const body = page.locator('body');
+    await expect(body).toContainText(surface.te);
+    await expect(body).not.toContainText(surface.en);
+  });
+}
+
+test('requests plan cards name the credits and the period in one word 390', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(() => {
+    localStorage.setItem('tsap_lang', 'te');
+    localStorage.setItem('tsap_id', 'SURFACE-OWNER');
+  });
+  await stubs(page);
+  // The catalogue serves the Telugu bullets beside the English ones. Serving the
+  // built-in fallback instead would hide the copy this guards, so the fixture
+  // answers with the shape the real endpoint returns.
+  await page.route('**/api/plans', (r) => r.fulfill({json: {success: true, plans: [
+    {code: 'S_99', price: 99, profiles: 5, label: 'Sambandham', telugu: '5 ఆసక్తి రిక్వెస్ట్‌లు', badge: 'Entry',
+     perks: ['5 interest requests', '30-day credit validity'],
+     perksTe: ['5 ఆసక్తి రిక్వెస్ట్‌లు', 'క్రెడిట్ల గడువు 30 రోజులు']},
+  ]}}));
+  await page.goto(localeHref('/requests', 'te'));
+  await page.getByRole('button', {name: /ప్లాన్లు, క్రెడిట్లు/}).click();
+  const body = page.locator('body');
+  await expect(body).toContainText('ఆసక్తి రిక్వెస్ట్‌లు');
+  await expect(body).toContainText('క్రెడిట్ల గడువు 30 రోజులు');
+  // The two English nouns this page carried through every copy pass.
+  await expect(body).not.toContainText('interest requests');
+  await expect(body).not.toContainText('validity');
+});
+
+test('bureau plan cards name the credits and the period in one word 390', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 900});
+  await page.addInitScript(() => localStorage.setItem('tsap_lang', 'te'));
+  await stubs(page);
+  await page.route('**/api/meta/home-stats', (r) => r.fulfill({json: {success: true, bureau: [
+    {code: 'BUREAU_999', price: 999, profiles: 25, validity_days: 30, label: 'Bureau Starter',
+     telugu: 'బ్యూరోల కోసం: 25 రిక్వెస్ట్‌లు', badge: 'Bureau/Agents',
+     perks: ['25 interest requests', '30-day credit validity'],
+     perksTe: ['25 రిక్వెస్ట్‌లు', 'క్రెడిట్ల గడువు 30 రోజులు']},
+  ]}}));
+  await page.goto(localeHref('/bureau', 'te'));
+  const body = page.locator('body');
+  await expect(body).toContainText('ఆసక్తి రిక్వెస్ట్‌లు');
+  await expect(body).toContainText('రోజులపాటు చెల్లుబాటు');
+  await expect(body).not.toContainText('interest requests');
+  await expect(body).not.toContainText('validity');
+});
+
 test('verification page names the review in one word 390', async ({page}) => {
   await page.setViewportSize({width: 390, height: 900});
   await page.addInitScript(() => {
