@@ -2839,8 +2839,13 @@ def guarded_voice_intro(filename: str, request: Request):
 
 
 async def _startup_publisher():
+    # Say what this box is before doing anything else, and refuse to guess. The
+    # production checks below used to be the only gate, and they lived inside the
+    # production branch: a box with APP_ENV missing skipped all of them, came up
+    # as a non-production instance, and looked healthy.
+    environment = PRODUCTION_GATES.classify_environment(os.environ)
     # Never bring an unconfigured operations plane online in production.
-    if _is_production_environment():
+    if environment == "production":
         _validate_production_storage()
         db_state = _validate_production_core_database()
         print("[DB] production persistence validated: users=%d records=%s file=%s" % (

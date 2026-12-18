@@ -7,6 +7,38 @@ import os, json, secrets
 from typing import Optional, Dict
 from db_store import STORAGE_FORMAT
 
+# What a box may call itself. Everything outside these two lists is refused:
+# an unrecognised value is a typo, and a typo must not silently downgrade a box.
+PRODUCTION_ENV_NAMES = {"production", "prod", "live"}
+NON_PRODUCTION_ENV_NAMES = {"development", "test", "ci"}
+
+
+def classify_environment(env) -> str:
+    """Say what kind of box this is, or refuse to guess.
+
+    Absence used to mean "not production": a deployment that forgot APP_ENV
+    skipped storage validation, the operator-config gate and the secret-length
+    gate, came up as a non-production instance and looked healthy. The check that
+    exists to refuse that could never run, because it was inside the production
+    branch. Absence now means "unknown", and unknown refuses.
+    """
+    raw = str(env.get("APP_ENV", "")).strip().lower()
+    if not raw:
+        raise RuntimeError(
+            "APP_ENV is not set, so this process cannot say what kind of deployment it is. "
+            "Set APP_ENV=production for a live deployment, or APP_ENV=development "
+            "(test and ci are also accepted) for anything else. Refusing to start: an "
+            "unset APP_ENV used to mean 'not production', which silently skipped storage, "
+            "operator-config and secret validation.")
+    if raw in PRODUCTION_ENV_NAMES:
+        return "production"
+    if raw in NON_PRODUCTION_ENV_NAMES:
+        return "non-production"
+    raise RuntimeError(
+        "APP_ENV=%r is not a recognised environment. Use production, prod or live for a "
+        "live deployment, or development, test or ci for anything else." % raw)
+
+
 def is_synthetic_profile(profile: Optional[Dict]) -> bool:
     """Recognize legacy fixtures so they cannot enter member-facing data paths."""
     if not isinstance(profile, dict):
