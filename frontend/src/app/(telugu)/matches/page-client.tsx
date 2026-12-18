@@ -396,7 +396,7 @@ export default function MatchesPage() {
         </select>
       </label>)}
     </div>
-    {ageAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900">{te ? "Min Age, Max Age కంటే ఎక్కువ ఉండకూడదు. రెండూ ఎంచుకున్న వయస్సుకే సెట్ చేశాం." : "Minimum age cannot exceed maximum age. Both limits have been set to the selected age."}</p>}
+    {ageAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900">{te ? "కనిష్ఠ వయస్సు గరిష్ఠ వయస్సు కంటే ఎక్కువ ఉండకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum age cannot exceed maximum age. Both limits have been set to the selected age."}</p>}
   </div>;
 
   const setRangeFilter = (key: "salary_min" | "salary_max" | "height_min" | "height_max", value: number | string) => {

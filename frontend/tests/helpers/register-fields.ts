@@ -12,7 +12,7 @@
  * from the source above (name default at line 223, phone at line 2412), not retyped.
  */
 export function registerNameField(lang: string): RegExp {
-  return lang === "en" ? /^Full name/ : /^ప్రొఫైల్ వ్యక్తి పూర్తి పేరు \(Full name\)/;
+  return lang === "en" ? /^Full name/ : /^పూర్తి పేరు/;
 }
 
 export function registerPhoneField(lang: string): RegExp {

@@ -209,17 +209,17 @@ function derivedGenderFor(registrant: string) {
 function profileNameCopy(registrant: string, te: boolean) {
   switch (registrant) {
     case "son":
-      return { label: te ? "కుమారుడి పూర్తి పేరు (Son's full name)" : "Son's full name", placeholder: te ? "కుమారుడి పేరు రాయండి" : "Enter your son's name" };
+      return { label: te ? "కుమారుడి పూర్తి పేరు" : "Son's full name", placeholder: te ? "కుమారుడి పేరు రాయండి" : "Enter your son's name" };
     case "daughter":
-      return { label: te ? "కుమార్తె పూర్తి పేరు (Daughter's full name)" : "Daughter's full name", placeholder: te ? "కుమార్తె పేరు నమోదు చేయండి" : "Enter your daughter's name" };
+      return { label: te ? "కుమార్తె పూర్తి పేరు" : "Daughter's full name", placeholder: te ? "కుమార్తె పేరు నమోదు చేయండి" : "Enter your daughter's name" };
     case "brother":
-      return { label: te ? "సోదరుడి పూర్తి పేరు (Brother's full name)" : "Brother's full name", placeholder: te ? "సోదరుడి పేరు నమోదు చేయండి" : "Enter your brother's name" };
+      return { label: te ? "సోదరుడి పూర్తి పేరు" : "Brother's full name", placeholder: te ? "సోదరుడి పేరు నమోదు చేయండి" : "Enter your brother's name" };
     case "sister":
-      return { label: te ? "సోదరి పూర్తి పేరు (Sister's full name)" : "Sister's full name", placeholder: te ? "సోదరి పేరు నమోదు చేయండి" : "Enter your sister's name" };
+      return { label: te ? "సోదరి పూర్తి పేరు" : "Sister's full name", placeholder: te ? "సోదరి పేరు నమోదు చేయండి" : "Enter your sister's name" };
     case "relative":
-      return { label: te ? "బంధువు పూర్తి పేరు (Relative's full name)" : "Relative's full name", placeholder: te ? "బంధువు పేరు నమోదు చేయండి" : "Enter your relative's name" };
+      return { label: te ? "బంధువు పూర్తి పేరు" : "Relative's full name", placeholder: te ? "బంధువు పేరు నమోదు చేయండి" : "Enter your relative's name" };
     case "self":
-      return { label: te ? "మీ పూర్తి పేరు (Your full name)" : "Your full name", placeholder: te ? "మీ పూర్తి పేరు నమోదు చేయండి" : "Enter your full name" };
+      return { label: te ? "మీ పూర్తి పేరు" : "Your full name", placeholder: te ? "మీ పూర్తి పేరు నమోదు చేయండి" : "Enter your full name" };
     default:
       return { label: te ? "పూర్తి పేరు" : "Full name", placeholder: te ? "పూర్తి పేరు నమోదు చేయండి" : "Enter the full name" };
   }
