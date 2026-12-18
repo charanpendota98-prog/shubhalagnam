@@ -67,7 +67,7 @@ export default function WeddingPhotoHero() {
         </div>
         <p className="wedding-editorial__caption">
           <span>MANA VIVAHA</span>
-          <em>{te ? "కలిసి, ఒక అందమైన ఆరంభం." : "A little moment. A beautiful beginning."}</em>
+          <em>{te ? "పెళ్లి రోజు నుంచి ఒక నెమ్మది క్షణం." : "A quiet moment from a wedding day."}</em>
         </p>
         <FaithBand className="faith-band--phones" />
         <div className="wedding-editorial__search">

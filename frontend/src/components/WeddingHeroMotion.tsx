@@ -24,6 +24,6 @@ export default function WeddingHeroMotion() {
     {scenes.map((scene, index) => <div className={`wedding-motion__scene wedding-motion__scene--${index + 1}`} key={scene.src}>
       <Image unoptimized src={scene.src} width={scene.width} height={scene.height} alt={scene.alt} loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} />
     </div>)}
-    <div className="wedding-motion__caption"><span>MANA VIVAHA</span><p>{te ? "కలిసి, ఒక అందమైన ఆరంభం." : "A little moment. A beautiful beginning."}</p></div>
+    <div className="wedding-motion__caption"><span>MANA VIVAHA</span><p>{te ? "పెళ్లి రోజు నుంచి ఒక నెమ్మది క్షణం." : "A quiet moment from a wedding day."}</p></div>
   </aside>;
 }
