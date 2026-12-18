@@ -13,6 +13,7 @@ import {
   TS_DISTRICTS_DETAILED,
   AP_DISTRICTS_DETAILED,
   OTHER_LOCATIONS,
+  DISTRICT_TELUGU,
   DistrictDetail,
   sortUniqueOptions,
 } from "@/lib/telugu-data";
@@ -40,6 +41,7 @@ const REGIONS = [
     descEn: "Software, High-income IT & Corporate matches across Greater Hyderabad",
     districts: sortUniqueOptions(["Hyderabad", "Rangareddy", "Medchal-Malkajgiri", "Sangareddy"]),
     tag: "High Tech & MNCs",
+    tagTe: "IT, MNC ఉద్యోగాలు",
   },
   {
     id: "godavari",
@@ -50,6 +52,7 @@ const REGIONS = [
     descEn: "Traditional, Affluent & Cultured families from Godavari delta & coastal belt",
     districts: sortUniqueOptions(["East Godavari", "West Godavari", "Dr. B.R. Ambedkar Konaseema", "Kakinada", "Eluru", "Krishna", "NTR"]),
     tag: "Auspicious & Cultural",
+    tagTe: "సంప్రదాయ కుటుంబాలు",
   },
   {
     id: "rayalaseema",
@@ -60,6 +63,7 @@ const REGIONS = [
     descEn: "Prestigious families, Doctors, Govt Officers & Business alliances",
     districts: sortUniqueOptions(["Tirupati", "Chittoor", "Kurnool", "Nandyal", "Ananthapuramu", "Sri Sathya Sai", "YSR Kadapa", "Annamayya"]),
     tag: "Royal Heritage",
+    tagTe: "రాజ వారసత్వం",
   },
   {
     id: "north_ts",
@@ -70,6 +74,7 @@ const REGIONS = [
     descEn: "Govt employees, Teachers, Businessmen & Agricultural families",
     districts: sortUniqueOptions(["Warangal", "Hanamkonda", "Karimnagar", "Nizamabad", "Khammam", "Nalgonda", "Siddipet", "Jagtial", "Kamareddy", "Suryapet"]),
     tag: "Rich Traditions",
+    tagTe: "సంప్రదాయ బలం",
   },
   {
     id: "nri",
@@ -80,6 +85,7 @@ const REGIONS = [
     descEn: "Global Telugu professionals working abroad looking for authentic roots",
     districts: sortUniqueOptions(["USA / United States", "United Kingdom (UK)", "Canada", "Australia", "UAE / Dubai", "Other Country", "Other Indian State"]),
     tag: "Global Telugu",
+    tagTe: "ప్రపంచ తెలుగు",
   },
 ];
 
@@ -210,7 +216,7 @@ export default function DistrictsPage({ page = 1 }: { page?: number }) {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-50 text-maroon border border-gold/40">
-                        {reg.tag}
+                        {te ? reg.tagTe : reg.tag}
                       </span>
                     </div>
                     <h3 className={`font-black text-base text-navy ${te ? "telugu" : ""}`} lang={te ? "te-IN" : "en-IN"}><span className="mr-1.5 inline-flex align-middle text-maroon">{REGION_ICON[reg.icon] ?? null}</span>{te ? reg.titleTe : reg.titleEn}</h3>
@@ -224,7 +230,8 @@ export default function DistrictsPage({ page = 1 }: { page?: number }) {
                           href={`/matches?district=${encodeURIComponent(d)}`}
                           className="text-[11px] font-semibold bg-slate-50 hover:bg-amber-50 hover:text-maroon border border-slate-200 px-2.5 py-1 rounded-xl text-slate-700 transition"
                         >
-                          <MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />{d}
+                          <MapPin aria-hidden="true" className="mr-1 inline h-3 w-3" />
+                          {te ? (DISTRICT_TELUGU[d] || d) : d}
                         </Link>
                       ))}
                     </div>

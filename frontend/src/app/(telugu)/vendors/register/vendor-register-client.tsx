@@ -60,7 +60,7 @@ export default function VendorRegisterPage() {
     if (!f.category) e.push(te ? "మీ వర్గాన్ని ఎంచుకోండి" : "Select your category");
     if (!/^\d{10}$/.test((f.phone || "").replace(/\D/g, ""))) e.push(te ? "10 అంకెల ఫోన్ నంబర్ ఇవ్వండి" : "Enter a 10-digit mobile number");
     if (!f.city.trim()) e.push(te ? "నగరం/పట్టణం ఇవ్వండి" : "Enter city/town");
-    if (!f.state) e.push(te ? "State ఎంచుకోండి" : "Select a state");
+    if (!f.state) e.push(te ? "రాష్ట్రం ఎంచుకోండి" : "Select a state");
     if (!pkgs.some(p => p.code === f.package)) e.push(te ? "ప్యాకేజీని ఎంచుకోండి" : "Select a package");
     return e;
   };
@@ -284,13 +284,13 @@ export default function VendorRegisterPage() {
           <div className="grid sm:grid-cols-3 gap-3">
             <label className="block text-sm font-semibold text-gray-700"><span>City / town *</span><input className="input-mobile" placeholder="City / town *" value={f.city} onChange={(e) => set("city", e.target.value)} aria-label="City / town *" /></label>
             <label className="block text-sm font-semibold text-gray-700"><span>District</span><input className="input-mobile" placeholder="District" value={f.district} onChange={(e) => set("district", e.target.value)} aria-label="District" /></label>
-            <label className="block text-sm font-semibold text-gray-700"><span>State</span>
+            <label className="block text-sm font-semibold text-gray-700"><span>{te ? "రాష్ట్రం" : "State"}</span>
             <select className="input-mobile" value={f.state} onChange={(e) => set("state", e.target.value)} aria-label="State">
-              <option value="">{te ? "State ఎంచుకోండి" : "Select state"}</option>
-              <option value="TS">Telangana</option>
-              <option value="AP">Andhra Pradesh</option>
-              <option value="KA">Karnataka</option>
-              <option value="OTHER">Other</option>
+              <option value="">{te ? "రాష్ట్రం ఎంచుకోండి" : "Select state"}</option>
+              <option value="TS">{te ? "తెలంగాణ" : "Telangana"}</option>
+              <option value="AP">{te ? "ఆంధ్రప్రదేశ్" : "Andhra Pradesh"}</option>
+              <option value="KA">{te ? "కర్ణాటక" : "Karnataka"}</option>
+              <option value="OTHER">{te ? "ఇతర" : "Other"}</option>
             </select></label>
           </div>
           <label className="block text-sm font-semibold text-gray-700"><span>Service areas</span><input className="input-mobile" placeholder={te ? "సేవలు అందించే నగరాలు, జిల్లాలు ఎంటర్ చేయండి" : "List the cities and districts you serve"}

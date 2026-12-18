@@ -149,6 +149,9 @@ export default function MatchesPage() {
   const { lang } = useLang();
   const te = lang === "te";
   const { tsapId: myTsapId, authenticated: sessionAuthenticated, ready: sessionReady } = useSession();
+  // Language names are ordinary speech, so the Telugu name leads and the English
+  // stays in brackets, the same way the site already writes "తెలుగు (Telugu)".
+  const motherTongueTe: Record<string, string> = { Telugu: "తెలుగు", Kannada: "కన్నడ", Tamil: "తమిళం", Hindi: "హిందీ", Urdu: "ఉర్దూ", Malayalam: "మలయాళం", English: "ఇంగ్లిష్" };
   const displayProfileValue = (value: unknown) => {
     const text = String(value ?? "").trim();
     return te ? text : apiDisplayMessage({ message_en: text }, false, "");
@@ -1651,11 +1654,9 @@ export default function MatchesPage() {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-bold"
                 >
                   <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                  <option value="Telugu">{te ? "తెలుగు (Telugu)" : "Telugu"}</option>
-                  <option value="Kannada">Kannada</option>
-                  <option value="Tamil">Tamil</option>
-                  <option value="Hindi">Hindi</option>
-                  <option value="Urdu">Urdu</option>
+                  {["Telugu", "Kannada", "Tamil", "Hindi", "Urdu"].map((language) => (
+                    <option key={language} value={language}>{te ? `${motherTongueTe[language]} (${language})` : language}</option>
+                  ))}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2399,7 +2400,7 @@ export default function MatchesPage() {
                       <span>{te ? "మాతృభాష" : "Mother tongue"}</span>
                       <select aria-label={te ? "మాతృభాష" : "Mother tongue"} value={filters.mother_tongue || ""} onChange={(e) => setF("mother_tongue", e.target.value)} className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium">
                         <option value="">{te ? "ఏదైనా" : "Any"}</option>
-                        {["Telugu", "Hindi", "Urdu", "Tamil", "Kannada", "Malayalam", "English"].map((language) => <option key={language} value={language}>{language}</option>)}
+                        {["Telugu", "Hindi", "Urdu", "Tamil", "Kannada", "Malayalam", "English"].map((language) => <option key={language} value={language}>{te ? (motherTongueTe[language] || language) : language}</option>)}
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs font-bold text-slate-800">

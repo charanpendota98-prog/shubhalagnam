@@ -177,10 +177,10 @@ export default function RefundPage() {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
-        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">Pricing</Link>
-        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">Terms</Link>
-        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">Privacy</Link>
-        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">Safety</Link>
+        <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
+        <Link href="/terms" className="underline text-[#7A0C2E] font-bold">{te ? "నిబంధనలు" : "Terms"}</Link>
+        <Link href="/privacy" className="underline text-[#7A0C2E] font-bold">{te ? "గోప్యత" : "Privacy"}</Link>
+        <Link href="/safety" className="underline text-[#7A0C2E] font-bold">{te ? "భద్రత" : "Safety"}</Link>
       </div>
     </div>
   );
