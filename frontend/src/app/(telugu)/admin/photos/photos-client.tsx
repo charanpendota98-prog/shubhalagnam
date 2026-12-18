@@ -52,21 +52,45 @@ export default function AdminPhotosPage() {
   const [canPortal, setCanPortal] = useState(false);
   // The thumbnail that opened the full-size view, so closing puts the reviewer back there.
   const opener = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { setKey(getAdminKey()); setCanPortal(true); }, []);
 
-  const closeEnlarged = useCallback(() => {
-    setEnlarged(null);
-    opener.current?.focus();
-  }, []);
+  const closeEnlarged = useCallback(() => { setEnlarged(null); }, []);
 
-  // Escape closes the full-size photo. The close button is the visible way back.
+  // While the full-size view is open the page behind it is inert, Tab cycles inside the
+  // dialog, and Escape closes it. Closing hands focus back to the thumbnail that opened it.
   useEffect(() => {
     if (!enlarged) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeEnlarged(); };
+    const dialog = dialogRef.current;
+    const behind = Array.from(document.body.children).filter(
+      (el) => el !== dialog && !(dialog && el.contains(dialog))
+    );
+    behind.forEach((el) => el.setAttribute("inert", ""));
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setEnlarged(null); return; }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => !el.hasAttribute("disabled"));
+      if (focusable.length === 0) { event.preventDefault(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (focusable.length === 1 || (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [enlarged, closeEnlarged]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      behind.forEach((el) => el.removeAttribute("inert"));
+      opener.current?.focus();
+    };
+  }, [enlarged]);
 
   const load = useCallback(async () => {
     const request = ++sequence.current;
@@ -221,7 +245,7 @@ export default function AdminPhotosPage() {
       </div>
 
       {enlarged && canPortal ? createPortal(
-        <div role="dialog" aria-modal="true" aria-label={te ? "ఫోటో పూర్తి సైజు" : "Photo at full size"}
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={te ? "ఫోటో పూర్తి సైజు" : "Photo at full size"}
           className="fixed inset-0 z-[100] flex flex-col gap-3 bg-black/85 p-4"
           onClick={closeEnlarged}>
           <div className="flex items-center justify-between gap-3">
@@ -231,9 +255,11 @@ export default function AdminPhotosPage() {
               {te ? "మూసివేయండి (Esc)" : "Close (Esc)"}
             </button>
           </div>
-          <div className="flex min-h-0 flex-1 items-center justify-center" onClick={(event) => event.stopPropagation()}>
-            <ProtectedImage src={enlarged.url} alt={`${enlarged.kind} review image unavailable`} admin
-              className="max-h-full max-w-full rounded-lg object-contain" />
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <div className="inline-flex max-h-full max-w-full" onClick={(event) => event.stopPropagation()}>
+              <ProtectedImage src={enlarged.url} alt={`${enlarged.kind} review image unavailable`} admin
+                className="max-h-full max-w-full rounded-lg object-contain" />
+            </div>
           </div>
         </div>,
         document.body
