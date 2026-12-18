@@ -7,6 +7,7 @@ import { Camera } from "lucide-react";
  * Admin key (X-Admin-Key) tho matrame. Wrong-person/group/celebrity → reject + Telugu reason.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import Link from "@/components/LocaleLink";
@@ -15,8 +16,18 @@ import ProtectedImage from "@/components/ProtectedImage";
 
 type Item = {
   kind: string; revision: string; tsap_id: string; name: string; url: string;
-  checks: Record<string, string | number>; at: string;
+  checks: Record<string, unknown>; at: string;
 };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function text(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
 
 const REJECT_REASONS = [
   { en: "Not your photo (wrong person)", te: "ఇది మీ ఫోటో కాదు — మీ సొంత ఫోటో పంపండి" },
@@ -36,8 +47,50 @@ export default function AdminPhotosPage() {
   const sequence = useRef(0);
   const [busy, setBusy] = useState("");
   const [reasonIdx, setReasonIdx] = useState<Record<string, number>>({});
+  const [enlarged, setEnlarged] = useState<Item | null>(null);
+  // Portalled to <body> so the site header and tab bar cannot paint over it.
+  const [canPortal, setCanPortal] = useState(false);
+  // The thumbnail that opened the full-size view, so closing puts the reviewer back there.
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => { setKey(getAdminKey()); }, []);
+  useEffect(() => { setKey(getAdminKey()); setCanPortal(true); }, []);
+
+  const closeEnlarged = useCallback(() => { setEnlarged(null); }, []);
+
+  // While the full-size view is open the page behind it is inert, Tab cycles inside the
+  // dialog, and Escape closes it. Closing hands focus back to the thumbnail that opened it.
+  useEffect(() => {
+    if (!enlarged) return;
+    const dialog = dialogRef.current;
+    const behind = Array.from(document.body.children).filter(
+      (el) => el !== dialog && !(dialog && el.contains(dialog))
+    );
+    behind.forEach((el) => el.setAttribute("inert", ""));
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setEnlarged(null); return; }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => !el.hasAttribute("disabled"));
+      if (focusable.length === 0) { event.preventDefault(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (focusable.length === 1 || (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      behind.forEach((el) => el.removeAttribute("inert"));
+      opener.current?.focus();
+    };
+  }, [enlarged]);
 
   const load = useCallback(async () => {
     const request = ++sequence.current;
@@ -114,17 +167,78 @@ export default function AdminPhotosPage() {
       <div className="mt-4 grid sm:grid-cols-2 gap-3">
         {items.map((it) => {
           const k = it.tsap_id + it.kind;
+          const checks = it.checks || {};
+          const source = asRecord(checks.photo_source);
+          const dup = asRecord(checks.photo_duplicate);
+          const sourceBand = text(source?.band).toLowerCase();
+          // CAMERA_EXIF and NO_EXIF are restraint, not findings: printing them would read as suspicion.
+          const sourceReasons = Array.isArray(source?.reasons)
+            ? (source?.reasons as unknown[])
+                .filter((r) => !["CAMERA_EXIF", "NO_EXIF"].includes(text(asRecord(r)?.code).toUpperCase()))
+                .map((r) => text(asRecord(r)?.detail))
+                .filter(Boolean)
+            : [];
+          const sourceNote = text(source?.note);
           return (
             <div key={k} className="rounded-2xl border border-gold/30 bg-white p-3 card-shadow">
               <div className="flex flex-col gap-3 sm:flex-row">
-                <ProtectedImage src={it.url} alt={`${it.kind} review image unavailable`} admin
-                  className="w-28 h-36 object-cover rounded-xl border border-slate-200" />
+                <button type="button" onClick={(event) => { opener.current = event.currentTarget; setEnlarged(it); }}
+                  aria-label={te ? "పెద్దది - ఫోటోను పూర్తి సైజులో చూడండి" : "Expand - view photo at full size"}
+                  className="relative h-36 w-28 shrink-0 self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon focus-visible:ring-offset-2">
+                  <ProtectedImage src={it.url} alt={`${it.kind} review image unavailable`} admin
+                    className="w-28 h-36 object-cover rounded-xl border border-slate-200" />
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-1 right-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    {te ? "పెద్దది" : "Expand"}
+                  </span>
+                </button>
                 <div className="w-full min-w-0 flex-1">
                   <div className="font-bold text-[13px]"><StatusText text={`${it.kind === "selfie" ? "🤳 Selfie" : "📸 Photo"} · ${it.name}`} /></div>
                   <div className="font-mono text-[11px] text-gray-500">{it.tsap_id}</div>
                   <div className="text-[11px] text-gray-600 mt-1">
-                    {it.checks?.w ?? "-"}×{it.checks?.h ?? "-"} · {it.checks?.kb ?? "-"}KB · blur {it.checks?.blur_score ?? "-"} · bright {it.checks?.brightness ?? "-"}
+                    {text(checks.w) || "-"}×{text(checks.h) || "-"} · {text(checks.kb) || "-"}KB · blur {text(checks.blur_score) || "-"} · bright {text(checks.brightness) || "-"}
                   </div>
+                  <dl className="mt-1 space-y-0.5 text-[11px] text-gray-600">
+                    <div>
+                      <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:{" "}</dt>
+                      <dd className="inline">
+                        {source ? (
+                          sourceBand === "clear" ? (
+                            <span>{te ? "స్పష్టం — మూల సంకేతం లేదు; ఇది ఫోన్ ఫోటోకి సాధారణం." : "Clear — no origin signal, which is normal for a phone photo."}</span>
+                          ) : sourceBand ? (
+                            <>
+                              <span className="font-semibold capitalize">{sourceBand}</span>
+                              {sourceReasons.length
+                                ? <span> · {sourceReasons.join("; ")}</span>
+                                : sourceNote ? <span> · {sourceNote}</span> : null}
+                            </>
+                          ) : (
+                            <span>{te ? "మూల ఫలితం ఉంది కానీ band తెలియజేయలేదు." : "An origin result is present but reports no band."}</span>
+                          )
+                        ) : "photo_source" in checks ? (
+                          <span>{te ? "మూల సంకేతం ఏదీ దొరకలేదు." : "No origin signal found for this photo."}</span>
+                        ) : (
+                          <span>{te ? "ఫోటో మూలం ఇంకా తనిఖీ చేయబడలేదు — ఈ బిల్డ్‌లో మూల తనిఖీ లేదు." : "Photo origin is not checked yet: this build has no source check."}</span>
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-semibold text-gray-700">{te ? "ఇదే ఫోటో" : "Duplicate"}:{" "}</dt>
+                      <dd className="inline">
+                        {dup && text(dup.tsap_id) ? (
+                          <span>
+                            {text(dup.label) || (text(dup.verdict) === "same_file" ? (te ? "అదే ఫోటో ఫైల్" : "same photo file") : (te ? "దాదాపు అదే ఫోటో" : "near-identical photo"))}
+                            {" · "}{te ? "ప్రొఫైల్" : "profile"} <span className="whitespace-nowrap font-mono">{text(dup.tsap_id)}</span>
+                          </span>
+                        ) : dup ? (
+                          <span>{te ? "డూప్లికేట్ సంకేతం ఉంది కానీ ప్రొఫైల్ id లేదు." : "A duplicate signal is present but names no profile id."}</span>
+                        ) : "photo_duplicate" in checks ? (
+                          <span>{te ? "డూప్లికేట్ మ్యాచ్ ఏదీ దొరకలేదు." : "No duplicate match found for this photo."}</span>
+                        ) : (
+                          <span>{te ? "డూప్లికేట్ ఫలితం ఈ పేలోడ్‌లో లేదు — మ్యాచ్ లేదని కాదు." : "No duplicate result in this payload. That is not the same as no match."}</span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
                   <div className="mt-2 flex gap-2">
                     <button type="button" disabled={!!busy || status !== "ready"} onClick={() => void review(it, "approved")}
                       className="flex-1 rounded-xl bg-emerald-600 text-white text-[12px] font-bold py-2 disabled:opacity-50">
@@ -146,6 +260,27 @@ export default function AdminPhotosPage() {
           );
         })}
       </div>
+
+      {enlarged && canPortal ? createPortal(
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={te ? "ఫోటో పూర్తి సైజు" : "Photo at full size"}
+          className="fixed inset-0 z-[100] flex flex-col gap-3 bg-black/85 p-4"
+          onClick={closeEnlarged}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate font-mono text-[11px] text-white/80">{enlarged.tsap_id}</p>
+            <button autoFocus type="button" onClick={closeEnlarged}
+              className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-bold text-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              {te ? "మూసివేయండి (Esc)" : "Close (Esc)"}
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <div className="inline-flex max-h-full max-w-full" onClick={(event) => event.stopPropagation()}>
+              <ProtectedImage src={enlarged.url} alt={`${enlarged.kind} review image unavailable`} admin
+                className="max-h-full max-w-full rounded-lg object-contain" />
+            </div>
+          </div>
+        </div>,
+        document.body
+      ) : null}
     </div>
   );
 }
