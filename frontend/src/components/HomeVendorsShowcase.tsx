@@ -115,7 +115,7 @@ export default function HomeVendorsShowcase() {
             </p>
             <p className="mt-1.5 max-w-3xl text-[11px] leading-relaxed text-gray-600">
               {te
-                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready ప్రచార kit మాత్రమే; directory జాబితా కాదు. మొదటి directory-జాబితా ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach హామీ లేదు."
+                ? "₹149 ప్యాకేజ్ ఒకరోజు private share-ready ప్రచార కిట్ మాత్రమే; directory జాబితా కాదు. మొదటి directory-జాబితా ప్లాన్ Basic ₹499 నుంచి. External post లేదా reach హామీ లేదు."
                 : "The ₹149 option is a one-day private share-ready promo kit, not a directory listing. The first directory-listing plan is Basic at ₹499. No external post or reach is guaranteed."}
             </p>
           </div>

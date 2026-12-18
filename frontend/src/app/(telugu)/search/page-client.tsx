@@ -28,7 +28,7 @@ export default function SearchIndexPage() {
           <span className="ds-badge ds-badge--light">{te ? "సురక్షిత ప్రొఫైల్ వెతుకుడు" : "Secure profile lookup"}</span>
           <div className="mt-8 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl" aria-hidden="true">⌕</div>
           <h1 className="mt-5 max-w-xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-            <Duo en="Open a profile shared with you" te="మీతో share చేసిన profile తెరవండి" />
+            <Duo en="Open a profile shared with you" te="మీతో పంచుకున్న ప్రొఫైల్ తెరవండి" />
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-7 text-white/75 sm:text-base">
             <Duo

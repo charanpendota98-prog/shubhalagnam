@@ -138,7 +138,7 @@ export default function SafetyPage() {
       setMsg({ ok: false, text: te ? "Report పంపడానికి ముందు మీ ఖాతా‌లో లాగిన్ అవ్వండి." : "Please sign in to your account before submitting a report." });
       return;
     }
-    if (!report.target_id.trim()) { setMsg({ ok: false, text: te ? "ఎవరిని report చెయ్యాలి — Profile ID ఇవ్వండి" : "Whom to report — enter Profile ID" }); return; }
+    if (!report.target_id.trim()) { setMsg({ ok: false, text: te ? "ఎవరిని రిపోర్ట్ చేయాలి — ప్రొఫైల్ ID ఇవ్వండి" : "Whom to report — enter Profile ID" }); return; }
     setBusy(true);
     try {
       const r = await fetch("/api/report", {
@@ -241,7 +241,7 @@ export default function SafetyPage() {
           eyebrow="Trust & Safety • మన వివాహ"
           title={<Duo en="Your safety is our responsibility" te="మీ భద్రత మా బాధ్యత" />}
           lead={
-            te ? <>సందేహాస్పద ప్రొఫైల్‌ను report చేయండి లేదా block చేయండి. Badges నమోదైన review వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. In-app chat లేదు; spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>
+            te ? <>సందేహాస్పద ప్రొఫైల్‌ను రిపోర్ట్ చేయండి లేదా బ్లాక్ చేయండి. బ్యాడ్జ్‌లు నమోదైన పరిశీలన వివరాలను మాత్రమే చూపిస్తాయి; వ్యక్తి నిజమైనవారని హామీ ఇవ్వవు. In-app chat లేదు; spam లేదా మోసం జరగవని హామీ ఇవ్వలేం.</> : <>Report or block a profile if something seems wrong. Badges show recorded review evidence, not a guarantee that a person is genuine. There is no in-app chat; spam or fraud can still occur.</>
           }
           actions={
             <>
@@ -288,14 +288,14 @@ export default function SafetyPage() {
           </div>
           <div className="mt-4 grid md:grid-cols-3 gap-3">
             <div className="md:col-span-1">
-              <label htmlFor="safety-target-id" className="text-[12px] font-bold">{te ? "ఎవరిని report? (Profile ID)" : "Whom to report? (Profile ID)"}</label>
+              <label htmlFor="safety-target-id" className="text-[12px] font-bold">{te ? "ఎవరిని రిపోర్ట్ చేయాలి? (ప్రొఫైల్ ID)" : "Whom to report? (Profile ID)"}</label>
               <input id="safety-target-id" value={report.target_id} onChange={(e) => setReport({ ...report, target_id: e.target.value.toUpperCase() })}
-                placeholder="RED001" className="input-mobile font-mono" aria-label={te ? "ఎవరిని report? (Profile ID)" : "Whom to report? (Profile ID)"} />
+                placeholder="RED001" className="input-mobile font-mono" aria-label={te ? "ఎవరిని రిపోర్ట్ చేయాలి? (ప్రొఫైల్ ID)" : "Whom to report? (Profile ID)"} />
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-account-id" className="text-[12px] font-bold">{te ? "మీ ఖాతా Profile ID" : "Your account Profile ID"}</label>
               <input id="safety-account-id" value={myId} readOnly
-                placeholder={sessionReady ? (te ? "ముందు login అవ్వండి" : "Sign in first") : (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
+                placeholder={sessionReady ? (te ? "ముందు లాగిన్ అవ్వండి" : "Sign in first") : (te ? "ఖాతా చెక్ అవుతోంది…" : "Checking account…")} className="input-mobile font-mono" />
             </div>
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
@@ -312,11 +312,11 @@ export default function SafetyPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={submitReport} disabled={busy || !sessionReady}
               className="px-5 py-3 rounded-2xl inline-flex items-center gap-2 bg-rose-700 text-white font-bold text-[13px] disabled:opacity-60">
-              {!busy && <Flag className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />}{busy ? (te ? "పంపిస్తున్నాం…" : "Sending…") : te ? "Report పంపు" : "Send report"}
+              {!busy && <Flag className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" />}{busy ? (te ? "పంపిస్తున్నాం…" : "Sending…") : te ? "రిపోర్ట్ పంపు" : "Send report"}
             </button>
             <button type="button" onClick={() => doBlock(report.target_id)} disabled={!report.target_id || !myId || blockBusy || !sessionReady}
               className="px-5 py-3 rounded-2xl border border-rose-300 text-rose-700 font-bold text-[13px] disabled:opacity-50">
-              <Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "Block చెయ్యి (వెంటనే)" : "Block now"}
+              <Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "బ్లాక్ చేయి (వెంటనే)" : "Block now"}
             </button>
           </div>
           {cats.length > 0 && (
@@ -371,10 +371,10 @@ export default function SafetyPage() {
 
           <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
             <div data-testid="safety-block-list">
-            <div className="font-bold text-maroon text-[15px]"><Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ block list" : "Your block list"}{myId && blockReadState === "ready" ? ` (${blocks.length})` : ""}</div>
-            {!myId ? <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ block list చూడటానికి login అవ్వండి." : "Sign in to view your block list."}</div> : <>
-              {blockReadState === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "Block list లోడ్ అవుతోంది…" : "Loading your block list…"}</div>}
-              {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ block list లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన list. ప్రస్తుత స్టేటస్ కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
+            <div className="font-bold text-maroon text-[15px]"><Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ బ్లాక్ జాబితా" : "Your block list"}{myId && blockReadState === "ready" ? ` (${blocks.length})` : ""}</div>
+            {!myId ? <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ బ్లాక్ జాబితా చూడటానికి లాగిన్ అవ్వండి." : "Sign in to view your block list."}</div> : <>
+              {blockReadState === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "బ్లాక్ జాబితా లోడ్ అవుతోంది…" : "Loading your block list…"}</div>}
+              {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ బ్లాక్ జాబితా లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన list. ప్రస్తుత స్టేటస్ కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
               {blockReadState === "ready" && blocks.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఎవరూ block చెయ్యలేదు" : "Nobody blocked"} <ThumbsUp className="inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" /></div>}
               <button type="button" onClick={() => void loadBlocks(myId)} disabled={blockReadState === "loading" || blockBusy} className="mt-2 px-3 py-2 rounded-xl border border-gold/40 text-maroon font-bold text-[12px] disabled:opacity-50">{blockReadState === "error" ? (te ? "Block list మళ్లీ ప్రయత్నించండి" : "Retry block list") : (te ? "Block list మళ్లీ లోడ్ చెయ్యి" : "Refresh block list")}</button>
             </>}
@@ -398,7 +398,7 @@ export default function SafetyPage() {
             {myId && myReports.owner === myId && myReports.state === "ready" ? ` (${myReports.items.length})` : ""}
           </div>
           {!myId ? (
-            <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ ఫిర్యాదుల స్థితి చూడటానికి login అవ్వండి." : "Sign in to see what happened to your reports."}</div>
+            <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ ఫిర్యాదుల స్థితి చూడటానికి లాగిన్ అవ్వండి." : "Sign in to see what happened to your reports."}</div>
           ) : (
             <>
               <p className="mt-1 text-[12px] text-gray-600">
@@ -497,7 +497,7 @@ export default function SafetyPage() {
         </div>
 
         <div className="text-[11px] text-gray-500 text-center">
-{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా support: మా WhatsApp (profile లో) •
+{te ? <>అత్యవసరం లేదా పోలీస్ కేసు అయితే వెంటనే 100 కి కాల్ చేయండి • మా సహాయం: మా WhatsApp (profile లో) •
           <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />మా సైట్ మీ సంభాషణల్లో జోక్యం చేసుకోదు — అంగీకారం తర్వాత మీరే నేరుగా మాట్లాడుకుంటారు.</> : <>In an emergency or police case call 100 immediately • Our support: our WhatsApp (in profile) •
           <Ban className="inline-block h-3 w-3 align-text-bottom mr-1" aria-hidden="true" focusable="false" />We stay out of your conversations: after consent you talk directly.</>}
         </div>
