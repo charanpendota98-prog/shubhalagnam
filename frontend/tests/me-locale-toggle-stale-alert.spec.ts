@@ -39,6 +39,22 @@ const ACTION: Record<Panel, Record<Locale, string>> = {
   streak: {en: 'Claim daily bonus', te: 'రోజువారీ బోనస్ పొందండి'},
 };
 const MIN_AGE_LABEL: Record<Locale, string> = {en: 'Minimum age', te: 'కనిష్ఠ వయస్సు'};
+
+/* SELECTOPTION CANNOT REACH THIS GUARD, AND THAT IS BY DESIGN.
+   Playwright's selectOption sets the value from injected script and then dispatches
+   `new Event("input")` / `new Event("change")` - plain Events, so isTrusted === false.
+   The language guard ignores programmatic value changes precisely because a script
+   setting a value is not a member choosing one. A test that uses selectOption therefore
+   tests the path the guard is built to skip.
+   This drives the select the way a member does: focus it and press ArrowDown, which the
+   browser turns into a trusted input and change. */
+async function chooseByKeyboard(page: Page, selector: string, optionIndex: number) {
+  const select = page.locator(selector);
+  await select.focus();
+  for (let i = 0; i < optionIndex; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+}
+
 const noteIn = (page: Page, panel: Panel, kind: Kind, lang: Locale) => page.locator('#account-task-panel').getByText(NOTE[panel][kind][lang], {exact: true});
 const actionIn = (page: Page, panel: Panel, lang: Locale) => page.getByRole('button', {name: ACTION[panel][lang], exact: true});
 
@@ -73,7 +89,14 @@ async function saveFromPanel(page: Page, lang: Locale, panel: Panel, kind: Kind)
     await page.locator('.account-secondary-nav summary').click();
     await page.getByRole('button', {name: lang === 'en' ? 'Streak' : 'స్ట్రీక్', exact: true}).click();
   }
-  if (panel === 'preferences') await page.locator(`#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`).selectOption('26');
+  if (panel === 'preferences') {
+    const sel = `#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`;
+    const target = Number(await page.locator(sel).locator('option', {hasText: '26'}).first().getAttribute('value').catch(() => '26'));
+    const opts = await page.locator(`${sel} option`).evaluateAll((os) => os.map((o) => Number((o as HTMLOptionElement).value)));
+    const idx = opts.indexOf(26);
+    await chooseByKeyboard(page, sel, idx);
+    await expect(page.locator(sel)).toHaveValue('26');
+  }
   if (panel === 'edit') await page.locator('#me-full_name').fill('Unsaved Synthetic Edit');
   await expect(actionIn(page, panel, lang)).toBeEnabled();
   await actionIn(page, panel, lang).click();
@@ -141,7 +164,12 @@ for (const lang of LOCALES) test(`me preferences save finishing after a ${lang}-
   let posts = 0; page.on('request', q => { if (q.method() === 'POST' && new URL(q.url()).pathname === '/api/profile/preferences') posts++; });
   await mockMemberApi(page, 'success', gate);
   await page.goto(localeHref('/me', lang));
-  await page.locator(`#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`).selectOption('26');
+  {
+    const sel = `#account-task-panel select[aria-label="${MIN_AGE_LABEL[lang]}"]`;
+    const opts = await page.locator(`${sel} option`).evaluateAll((os) => os.map((o) => Number((o as HTMLOptionElement).value)));
+    await chooseByKeyboard(page, sel, opts.indexOf(26));
+    await expect(page.locator(sel)).toHaveValue('26');
+  }
   await actionIn(page, 'preferences', lang).click();
   await expect.poll(() => posts).toBe(1);
   const other = await toggleLanguage(page, lang);
