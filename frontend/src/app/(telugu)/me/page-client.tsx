@@ -2572,6 +2572,7 @@ function VoicePanel({ myId }: { myId: string }) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    try { document.documentElement.dataset.langBusy = "1"; } catch { /* ignore */ }
     const fd = new FormData();
     fd.append("tsap_id", myId);
     fd.append("file", file);
@@ -2589,6 +2590,7 @@ function VoicePanel({ myId }: { myId: string }) {
       setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again." });
     }
     setUploading(false);
+    try { delete document.documentElement.dataset.langBusy; } catch { /* ignore */ }
   };
 
   return (
@@ -2658,6 +2660,7 @@ function JathakamPanel({ myId }: { myId: string }) {
       return;
     }
     setUploading(true);
+    try { document.documentElement.dataset.langBusy = "1"; } catch { /* ignore */ }
     const fd = new FormData();
     fd.append("tsap_id", myId);
     fd.append("file", file);
@@ -2679,6 +2682,7 @@ function JathakamPanel({ myId }: { myId: string }) {
       setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again." });
     }
     setUploading(false);
+    try { delete document.documentElement.dataset.langBusy; } catch { /* ignore */ }
   };
 
   const state = status?.state || "unavailable";

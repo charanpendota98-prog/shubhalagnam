@@ -9,16 +9,9 @@ export function localeHref(path:string,lang:RouteLocale){if(!path.startsWith("/"
  * The URL still determines a fresh load; an explicit toggle changes only this document.
  * No secret or photo serialization is needed. Keep both locale variants here.
  */
-const IN_PLACE_ROUTES = new Set([
-  "/", "/about", "/register", "/login", "/me", "/verify", "/bureau", "/pricing", "/matches",
-  "/requests", "/referral", "/referral/register", "/vendors/register", "/vendors/campaign",
-  "/vendors/kit", "/vendors", "/biodata", "/muhurtham", "/porutham", "/events",
-  "/channels", "/castes", "/districts", "/search", "/second-marriage", "/spotlight",
-  "/stories", "/safety", "/admin", "/admin/photos", "/control", "/control/login",
-  "/control/workspace", "/owner", "/growth", "/contact/resolve",
-]);
-export function usesInPlaceLanguage(path:string){
-  const base=baseLocalePath(path.split(/[?#]/)[0]).replace(/\/$/, "") || "/";
-  if (/^\/(channels|districts|castes)\/p\/\d+$/.test(base)) return true;
-  return IN_PLACE_ROUTES.has(base) || /^\/(review|r|search|vendors|org|p)\/[^/]+$/.test(base);
-}
+/* DELETED, not wired: usesInPlaceLanguage() and its IN_PLACE_ROUTES list had no runtime
+   call site, and a static list of pages that "repaint in place" is the wrong shape now that
+   each page decides for itself - typed input, or a declared result a reload would destroy.
+   A reader who found that list would conclude the vendor pages are deliberately in-place
+   and stop looking, which is exactly what happened: they were listed here while the switch
+   navigated on them. */

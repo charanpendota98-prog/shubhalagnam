@@ -5,6 +5,13 @@ test('every published locale route has reversible query/hash-preserving mapping'
 test('external URLs, protocol-relative links, assets, APIs and unknown routes stay unchanged',()=>{for(const path of ['https://outside.invalid/register','//outside.invalid','mailto:test@fixture.invalid','tel:123','#main-content','/api/search/FICTIONAL','/photos/FICTIONAL.jpg','/cards/FICTIONAL.pdf','/unknown'])assert.equal(localeHref(path,'en'),path)});
 test('prefix parsing does not confuse English with unrelated paths',()=>{assert.equal(baseLocalePath('/en/safety'),'/safety');assert.equal(baseLocalePath('/en'),'/');assert.equal(baseLocalePath('/enough'),'/enough');assert.equal(hasEnglishRoute('/search/a/b'),false)});
 
-test('consumed and counted token routes switch language without navigation',()=>{for(const p of ['/review/FICTIONAL','/en/review/FICTIONAL','/contact/resolve','/en/contact/resolve','/r/FICTIONAL'])assert.equal(context.exports.usesInPlaceLanguage(p),true);for(const p of ['/en/privacy','/blog/FICTIONAL'])assert.equal(context.exports.usesInPlaceLanguage(p),false)});
-
-test('forms, account workflows and payment surfaces preserve state in both URL locales',()=>{for(const p of ['/','/register','/login','/me','/verify','/bureau','/pricing','/matches','/requests','/referral/register','/vendors/register','/control/login','/search/FICTIONAL'])for(const prefix of ['', '/en'])assert.equal(context.exports.usesInPlaceLanguage((prefix+p).replace(/\/$/,'')||'/'),true)});
+/* The two cases that used to live here asserted a STATIC LIST of routes that repaint in
+   place. That list is gone: a page now decides for itself, by holding typed input or by
+   declaring with data-lang-keep that it holds a result a reload would destroy. A unit test
+   over a table of routes is a proxy for three real pages, so the facts moved to the specs
+   that exercise them:
+     contact-resolve   - holds a single-use token   - contact-qr.spec.ts
+     review            - holds a counted read       - locale-restricted.spec.ts (URL stays, lang flips, reads stays 1)
+     submitted registration - holds a verification code - registration-email-confirmation.spec.ts
+   And /r/<code> deliberately NAVIGATES, because there the click IS the fetch.
+   What remains here is the path arithmetic, which is what this file is actually for. */

@@ -48,7 +48,14 @@ export default function ElderReviewClient() {
       .then((r) => {
         const d = r.data;
         if (!active) return;
-        if (r.ok && d?.success === true && d.profile && typeof d.profile === "object") setData(d);
+        if (r.ok && d?.success === true && d.profile && typeof d.profile === "object") {
+          setData(d);
+          /* A review link is a COUNTED read: the fetch above consumes one of the owner's
+             remaining views, and a reload would consume another. That is state the member
+             cannot re-obtain, so the language switch repaints in place here rather than
+             navigating - the same marker contact-resolve sets for a single-use token. */
+          try { document.documentElement.dataset.langKeep = "1"; } catch { /* ignore */ }
+        }
         else setErr(r.status === 404 ? "unavailable" : "network");
       })
       .catch(() => { if (active) setErr("network"); })

@@ -1,8 +1,22 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Locator,type Page} from '@playwright/test';
 import {registerNameField,registerPhoneField} from "./helpers/register-fields";
 import {localeHref} from './locale-href';
 import fs from 'node:fs';
 fs.mkdirSync('artifacts/locale-state',{recursive:true});
+
+/* SELECTOPTION CANNOT REACH THE LANGUAGE GUARD. Playwright sets the value from injected
+   script and dispatches `new Event("input")` / `new Event("change")`, which are untrusted,
+   and the guard ignores programmatic value changes by design. These helpers drive a select
+   the way a member does, so the events the app sees are real ones. */
+async function pickByKeyboard(page: Page, loc: Locator, value: string) {
+  const opts = await loc.locator('option').evaluateAll((os) => os.map((o) => String((o as HTMLOptionElement).value)));
+  const idx = opts.indexOf(value);
+  if (idx < 0) throw new Error(`option ${value} not found`);
+  await loc.focus();
+  for (let i = 0; i < idx; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+}
+
 async function switchLanguage(page:Page,from:string){
  const url=page.url();await page.evaluate(()=>{(window as any).__localeStateDocument='kept'});
  await page.getByRole('button',{name:from==='te'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first().click();
@@ -117,7 +131,7 @@ for(const lang of ['te','en'])test(`home search filters survive language ${lang}
  // was never lost; the value assertions below are unchanged.
  const beforeName=lang==='te'?'కనిష్ఠ వయస్సు':'Min Age';
  const afterName=lang==='te'?'Min Age':'కనిష్ఠ వయస్సు';
- await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:beforeName,exact:true});await age.selectOption('26');await switchLanguage(page,lang);const ageAfter=page.getByRole('combobox',{name:afterName,exact:true});await expect(ageAfter).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
+ await page.route('**/api/**',r=>r.fulfill({json:{success:true,items:[],profiles:[],total:0}}));await page.goto(localeHref('/',lang));const age=page.getByRole('combobox',{name:beforeName,exact:true});await pickByKeyboard(page, age, '26');await switchLanguage(page,lang);const ageAfter=page.getByRole('combobox',{name:afterName,exact:true});await expect(ageAfter).toHaveValue('26');await expect(page.locator('header a.header-home')).toHaveAttribute('href',lang==='te'?'/en':'/');
 });
 
 /**

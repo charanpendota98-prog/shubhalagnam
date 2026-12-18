@@ -98,24 +98,35 @@ function holdsUnrecoverableResult(): boolean {
   } catch { return false; }
 }
 
+/* THE MEMBER HAS DONE SOMETHING A RELOAD WOULD DESTROY: one flag on the document, set by
+   the first trusted input or change anywhere on the page. That is the whole rule, and it
+   replaced three attempts at naming the field - a value baseline, a DOM node, an identity
+   key - each of which was wrong in a different way: the baseline could be captured after
+   the change, a node can be replaced by a re-render, and a key built from attributes is
+   empty for a control named by its label. None of those can lose a member here, because
+   nothing is stored per field.
+
+   What it gives up: a member who types and then clears the field still counts as touched
+   and gets a repaint instead of a navigation. That is the safe direction - it keeps a URL
+   that holds the old language rather than losing work that cannot come back. */
+let documentTouched = false;
+
+function noteTrustedInput(event: Event) {
+  if (event.isTrusted) documentTouched = true;
+}
+
+/* Attached when this module loads, NOT in an effect. An effect runs after hydration, and a
+   member - or a test - can act in the gap: the gate showed a select changed before the
+   provider mounted, the flag never set, and the switch navigating away from the choice.
+   A module-scope listener is live as soon as the bundle runs, which is the earliest moment
+   any script on the page could have handled the same event. */
+if (typeof document !== "undefined") {
+  document.addEventListener("input", noteTrustedInput, true);
+  document.addEventListener("change", noteTrustedInput, true);
+}
+
 function hasUnsavedInput(): boolean {
-  try {
-    const fields = Array.from(document.querySelectorAll<HTMLElement>("input, textarea, select"));
-    return fields.some((el) => {
-      const tag = el.tagName.toLowerCase();
-      if (tag === "input") {
-        const input = el as HTMLInputElement;
-        const type = (input.type || "text").toLowerCase();
-        if (type === "hidden" || type === "submit" || type === "button" || type === "reset") return false;
-        if (type === "file") return (input.files?.length ?? 0) > 0;
-        if (type === "checkbox" || type === "radio") return input.checked;
-        return input.value.trim().length > 0;
-      }
-      if (tag === "textarea") return (el as HTMLTextAreaElement).value.trim().length > 0;
-      const select = el as HTMLSelectElement;
-      return select.value.trim().length > 0;
-    });
-  } catch { return true; }
+  return documentTouched;
 }
 
 export function LangProvider({ children, initialLang = "te" }: { children: React.ReactNode; initialLang?: Lang }) {
@@ -140,11 +151,21 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
        English on a page that repainted in place must not be dropped back into Telugu by
        a reload. Only a route with an /en twin is eligible, because the others have no
        English address to be on. */
+    /* Both directions, or the choice evaporates. A member on /en who taps Telugu repaints
+       in place and stays on the /en address; on reload this effect used to look at the URL,
+       see /en, and serve English - accepting the choice and then discarding it, which is
+       worse than never offering the switch. Remembered language now wins over the URL
+       prefix whichever way the two disagree, and only a route with an /en twin moves. */
     const remembered = storedLang();
     const path = window.location.pathname;
-    if (remembered === "en" && !path.startsWith("/en") && hasEnglishRoute(baseLocalePath(path))) {
+    const base = baseLocalePath(path);
+    const hasTwin = hasEnglishRoute(base);
+    if (remembered === "en" && !path.startsWith("/en") && hasTwin) {
       update("en", false);
       window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "en" } }));
+    } else if (remembered === "te" && path.startsWith("/en") && hasTwin) {
+      update("te", false);
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: { lang: "te" } }));
     }
   }, [initialLang, update]);
 
@@ -157,7 +178,12 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
        is in the URL. A page with typed input repaints in place, so a half-filled form
        is never thrown away; the cookie still carries the choice across a reload. */
     const twin = hasEnglishRoute(base);
-    if (!twin || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);return;}
+    /* An upload in flight is held: a navigation aborts the request and the member has to
+       pick the file again. The page marks itself busy for the duration rather than the
+       switch guessing, because only the upload knows when it has settled. */
+    let busy = false;
+    try { busy = document.documentElement.dataset.langBusy === "1"; } catch { /* ignore */ }
+    if (!twin || busy || hasUnsavedInput() || holdsUnrecoverableResult()) {repaint(next);return;}
     const target=localeHref(window.location.pathname,next)+window.location.search+window.location.hash;
     if (target!==window.location.pathname+window.location.search+window.location.hash) {window.location.assign(target);return;}
     repaint(next);
