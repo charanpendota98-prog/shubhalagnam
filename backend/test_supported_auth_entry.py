@@ -45,7 +45,9 @@ socket.socket.connect=guarded
  p=subprocess.Popen(command,cwd=release/'backend' if mode=='direct-backend' else release,env=env,stdout=log,stderr=log,start_new_session=True)
  try:
   for _ in range(80):
-   if p.poll() is not None:raise RuntimeError('serve entry exited '+str(p.returncode))
+   if p.poll() is not None:
+    log.flush();log.seek(0)
+    raise RuntimeError('serve entry exited '+str(p.returncode)+'; entry-process.log:\n'+log.read())
    log.flush();log.seek(0)
    if 'Uvicorn running on http://127.0.0.1:8000' not in log.read():time.sleep(.2);continue
    try:
