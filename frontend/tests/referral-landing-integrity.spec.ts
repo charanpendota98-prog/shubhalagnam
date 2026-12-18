@@ -25,7 +25,10 @@ for(const bonus of [1,2])test(`positive referral bonus ${bonus} preserves invite
  * retryable, and a retry must actually post. */
 for (const lang of ['en', 'te'] as const) test(`referral retry re-posts after a failed click ${lang}`, async ({page}) => {
   let calls = 0;
-  let data: any = {success: true, valid_code: true, referrer_name: 'Fictional Referrer', bonus_credits: 1};
+  /* First response is a FAILURE, so the page renders its alert with a retry control.
+     A successful first response renders the referral panel instead and there is nothing
+     to retry - which is how the first version of this test failed. */
+  let data: any = {success: false};
   await page.addInitScript(() => localStorage.setItem('tsap_lang', 'en'));
   await page.route('**/api/**', r => {
     if (r.request().url().includes('/api/referral/click/')) { calls++; return r.fulfill({json: data}); }
