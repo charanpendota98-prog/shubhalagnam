@@ -69,9 +69,14 @@ if (running.length === 0) {
   process.exit(1);
 }
 
-if (process.argv.includes("--list")) process.exit(0);
+// `--plan` prints the discovery plan and exits. Every other argument is forwarded to
+// run-playwright unchanged: CI calls `test:visual -- --list` and `--list --shard=N/M`
+// to count and shard the suite, so hijacking `--list` here would break the shard job
+// by making the suite look empty.
+if (process.argv.includes("--plan")) process.exit(0);
+const forwarded = process.argv.slice(2);
 
-const result = spawnSync(process.execPath, [path.join(scriptDir, "run-playwright.mjs"), ...running], {
+const result = spawnSync(process.execPath, [path.join(scriptDir, "run-playwright.mjs"), ...running, ...forwarded], {
   stdio: "inherit",
   cwd: frontendRoot,
 });
