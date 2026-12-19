@@ -169,6 +169,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Find tests pinning copy this change removed.")
     parser.add_argument("--base", help="base revision; defaults to the merge base with the target branch")
     parser.add_argument("--files", nargs="*", help="copy-bearing files; defaults to every changed one")
+    parser.add_argument("--require-base", action="store_true",
+                        help="treat an unresolvable base as a failure, not a skip: a gate must not "
+                             "report clean when it compared nothing")
     args = parser.parse_args()
 
     global ROOT
@@ -178,6 +181,10 @@ def main() -> int:
     if not base:
         # Loud, and not a pass: nothing was checked. CI with a base ref never lands here.
         print("SKIPPED copy-string-sweep: no merge base could be resolved, so nothing was checked.")
+        if args.require_base:
+            print("FAILED copy-string-sweep: --require-base was set, so an unresolvable base is a "
+                  "failure rather than a pass.")
+            return 2
         return 0
 
     files = args.files or changed_copy_files(base)
