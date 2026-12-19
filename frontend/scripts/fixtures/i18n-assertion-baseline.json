@@ -515,16 +515,6 @@
     "keyword": "12 అంకెల UTR"
   },
   {
-    "file": "frontend/tests/photo-face-eligibility.spec.ts",
-    "word": "preview",
-    "keyword": "ప్రొఫైల్ ఫోటో preview"
-  },
-  {
-    "file": "frontend/tests/photo-quality-rejections.spec.ts",
-    "word": "preview",
-    "keyword": "ప్రొఫైల్ ఫోటో preview"
-  },
-  {
     "file": "frontend/tests/private-offline-preview.spec.ts",
     "word": "Note",
     "keyword": "Note సేవ్ అయిందో కన్ఫర్మ్ చేయలేకపోయాం. మళ్లీ పంపే ముందు ప్రొఫైల్ యజమానితో చెక్ చ"
