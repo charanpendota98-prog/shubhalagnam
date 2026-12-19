@@ -27,6 +27,7 @@ import re
 import threading
 from datetime import datetime
 from typing import Dict, List, Optional
+import profile_grants as PROFILE_GRANTS
 
 # NOTE: channels_config import LAZY (cycle avoid) — functions lopala import.
 
@@ -183,15 +184,25 @@ def build_masked_whatsapp(profile: Dict, tsap_id: str = "", score: int | None = 
     rid = str(tsap_id or profile.get("tsap_id") or "").strip()
     id_line = f"🆔 *{rid}*\n" if rid else ""
     profile_link = f"🔍 Profile: {SITE}/search/{rid}" if rid else f"📝 Register: {SITE}/register"
+    # P1-9: gothram, star and rasi are birth details. A member who shares them per viewer
+    # has not shared them with an external channel, and a broadcast has no viewer identity
+    # to check a grant against, so the caption leaves them out rather than publishing a
+    # choice the member made for named viewers only.
+    birth_visible = PROFILE_GRANTS.birth_public_visible(
+        str(tsap_id or profile.get("tsap_id") or ""), "", surface="publisher")
+    community_line = (f"💍 Community: {profile.get('caste') or '—'}  |  Gothram: {profile.get('gothram') or '—'}\n"
+                      if birth_visible else f"💍 Community: {profile.get('caste') or '—'}\n")
+    star_line = (f"🌟 Star / Rasi (member-entered; not a verified chart): {profile.get('star') or '—'}  |  {profile.get('rasi') or '—'}\n"
+                 if birth_visible else "")
     return (
         f"💍 *MANA VIVAHA* — Telugu Matrimony\n"
         f"{id_line}"
         f"━━━━━━━━━━━━━━━━\n"
         f"👤 *{first_name_of(profile.get('full_name', ''))}* ({profile.get('age') or '—'} yrs)\n"
         f"📍 {profile.get('district') or '—'}, {profile.get('state') or '—'}\n"
-        f"💍 Community: {profile.get('caste') or '—'}  |  Gothram: {profile.get('gothram') or '—'}\n"
+        f"{community_line}"
         f"🎓 {profile.get('education') or '—'}  |  💼 {profile.get('job') or '—'}\n"
-        f"🌟 Star / Rasi (member-entered; not a verified chart): {profile.get('star') or '—'}  |  {profile.get('rasi') or '—'}\n"
+        f"{star_line}"
         f"{route_block}"
         f"━━━━━━━━━━━━━━━━\n"
         f"{routed['hashtags']}\n"

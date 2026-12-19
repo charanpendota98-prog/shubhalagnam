@@ -13,7 +13,7 @@ import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
-import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, GraduationCap, Heart, IdCard, Landmark, LoaderCircle, Lock, LockKeyhole, LogIn, MapPin, MessageCircle, Orbit, Plane, Ruler, Salad, ScanFace, ShieldCheck, Star, type LucideIcon, UserRound, UsersRound, Wallet, Zap } from "lucide-react";
+import { Baby, Ban, BriefcaseBusiness, CalendarDays, Check, FileText, Flag, GraduationCap, Heart, IdCard, Landmark, LoaderCircle, Lock, LockKeyhole, LogIn, MapPin, MessageCircle, Plane, Ruler, Salad, ScanFace, ShieldCheck, Star, type LucideIcon, UserRound, UsersRound, Wallet, Zap } from "lucide-react";
 import { useParams } from "next/navigation";
 import { ProfileSkeleton } from "@/components/Skeletons";
 import AuthGate from "@/components/AuthGate";
@@ -499,7 +499,6 @@ export default function ProfileView() {
       <div class="item"><div class="label">${e(copy.location)}</div><div class="val">${e(locationValue)}</div></div>
       <div class="item"><div class="label">${e(copy.maritalStatus)}</div><div class="val">${field(profile.marital_status)}</div></div>
       <div class="item"><div class="label">${e(copy.family)}</div><div class="val">${field(profile.family_type)} · ${field(profile.family_status)}</div></div>
-      <div class="item"><div class="label">${e(copy.dosham)}</div><div class="val">${field(profile.dosham)}</div></div>
       ${profileText(profile.diet, "") ? `<div class="item"><div class="label">${e(copy.diet)}</div><div class="val">${e(dietLabel(profile.diet, te))}</div></div>` : ""}
       ${profileText(profile.profile_for, "") ? `<div class="item"><div class="label">${e(copy.listedBy)}</div><div class="val">${e(profileForLabel(profile.profile_for, te))}</div></div>` : ""}
     </div>
@@ -769,7 +768,10 @@ export default function ProfileView() {
                 ...(profileText(profile.profile_for, "") ? [[te ? "ప్రొఫైల్ చేర్చినది (స్వయం ప్రకటిత)" : "Listed by (self-reported)", profileForLabel(profile.profile_for, te), UserRound]] : []),
                 [te ? "గోత్రం (సూచన)" : "Gothram (reference)", profileText(profile.gothram), Landmark],
                 [te ? "కుటుంబం" : "Family", `${profileText(profile.family_type)} · ${profileText(profile.family_status)}`, UsersRound],
-                [te ? "కుజ దోషం (సభ్యుడు నమోదు చేసిన reference)" : "Manglik status (member-entered reference)", profileText(profile.dosham), Orbit],
+                // Dosham is not rendered: the profile JSON does not carry it, so the row was
+                // always blank for every other member. The value is still stored and still
+                // used for matching filters; showing it is a product decision, and until that
+                // is made the UI must not imply a field the API withholds.
               ] as [string, string, LucideIcon][]).map(([k, v, Icon]) => (
                 <div key={String(k)}>
                   <dt className="text-[11px] text-slate-500"><span className="mr-1 inline-block align-middle"><Icon aria-hidden="true" className="h-3.5 w-3.5" /></span>{String(k)}</dt>

@@ -509,7 +509,11 @@ class CardBuilder:
             ("Gothram", u.get("gothram")),
             ("Star / Nakshatram", u.get("star")),
             ("Rasi", u.get("rasi")),
-            ("Dosham", u.get("dosham")),
+            # Dosham is deliberately not rendered: the profile JSON does not carry it, and a
+            # card that discloses a field the profile withholds makes the two surfaces
+            # disagree about the same member. The value is still stored and still used for
+            # matching filters; whether a viewer should see it is a product decision, not a
+            # rendering one. Adding it back is this one line plus the API field.
             ("Moola Nakshatram", u.get("moola_nakshatram")),
             ("Religion", u.get("religion")),
         ])
@@ -531,7 +535,12 @@ class CardBuilder:
             ("Mandal / Town", u.get("mandal")),
             ("Current City", u.get("current_city")),
             ("Pincode", u.get("pincode")),
-            ("Phone", f"🔒 {_s(u.get('phone_last4'),'----')} (pay tarvata)" if u.get("phone") else ""),
+            # The card is one PNG served to every signed-in member, so it cannot carry a
+            # value that depends on who is asking. It used to print the phone's last four
+            # digits beside a label promising they arrive after payment, which is a promise
+            # the code did not keep: the digits were printed for everyone. The card now says
+            # only that the number is held back.
+            ("Phone", "🔒 Held back until the owner accepts your interest" if u.get("phone") else ""),
         ])
 
         self.about_block()
