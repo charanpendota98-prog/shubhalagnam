@@ -22,6 +22,7 @@ export default function SceneStage({
   kicker,
   eyebrow,
   title,
+  titleId,
   lead,
   step,
   actions,
@@ -42,6 +43,8 @@ export default function SceneStage({
   kicker?: ReactNode;
   eyebrow?: string;
   title: ReactNode;
+  /** Id for the band's <h1>, so a region below can point at it with aria-labelledby. */
+  titleId?: string;
   lead?: ReactNode;
   /** Decorative stage number, e.g. "01". Hidden from assistive tech. */
   step?: string;
@@ -114,7 +117,7 @@ export default function SceneStage({
       <div className="mv-stage__panel">
         {kicker ? <div className="mv-stage__kicker">{kicker}</div> : null}
         {eyebrow ? <p className="mv-stage__eyebrow">{eyebrow}</p> : null}
-        <h1 className="mv-stage__title">{title}</h1>
+        <h1 id={titleId} className="mv-stage__title">{title}</h1>
         {lead ? <p className="mv-stage__lead">{lead}</p> : null}
         {facts ? <ul className="mv-stage__facts">{facts}</ul> : null}
         {actions ? <div className="mv-stage__actions">{actions}</div> : null}

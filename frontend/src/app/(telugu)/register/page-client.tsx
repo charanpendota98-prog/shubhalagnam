@@ -1026,6 +1026,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [busy, setBusy] = useState(false);
   const [submitProgress, setSubmitProgress] = useState(0);
   const submitLockRef = useRef(false);
+
+  /**
+   * The server HTML carries a guard that swallows submit until this runs (page.tsx):
+   * before hydration Enter must do nothing, or the browser does a native GET of
+   * /register and throws away everything the member typed. This effect is what makes
+   * the form live, so it must not move behind a condition, a timer or a transition.
+   */
+  useEffect(() => {
+    (window as any).__mvRegisterFormReady = true;
+    return () => { (window as any).__mvRegisterFormReady = false; };
+  }, []);
   const registrationKeyRef = useRef("");
   const [draftFound, setDraftFound] = useState(false);
   // The save effect decides whether to run when it is scheduled, but the write happens 700ms
@@ -1768,6 +1779,21 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     }
   };
 
+  /**
+   * The form's default action, which is what pressing Enter in any field runs.
+   *
+   * It calls executeSubmit(), the same function the buttons call - there is no second
+   * submit path. It only picks which one the screen is showing: quick registration
+   * finishes from its single screen, the wizard finishes on step 5, and on steps 1-4
+   * Enter does nothing, exactly as it did before there was a form element.
+   */
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy || photoPreparing) return;
+    if (regMode === "quick") { void executeSubmit(true); return; }
+    if (step === 5) void executeSubmit(false);
+  };
+
   const next = () => {
     const e = validateStep(step);
     if (e.length) {
@@ -2167,6 +2193,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         <SceneStage
           /* No scene: the neutral default (a still life, no ritual object) is what this
              heading shows, and it must stay the only page that uses it. */
+          titleId="register-heading"
           compact
           eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}
           title={T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
@@ -2255,8 +2282,30 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         )}
       </div>
 
-      {/* ---------- Main Layout ---------- */}
-      <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4">
+      {/* ---------- Main Layout ----------
+          A real <form>, for three things the page did not have: Enter finishes the
+          profile instead of doing nothing, password managers find the structure they
+          look for (with the autoComplete values already on the fields), and assistive
+          technology gets a form landmark named by the page heading.
+
+          noValidate is load-bearing. This page has never used the browser's constraint
+          validation: the script (validateQuick/validateStep) is the contract and it
+          reports through the role="alert" summary below. Without noValidate the browser
+          blocks submit on the first empty `required` control and shows its own bubble,
+          so the script never runs. Submit is handled in onSubmit with preventDefault -
+          no action, no method, no navigation.
+
+          Enter therefore reaches executeSubmit(), whose submitLockRef (cleared in the
+          `finally` at the end of it) is what stops a double press registering twice.
+          If that `finally` ever stops clearing the lock on a validation failure, Enter
+          will look dead on the second press - a form element added here would be the
+          reason, and nothing in the code near the lock would say so. */}
+      <form
+        noValidate
+        aria-labelledby="register-heading"
+        onSubmit={onFormSubmit}
+        className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4"
+      >
 
         {/* Referral Welcome Banner */}
         {refLocked && (
@@ -2740,9 +2789,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <ConsentNotice checked={!!f.consent_confirmed} onChange={(checked) => set("consent_confirmed", checked)} error={errFor("consent") || errFor("photo_consent")} />
 
               {/* Submit CTA */}
+              {/* The form's default button: Enter in any field of quick registration
+                  lands on the same call as this click. */}
               <button
-                type="button"
-                onClick={() => executeSubmit(true)}
+                type="submit"
                 disabled={busy || photoPreparing}
                 className="w-full py-4 rounded-2xl gold-gradient text-maroon font-black text-sm sm:text-base shadow-gold hover:brightness-105 active:scale-98 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
@@ -3412,9 +3462,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       </button>
                     ) : (
                       <button
-                        type="button"
+                        type="submit"
                         data-testid="register-submit"
-                        onClick={() => executeSubmit(false)}
                         disabled={busy || photoPreparing}
                         aria-busy={busy}
                         className="px-6 py-2.5 rounded-xl gold-gradient text-maroon text-xs font-black shadow-gold hover:brightness-105 transition disabled:cursor-wait disabled:opacity-50"
@@ -3498,7 +3547,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           </div>
         )}
 
-      </div>
+      </form>
     </div>
   );
 }
