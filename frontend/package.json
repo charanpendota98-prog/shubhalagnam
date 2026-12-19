@@ -37,7 +37,7 @@
     "test:pricing": "node scripts/pricing-browser.mjs",
     "test:control-referral-admin": "node --test scripts/control-referral-admin.test.mjs",
     "test:supportbot": "node --test scripts/support-bot-ui.test.mjs",
-    "test:save-outcome": "node --test scripts/save-outcome.test.mjs"
+    "test:save-outcome": "node --test scripts/save-outcome.test.mjs && node --test scripts/og-share-card-fallback.test.mjs"
   },
   "dependencies": {
     "@types/qrcode": "^1.5.6",

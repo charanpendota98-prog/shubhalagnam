@@ -92,7 +92,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     ? `${bits ? `${bits}. ` : ""}Member-submitted profile on Mana Vivaha. Profile details are not independently verified. Contact details are available in account views only after the profile owner accepts an interest request.`
     : `Member profiles on Mana Vivaha across Telangana and Andhra Pradesh. Profile details are not independently verified; contact sharing follows profile-owner acceptance.`;
   const base = await siteBase();
-  const ogImage = `${base}/api/og/profile/${encodeURIComponent(id)}.png`;
+  // The share card has to be a URL that resolves. A profile that is not available to
+  // this request - unknown, deleted, pending, or anonymous - gets the site card, so
+  // the head, the Open Graph and Twitter tags and the streamed metadata payload all
+  // declare the same image. Declaring the profile route unconditionally made the
+  // not-found response carry two different og:image values at once, one of which
+  // answered 404.
+  const ogImage = p
+    ? `${base}/api/og/profile/${encodeURIComponent(id)}.png`
+    : `${base}/og-image.png`;
   const caste = englishTerm(p?.caste);
   return {
     title: { absolute: title },
