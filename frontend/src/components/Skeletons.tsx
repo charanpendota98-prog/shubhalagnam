@@ -79,7 +79,10 @@ export function CardSkeleton() {
 /** List of card skeletons */
 export function CardSkeletonList({ n = 4, label = "Loading profiles" }: { n?: number; label?: string }) {
   return (
-    <div className="space-y-3" aria-busy="true">
+    // role="status" keeps the loading state announced. Before this the requests page
+    // used an explicit `<p role="status">`, so swapping in the skeleton without the
+    // role would have silently stopped announcing it to a screen reader.
+    <div className="space-y-3" role="status" aria-busy="true">
       <span className="sr-only">{label}</span>
       {Array.from({ length: n }).map((_, i) => <CardSkeleton key={i} />)}
     </div>

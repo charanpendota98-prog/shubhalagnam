@@ -21,6 +21,7 @@ import SectionHeading from "@/components/SectionHeading";
 import "./workspace.css";
 import { validRequestSecondary, type SecondaryPanel } from "@/lib/requests-secondary";
 import PayBox from "@/components/PayBox";
+import { CardSkeletonList } from "@/components/Skeletons";
 import AcceptedNextSteps from "@/components/AcceptedNextSteps";
 import SafetyActions from "@/components/SafetyActions";
 import { Duo, duo } from "@/lib/duo";
@@ -914,7 +915,7 @@ function Empty({ text }: { text: string }) {
 
 function RequestReadState({ state, te, retry }: { state: RequestRead; te: boolean; retry: () => void }) {
   return <div className="mv-surface mv-surface__body">
-    {state === "error" ? <><p role="alert" className="text-sm font-bold text-rose-800">{te ? "రిక్వెస్ట్‌లు తెచ్చుకోలేకపోయాం. రిక్వెస్ట్‌లు లేవని దీని అర్థం కాదు." : "Requests could not be loaded. This does not mean there are no requests."}</p><button type="button" onClick={retry} className="mv-btn mv-btn--secondary mt-3"><RefreshCw aria-hidden="true" className="h-4 w-4" />{te ? "మళ్లీ ప్రయత్నించండి" : "Retry requests"}</button></> : <p role="status">{te ? "రిక్వెస్ట్‌లు తెస్తున్నాం…" : "Loading requests…"}</p>}
+    {state === "error" ? <><p role="alert" className="text-sm font-bold text-rose-800">{te ? "రిక్వెస్ట్‌లు తెచ్చుకోలేకపోయాం. రిక్వెస్ట్‌లు లేవని దీని అర్థం కాదు." : "Requests could not be loaded. This does not mean there are no requests."}</p><button type="button" onClick={retry} className="mv-btn mv-btn--secondary mt-3"><RefreshCw aria-hidden="true" className="h-4 w-4" />{te ? "మళ్లీ ప్రయత్నించండి" : "Retry requests"}</button></> : <CardSkeletonList n={3} label={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు లోడ్ అవుతున్నాయి" : "Loading your interest requests"} />}
   </div>;
 }
 
