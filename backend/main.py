@@ -15065,13 +15065,6 @@ def api_admin_poster_gaps(payload: dict, request: Request):
 TS_DISTRICTS_LIST = CANONICAL_TS_DISTRICTS
 AP_DISTRICTS_LIST = CANONICAL_AP_DISTRICTS
 HINDU_COMMUNITY_OPTIONS = MP.castes_for("Hindu")["castes"]
-MUSLIM_COMMUNITY_OPTIONS = MP.castes_for("Muslim")["castes"]
-CHRISTIAN_COMMUNITY_OPTIONS = MP.castes_for("Christian")["castes"]
-COMMUNITY_OPTIONS_BY_RELIGION = {
-    "Hindu": HINDU_COMMUNITY_OPTIONS,
-    "Muslim": MUSLIM_COMMUNITY_OPTIONS,
-    "Christian": CHRISTIAN_COMMUNITY_OPTIONS,
-}
 
 
 @app.get("/api/districts")
@@ -15098,12 +15091,15 @@ def api_districts_stats():
 
 @app.get("/api/castes")
 def api_castes_list():
-    """Return alphabetized community labels per religion with member-entered counts.
+    """Return alphabetized Hindu community labels with member-entered counts.
 
-    The site serves Hindu, Muslim and Christian members, so the directory cannot be
-    a Hindu-only list: a Muslim or Christian member opening it would find nothing of
-    theirs. The top-level castes/communities/counts keys stay Hindu-only for older
-    clients; `religions` carries every served religion.
+    DELIBERATELY HINDU-ONLY AT THIS ENDPOINT, and the reason is a privacy rule rather
+    than an oversight. On this site religion is classified with phone and email as an
+    attribute a public response must not carry: backend/test_privacy_contacts.py lists
+    it in CONTACT_KEYS, and a per-religion breakdown of member counts is a disclosure
+    about members rather than about the product. The multi-faith directory does not
+    need this endpoint - it renders REGISTRATION_COMMUNITIES from telugu-data.ts on the
+    client - so nothing is lost by keeping the response as it was.
     """
     counts: dict = {}
     for u in DB_USERS:
@@ -15112,15 +15108,7 @@ def api_castes_list():
         c = str(u.get("caste") or "").strip()
         if c:
             counts[c] = counts.get(c, 0) + 1
-    religions = [
-        {
-            "religion": religion,
-            "total": len(options),
-            "communities": [{"caste": c, "count": counts.get(c, 0)} for c in options],
-        }
-        for religion, options in COMMUNITY_OPTIONS_BY_RELIGION.items()
-    ]
-    options = religions[0]["communities"]
+    options = [{"caste": c, "count": counts.get(c, 0)} for c in HINDU_COMMUNITY_OPTIONS]
     return {
         "success": True,
         "total_castes": len(HINDU_COMMUNITY_OPTIONS),
@@ -15130,8 +15118,6 @@ def api_castes_list():
         "counts": counts,
         "allow_custom": True,
         "is_exhaustive": False,
-        "religions": religions,
-        "total_all_communities": sum(item["total"] for item in religions),
         "note": "Community labels are optional aids, not an official exhaustive classification. Self-described names are accepted.",
         "message_telugu": "💍 ఎంపిక చేసిన సమాజాల జాబితా • మీ పేరును స్వయంగా నమోదు చేయవచ్చు",
     }
