@@ -188,6 +188,32 @@ class AnonymousProfileSurfaceTests(unittest.TestCase):
         self.assertFalse(called["profile"], "an anonymous request rendered the member's profile image")
         self.assertIn(response.status_code, (200, 404))
 
+    def test_share_card_answers_a_missing_profile_with_the_generic_image(self) -> None:
+        """A share card answers with an image, not a JSON 404.
+
+        A stale WhatsApp link, a member who left and an id that never existed are
+        all ordinary preview fetches. A JSON 404 body renders as a broken card in
+        whatever client asked, so every one of these gets the generic site card -
+        and none of them may carry a member's identity field.
+        """
+        for path in ("/api/og/profile/TSAP-NOSUCHPROFILE.png",
+                     "/api/og/profile/TSAP-NOSUCHPROFILE",
+                     f"/api/og/profile/{PENDING_ID}.png",
+                     f"/api/og/profile/{PENDING_ID}"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, f"{path} answered {response.status_code}")
+            self.assertTrue(response.headers.get("content-type", "").startswith("image/png"),
+                            f"{path} answered {response.headers.get('content-type')}")
+            self.assertGreater(len(response.content), 1000, f"{path} returned an empty image")
+            for field, value in IDENTITY_VALUES.items():
+                self.assertNotIn(value.encode(), response.content,
+                                 f"{path} leaked the member's {field}")
+
+    def test_share_card_rejects_only_a_malformed_id(self) -> None:
+        """The one 4xx left is a caller error, not a missing profile."""
+        response = self.client.get("/api/og/profile/%20%20.png")
+        self.assertEqual(response.status_code, 400)
+
     def test_photo_visibility_setting_is_respected_without_publishing_the_file(self) -> None:
         approved = main._public_teaser(self.users[0])
         private = main._public_teaser(self.users[1])

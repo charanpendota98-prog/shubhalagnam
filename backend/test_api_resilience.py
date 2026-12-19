@@ -193,10 +193,27 @@ res_admin_paid = client.get("/api/admin/profiles?paid_status=paid&status=all", h
 check("User A now listed in paid_status=paid filter", any(p["tsap_id"] == uid_a for p in res_admin_paid.json().get("profiles", [])))
 
 print("\n=== 5. REFERRAL QR & POSTER ENGINE ===")
-# Pending registrations remain hidden from profile previews.
+# Pending registrations have no preview of their own, and the route now says that with
+# the site card rather than a 404. The promise is the same one - a pending member is not
+# published - but it is kept by returning a picture that carries nothing about them, so
+# three things have to hold: it is an image, it is the site card byte for byte, and it is
+# indistinguishable from what a nonexistent id gets. That last one is what stops the
+# route becoming an enumeration oracle that tells a stranger which ids exist and are
+# waiting for approval.
+res_og_site = client.get("/api/og/site.png")
+site_card_bytes = res_og_site.content
 res_og_pending = client.get(f"/api/og/profile/{uid_a}")
-check("Pending profile OG preview stays hidden", res_og_pending.status_code == 404,
-      (res_og_pending.status_code, res_og_pending.text[:120]))
+check("Pending profile OG preview answers with an image, not a 404",
+      res_og_pending.status_code == 200
+      and str(res_og_pending.headers.get("content-type", "")).startswith("image/png"),
+      (res_og_pending.status_code, res_og_pending.headers.get("content-type")))
+check("Pending profile OG preview IS the site card, byte for byte",
+      res_og_pending.content == site_card_bytes,
+      (len(res_og_pending.content), len(site_card_bytes)))
+res_og_unknown = client.get("/api/og/profile/TSAP-NOSUCHID999")
+check("An unknown id and a pending id return identical bytes",
+      res_og_unknown.content == res_og_pending.content,
+      (len(res_og_unknown.content), len(res_og_pending.content)))
 
 # Public referral assets are an approved-publication surface, so approve the
 # isolated fixture before asking for its poster.
