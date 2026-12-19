@@ -177,6 +177,38 @@ p3 = preview.og_generic_png("Reddy Bride Hyderabad", "24 profiles • 3 FREE req
                             os.path.join(preview.PREVIEW_DIR, "test-site.png"), "sitepage")
 check("generic OG generate", bool(p3) and os.path.exists(p3))
 
+# The card must actually depend on the Telugu font. On 2026-12-19 every share card
+# rendered its Telugu as empty boxes while this suite passed, because the assertions
+# above only ask whether a PNG exists. This one renders the same card twice, once with
+# card_pro's Telugu font paths emptied, and requires the bytes to differ: a card drawn
+# with the Telugu face cannot be identical to one drawn without it. On the old code the
+# two were byte-identical (sha256 2ccc3375...), which is exactly the defect.
+try:
+    import card_pro as _card_pro
+    if _card_pro.has_telugu_font():
+        import hashlib as _hashlib
+
+        def _card_hash(name):
+            _p = preview.og_generic_png("\u0c2e\u0c28 \u0c35\u0c3f\u0c35\u0c3e\u0c39 \u2014 Telugu Matrimony",
+                                        "Telugu community options \u2022 TS + AP",
+                                        os.path.join(preview.PREVIEW_DIR, "font-probe-%s.png" % name), name)
+            with open(_p, "rb") as _f:
+                return _hashlib.sha256(_f.read()).hexdigest()
+
+        _with = _card_hash("withfont")
+        _saved = list(_card_pro.FONT_PATHS_TELUGU)
+        _card_pro.FONT_PATHS_TELUGU[:] = []
+        try:
+            _without = _card_hash("nofont")
+        finally:
+            _card_pro.FONT_PATHS_TELUGU[:] = _saved
+        check("generic OG draws Telugu with the Telugu font (card changes when the font is removed)",
+              _with != _without, (_with, _without))
+    else:
+        print("  ~ generic OG font check skipped: no Telugu font on this host")
+except Exception as _e:
+    check("generic OG Telugu font check runs", False, repr(_e))
+
 print("=== 9. API ENDPOINTS (TestClient) ===")
 try:
     from fastapi.testclient import TestClient
