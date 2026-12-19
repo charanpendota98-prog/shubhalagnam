@@ -85,10 +85,21 @@ def run_suite():
           CR.is_mutual_accepted(interests, "TSAPBBBB2", "TSAPAAAA1") is True
           and CR.is_mutual_accepted([{"from_id": "X", "to_id": "Y", "status": "pending"}], "X", "Y") is False)
 
-    # 7. blocked at resolve
+    # 7. blocked at resolve -> the answer a token that does not exist gets.
+    # CHANGED DELIBERATELY (2026-12-19): this check used to expect "blocked", and the
+    # route used to say so. A blocked pair now gets the non-disclosing answer, because a
+    # status code or an error message is a disclosure and telling someone they were
+    # blocked is a social event the blocker did not consent to causing. The expectation
+    # is not bent to match the code: the safety reason is the change, and 7a below is the
+    # companion that a blocked pair is indistinguishable from a token that never existed.
     t7 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
     r7 = CR.resolve_token(t7["token"], "TSAPAAAA1", interests, lambda a, b: True)
-    check("7. blocked at resolve -> blocked", r7.get("reason") == "blocked", r7)
+    check("7. blocked at resolve -> the not-valid answer, not blocked",
+          r7.get("reason") == "bad_token" and "blocked" not in str(r7).lower(), r7)
+    unknown = CR.resolve_token("not-a-real-token", "TSAPAAAA1", interests, lambda a, b: True)
+    check("7a. a blocked pair is indistinguishable from a token that does not exist",
+          {k: r7.get(k) for k in ("reason", "en", "te")} ==
+          {k: unknown.get(k) for k in ("reason", "en", "te")}, (r7, unknown))
 
     # 8. invalidation
     t8 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
