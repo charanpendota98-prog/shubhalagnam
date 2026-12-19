@@ -5,6 +5,28 @@
  * Curated community labels and optional sub-community choices (not exhaustive)
  * 27 Vedic Nakshatras & 12 Rasis with Telugu + English Side-by-Side
  * Categorized Educations, Work Types & Granular ₹1L - ₹1Cr+ Salary Brackets
+ *
+ * ⚠️ WHAT THIS FILE IS ONE OF: FOUR PLACES ANSWER "WHAT IS THIS COMMUNITY CALLED IN
+ * TELUGU", AND THEY DO NOT AGREE TODAY. Before adding a fifth answer, read this list:
+ *
+ *   1. the community label table CASTE_TELUGU is built from - this file today, a
+ *      separate caste-names module after PR 503. The registration and display labels.
+ *   2. backend/channel_content.py CASTE_TELUGU - 55 labels, used by the share cards
+ *      and by the channel copy.
+ *   3. channels.ts, generated from backend/channels_config.py - 76 L3_CASTE channels
+ *      = 38 communities x 2 sides. This registry, not any label map, decides which
+ *      community pages exist.
+ *   4. the share-card routes in backend/main.py - they read the labels in 2.
+ *
+ * The consequence, measured on 19 Dec 2026: of the 38 communities that have a hub
+ * page, the backend map can name 27 and the other 11 fall back to the site share card.
+ * Those 11 are a key-mapping question (boya_valmiki against boya, and so on) rather
+ * than a spelling question, and three of them - north_indian, other_states,
+ * neighbour_south - are regions of convenience that should keep the site card.
+ *
+ * The fix is one map that the registry reads from, with the rest deriving from it. It
+ * touches registration, search filters, the channel registry and the share cards, so
+ * it is a piece of work rather than a patch, and it is recorded rather than started.
  */
 
 // =========================================================================
