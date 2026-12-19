@@ -957,19 +957,120 @@ export const MUSLIM_SUBCASTES: Record<string, string[]> = (() => {
 
 export const CASTES: string[] = sortUniqueOptions(CASTES_DETAILED.map((c) => c.en));
 
-export const CASTE_TELUGU: Record<string, string> = (() => {
-  const map: Record<string, string> = {
-    "Vysya": "ఆర్య వైశ్య",
-    "Viswakarma": "విశ్వబ్రాహ్మణ",
-    "Yadav": "యాదవ",
-    "Mangali": "నాయీ బ్రాహ్మణ",
+/* Community name -> Telugu spelling, from caste-names.ts.
+   The JSON is the only place a spelling is written now. This map used to be assembled
+   here from a hardcoded block plus CASTES_DETAILED, which is how "Mangali" came to be
+   shown as the Telugu name of Nayee Brahmin - a different community that has its own
+   entry in the same map. A member who registered as Mangali was being told, in Telugu,
+   that they were someone else.
+   Entries the owner has not yet confirmed as a native speaker are listed in the file's
+   "provisional" block and exported below, so a later reader can see which spellings are
+   settled and which are waiting on that check. */
+/* Community name -> Telugu spelling, inline rather than a .json import: three static
+ * guards import this module through Node's own ESM loader, and a JSON import needs an
+ * import attribute there, so the data file would decide whether test:community can run.
+ * Entries in provisional are plausible transliterations the owner has not yet confirmed
+ * as a native speaker; they are marked so "settled" and "waiting on his check" are
+ * distinguishable where the names are defined, not only in a report. */
+export const CASTE_NAMES = {
+  "provisional": {
+    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ - transliteration, unconfirmed by the native check",
+    "Kshatriya": "క్షత్రియ - transliteration, unconfirmed by the native check",
+    "Valmiki": "వాల్మీకి - transliteration, unconfirmed by the native check",
+    "Mangali": "మంగలి - transliteration, unconfirmed by the native check; was నాయీ బ్రాహ్మణ, a different community",
+    "Vysya": "వైశ్య - transliteration, unconfirmed by the native check; was ఆర్య వైశ్య, a community inside Vysya",
+    "Viswakarma": "విశ్వకర్మ - transliteration, unconfirmed by the native check; was విశ్వబ్రాహ్మణ, a community inside Viswakarma"
+  },
+  "preference_labels": [
+    "Intercaste"
+  ],
+  "communities": {
+    "Other / self-described": "ఇతర / స్వయంగా పేర్కొన్న సమాజం",
+    "Adi Andhra": "ఆది ఆంధ్ర",
     "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
+    "Are Katika": "ఆరే కటిక",
+    "Arya Vysya": "ఆర్య వైశ్య",
+    "Balija": "బలిజ",
+    "Bengali": "బెంగాలీ",
+    "Bestha": "బెస్త",
+    "Bhatraju": "భట్రాజు",
+    "Bondili": "బొందిలి",
+    "Boya": "బోయ",
+    "Brahmin": "బ్రాహ్మణ",
+    "Caste No Bar": "కుల పట్టింపు లేదు",
+    "Chaush": "చౌష్",
+    "Converted Christian": "మతం మారిన క్రైస్తవులు",
+    "Dasari": "దాసరి",
+    "Devanga": "దేవాంగ",
+    "Dudekula": "దూదేకుల",
+    "Gandla": "గాండ్ల",
+    "Gavara": "గవర",
+    "Gond": "గోండ్",
+    "Goud": "గౌడ్",
+    "Gujarati": "గుజరాతీ",
+    "Intercaste": "కుల పట్టింపు లేదు",
+    "Jalari": "జాలరి",
+    "Jangam": "జంగం",
+    "Jogi": "జోగి",
+    "Kalinga": "కాళింగ",
+    "Kamma": "కమ్మ",
+    "Kapu": "కాపు",
+    "Koppula Velama": "కొప్పుల వెలమ",
+    "Koya": "కోయ",
     "Kshatriya": "క్షత్రియ",
+    "Kummara": "కుమ్మర",
+    "Kuruba": "కురుబ",
+    "Labbai": "లబ్బాయి",
+    "Lambada": "లంబాడా",
+    "Lingayat": "లింగాయత్",
+    "Madiga": "మాదిగ",
+    "Mala": "మాల",
+    "Mangali": "మంగలి",
+    "Marathi": "మరాఠీ",
+    "Marwari": "మార్వాడి",
+    "Medari": "మేదరి",
+    "Meru": "మేరు",
+    "Mudiraj": "ముదిరాజ్",
+    "Mughal": "మొఘల్",
+    "Munnuru Kapu": "మున్నూరు కాపు",
+    "Nadar": "నాడార్",
+    "Nair": "నాయర్",
+    "Nayee Brahmin": "నాయీ బ్రాహ్మణ",
+    "Odia": "ఒడియా",
+    "Other Christian": "ఇతర క్రైస్తవ",
+    "Other Muslim": "ఇతర ముస్లిం",
+    "Padmashali": "పద్మశాలి",
+    "Pathan": "పఠాన్",
+    "Perika": "పెరిక",
+    "Punjabi": "పంజాబీ",
+    "Qureshi": "ఖురేషి",
+    "Rajaka": "రజక",
+    "Raju": "రాజు",
+    "Reddy": "రెడ్డి",
+    "SC Others": "ఎస్సీ ఇతర",
+    "ST Others": "ఎస్టీ ఇతర",
+    "Sheikh": "షేక్",
+    "Siddi": "సిద్ధి",
+    "Srisayana": "శ్రీశయన",
+    "Syed": "సయ్యద్",
+    "Telaga": "తెలగ",
+    "Togata": "తొగట",
+    "Uppara": "ఉప్పర",
+    "Vadabalija": "వాడబలిజ",
+    "Vaddera": "వడ్డెర",
     "Valmiki": "వాల్మీకి",
-  };
-  CASTES_DETAILED.forEach((c) => { map[c.en] = c.te; });
-  return map;
-})();
+    "Velama": "వెలమ",
+    "Viswabrahmin": "విశ్వబ్రాహ్మణ",
+    "Viswakarma": "విశ్వకర్మ",
+    "Vokkaliga": "వొక్కలిగ",
+    "Vysya": "వైశ్య",
+    "Yadav": "యాదవ",
+    "Yadava": "యాదవ"
+  }
+} as const;
+
+export const CASTE_TELUGU: Record<string, string> = { ...CASTE_NAMES.communities };
+export const CASTE_NAMES_PROVISIONAL: Record<string, string> = { ...CASTE_NAMES.provisional };
 
 export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
   const map: Record<string, string[]> = {};
