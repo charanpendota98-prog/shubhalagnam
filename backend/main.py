@@ -9286,6 +9286,10 @@ def saved_list(tsap_id: str, request: Request = None):
         # request lists cannot drift apart on what "deactivated" means.
         if interest_rules.profile_deactivated(u):
             continue
+        # A blocked member is not a shortlist entry either: this is the list a
+        # member reads when deciding who to contact, and the block is symmetric.
+        if safety.is_blocked(tsap_id, str(u.get("tsap_id") or "").strip().upper(), DB_BLOCKS):
+            continue
         out.append({"saved_at": r["at"], "profile": safe_user(u),
                     "note": str(r.get("note") or ""), "note_at": str(r.get("note_at") or ""),
                     "porutham": None})
