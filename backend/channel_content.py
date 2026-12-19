@@ -27,12 +27,23 @@ DESC_LIMIT = 255           # Telegram channel description max
 POST_LIMIT = 4096          # message max
 
 # ------------------------------------------------------------------ caste names
+# Three keys used to be declared twice in this map, and Python keeps the last one
+# silently, so the file held two answers and nothing said which it meant:
+#   goud    "గౌడ్"  then "గౌడ"                 -> kept the second, which is what has been
+#                                                 live; the first dropped the halant
+#   mudiraj "ముదిరాజ్" then "ముదిరాజ • తెనుగొల్ల" -> kept the second, which is what has been
+#                                                 live; the first is a single name
+#   rajaka  "రజక"   then "రజక"                 -> identical, one copy kept
+# The earlier spellings are recorded here rather than deleted from history because
+# which of each pair is right is a native speaker's call, not a cleanup's: both pairs
+# are with the owner alongside the community key questions. test_caste_label_map.py
+# fails if any key is ever declared twice again.
 CASTE_TELUGU: Dict[str, str] = {
     "reddy": "రెడ్డి", "kamma": "కమ్మ", "kapu": "కాపు", "velama": "వెలమ", "vysya": "వైశ్య",
-    "brahmin": "బ్రాహ్మణ", "raju": "రాజు", "goud": "గౌడ్", "yadav": "యాదవ", "mudiraj": "ముదిరాజ్",
+    "brahmin": "బ్రాహ్మణ", "raju": "రాజు", "yadav": "యాదవ",
     "padmashali": "పద్మశాలి", "munnuru_kapu": "మున్నూరు కాపు", "balija": "బలిజ", "telaga": "తెలగ",
     "koppula_velama": "కొప్పుల వెలమ", "kalinga": "కళింగ", "boya": "బోయ", "kuruba": "కురుబ",
-    "uppara": "ఉప్పర", "vaddera": "వడ్డెర", "rajaka": "రజక", "mangali": "మంగలి",
+    "uppara": "ఉప్పర", "vaddera": "వడ్డెర", "mangali": "మంగలి",
     "viswakarma": "విశ్వకర్మ", "kummara": "కుమ్మరి", "gandla": "గండ్ల", "devanga": "దేవాంగ",
     "srisayana": "శ్రీసాయన", "jangam": "జంగం", "jogi": "జోగి", "dasari": "దాసరి",
     "bhatraju": "భట్రాజు", "gavara": "గవర", "bestha": "బెస్త", "jalari": "జలరి",
