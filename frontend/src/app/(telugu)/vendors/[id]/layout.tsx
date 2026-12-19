@@ -25,7 +25,18 @@ async function originalMetadata({
           title,
           description,
           alternates: { canonical },
-          openGraph: { title, description, url: canonical, type: "website" },
+          openGraph: {
+            title,
+            description,
+            url: canonical,
+            type: "website",
+            // A vendor shares their own listing into the groups where bookings are made,
+            // so the card names the business. The route answers with the site card for a
+            // listing that has gone inactive or expired, which is why this is declared
+            // only for a vendor that was actually found.
+            images: [{ url: `${SITE}/api/og/vendor/${safeId}.png`, width: 1200, height: 630, alt: title }],
+          },
+          twitter: { card: "summary_large_image", title, description, images: [`${SITE}/api/og/vendor/${safeId}.png`] },
         };
       }
     }

@@ -44,13 +44,17 @@ export function buildCasteMetadata(slug: string, lang: MetadataLang): Metadata {
       locale: lang === "te" ? "te_IN" : "en_IN",
       title,
       description,
-      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: title }],
+      // The community's own card: a community page is the link families paste into a
+      // WhatsApp group, so the preview names the community instead of the site. The route
+      // answers with the site card for a community this server cannot name, so a missing
+      // card degrades rather than breaks.
+      images: [{ url: `/api/og/caste/${encodeURIComponent(slug)}.png`, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og-image.png"],
+      images: [`/api/og/caste/${encodeURIComponent(slug)}.png`],
     },
   };
 }
