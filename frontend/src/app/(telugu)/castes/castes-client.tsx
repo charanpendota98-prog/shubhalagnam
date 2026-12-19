@@ -101,6 +101,35 @@ const COMMUNITY_METADATA: Record<string, CommunityMetadata> = {
   lambada_banjara: { englishName: "Lambada / Banjara", teluguName: "లంబాడా / బంజారా", category: "ST", casteLookup: "Lambada", matchQuery: "Lambada, Banjara, Sugali" },
 };
 
+/* Hubs whose channel serves MORE THAN ONE name, and so had no Telugu heading.
+ *
+ * Why they are paired: the heading is a CHANNEL title, not a taxonomy. seo-pages.ts
+ * derives it from the channel name ("Boya • Valmiki Brides" -> "Boya • Valmiki"), so a
+ * hub is paired when one channel serves both names - and the pairings are not all the
+ * same kind. Boya and Valmiki, and Jangam and Lingayat, are separate communities that
+ * this site lists separately in CASTES_DETAILED: the bullet joins two communities.
+ * Bestha with Gangaputra, and Gandla with Telikula, are a community with one of its own
+ * subcastes (telugu-data.ts: Bestha's subcastes include Gangaputra, Gandla's include
+ * Telikula). A heading therefore cannot name a category, and must not assert that two
+ * names are one community: it writes the names the channel already writes.
+ *
+ * The Telugu for those names was never missing from the site. It is in the channel's own
+ * bilingual description - "బోయ • వాల్మీకి - Boya • Valmiki (Brides). Sub-castes: ..." -
+ * which this same page renders on the channel row below the heading that had no Telugu.
+ * The fallback reads it from there instead of inventing spellings here, which also covers
+ * hubs added later. No equivalence is claimed; membership and pagination are untouched.
+ *
+ * PROVISIONAL, for the user's native check rather than settled here: జంగం • లింగాయత is the
+ * channel's spelling and sits next to లింగాయత్ in telugu-data.ts. Both are existing site
+ * spellings; which one is right is his to say. */
+const TELUGU_SCRIPT = /[\u0C00-\u0C7F]/;
+
+/** The Telugu half of a channel's bilingual description, when it has one. */
+function teluguNameFromChannelDescription(description?: string): string {
+  const head = (description || "").split("—")[0].trim();
+  return TELUGU_SCRIPT.test(head) ? head : "";
+}
+
 /** Build every public hub from canonical channel-backed caste routes. */
 const EXTENDED_COMMUNITIES: CasteDisplayCard[] = CASTES.map((route) => {
   const metadata = COMMUNITY_METADATA[route.key];
@@ -110,7 +139,7 @@ const EXTENDED_COMMUNITIES: CasteDisplayCard[] = CASTES.map((route) => {
     key: route.key,
     route,
     englishName,
-    teluguName: metadata?.teluguName || CASTE_TELUGU[casteLookup] || route.name,
+    teluguName: metadata?.teluguName || teluguNameFromChannelDescription(route.desc) || CASTE_TELUGU[casteLookup] || route.name,
     category: metadata?.category || "OTHER",
     subcastes: CASTE_SUBCASTES[casteLookup] || [],
     matchQuery: metadata?.matchQuery ?? englishName,
