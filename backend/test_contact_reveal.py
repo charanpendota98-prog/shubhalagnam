@@ -11,7 +11,9 @@ Cover:
   4. Tampered token -> bad_token
   5. Caller mismatch (other member) -> bad_token
   6. No accepted interest -> not_mutual
-  7. Blocked pair -> blocked (and resolve re-checks at redeem time)
+  7. Blocked pair -> refused, and the refusal is indistinguishable from not-mutual
+     by design (a blocked member must not learn what the blocker decided); the same
+     pair unblocked must still serve, so the disguise cannot hide a dropped block check
   8. invalidate_pair / invalidate_member revoke outstanding tokens
   9. Restart posture: unknown token never resolves (fail-closed)
  10. wa_link_for: E.164 digits only, empty on junk
@@ -85,10 +87,26 @@ def run_suite():
           CR.is_mutual_accepted(interests, "TSAPBBBB2", "TSAPAAAA1") is True
           and CR.is_mutual_accepted([{"from_id": "X", "to_id": "Y", "status": "pending"}], "X", "Y") is False)
 
-    # 7. blocked at resolve
+    # 7. blocked at resolve. The refusal is DELIBERATELY indistinguishable from the
+    # not-mutual answer: contact_reveal.message() maps "blocked" onto the not_mutual
+    # reason and wording, so a blocked member is not told what the blocker decided.
+    # That makes the reason code useless as a test - a regression that ignored the
+    # block entirely would also answer not_mutual and pass. So this asserts the
+    # BEHAVIOUR in both directions: blocked-and-mutual must refuse and disclose
+    # nothing, and the same pair unblocked must still serve. Neither half can pass
+    # alone, which is the point.
     t7 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
     r7 = CR.resolve_token(t7["token"], "TSAPAAAA1", interests, lambda a, b: True)
-    check("7. blocked at resolve -> blocked", r7.get("reason") == "blocked", r7)
+    check("7. blocked at resolve -> refuses, and discloses nothing",
+          r7.get("ok") is False and r7.get("reason") == "not_mutual"
+          and not r7.get("target") and not r7.get("wa_link"), r7)
+    t7a = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
+    r7a = CR.resolve_token(t7a["token"], "TSAPAAAA1", interests, no_block)
+    check("7a. the same pair unblocked and mutual still serves",
+          r7a.get("ok") is True and r7a.get("target") == "TSAPBBBB2", r7a)
+    check("7b. blocked and not-mutual answers are identical, so the block cannot be read off the reply",
+          CR.message("blocked") == CR.message("not_mutual"),
+          (CR.message("blocked"), CR.message("not_mutual")))
 
     # 8. invalidation
     t8 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
