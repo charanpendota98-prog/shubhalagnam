@@ -63,6 +63,13 @@ export default function ElderReviewClient() {
     return () => { active = false; };
   }, [token, attempt]);
 
+  /* The address of a review link is never rewritten (see CREDENTIAL_ADDRESS in lib/lang),
+     so the title cannot follow the address. It follows the language the reviewer is
+     reading instead, alongside the heading and the rest of the page. */
+  useEffect(() => {
+    document.title = te ? "కుటుంబ బయోడేటా రివ్యూ" : "Family Biodata Review";
+  }, [te]);
+
   const sendFeedback = async () => {
     if (busy || !data?.profile || reviewerName.trim().length < 2 || note.trim().length < 3) return;
     setBusy(true); setFbSent(""); setFeedbackError(false);

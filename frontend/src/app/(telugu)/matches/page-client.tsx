@@ -2006,7 +2006,7 @@ export default function MatchesPage() {
               className={`pill min-h-11 whitespace-nowrap px-3.5 text-xs font-black transition flex items-center gap-1.5 ${
                 prefApplied
                   ? "bg-emerald-600 text-white shadow-xs"
-                  : "bg-gradient-to-r from-amber-500 to-rose-600 text-white shadow-xs hover:brightness-105"
+                  : "bg-gradient-to-r from-amber-700 to-rose-700 text-white shadow-xs hover:brightness-105"
               }`}
             >
               <span><Target aria-hidden="true" className="h-6 w-6" /></span>

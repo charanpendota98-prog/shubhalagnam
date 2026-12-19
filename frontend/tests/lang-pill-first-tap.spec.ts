@@ -86,5 +86,8 @@ test('a hydrated tap on a page holding typed work repaints instead of navigating
 
   await page.locator('.lang-toggle button[aria-label="Show in English"]').first().click();
   await expect.poll(() => documentLang(page), {timeout: 5000}).toBe('en-IN');
-  expect(new URL(page.url()).pathname, 'typed work must not be thrown away by a navigation').toBe('/safety');
+  // Still the same document - the typed value is below - and its address now says
+  // English, so the address and the text cannot disagree.
+  expect(new URL(page.url()).pathname, 'typed work must not be thrown away by a navigation').toBe('/en/safety');
+  await expect(field).toHaveValue('RED001');
 });
