@@ -5,12 +5,19 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-User=manaops
-Group=manaops
+# Runs as root on purpose. scripts/backup-volume.sh needs the Docker socket to inspect and
+# mount the appdata volume, reads the volume through /var/lib/docker (0710 root:root), and
+# writes /var/backups/mana-vivaha (0700). This unit previously ran as User=manaops with
+# Group=manaops, and manaops was created with the docker group: docker group membership is
+# root-equivalent, so that read as a privilege reduction while granting the same power. A
+# unit that runs as root honestly is better than one that looks narrower than it is.
+# If the script is ever changed to stop using Docker, revisit this line rather than copying it.
+User=root
+Group=root
 WorkingDirectory=/opt/mana-vivaha
+# Root-owned 0600. It carries AGE_RECIPIENT and the OCI bucket settings; nothing else reads it.
 EnvironmentFile=/opt/mana-vivaha/.backup.env
 Environment=MANA_VIVAHA_BACKUP_APPROVED=YES
 ExecStart=/opt/mana-vivaha/scripts/backup-volume.sh
-# Install this unit only after the owner has approved unattended backups and
-# made .backup.env root-owned (0640, group manaops). The script still refuses
-# missing/invalid bucket, region, age, OCI CLI, or recipient configuration.
+# Install this unit only after the owner has approved unattended backups. The script still
+# refuses missing or invalid bucket, region, age, OCI CLI or recipient configuration.
