@@ -31,10 +31,12 @@ function TipIcon({ icon }: { icon: string }) {
 type Tip = { icon: string; title: string; title_en?: string; telugu: string; en?: string };
 type Cat = { key: string; en: string; te: string; severity: string; desc: string };
 
-export default function SafetyPage() {
+export default function SafetyPage({ initialTips = [] }: { initialTips?: Tip[] } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
-  const [tips, setTips] = useState<Tip[]>([]);
+  // Server-rendered tips arrive with the first HTML; the fetch below only fills them in
+  // when the page was served without them (backend unreachable at render time).
+  const [tips, setTips] = useState<Tip[]>(initialTips);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [cats, setCats] = useState<Cat[]>([]);
   const [levels, setLevels] = useState<{ level: string; telugu: string }[]>([]);
@@ -63,7 +65,7 @@ export default function SafetyPage() {
   const load = useCallback(async () => {
     try {
       const s = await fetch("/api/safety/tips").then((r) => r.json());
-      setTips(s.tips || []); setCats(s.report_categories || []); setLevels(s.verify_levels || []);
+      if (Array.isArray(s.tips) && s.tips.length) setTips(s.tips); setCats(s.report_categories || []); setLevels(s.verify_levels || []);
     } catch { /* ignore */ }
   }, []);
 
