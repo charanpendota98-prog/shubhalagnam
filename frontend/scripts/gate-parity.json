@@ -14,5 +14,7 @@
     "tests/workspace-heading-ownership.spec.ts": "One h1 per member workspace route in both languages. Cheap and worth wiring; it was not run to green in this pass.",
     "tests/me-save-and-check.spec.ts": "Real-browser proof that a save persists and that a failed save never claims success. Needs ME_BASE_URL, ME_PHONE and ME_PASSWORD plus a seeded member stack, which CI does not provide; the same outcomes are guarded deterministically by scripts/save-outcome.test.mjs in the gate. Wire this one when CI can seed a member."
   },
-  "scripts": {}
+  "scripts": {
+    "scripts/robots-single-directive.test.mjs": "A document must not carry two robots directives that disagree. Needs a running server (BASE_URL, default http://localhost:3100); no runner provides one, so this is recorded as not run rather than silently skipped. Wire it to a job with a built server."
+  }
 }
