@@ -60,6 +60,12 @@ if (problems.length) {
 const running = discovered.filter((f) => !(f in skips));
 const skipped = discovered.filter((f) => f in skips);
 
+if (process.argv.includes("--list-files")) {
+  // The run set as a plain token list, for the CI step that needs to count the
+  // same set the shards will execute.
+  process.stdout.write(running.join(" "));
+  process.exit(0);
+}
 console.log(
   `visual specs: ${discovered.length} discovered, ${running.length} running, ${skipped.length} skipped with a reason`,
 );
