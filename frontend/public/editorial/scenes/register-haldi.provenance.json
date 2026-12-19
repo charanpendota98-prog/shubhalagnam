@@ -7,6 +7,6 @@
   "derivation": "Resized to 1100x825, WebP quality 80",
   "subject": "Turmeric being applied at a haldi ceremony, bangles and marigold",
   "faith": "Hindu",
-  "used_on": "/register step 1",
+  "used_on": "/register step 1 (REGISTER_STEP_SCENES order). Steps 2-4 sit behind starting the registration flow, so this claim is from the code list, not from a signed-out capture.",
   "people": "No member profile, testimonial or specific real wedding is depicted; anyone in the frame is a model generated for this artwork."
 }

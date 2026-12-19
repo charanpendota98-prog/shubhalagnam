@@ -1,0 +1,36 @@
+fix(members): a draft that survives the page, a reason before a rejection, and the clocks the rules set
+
+Five patches, applied in the order their authors cut them, plus one registration line by hand.
+
+1. register-draft-resume (healer v2, 3e869c80). The mount-time autosave decided whether to run
+when it was SCHEDULED and then wrote 700ms later with the values captured then, so on a slow
+renderer a pending write stored the empty form over the member's saved answers - before they
+tapped anything. Proven with no click in the run: a draft went from step 2 with a name to step 1
+empty at 7938ms. The timer now re-checks the guard when it fires against live refs, and autosave
+stays closed until a resumed form and step have committed.
+
+2. reject-reason-required (ef0418c4). The admin reject dropdown opened on "not your photo (wrong
+person)" before any reviewer touched it, so a click on Reject told a member their own photograph
+was not them. It opens on a disabled placeholder, Reject is disabled until a real reason is
+chosen, and review() refuses a reasonless rejection so the guard does not depend on the button.
+
+3. legal-clocks (13381b8d) then 4. safety-ack-clock (8a7a2bd7), stacked in that order. IT Rules
+r.3(2)(a)(i) as amended by G.S.R. 120(E) is 24 hours to acknowledge and 7 days to resolve, and
+E-Commerce r.4(5) is 48 hours and one month; the site promised fifteen days and thirty. The
+support KB carried the same numbers as bot answers, so the bot would have gone on telling members
+the old clocks. /safety splits its promise into the 24-hour acknowledgement the product actually
+meets and the 72-hour read window it discloses, rather than publishing a number nobody is rostered
+for.
+
+5. scene-wiring (9db67f22). Two lines and ten provenance records: /matches and /login stop falling
+through to the single fallback image that was appearing on seven routes.
+
+DROPPED FROM THIS RELEASE: footer-cut (ffcd74c8) does not apply. frontend/src/lib/footer-legal.ts
+already exists on main from the earlier legal-block work and SiteFooter.tsx has moved under it, so
+the conflict is in a member-facing layout and goes back to its author rather than being resolved
+here.
+
+THE MERGE DECISION, named because it is mechanical: tests/register-draft-resume-race.spec.ts was
+appended to the current test:visual line by hand, since the patch deliberately kept package.json
+out so two agents could not both add it. The list goes 173 to 174 and motion.spec.ts and
+whatsapp-claims.spec.ts are both still registered.

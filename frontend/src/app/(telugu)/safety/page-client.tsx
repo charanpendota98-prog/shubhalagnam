@@ -459,8 +459,8 @@ export default function SafetyPage({ initialTips = [] }: { initialTips?: Tip[] }
           {/* The published promise, from the same module that runs the clock. */}
           <p data-testid="appeal-sla" className="mt-1 text-[12px] font-bold text-maroon">
             {te
-              ? (appealSla?.message_telugu || "ప్రతి ఫిర్యాదును 72 గంటల్లో, ప్రతి అప్పీల్‌ను 7 రోజుల్లో చూస్తాం.")
-              : (appealSla?.message_en || "We read every report within 72 hours and every appeal within 7 days.")}
+              ? (appealSla?.message_telugu || "ప్రతి ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 72 గంటల్లో మనిషి చదువుతారు. ప్రతి అప్పీల్‌పై 7 రోజుల్లో నిర్ణయం తెలుస్తుంది.")
+              : (appealSla?.message_en || "We acknowledge every report within 24 hours and a person reads it within 72 hours. Every appeal gets a decision within 7 days.")}
           </p>
           <div className="mt-3 flex flex-col sm:flex-row gap-2">
             <input

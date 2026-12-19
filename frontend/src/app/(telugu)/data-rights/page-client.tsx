@@ -40,8 +40,8 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "ఫిర్యాదు (grievance)",
     en: "Complain (grievance)",
-    teWhat: "ఇమెయిల్ చెయ్యండి. 48 గంటల్లో అందిందని చెప్పి, 15 రోజుల్లో స్పందిస్తాం.",
-    enWhat: "Email us. We acknowledge within 48 hours and respond within 15 days.",
+    teWhat: "ఇమెయిల్ చెయ్యండి. 24 గంటల్లో అందిందని చెప్పి, 7 రోజుల్లో పరిష్కరిస్తాం.",
+    enWhat: "Email us. We acknowledge within 24 hours and resolve within 7 days.",
   },
   {
     te: "నామినేషన్ (nomination)",

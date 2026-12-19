@@ -5,6 +5,16 @@ Two rules decide everything in this module.
 1. The published number is the number we can hit, not the number that sounds good.
    A missed published SLA is worse than a modest one, so the report window is
    generous (72 hours) and the appeal window is generous (7 days).
+
+   TWO DIFFERENT CLOCKS LIVE HERE AND THEY ARE NOT THE SAME PROMISE. The
+   acknowledgement is the rule's clock - IT Rules 2021 r.3(2)(a)(i) as amended by
+   G.S.R. 120(E), in force 20 February 2026: acknowledge a complaint within
+   twenty-four hours. The product meets it the moment a report is sent: the
+   member is told it is registered and it appears in their own list. The 72-hour
+   figure is not that clock - it is how long a person may take to read it, which
+   is staffed by hand and must stay the number the queue can hit. Stating the
+   acknowledgement as 24 therefore costs nothing operationally; stating the READ
+   as 24 would be a promise nobody is rostered to keep.
 2. Every number in the monthly summary is counted from stored rows. Nothing here
    accepts a figure from a caller, and nothing is typed by hand.
 
@@ -18,13 +28,19 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 # Published service levels. Conservative on purpose: see the module docstring.
-REPORT_FIRST_RESPONSE_HOURS = 72
+# The acknowledgement is met by the product at submission; the read window is
+# staffed. Only the second one can be missed by a person, so only the second one
+# is set by what the queue can actually do.
+REPORT_ACK_HOURS = 24          # IT Rules r.3(2)(a)(i): acknowledge within 24 hours
+REPORT_FIRST_RESPONSE_HOURS = 72   # a person reads it; staffed, not automated
 APPEAL_DECISION_DAYS = 7
 
-SLA_EN = ("We read every report within %d hours and every appeal within %d days."
-          % (REPORT_FIRST_RESPONSE_HOURS, APPEAL_DECISION_DAYS))
-SLA_TE = ("ప్రతి ఫిర్యాదును %d గంటల్లో, ప్రతి అప్పీల్‌ను %d రోజుల్లో చూస్తాం."
-          % (REPORT_FIRST_RESPONSE_HOURS, APPEAL_DECISION_DAYS))
+SLA_EN = ("We acknowledge every report within %d hours and a person reads it within %d hours. "
+          "Every appeal gets a decision within %d days."
+          % (REPORT_ACK_HOURS, REPORT_FIRST_RESPONSE_HOURS, APPEAL_DECISION_DAYS))
+SLA_TE = ("ప్రతి ఫిర్యాదు అందినట్టు %d గంటల్లో తెలియజేస్తాం, %d గంటల్లో మనిషి చదువుతారు. "
+          "ప్రతి అప్పీల్‌పై %d రోజుల్లో నిర్ణయం తెలుస్తుంది."
+          % (REPORT_ACK_HOURS, REPORT_FIRST_RESPONSE_HOURS, APPEAL_DECISION_DAYS))
 
 NEXT_STEP_EN = ("A person reads it, not a bot. If it is past the %d-day window you can "
                 "write to support and quote the appeal id." % APPEAL_DECISION_DAYS)
@@ -35,6 +51,7 @@ NEXT_STEP_TE = ("దీన్ని మనిషి చదువుతారు,
 def sla() -> Dict[str, Any]:
     """The published numbers, in both languages, from one place."""
     return {
+        "report_ack_hours": REPORT_ACK_HOURS,
         "report_first_response_hours": REPORT_FIRST_RESPONSE_HOURS,
         "appeal_decision_days": APPEAL_DECISION_DAYS,
         "message_en": SLA_EN,

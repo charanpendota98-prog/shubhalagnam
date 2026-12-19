@@ -37,8 +37,8 @@ POLICY: Dict[str, str] = {
     "TECH_FIX_HOURS": "24",        # /refund: credits missing after payment, target fix or refund in 24h
     "GST_HOURS": "24",             # /refund: ask for a GST invoice within 24 hours
     "SUPPORT_REPLY_HOURS": "24",   # /refund footer: reply within 24h
-    "ACK_HOURS": "48",             # /privacy: complaint acknowledged within 48h
-    "GRIEVANCE_DAYS": "15",        # /privacy: response within 15 days
+    "ACK_HOURS": "24",             # /privacy: complaint acknowledged within 24h
+    "GRIEVANCE_DAYS": "7",         # /privacy: complaint resolved within 7 days
     "MIN_AGE_BRIDE": "18",         # /privacy: bride 18+
     "MIN_AGE_GROOM": "21",         # /privacy: groom 21+
     "WORK_FROM": "9",              # /refund footer: Mon-Sat, 9 AM to 8 PM IST
@@ -456,8 +456,8 @@ CARDS: List[Dict] = [
     C("privacy_data", "privacy", "/privacy",
       ("Privacy and your data", "Privacy, మీ data"),
       ("Your contact numbers are not public; they are shared only after the profile owner accepts.", "మీ contact numbers public కాదు; profile owner accept చేసాకే share అవుతాయి."),
-      ("Numbers are shared only after the profile owner accepts. You control hiding your profile. You can ask for your data to be corrected or erased by writing to {{SUPPORT_EMAIL}}. Complaints are acknowledged within {{ACK_HOURS}} hours and answered within {{GRIEVANCE_DAYS}} days. Read the Privacy page for the full policy.",
-       "Profile owner accept చేసాకే numbers share అవుతాయి. Profile hide చేయడం మీ చేతిలోనే. మీ data సరిచేయడానికి లేదా erase చేయడానికి {{SUPPORT_EMAIL}} కి రాయవచ్చు. Complaints {{ACK_HOURS}} గంటల్లో acknowledge చేసి {{GRIEVANCE_DAYS}} రోజుల్లో సమాధానం ఇస్తాం. పూర్తి విధానం కోసం Privacy page చదవండి."),
+      ("Numbers are shared only after the profile owner accepts. You control hiding your profile. You can ask for your data to be corrected or erased by writing to {{SUPPORT_EMAIL}}. Complaints are acknowledged within {{ACK_HOURS}} hours and resolved within {{GRIEVANCE_DAYS}} days. Read the Privacy page for the full policy.",
+       "Profile owner accept చేసాకే numbers share అవుతాయి. Profile hide చేయడం మీ చేతిలోనే. మీ data సరిచేయడానికి లేదా erase చేయడానికి {{SUPPORT_EMAIL}} కి రాయవచ్చు. Complaints {{ACK_HOURS}} గంటల్లో అందిందని చెప్పి, {{GRIEVANCE_DAYS}} రోజుల్లో పరిష్కరిస్తాం. పూర్తి విధానం కోసం Privacy page చదవండి."),
       ["నా వివరాలు ఎవరు చూడగలరు", "who can see my details", "is my data safe", "who can see my phone number", "privacy policy", "how do you use my data", "complaint about privacy",
        "naa data safe aa", "naa number evariki kanipistundi", "privacy policy enti", "data ela vadutaru",
        "నా data భద్రమేనా", "నా నంబర్ ఎవరికి కనిపిస్తుంది", "ప్రైవసీ పాలసీ ఏమిటి"],

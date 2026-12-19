@@ -52,8 +52,8 @@ export default function ContactPageClient() {
           </li>
           <li>
             {te
-              ? "ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం. ఫిర్యాదు అయితే 48 గంటల్లో అందిందని చెప్పి, 15 రోజుల్లో స్పందిస్తాం."
-              : "We reply within 24 hours of your email. A complaint is acknowledged within 48 hours and answered within 15 days."}
+              ? "ఇమెయిల్ అందిన 24 గంటల్లో స్పందిస్తాం; ఫిర్యాదు అయితే ఆ స్పందనతోనే అందినట్టు తెలుస్తుంది. ఫిర్యాదును 7 రోజుల్లో పరిష్కరిస్తాం."
+              : "We reply within 24 hours of your email, and that reply acknowledges a complaint. A complaint is resolved within 7 days."}
           </li>
         </ul>
       </section>

@@ -12,7 +12,7 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
 
-const LAST_UPDATED = "17 Nov 2026";
+const LAST_UPDATED = "19 Dec 2026";
 
 export default function TermsPage() {
   const { lang } = useLang();
@@ -210,13 +210,13 @@ export default function TermsPage() {
             <>
               <li>ఈ terms <b>Indian law</b> బట్టి, disputes కి <b>Hyderabad, Telangana</b> courts jurisdiction.</li>
               <li>Terms update అయితే ఈ page లో date మారుస్తాం — కొత్త features కి చిన్న additions జరుగుతాయి.</li>
-              <li>{POLICY_SUPPORT_EMAIL ? <>Dispute ఉంటే — ముందు <b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి (30 రోజుల్లో resolve చెయ్యడానికి try చేస్తాం).</> : <>Dispute ఉంటే — ముందు support channel ద్వారా చెప్పండి (30 రోజుల్లో resolve చెయ్యడానికి try చేస్తాం).</>}</li>
+              <li>{POLICY_SUPPORT_EMAIL ? <>Dispute ఉంటే — ముందు <b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి (48 గంటల్లో అందిందని చెబుతాం, 30 రోజుల్లో పరిష్కరించడానికి ప్రయత్నిస్తాం).</> : <>Dispute ఉంటే — ముందు support channel ద్వారా చెప్పండి (48 గంటల్లో అందిందని చెబుతాం, 30 రోజుల్లో పరిష్కరించడానికి ప్రయత్నిస్తాం).</>}</li>
             </>
           ) : (
             <>
               <li>These terms follow <b>Indian law</b>; disputes fall under <b>Hyderabad, Telangana</b> courts&apos; jurisdiction.</li>
               <li>When terms update, we change the date on this page — small additions come with new features.</li>
-              <li>{POLICY_SUPPORT_EMAIL ? <>If you have a dispute — first email <b>{POLICY_SUPPORT_EMAIL}</b> (we try to resolve within 30 days).</> : <>If you have a dispute — first reach us through the support channel (we try to resolve within 30 days).</>}</li>
+              <li>{POLICY_SUPPORT_EMAIL ? <>If you have a dispute — first email <b>{POLICY_SUPPORT_EMAIL}</b> (we acknowledge within 48 hours and try to resolve within 30 days).</> : <>If you have a dispute — first reach us through the support channel (we acknowledge within 48 hours and try to resolve within 30 days).</>}</li>
             </>
           )}
         </ul>
@@ -255,12 +255,14 @@ export default function TermsPage() {
           {te ? (
             <>
               <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, {POLICY_SUPPORT_EMAIL ? <><b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి.</> : <>support channel ద్వారా చెప్పండి.</>} అన్ని ఫిర్యాదులు ఈ contact ద్వారానే వస్తాయి; ప్రత్యేకంగా పేరు పెట్టిన అధికారి లేరు.</li>
-              <li>ఫిర్యాదు అందిన 48 గంటల్లో acknowledge చేస్తాం, 15 రోజుల్లో స్పందిస్తాం. Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
+              <li>ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం. Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
+              <li>చెల్లింపు లేదా ప్లాన్ వివాదం అయితే §9 లో చెప్పిన గడువు వర్తిస్తుంది: 48 గంటల్లో అందిందని చెబుతాం, ఒక నెలలో పరిష్కరించడానికి ప్రయత్నిస్తాం.</li>
             </>
           ) : (
             <>
               <li>For a complaint about referrals, your wallet, your account or these terms, {POLICY_SUPPORT_EMAIL ? <>email <b>{POLICY_SUPPORT_EMAIL}</b>.</> : <>use the support channel.</>} All grievances go through this contact; no individual officer is named.</li>
-              <li>We acknowledge a complaint within 48 hours and respond within 15 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
+              <li>We acknowledge a complaint within 24 hours and resolve it within 7 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
+              <li>A dispute about a payment or a plan follows section 9: acknowledged within 48 hours, and we try to resolve it within one month.</li>
             </>
           )}
         </ul>

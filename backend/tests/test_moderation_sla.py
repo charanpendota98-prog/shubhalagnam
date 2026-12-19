@@ -26,6 +26,8 @@ def test_the_published_numbers_are_the_ones_the_copy_quotes():
     published = S.sla()
     assert published["report_first_response_hours"] == S.REPORT_FIRST_RESPONSE_HOURS
     assert published["appeal_decision_days"] == S.APPEAL_DECISION_DAYS
+    assert str(S.REPORT_ACK_HOURS) in published["message_en"]
+    assert str(S.REPORT_ACK_HOURS) in published["message_telugu"]
     assert str(S.REPORT_FIRST_RESPONSE_HOURS) in published["message_en"]
     assert str(S.APPEAL_DECISION_DAYS) in published["message_en"]
     assert str(S.APPEAL_DECISION_DAYS) in published["appeal_next_step_en"]
