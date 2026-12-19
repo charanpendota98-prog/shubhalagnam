@@ -63,4 +63,34 @@ def isolate_test_stores(suite: str = "backend-test") -> str:
     # Development payment fixtures need an explicit, isolated-test-only opt-in.
     # Production startup rejects this flag even if a copied test environment leaks it.
     os.environ["MANA_TEST_PAYMENT_FIXTURES"] = "true"
+    _repoint_import_time_paths()
     return root
+
+
+# Some application modules resolve a store path from the environment ONCE, when
+# they are imported (the referral ledger is the one that bit us). A suite that
+# calls isolate_test_stores after such a module is already in sys.modules would
+# otherwise keep writing to the first suite's file, and two test modules in one
+# pytest process then share a ledger. That is invisible when each file runs in
+# its own process, which is why the gate never saw it.
+_IMPORT_TIME_PATHS = {
+    "referral_ledger": (("LEDGER_FILE", "MANA_VIVAHA_REFERRAL_LEDGER_FILE"),),
+    "db_store": (("DB_FILE", "TSAP_DB_FILE"),),
+    "preview": (("PREVIEW_DIR", "PREVIEW_DIR"),),
+    "referral_kit": (("POSTER_DIR", "REFERRAL_POSTER_DIR"),),
+    "vendor_kit": (("POSTER_DIR", "VENDOR_POSTER_DIR"),),
+    "wa_pool": (("STATE_FILE", "WA_INSTANCE_STATE"),),
+}
+
+
+def _repoint_import_time_paths() -> None:
+    """Point already-imported modules at the store this suite just isolated."""
+    import sys
+    for module_name, attrs in _IMPORT_TIME_PATHS.items():
+        module = sys.modules.get(module_name)
+        if module is None:
+            continue
+        for attr, env_name in attrs:
+            value = os.environ.get(env_name)
+            if value:
+                setattr(module, attr, value)

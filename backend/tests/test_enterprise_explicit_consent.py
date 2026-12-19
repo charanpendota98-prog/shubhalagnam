@@ -21,6 +21,25 @@ ID = 'CONSENT-LOCAL'
 main.DB_USERS.append({'tsap_id': ID, 'full_name': 'Isolated Consent Fixture', 'phone': '9000000031',
                       'is_approved': True, 'status': 'active'})
 HEADERS = {'X-Tsap-Token': sign_token(ID)}
+
+
+@pytest.fixture(autouse=True)
+def _fixture_member_survives_other_modules():
+    """Keep this module's fixture member and its token valid in a full run.
+
+    Every test module in one pytest process shares main.DB_USERS, and modules
+    that build their own world replace its contents wholesale. This module's
+    member is created at import, which happens at collection, so another
+    module's tests can wipe it before these run. Re-assert it per test, and
+    refresh the token in case the signing secret changed after import.
+    """
+    if not any(str(u.get('tsap_id')) == ID for u in main.DB_USERS):
+        main.DB_USERS.append({'tsap_id': ID, 'full_name': 'Isolated Consent Fixture',
+                              'phone': '9000000031', 'is_approved': True, 'status': 'active'})
+        main._reindex_users()
+    HEADERS.clear()
+    HEADERS.update({'X-Tsap-Token': sign_token(ID)})
+    yield
 ok, _, EVENT = EOPS.create_community_event(title_en='Isolated consent event', city='Hyderabad',
     event_date='2027-01-25', organizer='Isolated audit only')
 assert ok

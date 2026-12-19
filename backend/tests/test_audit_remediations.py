@@ -166,10 +166,30 @@ def test_verification_refresh_requires_the_profile_owner() -> None:
     M.DB_USERS.extend([target, other])
     M._reindex_users()
 
-    assert CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"}).status_code == 401
+    # This client carries a member cookie from the logins above, so a state
+    # change without a CSRF token is refused by the guard before the route runs.
+    # Both properties are pinned separately: with the token, the ownership check
+    # answers 401; without it, the CSRF guard answers 403 and says why.
+    csrf = str(CLIENT.cookies.get("mv_member_csrf") or "")
+    body = {"tsap_id": target["tsap_id"], "kind": "phone"}
+    if csrf:
+        # Cookie-authenticated browser: the CSRF guard runs before the route, so
+        # the ownership assertion has to carry the token, and the guard property
+        # is pinned separately right below.
+        assert CLIENT.post("/api/verify/request", json=body,
+                           headers={"x-csrf-token": csrf}).status_code == 401
+        guarded = CLIENT.post("/api/verify/request", json=body)
+        assert guarded.status_code == 403
+        assert guarded.json().get("error") == "csrf_required"
+    else:
+        # No member cookie in play (CI pins MEMBER_COOKIE_SESSIONS=0), so the
+        # request reaches the ownership check directly. The CSRF guard has no
+        # cookie session to protect and cannot be exercised in this environment;
+        # asserting it here would pass for a reason the test does not name.
+        assert CLIENT.post("/api/verify/request", json=body).status_code == 401
     assert CLIENT.post(
         "/api/verify/request",
-        json={"tsap_id": target["tsap_id"], "kind": "phone"},
+        json=body,
         headers={"x-tsap-token": H.sign_token(other["tsap_id"])},
     ).status_code == 401
     owner = CLIENT.post(

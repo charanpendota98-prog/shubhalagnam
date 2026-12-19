@@ -1,0 +1,53 @@
+name: backend full suite (one process)
+
+# The per-file loop in ci.yml proves each module in its own process. It cannot
+# see two modules colliding, and on 2026-12-19 a full single-process run of the
+# same tree was red (83 failed) while every file was green. This job runs the
+# whole backend pytest suite in ONE process, which is the run the gate needs.
+#
+# It is deliberately a separate workflow so a red result here names the failures
+# without blocking unrelated jobs, and so it can be tuned (timeout, verbosity)
+# without touching the main pipeline.
+
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  full-suite:
+    name: Whole backend suite in one process
+    runs-on: ubuntu-latest
+    # Measured, not preferred: a full single-process run under this same
+    # environment took about 250s locally, counted in three pieces that cover
+    # every file (114s + 49s + 84s). So the step gets 420s inside a twelve-minute
+    # job - 250s of measurement with real headroom on a slower runner, because a
+    # timeout that fires on a slow runner looks exactly like a hanging test.
+    # If the first real run comes in far under 420s, leave it generous rather
+    # than tightening it.
+    timeout-minutes: 12
+    env:
+      # Same environment the main backend job uses, so a failure here is the same
+      # failure the gate would see. Cookie sessions are pinned off for this cycle
+      # (see ci.yml) and APP_ENV says this is a test box.
+      MEMBER_COOKIE_SESSIONS: "0"
+      APP_ENV: "test"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements-test.txt
+      - name: Install pinned test dependencies
+        run: python -m pip install -r backend/requirements-test.txt
+      - name: Run the whole suite in one process
+        working-directory: backend
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          # -rf prints one line per failure with its name, instead of the dots
+          # that hid this class of defect, and --tb=short keeps the log readable
+          # while still naming the assertion.
+          python -m pytest tests -q -rf --tb=short -p no:cacheprovider
