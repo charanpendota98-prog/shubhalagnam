@@ -7894,7 +7894,8 @@ def _photo_source_check(data: bytes, staff_hints: dict, filename: str = "") -> N
     available on first use. It reads metadata only - no pixel analysis beyond what
     the photo pipeline already does - and a clean result proves nothing, because
     metadata can be stripped or forged. A file that names a stock origin goes to the
-    staff queue; a weaker mark is stored for counting.
+    staff queue. Every band is stored, clear included, so a reviewer can tell a
+    clean result from a check that never ran.
     """
     if os.environ.get("TRUST_SIGNALS", "").strip().lower() not in _TRUST_MODES:
         return
@@ -7904,8 +7905,16 @@ def _photo_source_check(data: bytes, staff_hints: dict, filename: str = "") -> N
         sig = photo_source.signals(data, filename)
     except Exception:
         return
-    if sig.get("band") in ("watch", "review"):
-        staff_hints["photo_source"] = sig
+    band = str(sig.get("band") or "")
+    if band in ("clear", "watch", "review"):
+        # Every band is stored, clear included: an absent key means the check did not run.
+        staff_hints["photo_source"] = {
+            "band": band,
+            "score": int(sig.get("score") or 0),
+            "reasons": [{"code": str(r.get("code") or ""), "detail": str(r.get("detail") or "")[:120]}
+                        for r in (sig.get("reasons") or [])[:4]],
+            "note": str(sig.get("note") or "")[:160],
+        }
 
 
 def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=None):
