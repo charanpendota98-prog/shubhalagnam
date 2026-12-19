@@ -52,22 +52,26 @@ test('Enter in a field runs the same submit path as the primary button', async (
   await expect(page).toHaveURL(/\/register$/);
 });
 
-test('an empty required control does not block the script', async ({page}) => {
+test('nothing in the form can veto the script', async ({page}) => {
   await openRegister(page);
   const form = page.getByRole('form', {name: FORM_NAME});
   const state = await form.evaluate((el) => {
     const f = el as HTMLFormElement;
     return {
       noValidate: f.noValidate,
-      requiredCount: f.querySelectorAll('[required]').length,
-      // Would the browser block this submit if noValidate were not set?
-      blocked: f.checkValidity() === false,
+      nativeRequired: f.querySelectorAll('[required]').length,
+      ariaRequired: f.querySelectorAll('[aria-required="true"]').length,
     };
   });
-  expect(state.requiredCount, 'no required control exists, so the check below is vacuous').toBeGreaterThan(0);
-  expect(state.blocked, 'no empty required control for the browser to block on').toBe(true);
+  // The browser cannot block this submit, whatever any control says.
   expect(state.noValidate, 'form.noValidate must be true, or the browser vetoes the script').toBe(true);
+  // And today there is nothing for it to block on: required state is declared to
+  // assistive technology, not to the browser. If a future control re-adds `required`,
+  // this fails and the next person decides deliberately - noValidate still protects it.
+  expect(state.nativeRequired, 'a control carries the native required attribute again').toBe(0);
+  expect(state.ariaRequired, 'no control declares its required state to assistive technology').toBeGreaterThan(0);
 
+  // The behaviour: with every script-required field empty, Enter still reaches the script.
   const name = form.getByRole('textbox').first();
   await name.fill('Sita Reddy');
   await name.press('Enter');
