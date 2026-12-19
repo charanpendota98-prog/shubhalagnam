@@ -337,13 +337,43 @@ def validate_public_surface(env, cors_origins, *, passkey_rp_id="", passkey_orig
     return warnings
 
 
+# The photo face-check sandbox bypass (sandbox_gates.face_bypass_allowed) needs
+# both of these variables. A production process carrying the pair refuses to boot:
+# the pair is the only thing that actually switches the face check off, so it is
+# the thing worth failing on. One variable alone enables nothing, and failing a
+# boot over a stray leftover key would trade a harmless variable for an outage.
+FACE_BYPASS_SANDBOX_KEY = 'MANA_VIVAHA_SANDBOX'
+FACE_BYPASS_REQUEST_KEY = 'MANA_VIVAHA_SANDBOX_FACE_BYPASS'
+
+
+def sandbox_bypass_refusal(env, environment=None) -> str:
+    """Why a production process may not carry the face-check bypass, or "".
+
+    Non-production boxes return "": local test runs need the bypass, and they are
+    the only place it is legitimate.
+    """
+    if (environment or classify_environment(env)) != 'production':
+        return ''
+    if (str(env.get(FACE_BYPASS_SANDBOX_KEY, '')).strip() != '1'
+            or str(env.get(FACE_BYPASS_REQUEST_KEY, '')).strip() != '1'):
+        return ''
+    return ('The photo face-check sandbox bypass is requested in production: %s=1 '
+            'and %s=1 are both set, which would skip the face check on every photo '
+            'upload. Unset both variables on this box: the bypass is for local test '
+            'runs only.' % (FACE_BYPASS_SANDBOX_KEY, FACE_BYPASS_REQUEST_KEY))
+
+
 def validate_operator_config(env, auth_enabled, control_accounts, *, environment=None):
     from request_credit_policy import validate_request_credit_policy
     validate_request_credit_policy(env)
     # One classification, made once at startup and passed in, rather than each
     # check reading APP_ENV for itself.
-    if (environment or classify_environment(env)) != 'production':
+    environment = environment or classify_environment(env)
+    if environment != 'production':
         raise RuntimeError('APP_ENV must explicitly select production')
+    _bypass_refusal = sandbox_bypass_refusal(env, environment)
+    if _bypass_refusal:
+        raise RuntimeError(_bypass_refusal)
     if not auth_enabled:
         raise RuntimeError('Authentication bypass flags are forbidden in production')
     if str(env.get('TSAP_RATE_LIMIT', '')).strip().lower() in {'0','false','no','off'}:
