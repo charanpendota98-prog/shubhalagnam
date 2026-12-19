@@ -1,3 +1,4 @@
+import CASTE_NAMES from "./caste-names.json";
 /**
  * MANA VIVAHA — COMPREHENSIVE TELUGU MATRIMONIAL TAXONOMY 💍
  * ==========================================================
@@ -917,19 +918,17 @@ export const MUSLIM_SUBCASTES: Record<string, string[]> = (() => {
 
 export const CASTES: string[] = sortUniqueOptions(CASTES_DETAILED.map((c) => c.en));
 
-export const CASTE_TELUGU: Record<string, string> = (() => {
-  const map: Record<string, string> = {
-    "Vysya": "ఆర్య వైశ్య",
-    "Viswakarma": "విశ్వబ్రాహ్మణ",
-    "Yadav": "యాదవ",
-    "Mangali": "నాయీ బ్రాహ్మణ",
-    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
-    "Kshatriya": "క్షత్రియ",
-    "Valmiki": "వాల్మీకి",
-  };
-  CASTES_DETAILED.forEach((c) => { map[c.en] = c.te; });
-  return map;
-})();
+/* Community name -> Telugu spelling, from caste-names.json.
+   The JSON is the only place a spelling is written now. This map used to be assembled
+   here from a hardcoded block plus CASTES_DETAILED, which is how "Mangali" came to be
+   shown as the Telugu name of Nayee Brahmin - a different community that has its own
+   entry in the same map. A member who registered as Mangali was being told, in Telugu,
+   that they were someone else.
+   Entries the owner has not yet confirmed as a native speaker are listed in the file's
+   "provisional" block and exported below, so a later reader can see which spellings are
+   settled and which are waiting on that check. */
+export const CASTE_TELUGU: Record<string, string> = { ...CASTE_NAMES.communities };
+export const CASTE_NAMES_PROVISIONAL: Record<string, string> = { ...CASTE_NAMES.provisional };
 
 export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
   const map: Record<string, string[]> = {};
