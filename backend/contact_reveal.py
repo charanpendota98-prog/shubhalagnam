@@ -57,6 +57,19 @@ _MESSAGES = {
 
 
 def message(reason: str) -> Dict[str, str]:
+    """A blocked pair answers exactly like a pair that is not mutual.
+
+    The guarantee is about callers of this function, not about the whole surface:
+    every caller that asks for "blocked" gets the not-mutual reason, status and
+    wording, so a caller cannot reopen the disclosure by choosing the wrong key.
+    Routes that write their own sentence instead of calling this function are
+    outside it, and two do: the grants POST refuses a blocked grantee with its own
+    400, and the birth-details GET answers its own 404. Both are written to say
+    nothing about a block, and neither is covered by the mapping below.
+    """
+    if reason == "blocked":
+        en, te = _MESSAGES["not_mutual"]
+        return {"reason": "not_mutual", "en": en, "te": te}
     en, te = _MESSAGES.get(reason, _MESSAGES["bad_token"])
     return {"reason": reason, "en": en, "te": te}
 
@@ -156,8 +169,12 @@ def resolve_token(token: str, caller_id: str, interests: List[Dict], is_blocked)
         if row["exp"] <= now:
             return {"ok": False, **message("expired")}
         if is_blocked(row["viewer"], row["target"]) or is_blocked(row["target"], row["viewer"]):
+            # The check stays (a block must fail closed at redeem time too), but the answer
+            # is the one a pair that is no longer mutual gets. A distinct "blocked" message
+            # would tell the blocked person what the blocker decided, which is exactly what
+            # the interest flow refuses to disclose.
             row["revoked"] = True
-            return {"ok": False, **message("blocked")}
+            return {"ok": False, **message("not_mutual")}
         if not is_mutual_accepted(interests, row["viewer"], row["target"]):
             row["revoked"] = True
             return {"ok": False, **message("revoked")}

@@ -90,7 +90,7 @@ PROFILE_SECTIONS: List[Dict[str, Any]] = [
      "fields": ["father_name", "father_occupation", "mother_name", "mother_occupation",
                 "native_place", "family_type", "family_status", "brothers", "sisters"]},
     {"key": "horoscope", "label_en": "Horoscope details", "label_te": "జాతక వివరాలు", "icon": "🪔",
-     "fields": ["star", "rasi", "gothram", "dosham", "birth_time", "birth_place"]},
+     "fields": ["star", "rasi", "gothram", "dosham"]},
     {"key": "about", "label_en": "About & expectations", "label_te": "నా గురించి & అంచనాలు", "icon": "✍️",
      "fields": ["about_myself", "expectations"]},
 ]
