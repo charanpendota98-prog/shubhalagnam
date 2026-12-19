@@ -180,6 +180,8 @@ jobs:
           echo "${passed} pytest suites passed"
       - name: Verify tests did not mutate tracked runtime fixtures
         run: git diff --exit-code -- backend/weekly_showcase.json
+      - name: Run the backup script's self-test (fail-closed on a missing key)
+        run: bash deploy/oci/mv-backup.sh --self-test
 
   frontend:
     name: Frontend lint, static gates, and production build
