@@ -21,19 +21,37 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-const scriptText = Object.values(pkg.scripts).join("\n");
+const S = pkg.scripts;
 
-// The scripts name their files as paths: "node --test scripts/foo.test.mjs", "tests/bar.spec.ts".
-// Matching must be by that whole path, not by substring. `scriptText.includes("motion.spec.ts")`
-// is true when the list contains "tests/hero-wedding-motion.spec.ts", so a substring test called
-// tests/motion.spec.ts wired for as long as it was never wired - the exact class of defect this
-// guard exists to catch, one level up from where it was looking.
-const scriptTokens = new Set(
-  scriptText
-    .split(/\s+/)
-    .map((token) => token.replace(/^["'`]+|["'`]+$/g, "").replace(/^\.\//, ""))
-    .filter(Boolean),
-);
+// A file is gated only if a gate reaches it. The union of every package.json
+// script is not the same thing: a test wired into a key nothing invokes passes a
+// union check and runs nowhere, which is the defect this file exists to catch
+// arriving through the front door. Reachability is transitive through
+// "npm run <key>", so a gate may reach a guard through a helper script.
+const GATE_ROOTS = ["lint", "test:static", "test:security", "test:visual", "test:axe", "check:links", "gate:parity"];
+const reachable = new Set();
+const queue = [...GATE_ROOTS];
+while (queue.length) {
+  const key = queue.pop();
+  if (!S[key] || reachable.has(key)) continue;
+  reachable.add(key);
+  for (const match of S[key].matchAll(/npm run ([\w:-]+)/g)) queue.push(match[1]);
+}
+
+const tokensOf = (keys) => {
+  const out = new Map();
+  for (const key of keys) {
+    for (const token of S[key].split(/\s+/)) {
+      const clean = token.replace(/^["'`]+|["'`]+$/g, "").replace(/^\.\//, "");
+      if (!clean) continue;
+      if (!out.has(clean)) out.set(clean, []);
+      out.get(clean).push(key);
+    }
+  }
+  return out;
+};
+const gateTokens = tokensOf(reachable);
+const allTokens = tokensOf(Object.keys(S));
 
 let exceptions;
 try {
@@ -45,14 +63,26 @@ try {
 
 const problems = [];
 
-function listing(dir, suffix) {
+const TEST_SUFFIXES = [".test.mjs", ".test.js", ".test.cjs", ".spec.mjs"];
+const isTestLike = (name) => TEST_SUFFIXES.some((suffix) => name.endsWith(suffix));
+
+// Recursive: a guard in a subdirectory is still a guard, and a top-level-only
+// walk stops seeing it the day someone organises the folder.
+function listing(dir, match) {
   const full = path.join(ROOT, dir);
   if (!fs.existsSync(full)) return [];
-  return fs
-    .readdirSync(full)
-    .filter((name) => name.endsWith(suffix))
-    .map((name) => `${dir}/${name}`)
-    .sort();
+  const out = [];
+  const walk = (absolute, relative) => {
+    for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
+      if (entry.name === "node_modules") continue;
+      const nextAbsolute = path.join(absolute, entry.name);
+      const nextRelative = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) walk(nextAbsolute, nextRelative);
+      else if (match(entry.name)) out.push(nextRelative);
+    }
+  };
+  walk(full, dir);
+  return out.sort();
 }
 
 function check(files, table, wired, label) {
@@ -69,7 +99,12 @@ function check(files, table, wired, label) {
     const isWired = wired(file);
     const isListed = Object.prototype.hasOwnProperty.call(listed, file);
     if (!isWired && !isListed) {
-      problems.push(`${file}: no package.json script runs it and it is not listed in gate-parity.json`);
+      const deadKeys = allTokens.get(file) ?? [];
+      problems.push(
+        deadKeys.length
+          ? `${file}: named only in ${deadKeys.map((k) => `"${k}"`).join(", ")}, which no gate runs; add it to a gate or list it in gate-parity.json`
+          : `${file}: no package.json script runs it and it is not listed in gate-parity.json`,
+      );
     }
     if (isWired && isListed) {
       problems.push(`${file}: it is wired now, so the gate-parity.json entry must be deleted`);
@@ -78,11 +113,11 @@ function check(files, table, wired, label) {
   if (files.length === 0) problems.push(`${label}: found no files at all, which means this check is blind`);
 }
 
-const staticGuards = listing("scripts", ".test.mjs");
-check(staticGuards, exceptions.scripts, (file) => scriptTokens.has(file), "static guards");
+const staticGuards = listing("scripts", isTestLike);
+check(staticGuards, exceptions.scripts, (file) => gateTokens.has(file), "static guards");
 
-const browserSpecs = listing("tests", ".spec.ts");
-check(browserSpecs, exceptions.specs, (file) => scriptTokens.has(file), "browser specs");
+const browserSpecs = listing("tests", (name) => name.endsWith(".spec.ts"));
+check(browserSpecs, exceptions.specs, (file) => gateTokens.has(file), "browser specs");
 
 if (problems.length) {
   for (const problem of problems) console.error(`::error title=Gate parity::${problem}`);
