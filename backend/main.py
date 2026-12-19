@@ -9187,6 +9187,13 @@ def views_for(tsap_id: str, request: Request = None):
             vu = _find_user(vid)
             if vu:
                 unique_viewers.append(vu)
+    # A block ends the relationship in both directions (safety.is_blocked is
+    # symmetric). Without this, a member who blocked you still appears by name in
+    # your "who viewed me" list - which tells the blocker's target they are still
+    # being looked at.
+    owner_id = str(tsap_id or "").strip().upper()
+    unique_viewers = [v for v in unique_viewers
+                      if not safety.is_blocked(owner_id, str(v.get("tsap_id") or "").strip().upper(), DB_BLOCKS)]
     plan = (u or {}).get("plan", "FREE")
     whoviewed_until = str((u or {}).get("whoviewed_until") or "").strip()
     addon_active = False
