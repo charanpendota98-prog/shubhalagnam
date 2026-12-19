@@ -16,7 +16,13 @@ def check_replacement(initial_status):
  M.DB_USERS[:]=[u];M._reindex_users();Path(M.PHOTO_MEDIA_DIR).mkdir(parents=True,exist_ok=True);Path(M.PHOTO_MEDIA_DIR,'old.jpg').write_bytes(TEST_PROFILE_PHOTO)
  admin={'X-Admin-Key':H.ADMIN_KEY};owner={'X-Tsap-Token':H.sign_token(u['tsap_id'])};other={'X-Tsap-Token':H.sign_token('OTHER-ONLY')}
  old={'tsap_id':u['tsap_id'],'kind':'photo','revision':M._photo_review_revision(u,'photo')}
- assert c.get('/photos/old.jpg').status_code==(200 if initial_status=='approved' else 404)
+ # Anonymous access to a member's photograph is CLOSED by this series: a bare client gets
+ # 404 whatever the photo status, and that is the leak being fixed, not a regression - it
+ # also means a stranger's answer no longer leaks whether the photo passed review. The old
+ # property survives behind a session: the owner still sees their own photo, and the review
+ # status still decides what a stranger gets (404 here) and what survives replacement below.
+ assert c.get('/photos/old.jpg').status_code==404
+ assert c.get('/photos/old.jpg',headers=owner).status_code==200
  def upload(headers,content=TEST_PROFILE_PHOTO):return c.post('/api/photo/upload',headers=headers,data={'tsap_id':u['tsap_id']},files={'file':('portrait.jpg',content,'image/jpeg')})
  before=copy.deepcopy(u);assert upload(other).status_code in [401,403];assert u==before
  r=upload(owner);assert r.status_code==200,r.text;new=r.json()['url'];assert new!='/photos/old.jpg';assert u['photo_status']=='pending' and u['photo_url']==new and u['photo_urls']==[new]
