@@ -11125,6 +11125,88 @@ def advanced_search(
     }
 
 
+INTERNAL_SNAPSHOT_PATH = "/internal/community-snapshot"
+
+
+@app.get(INTERNAL_SNAPSHOT_PATH)
+def internal_community_snapshot(caste: str = "", gender: str = "", district: str = "", request: Request = None):
+    """Count and three anonymised previews for one community hub, for our own server render.
+
+    The hub needs a member count to render. It used to get it from /api/search, which is the
+    public anonymous surface and carries a per-IP budget of 20 requests a minute
+    (SEARCH_READ_LIMITS). Because the fetch is issued by the Next server, every visitor's
+    render spent from one shared bucket, and a crawl of the hub set answered 429 for every
+    page after the twentieth - so those pages rendered "count not available".
+
+    That budget exists to stop a browser enumerating members, and it stays exactly as it is.
+    What changes is that our own render no longer travels over the public surface at all.
+    This path is outside every prefix frontend/next.config.mjs rewrites (/api, /docs,
+    /openapi.json, /cards, /photos, /voice, /metrics), so the edge never forwards it, and
+    the backend publishes no host port (docker-compose.prod.yml exposes 8000 on the compose
+    network only). Two independent layers; either one alone would do.
+
+    INTERNAL_SNAPSHOT_TOKEN is optional and off by default: when the owner sets it, the
+    caller must present it in X-Internal-Snapshot, so a mistake in one layer is not a hole
+    on its own. Unset, the network boundary is the control and nothing a visitor could hold
+    is involved either way.
+
+    What it returns is what a signed-out visitor already sees on the hub when the public
+    route answers: a count and three previews of the same fields, computed by the same
+    handler. No identifiers, no member rows beyond those three, no wider query.
+    """
+    expected = os.environ.get("INTERNAL_SNAPSHOT_TOKEN", "").strip()
+    if expected:
+        presented = ""
+        try:
+            presented = (request.headers.get("x-internal-snapshot") or "") if request is not None else ""
+        except Exception:
+            presented = ""
+        if not presented or not secrets.compare_digest(presented, expected):
+            raise HTTPException(403, "internal snapshot: credential required")
+    # This route does NOT apply the count policy; it reports it. The page needs the true
+    # number to decide which of its three sentences is honest, and that decision lives with
+    # the copy, in the loader:
+    #   total is zero            -> the zero sentence, whether or not counts are published,
+    #                               because "no approved profile is recorded here" describes
+    #                               nobody and identifies nobody;
+    #   total above zero, closed -> the "count not available" fallback, and the number is
+    #                               never printed (stricter than /api/search, which ignores
+    #                               the gate entirely);
+    #   total above zero, open   -> the count.
+    # counts_published comes from the same switch the public facets surface reads, so the
+    # two surfaces cannot drift into different answers to the same privacy question.
+    # request=None: anonymous, exactly the signed-out view, and therefore outside the
+    # browser budget this route exists to avoid spending.
+    payload = advanced_search(
+        gender=gender or None,
+        caste=caste or None,
+        district=district or None,
+        age_min=18,
+        age_max=70,
+        limit=3,
+        request=None,
+    )
+    rows = payload.get("results") if isinstance(payload, dict) else None
+    preview = []
+    for row in (rows or [])[:3]:
+        preview.append({
+            "age": row.get("age"),
+            "marital_status": row.get("marital_status", ""),
+            "district": row.get("district", ""),
+            "state": row.get("state", ""),
+            "has_photo": bool(row.get("has_photo")),
+            "selfie_verified": bool(row.get("selfie_verified")),
+            "id_verified": bool(row.get("id_verified")),
+        })
+    total = payload.get("total") if isinstance(payload, dict) else 0
+    try:
+        total = max(0, int(total or 0))
+    except Exception:
+        total = 0
+    return {"success": True, "total": total, "preview": preview,
+            "counts_published": _public_member_counts_allowed()}
+
+
 @app.get("/api/recently-viewed/{viewer_id}")
 def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
     """Profiles this member viewed recently — private, deduplicated, safe fields only."""

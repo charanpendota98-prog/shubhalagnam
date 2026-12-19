@@ -12,6 +12,7 @@ import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { communityBreadcrumb, communityFaq, communityFaqSchema } from "@/lib/community-faq.mjs";
 import Breadcrumbs, { type Crumb } from "@/components/Breadcrumbs";
 import CasteClient, { type CommunitySnapshot } from "./caste-client";
+import { loadCommunitySnapshot as loadSnapshot } from "@/lib/community-snapshot";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -29,40 +30,10 @@ const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
  * Cached for five minutes so a crawler hitting many community pages cannot turn
  * into a search flood.
  */
-async function loadCommunitySnapshot(casteName: string, role: "bride" | "groom", districtName?: string): Promise<CommunitySnapshot | null> {
-  const params = new URLSearchParams({
-    caste: casteName,
-    gender: role === "bride" ? "Bride" : "Groom",
-    age_min: "18",
-    age_max: "70",
-    limit: "3",
-  });
-  if (districtName) params.set("district", districtName);
-  try {
-    const response = await fetch(`${BACKEND}/api/search?${params.toString()}`, {
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!response.ok) return null;
-    const payload = await response.json();
-    const total = Number(payload?.total);
-    if (!Number.isFinite(total) || total < 0) return null;
-    const rows = Array.isArray(payload?.results) ? payload.results : [];
-    return {
-      total,
-      preview: rows.slice(0, 3).map((row: Record<string, unknown>) => ({
-        age: typeof row.age === "number" ? row.age : null,
-        maritalStatus: String(row.marital_status || ""),
-        district: String(row.district || ""),
-        state: String(row.state || ""),
-        hasPhoto: row.has_photo === true,
-        selfieRecorded: row.selfie_verified === true,
-        idRecorded: row.id_verified === true,
-      })),
-    };
-  } catch {
-    return null;
-  }
+async function loadCommunitySnapshot(casteName: string, role: "bride" | "groom", districtName?: string) {
+  // Retry-on-429 and the timeout both live in the shared helper, with the measurements that
+  // justify them. A null still renders the page without a count and never invents one.
+  return loadSnapshot(casteName, role, districtName, { backend: BACKEND });
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
