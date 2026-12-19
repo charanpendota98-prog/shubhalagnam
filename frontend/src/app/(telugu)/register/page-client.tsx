@@ -418,6 +418,7 @@ function ConsentNotice({ checked, onChange, error }: { checked: boolean; onChang
         <input
           id="registration-consent"
           type="checkbox"
+          aria-required="true"
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
           aria-invalid={error ? true : undefined}
@@ -585,7 +586,7 @@ function PillGroup({
   return (
     <fieldset aria-required={required} className="min-w-0 space-y-1.5 border-0 p-0">
       <legend id={groupId} className="text-[13px] font-bold text-slate-800">
-        {label} {required && <span className="text-rose-600 font-black">*</span>}
+        {label} {required && <><span className="text-rose-600 font-black" aria-hidden="true">*</span><span className="sr-only">{lang === "te" ? " తప్పనిసరి" : " Required"}</span></>}
       </legend>
       <div role="group" aria-labelledby={groupId} className="flex flex-wrap gap-2">
         {options.map((o) => (
@@ -634,7 +635,7 @@ function SelectField({
       </label>
       <select
         id={fieldId}
-        required={required}
+        aria-required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         value={value}
@@ -768,6 +769,7 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
     <div className="space-y-1.5">
       <div className="text-[13px] font-bold text-slate-800" id={`${fieldId}-label`}>
         {te ? "పుట్టిన తేదీ (Date of Birth)" : "Date of birth"} <span className="text-rose-600 font-black" aria-hidden="true">*</span>
+        <span className="sr-only">{te ? " తప్పనిసరి" : " Required"}</span>
       </div>
       <div
         className="grid grid-cols-3 gap-2"
@@ -2433,7 +2435,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   <label htmlFor="quick-religion" className="text-xs font-bold text-slate-800">{T("మతం", "Religion")} *</label>
                   <select
                     id="quick-religion"
-                    required
+                    aria-required="true"
                     aria-invalid={errFor("religion") ? true : undefined}
                     aria-describedby={errFor("religion") ? "reg-error-religion" : undefined}
                     value={f.religion}
@@ -2592,6 +2594,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత (ఐచ్ఛికం)", "Education (optional)")}</label>
                   <select aria-label={te ? "విద్యార్హత" : "Education"}
+                        aria-required="true"
                     aria-invalid={errFor("education") ? true : undefined}
                     aria-describedby={errFor("education") ? "reg-error-education" : undefined}
                     value={f.education}
@@ -2641,6 +2644,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                   <select aria-label={te ? "రాష్ట్రం" : "State"}
+                        aria-required="true"
                     aria-invalid={errFor("state") ? true : undefined}
                     aria-describedby={errFor("state") ? "reg-error-state" : undefined}
                     value={f.state}
@@ -2707,6 +2711,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   </label>
                   <input aria-label={T("పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)", "Password (minimum 8 characters)")}
+                    aria-required="true"
                     aria-invalid={errFor("password") ? true : undefined}
                     aria-describedby={errFor("password") ? "reg-error-password" : undefined}
                     type={showPw ? "text" : "password"}
@@ -2904,7 +2909,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <label htmlFor="full-religion" className="text-xs font-bold text-slate-800">{T("మతం", "Religion")} *</label>
                       <select
                         id="full-religion"
-                        required
+                        aria-required="true"
                         value={f.religion}
                         onChange={(e) => setReligion(e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -2990,6 +2995,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("ఎత్తు", "Height")} *</label>
                         <select aria-label={te ? "ఎత్తు" : "Height"}
+                        aria-required="true"
                           value={f.height}
                           onChange={(e) => set("height", e.target.value)}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3006,6 +3012,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("వైవాహిక స్టేటస్", "Marital status")} *</label>
                         <select aria-label={te ? "వైవాహిక స్టేటస్" : "Marital status"}
+                        aria-required="true"
                           value={f.marital_status}
                           onChange={(e) => {
                             setF((prev) => ({ ...prev, marital_status: e.target.value, children: "" }));
@@ -3029,6 +3036,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("పిల్లలు", "Children")} *</label>
                         <select aria-label={te ? "పిల్లలు" : "Children"}
+                          aria-required={f.marital_status && !isNeverMarriedStatus(f.marital_status) ? true : undefined}
                           value={f.children}
                           onChange={(e) => set("children", e.target.value)}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3200,6 +3208,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వృత్తి / ఉద్యోగ రంగం", "Work sector")} *</label>
                       <select aria-label={te ? "వృత్తి రంగం" : "Work sector"}
+                        aria-required="true"
                         value={f.work_type}
                         onChange={(e) => set("work_type", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3284,6 +3293,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వార్షిక వేతనం", "Annual salary")} *</label>
                       <select aria-label={te ? "ఆదాయం" : "Income"}
+                        aria-required="true"
                         value={f.salary}
                         onChange={(e) => set("salary", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3307,6 +3317,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                         <select aria-label={te ? "రాష్ట్రం" : "State"}
+                        aria-required="true"
                           value={f.state}
                           onChange={(e) => {
                             set("state", e.target.value);
