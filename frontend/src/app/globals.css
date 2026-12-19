@@ -4057,8 +4057,10 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
     flex-wrap: nowrap;
     gap: 0.375rem;
   }
-  /* The guest login pill retires from the bar here; the menu carries it first. */
-  .brand-header .header-login-pill { display: none; }
+  /* The guest login pill retires from the bar only below 1024 — see the block
+     after this one. It used to retire at every width under 1366, which hid the
+     one control a returning member needs on a site whose members are all
+     returning. */
   .brand-header .header-auth-pill { min-height: 44px; }
   /* One pixel short at 320 in Telugu is still a miss: hold the target, not the label. */
   .brand-header .header-auth-pill--register {
@@ -4068,6 +4070,14 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
     white-space: nowrap;
   }
 }
+/* A returning member gets Login in the bar from 1024 up. Below that the one-row
+   bar has no room for it beside Register, and the menu carries it first, which is
+   where a phone user expects it. Measured at 1024, 1280 and 1440: the row stays
+   one line and nothing wraps. */
+@media (max-width: 1023px) {
+  .brand-header .header-login-pill { display: none; }
+}
+
 /* Give native sort labels their own row on narrow phones, without squeezing Filters. */
 .match-results-controls { flex-wrap: wrap; max-width: 100%; }
 .match-results-filter { flex-shrink: 0; white-space: nowrap; }
