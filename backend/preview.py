@@ -60,6 +60,23 @@ def _fit(draw, text: str, font, max_w: int) -> str:
     return text + "…"
 
 
+def _draw_text(draw, xy, text, fill, size: int, bold: bool = False) -> None:
+    """Draw a string that may contain Telugu, one font per script run.
+
+    card_pro.FT() returns the Telugu face for a string containing Telugu characters, but a
+    mixed string then draws its Latin part with a font that has no Latin glyphs - boxes on
+    the other half. draw_mixed() splits the string into script runs and draws each with the
+    right face, which is what these cards need: the title, the call to action and the brand
+    name are all mixed or Telugu. Falls back to the Latin path if card_pro cannot help, so
+    a card still renders on a host with no Telugu font rather than failing.
+    """
+    try:
+        from card_pro import draw_mixed
+        draw_mixed(draw, xy, text, fill, size, bold=bold)
+    except Exception:
+        draw.text(xy, text, font=_font(size, bold), fill=fill)
+
+
 def _brand_bar(draw, W: int, H: int, label: str = "MANA VIVAHA • TELUGU MATRIMONY",
                img: "Image.Image" = None) -> None:
     """💍 R13 — brand bar: kotha marriage logo + మన వివాహ (Telugu peru neat ga)."""
@@ -74,7 +91,7 @@ def _brand_bar(draw, W: int, H: int, label: str = "MANA VIVAHA • TELUGU MATRIM
                 x = 112
         except Exception:
             x = 50
-    draw.text((x, H - 52), "మన వివాహ", font=_font(26, True), fill=GOLD)
+    _draw_text(draw, (x, H - 52), "మన వివాహ", GOLD, 26, bold=True)
     draw.text((x + 170, H - 48), label, font=_font(16), fill=(240, 224, 190))
     draw.text((W - 340, H - 52), "manavivaha.in", font=_font(22), fill=CREAM)
 
@@ -97,7 +114,7 @@ def og_profile_png(user: Dict, out_path: Optional[str] = None) -> Optional[str]:
     if not tsap:
         return None
     name = _fit(d, u.get("full_name") or "Profile", _font(56, True), 900)
-    d.text((60, 70), name, font=_font(56, True), fill=WHITE)
+    _draw_text(d, (60, 70), name, WHITE, 56, bold=True)
     d.text((60, 146), "%s  |  %s yrs  |  %s" % (tsap, u.get("age", "—"), u.get("gender", "")),
            font=_font(26, True), fill=GOLD)
 
@@ -112,7 +129,7 @@ def og_profile_png(user: Dict, out_path: Optional[str] = None) -> Optional[str]:
     y = 216
     for label, val in rows:
         d.text((60, y), "%-13s" % (label + ":"), font=_font(24, True), fill=(245, 220, 150))
-        d.text((300, y), _fit(d, val, _font(26), 780), font=_font(26), fill=WHITE)
+        _draw_text(d, (300, y), _fit(d, val, _font(26), 780), WHITE, 26)
         y += 46
 
     verification_label = ("GOVT ID REVIEWED" if u.get("id_verified") else
@@ -150,10 +167,10 @@ def og_generic_png(title: str, subtitle: str, out_path: Optional[str] = None, na
     img = Image.new("RGB", (W, H), MAROON)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 14, H], fill=GOLD)
-    d.text((60, 120), _fit(d, title, _font(52, True), 1040), font=_font(52, True), fill=WHITE)
-    d.text((60, 230), _fit(d, subtitle, _font(28), 1040), font=_font(28), fill=GOLD)
+    _draw_text(d, (60, 120), _fit(d, title, _font(52, True), 1040), WHITE, 52, bold=True)
+    _draw_text(d, (60, 230), _fit(d, subtitle, _font(28), 1040), GOLD, 28)
     d.rounded_rectangle([60, 420, 620, 480], radius=26, fill=GOLD)
-    d.text((84, 436), "manavivaha.in — FREE గా register చెయ్యండి", font=_font(22, True), fill=MAROON)
+    _draw_text(d, (84, 436), "manavivaha.in — FREE గా register చెయ్యండి", MAROON, 22, bold=True)
     _brand_bar(d, W, H, img=img)
     out_path = out_path or os.path.join(PREVIEW_DIR, "og-%s.png" % name)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
