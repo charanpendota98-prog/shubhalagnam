@@ -18,10 +18,15 @@ packages:
 
 users:
   - default
+  # manaops is a plain login account: no sudo, no docker group.
+  # It used to be created with [docker, sudo] and NOPASSWD ALL. Docker group membership is
+  # root-equivalent, so that was a passwordless root account with extra steps, and the
+  # default cloud user already provides the administrative path. Administration is done as
+  # the default user or through the provider console; nothing routine needs manaops to be
+  # privileged. If that ever stops being true, add the single capability that is needed and
+  # say here what it is and why.
   - name: manaops
-    groups: [docker, sudo]
     shell: /bin/bash
-    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
     lock_passwd: true
 
 write_files:
@@ -60,7 +65,13 @@ runcmd:
   - [sysctl, --system]
   - [systemctl, enable, --now, docker]
   - [systemctl, enable, --now, caddy]
-  - [install, -d, -m, "0750", -o, manaops, -g, manaops, /opt/mana-vivaha, /var/lib/mana-vivaha, /var/backups/mana-vivaha]
+  # /opt/mana-vivaha holds the unit's script and its environment file, and the unit runs as
+  # root. It must NOT be owned by manaops: a directory owned by an unprivileged account lets
+  # that account replace backup-volume.sh or .backup.env, which root would then execute or
+  # read. Code and secrets are root-owned; only the data and backup directories are manaops's.
+  - [install, -d, -m, "0755", -o, root, -g, root, /opt/mana-vivaha, /opt/mana-vivaha/scripts]
+  - [install, -d, -m, "0750", -o, manaops, -g, manaops, /var/lib/mana-vivaha]
+  - [install, -d, -m, "0700", -o, root, -g, root, /var/backups/mana-vivaha]
   - [ufw, --force, default, deny, incoming]
   - [ufw, --force, default, allow, outgoing]
   # Replace this source with the approved operator VPN/CIDR before applying.
