@@ -16,7 +16,7 @@ import{CASTES,buildSlug}from'../src/lib/seo-pages';
  */
 
 const TE_PRESENT=[
-  'గుర్తింపు నిర్ధారణ',            // the OTP chip: phone OTP != identity verification
+  'గుర్తింపు వెరిఫికేషన్',            // the OTP chip: phone OTP != identity verification
   'నిరాకరించిన రిక్వెస్ట్\u200cలు',  // declined requests, in Telugu rather than "డిక్లైన్"
   'క్రెడిట్ రీఫండ్ పాలసీ',         // credit-refund policy, the English's "credit" kept
   'బయటి అందుబాటు చెక్ చేయం',        // links are listings, availability not checked

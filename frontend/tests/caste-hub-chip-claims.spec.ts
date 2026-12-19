@@ -19,7 +19,7 @@ const EN_NEG=/\b(not|no|never|without|cannot|none)\b|≠|n't/i;
 const TE_NEG=/కాదు|లేదు|లేక|లేరు|లేవు|లేని|కావద్దు|వద్దు|ఉండదు|రాదు|≠/;
 /** English claim word -> the Telugu the same chip must carry when it makes that claim. */
 const CLAIM_PAIRS:[RegExp,RegExp,string][]=[
-  [/\bidentity verification\b/i,/గుర్తింపు|ధృవీకరణ/,'identity verification'],
+  [/\bidentity verification\b/i,/గుర్తింపు|వెరిఫికేషన్/,'identity verification'],
   [/\bcredit-refund\b/i,/క్రెడిట్/,'credit'],
   [/\boptional\b/i,/ఐచ్ఛిక|ఇష్టం/,'optional'],
 ];
