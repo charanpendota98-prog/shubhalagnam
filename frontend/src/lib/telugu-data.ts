@@ -345,6 +345,24 @@ export const WORK_TYPE_TELUGU: Record<string, string> = (() => {
   return map;
 })();
 
+/** Filter values the work-type list adds that are not entries in WORK_TYPES_DETAILED.
+ *  "Not Working / Student" is one option in the filter, and it has no entry of its own in
+ *  the detailed list, which is why it used to be handled by a special case at one call
+ *  site and not at the other. */
+export const WORK_TYPE_FILTER_EXTRA: Record<string, string> = {
+  "Not Working / Student": "పని చేయడం లేదు / విద్యార్థి",
+};
+
+/** The label a work type is shown with. The DATA VALUE never changes - filters and stored
+ *  profiles are keyed by it - and an unknown value falls through to itself rather than to
+ *  an empty option, so a value added to the API tomorrow still renders something a member
+ *  can read. The Telugu page renders Telugu; that is the whole rule. */
+export function workTypeLabel(value: string, te: boolean): string {
+  if (!te) return value;
+  if (value === "Housewife / Homemaker (గృహిణి)") return "గృహిణి";
+  return WORK_TYPE_TELUGU[value] || WORK_TYPE_FILTER_EXTRA[value] || value;
+}
+
 // =========================================================================
 // 💰 GRANULAR SALARY RANGES IN LAKHS & CRORES (లక్షలు & కోట్లలో వేతనం)
 // =========================================================================
