@@ -18,6 +18,11 @@ reason codes like TOO_BRIGHT that the patch never touched. A tool that cries wol
 switched off, and reporting 45 pins when the truth was zero is worse than not sweeping
 at all.
 
+Both halves of the comparison have to be right: git runs against the repository root,
+because pathspecs are repo-relative and a run from frontend/ matched nothing, and a
+removed sentence is also searched clause by clause, because a spec often pins one clause
+of it.
+
 The base is the merge base, not main's tip: a patch cut from an old base must not
 report pins for strings main already changed, because those are not this patch's.
 
@@ -42,12 +47,27 @@ TEST_PREFIXES = ("backend/tests/", "frontend/tests/")
 MIN_STRING = 10
 
 
+ROOT: Path | None = None
+
+
+def _git(args: list[str], cwd: Path | None = None) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False).stdout
+
+
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=False).stdout
+    """Every git call runs against the repository root.
+
+    Pathspecs are repo-relative. Running them from a subdirectory - which is what
+    `npm run check:copy-pins` does, from frontend/ - matched nothing, so the diff came
+    back empty and the sweep reported a clean result after examining no strings at all.
+    That is the failure mode this whole tool exists to prevent, so the cwd is pinned
+    here rather than left to the caller.
+    """
+    return _git(list(args), cwd=ROOT)
 
 
 def repo_root() -> Path:
-    out = git("rev-parse", "--show-toplevel").strip()
+    out = _git(["rev-parse", "--show-toplevel"]).strip()
     return Path(out) if out else Path.cwd()
 
 
@@ -85,6 +105,17 @@ def changed_copy_files(base: str) -> list[str]:
     return files
 
 
+# A spec often pins one clause of a sentence rather than the whole literal: the
+# te-vocabulary spec asserted "రివ్యూ చేసే వరకు ఏదీ publish కాదు" while the page string
+# carried a second clause in front of it. Comparing whole literals missed that, so a
+# removed string is also searched clause by clause.
+CLAUSE_SPLIT = re.compile(r"[;.,!?\u2014\n]")
+
+
+def fragments(text: str) -> list[str]:
+    return [part.strip() for part in CLAUSE_SPLIT.split(text) if len(part.strip()) >= MIN_STRING]
+
+
 def quoted_strings(lines: list[str]) -> set[str]:
     found = set()
     for line in lines:
@@ -93,7 +124,7 @@ def quoted_strings(lines: list[str]) -> set[str]:
     return found
 
 
-def removed_strings(root: Path, base: str, files: list[str]) -> list[str]:
+def removed_strings(root: Path, base: str, files: list[str]) -> tuple[list[str], list[str]]:
     diff = git("diff", base, "--", *files)
     removed: list[str] = []
     added: list[str] = []
@@ -111,7 +142,20 @@ def removed_strings(root: Path, base: str, files: list[str]) -> list[str]:
         except OSError:
             continue
     # The filter described in the docstring: gone means gone from the new tree too.
-    return sorted(s for s in set(removed) if s not in set(added) and s not in current)
+    # It applies to clauses exactly as it applies to whole strings - a clause that is
+    # still on the page was never removed, and reporting it would flag every spec that
+    # mentions a common word like పాస్‌వర్డ్.
+    added_set = set(added)
+    def gone(text: str) -> bool:
+        return text not in added_set and text not in current
+
+    whole = sorted(s for s in set(removed) if gone(s))
+    clauses = set()
+    for text in whole:
+        for part in fragments(text):
+            if part not in set(whole) and gone(part):
+                clauses.add(part)
+    return whole, sorted(clauses)
 
 
 def test_files(root: Path) -> list[Path]:
@@ -127,7 +171,9 @@ def main() -> int:
     parser.add_argument("--files", nargs="*", help="copy-bearing files; defaults to every changed one")
     args = parser.parse_args()
 
-    root = repo_root()
+    global ROOT
+    ROOT = repo_root()
+    root = ROOT
     base = resolve_base(args.base)
     if not base:
         # Loud, and not a pass: nothing was checked. CI with a base ref never lands here.
@@ -139,19 +185,21 @@ def main() -> int:
         print(f"copy-string-sweep: no copy-bearing files changed against {base[:12]}; nothing to sweep.")
         return 0
 
-    gone = removed_strings(root, base, files)
+    gone, clauses = removed_strings(root, base, files)
+    needles: list[tuple[str, bool]] = [(text, False) for text in gone] + [(part, True) for part in clauses]
     tests = test_files(root)
     hits = 0
-    for text in gone:
+    for text, is_fragment in needles:
         for path in tests:
             try:
                 if text in path.read_text():
                     hits += 1
-                    print(f"PINNED: {text[:70]!r} still expected by {path.relative_to(root)}")
+                    kind = " (one clause of a longer sentence)" if is_fragment else ""
+                    print(f"PINNED: {text[:70]!r}{kind} still expected by {path.relative_to(root)}")
             except OSError:
                 continue
     print(f"copy-string-sweep: {len(files)} file(s), {len(gone)} removed string(s), "
-          f"{len(tests)} test file(s) scanned, {hits} pin(s)")
+          f"{len(clauses)} removed clause(s), {len(tests)} test file(s) scanned, {hits} pin(s)")
     if hits:
         print("Update the assertion to accept the old and new wording, or stop pinning copy and "
               "find the control by a stable handle. Do not loosen the check.")
