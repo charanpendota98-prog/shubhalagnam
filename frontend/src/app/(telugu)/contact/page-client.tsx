@@ -4,6 +4,8 @@ import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { SITE_CONFIG } from "@/lib/site-config";
+import LegalIdentityBlock from "@/components/LegalIdentityBlock";
+import NchConvergenceNote from "@/components/NchConvergenceNote";
 
 /**
  * /contact — how to reach a person.
@@ -98,9 +100,13 @@ export default function ContactPageClient() {
         </h2>
         <ul className="mt-3 space-y-1.5">
           <li>
-            {te
-              ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి; ప్రత్యేకంగా పేరు పెట్టిన అధికారి లేరు."
-              : "All complaints come through this email; no individual officer is named."}
+            {SITE_CONFIG.legal.grievanceOfficer
+              ? te
+                ? `అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి; ఫిర్యాదు అధికారి ${SITE_CONFIG.legal.grievanceOfficer}${SITE_CONFIG.legal.grievanceOfficerDesignation ? ` (${SITE_CONFIG.legal.grievanceOfficerDesignation})` : ""}.`
+                : `All complaints come through this email; the grievance officer is ${SITE_CONFIG.legal.grievanceOfficer}${SITE_CONFIG.legal.grievanceOfficerDesignation ? ` (${SITE_CONFIG.legal.grievanceOfficerDesignation})` : ""}.`
+              : te
+                ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి; ప్రత్యేకంగా పేరు పెట్టిన అధికారి లేరు."
+                : "All complaints come through this email; no individual officer is named."}
           </li>
           <li>
             {te
@@ -112,6 +118,9 @@ export default function ContactPageClient() {
           </li>
         </ul>
       </section>
+
+      <LegalIdentityBlock te={te} includeOfficer />
+      <NchConvergenceNote te={te} />
 
       <nav aria-label={te ? "సంబంధిత పేజీలు" : "Related pages"} className="flex flex-wrap gap-3 text-xs">
         <Link href="/help" className="font-bold text-[#7A0C2E] underline">{te ? "సహాయం" : "Help"}</Link>
