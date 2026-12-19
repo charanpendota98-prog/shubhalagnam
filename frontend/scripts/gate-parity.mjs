@@ -117,7 +117,25 @@ const staticGuards = listing("scripts", isTestLike);
 check(staticGuards, exceptions.scripts, (file) => gateTokens.has(file), "static guards");
 
 const browserSpecs = listing("tests", (name) => name.endsWith(".spec.ts"));
-check(browserSpecs, exceptions.specs, (file) => gateTokens.has(file), "browser specs");
+// Browser specs are discovered by scripts/visual-specs.mjs: every tests/**/*.spec.ts
+// runs unless it is in gate-parity.json's `specs` map with a reason. So the two
+// questions this file asks about a spec are different from a static guard's:
+//   • a listed spec must have a reason someone can act on, and the file must exist;
+//   • a spec that is NOT listed is wired by discovery, so there is nothing to check.
+// The "named in a package.json token" question no longer applies, which is why this
+// does not call check() - its wired-by-token branch would fail every discovered spec.
+{
+  const listed = exceptions.specs ?? {};
+  for (const [file, reason] of Object.entries(listed)) {
+    if (typeof reason !== "string" || reason.trim().length < 20) {
+      problems.push(`${file}: the exception needs a reason someone can act on`);
+    }
+    if (!fs.existsSync(path.join(ROOT, file))) {
+      problems.push(`${file}: listed as not gating, but the file does not exist; delete the entry`);
+    }
+  }
+  if (browserSpecs.length === 0) problems.push("browser specs: found no files at all, which means this check is blind");
+}
 
 if (problems.length) {
   for (const problem of problems) console.error(`::error title=Gate parity::${problem}`);
