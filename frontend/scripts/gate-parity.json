@@ -1,18 +1,14 @@
 {
   "_comment": "Files a runner does not currently execute. Every entry needs a reason, and scripts/gate-parity.mjs fails if an entry is stale (the file is wired now, or no longer exists), so this list cannot rot the way the orphans it replaces did. Fix the reason or the wiring; never add an entry without one.",
   "specs": {
-    "tests/pwa-install.spec.ts": "Install-bar placement. Not yet run to green against a built server; wire once it is.",
-    "tests/pwa-cooldown.spec.ts": "Install-bar cooldown policy. Not yet run to green against a built server; wire once it is.",
-    "tests/vendor-cta-price.spec.ts": "Directory empty-state CTA must name the cheapest listing. Not yet run to green; wire once it is.",
-    "tests/registration-referral-confirmation.spec.ts": "Referral confirmation on registration. Needs a full run before it can gate.",
-    "tests/registration-referral-presentation.spec.ts": "Referral presentation artifacts on registration. Needs a full run before it can gate.",
-    "tests/registration-profile-for.spec.ts": "Who registers decides the stored profile_for value. Needs a full run before it can gate.",
-    "tests/registration-subcommunity-copy.spec.ts": "Sub-community label and hint copy on step 2. Needs a full run before it can gate.",
-    "tests/porutham-click-after-blur.spec.ts": "Regression: a real click on Upload-for-review right after typing the profile id must not be swallowed by the blur status load. Needs a full run before it can gate.",
-    "tests/scenes-status.spec.ts": "Retired Arena clips must stay 404. Needs a full run before it can gate.",
-    "tests/events-rsvp-review.spec.ts": "RSVP count and consent must be explicit and event-scoped. Needs a running backend to exercise the write path.",
-    "tests/workspace-heading-ownership.spec.ts": "One h1 per member workspace route in both languages. Cheap and worth wiring; it was not run to green in this pass.",
-    "tests/me-save-and-check.spec.ts": "Real-browser proof that a save persists and that a failed save never claims success. Needs ME_BASE_URL, ME_PHONE and ME_PASSWORD plus a seeded member stack, which CI does not provide; the same outcomes are guarded deterministically by scripts/save-outcome.test.mjs in the gate. Wire this one when CI can seed a member."
+    "tests/pwa-install.spec.ts": "needs: a production standalone server, because the install bar only appears with the service worker active. The gate can now provide one (playwright.config.ts:23, VISUAL_PRODUCTION=1 runs npm start), so wire it in a production-mode run rather than leaving it here.",
+    "tests/pwa-cooldown.spec.ts": "needs: a production standalone server, the same as pwa-install: the cooldown is stored by the service worker. Wire it in the production-mode run that also wires pwa-install.",
+    "tests/registration-referral-confirmation.spec.ts": "needs: one green run, which is a to-do and not a capability gap. Run it, then wire it or delete this entry; the spec fulfils its own API calls, so no backend is required.",
+    "tests/registration-referral-presentation.spec.ts": "needs: one green run, which is a to-do and not a capability gap. Run it, then wire it or delete this entry; the spec fulfils its own API calls, so no backend is required.",
+    "tests/registration-profile-for.spec.ts": "needs: one green run, which is a to-do and not a capability gap. Run it, then wire it or delete this entry; the spec fulfils its own API calls, so no backend is required.",
+    "tests/registration-subcommunity-copy.spec.ts": "FAILING as of 2026-12-19: three of six red, every failure a Telugu string the page no longer renders (the sub-community label and the email-recovery hint); the three English cases pass. Settle whether the copy moved or the page regressed, then wire it. Not an exemption any more, a known defect.",
+    "tests/events-rsvp-review.spec.ts": "needs: one green run. The old reason said it needed a running backend, which was wrong: the spec fulfils its own POSTs and asserts the payload. Run it and wire it.",
+    "tests/me-save-and-check.spec.ts": "needs: ME_BASE_URL, ME_PHONE, ME_PASSWORD and a seeded member, which CI cannot create. test.skip at line 17 means wiring it now would silently skip, which is worse than an exemption. Wire it when CI can seed a member; save-outcome.test.mjs guards the same outcomes in the gate meanwhile."
   },
   "scripts": {
     "scripts/robots-single-directive.test.mjs": "A document must not carry two robots directives that disagree. Needs a running server (BASE_URL, default http://localhost:3100); no runner provides one, so this is recorded as not run rather than silently skipped. Wire it to a job with a built server."
