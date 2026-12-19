@@ -2,12 +2,16 @@
 # Build one release on the production box.
 #   build-release.sh <sha> <front-port> <back-port>
 #
-# The type-check is skipped ONLY when this script can prove the commit it is about
-# to build is the current main head AND that the gate for that exact sha passed.
-# The proof is two things: `git rev-parse origin/main` equal to the sha, and a
-# gate-ok-<sha>.json written by the deploy agent after it read the gate results
-# from the GitHub API. If either is missing or does not match, the build runs with
-# the type-check ON - a broken proof costs a slow build, never an unproven artifact.
+# The type-check runs on EVERY build. Nothing in the tree may skip it today:
+# next.config.mjs pins ignoreBuildErrors to false and the build-config guard pins that
+# literal, so there is no switch for this script to set. A DEPLOY_SKIP_TYPECHECK export
+# used to sit here and was read by nothing - the build spent its half hour in "Running
+# TypeScript" on every proof-carrying build anyway.
+#
+# The gate proof is still computed and logged, because it is the fact a future change
+# would key on: `git rev-parse origin/main` equal to the sha, and a gate-ok-<sha>.json
+# whose runs all succeeded. Deriving ignoreBuildErrors from a verified tree record is a
+# separate, later change with its own gate and its own build logs.
 set -u
 SHA=$1; NF=${2:-}; NB=${3:-}
 
@@ -54,11 +58,9 @@ PY
 ) || PROOF="$OUT"
 fi
 if [ -z "$PROOF" ]; then
-  export DEPLOY_SKIP_TYPECHECK=1
-  say "PROOF OK ($OUT): building with DEPLOY_SKIP_TYPECHECK=1 - the type-check stays enforced by the gate"
+  say "PROOF OK ($OUT): the gate passed for this sha. The type-check still runs - no switch in this tree can skip it"
 else
-  unset DEPLOY_SKIP_TYPECHECK
-  say "PROOF FAILED: $PROOF -> building WITH the type-check (slow, safe)"
+  say "PROOF FAILED: $PROOF -> building with the type-check, which is what every build does"
 fi
 
 git worktree remove --force "$WT" 2>/dev/null || true
