@@ -183,6 +183,23 @@ def test_a_stock_photo_registers_and_is_recorded_for_staff(M, client, monkeypatc
     assert "photo_source" not in (user.get("photo_checks") or {})
 
 
+def test_a_clean_photo_records_a_clear_result(M, client, monkeypatch):
+    """A clean result must be stored, not dropped: absent has to mean "never ran"."""
+    monkeypatch.setenv("TRUST_SIGNALS", "shadow")
+    data = dict(REG, phone="9848048111", full_name="Clean Photo Fixture")
+    r = client.post("/api/register", data=data,
+                    files={"photo_file": ("IMG_20261219.jpg", _portrait(215), "image/jpeg")})
+    assert r.status_code == 200, r.text
+    user = next((u for u in M.DB_USERS if str(u.get("phone")) == "9848048111"), None)
+    assert user is not None
+    recorded = (user.get("photo_staff_hints") or {}).get("photo_source") or {}
+    assert recorded.get("band") == "clear", recorded
+    assert isinstance(recorded.get("reasons"), list)
+    assert "note" in recorded
+    # Still staff-only: never in the member-readable checks.
+    assert "photo_source" not in (user.get("photo_checks") or {})
+
+
 def test_the_flag_off_writes_nothing(M, client, monkeypatch):
     monkeypatch.delenv("TRUST_SIGNALS", raising=False)
     data = dict(REG, phone="9848047924", full_name="Flag Off Photo Fixture")

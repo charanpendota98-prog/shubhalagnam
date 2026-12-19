@@ -1024,6 +1024,16 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const submitLockRef = useRef(false);
   const registrationKeyRef = useRef("");
   const [draftFound, setDraftFound] = useState(false);
+  // The save effect decides whether to run when it is scheduled, but the write happens 700ms
+  // later with the values captured then. On a slow renderer that delay is long enough for the
+  // draft read to land in between, so a scheduled write can fire with draftFound still false
+  // and store the empty form over the member's saved answers before they even answer the
+  // banner. The decision therefore has to be repeated when the write actually fires: these
+  // refs are the live values, and the timer checks them again.
+  const draftFoundRef = useRef(false);
+  // Held closed while a resumed draft is being applied, so autosave cannot write the
+  // pre-resume form and step over the answers the member just resumed.
+  const resumeGuardRef = useRef(false);
   const [savedAt, setSavedAt] = useState<string>("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
@@ -1423,6 +1433,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       if (!raw) return;
       const d = JSON.parse(raw);
       if (d?.data && (d.data.full_name || d.data.phone)) {
+        draftFoundRef.current = true;
         setDraftFound(true);
         setSavedAt(d.savedAt || "");
       }
@@ -1436,6 +1447,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
       const draftData = d.data && typeof d.data === "object" ? d.data : {};
       const draftNeverMarried = isNeverMarriedStatus(draftData.marital_status);
+      resumeGuardRef.current = true;
+      draftFoundRef.current = false;
       setF({
         ...DEFAULT_FORM,
         ...draftData,
@@ -1457,6 +1470,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     localStorage.removeItem(DRAFT_KEY);
     try { sessionStorage.removeItem("shubhalagnam_registration_request_v1"); } catch { /* ignore */ }
     registrationKeyRef.current = "";
+    draftFoundRef.current = false;
     setDraftFound(false);
     setF({ ...DEFAULT_FORM, referral_code: refLocked });
     setPhotoFile(null);
@@ -1465,10 +1479,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   };
 
   useEffect(() => {
-    // Do not overwrite an existing draft while its owner decides whether to resume it.
-    if (result || draftFound) return;
+    // Do not overwrite an existing draft while its owner decides whether to resume it,
+    // and not while the resumed form and step are still on their way into state.
+    if (result || draftFound || resumeGuardRef.current) return;
     const t = setTimeout(() => {
-      if (registrationCompleteRef.current) return;
+      // Re-check at fire time: the guard above was evaluated when this was scheduled, and
+      // that is exactly the window a slow renderer stretches.
+      if (registrationCompleteRef.current || draftFoundRef.current || resumeGuardRef.current) return;
       try {
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
         const draftData = { ...f, password: "", consent_confirmed: false, photo_consent_confirmed: false };
@@ -1480,6 +1497,14 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     }, 700);
     return () => clearTimeout(t);
   }, [f, step, result, draftFound]);
+
+  useEffect(() => {
+    // Runs after the commit that carries the resumed draft, so autosave may take over again
+    // from here with the resumed form and step. It is declared after the autosave effect on
+    // purpose: in that commit autosave has already returned early, and the stored draft is
+    // left exactly as the member saved it.
+    if (resumeGuardRef.current && !draftFound) resumeGuardRef.current = false;
+  }, [f, step, draftFound]);
 
   useEffect(() => {
     const age = ageFromDob(f.dob);

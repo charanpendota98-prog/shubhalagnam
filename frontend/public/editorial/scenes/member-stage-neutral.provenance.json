@@ -7,7 +7,7 @@
   "derivation": "Resized to 1600x900, WebP quality 80",
   "subject": "Wedding table: brass tumblers, jasmine, ivory silk, laddus, an oil lamp out of focus",
   "faith": "All",
-  "used_on": "the default hero backdrop, for any page that passes no scene; today that is the /register page heading, which renders SceneStage without a scene",
+  "used_on": "Fallback only: a component that is passed no scene. No page names it as its scene (since 2026-12-19). It covered /matches, /register, /events, /vendors, /login and /referral until that date, which is why this record used to read \"/register page heading\".",
   "people": "Still life; no person in the frame.",
   "note": "Kept deliberately as the default. It must never be the scene of a named page, or the default turns into a repeat."
 }

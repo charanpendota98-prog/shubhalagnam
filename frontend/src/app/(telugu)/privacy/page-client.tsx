@@ -8,7 +8,7 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
 
-const LAST_UPDATED = "17 Nov 2026";
+const LAST_UPDATED = "19 Dec 2026";
 
 export default function PrivacyPage() {
   const { lang } = useLang();
@@ -230,7 +230,7 @@ export default function PrivacyPage() {
           {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}
           {SITE_CONFIG.owner.location ? <div>Address: {SITE_CONFIG.owner.location}</div> : null}
-          <div>{te ? "Response: 15 రోజుల్లో (complaint acknowledge 48h లోపు)" : "Response: within 15 days (complaint acknowledged within 48h)"}</div>
+          <div>{te ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం" : "Complaint: acknowledged within 24h, resolved within 7 days"}</div>
           {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ deployment లో privacy/grievance contact configure కాలేదు. Public launch కు ముందు operator నిజమైన contact configure చేసి చెక్ చేయాలి." : "No privacy or grievance contact is configured for this deployment. The operator must configure and verify a real contact before public launch."}</div> : null}
         </div>
       </div>

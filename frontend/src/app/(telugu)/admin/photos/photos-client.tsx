@@ -114,8 +114,18 @@ export default function AdminPhotosPage() {
   useEffect(() => { void load(); return () => { sequence.current++; }; }, [load]);
 
   const review = async (it: Item, decision: "approved" | "rejected") => {
+    const chosen = reasonIdx[it.tsap_id + it.kind] ?? -1;
+    // A rejection must carry a reason somebody picked. Not because the field would
+    // otherwise be empty, but because a defaulted reason is a WRONG reason delivered to
+    // the member as an accusation: the first option is "not your photo", and a reviewer
+    // who presses Reject without opening the list would tell a real person their own
+    // photograph is not of them. Keep the guard here as well as on the button.
+    if (decision === "rejected" && chosen < 0) {
+      setMsg(te ? "డిక్లైన్ చేయడానికి ముందు కారణం ఎంచుకోండి." : "Choose a reason before rejecting.");
+      return;
+    }
     setBusy(it.tsap_id + it.kind);
-    const r = REJECT_REASONS[reasonIdx[it.tsap_id + it.kind] || 0];
+    const r = REJECT_REASONS[chosen] || REJECT_REASONS[0];
     const { ok, status: code, errorTelugu } = await apiPost("/api/admin/photos/review", {
       tsap_id: it.tsap_id, kind: it.kind, revision: it.revision, decision,
       reason: r.en, reason_te: r.te,
@@ -244,14 +254,16 @@ export default function AdminPhotosPage() {
                       className="flex-1 rounded-xl bg-emerald-600 text-white text-[12px] font-bold py-2 disabled:opacity-50">
                       {busy === k ? "…" : (te ? "✅ అప్రూవ్ చేయండి" : "✅ Approve")}
                     </button>
-                    <button type="button" disabled={!!busy || status !== "ready"} onClick={() => void review(it, "rejected")}
+                    <button type="button" disabled={!!busy || status !== "ready" || (reasonIdx[k] ?? -1) < 0} onClick={() => void review(it, "rejected")}
                       className="flex-1 rounded-xl bg-red-600 text-white text-[12px] font-bold py-2 disabled:opacity-50">
                       {te ? "❌ డిక్లైన్ చేయండి" : "❌ Reject"}
                     </button>
                   </div>
-                  <select aria-label={te ? "రివ్యూ కారణం" : "Review reason"} value={reasonIdx[k] || 0}
+                  <select aria-label={te ? "రివ్యూ కారణం" : "Review reason"} value={reasonIdx[k] ?? -1}
                     onChange={(e) => setReasonIdx((m) => ({ ...m, [k]: Number(e.target.value) }))}
                     className="mt-2 w-full rounded-lg border border-slate-300 text-[11px] px-2 py-1.5">
+                    {/* Never default to a reason: see review() above. */}
+                    <option value={-1} disabled>{te ? "కారణం ఎంచుకోండి" : "Choose a reason"}</option>
                     {REJECT_REASONS.map((r, i) => <option key={r.en} value={i}>❌ {te ? r.te : r.en}</option>)}
                   </select>
                 </div>

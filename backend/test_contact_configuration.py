@@ -154,10 +154,12 @@ class FrontendContactConfigurationTests(unittest.TestCase):
         for source in (terms, privacy, refund):
             self.assertNotIn("Hyderabad, Telangana, India", source)
             self.assertNotIn("areaServed", source)
-        # The Nov17 factual update uses the verified policy contact and accurately
-        # records that checkout is unavailable, without changing service deadlines.
-        for source in (terms, privacy, refund):
-            self.assertIn('const LAST_UPDATED = "17 Nov 2026";', source)
+        # Each page's stamp is its own: the Nov17 factual update (checkout unavailable,
+        # verified contact) kept /refund's deadlines untouched, and 19 Dec 2026 restates
+        # the two grievance clocks /terms and /privacy carry. A page that re-dates a
+        # promise without changing it, or changes it without re-dating, fails here.
+        for source, stamped in ((terms, "19 Dec 2026"), (privacy, "19 Dec 2026"), (refund, "17 Nov 2026")):
+            self.assertIn('const LAST_UPDATED = "%s";' % stamped, source)
             self.assertIn('import { POLICY_SUPPORT_EMAIL }', source)
         policy_facts = self.read("frontend/src/lib/policy-facts.ts")
         self.assertIn('POLICY_SUPPORT_EMAIL = "manavivaha@gmail.com"', policy_facts)
