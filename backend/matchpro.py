@@ -169,10 +169,45 @@ HINDU_CASTES = [
     "Vadabalija", "Vaddera", "Valmiki", "Velama", "Viswabrahmin", "Viswakarma", "Vokkaliga",
     "Vysya", "Yadav", "Yadava",
 ]
-MUSLIM_GROUPS = ["Ansari", "Bohra", "Dudekula", "Khoja", "Labab", "Mapila", "Memons",
-                 "Mughal", "Pathan", "Qureshi", "Sheikh", "Syed", "Other Muslim", "Other / self-described"]
-CHRISTIAN_GROUPS = ["Baptist", "CSI", "Lutheran", "Marthoma", "Methodist", "Orthodox",
-                    "Pentecostal", "Roman Catholic", "Seventh-day Adventist", "Other Christian", "Other / self-described"]
+# Telugu Muslim communities, sourced 2026-12-16 from the Telangana/AP BC-E schedule
+# (indiacode.nic.in, Act 26 of 2007) and from what Telugu Muslim families list on
+# Telugu matrimony profiles (telugumatrimony.com/muslim-matrimony,
+# telugushaadi.com). The previous list was a generic Indian-Muslim taxonomy
+# (Ansari, Bohra, Khoja, Memons, Mapila, Labab) that Telugu families do not use;
+# those labels stay accepted for older profiles via MUSLIM_LEGACY_GROUPS.
+# Deliberately NOT offered: Mehtar and "Jamat" (see community_catalog.json →
+# held_back for the reason and the source).
+MUSLIM_GROUPS = ["Caste No Bar", "Chaush", "Dudekula", "Labbai", "Mughal",
+                 "Other Muslim", "Other / self-described", "Pathan", "Qureshi",
+                 "Sheikh", "Siddi", "Syed"]
+
+# Telugu Christian community is asked as caste background (the equivalent of
+# Reddy/Kamma for Hindu families); the denomination is the second question and
+# lives in CHRISTIAN_DENOMINATIONS. Sourced from Telugu Christian matrimony
+# sites that use exactly these labels (gtcmatrimony.com, matchfinder.in,
+# kiranmaimarriagelinks.com) and from en.wikipedia.org/wiki/Telugu_Christians.
+CHRISTIAN_GROUPS = ["Caste No Bar", "Converted Christian", "Kamma", "Madiga",
+                    "Mala", "Other Christian", "Other / self-described", "Reddy"]
+
+# Christian denominations Telugu families name as their own (Holyweds filters,
+# TeluguMatrimony church values, Wikipedia Telugu Christians). Kerala churches
+# (Marthoma, Orthodox) were removed; they stay accepted for older profiles.
+CHRISTIAN_DENOMINATIONS = ["Baptist", "Born Again", "Brethren", "Church of God", "CSI",
+                           "Lutheran (AELC)", "Methodist", "Other denomination", "Pentecostal",
+                           "Roman Catholic", "Salvation Army", "Seventh-day Adventist"]
+
+# Labels older profiles may already hold. Accepted on save, never offered.
+# These are the labels this site itself offered before the Telugu recut, so a
+# profile that holds one is a real member's real answer, not a typo. The
+# Christian list carries the whole pre-split denomination set: those labels were
+# the community answer until the split, so a profile created before it holds
+# caste="CSI" or "Roman Catholic" and must still be able to save.
+MUSLIM_LEGACY_GROUPS = ["Ansari", "Bohra", "Khoja", "Labab", "Mapila", "Memons"]
+CHRISTIAN_LEGACY_GROUPS = ["Baptist", "CSI", "Lutheran", "Marthoma", "Methodist",
+                           "Orthodox", "Pentecostal", "Roman Catholic",
+                           "Seventh-day Adventist"]
+LEGACY_GROUPS: Dict[str, List[str]] = {"Muslim": MUSLIM_LEGACY_GROUPS,
+                                       "Christian": CHRISTIAN_LEGACY_GROUPS}
 SIKH_GROUPS = ["Jat", "Khatri", "Ramgarhia", "Other Sikh", "Other / self-described"]
 JAIN_GROUPS = ["Digambara", "Shwetambara", "Other Jain", "Other / self-described"]
 OTHER_GROUPS = ["Inter-caste", "No caste", "Other", "Other / self-described"]
@@ -193,6 +228,11 @@ RELIGION_CASTES: Dict[str, List[str]] = {
 # New registrations and offered website choices only. Legacy stored records are
 # not migrated, relabeled or removed by this supported-service scope.
 RELIGIONS = ["Hindu", "Muslim", "Christian"]
+
+
+def legacy_communities(religion: str) -> List[str]:
+    """Community labels still accepted from older profiles but no longer offered."""
+    return list(LEGACY_GROUPS.get(str(religion or "").strip().capitalize(), []))
 
 
 def castes_for(religion: str) -> Dict:

@@ -2184,7 +2184,10 @@ def control_add_profile(payload: dict, request: Request):
     height = clean(d.get("height", ""), 12, "control_add_profile:height")
     religion = req_choice(d.get("religion"), "religion", MP.RELIGIONS)
     community_options = MP.castes_for(religion)["castes"]
-    if str(d.get("caste", "")).strip() == "Other / self-described":
+    if str(d.get("caste", "")).strip() in MP.legacy_communities(religion):
+        # A label retired from the offered list stays valid for a profile that holds it.
+        caste = str(d.get("caste", "")).strip()
+    elif str(d.get("caste", "")).strip() == "Other / self-described":
         caste = clean(d.get("caste_custom", ""), 100, "control_add_profile:caste_custom")
         if len(caste) < 2:
             raise HTTPException(400, "Enter the member-provided community name")
@@ -3835,7 +3838,10 @@ async def register(
             children, "children", ["None", "1", "2", "3", "4+"], required=False, default="")
 
         community_options = MP.castes_for(religion)["castes"]
-        if str(caste or "").strip() == "Other / self-described":
+        if str(caste or "").strip() in MP.legacy_communities(religion):
+            # A label retired from the offered list stays valid for a profile that holds it.
+            caste = str(caste or "").strip()
+        elif str(caste or "").strip() == "Other / self-described":
             caste = req_text(caste_custom, "caste_custom", 2, 100, required=True)
         else:
             caste = req_choice(caste, "caste", community_options)
@@ -15085,7 +15091,16 @@ def api_districts_stats():
 
 @app.get("/api/castes")
 def api_castes_list():
-    """Return alphabetized Hindu community labels and member-entered counts."""
+    """Return alphabetized Hindu community labels with member-entered counts.
+
+    DELIBERATELY HINDU-ONLY AT THIS ENDPOINT, and the reason is a privacy rule rather
+    than an oversight. On this site religion is classified with phone and email as an
+    attribute a public response must not carry: backend/test_privacy_contacts.py lists
+    it in CONTACT_KEYS, and a per-religion breakdown of member counts is a disclosure
+    about members rather than about the product. The multi-faith directory does not
+    need this endpoint - it renders REGISTRATION_COMMUNITIES from telugu-data.ts on the
+    client - so nothing is lost by keeping the response as it was.
+    """
     counts: dict = {}
     for u in DB_USERS:
         if not _is_approved_profile(u):
