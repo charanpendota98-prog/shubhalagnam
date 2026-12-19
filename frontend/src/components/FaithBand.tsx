@@ -17,19 +17,43 @@ const FAITH_LABEL: Record<string, { en: string; te: string }> = {
   Muslim: { en: "Muslim wedding", te: "ముస్లిం పెళ్లి" },
 };
 
-export default function FaithBand({ className = "" }: { className?: string }) {
+/** A 1x1 transparent GIF. What the phones copy resolves to where CSS hides it. */
+const BLANK_PIXEL =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+export default function FaithBand({
+  className = "",
+  priority = false,
+}: {
+  className?: string;
+  /** True only for the copy inside the hero, which is in the first screen on a phone. */
+  priority?: boolean;
+}) {
   const te = useLang().lang === "te";
   return (
     <section className={`faith-band ${className}`.trim()} aria-label={te ? "మూడు విశ్వాసాల పెళ్లిళ్లు" : "Weddings across three communities"}>
       {HOME_HERO_SCENES.map((key) => {
         const scene = WEDDING_SCENES[key];
         const label = FAITH_LABEL[scene.faith] ?? { en: "Wedding", te: "పెళ్లి" };
+        // This copy is in the first screen on a phone, so its image is fetched with the page rather
+        // than when the lazy queue gets to it. Above 767px CSS hides this copy, and an eager image
+        // in a hidden subtree would still be downloaded, so here the no-match resolution is a blank
+        // pixel: the phone variant is the only thing this copy ever asks the network for.
+        const phoneOnly = priority && scene.srcPhone;
         return (
           <figure className="faith-band__card" key={key}>
             <picture>
               {scene.srcPhone ? <source media="(max-width: 767px)" srcSet={scene.srcPhone} /> : null}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={scene.src} width={scene.width} height={scene.height} alt={sceneAlt(key, te)} loading="lazy" decoding="async" />
+              <img
+                src={phoneOnly ? BLANK_PIXEL : scene.src}
+                width={scene.width}
+                height={scene.height}
+                alt={sceneAlt(key, te)}
+                loading={priority ? "eager" : "lazy"}
+                fetchPriority={priority ? "low" : "auto"}
+                decoding="async"
+              />
             </picture>
             <figcaption>{te ? label.te : label.en}</figcaption>
           </figure>

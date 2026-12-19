@@ -69,7 +69,8 @@ export default function WeddingPhotoHero() {
           <span>MANA VIVAHA</span>
           <em>{te ? "పెళ్లి రోజు నుంచి ఒక నెమ్మది క్షణం." : "A quiet moment from a wedding day."}</em>
         </p>
-        <FaithBand className="faith-band--phones" />
+        {/* The first-screen copy: in view at 390, so its thumbnails are not lazy. */}
+        <FaithBand className="faith-band--phones" priority />
         <div className="wedding-editorial__search">
           <span className="wedding-editorial__search-number" aria-hidden="true">
             02
