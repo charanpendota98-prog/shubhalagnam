@@ -75,6 +75,9 @@ function ResolveInner() {
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-6 py-16 text-center">
+      {/* Every phase below named itself with a paragraph, so the page served no
+          heading at all while its document title named it. */}
+      <h1 className="mb-3 text-lg font-black text-[#7A0C2E]">{te ? "సంప్రదింపు లింక్" : "Contact link"}</h1>
       {state.phase === "working" ? (
         <p className="text-sm text-slate-600">{te ? "⏳ QR నిర్ధారిస్తున్నాం…" : "⏳ Verifying the QR…"}</p>
       ) : null}

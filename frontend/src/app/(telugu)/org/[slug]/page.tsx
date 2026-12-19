@@ -35,4 +35,10 @@ export default async function OrgPortalPage({params}:{params:Promise<{slug:strin
   return <OrgPortalClient />;
 }
 
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params;return translateMetadata(originalMetadata,"/org/"+encodeURIComponent(slug),"te")}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
+  const {slug}=await params;
+  // The decision and the not-found metadata live in ./layout.tsx: a page that
+  // throws notFound() has its own metadata discarded, so this file cannot make
+  // the 404 document agree with itself.
+  return translateMetadata(originalMetadata,"/org/"+encodeURIComponent(slug),"te");
+}

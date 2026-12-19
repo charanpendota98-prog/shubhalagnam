@@ -107,6 +107,8 @@ export const metadata: Metadata = {
     description: "Browse member-submitted profiles, community directories, and privacy controls across Telangana and Andhra Pradesh.",
     images: ["/og-image.png"],
   },
+  // The default for every page. A segment that needs something else says so itself
+  // and its value replaces this one; the not-found paths below do exactly that.
   robots: { index: true, follow: true },
   manifest: "/manifest.webmanifest",
   icons: {

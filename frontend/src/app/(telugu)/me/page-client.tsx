@@ -108,7 +108,7 @@ export default function MePage() {
   const tabDefaulted = useRef(false);
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
-  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden">("unknown");
+  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending">("unknown");
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -135,8 +135,13 @@ export default function MePage() {
     void apiGet<Row>(`/api/profile/${encodeURIComponent(myId)}`).then(({ ok, data }) => {
       if (!active || !ok || !data?.profile) return;
       const status = String(data.profile.status || "").toLowerCase();
+      // Three states, not two. A brand-new member is "pending", and telling them their
+      // profile is hidden says they hid it themselves and offers an undo that cannot
+      // work. Every new account lands here, so it is the first thing a member reads
+      // about their own account.
+      const awaitingReview = status === "pending" || String(data.profile.profile_visibility || "") === "pending_review";
       const hidden = ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || data.profile.is_active === false;
-      setVisibility(hidden ? "hidden" : "visible");
+      setVisibility(awaitingReview ? "pending" : hidden ? "hidden" : "visible");
       if (!tabDefaulted.current) {
         tabDefaulted.current = true;
         // Only a member who was sent here to finish the form opens on it. The marker
@@ -158,7 +163,7 @@ export default function MePage() {
       const { ok, data } = await apiPost<Row>(`/api/profile/${encodeURIComponent(myId)}/restore`, { tsap_id: myId });
       if (ok && data?.success) {
         const pending = data.profile_visibility === "pending_review";
-        setVisibility(pending ? "hidden" : "visible");
+        setVisibility(pending ? "pending" : "visible");
         setVisibilityMsg({ ok: true, text: apiDisplayMessage(data, te, pending
           ? (te ? "మీ ప్రొఫైల్ మళ్లీ రివ్యూ క్యూలో ఉంది." : "Your profile is back in the review queue.")
           : (te ? "మీ ప్రొఫైల్ మళ్లీ కనిపిస్తుంది." : "Your profile is visible again.")) });
@@ -198,7 +203,7 @@ export default function MePage() {
         // now instead of waiting for the next page load. Before this, the member
         // was told the profile was still visible and the undo control was hidden
         // until they reloaded, which invites a second, pointless hide.
-        setVisibility(data.profile_visibility === "visible" ? "visible" : "hidden");
+        setVisibility(data.profile_visibility === "pending_review" ? "pending" : data.profile_visibility === "visible" ? "visible" : "hidden");
         localStorage.removeItem("tsap_id");
         localStorage.removeItem("tsap_token");
         localStorage.removeItem("tsap_last_id");
@@ -217,6 +222,13 @@ export default function MePage() {
   // latest changes", which reads as somebody's account. Ask for the login instead.
   if (sessionReady && !sessionAuthenticated) return (
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
+      {/* The gate card's own title is a paragraph, so this branch served the
+          page with no heading at all: nothing for a screen reader to navigate
+          by, while the document title still promised an account page. Every
+          other gated page names itself with an h1 above the same card. */}
+      <h1 className="mb-4 text-[28px] font-bold leading-[1.6] text-[#65132e]">
+        {te ? "మీ ఖాతా" : "Your account"}
+      </h1>
       <AuthGate
         title={te ? "మీ ప్రొఫైల్ చూడటానికి లాగిన్ అవ్వండి" : "Login to view your profile"}
         note={te
@@ -258,13 +270,17 @@ export default function MePage() {
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold ${
                 visibility === "hidden"
                   ? "border-amber-300 bg-amber-50 text-amber-900"
-                  : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                  : visibility === "pending"
+                    ? "border-sky-300 bg-sky-50 text-sky-900"
+                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
               }`}
             >
-              {visibility === "hidden" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              {visibility === "hidden" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
               {visibility === "hidden"
                 ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile hidden from search")
-                : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
+                : visibility === "pending"
+                  ? (te ? "ప్రొఫైల్ ఆమోదం కోసం వేచి ఉంది" : "Profile is waiting for approval")
+                  : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
           )}
           {visibility === "hidden" && (
