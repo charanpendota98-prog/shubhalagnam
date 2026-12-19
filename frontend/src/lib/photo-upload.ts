@@ -102,7 +102,17 @@ export async function prepareProfilePhoto(file: File): Promise<File> {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(decoded.source, 0, 0, canvas.width, canvas.height);
 
-      for (const quality of [0.9, 0.82, 0.74, 0.66, 0.58]) {
+      // The first attempt is the one nearly every upload leaves at, so it is the only
+      // one that matters for quality: the rest of the ladder exists to fit the 5 MB
+      // limit. At 0.90 the redraw was costing a photo 3-4 bytes per kilopixel of
+      // density - enough to push a sharp original under the server's density floor
+      // (42.1 against a floor of 45) and have it refused as compressed. At 0.95 the
+      // same file reaches 46.0. This is a smaller self-inflicted loss, not a fix for
+      // false rejections: a photo that genuinely carries little detail still lands at
+      // 40.5 and is still refused. Quality 1.0 is not the answer either - it scores a
+      // flat, detail-poor photo at 77.3, at which point the floor measures which
+      // encoder wrote the file instead of how much detail the photo has.
+      for (const quality of [0.95, 0.82, 0.74, 0.66, 0.58]) {
         const blob = await canvasBlob(canvas, quality);
         if (blob.size <= PROFILE_PHOTO_MAX_UPLOAD_BYTES) {
           const prepared = new File([blob], "profile-photo.jpg", {
