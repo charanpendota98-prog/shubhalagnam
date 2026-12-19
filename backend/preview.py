@@ -74,7 +74,12 @@ def _brand_bar(draw, W: int, H: int, label: str = "MANA VIVAHA • TELUGU MATRIM
                 x = 112
         except Exception:
             x = 50
-    draw.text((x, H - 52), "మన వివాహ", font=_font(26, True), fill=GOLD)
+    # The Telugu brand name needs a font that can draw it. Where the box has none,
+    # this drew a row of empty boxes on every generated card, so fall back to the
+    # Latin name rather than tofu.
+    _te_font = telugu_font(26)
+    draw.text((x, H - 52), "మన వివాహ" if _te_font else "MANA VIVAHA",
+              font=_te_font or _font(26, True), fill=GOLD)
     draw.text((x + 170, H - 48), label, font=_font(16), fill=(240, 224, 190))
     draw.text((W - 340, H - 52), "manavivaha.in", font=_font(22), fill=CREAM)
 
@@ -140,6 +145,123 @@ def og_porutham_png(bride: Dict, groom: Dict, result: Dict, out_path: Optional[s
     ``available`` payload.
     """
     return None
+
+
+_TELUGU_FONT_CANDIDATES = (
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "fixtures", "fonts", "NotoSansTelugu-Bold.ttf"),
+    "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansTelugu-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansTelugu-CondensedThin.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
+)
+
+
+def telugu_font(size: int):
+    """A font that can actually draw Telugu, or None.
+
+    Every preview helper here was written for English because a server without a
+    Telugu font draws boxes instead of letters, and a card full of boxes is worse
+    than an English card. Callers must check for None and fall back rather than
+    print tofu.
+    """
+    if not PIL_OK:
+        return None
+    for path in _TELUGU_FONT_CANDIDATES:
+        try:
+            if os.path.exists(path):
+                from PIL import ImageFont
+                return ImageFont.truetype(path, size)
+        except Exception:
+            continue
+    return None
+
+
+def og_caste_png(title_te: str, subtitle: str, out_path: Optional[str] = None,
+                 name: str = "caste") -> Optional[str]:
+    """Community page preview (1200x630): the community's own name in Telugu.
+
+    Returns None when this server has no font that can draw Telugu, so the caller
+    answers with the English/site card instead of a card full of empty boxes.
+    """
+    if not PIL_OK:
+        return None
+    te_font = telugu_font(54)
+    if te_font is None:
+        return None
+    W, H = 1200, 630
+    img = Image.new("RGB", (W, H), MAROON)
+    d = ImageDraw.Draw(img)
+    for i in range(0, H, 6):
+        shade = int(122 - (i / H) * 34)
+        d.rectangle([0, i, W, i + 6], fill=(shade, 12, 46))
+    d.rectangle([0, 0, 14, H], fill=GOLD)
+    d.text((60, 120), _fit(d, title_te, te_font, 1040), font=te_font, fill=WHITE)
+    d.text((60, 226), _fit(d, subtitle, _font(28), 1040), font=_font(28), fill=GOLD)
+    d.rounded_rectangle([60, 420, 620, 480], radius=26, fill=GOLD)
+    d.text((84, 436), "manavivaha.in — Telugu matrimony", font=_font(22, True), fill=MAROON)
+    _brand_bar(d, W, H, label="MANA VIVAHA • COMMUNITY", img=img)
+    out_path = out_path or os.path.join(PREVIEW_DIR, "caste-%s.png" % name)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    img.save(out_path, "PNG", optimize=True)
+    return out_path
+
+
+def og_vendor_png(vendor: Dict, out_path: Optional[str] = None,
+                  photo_path: Optional[str] = None) -> Optional[str]:
+    """Vendor listing link preview (1200x630): the vendor's own name, what they do, where.
+
+    A vendor's listing is shared by the vendor themselves into the WhatsApp groups
+    where bookings are actually made, so the card names the business instead of the
+    site. The photo is optional and only ever a file this server already holds
+    (``photo_path`` resolved by the caller from a same-site media path); a vendor
+    whose photo is a remote URL gets the text card rather than this process fetching
+    an arbitrary address on their behalf.
+    """
+    if not PIL_OK:
+        return None
+    v = vendor or {}
+    name = str(v.get("business_name") or "").strip()
+    if not name:
+        return None
+    W, H = 1200, 630
+    img = Image.new("RGB", (W, H), MAROON)
+    d = ImageDraw.Draw(img)
+    for i in range(0, H, 6):
+        shade = int(122 - (i / H) * 34)
+        d.rectangle([0, i, W, i + 6], fill=(shade, 12, 46))
+    d.rectangle([0, 0, 14, H], fill=GOLD)
+
+    text_x, text_w = 60, 1040
+    if photo_path and os.path.exists(photo_path):
+        try:
+            ph = Image.open(photo_path).convert("RGB")
+            side = 430
+            ph = ph.resize((side, side), Image.LANCZOS)
+            img.paste(ph, (W - side - 60, 100))
+            d.rectangle([W - side - 60, 100, W - 60, 100 + side], outline=GOLD, width=6)
+            text_w = W - side - 60 - 60 - 40
+        except Exception:
+            pass
+
+    d.text((text_x, 110), _fit(d, name, _font(54, True), text_w), font=_font(54, True), fill=WHITE)
+    category = str(v.get("category_en") or v.get("category_te") or v.get("category") or "").strip()
+    if category:
+        d.text((text_x, 190), _fit(d, category, _font(32, True), text_w), font=_font(32, True), fill=GOLD)
+    place = ", ".join([x for x in (str(v.get("city") or "").strip(),
+                                   str(v.get("district") or "").strip()) if x])
+    if place:
+        d.text((text_x, 250), _fit(d, place, _font(30), text_w), font=_font(30), fill=CREAM)
+    about = str(v.get("about") or "").strip()
+    if about:
+        d.text((text_x, 320), _fit(d, about, _font(26), text_w), font=_font(26), fill=(238, 226, 205))
+    d.rounded_rectangle([text_x, 440, text_x + 560, 500], radius=26, fill=GOLD)
+    d.text((text_x + 24, 456), "Wedding vendor • manavivaha.in", font=_font(22, True), fill=MAROON)
+    _brand_bar(d, W, H, label="MANA VIVAHA • VENDOR DIRECTORY", img=img)
+    safe = "".join(ch for ch in name.lower() if ch.isalnum() or ch in "-_")[:40] or "vendor"
+    out_path = out_path or os.path.join(PREVIEW_DIR, "vendor-%s.png" % safe)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    img.save(out_path, "PNG", optimize=True)
+    return out_path
 
 
 def og_generic_png(title: str, subtitle: str, out_path: Optional[str] = None, name: str = "site") -> Optional[str]:

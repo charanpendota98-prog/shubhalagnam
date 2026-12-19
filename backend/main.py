@@ -11860,6 +11860,123 @@ def api_og_profile(tsap_id: str, request: Request = None):
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=0, must-revalidate"})
 
 
+def _vendor_photo_path(vendor: dict) -> str:
+    """Resolve a vendor's photo only when this server already holds the file.
+
+    Vendors type a photo/logo URL into the registration form, so the value is free
+    text and may be any address on the internet. Fetching it here would let a vendor
+    make this server request an arbitrary URL on their behalf, so a remote value is
+    simply not used and the vendor gets the text card.
+    """
+    raw = str((vendor or {}).get("photo_url") or "").strip()
+    if not raw or len(raw) > 240 or ".." in raw or "\\" in raw:
+        return ""
+    try:
+        parts = urllib.parse.urlsplit(raw)
+    except ValueError:
+        return ""
+    if parts.scheme or parts.netloc:
+        return ""
+    fname = os.path.basename(parts.path or "")
+    if not fname or len(fname) > 180 or fname.startswith("."):
+        return ""
+    if not all(ch.isalnum() or ch in "._-" for ch in fname):
+        return ""
+    for base in (os.path.join(MEDIA_ROOT, "vendors"), MEDIA_ROOT):
+        root = os.path.realpath(base)
+        path = os.path.realpath(os.path.join(root, fname))
+        if path.startswith(root + os.sep) and os.path.exists(path):
+            return path
+    return ""
+
+
+@app.get("/api/og/vendor/{vendor_id}.png")
+def api_og_vendor(vendor_id: str):
+    """Share card for a vendor listing: the vendor's own name, what they do, where.
+
+    A vendor shares their own listing into the groups where bookings happen, so the
+    preview names the business instead of the site. An unknown, inactive or expired
+    listing gets the site card with a 200 - the same rule the profile card follows.
+    """
+    _vid = str(vendor_id or "").strip()
+    if not _vid or len(_vid) > 60 or not all(ch.isalnum() or ch in "-_" for ch in _vid):
+        raise HTTPException(400, "Malformed vendor id")
+    try:
+        vendor = _require_active_public_vendor(_vid)
+    except HTTPException:
+        return _og_generic_card()
+    path = preview.og_vendor_png(vendor, photo_path=_vendor_photo_path(vendor))
+    if not path or not os.path.exists(path):
+        return _og_generic_card()
+    return FileResponse(path, media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=300, must-revalidate"})
+
+
+def _caste_slug_parts(slug: str):
+    """Split a community slug into (community key, role, district), or None."""
+    parts = [p for p in str(slug or "").strip().lower().split("-") if p]
+    role_idx = next((i for i, p in enumerate(parts) if p in ("bride", "groom")), -1)
+    if role_idx <= 0:
+        return None
+    return "_".join(parts[:role_idx]), parts[role_idx], " ".join(parts[role_idx + 1:])
+
+
+def _title_case_key(key: str) -> str:
+    return " ".join(w.upper() if len(w) <= 2 else w.capitalize() for w in str(key or "").split("_") if w)
+
+
+@app.get("/api/og/caste/{slug}.png")
+def api_og_caste(slug: str):
+    """Share card for a community page: the community's own name, in its own script.
+
+    A community page is the link families paste into a WhatsApp group, and until now
+    it carried the site card, so the preview said nothing about which community was
+    shared. The name comes from this server's own community labels; a slug it cannot
+    name - an unknown community, or one missing from that label map - gets the site
+    card rather than an English guess printed over a Telugu page.
+    """
+    _slug = str(slug or "").strip().lower()
+    if not _slug or len(_slug) > 90 or not all(ch.isalnum() or ch in "-_" for ch in _slug):
+        raise HTTPException(400, "Malformed community slug")
+    parsed = _caste_slug_parts(_slug)
+    if not parsed:
+        return _og_generic_card()
+    key, role, district = parsed
+    try:
+        from channel_content import CASTE_TELUGU as _CASTE_TE
+        te_name = str(_CASTE_TE.get(key) or "").strip()
+    except Exception:
+        te_name = ""
+    if not te_name:
+        return _og_generic_card()
+    role_te = "వధువు" if role == "bride" else "వరుడు"
+    role_en = "Bride" if role == "bride" else "Groom"
+    place = _title_case_key(district.replace(" ", "_")) if district else "Telangana & Andhra Pradesh"
+    title = "%s %s" % (te_name, role_te)
+    subtitle = "%s %s • %s" % (_title_case_key(key), role_en, place)
+    path = preview.og_caste_png(title, subtitle, name=_slug)
+    if not path or not os.path.exists(path):
+        # No font that can draw Telugu on this box: an English card, never boxes.
+        path = preview.og_generic_png(subtitle, "Telugu matrimony • manavivaha.in",
+                                      name="caste-%s" % _slug)
+    if not path or not os.path.exists(path):
+        return _og_generic_card()
+    return FileResponse(path, media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=300, must-revalidate"})
+
+
+@app.get("/api/og/caste/{slug}")
+def api_og_caste_alias(slug: str):
+    """Alias for /api/og/caste/{slug}.png"""
+    return api_og_caste(slug)
+
+
+@app.get("/api/og/vendor/{vendor_id}")
+def api_og_vendor_alias(vendor_id: str):
+    """Alias for /api/og/vendor/{vendor_id}.png"""
+    return api_og_vendor(vendor_id)
+
+
 @app.get("/api/og/porutham/{bride}/{groom}.png")
 def api_og_porutham(bride: str, groom: str):
     """Retired: do not create a shareable image from an incomplete chart."""
