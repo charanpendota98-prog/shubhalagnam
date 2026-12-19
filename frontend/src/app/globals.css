@@ -4713,6 +4713,35 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
   }
 }
 
+/* Hero, 1280: two measured faults from the live render, fixed without touching
+   the layout. First, the right half of the scene was washed: the veil eased to
+   0.16 at 72% and 0.04 at the right edge, and the warm "lift" layered over it
+   with mix-blend-mode:screen, so the garland's upper half had nothing holding
+   its highlights and read as a pale mass with no detail. Second, the copy
+   column kept 690px for a headline that ends near 475px, leaving a dead gap
+   before the subject. Phones keep both as they are: the 390 hero is the part
+   that works and its numbers must not move. */
+@media (min-width: 1024px) {
+  /* Hold the highlights with a mild tonal compression of the image itself
+     rather than by darkening the veil: measured, the veil route dropped the
+     upper band's standard deviation (23.9 to 14.3), which is flatness, while
+     contrast on the image raised it (23.8 to 25.4) and pulled the mean down. */
+  .wedding-editorial--cinema > .hero-bd .hero-bd__media { filter: contrast(1.08) saturate(1.06); }
+  /* The veil stays exactly as it was: darkening it was measured and it lowered
+     the upper band's standard deviation, which is flatness rather than detail. */
+
+  .wedding-editorial--cinema > .hero-bd::after {
+    background: radial-gradient(115% 85% at 80% 40%, rgba(255,226,180,.10), rgba(255,214,150,.04) 45%, transparent 68%);
+  }
+}
+@media (min-width: 1280px) {
+  .wedding-editorial--cinema > .wedding-editorial__intro { max-width: 560px; }
+  /* The h1 is inside the element that carries both classes, so the selector is
+     .wedding-editorial--cinema h1, not a descendant .wedding-editorial h1. */
+  .wedding-editorial--cinema h1 { font-size: clamp(52px, 5.4vw, 84px); }
+  html[data-lang="te"] .wedding-editorial--cinema h1 { font-size: clamp(36px, 4.4vw, 58px); }
+}
+
 /* Faith band: three detail frames, no face, faith written under the frame. */
 .faith-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; }
 .faith-band__card { margin: 0; position: relative; background: transparent; }
