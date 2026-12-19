@@ -97,7 +97,7 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "ఎంచుకోండి (Select)…": "Select…",
   "మీ పూర్తి పేరు నమోదు చేయండి": "Enter your full name",
   "వయసు పుట్టిన తేదీ నుంచి ఆటోమేటిక్‌గా లెక్కిస్తాం": "Age is calculated from the date of birth.",
-  "DOB ఎంచుకున్న తర్వాత లెక్కిస్తాం": "Calculated after you enter your date of birth",
+  "పుట్టిన తేదీ ఎంచుకున్న తర్వాత లెక్కిస్తాం": "Calculated after you enter your date of birth",
   "మతం ఎంచుకోండి (Select religion)": "Select a religion",
   "కులం / సమాజం ఎంచుకోండి…": "Select a community…",
   "సమాజాల జాబితా లోడ్ అవుతోంది…": "Loading communities…",
@@ -916,7 +916,7 @@ function RequiredProfilePhoto({
       {preparing || file ? (
         <div className="mx-4 mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/90 p-3 sm:mx-5 sm:flex-row sm:items-center">
           <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-            {preview ? <Image src={preview} alt={te ? "ప్రొఫైల్ ఫోటో preview" : "Profile photo preview"} width={80} height={96} unoptimized className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-2xl" aria-hidden="true"><Camera className="h-6 w-6" /></div>}
+            {preview ? <Image src={preview} alt={te ? "ఫోటో ముందస్తు చూపు" : "Profile photo preview"} width={80} height={96} unoptimized data-testid="profile-photo-preview" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-2xl" aria-hidden="true"><Camera className="h-6 w-6" /></div>}
           </div>
           <div className="min-w-0 flex-1">
             <div className={`text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`} aria-live="polite">
@@ -1541,7 +1541,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
     if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
-    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
+    else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
     if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
     if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
     if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
@@ -1563,7 +1563,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       const nameError = registrationNameError(f.full_name, te);
     if (nameError) e.push({field:"full_name", message: nameError});
       if (!f.dob) e.push({field:"dob", message: T("పుట్టిన తేదీ ఎంచుకోండి (Select date of birth)", "Select date of birth")});
-      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన DOB ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
+      else if ((ageFromDob(f.dob) ?? 0) < (f.gender === "Groom" ? 21 : 18)) e.push({field:"dob", message: T("చట్టబద్ధమైన కనీస వయస్సు నెరవేరే సరైన పుట్టిన తేదీ ఇవ్వండి", "Enter a DOB meeting the minimum legal age (21 for Groom, 18 for Bride)")});
       if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
       if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్టేటస్ ఎంచుకోండి (Select marital status)", "Select marital status")});
       if (!f.religion) e.push({field:"religion", message: T("మతం ఎంచుకోండి (Select religion)", "Select religion")});
@@ -2199,7 +2199,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           compact
           eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}
           title={T("మీ ఉచిత ప్రొఫైల్ సృష్టించండి", "Create your free profile")}
-          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; రివ్యూ చేసే వరకు ఏదీ publish కాదు. మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
+          lead={T("మీ వివరాలు మీ నియంత్రణలోనే ఉంటాయి; రివ్యూ చేసే వరకు ఏదీ బయటకు కనిపించదు. మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం.", "Your details stay in your hands; nothing is published until you review it. The first 3 interest requests are free.")}
         />
 
       </div>
@@ -2372,7 +2372,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             </div>
           </div>
         )}
-        <p className="text-[10px] text-slate-500">{T("ఆటో-సేవ్ వివరాలు ఈ పరికరంలోని browser లో మాత్రమే ఉంటాయి. ఫోటో ఫైల్, పాస్‌వర్డ్, సమ్మతి నిల్వ చేయబడవు; మళ్లీ తెరిచినప్పుడు ఫోటోను ఎంచుకుని అనుమతిని నిర్ధారించండి.", "Draft details stay in this browser on this device. Photo files, passwords, and consent choices are not saved; reselect your photo and confirm permission when you resume.")}</p>
+        <p className="text-[10px] text-slate-500">{T("ఆటో-సేవ్ వివరాలు ఈ పరికరంలోని బ్రౌజర్‌లో మాత్రమే ఉంటాయి. ఫోటో ఫైల్, పాస్‌వర్డ్, సమ్మతి నిల్వ చేయబడవు; మళ్లీ తెరిచినప్పుడు ఫోటోను ఎంచుకుని అనుమతిని నిర్ధారించండి.", "Draft details stay in this browser on this device. Photo files, passwords, and consent choices are not saved; reselect your photo and confirm permission when you resume.")}</p>
 
         {/* Validation Errors Box */}
         {busy && (
@@ -2759,8 +2759,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <span>{T("ఉచిత రిజిస్ట్రేషన్ & గోప్యత", "Free registration and privacy")}</span>
               </div>
               <div className="text-slate-600 space-y-1">
-                <div><b>{T("FREE లో ఇచ్చేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
-                <div><b>{T("FREE లో ఇవ్వనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
+                <div><b>{T("ఉచితంగా లభించేది:", "Included with FREE:")}</b> {T("ఉచిత రిజిస్ట్రేషన్, సభ్యులు అందించిన ప్రొఫైల్‌ల వెతుకుడు, 3 ఉచిత ఆసక్తి రిక్వెస్ట్లు.", "Free registration, search across member-submitted profiles, and 3 free interest requests.")}</div>
+                <div><b>{T("ఉచితంగా లభించనిది:", "Not included:")}</b> {T("బహిరంగ ప్రొఫైల్/వెతుకుడు పేజీల్లో ఫోన్ నంబర్లు చూపించము. ప్రొఫైల్ యజమాని అంగీకరించాక అంగీకరించిన రిక్వెస్ట్ల పేజీలో సంప్రదింపు వివరాలు అందుబాటులోకి వస్తాయి; WhatsApp సందేశం చేరుతుందని హామీ లేదు. చెల్లింపు ప్లాన్ అంగీకారాన్ని దాటవేయదు.", "Phone numbers are not shown in public profile/search. After the profile owner accepts, contact details appear in the request you sent; the WhatsApp message may not arrive. A paid plan does not bypass consent.")}</div>
               </div>
             </div>
 
@@ -2832,7 +2832,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   <div className="flex items-center gap-3">
                     <div className="w-16 h-20 rounded-2xl bg-amber-50 border border-gold/30 flex items-center justify-center text-3xl shadow-xs overflow-hidden shrink-0">
                       {photoPreview ? (
-                        <Image src={photoPreview} alt={te ? "ఫోటో preview" : "Profile photo preview"} width={64} height={80} unoptimized className="w-full h-full object-cover" />
+                        <Image src={photoPreview} alt={te ? "ఫోటో ముందస్తు చూపు" : "Profile photo preview"} width={64} height={80} unoptimized data-testid="profile-photo-preview" className="w-full h-full object-cover" />
                       ) : (
                         <span><UserRound aria-hidden="true" className="mv-registration-result-icon" /></span>
                       )}
@@ -2840,7 +2840,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-sm text-navy truncate">{f.full_name || T("మీ పేరు", "Your name")}</div>
                       <div className="text-xs font-bold text-maroon mt-0.5">
-                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("DOB తర్వాత వయస్సు", "Age after date of birth")}
+                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("పుట్టిన తేదీ తర్వాత వయస్సు", "Age after date of birth")}
                       </div>
                       <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
                         {f.caste || community.fallback} {f.sub_caste ? `(${f.sub_caste})` : ""}
@@ -3513,7 +3513,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-sm text-navy truncate">{f.full_name || T("మీ పేరు", "Your name")}</div>
                       <div className="text-xs font-bold text-maroon mt-0.5">
-                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("DOB తర్వాత వయస్సు", "Age after date of birth")} • {f.height || T("ఎత్తు", "Height")}
+                        {f.gender === "Bride" ? (te ? "వధువు" : "Bride") : f.gender === "Groom" ? (te ? "వరుడు" : "Groom") : T("ప్రొఫైల్", "Profile")} • {f.age ? (te ? `${f.age} సం.` : `${f.age} years`) : T("పుట్టిన తేదీ తర్వాత వయస్సు", "Age after date of birth")} • {f.height || T("ఎత్తు", "Height")}
                       </div>
                       <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
                         {f.caste === "Other / self-described" ? (f.caste_custom || T("కులం", "Community")) : (f.caste || T("కులం", "Community"))} {f.sub_caste ? `(${f.sub_caste === "Other / self-described" ? f.sub_caste_custom : f.sub_caste})` : ""}
