@@ -11823,21 +11823,37 @@ def api_verification(tsap_id: str, request: Request = None):
 # ============================================================================
 #  SOCIAL PREVIEW IMAGES (WhatsApp/Telegram link preview — reach booster)
 # ============================================================================
+def _og_generic_card() -> FileResponse:
+    """The site card every share-card route falls back to.
+
+    A share card's job is to answer with an image. A stale WhatsApp or Telegram
+    link, a member who left, a profile still pending review and an id that never
+    existed are all normal things for a link preview to ask about, and all of them
+    used to get a JSON 404 that renders as a broken preview. They get the generic
+    card with a 200 instead; only a malformed id is a caller error.
+    """
+    generic = preview.og_generic_png("మన వివాహ — Telugu Matrimony",
+                                     "Telugu community options • TS + AP", name="site")
+    if not generic or not os.path.exists(generic):
+        raise HTTPException(503, "Preview image not available")
+    return FileResponse(generic, media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=0, must-revalidate"})
+
+
 @app.get("/api/og/profile/{tsap_id}.png")
 def api_og_profile(tsap_id: str, request: Request = None):
+    _og_id = str(tsap_id or "").strip().upper()
+    if not _og_id or len(_og_id) > 40 or not all(ch.isalnum() or ch in "-_" for ch in _og_id):
+        raise HTTPException(400, "Malformed profile id")
     u = _find_user(tsap_id)
     if not _is_approved_profile(u):
-        raise HTTPException(404, "Active approved profile not found")
+        # Unknown, deleted, renamed, pending or rejected: an image, not a JSON 404.
+        return _og_generic_card()
     if _member_viewer(request) is None:
         # Link previews are fetched by anonymous crawlers. The profile image renders the
         # member's name, community, education and profession, so a stranger gets the site
         # image instead of member data keyed by a guessable TSAP ID.
-        generic = preview.og_generic_png("మన వివాహ — Telugu Matrimony",
-                                         "Telugu community options • TS + AP", name="site")
-        if not generic or not os.path.exists(generic):
-            raise HTTPException(404, "Preview image not available")
-        return FileResponse(generic, media_type="image/png",
-                            headers={"Cache-Control": "public, max-age=0, must-revalidate"})
+        return _og_generic_card()
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
         raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
