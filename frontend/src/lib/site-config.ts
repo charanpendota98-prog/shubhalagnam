@@ -24,6 +24,18 @@ const BUSINESS_CONTACT_NAME = (process.env.NEXT_PUBLIC_BUSINESS_CONTACT_NAME || 
 const BUSINESS_LOCATION = (process.env.NEXT_PUBLIC_BUSINESS_LOCATION || "").trim();
 const GRIEVANCE_OFFICER = (process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER || "").trim();
 const LEGAL_NAME = (process.env.NEXT_PUBLIC_LEGAL_NAME || "").trim();
+// Owner-supplied legal identity, required on the platform by rule 4(2) of the
+// Consumer Protection (E-Commerce) Rules, 2020 as substituted by G.S.R. 789(E)
+// (in force 1 January 2027). Blank by default: a page must never print a
+// plausible-looking placeholder in place of a real registered detail.
+const LEGAL_ADDRESS = (process.env.NEXT_PUBLIC_LEGAL_ADDRESS || "").trim();
+const SUPPORT_LANDLINE = normalizeContactPhone(process.env.NEXT_PUBLIC_SUPPORT_LANDLINE || "");
+const GRIEVANCE_OFFICER_DESIGNATION = (process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_DESIGNATION || "").trim();
+const GRIEVANCE_OFFICER_CONTACT = (process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_CONTACT || "").trim();
+// Set only after the National Consumer Helpline convergence registration is
+// actually completed; the partner sentence renders only when this has a value.
+const NCH_PARTNER_SINCE = (process.env.NEXT_PUBLIC_NCH_PARTNER_SINCE || "").trim();
+const DARK_PATTERN_AUDIT_DATE = (process.env.NEXT_PUBLIC_DARK_PATTERN_AUDIT_DATE || "").trim();
 function normalizeWhatsAppNumber(raw: string): string {
   let digits = String(raw || "").replace(/\D/g, "");
   if (digits.length === 10) digits = `91${digits}`;
@@ -131,8 +143,14 @@ export const SITE_CONFIG = {
     refundPolicy: "Unused-plan cash refunds follow the Refund & Cancellation policy. Decline or seven-day no-response expiry returns one request credit once; credits are not cash refunds.",
     privacyNote: "Data location depends on the hosting deployment and configured service providers; see the Privacy Policy.",
     grievanceOfficer: GRIEVANCE_OFFICER,
+    grievanceOfficerDesignation: GRIEVANCE_OFFICER_DESIGNATION,
+    grievanceOfficerContact: GRIEVANCE_OFFICER_CONTACT,
+    address: LEGAL_ADDRESS,
+    landline: SUPPORT_LANDLINE,
     contactNumber: SUPPORT_CONTACT_NUMBER,
     email: SUPPORT_EMAIL,
+    nchPartnerSince: NCH_PARTNER_SINCE,
+    darkPatternAuditDate: DARK_PATTERN_AUDIT_DATE,
   },
 } as const;
 

@@ -11,6 +11,9 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 // until the channel directory is verified live.
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalIdentityBlock from "@/components/LegalIdentityBlock";
+import NchConvergenceNote from "@/components/NchConvergenceNote";
+import DarkPatternCertificate from "@/components/DarkPatternCertificate";
 
 const LAST_UPDATED = "19 Dec 2026";
 
@@ -275,6 +278,10 @@ export default function TermsPage() {
         {SITE_CONFIG.owner.contactNumber ? <p className="mt-2"><LocaleAnchor className="underline" href={`tel:${SITE_CONFIG.owner.contactNumber}`}>{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></p> : null}
         <p className="mt-3">{te ? "ఇవి సంప్రదింపు వివరాలు మాత్రమే. ఈ పేజీ డిజిటల్ సంతకం లేదా సేవా ఒప్పందం అంగీకారానికి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
       </section>
+
+      <LegalIdentityBlock te={te} />
+      <NchConvergenceNote te={te} />
+      <DarkPatternCertificate te={te} />
 
       <div className="mt-6 flex flex-wrap gap-3 text-xs">
         <Link href="/pricing" className="underline text-[#7A0C2E] font-bold">{te ? "ధరలు" : "Pricing"}</Link>
