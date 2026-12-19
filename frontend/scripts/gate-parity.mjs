@@ -23,6 +23,18 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const scriptText = Object.values(pkg.scripts).join("\n");
 
+// The scripts name their files as paths: "node --test scripts/foo.test.mjs", "tests/bar.spec.ts".
+// Matching must be by that whole path, not by substring. `scriptText.includes("motion.spec.ts")`
+// is true when the list contains "tests/hero-wedding-motion.spec.ts", so a substring test called
+// tests/motion.spec.ts wired for as long as it was never wired - the exact class of defect this
+// guard exists to catch, one level up from where it was looking.
+const scriptTokens = new Set(
+  scriptText
+    .split(/\s+/)
+    .map((token) => token.replace(/^["'`]+|["'`]+$/g, "").replace(/^\.\//, ""))
+    .filter(Boolean),
+);
+
 let exceptions;
 try {
   exceptions = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "gate-parity.json"), "utf8"));
@@ -54,8 +66,7 @@ function check(files, table, wired, label) {
     }
   }
   for (const file of files) {
-    const name = path.basename(file);
-    const isWired = wired(name);
+    const isWired = wired(file);
     const isListed = Object.prototype.hasOwnProperty.call(listed, file);
     if (!isWired && !isListed) {
       problems.push(`${file}: no package.json script runs it and it is not listed in gate-parity.json`);
@@ -68,10 +79,10 @@ function check(files, table, wired, label) {
 }
 
 const staticGuards = listing("scripts", ".test.mjs");
-check(staticGuards, exceptions.scripts, (name) => scriptText.includes(name), "static guards");
+check(staticGuards, exceptions.scripts, (file) => scriptTokens.has(file), "static guards");
 
 const browserSpecs = listing("tests", ".spec.ts");
-check(browserSpecs, exceptions.specs, (name) => scriptText.includes(name), "browser specs");
+check(browserSpecs, exceptions.specs, (file) => scriptTokens.has(file), "browser specs");
 
 if (problems.length) {
   for (const problem of problems) console.error(`::error title=Gate parity::${problem}`);
