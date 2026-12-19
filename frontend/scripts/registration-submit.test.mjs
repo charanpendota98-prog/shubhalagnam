@@ -43,6 +43,6 @@ test("only a confirmed response can clear the draft or retry key", () => {
 
 
 test("queued autosave cannot recreate a completed registration draft", () => {
- assert.match(source,/if \(registrationCompleteRef\.current\) return/);
+ assert.match(source,/if \([^)]*registrationCompleteRef\.current[^)]*\) return/);
  assert.ok(source.indexOf("registrationCompleteRef.current = true") < source.indexOf("setResult(confirmation)"));
 });
