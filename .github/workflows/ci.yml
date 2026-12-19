@@ -715,3 +715,61 @@ jobs:
             exit 1
           fi
           echo "every gate job ran and passed"
+
+  gate-record:
+    name: Gate record (tree identity)
+    # ADDITIVE, AND DELIBERATELY OUTSIDE THE VERDICT.
+    #
+    # This job runs only after gate-completeness has passed. It changes no other job's
+    # inputs, permissions, commands or conclusions, and it is NOT in gate-completeness's
+    # needs list - so a failure here cannot turn a passing suite red, and it is not a
+    # required check, so it cannot block a merge by itself. It adds one artifact.
+    #
+    # What it produces, and why not a sha-keyed proof: a squash merge makes a NEW sha
+    # with the SAME tree, so the commit that lands on main never had a run of its own
+    # and a file named gate-ok-<sha>.json for it could only be an assertion someone
+    # wrote. A git tree is content-addressed, so "this content was gated by that run" is
+    # checkable by anyone with the repository. scripts/gate-record.mjs refuses to emit
+    # unless tree(this commit) equals the tree the run tested AND every job above
+    # concluded success.
+    # Bracket notation, not needs.gate-completeness: a hyphen is not a property name in
+    # a GitHub expression, and the repo already uses needs['supply-chain'] for the same
+    # reason. Getting this wrong is a workflow-file error, which fails every job.
+    if: ${{ needs['gate-completeness'].result == 'success' }}
+    needs: [gate-completeness]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Job-scoped only: these do not widen any other job's token.
+    permissions:
+      contents: read
+      actions: read # read this run's own job list
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The record compares git trees, so the run's head commit has to be present as
+          # an object. Full history is the cheap guarantee of that for a merge ref.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: The refusals are tested, not just written
+        run: node --test scripts/gate-record.test.mjs
+      - name: Emit the tree-identity gate record
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # A pull_request run builds a synthetic merge commit, so github.sha is not the
+        # tree that was tested; the PR head is. On push the head is the pushed commit.
+        run: |
+          set -euo pipefail
+          node scripts/gate-record.mjs --emit \
+            "${{ github.event.pull_request.head.sha || github.sha }}" \
+            "${{ github.run_id }}" \
+            --self-job "Gate record (tree identity)" \
+            --out gate-record.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gate-record-${{ github.event.pull_request.head.sha || github.sha }}
+          path: gate-record.json
+          if-no-files-found: warn
+          retention-days: 90
