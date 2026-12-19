@@ -196,9 +196,16 @@ CHRISTIAN_DENOMINATIONS = ["Baptist", "Born Again", "Brethren", "Church of God",
                            "Lutheran (AELC)", "Methodist", "Other denomination", "Pentecostal",
                            "Roman Catholic", "Salvation Army", "Seventh-day Adventist"]
 
-# Labels older profiles may already hold. Accepted on re-save, never offered.
+# Labels older profiles may already hold. Accepted on save, never offered.
+# These are the labels this site itself offered before the Telugu recut, so a
+# profile that holds one is a real member's real answer, not a typo. The
+# Christian list carries the whole pre-split denomination set: those labels were
+# the community answer until the split, so a profile created before it holds
+# caste="CSI" or "Roman Catholic" and must still be able to save.
 MUSLIM_LEGACY_GROUPS = ["Ansari", "Bohra", "Khoja", "Labab", "Mapila", "Memons"]
-CHRISTIAN_LEGACY_GROUPS = ["Marthoma", "Orthodox"]
+CHRISTIAN_LEGACY_GROUPS = ["Baptist", "CSI", "Lutheran", "Marthoma", "Methodist",
+                           "Orthodox", "Pentecostal", "Roman Catholic",
+                           "Seventh-day Adventist"]
 LEGACY_GROUPS: Dict[str, List[str]] = {"Muslim": MUSLIM_LEGACY_GROUPS,
                                        "Christian": CHRISTIAN_LEGACY_GROUPS}
 SIKH_GROUPS = ["Jat", "Khatri", "Ramgarhia", "Other Sikh", "Other / self-described"]

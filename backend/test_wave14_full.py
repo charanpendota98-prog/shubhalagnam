@@ -15,6 +15,7 @@
   L. bot matches (top-3 facts, masked, recency-limited)
   M. meta endpoints (religions + communities)
   N. legacy name/gothram/age filters do not create eligibility or scores
+  O. retired community labels still save (stored value keeps working)
 
 Run:  WA_TEST_FAST=1 python3 test_wave14_full.py   (backend/ nunchi)
 """
@@ -170,7 +171,26 @@ check("D3 Hindu communities alphabetize case-insensitively",
 m = MP.castes_for("Muslim")
 check("D4 Muslim groups A–Z", "Syed" in m["castes"] and m["castes"] == sorted(m["castes"]), m["castes"][:3])
 c = MP.castes_for("Christian")
-check("D5 Christian groups", "CSI" in c["castes"] and len(c["castes"]) >= 8, c["castes"])
+# The Christian community answer is caste background, and the denomination is a
+# separate question. This check asserts the split in all three directions rather
+# than only that the list is long enough: the denomination is not offered as a
+# community, every background label the directory shows is offered, and the list
+# stays alphabetical. It used to assert "CSI" was IN the community list, which
+# was the pre-split design.
+_christian_backgrounds = ("Caste No Bar", "Converted Christian", "Kamma", "Madiga",
+                          "Mala", "Other Christian", "Other / self-described", "Reddy")
+check("D5 Christian community list is caste background, denomination is separate",
+      "CSI" in MP.CHRISTIAN_DENOMINATIONS and "CSI" not in c["castes"]
+      and all(_lbl in c["castes"] for _lbl in _christian_backgrounds)
+      and c["castes"] == MP._alpha_unique(c["castes"]),
+      {"offered": c["castes"], "denominations": MP.CHRISTIAN_DENOMINATIONS})
+_legacy_c = MP.legacy_communities("Christian")
+check("D5b retired Christian labels stay accepted and are never offered",
+      all(_lbl in _legacy_c and _lbl not in c["castes"]
+          for _lbl in ("Baptist", "CSI", "Lutheran", "Methodist", "Pentecostal",
+                       "Roman Catholic", "Seventh-day Adventist", "Marthoma", "Orthodox"))
+      and not (set(_legacy_c) & set(c["castes"])),
+      _legacy_c)
 check("D6 alias Islam→Muslim", MP.castes_for("Islam")["religion"] == "Muslim")
 check("D7 unsupported religion is not relabeled and offers no choices", MP.castes_for("Zoro")["religion"] == "Zoro" and MP.castes_for("Zoro")["castes"] == [])
 
@@ -487,6 +507,32 @@ sg = client.get(f"/api/match/score?a={GID}&b={B1}").json()
 check("N3 legacy score API publishes only factual comparisons",
       "observations" in sg and "differences" in sg
       and not ({"score", "grade", "verdict", "trust_score"} & set(sg)), list(sg.keys())[:8])
+
+# ═══════════════════════════════════════════════════════════════════════════
+# The fact whose absence caused this: a real member's stored answer has to keep
+# saving after the taxonomy behind it changed. Asserted through the real
+# registration route, not by reading the legacy list, because the list being
+# right and the route using it are two different facts.
+section("O. RETIRED LABELS STILL SAVE (stored value keeps working)")
+_retired = {}
+for _lbl, _phone in (("CSI", "9948077771"), ("Roman Catholic", "9948077772"),
+                     ("Baptist", "9948077773")):
+    _resp = client.post("/api/register", data=dict(
+        BASE, religion="Christian", gender="Bride", age="27", dob="1998-05-09",
+        phone=_phone, full_name="Wave Fourteen Bride " + _lbl.replace(" ", ""),
+        job="Teacher", caste=_lbl))
+    _new_id = (_resp.json() or {}).get("tsap_id", "") if _resp.status_code == 200 else ""
+    _saved = next((u.get("caste", "") for u in main.DB_USERS if u.get("tsap_id") == _new_id), "")
+    _retired[_lbl] = (_resp.status_code, _saved)
+check("O1 a Christian profile holding a retired label still registers",
+      all(_status == 200 and _saved == _lbl for _lbl, (_status, _saved) in _retired.items()),
+      _retired)
+_unknown = client.post("/api/register", data=dict(
+    BASE, religion="Christian", gender="Bride", age="27", dob="1998-05-09",
+    phone="9948077774", full_name="Wave Fourteen Bride Notalabel", job="Teacher",
+    caste="Not a community this site ever offered"))
+check("O2 the legacy path is not a wildcard (an unknown label is still refused)",
+      _unknown.status_code == 400, _unknown.text[:160])
 
 print(f"\n{'=' * 76}\nRESULT: {PASS} pass / {FAIL} fail")
 if FAILED:
