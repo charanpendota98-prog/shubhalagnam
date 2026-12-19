@@ -100,7 +100,7 @@ test('register page states the review gate and the request count in one word 390
   await stubs(page);
   await page.goto(localeHref('/register', 'te'));
   const body = page.locator('body');
-  await expect(body).toContainText('రివ్యూ చేసే వరకు ఏదీ publish కాదు');
+  await expect(body).toContainText('రివ్యూ చేసే వరకు ఏదీ బయటకు కనిపించదు');
   await expect(body).toContainText('మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం');
   await expect(body).not.toContainText('interest requests');
   for (const gone of GONE) await expect(body).not.toContainText(gone);

@@ -491,8 +491,17 @@ profile_view = src_page("frontend/src/app/(telugu)/search/[id]/ProfileView.tsx")
 # older "accepted-request account views". Pinning the exact phrase would make the guard
 # the reason the sentence can never get better, so it accepts either wording.
 CONTACT_PLACE = ("the request you sent", "request you sent", "accepted-request account views")
+# The two halves of the FREE-versus-paid explanation on the registration page. The Telugu
+# for these headings was rewritten to read naturally (FREE లో ఇచ్చేది / ఇవ్వనిది became
+# ఉచితంగా లభించేది / ఉచితంగా లభించనిది), so both wordings are accepted here for the same
+# reason as CONTACT_PLACE: the guard should assert that the page explains the split, not
+# that it explains it in one particular sentence.
+FREE_INCLUDED = ("ఉచితంగా లభించేది", "FREE లో ఇచ్చేది")
+FREE_EXCLUDED = ("ఉచితంగా లభించనిది", "FREE లో ఇవ్వనిది")
 NOTIFICATION_UNSURE = ("not guaranteed", "may not arrive")
-check("registration explains FREE vs paid using current policy", "clarity" in register_page and "FREE లో ఇచ్చేది" in register_page
+check("registration explains FREE vs paid using current policy", "clarity" in register_page
+      and any(p in register_page for p in FREE_INCLUDED)
+      and any(p in register_page for p in FREE_EXCLUDED)
       and any(p in register_page for p in CONTACT_PLACE))
 check("matches UI renders masked contact and a request-credit action",
       "phone_masked" in matches_page and "Contact:" in matches_page
