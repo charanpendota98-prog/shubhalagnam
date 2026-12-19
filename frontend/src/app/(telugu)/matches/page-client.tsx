@@ -38,7 +38,7 @@ import {
   TS_DISTRICTS,
   AP_DISTRICTS,
   WORK_TYPES,
-  WORK_TYPE_TELUGU,
+  workTypeLabel,
   heightLabel,
   stateFullName,
   isSecondMarriageStatus,
@@ -1547,7 +1547,7 @@ export default function MatchesPage() {
                   return (
                     <label key={workType} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs hover:bg-slate-50 cursor-pointer">
                       <input type="checkbox" checked={checked} onChange={() => toggleMulti("job", workType)} className="accent-[#7A0C2E] rounded" />
-                      <span>{workType === "Housewife / Homemaker (గృహిణి)" ? (te ? "గృహిణి" : "Housewife / homemaker") : workType}</span>
+                      <span>{workTypeLabel(workType, te)}</span>
                     </label>
                   );
                 })}
@@ -2072,7 +2072,7 @@ export default function MatchesPage() {
                 isMultiSelected("job", "Software / IT / Tech") ? "bg-navy text-white border-navy shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-navy"
               }`}
             >
-              <Laptop aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Software / IT
+              <Laptop aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? workTypeLabel("Software / IT / Tech", true) : "Software / IT"}
             </button>
 
             <button type="button"
@@ -2081,7 +2081,7 @@ export default function MatchesPage() {
                 isMultiSelected("job", "Govt / PSU") ? "bg-maroon text-white border-maroon shadow-xs" : "bg-white text-slate-700 border-slate-200 hover:border-maroon"
               }`}
             >
-              <Landmark aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />Govt Jobs
+              <Landmark aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{te ? workTypeLabel("Govt / Public Sector / PSU", true) : "Govt Jobs"}
             </button>
 
             <button type="button"
@@ -2572,7 +2572,7 @@ export default function MatchesPage() {
                       return (
                         <label key={wt} className="flex min-h-11 min-w-0 items-center gap-2 p-2 rounded-xl text-xs bg-slate-50 cursor-pointer">
                           <input type="checkbox" checked={checked} onChange={() => toggleMulti("job", wt)} className="h-4 w-4 shrink-0 accent-[#7A0C2E] rounded" />
-                          <span className="min-w-0 whitespace-normal break-words">{wt === "Housewife / Homemaker (గృహిణి)" ? (te ? "గృహిణి" : "Housewife / homemaker") : te ? (WORK_TYPE_TELUGU[wt] || (wt === "Not Working / Student" ? "పని చేయడం లేదు / విద్యార్థి" : wt)) : wt}</span>
+                          <span className="min-w-0 whitespace-normal break-words">{workTypeLabel(wt, te)}</span>
                         </label>
                       );
                     })}
