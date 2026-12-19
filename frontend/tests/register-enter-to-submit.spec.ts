@@ -1,0 +1,103 @@
+import {test,expect} from '@playwright/test';
+
+/**
+ * Enter in a field on /register must finish the profile the same way the primary
+ * button does, and the browser must not get a veto over it.
+ *
+ * The defect this pins: the register page had no <form> element at all. Pressing Enter
+ * in any of its controls did nothing - the most common way a person finishes a form
+ * was silently dead - and assistive technology got no form landmark. The structure a
+ * password manager looks for is here now too; whether a manager offers to save the
+ * credential is NOT asserted, because no manager runs in a headless browser and this
+ * file cannot prove detection.
+ *
+ * Every test below fails on the page as it was, because there was no form to press
+ * Enter in. The second keeps `noValidate` honest: without it the browser blocks the
+ * submit on the first empty `required` control and the script never runs, which would
+ * leave the page looking like it worked. The fourth keeps the pre-hydration guard
+ * honest: a form in the server HTML without it turns Enter into a page reload that
+ * throws away everything typed, which is worse than the nothing it replaced.
+ */
+const SUMMARY_HEADING = /దయచేసి క్రింది వివరాలు సరిచూసుకోండి|Please review the following details/;
+const FORM_NAME = /Create your free profile|మీ ఉచిత ప్రొఫైల్ సృష్టించండి/;
+
+async function openRegister(page: import('@playwright/test').Page) {
+  await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
+  await page.goto('/register', {waitUntil: 'load'});
+  // Prove the page is interactive before pressing keys: switching mode is a React
+  // state change, so if the stepper appears the handlers are attached and an Enter
+  // press below cannot be a pre-hydration native submit that proves nothing.
+  await page.getByRole('button', {name: /5-దశల పూర్తి నమోదు|5-step full registration/}).click();
+  await expect(page.getByText(/దశ 1 \/ 5|Step 1 of 5/).first()).toBeVisible();
+  await page.getByRole('button', {name: /త్వరిత నమోదు|Quick registration/}).click();
+}
+
+test('Enter in a field runs the same submit path as the primary button', async ({page}) => {
+  await openRegister(page);
+  const form = page.getByRole('form', {name: FORM_NAME});
+  await form.evaluate((el) => {
+    (window as any).__submits = 0;
+    el.addEventListener('submit', () => { (window as any).__submits += 1; }, true);
+  });
+
+  const name = form.getByRole('textbox').first();
+  await name.fill('Sita Reddy');
+  await name.press('Enter');
+
+  // The script ran: its role="alert" summary is what a submit with empty fields shows.
+  await expect(page.getByRole('alert').filter({hasText: SUMMARY_HEADING})).toBeVisible();
+  // One press, one submit: the form does not add a second path beside the buttons'.
+  expect(await page.evaluate(() => (window as any).__submits)).toBe(1);
+  // The page handled it rather than navigating: no action, no method, preventDefault.
+  await expect(page).toHaveURL(/\/register$/);
+});
+
+test('an empty required control does not block the script', async ({page}) => {
+  await openRegister(page);
+  const form = page.getByRole('form', {name: FORM_NAME});
+  const state = await form.evaluate((el) => {
+    const f = el as HTMLFormElement;
+    return {
+      noValidate: f.noValidate,
+      requiredCount: f.querySelectorAll('[required]').length,
+      // Would the browser block this submit if noValidate were not set?
+      blocked: f.checkValidity() === false,
+    };
+  });
+  expect(state.requiredCount, 'no required control exists, so the check below is vacuous').toBeGreaterThan(0);
+  expect(state.blocked, 'no empty required control for the browser to block on').toBe(true);
+  expect(state.noValidate, 'form.noValidate must be true, or the browser vetoes the script').toBe(true);
+
+  const name = form.getByRole('textbox').first();
+  await name.fill('Sita Reddy');
+  await name.press('Enter');
+  await expect(page.getByRole('alert').filter({hasText: SUMMARY_HEADING})).toBeVisible();
+});
+
+test('the form is a landmark named by the page heading', async ({page}) => {
+  await openRegister(page);
+  await expect(page.getByRole('form', {name: FORM_NAME})).toHaveCount(1);
+});
+
+test('before hydration Enter does nothing and nothing typed is lost', async ({page}) => {
+  test.setTimeout(30000);
+  // Refuse the client chunks, so the page never hydrates while Enter is pressed. That
+  // window is not a fast-machine footnote: on the phones this site is built for,
+  // hydration lands seconds after first paint, and that is when a member types.
+  // Blocking rather than delaying keeps the assertion deterministic: a delayed chunk
+  // can land mid-test and make the result depend on timing.
+  await page.route('**/_next/static/**', (route) => route.abort());
+  await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
+  await page.goto('/register', {waitUntil: 'load'});
+
+  const form = page.getByRole('form', {name: FORM_NAME});
+  const name = form.getByRole('textbox').first();
+  await name.fill('Sita Reddy');
+  await name.press('Enter');
+
+  // Still un-hydrated, so this is the pre-hydration path being tested.
+  expect(await page.evaluate(() => (window as any).__mvRegisterFormReady)).toBe(false);
+  // No native GET of /register: same URL, and the typed answer survived it.
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(name).toHaveValue('Sita Reddy');
+});
