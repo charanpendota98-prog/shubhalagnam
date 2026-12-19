@@ -35,22 +35,24 @@ FRAME_BAND = 0.045      # top+bottom dark band >= 4.5% height each = PHOTO_OF_PH
 FRAME_DARK = 28         # band mean kinda + center paina → frame undi
 
 REASONS = {
-    "OK": ("Photo looks clear ✅", "ఫోటో క్లియర్‌గా ఉంది ✅ — admin approval కి వెళ్లింది"),
+    "OK": ("Photo looks clear ✅", "ఫోటో స్పష్టంగా ఉంది ✅ — సిబ్బంది ఆమోదానికి వెళింది"),
     "BAD_FORMAT": ("Not a valid photo file", "ఇది సరైన ఫోటో ఫైల్ కాదు — JPG/PNG/WebP పెట్టండి"),
     "TOO_BIG": ("Photo larger than 5 MB", "ఫోటో 5MB కన్నా పెద్దది — చిన్న ఫోటో పంపండి"),
-    "TOO_SMALL_FILE": ("Photo file is empty/corrupt", "ఫోటో ఖాళీ/పాడైంది — మళ్లీ upload చెయ్యండి"),
+    "TOO_SMALL_FILE": ("Photo file is empty/corrupt", "ఫోటో ఖాళీగా లేదా పాడై ఉంది — మళ్లీ పంపండి"),
     # The English line said only "Image resolution too low" while the Telugu one
     # named the minimum; a member reading English was told the photo was wrong
     # without being told what would be right.
-    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least 350 pixels on the shorter side.", "ఫోటో resolution చాలా తక్కువ — high-quality original photo పెట్టండి (min 350px)"),
-    "IMAGE_DIMENSIONS": ("Image dimensions are too large", "ఫోటో dimensions చాలా ఎక్కువగా ఉన్నాయి — చిన్న resolution ఉన్న copy పంపండి"),
-    "ANIMATED": ("Animated images are not supported", "Animated చిత్రం వద్దు — ఒకే ఫ్రేమ్ ఉన్న అసలు ఫోటో పంపండి"),
+    "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least 350 pixels on the shorter side.", "ఫోటో స్పష్టత చాలా తక్కువ — చిన్న వైపు కనీసం 350 పిక్సెల్‌లు ఉన్న అసలు ఫోటోను ఎంచుకోండి"),
+    "IMAGE_DIMENSIONS": ("Image dimensions are too large", "ఫోటో చాలా పెద్ద పరిమాణంలో ఉంది — అదే ఫోటోను చిన్న పరిమాణంలో పంపండి"),
+    "ANIMATED": ("Animated images are not supported", "కదిలే చిత్రం (GIF) వద్దు — ఒకే ఫ్రేమ్ ఉన్న అసలు ఫోటో పంపండి"),
     "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
-    "TOO_BRIGHT": ("Photo is overexposed/blank", "ఫోటో తెల్లగా/మసకga ఉంది — సరైన ఫోటో పంపండి"),
+    "TOO_BRIGHT": ("Photo is overexposed/blank", "ఫోటో తెల్లగా లేదా ఖాళీగా ఉంది — సరైన ఫోటో పంపండి"),
     "FLAT": ("Image appears blank or nearly uniform", "ఫోటో ఖాళీగా లేదా ఒకే రంగులో ఉంది — స్పష్టమైన అసలు ఫోటోను పంపండి"),
-    "BLURRY": ("Photo is blurry", "ఫోటో blur గా ఉంది — clear/sharp ఫోటో పంపండి"),
-    "GLARE": ("Flash/glare detected — photo of a photo?", "ఫోటోపై flash/glare ఉంది — screen/photo ని తీసినది కాకుండా ORIGINAL ఫోటో పంపండి"),
-    "PHOTO_OF_PHOTO": ("Possible photo-of-photo frame detected", "వేరే ఫోటో చుట్టూ frame ఉన్నట్లుంది — మీ original image‌ను upload చేయండి"),
+    "BLURRY": ("Photo is blurry", "ఫోటో మసకగా ఉంది — స్పష్టమైన ఫోటో పంపండి"),
+    "COMPRESSED": ("This photo has very little detail per pixel, which usually means it was compressed on the way here. If it came through WhatsApp, send it as a document instead of as a photo, or upload the original from your gallery. A different photo works too.",
+                   "ఈ ఫోటోలో పిక్సెల్‌కు చాలా తక్కువ వివరాలు ఉన్నాయి — సాధారణంగా ఫోటో దారిలో కుదించబడినప్పుడు ఇలా జరుగుతుంది. WhatsApp ద్వారా వచ్చిందైతే, ఫోటోగా కాకుండా డాక్యుమెంట్‌గా పంపండి, లేదా గ్యాలరీ నుంచి అసలు ఫోటోను అప్‌లోడ్ చేయండి. మరో ఫోటోను కూడా పంపవచ్చు."),
+    "GLARE": ("Flash/glare detected — photo of a photo?", "ఫోటోపై మెరుపు కనిపిస్తోంది — స్క్రీన్ లేదా మరో ఫోటోను తీసినట్టుంది; అసలు ఫోటో పంపండి"),
+    "PHOTO_OF_PHOTO": ("Possible photo-of-photo frame detected", "మరో ఫోటో చుట్టూ చట్రం కనిపిస్తోంది — మీ అసలు ఫోటోను పంపండి"),
 }
 
 
@@ -163,10 +165,12 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
     blur = _laplacian_var(gray)
     checks["blur_score"] = round(blur, 1)
     if blur < BLUR_VAR:
+        checks["reject_cause"] = "focus"
         return _fail("BLURRY", checks)
     if img.format in ("JPEG", "MPO"):
         density = len(data) / ((w * h) / 1000.0)
         checks["jpeg_density"] = round(density, 1)
         if density < JPEG_DENSITY:
-            return _fail("BLURRY", checks)
+            checks["reject_cause"] = "compression"
+            return _fail("COMPRESSED", checks)
     return _pass(checks)

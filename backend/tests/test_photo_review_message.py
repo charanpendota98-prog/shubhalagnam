@@ -69,7 +69,7 @@ def test_rejection_response_does_not_claim_a_notification_was_sent():
     response = CLIENT.post("/api/admin/photos/review", headers={"x-admin-key": os.environ["ADMIN_KEY"]},
                            json={"tsap_id": member["tsap_id"], "kind": "photo", "decision": "rejected",
                                  "revision": row["revision"], "reason": "Photo is blurry",
-                                 "reason_te": "ఫోటో blur గా ఉంది"})
+                                 "reason_te": "ఫోటో మసకగా ఉంది"})
     assert response.status_code == 200, response.text
     body = response.json()
     message = body["message_telugu"]
@@ -80,4 +80,4 @@ def test_rejection_response_does_not_claim_a_notification_was_sent():
     # The reason is stored for the member's own screen, which is what the message promises.
     stored = next(u for u in M.DB_USERS if u["tsap_id"] == member["tsap_id"])
     assert stored["photo_status"] == "rejected"
-    assert stored["photo_reason_te"] == "ఫోటో blur గా ఉంది"
+    assert stored["photo_reason_te"] == "ఫోటో మసకగా ఉంది"

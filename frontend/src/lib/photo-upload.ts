@@ -136,10 +136,10 @@ export async function prepareProfilePhoto(file: File): Promise<File> {
 export function profilePhotoErrorMessage(code: ProfilePhotoError["code"], telugu: boolean): string {
   const copy = {
     missing: ["Choose a profile photo before continuing.", "కొనసాగించే ముందు ప్రొఫైల్ ఫోటోను ఎంచుకోండి."],
-    type: ["Use a JPEG, PNG, or WebP image. HEIC is accepted only if your browser can read it.", "JPEG, PNG లేదా WebP ఫోటోను ఉపయోగించండి. మీ browser చదవగలిగితే మాత్రమే HEIC పనిచేస్తుంది."],
+    type: ["Use a JPEG, PNG, or WebP image. HEIC is accepted only if your browser can read it.", "JPEG, PNG లేదా WebP ఫోటోను ఉపయోగించండి. మీ బ్రౌజర్ చదవగలిగితే మాత్రమే HEIC పనిచేస్తుంది."],
     size: ["This image is too large. Choose one under 25 MB; it will be compressed before upload.", "ఈ ఫోటో పరిమాణం ఎక్కువగా ఉంది. 25 MB లోపు ఫోటోను ఎంచుకోండి; అప్‌లోడ్‌కు ముందు పరిమాణం తగ్గుతుంది."],
     decode: ["This file could not be read as an image. Choose a valid photo and try again.", "ఈ ఫైల్‌ను ఫోటోగా చదవలేకపోయాం. సరైన ఫోటోను ఎంచుకుని మళ్లీ ప్రయత్నించండి."],
-    dimensions: ["Use a clear image at least 350 × 350 px, with no extreme crop or panorama.", "కనీసం 350 × 350 పిక్సెల్‌ల స్పష్టమైన ఫోటోను ఎంచుకోండి; అతిగా కత్తిరించిన లేదా పొడవైన panorama ఫోటో వద్దు."],
+    dimensions: ["Use a clear image at least 350 × 350 px, with no extreme crop or panorama.", "కనీసం 350 × 350 పిక్సెల్‌ల స్పష్టమైన ఫోటోను ఎంచుకోండి; అతిగా కత్తిరించిన లేదా పొడవైన పనోరమా ఫోటో వద్దు."],
     encode: ["The photo could not be prepared on this device. Try a JPEG or PNG image.", "ఈ పరికరంలో ఫోటోను సిద్ధం చేయలేకపోయాం. JPEG లేదా PNG ఫోటోతో మళ్లీ ప్రయత్నించండి."],
   } as const;
   const entry = copy[code];
