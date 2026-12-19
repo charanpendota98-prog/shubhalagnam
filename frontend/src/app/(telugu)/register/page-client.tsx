@@ -230,9 +230,16 @@ function profileNameCopy(registrant: string, te: boolean) {
 // combined label because it has no religion selected, so the two pages agree.
 function communityCopy(religion: string, te: boolean) {
   const hindu = religion === "Hindu";
-  const other = religion === "Muslim" || religion === "Christian";
+  const christian = religion === "Christian";
+  const other = religion === "Muslim" || christian;
   const noun = hindu ? (te ? "కులం" : "caste") : other ? (te ? "సమాజం" : "community") : (te ? "కులం / సమాజం" : "caste or community");
-  const sub = hindu ? (te ? "ఉపకులం" : "sub-caste") : other ? (te ? "ఉపసమాజం" : "sub-community") : (te ? "ఉపకులం / ఉపసమాజం" : "sub-caste or sub-community");
+  // A Telugu Christian family answers two different questions: caste background
+  // (Mala, Madiga, Reddy, Kamma, Converted) and denomination (CSI, AELC,
+  // Pentecost, Catholic). The second field is the denomination, not a sub-caste.
+  const sub = christian ? (te ? "డినామినేషన్" : "denomination")
+    : hindu ? (te ? "ఉపకులం" : "sub-caste")
+      : other ? (te ? "ఉపసమాజం" : "sub-community")
+        : (te ? "ఉపకులం / ఉపసమాజం" : "sub-caste or sub-community");
   return {
     noun,
     field: te ? `${noun} (${hindu ? "Caste" : other ? "Community" : "Caste / Community"})` : hindu ? "Caste" : "Community",
@@ -240,7 +247,7 @@ function communityCopy(religion: string, te: boolean) {
     custom: te ? `మీ ${noun} పేరు (Enter ${hindu ? "caste" : "community"} name)` : hindu ? "Enter caste name" : "Enter community name",
     fallback: te ? noun : hindu ? "Caste" : "Community",
     // The field renders its own optional marker, so the gloss never repeats one.
-    subField: te ? `${sub} (${hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community"})` : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community",
+    subField: te ? `${sub} (${christian ? "Denomination" : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community"})` : christian ? "Denomination" : hindu ? "Sub-caste" : other ? "Sub-community" : "Sub-caste or sub-community",
     subPlaceholder: te ? `${sub} ఎంచుకోండి…` : "Select a sub-community…",
     subCustom: te ? `${sub} పేరు (Enter subgroup name)` : "Enter subgroup name",
   };

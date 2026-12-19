@@ -1,5 +1,76 @@
 {
   "metadata": "Optional community-reported labels from the registration UI. Not an official or exhaustive classification; self-description is supported.",
+  "muslim_subcastes": {
+    "Chaush": [],
+    "Dudekula": [
+      "Dudekula (Any)",
+      "Laddaf",
+      "Noorbasha",
+      "Pinjari"
+    ],
+    "Labbai": [
+      "Labbi",
+      "Labbai (Any)"
+    ],
+    "Mughal": [
+      "Moghal",
+      "Mughal (Any)"
+    ],
+    "Pathan": [
+      "Khan",
+      "Pathan (Any)"
+    ],
+    "Qureshi": [
+      "Khasab",
+      "Qureshi (Any)"
+    ],
+    "Sheikh": [
+      "Shaik",
+      "Sheikh (Any)"
+    ],
+    "Siddi": [
+      "Habshi",
+      "Siddi (Any)",
+      "Yaba"
+    ],
+    "Syed": [
+      "Sayyad",
+      "Syed (Any)"
+    ]
+  },
+  "christian_denominations": [
+    "Baptist",
+    "Born Again",
+    "Brethren",
+    "Church of God",
+    "CSI",
+    "Lutheran (AELC)",
+    "Methodist",
+    "Other denomination",
+    "Pentecostal",
+    "Roman Catholic",
+    "Salvation Army",
+    "Seventh-day Adventist"
+  ],
+  "held_back": [
+    {
+      "label": "Mehtar",
+      "status": "held for the owner's decision, not omitted by oversight",
+      "reason": "A real Muslim sweeper community in the Telangana BC-A list, but naming a stigmatised community in a public directory is the owner's call, not an agent's. Left out of the offered list on 2026-12-16 until Cherry decides.",
+      "sources": [
+        "Telangana/AP Muslim BC list (Act 26 of 2007 schedule) - Mehtar is BC-A",
+        "Telugu Wikipedia ముస్లింల కులవ్యవస్థ - బిసి-ఎ, మెహతర్ ముస్లిం"
+      ]
+    },
+    {
+      "label": "Jamat / Jamayat",
+      "status": "not used",
+      "reason": "Appears as a separate excluded group in the Telangana schedule, and in speech Telugu Muslims say 'mana jamat' for the congregation, but no source ties it to a specific matrimony community. A word invented to fill a gap is worse than a gap: do not add it without a source.",
+      "sources": [
+        "Telangana/AP Muslim BC list (Act 26 of 2007 schedule) - Jamayat listed under 'Other Muslim groups excluding'"
+      ]
+    }
+  ],
   "hindu_subcastes": {
     "Adi Andhra": [
       "Adi Andhra (Any)",

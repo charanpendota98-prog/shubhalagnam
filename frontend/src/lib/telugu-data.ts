@@ -586,6 +586,9 @@ export interface CasteInfo {
   te: string;
   display: string;
   subcastes: string[];
+  /** One line on what the community is, where a sourced description exists. */
+  gloss?: string;
+  glossTe?: string;
 }
 
 export const CASTES_DETAILED: CasteInfo[] = [
@@ -843,6 +846,75 @@ export const CASTES_DETAILED: CasteInfo[] = [
   subcastes: sortUniqueOptions(community.subcastes),
 })).sort((a, b) => a.en.localeCompare(b.en, "en", { sensitivity: "base" }));
 
+// =========================================================================
+// 🕌 TELUGU MUSLIM COMMUNITIES (ముస్లిం సమాజాలు)
+// =========================================================================
+// Sourced 2026-12-16 from the Telangana/AP Muslim BC-E schedule (Act 26 of 2007,
+// indiacode.nic.in) and from the community names Telugu Muslim families list on
+// Telugu matrimony profiles (telugumatrimony.com/muslim-matrimony,
+// telugushaadi.com). Names a family would say out loud, not a religious studies
+// taxonomy: the previous list carried Ansari, Bohra, Khoja, Memons and Mapila,
+// which Telugu families do not use.
+// Held back, not forgotten: Mehtar (real, but naming a stigmatised community in a
+// public directory is the owner's decision) and "Jamat" (could not be sourced as a
+// community label). See backend/community_catalog.json → held_back.
+export const MUSLIM_COMMUNITIES_DETAILED: CasteInfo[] = [
+  { en: "Caste No Bar", te: "కుల పట్టింపు లేదు", display: "కుల పట్టింపు లేదు (Caste No Bar)", subcastes: [] },
+  { en: "Chaush", te: "చౌష్", display: "చౌష్ (Chaush)", subcastes: [] , gloss: "Hadhrami-Yemeni families, concentrated around Barkas in Hyderabad.", glossTe: "హైదరాబాద్ బార్కాస్ ప్రాంతంలో ఉండే హద్రమౌత్ (యెమెన్) వంశీయుల కుటుంబాలు." },
+  {
+    en: "Dudekula", te: "దూదేకుల", display: "దూదేకుల (Dudekula)",
+    subcastes: ["Dudekula (Any)", "Noorbasha", "Laddaf", "Pinjari"],
+    gloss: "Telugu-speaking cotton carders; also called Noorbasha, Laddaf or Pinjari.",
+    glossTe: "తెలుగు మాట్లాడే పత్తి దూదేకుల వర్గం; నూర్‌బాషా, లద్దాఫ్, పింజారి అని కూడా అంటారు."
+  },
+  { en: "Labbai", te: "లబ్బాయి", display: "లబ్బాయి (Labbai)", subcastes: ["Labbai (Any)", "Labbi"] , gloss: "Tamil-origin Muslim trading families settled in Andhra and Telangana.", glossTe: "ఆంధ్ర, తెలంగాణలో స్థిరపడిన తమిళ మూలాల వర్తక కుటుంబాలు." },
+  { en: "Mughal", te: "మొఘల్", display: "మొఘల్ (Mughal)", subcastes: ["Mughal (Any)", "Moghal"] , gloss: "Families who claim Mughal descent.", glossTe: "మొఘల్ వంశానికి చెందినమని చెప్పుకునే కుటుంబాలు." },
+  { en: "Other Muslim", te: "ఇతర ముస్లిం", display: "ఇతర ముస్లిం (Other Muslim)", subcastes: [] },
+  { en: "Pathan", te: "పఠాన్", display: "పఠాన్ (Pathan)", subcastes: ["Pathan (Any)", "Khan"] , gloss: "Families who claim Pashtun descent; also called Khan.", glossTe: "పఠాన్ (పష్తూన్) వంశీయుల కుటుంబాలు; ఖాన్ అని కూడా అంటారు." },
+  { en: "Qureshi", te: "ఖురేషి", display: "ఖురేషి (Qureshi)", subcastes: ["Qureshi (Any)", "Khasab"] , gloss: "Butcher families; also called Khasab.", glossTe: "కసాయి వృత్తి కుటుంబాలు; ఖసబ్ అని కూడా అంటారు." },
+  { en: "Sheikh", te: "షేక్", display: "షేక్ (Sheikh)", subcastes: ["Sheikh (Any)", "Shaik"] , gloss: "The broadest Muslim community label in Telangana, used by many local convert and trader families.", glossTe: "తెలంగాణలో అత్యధిక మంది ఉపయోగించే ముస్లిం సమాజ పేరు." },
+  { en: "Siddi", te: "సిద్ధి", display: "సిద్ధి (Siddi)", subcastes: ["Siddi (Any)", "Yaba", "Habshi"] , gloss: "African-descent families; also called Habshi or Yaba.", glossTe: "ఆఫ్రికా మూలాల కుటుంబాలు; హబ్షి, యాబ అని కూడా అంటారు." },
+  { en: "Syed", te: "సయ్యద్", display: "సయ్యద్ (Syed)", subcastes: ["Syed (Any)", "Sayyad"] , gloss: "Families who claim descent from the Prophet; the strictest marriage line among Telugu Muslims.", glossTe: "ప్రవక్త వంశీయులమని చెప్పుకునే కుటుంబాలు; వివాహంలో కఠినమైన సరిహద్దు." },
+].map((community) => ({
+  ...community,
+  subcastes: sortUniqueOptions(community.subcastes),
+})).sort((a, b) => a.en.localeCompare(b.en, "en", { sensitivity: "base" }));
+
+// =========================================================================
+// ✝️ TELUGU CHRISTIAN COMMUNITIES (క్రైస్తవ సమాజాలు)
+// =========================================================================
+// Caste background is the community (the equivalent of Reddy or Kamma), and the
+// denomination is a separate question answered by CHRISTIAN_DENOMINATIONS. Both
+// are real: Telugu Christian matrimony sites list "Christian, Mala" and
+// "Christian, Madiga" (gtcmatrimony.com, matchfinder.in) while the big Telugu
+// sites list CSI, Lutheran and Pentecost instead (telugumatrimony.com). Flattening
+// the two into one list would ask a member to choose between a community and a
+// church, so the directory and registration keep them apart.
+export const CHRISTIAN_COMMUNITIES_DETAILED: CasteInfo[] = [
+  { en: "Caste No Bar", te: "కుల పట్టింపు లేదు", display: "కుల పట్టింపు లేదు (Caste No Bar)", subcastes: [] },
+  { en: "Converted Christian", te: "మతం మారిన క్రైస్తవులు", display: "మతం మారిన క్రైస్తవులు (Converted Christian)", subcastes: [] , gloss: "Families who do not claim a caste background.", glossTe: "కుల నేపథ్యం చెప్పుకోని క్రైస్తవ కుటుంబాలు." },
+  { en: "Kamma", te: "కమ్మ", display: "కమ్మ (Kamma)", subcastes: [] , gloss: "Kamma families who converted; mainly in the Guntur area.", glossTe: "మతం మారిన కమ్మ కుటుంబాలు; ఎక్కువగా గుంటూరు ప్రాంతంలో." },
+  { en: "Madiga", te: "మాదిగ", display: "మాదిగ (Madiga)", subcastes: [] , gloss: "Dalit community; Christian Madigas are BC-C, not SC.", glossTe: "దళిత సమాజం; క్రైస్తవ మాదిగలు BC-C, SC కాదు." },
+  { en: "Mala", te: "మాల", display: "మాల (Mala)", subcastes: [] , gloss: "Dalit community; most Telugu Protestant converts came from here, and Christian Malas are BC-C.", glossTe: "దళిత సమాజం; తెలుగు ప్రొటెస్టంట్ మతమార్పిడిలో ఎక్కువ మంది ఇక్కడి నుంచే; క్రైస్తవ మాలలు BC-C." },
+  { en: "Other Christian", te: "ఇతర క్రైస్తవ", display: "ఇతర క్రైస్తవ (Other Christian)", subcastes: [] },
+  { en: "Reddy", te: "రెడ్డి", display: "రెడ్డి (Reddy)", subcastes: [] , gloss: "Reddy families who converted, in Guntur and Rayalaseema.", glossTe: "మతం మారిన రెడ్డి కుటుంబాలు; గుంటూరు, రాయలసీమ ప్రాంతాల్లో." },
+].map((community) => ({
+  ...community,
+  subcastes: sortUniqueOptions(community.subcastes),
+})).sort((a, b) => a.en.localeCompare(b.en, "en", { sensitivity: "base" }));
+/** Denominations Telugu Christian families name as their own. */
+export const CHRISTIAN_DENOMINATIONS: string[] = sortUniqueOptions([
+  "Baptist", "Born Again", "Brethren", "Church of God", "CSI", "Lutheran (AELC)",
+  "Methodist", "Other denomination", "Pentecostal", "Roman Catholic",
+  "Salvation Army", "Seventh-day Adventist",
+]);
+
+export const MUSLIM_SUBCASTES: Record<string, string[]> = (() => {
+  const map: Record<string, string[]> = {};
+  MUSLIM_COMMUNITIES_DETAILED.forEach((c) => { map[c.en] = c.subcastes; });
+  return map;
+})();
+
 export const CASTES: string[] = sortUniqueOptions(CASTES_DETAILED.map((c) => c.en));
 
 export const CASTE_TELUGU: Record<string, string> = (() => {
@@ -851,6 +923,9 @@ export const CASTE_TELUGU: Record<string, string> = (() => {
     "Viswakarma": "విశ్వబ్రాహ్మణ",
     "Yadav": "యాదవ",
     "Mangali": "నాయీ బ్రాహ్మణ",
+    "Agnikula Kshatriya": "అగ్నికుల క్షత్రియ",
+    "Kshatriya": "క్షత్రియ",
+    "Valmiki": "వాల్మీకి",
   };
   CASTES_DETAILED.forEach((c) => { map[c.en] = c.te; });
   return map;
@@ -873,13 +948,69 @@ export const CASTE_SUBCASTES: Record<string, string[]> = (() => {
 
 export const RELIGIONS = ["Hindu", "Muslim", "Christian"] as const;
 
+/** Religion names as a Telugu page writes them; the directory prints these on every card. */
+export const RELIGION_TELUGU: Record<string, string> = {
+  Hindu: "హిందూ",
+  Muslim: "ముస్లిం",
+  Christian: "క్రైస్తవ",
+};
+
 /** Locally bundled fallback while the community list API is unavailable. */
 export const COMMUNITIES_BY_RELIGION: Record<string, string[]> = {
   Hindu: sortUniqueOptions([...CASTES, "Agnikula Kshatriya", "Dasari", "Jalari", "Jogi", "Kshatriya",
     "Mangali", "Vadabalija", "Valmiki", "Viswakarma", "Vysya", "Yadav", OTHER_COMMUNITY_OPTION]),
-  Muslim: sortUniqueOptions(["Ansari", "Bohra", "Dudekula", "Khoja", "Labab", "Mapila", "Memons", "Mughal", "Pathan", "Qureshi", "Sheikh", "Syed", "Other Muslim", OTHER_COMMUNITY_OPTION]),
-  Christian: sortUniqueOptions(["Baptist", "CSI", "Lutheran", "Marthoma", "Methodist", "Orthodox", "Pentecostal", "Roman Catholic", "Seventh-day Adventist", "Other Christian", OTHER_COMMUNITY_OPTION]),
+  Muslim: sortUniqueOptions(["Caste No Bar", "Chaush", "Dudekula", "Labbai", "Mughal", "Other Muslim", "Pathan", "Qureshi", "Sheikh", "Siddi", "Syed", OTHER_COMMUNITY_OPTION]),
+  Christian: sortUniqueOptions(["Caste No Bar", "Converted Christian", "Kamma", "Madiga", "Mala", "Other Christian", "Reddy", OTHER_COMMUNITY_OPTION]),
 };
+
+const CATALOGUE_BY_RELIGION: Record<string, CasteInfo[]> = {
+  Hindu: CASTES_DETAILED,
+  Muslim: MUSLIM_COMMUNITIES_DETAILED,
+  Christian: CHRISTIAN_COMMUNITIES_DETAILED,
+};
+
+/** A registration option that is an alias of a catalogued community (Vysya, Yadav,
+ *  Valmiki...) still gets its own card, with the alias's Telugu label and list. */
+function registrationEntry(religion: string, name: string): CasteInfo & { religion: string } {
+  const known = CATALOGUE_BY_RELIGION[religion].find((community) => community.en === name);
+  if (known) return { ...known, religion };
+  const te = CASTE_TELUGU[name] || name;
+  return { en: name, te, display: `${te} (${name})`, subcastes: CASTE_SUBCASTES[name] || [], religion };
+}
+
+/**
+ * Every registration community, tagged with the religion that offers it.
+ *
+ * Built from COMMUNITIES_BY_RELIGION rather than from the catalogues alone, so the
+ * directory lists exactly what registration offers and the counts on the page match
+ * /api/castes. The self-described option closes each religion's block: a generic
+ * "none of these" is the last thing a member should read, not the first.
+ */
+// A member scanning for their own community should not read past a no-preference
+// option first, so the generic entries close each block in this order. The
+// registration lists and the API stay alphabetical; this is display order only.
+export const GENERIC_COMMUNITY_ORDER: string[] = [
+  "Caste No Bar",
+  "Other Muslim",
+  "Other Christian",
+  OTHER_COMMUNITY_OPTION,
+];
+
+export function genericCommunityRank(name: string): number {
+  const index = GENERIC_COMMUNITY_ORDER.indexOf(name);
+  return index === -1 ? -1 : index;
+}
+
+export const REGISTRATION_COMMUNITIES: Array<CasteInfo & { religion: string }> = (
+  ["Hindu", "Muslim", "Christian"] as const
+).flatMap((religion) => {
+  const entries = COMMUNITIES_BY_RELIGION[religion].map((name) => registrationEntry(religion, name));
+  const named = entries.filter((entry) => genericCommunityRank(entry.en) === -1);
+  const generic = entries
+    .filter((entry) => genericCommunityRank(entry.en) !== -1)
+    .sort((a, b) => genericCommunityRank(a.en) - genericCommunityRank(b.en));
+  return [...named, ...generic];
+});
 
 export const MOTHER_TONGUES = ["Telugu", "Urdu", "Hindi", "Tamil", "Kannada", "English", "Other"];
 

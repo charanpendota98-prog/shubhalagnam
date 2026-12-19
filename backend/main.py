@@ -2184,7 +2184,10 @@ def control_add_profile(payload: dict, request: Request):
     height = clean(d.get("height", ""), 12, "control_add_profile:height")
     religion = req_choice(d.get("religion"), "religion", MP.RELIGIONS)
     community_options = MP.castes_for(religion)["castes"]
-    if str(d.get("caste", "")).strip() == "Other / self-described":
+    if str(d.get("caste", "")).strip() in MP.legacy_communities(religion):
+        # A label retired from the offered list stays valid for a profile that holds it.
+        caste = str(d.get("caste", "")).strip()
+    elif str(d.get("caste", "")).strip() == "Other / self-described":
         caste = clean(d.get("caste_custom", ""), 100, "control_add_profile:caste_custom")
         if len(caste) < 2:
             raise HTTPException(400, "Enter the member-provided community name")
@@ -3835,7 +3838,10 @@ async def register(
             children, "children", ["None", "1", "2", "3", "4+"], required=False, default="")
 
         community_options = MP.castes_for(religion)["castes"]
-        if str(caste or "").strip() == "Other / self-described":
+        if str(caste or "").strip() in MP.legacy_communities(religion):
+            # A label retired from the offered list stays valid for a profile that holds it.
+            caste = str(caste or "").strip()
+        elif str(caste or "").strip() == "Other / self-described":
             caste = req_text(caste_custom, "caste_custom", 2, 100, required=True)
         else:
             caste = req_choice(caste, "caste", community_options)
@@ -15059,6 +15065,13 @@ def api_admin_poster_gaps(payload: dict, request: Request):
 TS_DISTRICTS_LIST = CANONICAL_TS_DISTRICTS
 AP_DISTRICTS_LIST = CANONICAL_AP_DISTRICTS
 HINDU_COMMUNITY_OPTIONS = MP.castes_for("Hindu")["castes"]
+MUSLIM_COMMUNITY_OPTIONS = MP.castes_for("Muslim")["castes"]
+CHRISTIAN_COMMUNITY_OPTIONS = MP.castes_for("Christian")["castes"]
+COMMUNITY_OPTIONS_BY_RELIGION = {
+    "Hindu": HINDU_COMMUNITY_OPTIONS,
+    "Muslim": MUSLIM_COMMUNITY_OPTIONS,
+    "Christian": CHRISTIAN_COMMUNITY_OPTIONS,
+}
 
 
 @app.get("/api/districts")
@@ -15085,7 +15098,13 @@ def api_districts_stats():
 
 @app.get("/api/castes")
 def api_castes_list():
-    """Return alphabetized Hindu community labels and member-entered counts."""
+    """Return alphabetized community labels per religion with member-entered counts.
+
+    The site serves Hindu, Muslim and Christian members, so the directory cannot be
+    a Hindu-only list: a Muslim or Christian member opening it would find nothing of
+    theirs. The top-level castes/communities/counts keys stay Hindu-only for older
+    clients; `religions` carries every served religion.
+    """
     counts: dict = {}
     for u in DB_USERS:
         if not _is_approved_profile(u):
@@ -15093,7 +15112,15 @@ def api_castes_list():
         c = str(u.get("caste") or "").strip()
         if c:
             counts[c] = counts.get(c, 0) + 1
-    options = [{"caste": c, "count": counts.get(c, 0)} for c in HINDU_COMMUNITY_OPTIONS]
+    religions = [
+        {
+            "religion": religion,
+            "total": len(options),
+            "communities": [{"caste": c, "count": counts.get(c, 0)} for c in options],
+        }
+        for religion, options in COMMUNITY_OPTIONS_BY_RELIGION.items()
+    ]
+    options = religions[0]["communities"]
     return {
         "success": True,
         "total_castes": len(HINDU_COMMUNITY_OPTIONS),
@@ -15103,6 +15130,8 @@ def api_castes_list():
         "counts": counts,
         "allow_custom": True,
         "is_exhaustive": False,
+        "religions": religions,
+        "total_all_communities": sum(item["total"] for item in religions),
         "note": "Community labels are optional aids, not an official exhaustive classification. Self-described names are accepted.",
         "message_telugu": "💍 ఎంపిక చేసిన సమాజాల జాబితా • మీ పేరును స్వయంగా నమోదు చేయవచ్చు",
     }
