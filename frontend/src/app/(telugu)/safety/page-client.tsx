@@ -28,7 +28,7 @@ function TipIcon({ icon }: { icon: string }) {
   return <Icon className="inline-block h-4 w-4 align-text-bottom mr-1" aria-hidden="true" focusable="false" />;
 }
 
-type Tip = { icon: string; title: string; telugu: string };
+type Tip = { icon: string; title: string; title_en?: string; telugu: string; en?: string };
 type Cat = { key: string; en: string; te: string; severity: string; desc: string };
 
 export default function SafetyPage() {
@@ -266,12 +266,16 @@ export default function SafetyPage() {
 
         {/* ---- tips ---- */}
         <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
-          <div className="font-bold text-maroon text-[16px]"><Lightbulb className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "భద్రతా సూచనలు (తెలుగులో చదవండి — 2 నిమిషాలు)" : "Safety tips (read in Telugu — 2 minutes)"}</div>
-          <div className="mt-3 grid md:grid-cols-2 gap-3">
+          <div className="font-bold text-maroon text-[16px]"><Lightbulb className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "భద్రతా సూచనలు" : "Safety tips"}</div>
+          <div className="mt-3 grid md:grid-cols-2 gap-3" data-testid="safety-tips">
             {tips.map((t) => (
               <div key={t.title} className="bg-cream rounded-2xl p-3 border border-gold/25">
-                <div className="font-bold text-[13px] text-ink"><TipIcon icon={t.icon} />{t.title}</div>
-                <div className="text-[12px] text-gray-700 mt-1 telugu">{t.telugu}</div>
+                {/* The API sends both languages for every tip. The English page renders the
+                    English copy; it never falls back to the Telugu, because a Telugu tip on
+                    an English page is unreadable to the member who needs it, and a blank card
+                    is caught by the test rather than shipped quietly. */}
+                <div className="font-bold text-[13px] text-ink"><TipIcon icon={t.icon} />{te ? t.title : (t.title_en || "")}</div>
+                <div className={`text-[12px] text-gray-700 mt-1${te ? " telugu" : ""}`}>{te ? t.telugu : (t.en || "")}</div>
               </div>
             ))}
             {!tips.length && <div className="text-[12px] text-gray-500">{te ? "Load అవుతుంది…" : "Loading…"}</div>}

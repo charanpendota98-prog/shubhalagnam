@@ -64,7 +64,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
     return (
       <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
         <div className="font-bold text-emerald-900 text-[14px]">{te ? "✅ రిక్వెస్ట్ రిజిస్టర్ అయింది" : "✅ Request recorded"}</div>
-        <div className="text-[12px] text-emerald-800 mt-1 telugu">{msg?.text}</div>
+        <div className={`text-[12px] text-emerald-800 mt-1${te ? " telugu" : ""}`}>{msg?.text}</div>
         <div className="text-[11px] text-emerald-700 mt-2">
           {te ? <>మీకు అనుకూలమైనప్పుడు <LocaleAnchor href="/register" className="underline font-bold">ఉచిత నమోదు</LocaleAnchor> ప్రారంభించండి.</> : <>Register for free whenever you are ready: <LocaleAnchor href="/register" className="underline font-bold">Create a profile</LocaleAnchor>.</>}
         </div>
@@ -79,7 +79,7 @@ export default function QuickLead({ source = "site", compact = false }: { source
           <div className="text-2xl">📱</div>
           <div className="flex-1 min-w-0">
             <div className="font-bold text-[14px]">{te ? "రిజిస్ట్రేషన్ హెల్ప్ కావాలా?" : "Need help with registration?"}</div>
-            <div className="text-[11px] opacity-90 telugu">{te ? "Follow-up రిక్వెస్ట్ పంపండి. సంప్రదింపు/సమయం అందుబాటుపై ఆధారపడుతుంది." : "Request a follow-up. Contact and timing depend on availability."}</div>
+            <div className={`text-[11px] opacity-90${te ? " telugu" : ""}`}>{te ? "Follow-up రిక్వెస్ట్ పంపండి. సంప్రదింపు/సమయం అందుబాటుపై ఆధారపడుతుంది." : "Request a follow-up. Contact and timing depend on availability."}</div>
           </div>
           <button type="button" onClick={() => setOpen(true)} className="shrink-0 gold-gradient text-maroon font-bold text-[13px] px-4 py-2.5 rounded-xl">
             Start
