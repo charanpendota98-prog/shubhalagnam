@@ -532,7 +532,12 @@ jobs:
             echo "narrowed dispatch, not a gate: coverage comparison skipped"
             exit 0
           fi
-          files=$(node -e 'const s=require("./package.json").scripts["test:visual"];const f=s.split(/\s+/).filter(x=>x.startsWith("tests/"));process.stdout.write(f.join(" "))')
+          # The run set is discovered, not listed, so ask the discovery for it.
+          # Parsing package.json for "tests/" tokens stopped working the moment
+          # test:visual became a command rather than a list, and the completeness
+          # gate then counted every spec in tests/ while the shards ran only the
+          # discovered ones - 2136 against 2062.
+          files=$(node scripts/visual-specs.mjs --list-files)
           expected=$(npx playwright test $files --list 2>/dev/null | grep -oE 'Total: [0-9]+ test' | grep -oE '[0-9]+' | tail -1)
           echo "the suite lists ${expected} tests"
           test -n "${expected}" && test "${expected}" -gt 0
