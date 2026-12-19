@@ -217,7 +217,7 @@ export default function AdminPhotosPage() {
                         ) : "photo_source" in checks ? (
                           <span>{te ? "మూల సంకేతం ఏదీ దొరకలేదు." : "No origin signal found for this photo."}</span>
                         ) : (
-                          <span>{te ? "ఫోటో మూలం ఇంకా తనిఖీ చేయబడలేదు — ఈ బిల్డ్‌లో మూల తనిఖీ లేదు." : "Photo origin is not checked yet: this build has no source check."}</span>
+                          <span>{te ? "ఫోటో మూలం ఇంకా తనిఖీ చేయబడలేదు — ఈ ఫోటోకి ఫలితం నమోదు కాలేదు." : "Photo origin is not checked yet - no result was recorded for this photo."}</span>
                         )}
                       </dd>
                     </div>
