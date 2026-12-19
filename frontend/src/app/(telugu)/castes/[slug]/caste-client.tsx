@@ -84,7 +84,7 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
           </h1>
           <p className="mt-2 text-[13px] md:text-sm opacity-90 telugu max-w-3xl">
             {te ? (
-              <>{caste.name} {roleTelugu} సంబంధాలు — {where}. సభ్యులు అందించిన ప్రొఫైల్ వివరాలు; వ్యక్తిగత వివరాలు స్వతంత్రంగా వెరిఫై చేయము. ఫోన్ OTP పూర్తయితే అది ఫోన్ యాక్సెస్‌నే సూచిస్తుంది, DOB వెరిఫికేషన్ కాదు. అంగీకారం తర్వాత సంప్రదింపు వివరాలు పంచుకునే ముందు స్వయంగా నిర్ధారించుకోండి.</>
+              <>{caste.name} {roleTelugu} సంబంధాలు — {where}. సభ్యులు అందించిన ప్రొఫైల్ వివరాలు; వ్యక్తిగత వివరాలు స్వతంత్రంగా వెరిఫై చేయము. ఫోన్ OTP పూర్తయితే అది ఆ ఫోన్ నంబర్ మాత్రమే నిర్ధారిస్తుంది, DOB వెరిఫికేషన్ కాదు. అంగీకారం తర్వాత సంప్రదింపు వివరాలు పంచుకునే ముందు స్వయంగా నిర్ధారించుకోండి.</>
             ) : (
               <>{caste.name} {roleEn} matches — {where}. Profiles are member-submitted; personal details are not independently verified. Phone OTP, when completed, confirms access to a number—not DOB or identity. Confirm details independently before sharing contact information.</>
             )}
@@ -105,11 +105,11 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
             </Link>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "OTP = ఫోన్ నంబర్ యాక్సెస్ మాత్రమే" : "Phone OTP (if completed) ≠ identity verification"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోన్ OTP (పూర్తయితే) ≠ గుర్తింపు వెరిఫికేషన్" : "Phone OTP (if completed) ≠ identity verification"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "పుట్టిన తేదీ సభ్యుడు ఇచ్చినది" : "DOB supplied by member"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "ఫోటో గోప్యత నియంత్రణలు ఐచ్ఛికం" : "Optional photo privacy controls"}</span>
             <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "మొదటి 3 ఆసక్తి రిక్వెస్ట్‌లు ఉచితం" : "First 3 requests free"}</span>
-            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "డిక్లైన్ చేసిన రిక్వెస్ట్‌లు: రీఫండ్ పాలసీ" : "Declined requests: credit-refund policy"}</span>
+            <span className="bg-white/10 border border-white/20 px-3 py-1 rounded-full">{te ? "నిరాకరించిన రిక్వెస్ట్‌లు: క్రెడిట్ రీఫండ్ పాలసీ" : "Declined requests: credit-refund policy"}</span>
           </div>
         </div>
       </section>
