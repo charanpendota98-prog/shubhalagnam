@@ -127,6 +127,7 @@ import production_gates as PRODUCTION_GATES
 import auth_policy as AUTH_POLICY
 import observability as OBS  # optional scrape surface; no PII labels
 import ecosystem3 as ECOSYSTEM3
+import profile_grants as PROFILE_GRANTS  # P1-9 per-viewer grants + access log
 import identity_repo as IDENTITY_REPO
 import phase2_store as PHASE2
 import enterprise_sql as ESQL
@@ -135,6 +136,7 @@ from routers.ecosystem_router import build_ecosystem_router
 from routers.phase2_router import build_phase2_router
 from routers.enterprise_router import build_enterprise_router
 from routers.support_bot_router import build_support_bot_router
+from routers.profile_grants_router import build_profile_grants_router
 
 _PRODUCTION_ENV_NAMES = {"production", "prod", "live"}
 _WA_PAIRING_COOLDOWNS: Dict[tuple[str, str], float] = {}
@@ -2621,6 +2623,27 @@ def _regenerate_profile_card_locked(profile: Dict[str, Any]) -> bool:
         else:
             card_input["photo_url"] = ""  # internal path is the only image source
 
+    # P1-9: the same card without the photo, for a viewer who may see the birth facts
+    # but not the photo. Restricting privacy must not make a member disappear from the
+    # lists that render a card, so a per-viewer-photo member still has something to show.
+    variant_target = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}-nophoto.png")
+    variant_temporary = f"{variant_target}.tmp-{secrets.token_hex(8)}.png"
+    try:
+        variant_input = copy.deepcopy(profile)
+        variant_input["photo_path"] = ""
+        variant_input["photo_url"] = ""
+        create_pro_card(variant_input, variant_temporary)
+        os.replace(variant_temporary, variant_target)
+    except Exception:
+        try:
+            os.remove(variant_temporary)
+        except OSError:
+            pass
+        try:
+            os.remove(variant_target)
+        except OSError:
+            pass
+
     try:
         create_pro_card(card_input, temporary)
         os.replace(temporary, target)
@@ -2706,8 +2729,47 @@ def guarded_profile_photo(filename: str, request: Request):
                 has_signed_or_granted_access = True
             elif viewer_id and any(ECOSYSTEM3.has_photo_access(viewer_id, oid) for oid in owner_ids if oid):
                 has_signed_or_granted_access = True
+            elif viewer_id and PROFILE_GRANTS.photo_access_granted(owner_ids, viewer_id):
+                # P1-9: the member's own per-viewer grant counts exactly like an
+                # approved photo-access request; nothing else about this route changes.
+                has_signed_or_granted_access = True
         except Exception:
             has_signed_or_granted_access = False
+
+    # A member's photograph is not a public asset. The profile JSON and the card PNG both
+    # require a session, and the site tells visitors that a photo comes after free
+    # registration, so a file a member owns is refused to a caller with no identity. The
+    # exceptions are proofs of authorisation rather than absences of it: a valid signed
+    # photo token, an approved photo-access grant, and a staff caller reading through the
+    # moderation path below, which authenticates with a staff key rather than a member
+    # token. A file no member owns that a CMS page publishes stays public: editorial media,
+    # not a member's photo.
+    if owners and not viewer_id and not has_signed_or_granted_access:
+        try:
+            staff_caller = admin_role(request) in ("owner", "staff")
+        except Exception:
+            staff_caller = False
+        if not staff_caller:
+            raise HTTPException(404, "Photo not found")
+
+    # P1-9 - a member who set photo sharing to per-viewer lets in only the
+    # viewers they granted. This runs before the public-reference allowance on
+    # purpose: the member's per-viewer choice is narrower than "my photo is
+    # public", so it wins, and staff keep their existing moderation path below.
+    # The gate is consulted whether or not an owner resolved. An empty owner list
+    # means no member's setting can allow the file, so skipping the gate there would
+    # leave the decision to the public-reference allowance further down. The one case
+    # the gate does not cover is a file that is public only because a CMS page
+    # references it and no member owns it: that is standalone editorial media with no
+    # member setting to consult, and it is not a member's photo.
+    if not is_owner and (owners or not has_public_photo_reference):
+        try:
+            staff_view = admin_role(request) in ("owner", "staff")
+        except Exception:
+            staff_view = False
+        if not staff_view and not PROFILE_GRANTS.photo_view_allowed(owner_ids, viewer_id, surface="photo"):
+            # Same uniform 404 as the other refusals: never confirm a private upload exists.
+            raise HTTPException(404, "Photo not found")
 
     if not has_public_photo_reference and not is_owner and not has_signed_or_granted_access:
         try:
@@ -2717,7 +2779,10 @@ def guarded_profile_photo(filename: str, request: Request):
             raise HTTPException(404, "Photo not found")
 
     path = _media_file(PHOTO_MEDIA_DIR, filename)
-    cache = PUBLIC_PHOTO_CACHE_CONTROL if has_public_photo_reference else "private, no-store"
+    # A member photograph is never publicly cacheable, whatever its approval state: the
+    # member's own browser may keep it and nothing between the member and the server may.
+    # Only standalone CMS media, which no member owns, keeps the public cache.
+    cache = "private, no-store" if owners else PUBLIC_PHOTO_CACHE_CONTROL
     return FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
 
 
@@ -2747,13 +2812,35 @@ def guarded_profile_card(filename: str, request: Request):
         raise HTTPException(404, "Card not found")
     if viewer_id and not is_owner and safety.is_blocked(viewer_id, tsap_id, DB_BLOCKS):
         raise HTTPException(404, "Card not found")
-    if not is_owner:
+    # Read the role without the abuse counter that require_admin bumps on every
+    # refusal: a member opening a card is not an abuse event.
+    try:
+        staff_view = admin_role(request) in ("owner", "staff")
+    except Exception:
+        staff_view = False
+    if not staff_view:
         if _member_viewer(request) is None:
-            try:
-                require_admin(request, staff_ok=True)
-            except HTTPException:
-                # Same uniform 404 as a private card: do not confirm the record exists.
+            # Same uniform 404 as a private card: do not confirm the record exists.
+            raise HTTPException(404, "Card not found")
+        # P1-9: this card renders star, gothram and rasi and embeds the photo when the
+        # photo is approved and not private, so it obeys the same per-viewer decision as the
+        # profile and the photo route. The approval check for a non-owner is already made
+        # above, once, and is deliberately not repeated here. A member who restricts photos
+        # to named viewers withholds the card from everyone else as well. A viewer who is
+        # allowed the birth details but not the photo gets the monogram card rendered below
+        # instead of nothing, so the card still works without showing the photo.
+        if not is_owner:
+            if not PROFILE_GRANTS.birth_public_visible(tsap_id, viewer_id, surface="card"):
                 raise HTTPException(404, "Card not found")
+            if not PROFILE_GRANTS.photo_view_allowed([tsap_id], viewer_id, surface="card"):
+                # The member shares birth details but keeps the photo to chosen viewers:
+                # serve the monogram variant rather than nothing, so the card still works.
+                variant = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}-nophoto.png")
+                if not os.path.exists(variant):
+                    raise HTTPException(404, "Card not found")
+                return FileResponse(variant, media_type="image/png",
+                                    headers={"Cache-Control": "private, no-store",
+                                             "X-Content-Type-Options": "nosniff"})
     path = _media_file(CARD_MEDIA_DIR, filename)
     cache = "private, no-store"
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": cache,
@@ -2838,6 +2925,16 @@ def guarded_voice_intro(filename: str, request: Request):
     owner_ids = {str(u.get("tsap_id", "")).strip().upper() for u in owners}
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
     is_owner = bool(viewer_id and viewer_id in owner_ids)
+    # AN OPTED-IN VOICE INTRO IS PUBLIC ON PURPOSE, and this route does not require a session.
+    # An earlier cut of this series copied the photograph's session rule here, on the argument
+    # that a recording is at least as identifying as a picture. That argument is about
+    # sensitivity, and the decision about publication is the member's: the opt-in (voice_private
+    # false) is the consent that makes the clip theirs to publish, and main served it to an
+    # anonymous caller for exactly that reason. A grants refactor is not the place to withdraw a
+    # member-facing capability, and doing it silently would have made a member's opted-in clip
+    # 404 for every logged-out listener while the metadata still said has_voice true.
+    # What still holds: a clip the member has NOT opted in to is refused, with the same 404 a
+    # hidden clip gets (below), and a block still refuses even when the URL is already known.
     # A block must hold even when the clip URL is already known to the viewer.
     if viewer_id and not is_owner and any(
             safety.is_blocked(viewer_id, oid, DB_BLOCKS) for oid in owner_ids if oid):
@@ -3276,6 +3373,31 @@ async def _security_middleware(request: Request, call_next):
         pass
     return response
 
+
+@app.middleware("http")
+async def _viewer_scope_middleware(request: Request, call_next):
+    """P1-9 - bind the signed-in member for the whole request.
+
+    The per-viewer grant check runs inside ``interest.safe_user``, the one
+    serializer every public profile surface goes through, and that function is
+    reached from routes that never pass a Request along (home strips, similar
+    profiles, match lists, alerts). Binding the identity once here is what makes
+    the check run on every read surface rather than only on the routes that
+    happen to carry a viewer id. It fails closed: no identity, no granted field.
+    """
+    viewer_id = ""
+    try:
+        identity = token_from_request(request)
+        candidate = str((identity or {}).get("tsap_id") or "").strip().upper()
+        if candidate and not candidate.startswith("VENDOR:"):
+            viewer_id = candidate
+    except Exception:
+        viewer_id = ""
+    token = PROFILE_GRANTS.bind_viewer(viewer_id)
+    try:
+        return await call_next(request)
+    finally:
+        PROFILE_GRANTS.clear_viewer(token)
 
 # 🛡️ CORS FIX (P0, re-verified): mundu "*" + credentials (browser security hole).
 # Ippudu strict env allowlist ONLY — the previous `allow_origin_regex=r".*"` here
@@ -4678,8 +4800,12 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     is_owner = bool(authenticated_id and authenticated_id == str(user.get("tsap_id", "")).strip().upper())
     if not is_owner and not _is_approved_profile(user):
         raise HTTPException(404, "Approved active profile not found")
-    if viewer and not is_owner and safety.is_blocked(authenticated_id, str(user.get("tsap_id", "")), DB_BLOCKS):
-        raise HTTPException(404, "Approved active profile not found")
+    # A blocked viewer is served exactly what a stranger is served, byte for byte, so the
+    # answer cannot be used to learn that a block exists. A 404 here was the disclosure:
+    # the profile exists for everyone else, so "not found" told the blocked member what
+    # the blocker decided. The block still fails closed on every route that can act -
+    # interests, contact reveal, shortlist, matches - because those are where the block
+    # has to hold, not in whether a public page renders.
 
     # Compare only facts supplied by an authenticated member; never calculate a compatibility score.
     observations, observations_te, differences, differences_te, preference_checks = [], [], [], [], []
@@ -4734,6 +4860,24 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
     _completeness = profile_completeness(user)
+    # P1-9 server-side disclosure record. The moment star, rasi, gothram or the photo URL
+    # leaves the server is the moment the member asked to be able to see, so the row is
+    # written here rather than by the client's POST /api/view: a viewer whose client never
+    # posts leaves no trace in that log, and a record that depends on the client is a
+    # courtesy rather than a record. Fields the member restricted to named viewers are
+    # already recorded by the gate that decided them, so only openly-served fields are
+    # recorded here, once per read, and only when the payload actually carried them.
+    if viewer and not is_owner:
+        owner_ref = str(user.get("tsap_id") or "")
+        disclosed = []
+        if any(str(pub.get(key) or "").strip() for key in ("star", "rasi", "gothram")):
+            if PROFILE_GRANTS.setting(owner_ref, PROFILE_GRANTS.FIELD_BIRTH) != PROFILE_GRANTS.MODE_PER_VIEWER:
+                disclosed.append(PROFILE_GRANTS.FIELD_BIRTH)
+        if pub.get("photo_urls") or pub.get("photo_url"):
+            if PROFILE_GRANTS.setting(owner_ref, PROFILE_GRANTS.FIELD_PHOTO) != PROFILE_GRANTS.MODE_PER_VIEWER:
+                disclosed.append(PROFILE_GRANTS.FIELD_PHOTO)
+        if disclosed:
+            PROFILE_GRANTS.record_read(owner_ref, authenticated_id, disclosed, surface="profile")
     return {
         "profile": pub,
         "can_view_profile": True,
@@ -9121,7 +9265,9 @@ def api_compatibility_radar(applicant_id: str, candidate_id: str, request: Reque
     if not app_user or not candidate or app_user.get("is_approved") is False or candidate.get("is_approved") is False:
         raise HTTPException(404, "An approved profile was not found")
     if app_user.get("is_banned") or candidate.get("is_banned") or safety.is_blocked(left_id, right_id, DB_BLOCKS):
-        raise HTTPException(404, "Profile pair is unavailable")
+        # Same status and same wording as "no such profile": a distinct message would
+        # confirm the block to the person on the other side of it.
+        raise HTTPException(404, "An approved profile was not found")
     comparison = topmatch.score_match_v2(app_user, candidate)
     return {
         "success": True,
@@ -9243,10 +9389,13 @@ def toggle_save(payload: dict, request: Request = None):
         raise HTTPException(400, "tsap_id + saved_id (లేదా target_id) కావాలి")
     if tsap_id == saved_id:
         raise HTTPException(400, "మీ profile ని మీరు save cheyyakkarledu 🙂")
-    if not _find_user(saved_id):
+    # One answer for "no such profile" and for "this pair is blocked", in status and in
+    # wording. The interest flow already refuses to disclose a block (interest.py), and
+    # naming one here would tell the blocked member that the other person blocked them:
+    # a social event the blocker did not consent to causing. A status code or an error
+    # message is a disclosure.
+    if not _find_user(saved_id) or safety.is_blocked(tsap_id, saved_id, DB_BLOCKS):
         raise HTTPException(404, "Save cheyyalsina profile దొరకలేదు")
-    if safety.is_blocked(tsap_id, saved_id, DB_BLOCKS):
-        raise HTTPException(403, "🚫 Blocked profile ని shortlist cheyyaleeru")
     existing = next((x for x in DB_SAVES if x["tsap_id"] == tsap_id and x["saved_id"] == saved_id), None)
     desired = req_bool(d.get("saved")) if "saved" in d else existing is None
     if bool(existing) == desired:
@@ -11448,7 +11597,10 @@ def api_top_matches(tsap_id: str, limit: int = 10, min_score: int = 65, include_
         r["state"] = prof.get("state")
         r["education"] = prof.get("education")
         r["job"] = prof.get("job")
-        r["star"] = prof.get("star")
+        # P1-9: star is grant-controlled, so it comes from the public serializer rather
+        # than the raw record. A per-viewer member's star is withheld here like everywhere
+        # else, and this row no longer has a door of its own.
+        r["star"] = safe_user(prof).get("star", "")
         r["verification"] = safety.verification_badge(prof)["level"]
         r["boosted"] = A11.is_boosted(prof)
         # Private-by-default voice intros must not leak a URL or has_voice to other members.
@@ -11849,15 +12001,24 @@ def api_og_profile(tsap_id: str, request: Request = None):
     if not _is_approved_profile(u):
         # Unknown, deleted, renamed, pending or rejected: an image, not a JSON 404.
         return _og_generic_card()
-    if _member_viewer(request) is None:
-        # Link previews are fetched by anonymous crawlers. The profile image renders the
-        # member's name, community, education and profession, so a stranger gets the site
-        # image instead of member data keyed by a guessable TSAP ID.
+    _og_viewer = _member_viewer(request)
+    _og_viewer_id = str((_og_viewer or {}).get("tsap_id", "")).strip().upper()
+    _og_owner_id = str(u.get("tsap_id", "")).strip().upper()
+    # Link previews are fetched by anonymous crawlers. The profile image renders the
+    # member's name, community, education and profession, so a stranger gets the site
+    # image instead of member data keyed by a guessable TSAP ID. P1-9 adds the second
+    # reason to fall back: this image also renders star and rasi, so a signed-in member
+    # without a live grant gets the site image too, not the member's birth facts.
+    if not (bool(_og_viewer_id) and PROFILE_GRANTS.birth_public_visible(
+            _og_owner_id, _og_viewer_id, surface="og_profile")):
         return _og_generic_card()
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
         raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
-    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=0, must-revalidate"})
+    # This image carries the member's name, community, education and profession. A public
+    # cache directive invites a shared cache to store member data, and max-age=0 only
+    # shortens how long it may; the caller is signed in, so the answer is private.
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/api/og/porutham/{bride}/{groom}.png")
@@ -13171,8 +13332,10 @@ def api_contact_token(payload: dict, request: Request = None):
                                   "en": "Your account is no longer active",
                                   "te": "మీ ఖాతా ఇప్పుడు యాక్టివ్‌గా లేదు"})
     if safety.is_blocked(viewer_id, target_id, DB_BLOCKS) or safety.is_blocked(target_id, viewer_id, DB_BLOCKS):
-        err = contact_reveal.message("blocked")
-        raise HTTPException(403, err)
+        # The same 404 and the same sentence a profile that does not exist gets, so the
+        # response cannot confirm that a block exists. A distinct "blocked" answer here
+        # was the last place in the app that told a member they had been blocked.
+        raise HTTPException(404, "Profile దొరకలేదు — TSAP ID check చెయ్యండి")
     if not contact_reveal.is_mutual_accepted(DB_INTERESTS, viewer_id, target_id):
         err = contact_reveal.message("not_mutual")
         raise HTTPException(403, err)
@@ -13936,6 +14099,10 @@ def _operational_health_payload() -> dict:
             "orders": len(PP.PAY_ORDERS),
         },
         "wa_queue": wa_q,
+        # P1-9: a quarantined grant store restricts every member's birth details and
+        # per-viewer photos. An operator has to be able to see that without opening a
+        # member's grants page, so it sits here with the rest of the health view.
+        "profile_grants": PROFILE_GRANTS.audit_health(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
@@ -15676,6 +15843,7 @@ _MODULAR_ROUTER_CTX = {
     "media_filename": _media_filename,
     "is_approved_profile": _is_approved_profile,
     "safe_user": safe_user,
+    "is_synthetic_profile": _is_synthetic_profile,
     "vendor_is_active_listing": vendor_is_active_listing,
     "get_state": _router_runtime_state,
     "token_version": token_version,
@@ -15691,3 +15859,4 @@ app.include_router(build_ecosystem_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_phase2_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_enterprise_router(_MODULAR_ROUTER_CTX))
 app.include_router(build_support_bot_router(_MODULAR_ROUTER_CTX))
+app.include_router(build_profile_grants_router(_MODULAR_ROUTER_CTX))

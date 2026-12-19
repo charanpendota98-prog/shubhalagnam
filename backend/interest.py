@@ -43,6 +43,8 @@ from typing import Dict, List, Optional, Tuple
 
 from models import is_never_married_status
 
+import profile_grants
+
 SITE = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
 SUPPORT = os.getenv("SUPPORT_WHATSAPP", "").strip()
 SUPPORT_SUFFIX = f" • Support: {SUPPORT}" if SUPPORT else ""
@@ -353,6 +355,12 @@ def safe_user(u: Optional[Dict]) -> Dict:
         "contact_locked": True,
         "contact_note_telugu": "🔒 Public profile లో number చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; paid credits consent‌ను bypass చేయవు.",
     }
+    # P1-9 - a member can share their birth details per viewer instead of with every
+    # member. This serializer is the single place every public profile surface builds
+    # its payload, so the grant check runs here and the decision is logged there.
+    # The viewer comes from the request scope main.py binds; no viewer means withheld.
+    public = profile_grants.view_public_profile(
+        u.get("tsap_id"), profile_grants.current_viewer(), public, surface="safe_user")
     # Defense in depth for imported/legacy records: member-entered text fields must not
     # bypass the structured contact lock by embedding a phone number or email address.
     return sanitize_public_payload(public)

@@ -13,10 +13,20 @@ c=TestClient(M.app,raise_server_exceptions=False)
 
 def check_replacement(initial_status):
  u={'tsap_id':'PENDING-ONLY','full_name':'Fictional Owner','photo_status':initial_status,'photo_url':'/photos/old.jpg','photo_urls':['/photos/old.jpg'],'photo_private':False,'privacy_mode':'public','status':'approved','is_approved':True,'is_active':True}
- M.DB_USERS[:]=[u];M._reindex_users();Path(M.PHOTO_MEDIA_DIR).mkdir(parents=True,exist_ok=True);Path(M.PHOTO_MEDIA_DIR,'old.jpg').write_bytes(TEST_PROFILE_PHOTO)
+ M.DB_USERS[:]=[u,{'tsap_id':'REPLACEMENT-VIEWER','full_name':'Fictional Viewer','gender':'Groom','status':'approved','is_approved':True,'is_active':True,'photo_status':'pending','privacy_mode':'public','photo_private':False}];M._reindex_users();Path(M.PHOTO_MEDIA_DIR).mkdir(parents=True,exist_ok=True);Path(M.PHOTO_MEDIA_DIR,'old.jpg').write_bytes(TEST_PROFILE_PHOTO)
  admin={'X-Admin-Key':H.ADMIN_KEY};owner={'X-Tsap-Token':H.sign_token(u['tsap_id'])};other={'X-Tsap-Token':H.sign_token('OTHER-ONLY')}
  old={'tsap_id':u['tsap_id'],'kind':'photo','revision':M._photo_review_revision(u,'photo')}
- assert c.get('/photos/old.jpg').status_code==(200 if initial_status=='approved' else 404)
+ # CHANGED DELIBERATELY (2026-12-19): this control used to assert that an ANONYMOUS caller got
+ # 200 for an approved initial photo. The grants series requires a session for any photo a
+ # member owns, and the anonymous API never hands out a photo URL at all, so the logged-out
+ # visitor flow is unaffected - but the anonymous answer is now 404 in both initial states and
+ # can no longer distinguish them. The control that still discriminates is a signed-in member:
+ # 200 for an approved initial photo, 404 for a pending one. Both are asserted, and the
+ # anonymous refusal is pinned in the same breath so the rule cannot be satisfied by breaking
+ # the route for everyone.
+ member={'X-Tsap-Token':H.sign_token('REPLACEMENT-VIEWER')}
+ assert c.get('/photos/old.jpg').status_code==404
+ assert c.get('/photos/old.jpg',headers=member).status_code==(200 if initial_status=='approved' else 404)
  def upload(headers,content=TEST_PROFILE_PHOTO):return c.post('/api/photo/upload',headers=headers,data={'tsap_id':u['tsap_id']},files={'file':('portrait.jpg',content,'image/jpeg')})
  before=copy.deepcopy(u);assert upload(other).status_code in [401,403];assert u==before
  r=upload(owner);assert r.status_code==200,r.text;new=r.json()['url'];assert new!='/photos/old.jpg';assert u['photo_status']=='pending' and u['photo_url']==new and u['photo_urls']==[new]
