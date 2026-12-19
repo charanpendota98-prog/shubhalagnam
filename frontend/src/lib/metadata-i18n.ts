@@ -85,6 +85,16 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "నా ఖాతా", description: "మీ ప్రొఫైల్, ప్రాధాన్యతలు మరియు ఖాతా రిక్వెస్ట్లను నిర్వహించండి." },
     en: { title: "My Account", description: "Manage your profile, preferences, and account requests." },
   },
+  // The title is the page's OWN heading, not a fresh translation: the same string the
+  // /me/privacy page renders as its h1 (frontend/src/app/(telugu)/me/privacy/page-client.tsx,
+  // COPY.te.title and COPY.en.title). A metadata title that differs from the page heading
+  // reads as two different pages to a member and to a search engine, and the Telugu here is
+  // settled copy a member has already met on the screen itself. The descriptions are the
+  // page's own intro line in each language, from the same COPY block.
+  "/me/privacy": {
+    te: { title: "మీ జనన వివరాలు, ఫోటో ఎవరు చూడగలరు", description: "ఒక్కొక్కరికి మీరే నిర్ణయిస్తారు. మీరు సేవ్ చేసే వరకు ఇక్కడ ఏదీ మారదు." },
+    en: { title: "Who can see your birth details and your photo", description: "You decide this one person at a time. Nothing here changes what other members already see until you save it." },
+  },
   "/muhurtham": {
     te: { title: "వివాహ ముహూర్తాల సూచిక", description: "ముహూర్తాల తేదీలు మరియు సమయాల సూచిక. కార్యక్రమాన్ని ఖరారు చేసే ముందు స్థానిక నిపుణుడితో వెరిఫై చేయండి." },
     en: { title: "Wedding Muhurtham Dates", description: "Browse an indicative list of wedding muhurtham dates and times. Confirm details with a local practitioner before making arrangements." },

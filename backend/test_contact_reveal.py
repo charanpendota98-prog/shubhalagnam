@@ -85,10 +85,21 @@ def run_suite():
           CR.is_mutual_accepted(interests, "TSAPBBBB2", "TSAPAAAA1") is True
           and CR.is_mutual_accepted([{"from_id": "X", "to_id": "Y", "status": "pending"}], "X", "Y") is False)
 
-    # 7. blocked at resolve
+    # 7. blocked at resolve -> the answer a token that does not exist gets.
+    # CHANGED DELIBERATELY (2026-12-19): this check used to expect "blocked", and the
+    # route used to say so. A blocked pair now gets the non-disclosing answer, because a
+    # status code or an error message is a disclosure and telling someone they were
+    # blocked is a social event the blocker did not consent to causing. The expectation
+    # is not bent to match the code: the safety reason is the change, and 7a below is the
+    # companion that a blocked pair is indistinguishable from a token that never existed.
     t7 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
     r7 = CR.resolve_token(t7["token"], "TSAPAAAA1", interests, lambda a, b: True)
-    check("7. blocked at resolve -> blocked", r7.get("reason") == "blocked", r7)
+    check("7. blocked at resolve -> the not-valid answer, not blocked",
+          r7.get("reason") == "bad_token" and "blocked" not in str(r7).lower(), r7)
+    unknown = CR.resolve_token("not-a-real-token", "TSAPAAAA1", interests, lambda a, b: True)
+    check("7a. a blocked pair is indistinguishable from a token that does not exist",
+          {k: r7.get(k) for k in ("reason", "en", "te")} ==
+          {k: unknown.get(k) for k in ("reason", "en", "te")}, (r7, unknown))
 
     # 8. invalidation
     t8 = CR.issue_token("TSAPAAAA1", "TSAPBBBB2")
@@ -244,7 +255,20 @@ def run_suite():
     r15 = c.post("/api/contact/resolve", json={"token": token2})
     check("13c. outstanding token revoked by block -> 403/410", r15.status_code in (403, 410), r15.status_code)
     r16 = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": b_id})
-    check("13d. new issue after block -> 403", r16.status_code == 403, r16.status_code)
+    # CHANGED DELIBERATELY (2026-12-19): this assertion used to read
+    #   check("13d. new issue after block -> 403", r16.status_code == 403, r16.status_code)
+    # and 403 is now the wrong answer, because a 403 that says "blocked" tells the person who
+    # was blocked that they were blocked. The issue route answers a blocked pair exactly as it
+    # answers a profile that does not exist: 404, same sentence. 13e is the positive half, and
+    # it is the property worth pinning - not the status code, but that the two bodies are the
+    # same bytes.
+    check("13d. new issue after block -> the not-found answer, not a block",
+          r16.status_code == 404 and b"block" not in r16.content.lower(), r16.status_code)
+    r16b = c.post("/api/contact/token", json={"viewer_id": a_id, "target_id": "TSAPNOBODY"})
+    check("13e. and it is the same answer a profile that does not exist gets, byte for byte",
+          r16b.status_code == r16.status_code and r16b.content == r16.content,
+          {"blocked": (r16.status_code, r16.content[:80]),
+           "missing": (r16b.status_code, r16b.content[:80])})
 
     # per-viewer cap and report revocation (unit level, fresh pair)
     for _ in range(CR._MAX_PER_VIEWER):
