@@ -160,4 +160,11 @@ check("preferenceNotes list met checks first and keep the reason", () => {
 });
 
 console.log(`\n# tests ${passed + failed}\n# pass ${passed}\n# fail ${failed}`);
+// A guard that ran nothing has proved nothing, and "0 tests, 0 failures" used to
+// exit 0 - a green line for a file whose assertions had stopped running. That is a
+// failure with a message, not a pass.
+if (passed + failed === 0) {
+  console.error("no assertions ran: this guard proves nothing");
+  process.exit(1);
+}
 if (failed > 0) process.exit(1);

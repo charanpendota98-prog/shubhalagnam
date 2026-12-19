@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import ts from "typescript";
@@ -60,6 +61,17 @@ async function loadModule(file) {
   // Break import cycles with an empty module instead of recursing forever.
   if (visiting.has(file)) return EMPTY_MODULE;
   visiting.add(file);
+  try {
+    return await loadModuleUncached(file);
+  } finally {
+    // A load that throws must not leave the file marked as visiting: the next
+    // import would then be answered with EMPTY_MODULE and the failure would turn
+    // into silence.
+    visiting.delete(file);
+  }
+}
+
+async function loadModuleUncached(file) {
   let source = fs.readFileSync(file, "utf8");
   // A type-only import is erased by the transpiler anyway, and skipping it keeps
   // type-only cycles (metadata-i18n <-> lang) out of the resolver's way.
@@ -83,6 +95,17 @@ async function loadModule(file) {
     }
   }
 
+  // A JSON import is DATA, not TypeScript: transpileModule emits no output for a
+  // .json file, and the empty data: URL that followed surfaced as "Debug Failure.
+  // Output generation failed" from deep inside typescript.js rather than as a
+  // missing module. JSON is parsed here and exported as a real default.
+  if (file.endsWith(".json")) {
+    const code = `export default JSON.parse(${JSON.stringify(source)});`;
+    const jsonUrl = `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+    cache.set(file, jsonUrl);
+    return jsonUrl;
+  }
+
   const isTsx = file.endsWith(".tsx");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
@@ -93,7 +116,6 @@ async function loadModule(file) {
     fileName: file,
   });
   const url = `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`;
-  visiting.delete(file);
   cache.set(file, url);
   return url;
 }
@@ -307,4 +329,27 @@ test("route metadata covers the dynamic routes this map serves, and declines unk
   // Trailing slashes and /blog/<unknown-slug> must degrade quietly, not throw.
   assert.ok(metadataI18n.getLocalizedPageMetadata("/stories/", "en"));
   assert.doesNotThrow(() => metadataI18n.getLocalizedPageMetadata("/blog/does-not-exist", "te"));
+});
+
+test("a malformed data file is rejected, not exported as nothing", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lib-modules-json-"));
+  const broken = path.join(dir, "broken.json");
+  fs.writeFileSync(broken, '{"a": 1,}');
+  // The parse happens when the data URL is imported, which is where a caller would
+  // hit it; what matters is that it FAILS there rather than exporting undefined and
+  // letting a broken data file pass as an empty one.
+  await assert.rejects(() => loadModule(broken).then((u) => import(u)), /JSON|Unexpected|Expected|SyntaxError/i);
+  const good = path.join(dir, "good.json");
+  fs.writeFileSync(good, '{"a": 1}');
+  const mod = await import(await loadModule(good));
+  assert.deepEqual(mod.default, { a: 1 });
+});
+
+test("a failed load does not leave the path cached as an empty module", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lib-modules-missing-"));
+  const missing = path.join(dir, "not-there.ts");
+  await assert.rejects(() => loadModule(missing));
+  // Without the finally in loadModule the file stays in visiting, and the second
+  // attempt is answered with EMPTY_MODULE - a silent success where an error belongs.
+  await assert.rejects(() => loadModule(missing));
 });
