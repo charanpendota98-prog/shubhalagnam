@@ -66,6 +66,11 @@ git worktree add --detach "$WT" "$SHA" || { say "worktree failed"; exit 1; }
 say "worktree at $(git -C "$WT" rev-parse HEAD)"
 cd "$WT/frontend" || exit 1
 nice -n 19 ionice -c2 -n7 npm ci --no-audit --no-fund 2>&1 | tail -3
+CI_RC=${PIPESTATUS[0]}
+if [ "$CI_RC" -ne 0 ]; then
+  say "BUILD_FAILED: npm ci exited $CI_RC - no artifact was produced, nothing downstream ran"
+  exit 1
+fi
 say "NPM_CI_DONE"
 # The build must talk to a backend that is actually running. NB is the port the
 # NEW release will use, which by definition does not exist yet, so a prerender
@@ -83,4 +88,9 @@ fi
 [ -n "$BUILD_BACK" ] || BUILD_BACK="${NB:-8018}"
 say "BACKEND_URL=http://127.0.0.1:$BUILD_BACK (live serving backend ${LIVE_BACK:-none}, new backend $NB) - the prerender fetches against this"
 RELEASE_ID="$SHA" BACKEND_URL="http://127.0.0.1:$BUILD_BACK" NODE_OPTIONS=--max-old-space-size=640 nice -n 19 ionice -c2 -n7 npm run build 2>&1
+BUILD_RC=$?
+if [ "$BUILD_RC" -ne 0 ]; then
+  say "BUILD_FAILED: npm run build exited $BUILD_RC - the tree at $SHA did not build; BUILD_EXIT_OK is deliberately not written"
+  exit 1
+fi
 say "BUILD_EXIT_OK"
