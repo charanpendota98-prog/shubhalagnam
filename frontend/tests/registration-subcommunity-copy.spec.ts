@@ -5,6 +5,16 @@ import {test,expect} from '@playwright/test';
 // and its label and hint come from strings that are looked up in the English
 // copy map. Nothing else in the suite asserts them, so a broken lookup shows up
 // as a blank hint rather than a failure.
+//
+// WHY THESE STRINGS ARE PINNED, AND WHAT TO DO WHEN ONE FAILS
+// This spec sat in scripts/gate-parity.json as "not yet run", so nothing executed
+// it and it rotted: two Telugu strings were rewritten on the page and the spec kept
+// asserting the old wording. The page was right in both cases - the served bytes
+// (release c09450a) carry the Telugu label and both hints - so the expectations
+// were corrected to the served copy rather than the page being changed to match.
+// A failure here now means one of two things, and the message should say which:
+// the copy moved again (update the string from the page, as this commit did), or
+// the Telugu fell back to English / went blank (fix the page).
 const DRAFT={step:1,data:{full_name:'Test Member',gender:'Groom',dob:'1995-05-12',height:'5 ft 6 in (168 cm)',marital_status:'Pelli Kaledu',religion:'Muslim',caste:'Other / self-described',caste_custom:'Other / self-described',work_type:'Software / IT / Tech',education:'B.Tech / B.E.',job:'Engineer',salary:'Not applicable',state:'TS',district:'Hyderabad',phone:'9000000001'}};
 
 for(const lang of ['en','te'] as const)for(const width of [390,1280])test(`sub-community copy ${lang} ${width}`,async({page})=>{
@@ -22,13 +32,13 @@ for(const lang of ['en','te'] as const)for(const width of [390,1280])test(`sub-c
  const next=page.getByRole('button',{name:lang==='en'?/Next →/:/ముందుకు/});
  await expect(next).toBeVisible({timeout:20000});
  await next.first().click();
- const label=lang==='en'?'Sub-community':'ఉపసంఘం (Sub-community)';
+ const label=lang==='en'?'Sub-community':'ఉపసమాజం (Sub-community)';
  const hint=lang==='en'
    ?'No list is available for this detail. You can enter your own description.'
    :'ఈ వివరానికి సిద్ధంగా ఉన్న జాబితా లేదు; మీరు స్వయంగా నమోదు చేయవచ్చు.';
  await expect(page.getByText(label,{exact:false}).first()).toBeVisible({timeout:15000});
  await expect(page.getByText(hint,{exact:false}).first()).toBeVisible({timeout:15000});
- if(lang==='te')expect(await page.locator('body').innerText()).not.toContain('ఐచ్చిక');
+ if(lang==='te')expect(await page.locator('body').innerText()).not.toMatch(/\(optional\)/);
 });
 
 // Same class of risk on a different field: the email hint is picked by a locale
@@ -44,6 +54,6 @@ for(const lang of ['en','te'] as const)test(`email recovery hint ${lang}`,async(
  await page.goto(localeHref('/register',lang));
  const hint=lang==='en'
    ?'Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable.'
-   :'ఐచ్ఛికం. ధృవీకరించిన తర్వాతే రికవరీ; ఈమెయిల్ లేకపోతే పాస్‌వర్డ్ మర్చిపోయినప్పుడు ఆటోమేటిక్ రికవరీ లేదు.';
+   :'ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు.';
  await expect(page.getByText(hint,{exact:false}).first()).toBeVisible({timeout:20000});
 });

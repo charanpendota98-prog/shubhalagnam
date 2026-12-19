@@ -3,10 +3,6 @@
   "specs": {
     "tests/pwa-install.spec.ts": "needs: a production standalone server, because the install bar only appears with the service worker active. The gate can now provide one (playwright.config.ts:23, VISUAL_PRODUCTION=1 runs npm start), so wire it in a production-mode run rather than leaving it here.",
     "tests/pwa-cooldown.spec.ts": "needs: a production standalone server, the same as pwa-install: the cooldown is stored by the service worker. Wire it in the production-mode run that also wires pwa-install.",
-    "tests/registration-referral-confirmation.spec.ts": "needs: one green run, which is a to-do and not a capability gap. Run it, then wire it or delete this entry; the spec fulfils its own API calls, so no backend is required.",
-    "tests/registration-referral-presentation.spec.ts": "needs: one green run, which is a to-do and not a capability gap. Run it, then wire it or delete this entry; the spec fulfils its own API calls, so no backend is required.",
-    "tests/registration-profile-for.spec.ts": "needs: one green run, which is a to-do and not a capability gap. Run it, then wire it or delete this entry; the spec fulfils its own API calls, so no backend is required.",
-    "tests/registration-subcommunity-copy.spec.ts": "FAILING as of 2026-12-19: three of six red, every failure a Telugu string the page no longer renders (the sub-community label and the email-recovery hint); the three English cases pass. Settle whether the copy moved or the page regressed, then wire it. Not an exemption any more, a known defect.",
     "tests/events-rsvp-review.spec.ts": "needs: one green run. The old reason said it needed a running backend, which was wrong: the spec fulfils its own POSTs and asserts the payload. Run it and wire it.",
     "tests/me-save-and-check.spec.ts": "needs: ME_BASE_URL, ME_PHONE, ME_PASSWORD and a seeded member, which CI cannot create. test.skip at line 17 means wiring it now would silently skip, which is worse than an exemption. Wire it when CI can seed a member; save-outcome.test.mjs guards the same outcomes in the gate meanwhile."
   },
