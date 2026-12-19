@@ -22,6 +22,26 @@ import paypro as P
 
 
 @pytest.fixture(autouse=True)
+def cookie_sessions_on():
+    """Pin cookie sessions on for this module's tests only.
+
+    Setting the environment at import time is not enough in a single pytest
+    process: another module has usually imported hardening and main first, and
+    both captured MEMBER_COOKIE_SESSIONS when they were imported. CI pins the
+    flag to 0 (ci.yml), so without this the module's cookie routes answer as
+    if sessions were off and every CSRF assertion fails for a reason that has
+    nothing to do with the guard. Turn it on here, put it back afterwards.
+    """
+    before = (H.MEMBER_COOKIE_SESSIONS, M.MEMBER_COOKIE_SESSIONS)
+    H.MEMBER_COOKIE_SESSIONS = True
+    M.MEMBER_COOKIE_SESSIONS = True
+    try:
+        yield
+    finally:
+        H.MEMBER_COOKIE_SESSIONS, M.MEMBER_COOKIE_SESSIONS = before
+
+
+@pytest.fixture(autouse=True)
 def block_provider_network(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("External network forbidden in isolated CSRF test")
