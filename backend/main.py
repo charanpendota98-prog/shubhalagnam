@@ -11021,7 +11021,15 @@ def similar_profiles(tsap_id: str, limit: int = 8, request: Request = None):
                                          str(profile.get("tsap_id") or "")), reverse=True)
     rows = []
     _member = _member_viewer(request)
+    # A block is a safety control, and this route is a list of other members: without
+    # this check a member who blocked someone still appears in that person's strip
+    # with name, age, district, caste and a masked phone. /api/search/{tsap_id} makes
+    # the same check. Anonymous callers have no block relationship, so the branch
+    # below is unchanged for them.
+    _viewer_id = str((_member or {}).get("tsap_id") or "").strip().upper()
     for candidate in candidates[:limit]:
+        if _viewer_id and safety.is_blocked(_viewer_id, str(candidate.get("tsap_id") or "").strip().upper(), DB_BLOCKS):
+            continue
         if not _member:
             # Anonymous surface: teaser fields only.
             rows.append(_public_teaser(candidate))
