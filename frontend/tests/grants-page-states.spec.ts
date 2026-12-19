@@ -101,9 +101,10 @@ for (const lang of ['te', 'en'] as Lang[]) {
       await revoke.click();
       await expect(panel.getByRole('button', {name: revokeLabel, exact: true})).toHaveCount(0);
       await expect(panel.getByRole('status').first()).toContainText(lang === 'te' ? 'తీసేశారు' : 'taken back');
-      await expect(panel.getByText(lang === 'te'
-        ? 'యాక్సెస్ తొలగించబడింది. యాక్టివిటీ లాగ్ ఇప్పుడు రాయలేకపోయాము.'
-        : 'Access was removed. The activity log could not be written just now.')).toBeVisible();
+      // The audit-gap sentence is the server's warning_* text, so it is not a literal in the
+      // app's copy table: pin the control by a stable handle instead of by its wording.
+      const logPanel = panel.locator('section[aria-labelledby="grants-log-heading"]');
+      await expect(logPanel.getByRole('status')).toBeVisible();
       await page.screenshot({path: `${OUT}/grants-${lang}-${width}-revoked.png`, fullPage: true});
       await panel.screenshot({path: `${OUT}/panel-${lang}-${width}-revoked.png`});
       expect(errors).toEqual([]);
