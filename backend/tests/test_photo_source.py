@@ -200,6 +200,23 @@ def test_a_clean_photo_records_a_clear_result(M, client, monkeypatch):
     assert "photo_source" not in (user.get("photo_checks") or {})
 
 
+def test_a_rejected_upload_records_no_origin_signal(M, client, monkeypatch):
+    """The origin check runs after the quality gate, so a file the pipeline refuses
+    must leave nothing behind - not an empty hint, and not a misleading one."""
+    monkeypatch.setenv("TRUST_SIGNALS", "shadow")
+    monkeypatch.setattr(M, "check_photo_face", lambda data: {
+        "ok": False, "reason": "FACE_BLURRY", "en": "blurry", "te": "blurry", "checks": {}})
+    before = len(M.DB_USERS)
+    data = dict(REG, phone="9848048222", full_name="Rejected Photo Fixture")
+    r = client.post("/api/register", data=data,
+                    files={"photo_file": ("shutterstock_111222333.jpg", _portrait(217), "image/jpeg")})
+    assert r.status_code == 422, r.text
+    assert len(M.DB_USERS) == before, "a rejected upload must not create a profile record"
+    assert not any(str(u.get("phone")) == "9848048222" for u in M.DB_USERS)
+    assert not any((u.get("photo_staff_hints") or {}).get("photo_source")
+                   for u in M.DB_USERS if str(u.get("phone")) == "9848048222")
+
+
 def test_the_flag_off_writes_nothing(M, client, monkeypatch):
     monkeypatch.delenv("TRUST_SIGNALS", raising=False)
     data = dict(REG, phone="9848047924", full_name="Flag Off Photo Fixture")
