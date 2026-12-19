@@ -84,12 +84,20 @@ for mode in ['revoked', 'expired', 'blocked']:
 M.DB_BLOCKS.clear()
 assert E.respond_photo_access(A, grant['id'], 'revoked')[0]
 # A CMS reference may publish standalone CMS media, never override a member.
+# CHANGED 2026-12-19 by decision: a member's photograph now needs a session. A CMS page
+# referencing a member's photo no longer makes that photo readable to an anonymous caller;
+# it only ever made standalone CMS media public, which is what the cms-only checks below
+# still assert. The expectations here moved from 200 to 404 for the anonymous caller and a
+# signed-in member is checked beside each one, so the change cannot be satisfied by
+# breaking the route for everyone.
 M.CMS.list_pages = lambda *_: [{'photos': ['/photos/replacement.png', '/photos/cms-only.png']}]
 M.CMS.list_stories = lambda *_: []
 for private, status, expected in [(True, 'approved', 404), (False, 'pending', 404),
-                                  (False, 'rejected', 404), (False, 'approved', 200)]:
+                                  (False, 'rejected', 404), (False, 'approved', 404)]:
     owner.update(photo_private=private, privacy_mode='private' if private else 'public', photo_status=status)
-    check(f'CMS private={private} status={status}', get('replacement.png').status_code, expected)
+    check(f'CMS private={private} status={status} anonymous', get('replacement.png').status_code, expected)
+owner.update(photo_private=False, privacy_mode='public', photo_status='approved')
+check('CMS member photo served to a signed-in member', get('replacement.png', hb).status_code, 200)
 owner.update(photo_private=False, privacy_mode='public', photo_status='approved', is_active=False)
 check('CMS inactive member', get('replacement.png').status_code, 404)
 owner['is_active'] = True
@@ -104,8 +112,12 @@ check('mixed-owner pending blocks public',get('replacement.png').status_code,404
 peer['photo_status']='approved';peer['photo_private']=True
 check('mixed-owner private blocks public',get('replacement.png').status_code,404)
 peer['photo_private']=False
-check('both owners approved public',get('replacement.png').status_code,200)
-check('public photo cache five minutes',get('replacement.png').headers.get('cache-control'),'public, max-age=300')
+check('both owners approved public, anonymous',get('replacement.png').status_code,404)
+check('both owners approved public, signed in',get('replacement.png', hb).status_code,200)
+check('a member photo is never publicly cacheable',
+      get('replacement.png', hb).headers.get('cache-control'),'private, no-store')
+check('standalone CMS media keeps its public cache',
+      get('cms-only.png').headers.get('cache-control'),'public, max-age=300')
 failures = [x for x in checks if not x[1]]
 print({'checks': len(checks), 'passed': len(checks) - len(failures), 'failures': failures})
 assert not failures

@@ -57,6 +57,20 @@ _MESSAGES = {
 
 
 def message(reason: str) -> Dict[str, str]:
+    """One sentence per reason, and a block is not one of the reasons a caller is told.
+
+    A blocked pair gets the answer a caller gets when there is nothing to find: the same
+    reason, the same status and the same wording as a token that does not exist, so the
+    answer cannot be used to learn that someone blocked you. Telling a member they were
+    blocked is a social event the blocker did not consent to causing, and a status code
+    or an error message is itself a disclosure. The rest of the app already answers this
+    way - the compare-profiles route gives a blocked pair the same 404 as a profile that
+    does not exist, and the shortlist toggle folds a blocked pair into not-found - so
+    this route agrees with them instead of being the one place that says "blocked".
+    """
+    if reason == "blocked":
+        en, te = _MESSAGES["bad_token"]
+        return {"reason": "bad_token", "en": en, "te": te}
     en, te = _MESSAGES.get(reason, _MESSAGES["bad_token"])
     return {"reason": reason, "en": en, "te": te}
 
@@ -156,6 +170,9 @@ def resolve_token(token: str, caller_id: str, interests: List[Dict], is_blocked)
         if row["exp"] <= now:
             return {"ok": False, **message("expired")}
         if is_blocked(row["viewer"], row["target"]) or is_blocked(row["target"], row["viewer"]):
+            # A block must fail closed at redeem time too, and it answers through the
+            # blocked mapping above: the same reason and wording a token that does not
+            # exist gets, so the resolve cannot be used to learn that a block exists.
             row["revoked"] = True
             return {"ok": False, **message("blocked")}
         if not is_mutual_accepted(interests, row["viewer"], row["target"]):
