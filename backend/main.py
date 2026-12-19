@@ -15239,7 +15239,14 @@ def api_second_marriage_profiles(gender: str = "", limit: int = 20, offset: int 
     if gender:
         items = [u for u in items if str(u.get("gender", "")).lower() == gender.lower()]
     # Remarriage status is sensitive personal data; anonymous callers get teasers only.
-    _row_builder = safe_user if _member_viewer(request) else _public_teaser
+    _viewer = _member_viewer(request)
+    _viewer_id = str((_viewer or {}).get("tsap_id") or "").strip().upper()
+    if _viewer_id:
+        # Same block rule as every other member list; anonymous callers have no
+        # block relationship to consult, so their branch is untouched.
+        items = [u for u in items
+                 if not safety.is_blocked(_viewer_id, str(u.get("tsap_id") or "").strip().upper(), DB_BLOCKS)]
+    _row_builder = safe_user if _viewer else _public_teaser
     safe = [_row_builder(u) for u in items[offset:offset + limit]]
     return {
         "success": True,
