@@ -83,6 +83,18 @@ async function loadModule(file) {
     }
   }
 
+  // A JSON import is DATA, not TypeScript: transpileModule emits no output for a
+  // .json file, and the empty data: URL that followed surfaced as "Debug Failure.
+  // Output generation failed" from deep inside typescript.js rather than as a
+  // missing module. JSON is parsed here and exported as a real default.
+  if (file.endsWith(".json")) {
+    const code = `export default JSON.parse(${JSON.stringify(source)});`;
+    const jsonUrl = `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+    visiting.delete(file);
+    cache.set(file, jsonUrl);
+    return jsonUrl;
+  }
+
   const isTsx = file.endsWith(".tsx");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
