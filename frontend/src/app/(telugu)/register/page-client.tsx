@@ -665,6 +665,7 @@ function TextField({
   maxLength,
   max,
   error,
+  inputMode,
 }: {
   label: React.ReactNode;
   value: any;
@@ -677,6 +678,8 @@ function TextField({
   maxLength?: number;
   max?: string;
   error?: string;
+  /** The keyboard a phone asks for. A ten-digit number should open the dial pad. */
+  inputMode?: "text" | "tel" | "numeric" | "email";
 }) {
   const { lang } = useLang();
   const registrationCopy = (value: React.ReactNode, fallback = "") => translatedRegistrationCopy(lang, value, fallback);
@@ -698,6 +701,7 @@ function TextField({
         type={type}
         disabled={disabled}
         maxLength={maxLength}
+        inputMode={inputMode}
         max={max}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
@@ -1947,6 +1951,18 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
             </div>
 
+            {/* AFT-02: "Review pending" said nothing about what it is waiting for.
+                No duration is stated on purpose - review is done by hand, and a
+                published number we cannot hit is worse than no number. The sentence
+                names the process and stops there, so a promised window can be added
+                later as a clause rather than as a correction. */}
+            {!profileApproved && (
+              <p className="text-xs leading-relaxed text-slate-700" data-testid="review-process-note">
+                {T("రివ్యూ మనిషి చేస్తారు, ఆటోమేటిక్ కాదు. ఆమోదించే వరకు మీ ప్రొఫైల్ ఎవరికీ కనిపించదు; స్థితిని మీ ఖాతా పేజీలో చూడవచ్చు.",
+                   "A person reviews this, not an automatic check. Nothing of yours is public until it is approved, and you can see the status on your account page.")}
+              </p>
+            )}
+
             {/* The moment the member has just invested: what is still missing. */}
             {result.review && Number.isSafeInteger(result.review.core_total) && (
               <div className="bg-white border-2 border-gold/50 rounded-2xl p-4 space-y-3">
@@ -2619,6 +2635,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 />
                 <TextField
                   label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
+                  inputMode="tel"
                   value={f.phone}
                 error={errFor("phone")}
                   onChange={(v) => set("phone", v.replace(/\D/g, "").slice(0, 10))}

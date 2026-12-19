@@ -110,3 +110,16 @@
 .mv-register-workspace .mv-stepper button:not([aria-current="step"]):not(.cursor-pointer){background:linear-gradient(180deg,#fbf7f1,#ebe3d9);border:1px dashed #a89a86}
 .mv-register-workspace .mv-stepper button:not([aria-current="step"]) .text-slate-700{color:#3b2f27!important;font-weight:700}
 .mv-register-workspace .mv-stepper button:not([aria-current="step"]) span.bg-slate-200{background:#d9cfc2;color:#2f2620}
+
+/* MOB-02: a control under 16px makes an iPhone zoom the page on focus, and on a
+   sixteen-control form that is a reason to leave rather than a nuisance. Measured
+   2026-12-19: the religion select, six other selects and the consent checkbox all
+   rendered at 12px. The rule is scoped to this workspace so no other page moves.
+   Checkboxes and radios keep their own box size; only text controls matter for
+   zoom, but the font-size is harmless on the rest. */
+.mv-register-workspace input:not([type="checkbox"]):not([type="radio"]),
+.mv-register-workspace select,
+.mv-register-workspace textarea {
+  font-size: 16px;
+  line-height: 1.5;
+}
