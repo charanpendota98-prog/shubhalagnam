@@ -1,12 +1,14 @@
 {
-  "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
-  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "source_filename": "mv-detail-pricing.png",
-  "derivative": "detail-pricing.webp",
-  "derivation": "Resized to 1600x900, WebP quality 80",
-  "subject": "A plate of sweets between two lit brass lamps",
-  "faith": "All",
-  "used_on": "/pricing",
-  "people": "No member profile, testimonial or specific real wedding is depicted; anyone in the frame is a model generated for this artwork."
+ "commissioned_for": "Mana Vivaha",
+ "created": "2026-12-16",
+ "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+ "source_filename": "mv-detail-pricing.png",
+ "derivative": "detail-pricing.webp",
+ "derivation": "Regenerated 2026-12-20 at 1672x941. Replaced two lit brass lamps between a plate of sweets - a Hindu ritual object on a pricing page that does not need one, on a site that must serve Muslim and Christian families equally. The replacement keeps the scene and changes the setting and casting: cement-tiled terrace, plastered parapet, rooftops and coconut fronds, jasmine and tulsi in pots, mid-morning light.",
+ "subject": "Four Telugu family members around a low table on a Hyderabad terrace: sweets, lime water, a printed card face-down",
+ "faith": "All",
+ "used_on": "/pricing",
+ "people": "No member profile, testimonial or specific real wedding is depicted; anyone in the frame is a model generated for this artwork.",
+ "faith_relabelled": "2026-12-20: was \"All\". The frame carries Hindu ritual objects (A plate of sweets between two lit brass lamps), so it is not an all-faith scene and must not be used on a page that serves all three communities.",
+ "updated": "2026-12-20"
 }

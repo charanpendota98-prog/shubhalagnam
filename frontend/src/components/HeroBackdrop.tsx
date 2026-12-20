@@ -18,21 +18,43 @@ import { DEFAULT_HERO_SCENE, WEDDING_SCENES, type WeddingSceneKey } from "@/lib/
 export default function HeroBackdrop({
   scene: sceneKey,
   base: _base,
+  from,
 }: {
-  scene?: WeddingSceneKey;
+  scene?: WeddingSceneKey | "none";
   /** @deprecated Retired scene ids. Accepted, ignored: pages name a `scene` instead. */
   base?: string;
+  /**
+   * Render no backdrop below this viewport width, so the image is never requested rather than
+   * requested and then hidden by CSS. For a wide landscape band that has nothing to say on a phone.
+   */
+  from?: number;
 }) {
-  const scene = WEDDING_SCENES[sceneKey ?? DEFAULT_HERO_SCENE];
-  const poster = scene.src;
-  const posterPhone = scene.srcPhone ?? scene.src;
+  // "none" is a real choice, not a missing one: a screen that should carry no artwork at all
+  // (the sign-in door) renders the band's shape and veil with no photograph behind it.
+  const scene = sceneKey === "none" ? null : WEDDING_SCENES[sceneKey ?? DEFAULT_HERO_SCENE];
+  const poster = scene?.src ?? "";
+  const [shown, setShown] = useState(from === undefined);
+  useEffect(() => {
+    if (from === undefined) return;
+    const mq = window.matchMedia(`(min-width: ${from}px)`);
+    const on = () => setShown(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [from]);
+  const posterPhone = scene?.srcPhone ?? poster;
   const root = useRef<HTMLDivElement | null>(null);
   // Chosen after mount, so exactly one clip is ever requested and only when motion is allowed.
   const [clip, setClip] = useState<string | null>(null);
+  // The clip never competes with the first paint. It is not even in the DOM until the page has
+  // loaded and the main thread has gone idle: a hero that downloads 97-175 KB of video while the
+  // poster is still arriving pays for motion with the largest paint. The still is the LCP either
+  // way, and a visitor who leaves before idle never downloads the clip at all.
+  const [armed, setArmed] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    const motion = scene.motion;
+    const motion = scene?.motion;
     if (!motion) return;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
     if (nav.connection?.saveData) return;
@@ -43,6 +65,23 @@ export default function HeroBackdrop({
     const phone = window.matchMedia?.("(max-width: 767px)").matches;
     setClip(phone ? motion.tall : motion.wide);
   }, [scene]);
+
+  useEffect(() => {
+    if (!clip || armed) return;
+    let idle = 0;
+    const arm = () => {
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) idle = ric(() => setArmed(true), { timeout: 2000 });
+      else idle = window.setTimeout(() => setArmed(true), 900);
+    };
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
+    return () => {
+      window.removeEventListener("load", arm);
+      const cic = (window as Window & { cancelIdleCallback?: (h: number) => void }).cancelIdleCallback;
+      if (idle) { cic ? cic(idle) : clearTimeout(idle); }
+    };
+  }, [clip, armed]);
 
   useEffect(() => {
     const el = root.current;
@@ -90,11 +129,13 @@ export default function HeroBackdrop({
 
   return (
     <div className="hero-bd" ref={root} aria-hidden="true">
-      <picture>
-        <source media="(max-width: 767px)" srcSet={posterPhone} />
-        <img className="hero-bd__media" src={poster} alt="" />
-      </picture>
-      {clip ? (
+      {scene && shown ? (
+        <picture>
+          <source media="(max-width: 767px)" srcSet={posterPhone} />
+          <img className="hero-bd__media" src={poster} alt="" />
+        </picture>
+      ) : null}
+      {clip && armed ? (
         <video
           className="hero-bd__clip"
           data-ready={playing ? "1" : "0"}
@@ -103,7 +144,7 @@ export default function HeroBackdrop({
           muted
           loop
           playsInline
-          preload="auto"
+          preload="none"
           onPlaying={() => setPlaying(true)}
           onCanPlay={() => setPlaying(true)}
         />

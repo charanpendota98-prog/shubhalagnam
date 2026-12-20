@@ -4,10 +4,11 @@
   "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
   "source_filename": "mv-member-stage-neutral.png",
   "derivative": "member-stage-neutral.webp",
-  "derivation": "Resized to 1600x900, WebP quality 80",
-  "subject": "Wedding table: brass tumblers, jasmine, ivory silk, laddus, an oil lamp out of focus",
+  "derivation": "Regenerated 2026-12-20 (second attempt). A decorated wedding venue at dusk with guests at a distance, a draped canopy and warm bulbs - unmistakably a wedding, no rite identifiable, no religious object. The first attempt (cream silk, silver tumbler, white rose) was rejected on look: it read as a drinks still-life and the only recognisable object sat behind the caption card.",
+  "subject": "A wedding venue at dusk: a decorated canopy, string lights, chairs with sashes and guests soft at the edge, no face legible and no rite identifiable",
   "faith": "All",
   "used_on": "Fallback only: a component that is passed no scene. No page names it as its scene (since 2026-12-19). It covered /matches, /register, /events, /vendors, /login and /referral until that date, which is why this record used to read \"/register page heading\".",
   "people": "Still life; no person in the frame.",
-  "note": "Kept deliberately as the default. It must never be the scene of a named page, or the default turns into a repeat."
+  "note": "Kept deliberately as the default. It must never be the scene of a named page, or the default turns into a repeat.",
+  "updated": "2026-12-20"
 }

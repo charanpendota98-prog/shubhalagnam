@@ -105,6 +105,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
       {/* HERO */}
       <section className="relative isolate">
         <SceneStage
+          scene="vendors-nikah-hall"
           eyebrow="Mana Vivaha · Vendors"
           title={<>
                 <Store aria-hidden="true" className="mr-2 inline h-6 w-6 text-gold" /><Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>

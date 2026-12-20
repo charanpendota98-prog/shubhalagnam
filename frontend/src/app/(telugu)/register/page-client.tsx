@@ -2278,8 +2278,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       <div className="max-w-6xl mx-auto px-4 pt-5 pb-4">
         {/* Page heading (the single h1 of the form view) */}
         <SceneStage
-          /* No scene: the neutral default (a still life, no ritual object) is what this
-             heading shows, and it must stay the only page that uses it. */
+          /* The registration band has a scene of its own: the venue at dusk, cropped for this
+             band. It used to take the shared fallback, which meant the door every member walks
+             through showed the one scene six other pages also showed. */
+          scene="register-venue"
           titleId="register-heading"
           compact
           eyebrow={T("మన వివాహ · నమోదు", "MANA VIVAHA · REGISTER")}

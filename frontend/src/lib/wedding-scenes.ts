@@ -46,7 +46,11 @@ export type WeddingSceneKey =
   | "detail-shortlist"
   | "detail-saved"
   | "detail-pricing"
-  | "detail-safety";
+  | "safety-families"
+  | "register-talking"
+  | "register-envelope"
+  | "register-form"
+  | "register-venue";
 
 export type WeddingScene = {
   /** File under /editorial/scenes, served as-is. */
@@ -76,7 +80,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 771,
     faith: "Hindu",
     alt: {
-      en: "The groom's hands lifting a jasmine garland over the bride's head, mandapam lamps dissolving into warm bokeh behind",
+      en: "Groom's hands lifting a thick jasmine garland over the bride's head, mandapam and lamps dissolving into warm bokeh behind",
       te: "పెళ్లి మండపంలో వధువు తలపై మల్లెపువ్వుల హారం ఎత్తుతున్న వరుడి చేతులు",
     },
     motion: {
@@ -90,7 +94,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 1125,
     faith: "Hindu",
     alt: {
-      en: "Upright view of the groom's hands lowering a jasmine garland onto the bride's braided hair, mandapam lamps behind",
+      en: "Upright crop of the home hero: the groom's hands lowering a jasmine garland onto the bride's braided hair, mandapam lamps behind",
       te: "వధువు జడపై మల్లెపువ్వుల హారం పెడుతున్న వరుడి చేతులు, వెనుక మండపపు దీపాలు",
     },
   },
@@ -100,17 +104,17 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 720,
     faith: "Hindu",
     alt: {
-      en: "A first meeting: the bride seated with a brass tray, her family seated opposite",
+      en: "Pelli choopulu first meeting: bride with a brass tray, her family seated opposite",
       te: "మొదటి పరిచయం: ఇత్తడి ట్రేతో కూర్చున్న వధువు, ఎదురుగా కూర్చున్న ఆమె కుటుంబం",
     },
   },
   "member-stage-neutral": {
     src: "/editorial/scenes/member-stage-neutral.webp",
-    width: 1600,
-    height: 900,
+    width: 1672,
+    height: 941,
     faith: "All",
     alt: {
-      en: "Wedding table with brass tumblers, jasmine, ivory silk and laddus, an oil lamp out of focus",
+      en: "A wedding venue at dusk: a decorated canopy, string lights, chairs with sashes and guests soft at the edge, no face legible and no rite identifiable",
       te: "ఇత్తడి గ్లాసులు, మల్లెపువ్వులు, పట్టు, లడ్డూలతో పెళ్లి టేబుల్",
     },
   },
@@ -120,7 +124,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 771,
     faith: "Hindu",
     alt: {
-      en: "Mandapam at dusk with oil lamps and marigold strings out of focus, guests as soft shapes",
+      en: "Mandapam at dusk, oil lamps and marigold strings out of focus, guests as soft shapes, no face in focus",
       te: "సాయంత్రం నూనె దీపాలు, బంతిపూల దారాలతో అలంకరించిన మండపం",
     },
   },
@@ -130,7 +134,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 771,
     faith: "Hindu",
     alt: {
-      en: "Hennaed hands and gold bangles beside a small brass kumkum box on red silk",
+      en: "Hennaed hands, gold bangles and a small brass kumkum box resting on red silk, shallow focus",
       te: "ఎరుపు పట్టుపై గోరింటాకు చేతులు, బంగారు గాజులు, కుంకుమ పెట్టె",
     },
   },
@@ -140,7 +144,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 900,
     faith: "Hindu",
     alt: {
-      en: "A priest offering ghee at the wedding homam, the couple's hands joined over a coconut",
+      en: "Priest offering ghee at the wedding homam, couple's hands joined over a coconut",
       te: "హోమంలో నెయ్యి సమర్పిస్తున్న పురోహితుడు, కొబ్బరికాయపై వధూవరుల చేతులు",
     },
   },
@@ -161,7 +165,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 825,
     faith: "Hindu",
     alt: {
-      en: "Jasmine woven into the bride's braid, the groom's hand settling a strand of flowers",
+      en: "Back of the bride's head, jasmine woven into her braid, the groom's hand settling a strand of flowers; brass lamps and mandapam flowers out of focus",
       te: "వధువు జడలో మల్లెపువ్వులు, జుట్టును సర్దుతున్న వరుడి చేయి",
     },
   },
@@ -172,7 +176,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 825,
     faith: "Christian",
     alt: {
-      en: "A bride's hands holding a white rose and jasmine bouquet inside a church, stained glass behind",
+      en: "A bride's hands holding a white rose and jasmine bouquet inside a church, stained glass and pews out of focus behind",
       te: "చర్చిలో తెల్ల రోజా, మల్లెపువ్వుల బొకే పట్టుకున్న వధువు చేతులు",
     },
   },
@@ -183,17 +187,18 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 825,
     faith: "Muslim",
     alt: {
-      en: "A bride's hennaed hands and gold bangles resting on emerald silk",
+      en: "A bride's hennaed hands and gold bangles resting on emerald green silk, warm chandelier light behind",
       te: "పచ్చని పట్టుపై గోరింటాకు చేతులు, బంగారు గాజులు",
     },
   },
   "search-families": {
     src: "/editorial/scenes/search-families.webp",
+    srcPhone: "/editorial/scenes/search-families-phone.webp",
     width: 1600,
     height: 900,
     faith: "All",
     alt: {
-      en: "Two Telugu families talking over tea in a living room",
+      en: "Two Telugu families talking over tea in a living room, no ritual object",
       te: "టీ తాగుతూ మాట్లాడుతున్న రెండు తెలుగు కుటుంబాలు",
     },
   },
@@ -203,7 +208,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 900,
     faith: "Hindu",
     alt: {
-      en: "A wedding reception hall in the evening, decorated stage, guests out of focus",
+      en: "Wedding reception hall in the evening, decorated stage, guests out of focus",
       te: "సాయంత్రం అలంకరించిన పెళ్లి రిసెప్షన్ హాల్, వేదిక",
     },
   },
@@ -213,7 +218,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 771,
     faith: "Christian",
     alt: {
-      en: "A church aisle lined with flowers, the couple small at the altar",
+      en: "Church aisle lined with flowers, couple small at the altar",
       te: "పూలతో అలంకరించిన చర్చి నడవ, బలిపీఠం దగ్గర వధూవరులు",
     },
   },
@@ -223,7 +228,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 900,
     faith: "All",
     alt: {
-      en: "A wedding lunch served on banana leaves, guests' hands",
+      en: "Wedding lunch served on banana leaves, guests' hands",
       te: "అరటి ఆకులపై వడ్డించిన పెళ్లి భోజనం",
     },
   },
@@ -233,7 +238,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 771,
     faith: "Muslim",
     alt: {
-      en: "A banquet hall decorated in emerald and gold with white flowers before a nikah",
+      en: "Decorated banquet hall before a nikah, emerald and gold, white flowers",
       te: "నికాహ్ కోసం పచ్చని రంగులతో అలంకరించిన బ్యాంకెట్ హాల్",
     },
   },
@@ -273,17 +278,17 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 825,
     faith: "Hindu",
     alt: {
-      en: "The couple seated at the mandapam with jasmine garlands, seen from the side",
+      en: "Couple seated at the mandapam with jasmine garlands, side view",
       te: "మండపంలో మల్లెపువ్వుల హారంతో కూర్చున్న వధూవరులు",
     },
   },
   "compare-tea": {
     src: "/editorial/scenes/compare-tea.webp",
-    width: 1100,
-    height: 825,
+    width: 1672,
+    height: 941,
     faith: "All",
     alt: {
-      en: "Tea and sweets on a lace tablecloth in a family home",
+      en: "A cream invitation card, a brass tray of sweets and gold thread on linen, folded silk and jasmine petals along the bottom edge, no people",
       te: "ఇంట్లో లేస్ టేబుల్ క్లాత్‌పై టీ, మిఠాయిలు",
     },
   },
@@ -291,7 +296,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     src: "/editorial/scenes/detail-requests.webp",
     width: 1600,
     height: 900,
-    faith: "All",
+    faith: "Hindu",
     alt: {
       en: "Betel leaves, turmeric and a small brass box on red silk",
       te: "ఎరుపు పట్టుపై తమలపాకులు, పసుపు, ఇత్తడి పెట్టె",
@@ -301,7 +306,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     src: "/editorial/scenes/detail-shortlist.webp",
     width: 1600,
     height: 900,
-    faith: "All",
+    faith: "Hindu",
     alt: {
       en: "Folded wedding silks with a string of jasmine",
       te: "మల్లెపూల దారంతో మడిచిన పెళ్లి పట్టు చీరలు",
@@ -311,7 +316,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     src: "/editorial/scenes/detail-saved.webp",
     width: 1600,
     height: 900,
-    faith: "All",
+    faith: "Hindu",
     alt: {
       en: "Gold bangles and jasmine on a velvet tray",
       te: "వెల్వెట్ ట్రేపై బంగారు గాజులు, మల్లెపువ్వులు",
@@ -319,22 +324,64 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-pricing": {
     src: "/editorial/scenes/detail-pricing.webp",
-    width: 1600,
-    height: 900,
+    width: 1672,
+    height: 941,
     faith: "All",
     alt: {
-      en: "A plate of sweets between two lit brass lamps",
-      te: "రెండు వెలిగే ఇత్తడి దీపాల మధ్య మిఠాయిల ప్లేటు",
+      en: "Four Telugu family members around a low table on a Hyderabad terrace: sweets, lime water, a printed card face-down",
+      te: "బల్లపై మిఠాయిలు, నిమ్మరసం మధ్య కూర్చున్న రెండు కుటుంబాలు",
     },
   },
-  "detail-safety": {
-    src: "/editorial/scenes/detail-safety.webp",
-    width: 1600,
-    height: 900,
+  "register-venue": {
+    src: "/editorial/scenes/register-venue.webp",
+    srcPhone: "/editorial/scenes/register-venue-phone.webp",
+    width: 1672,
+    height: 760,
     faith: "All",
     alt: {
-      en: "A brass box tied with gold thread beside a lamp",
-      te: "దీపం పక్కన బంగారు దారంతో కట్టిన ఇత్తడి పెట్టె",
+      en: "A wedding venue at dusk: a decorated canopy, string lights, chairs with sashes and guests soft at the edge, wide band crop",
+      te: "సాయంత్రం పెళ్లి వేదిక: అలంకరించిన షామియానా, దీపాల వరుసలు, అంచున మెల్లగా కనిపించే అతిథులు",
+    },
+  },
+  "register-talking": {
+    src: "/editorial/scenes/register-talking.webp",
+    width: 1672,
+    height: 941,
+    faith: "All",
+    alt: {
+      en: "A young couple talking across a small table in a bright South Indian living room, notebook and two glasses of water between them",
+      te: "ప్రకాశవంతమైన గదిలో బల్ల దగ్గర మాట్లాడుతున్న జంట",
+    },
+  },
+  "register-envelope": {
+    src: "/editorial/scenes/register-envelope.webp",
+    width: 1672,
+    height: 941,
+    faith: "All",
+    alt: {
+      en: "A young woman handing a plain cream envelope to an older woman at a bright doorway",
+      te: "ద్వారం దగ్గర పెద్దావిడకు కవరు అందిస్తున్న యువతి",
+    },
+  },
+  "register-form": {
+    src: "/editorial/scenes/register-form.webp",
+    width: 1672,
+    height: 941,
+    faith: "All",
+    alt: {
+      en: "Hands filling in a plain printed form at a wooden table, a cup of tea beside it",
+      te: "బల్ల దగ్గర ఫారం నింపుతున్న చేతులు, పక్కన టీ కప్పు",
+    },
+  },
+  "safety-families": {
+    src: "/editorial/scenes/safety-families.webp",
+    srcPhone: "/editorial/scenes/safety-families-phone.webp",
+    width: 1672,
+    height: 941,
+    faith: "All",
+    alt: {
+      en: "Two families at a table: an older woman's and a younger woman's hands, a steel tumbler of tea, a folded envelope, warm window light",
+      te: "టీ మరియు ఒక కవరుతో బల్ల దగ్గర కూర్చున్న రెండు కుటుంబాలు",
     },
   },
 };
@@ -350,9 +397,9 @@ export const HOME_NOTE_SCENE: WeddingSceneKey = "home-note-pelli-choopulu";
 
 /** One scene per registration step, in step order. */
 export const REGISTER_STEP_SCENES: WeddingSceneKey[] = [
-  "register-haldi",
-  "register-mehndi",
-  "register-jewellery",
+  "register-talking",
+  "register-envelope",
+  "register-form",
   "register-garland",
 ];
 

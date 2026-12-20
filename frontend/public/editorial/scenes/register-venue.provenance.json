@@ -1,0 +1,15 @@
+{
+  "commissioned_for": "Mana Vivaha - the registration band",
+  "created": "2026-12-16",
+  "source": "Derivative of member-stage-neutral.webp, itself made for this project; nothing downloaded, no stock or reference imagery, no member photo, no text, label, caption, logo or watermark anywhere in the frame.",
+  "source_filename": "mv-member-stage-neutral.png",
+  "derivative": "member-stage-neutral.webp",
+  "derivation": "A 1400x760 band crop of the approved venue-at-dusk scene, cut from the centre where the canopy and the guests are, so the registration band has a scene of its own instead of the shared fallback. Nothing regenerated, nothing added.",
+  "subject": "A wedding venue at dusk: a decorated canopy, string lights, chairs with sashes and guests soft at the edge, wide band crop",
+  "faith": "All",
+  "used_on": "/register and /en/register (wired 2026-12-20)",
+  "people": "Still life; no person in the frame.",
+  "note": "Kept deliberately as the default. It must never be the scene of a named page, or the default turns into a repeat.",
+  "updated": "2026-12-20",
+  "parent_record": "member-stage-neutral.provenance.json"
+}

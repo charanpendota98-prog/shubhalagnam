@@ -39,7 +39,10 @@ const VARIANTS = [
   {
     name: "home-cinema-wide",
     source: "public/editorial/scenes/home-cinema.webp",
-    size: "1280x548",
+    // 1,672 wide is the image tool's ceiling and the widest the still can be cut. The band is
+    // 1,340-1,541 CSS at a desktop width, so at 1,280 the clip was upscaled 1.2x even at 1x;
+    // at 1,672 it is 1.08-1.25x at 1x and 0.54-0.62 at 2x, which is the stated retina ceiling.
+    size: "1672x716",
     prescale: 3840,
     crf: 30,
     usedOn: "the home hero at 768px and wider",
@@ -47,8 +50,8 @@ const VARIANTS = [
   {
     name: "home-cinema-tall",
     source: "public/editorial/scenes/home-cinema-mobile.webp",
-    size: "540x676",
-    prescale: 1620,
+    size: "1122x1402",
+    prescale: 2244,
     crf: 33,
     usedOn: "the home hero at 767px and narrower",
   },
