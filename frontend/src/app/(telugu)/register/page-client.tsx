@@ -23,6 +23,7 @@ import { CASTES as SEO_COMMUNITY_HUBS } from "@/lib/seo-pages";
 import { communityHubPath } from "@/lib/community-hub.mjs";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
+import CompletionStep from "./CompletionStep";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { REGISTER_STEP_SCENES } from "@/lib/wedding-scenes";
 import { apiDisplayMessage, getCsrfToken, readApiJson } from "@/lib/api";
@@ -185,6 +186,7 @@ function ListedByField({ value, onChange }: { value: string; onChange: (v: strin
     <div className="space-y-1.5">
       <label htmlFor="profile-listed-by" className="text-xs font-bold text-slate-800">{te ? "ఈ ప్రొఫైల్ ఎవరు చేర్చారు (ఐచ్ఛికం)" : "This profile is listed by (optional)"}</label>
       <select
+        name="profile-listed-by"
         id="profile-listed-by"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -382,6 +384,7 @@ function ChipGroup({
       {hint && <div className="text-[11px] text-slate-500">{registrationCopy(hint, "")}</div>}
       {searchable && (
         <input
+          name="field-search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={registrationCopy("టైప్ చేసి వెతకండి / Type to search…") as string}
@@ -416,6 +419,7 @@ function ConsentNotice({ checked, onChange, error }: { checked: boolean; onChang
       </ul>
       <label htmlFor="registration-consent" className="flex items-start gap-2.5 cursor-pointer border-t border-slate-200 pt-2">
         <input
+          name="registration-consent"
           id="registration-consent"
           type="checkbox"
           aria-required="true"
@@ -533,6 +537,7 @@ function SearchSelect({
           }}
         >
           <input
+            name="option-search"
             autoFocus
             type="search"
             value={q}
@@ -609,6 +614,7 @@ function PillGroup({
 
 function SelectField({
   label,
+  name,
   value,
   onChange,
   options,
@@ -617,6 +623,7 @@ function SelectField({
   error,
 }: {
   label: React.ReactNode;
+  name?: string;
   value: string;
   onChange: (v: string) => void;
   options: { v: string; l?: string }[];
@@ -628,6 +635,15 @@ function SelectField({
   const registrationCopy = (value: React.ReactNode, fallback = "") => translatedRegistrationCopy(lang, value, fallback);
   const fieldId = useId();
   const errorId = `${fieldId}-error`;
+  // Every control carries a name so autofill and password managers can fill it.
+  // The visible label is unchanged; this is the machine-readable name of the field.
+  const controlName =
+    name ||
+    String(typeof label === "string" ? label : "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") ||
+    fieldId;
   return (
     <div className="space-y-1.5">
       <label htmlFor={fieldId} className="text-[13px] font-bold text-slate-800">
@@ -635,6 +651,7 @@ function SelectField({
       </label>
       <select
         id={fieldId}
+        name={controlName}
         aria-required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
@@ -656,6 +673,7 @@ function SelectField({
 
 function TextField({
   label,
+  name,
   value,
   onChange,
   type = "text",
@@ -669,6 +687,7 @@ function TextField({
   inputMode,
 }: {
   label: React.ReactNode;
+  name?: string;
   value: any;
   onChange: (v: string) => void;
   type?: string;
@@ -686,6 +705,15 @@ function TextField({
   const registrationCopy = (value: React.ReactNode, fallback = "") => translatedRegistrationCopy(lang, value, fallback);
   const fieldId = useId();
   const errorId = `${fieldId}-error`;
+  // Every control carries a name so autofill and password managers can fill it.
+  // The visible label is unchanged; this is the machine-readable name of the field.
+  const controlName =
+    name ||
+    String(typeof label === "string" ? label : "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") ||
+    fieldId;
   return (
     <div className="space-y-1.5">
       <label htmlFor={fieldId} className="text-[13px] font-bold text-slate-800 flex items-center justify-between">
@@ -696,6 +724,7 @@ function TextField({
       {hint && <div className="text-[11px] text-slate-500">{registrationCopy(hint, "")}</div>}
       <input
         id={fieldId}
+        name={controlName}
         aria-required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
@@ -778,15 +807,15 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${fieldId}-error` : undefined}
       >
-        <select aria-label={te ? "రోజు" : "Day"} value={day} onChange={(e) => push(e.target.value, month, year)} className={selectClass}>
+        <select name="dob-day" aria-label={te ? "రోజు" : "Day"} value={day} onChange={(e) => push(e.target.value, month, year)} className={selectClass}>
           <option value="">{te ? "రోజు" : "Day"}</option>
           {Array.from({ length: dayLimit }, (_, i) => String(i + 1)).map((d) => <option key={d} value={d}>{d}</option>)}
         </select>
-        <select aria-label={te ? "నెల" : "Month"} value={month} onChange={(e) => push(day, e.target.value, year)} className={selectClass}>
+        <select name="dob-month" aria-label={te ? "నెల" : "Month"} value={month} onChange={(e) => push(day, e.target.value, year)} className={selectClass}>
           <option value="">{te ? "నెల" : "Month"}</option>
           {(te ? TELUGU_MONTHS : ENGLISH_MONTHS).map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
         </select>
-        <select aria-label={te ? "సంవత్సరం" : "Year"} value={year} onChange={(e) => push(day, month, e.target.value)} className={selectClass}>
+        <select name="dob-year" aria-label={te ? "సంవత్సరం" : "Year"} value={year} onChange={(e) => push(day, month, e.target.value)} className={selectClass}>
           <option value="">{te ? "సంవత్సరం" : "Year"}</option>
           {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
         </select>
@@ -872,6 +901,7 @@ function RequiredProfilePhoto({
 
         <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row md:w-auto md:flex-col lg:flex-row">
           <input
+            name="photo-camera"
             ref={cameraRef}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -884,6 +914,7 @@ function RequiredProfilePhoto({
             }}
           />
           <input
+            name="photo-file"
             ref={galleryRef}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -948,6 +979,7 @@ function RequiredProfilePhoto({
       <div className="mx-4 mb-4 rounded-2xl border border-slate-200/80 bg-white/75 p-3 sm:mx-5">
         <label htmlFor={privacyId} className="flex cursor-pointer items-start gap-2.5">
           <input
+            name="photo-private"
             id={privacyId}
             type="checkbox"
             checked={photoPrivate}
@@ -965,6 +997,7 @@ function RequiredProfilePhoto({
         </label>
         <label htmlFor={consentId} className="mt-3 flex cursor-pointer items-start gap-2.5 border-t border-slate-100 pt-3">
           <input
+            name="photo-consent"
             id={consentId}
             type="checkbox"
             aria-required="true"
@@ -1842,9 +1875,33 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
         : "";
     const phoneVerified = result.phone_verified === true;
     const profileApproved = result.is_approved === true;
+    // Registration does not submit the profile for review: it writes review_state
+    // draft, and the only caller of submit-for-review is the account page, which
+    // also refuses until eight core fields are filled - fields the quick form does
+    // not collect. So "Submitted for review" here was a claim about something that
+    // had not happened, on the screen every member reads right after registering.
+    const reviewSubmitted = String((result.review as { state?: string } | undefined)?.state || "").toLowerCase() === "submitted";
     // The API nests this under referral; refLocked is only an input hint, not
     // proof that the code was valid or that a credit was attached.
     const joined_with = result.referral?.joined_with;
+    // A draft is not a submission. Registration leaves review_state at draft, and once
+    // this session ends the member cannot sign in again to finish (OTP is not configured),
+    // so the fields the gate names are asked for here - on this page, with their answers
+    // intact - before anything is allowed to say "submitted for review".
+    const gateReview = result?.review;
+    if (gateReview && gateReview.state !== "submitted" && Array.isArray(gateReview.missing) && gateReview.missing.length > 0) {
+      return (
+        <div className="mv-register-workspace min-h-dvh py-8 px-4 bg-[#FAF7F2]">
+          <CompletionStep
+            te={te}
+            tsapId={String(result.tsap_id || result.user_id || "")}
+            review={gateReview}
+            initial={f as Record<string, string>}
+            onDone={(review) => setResult((current: any) => ({ ...current, review }))}
+          />
+        </div>
+      );
+    }
     return (
       <div className="mv-register-workspace min-h-dvh py-8 px-4 bg-[#FAF7F2]">
         <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-gold/40 shadow-2xl overflow-hidden animate-fade">
@@ -1856,8 +1913,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             </h1>
             <p className="text-xs sm:text-sm text-gold-light font-medium" lang={te ? "te-IN" : "en-IN"}>
               {T(
-                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "ఆమోదించబడింది" : "రివ్యూ కోసం సమర్పించబడింది"}`,
-                `Profile ID: ${tsap} • ${profileApproved ? "Approved" : "Submitted for review"}`,
+                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "ఆమోదించబడింది" : reviewSubmitted ? "రివ్యూ కోసం సమర్పించబడింది" : "సేవ్ అయింది — ఇంకా రివ్యూకి పంపలేదు"}`,
+                `Profile ID: ${tsap} • ${profileApproved ? "Approved" : reviewSubmitted ? "Submitted for review" : "Saved — not submitted for review yet"}`,
               )}
             </p>
           </div>
@@ -1870,6 +1927,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <p className="text-xs text-slate-600 mb-3">{T("పాస్‌వర్డ్ లేకుండా సురక్షితంగా మీ ఫోన్ వేలిముద్ర/ఫేస్ లాక్ తో లాగిన్ అవ్వడానికి పాస్‌కీ సెటప్ చేయండి.", "Set up a passkey to sign in securely with your fingerprint or face without a password.")}</p>
               <div className="flex flex-col sm:flex-row gap-2 max-w-sm">
                 <input
+                  name="current-password"
                   type="password"
                   aria-label={T("మీ పాస్‌వర్డ్", "Your password")}
                   autoComplete="current-password"
@@ -1932,6 +1990,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   <label htmlFor="email-verify-code" className="block text-xs font-semibold text-blue-900">{T("ఈమెయిల్‌లో వచ్చిన 8 అంకెల కోడ్", "Eight-digit email code")}</label>
                   <div className="flex flex-wrap gap-2">
                     <input type="text" id="email-verify-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+                      name="email-verify-code"
                       value={emailCode} disabled={emailResendBusy} onChange={event => { emailVerifyEpoch.current += 1; setEmailCode(event.target.value); setEmailVerifyFeedback(""); }}
                       aria-describedby="email-verification-feedback" aria-invalid={emailVerifyFeedback === "invalid" || undefined}
                       className="min-w-0 flex-1 basis-40 bg-white border border-blue-200 rounded-xl px-3 py-2 text-sm focus:border-blue-500 outline-none" />
@@ -1944,6 +2003,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   <p className="text-xs text-blue-900">{T("కోడ్ రాలేదా లేదా గడువు ముగిసిందా? కొత్త కోడ్ కోరడానికి మీ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.", "Code missing or expired? Enter your account password to request a new code.")}</p>
                   <label htmlFor="email-resend-password" className="block text-xs font-semibold text-blue-900">{T("కొత్త ఈమెయిల్ కోడ్ కోసం పాస్‌వర్డ్", "Password for a new email code")}</label>
                   <input id="email-resend-password" type="password" autoComplete="current-password" value={emailResendPassword}
+                    name="email-resend-password"
                     onChange={event => { setEmailResendPassword(event.target.value); setEmailResendFeedback(""); }} disabled={emailResendBusy}
                     aria-describedby="email-resend-feedback" className="w-full min-w-0 bg-white border border-blue-200 rounded-xl px-3 py-2 text-sm focus:border-blue-500 outline-none" />
                   <button type="submit" disabled={emailResendBusy || emailVerifyBusy} className="min-h-11 bg-white border border-blue-300 text-blue-900 px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50">
@@ -1971,7 +2031,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
               <div className="flex flex-col items-start sm:items-end gap-1.5">
                 <span className={`px-3 py-1.5 text-xs font-black rounded-full border ${profileApproved ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-amber-100 text-amber-900 border-amber-300"}`}>
-                  {profileApproved ? T("ప్రొఫైల్ ఆమోదించబడింది", "Profile approved") : T("రివ్యూ కోసం వేచి ఉంది", "Review pending")}
+                  {profileApproved
+                    ? T("ప్రొఫైల్ ఆమోదించబడింది", "Profile approved")
+                    : reviewSubmitted
+                      ? T("రివ్యూ కోసం వేచి ఉంది", "Review pending")
+                      : T("ఇంకా రివ్యూకి పంపలేదు", "Not submitted yet")}
                 </span>
                 <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
                   {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP వెరిఫై కాలేదు", "Phone not OTP verified")}
@@ -2003,6 +2067,22 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     {result.review.core_total - result.review.missing_count}/{result.review.core_total}
                   </span>
                 </div>
+                {!profileApproved && !reviewSubmitted && (
+                  <p className="text-xs leading-relaxed text-slate-800 font-semibold">
+                    {T(
+                      `మీ ప్రొఫైల్ సేవ్ అయింది, ఇంకా రివ్యూకి పంపలేదు. ${result.review.missing_count} వివరాలు నింపాకే పంపవచ్చు: ${(result.review.missing || []).map((f: { en?: string; te?: string }) => te ? f.te || f.en : f.en).join(", ")}.`,
+                      `Your profile is saved, and it is not submitted for review yet. ${result.review.missing_count} details are needed first: ${(result.review.missing || []).map((f: { en?: string }) => f.en).join(", ")}.`,
+                    )}
+                  </p>
+                )}
+                {!profileApproved && !reviewSubmitted && (result.review.missing || []).some((f: { key?: string }) => String(f.key) === "marital_status") && (
+                  <p className="text-xs leading-relaxed text-slate-700">
+                    {T(
+                      "వైవాహిక స్థితి వాటిలో ఒకటి: దాన్ని బట్టి వెతికే సభ్యులకు మీ ప్రొఫైల్ కనిపించదు, కాబట్టి ఇది రివ్యూ కంటే ముందు ముఖ్యం.",
+                      "Marital status is one of them. Members who filter by it cannot see your profile, so it decides more than whether this can be reviewed.",
+                    )}
+                  </p>
+                )}
                 <p className="text-xs leading-relaxed text-slate-700">
                   {T("ప్రొఫైల్‌లు మా రివ్యూ, ఆమోదం తర్వాతే సభ్యులకు కనిపిస్తాయి — ఇప్పుడు మీ ప్రొఫైల్ ఎవరికీ కనిపించదు. మిగిలిన వివరాలు ఇక్కడ నింపండి; పూర్తయ్యాక రివ్యూకి పంపవచ్చు.",
                      "Profiles appear to members only after we review and approve them, so nothing of yours is visible yet. Add the rest here; once it is complete you can send it for review.")}
@@ -2434,6 +2514,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               <div className="space-y-1.5">
                   <label htmlFor="quick-religion" className="text-xs font-bold text-slate-800">{T("మతం", "Religion")} *</label>
                   <select
+                    name="quick-religion"
                     id="quick-religion"
                     aria-required="true"
                     aria-invalid={errFor("religion") ? true : undefined}
@@ -2594,6 +2675,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత (ఐచ్ఛికం)", "Education (optional)")}</label>
                   <select aria-label={te ? "విద్యార్హత" : "Education"}
+                    name="education-quick"
                         aria-required="true"
                     aria-invalid={errFor("education") ? true : undefined}
                     aria-describedby={errFor("education") ? "reg-error-education" : undefined}
@@ -2614,6 +2696,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("ఉద్యోగం / హోదా (ఐచ్ఛికం)", "Job title (optional)")}</label>
                   <select aria-label={te ? "ఉద్యోగం" : "Occupation"}
+                    name="occupation-quick"
                     aria-invalid={errFor("job") ? true : undefined}
                     aria-describedby={errFor("job") ? "reg-error-job" : undefined}
                     value={f.job}
@@ -2644,6 +2727,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                   <select aria-label={te ? "రాష్ట్రం" : "State"}
+                    name="state-quick"
                         aria-required="true"
                     aria-invalid={errFor("state") ? true : undefined}
                     aria-describedby={errFor("state") ? "reg-error-state" : undefined}
@@ -2711,6 +2795,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   </label>
                   <input aria-label={T("పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)", "Password (minimum 8 characters)")}
+                    name="new-password"
                     aria-required="true"
                     aria-invalid={errFor("password") ? true : undefined}
                     aria-describedby={errFor("password") ? "reg-error-password" : undefined}
@@ -2739,6 +2824,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   <span className="text-slate-500 text-[11px]">{T("చెల్లుబాటు అయ్యే రెఫరల్ ద్వారా కొత్త సభ్యుడికి +1 ఆసక్తి రిక్వెస్ట్ క్రెడిట్ వస్తుంది; ఇది నగదు కాదు.", "A valid referral gives the new member +1 interest-request credit; it is not cash.")}</span>
                 </div>
                 <input
+                  name="referral-code"
                   aria-label="Referral code"
                   type="text"
                   value={f.referral_code || ""}
@@ -2908,6 +2994,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label htmlFor="full-religion" className="text-xs font-bold text-slate-800">{T("మతం", "Religion")} *</label>
                       <select
+                        name="full-religion"
                         id="full-religion"
                         aria-required="true"
                         value={f.religion}
@@ -2995,6 +3082,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("ఎత్తు", "Height")} *</label>
                         <select aria-label={te ? "ఎత్తు" : "Height"}
+                          name="height"
                         aria-required="true"
                           value={f.height}
                           onChange={(e) => set("height", e.target.value)}
@@ -3012,6 +3100,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("వైవాహిక స్టేటస్", "Marital status")} *</label>
                         <select aria-label={te ? "వైవాహిక స్టేటస్" : "Marital status"}
+                          name="marital-status"
                         aria-required="true"
                           value={f.marital_status}
                           onChange={(e) => {
@@ -3036,6 +3125,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("పిల్లలు", "Children")} *</label>
                         <select aria-label={te ? "పిల్లలు" : "Children"}
+                          name="children"
                           aria-required={f.marital_status && !isNeverMarriedStatus(f.marital_status) ? true : undefined}
                           value={f.children}
                           onChange={(e) => set("children", e.target.value)}
@@ -3081,6 +3171,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label htmlFor="full-diet" className="text-xs font-bold text-slate-800">{T("ఆహారపు అలవాటు (ఐచ్ఛికం)", "Diet (optional)")}</label>
                         <select
+                          name="full-diet"
                           id="full-diet"
                           value={f.diet}
                           onChange={(e) => set("diet", e.target.value)}
@@ -3167,6 +3258,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("నక్షత్రం", "Nakshatram")}</label>
                         <select aria-label={T("నక్షత్రం", "Nakshatram")}
+                          name="nakshatram"
                           value={f.star || ""}
                           onChange={(e) => set("star", e.target.value)}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3183,6 +3275,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("రాశి", "Rasi")}</label>
                         <select aria-label={T("రాశి", "Rasi")}
+                          name="rasi"
                           value={f.rasi || ""}
                           onChange={(e) => set("rasi", e.target.value)}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3208,6 +3301,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వృత్తి / ఉద్యోగ రంగం", "Work sector")} *</label>
                       <select aria-label={te ? "వృత్తి రంగం" : "Work sector"}
+                        name="work-sector"
                         aria-required="true"
                         value={f.work_type}
                         onChange={(e) => set("work_type", e.target.value)}
@@ -3228,6 +3322,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} *</label>
                       <select aria-label={te ? "విద్యార్హత" : "Education"}
+                        name="education-full"
                         value={f.education}
                         onChange={(e) => set("education", e.target.value)}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
@@ -3293,6 +3388,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-800">{T("వార్షిక వేతనం", "Annual salary")} *</label>
                       <select aria-label={te ? "ఆదాయం" : "Income"}
+                        name="income"
                         aria-required="true"
                         value={f.salary}
                         onChange={(e) => set("salary", e.target.value)}
@@ -3317,6 +3413,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-800">{T("రాష్ట్రం", "State")} *</label>
                         <select aria-label={te ? "రాష్ట్రం" : "State"}
+                          name="state-full"
                         aria-required="true"
                           value={f.state}
                           onChange={(e) => {
@@ -3426,6 +3523,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         </span>
                       </label>
                       <textarea aria-label={te ? "మీ కుటుంబం, వ్యక్తిత్వం మరియు అంచనాల గురించి రాయండి… (ఫోన్ నంబర్లు లేదా ఈమెయిల్ ఇవ్వకండి)" : "Describe your family, personality, and expectations. Do not include phone numbers or email addresses."}
+                        name="about-myself"
                         rows={3}
                         value={f.about_myself || ""}
                         onChange={(e) => set("about_myself", e.target.value)}
