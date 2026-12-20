@@ -6266,6 +6266,24 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     if any(value for value in filters.values()):
         all_profiles = [p for p in all_profiles if matches_filters(p, filters)]
 
+    # The member's own saved choices. This route used to skip them entirely and
+    # return the pool by recency, so a member who asked for an age band was shown
+    # a profile outside it and had no way to tell the filter had not been applied.
+    #
+    # This filter runs with the engine flag OFF, which is production today. With
+    # the flag ON it deliberately does not run, because the intent is that the
+    # engine applies the same choices inside the ranker. That intent is NOT true
+    # on this tree: the ranker this route calls, topmatch.find_top_matches_v2, has
+    # no engine hook here, so with the flag on the route still ignores saved
+    # choices. The hook lands in its own patch; until it does, "the flag covers
+    # it" would be a comment that is false about the tree it sits in.
+    saved_prefs = user.get("partner_preferences")
+    saved_prefs = saved_prefs if isinstance(saved_prefs, dict) else {}
+    preferences_applied = bool(saved_prefs) and not _match_fit_enabled()
+    if preferences_applied:
+        all_profiles = [p for p in all_profiles
+                        if _evaluate_partner_preferences_match(user, saved_prefs, p)[0]]
+
     rows = topmatch.find_top_matches_v2(user, all_profiles, limit=limit + offset)[offset:]
     safe_rows = []
     for match in rows:
@@ -6294,8 +6312,22 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
         })
         safe_rows.append(row)
 
+    # Which rule produced this list, said in the response rather than left to the
+    # reader. A member with no saved choices and a member whose saved choices
+    # excluded everyone must never look the same to a caller. The flag-on basis is
+    # not claimed here: without the hook in the ranker the list is recency there
+    # too, and naming a rule the order did not use is the defect this whole route
+    # fix exists to remove.
+    # An empty list says nothing about which choice emptied it: naming the cause
+    # needs match_fit.empty_state, which lives in the engine series and is not on
+    # this tree. Saying "nothing found" without a reason is honest; guessing the
+    # reason is not, so the naming lands with the engine rather than here.
+    ranking_basis = ("saved_preferences_then_recency" if preferences_applied
+                     else "creation_time_descending")
+
     return {"user_id": clean_id, "total_found": len(safe_rows), "matches": safe_rows,
-            "filter": caste_filter or "All", "ranking_basis": "creation_time_descending",
+            "filter": caste_filter or "All", "ranking_basis": ranking_basis,
+            "preferences_applied": bool(preferences_applied),
             "compatibility_score_calculated": False, "min_score_ignored": True,
             "contact_locked": True,
             "contact_note_telugu": "🔒 Public profile లో contact details చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో అందుబాటులోకి వస్తాయి; paid plan consent‌ను bypass చేయదు."}
