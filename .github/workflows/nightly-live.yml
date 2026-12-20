@@ -40,6 +40,15 @@ jobs:
         run: python3 scripts/legal-clocks-served.py https://manavivaha.in
       - name: Banned copy on the served pages
         run: node scripts/check-served-copy.mjs https://manavivaha.in
+      # A share card that 500s is invisible until someone shares a link, which is how
+      # every /api/og/* endpoint stayed broken for a day: the service could not write
+      # its preview cache. This reads the bytes - image/png, non-empty, and a title that
+      # actually changes the drawing. The profile id is an unapproved member on purpose,
+      # so its card is expected to be the generic one and the guard does not demand
+      # otherwise unless it is told the profile is approved.
+      - name: Share cards answer real PNGs
+        run: python3 scripts/og-endpoints.py https://manavivaha.in --profile-id MV1022
+
 
   repo:
     name: Repository (sitemap dates against full history)
