@@ -20,8 +20,11 @@ export function memberVisibility(profile: Record<string, unknown> | null | undef
 
   if (status === "rejected") return "rejected";
   if (HIDDEN_STATUSES.includes(status) || profile?.is_active === false) return "hidden";
-  // Approved is the only thing that makes a profile findable.
-  if (profile?.is_approved === true || status === "approved") return "visible";
+  // Approved is the only thing that makes a profile findable, and the boolean is the only
+  // approval signal: a status string is a second route to the same claim, and two routes to one
+  // claim is how they eventually disagree. If `status` ever says approved while `is_approved`
+  // says otherwise, the boolean wins and the member is not told their profile is public.
+  if (profile?.is_approved === true) return "visible";
   // Submitted and waiting for a person, or restored into the review queue.
   if (reviewState === "submitted" || visibility === "pending_review") return "pending";
   // Everything else is a draft: registered, not submitted, not visible. A new

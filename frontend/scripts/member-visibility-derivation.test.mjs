@@ -22,7 +22,7 @@ test("an unapproved, unsubmitted record reads as a draft, never as visible", () 
   assert.match(lib, /return "draft";/, "the derivation needs a draft state");
   assert.match(
     lib,
-    /if \(profile\?\.is_approved === true \|\| status === "approved"\) return "visible";/,
+    /if \(profile\?\.is_approved === true\) return "visible";/,
     "only an approved record may claim visibility",
   );
   assert.match(
@@ -84,4 +84,15 @@ test("a draft names what it still needs, from the gate's own list", () => {
   for (const key of ["about_myself", "expectations", "family_type"]) {
     assert.ok(!new RegExp(`\\b${key}\\b[^\\n]*\\bmissing`).test(page), `no hardcoded ${key} list in the page`);
   }
+});
+
+test('the derivation has exactly one route to visible', async () => {
+  // Not "is visible correct" - that is the tests above. This one asserts the function has ONE
+  // input that can produce the claim "your profile appears in search", because a claim with two
+  // sources is a claim with no source: the day they disagree, the site tells a member their
+  // profile is public when it is not, which is the defect this whole series exists to remove.
+  const src = fs.readFileSync(new URL('../src/lib/member-visibility.ts', import.meta.url), 'utf8');
+  const routes = [...src.matchAll(/return "visible"/g)].length;
+  assert.equal(routes, 1, 'memberVisibility returns "visible" from more than one place');
+  assert.doesNotMatch(src, /status\s*===\s*["']approved["']/, 'a status string is a second route to visible; only is_approved may decide it');
 });
