@@ -14,6 +14,10 @@ import { useLang } from "@/lib/lang";
 type Side = { total: number; pending: number; accepted: number; declined?: number; expired?: number };
 type Activity = {
   tsap_id: string; sent: Side; received: Side; responded: number;
+  sent_answered?: number; responded_to_received?: number;
+  responded_to_received_rate_percent?: number;
+  sent_answered_label_en?: string; sent_answered_label_te?: string;
+  responded_to_received_label_en?: string; responded_to_received_label_te?: string;
   response_rate_percent: number; median_response_hours: number | null;
   oldest_pending_hours: number | null; sample_size: number; small_sample: boolean;
   note_en: string; note_te: string;
@@ -115,7 +119,9 @@ export default function MemberActivity({ tsapId }: { tsapId: string }) {
         <dl className="mt-3 grid grid-cols-2 gap-2">
           <div className="mv-rowblock bg-[#fffaf3]">
             <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-              {te ? "సమాధాన రేటు" : "Response rate"}
+              {te
+                ? (data.sent_answered_label_te || "మీరు పంపిన requests కి ఎంతమంది సమాధానం ఇచ్చారు")
+                : (data.sent_answered_label_en || "How often the people you wrote to answered you")}
             </dt>
             <dd className="mt-0.5 text-sm font-black text-slate-900">
               {typeof data.response_rate_percent === "number" ? `${data.response_rate_percent}%` : "-"}
@@ -126,6 +132,18 @@ export default function MemberActivity({ tsapId }: { tsapId: string }) {
               {te ? "సగటు సమాధాన సమయం" : "Typical wait"}
             </dt>
             <dd className="mt-0.5 text-sm font-black text-slate-900">{hours(data.median_response_hours)}</dd>
+          </div>
+          <div className="mv-rowblock bg-[#fffaf3]">
+            <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              {te
+                ? (data.responded_to_received_label_te || "మీకు వచ్చిన requests లో ఎన్నింటికి మీరు సమాధానం ఇచ్చారు")
+                : (data.responded_to_received_label_en || "How often you answered the requests you received")}
+            </dt>
+            <dd className="mt-0.5 text-sm font-black text-slate-900">
+              {typeof data.responded_to_received_rate_percent === "number"
+                ? `${data.responded_to_received_rate_percent}%`
+                : "-"}
+            </dd>
           </div>
         </dl>
 
