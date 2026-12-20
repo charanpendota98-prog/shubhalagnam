@@ -1,6 +1,6 @@
 # Verifying what the site does
 
-Twenty-two entries from 2026-12-19: twenty rules, one measurement protocol and one fact entry, each with the failure that produced it and a status read against main b031189. Every one cost a real night, and the cost was always the same: someone trusted an instrument that was measuring something other than what it claimed. Read this before you report what the site does. Twelve entries from 2026-12-20 follow the twenty-second, read against main `1ace23a` and live release `5fdf42c7`; each says whether a test enforces it, and where a test could, names the file it would live in and why it is not there yet.
+Twenty-two entries from 2026-12-19: twenty rules, one measurement protocol and one fact entry, each with the failure that produced it and a status read against main b031189. Every one cost a real night, and the cost was always the same: someone trusted an instrument that was measuring something other than what it claimed. Read this before you report what the site does. Seventeen entries from 2026-12-20 and 2026-12-21 follow the twenty-second, each read against the main and live release it names; every one says whether a test enforces it, and where a test could, names the file it would live in and why it is not there yet.
 
 ## The practice
 
@@ -475,6 +475,72 @@ This is a fact entry, not a defect. It records what is true today and what would
 **Enforced by:** attention only. This is a reporting rule rather than a site rule, and it is here because the cost is his trust rather than a build.
 
 **Status, 2026-12-20. MERGED:** not applicable. **LIVE:** not applicable.
+
+## 35. Every claim carries one of three labels: VERIFIED, INFERRED, UNKNOWN
+
+**Rule.** A statement about the world carries its status in the sentence. VERIFIED means it was run and the output is in the message. INFERRED means it was read in the code, the data or a record and not run. UNKNOWN means it was not established. The label travels with the claim into reports, PR bodies and messages to the owner. An UNKNOWN is never written as a fact, and an INFERRED never borrows the authority of a run. A sentence with no label is read as UNKNOWN.
+
+**Where it comes from.** 2026-12-21 01:58, the owner to main, as one of seven rules he asked for that night; main kept this one and the next because the other five were already carried by mechanisms the project has. Tonight is the argument: a release described from memory rather than from a diff (entry 23), a rollback called ready because a commit was fetchable (entry 24), a patch called green because a different tree had passed, a spec called passing because it had passed before the base moved. Every one of those sentences had the shape of a verified claim and none of them was one. The label would not have made them true; it would have made them checkable in the second they were written.
+
+**Check.** Every claim in a report carries its label. VERIFIED names the command and quotes its output. INFERRED names the file and line it was read in. UNKNOWN says what would settle it.
+
+**Enforced by:** attention, with one cheap mechanical half. The three spellings are fixed and uppercase, so a reader or a script can find an unlabelled claim in a report that also carries a number. A test could fail a PR body that says VERIFIED with no code block and no sha behind it, and it would be a lint on prose that fails honest writing as often as dishonest; I would not build it, and I say that rather than leaving it looking pending. The place it belongs is the report template every lane writes into.
+
+**Status, 2026-12-21. MERGED:** not applicable. **LIVE:** not applicable. It retires when reports are generated from a template that requires the label, so an unlabelled claim cannot be submitted.
+
+## 36. Never trust your own earlier output; re-run the check
+
+**Rule.** Before a result is reported, the check that produced it is re-run from scratch rather than re-read. An earlier run is evidence about the tree at the moment it ran, not about the tree now. A result is stale by definition when the commit it was measured on is not the commit being reported on, and a search is stale when the tree it walked is not the tree being described.
+
+**Where it comes from.** 2026-12-21 01:58, the owner's second rule, for the same reason as the first. Tonight's four: a release summary from memory instead of a diff (23), a rollback called ready because a commit was fetchable (24), a patch called green because a different tree passed, a spec called passing because it passed before the base moved. The pass that writes this file is not exempt: at 23:51 it reported `scripts/gate-parity.mjs` absent from main on the strength of a grep it had run minutes earlier over a narrower path, and the correction is in entry 22. The grep was not wrong when it ran; it answered a different question.
+
+**Check.** Every quoted result carries the sha or timestamp it was produced at, and the report states that sha. When the sha is not the current head, the check is re-run, not re-quoted. For a search, the report names the paths it walked.
+
+**Enforced by:** `scripts/gate-record.mjs` for gate results, which records the tree a run tested and refuses when that tree is not the one being recorded, and nothing for an agent's own report. A checker is buildable: `scripts/report-freshness.mjs` would take the sha a report quotes, compare it to `git rev-parse origin/main`, and fail when they differ; its test would prove it red on a stale sha and green on the current one. It is not built because it has no caller, and a checker nobody invokes is exactly entry 012.
+
+**Status, 2026-12-21, read against main `2cce76e`. MERGED:** the gate-record half is on main and ran on `5e70ede` (run 50667635706, job "Gate record (tree identity)"). **LIVE:** not applicable. It retires when every report that quotes a run is generated by a tool that stamps the sha and refuses a stale one.
+
+## 37. A spec asserts the property it exists to protect, not the current state
+
+**Rule.** A spec names the property it protects, and every probe it uses is chosen so that a correct change cannot move it. When a correct change does move the assertion, the spec was pinning the state; the repair is to move the probe, not to widen the check.
+
+**Incident.** Three on 2026-12-20, reported by main and the queue lane. A spec pinned the wiring floor at eleven (619). A spec pinned a font body at exactly 120,204 bytes (624). A spec required HTTP 200 from `/vendors/zz-placement-probe`, when the patch's whole purpose was to make an unknown vendor id answer 404 (628). In each case the tempting repair was to accept both values, 200 or 404, a range of byte counts, eleven or more, which makes the spec pass and silently stops it testing anything.
+
+**Why it is separate from 26.** Entry 26 is this defect where the field is required-ness. This is the general form, and it names the repair that looks right and is not.
+
+**Check.** For every assertion that names a number, a status or a count, say what property it protects. If the number is incidental to that property, move the probe: a known-good id instead of a made-up one, a property of the bytes instead of their length, a structural count instead of a total.
+
+**Enforced by:** attention, and one narrow check that is buildable and that I would not build: a spec asserting an exact HTTP status on a route whose diff changes that route's status behaviour. It is a heuristic over a diff and would cry wolf on honest work. The entry says that rather than leaving it looking pending.
+
+**Status, 2026-12-21, read against main `2cce76e`. MERGED:** not applicable, no code change. **LIVE:** not applicable. It retires when specs assert properties by construction, which is a writing standard rather than a mechanism.
+
+
+## 38. A local hook earns its place only by running the gate's own commands, and it fails closed only on what it ran
+
+**Rule.** A pre-push hook runs the same commands the merge gate runs, so that a local pass and a gate pass cannot disagree. It refuses only on a check it actually ran: a missing runtime or missing dependencies prints SKIP with the reason, never a block. It stays short enough that nobody reaches for `--no-verify`, and the checks it deliberately omits are written next to it, so a developer knows what is still theirs to run.
+
+**Incident.** 2026-12-21, the owner asked for a hook after a night of red PRs. It was measured on the applied tree rather than described: three checks (`npm run test:static`, `npx tsc --noEmit`, `python3 -m py_compile` over the backend), 47 seconds cold and 23 warm, installed by `scripts/install-git-hooks.sh`, which sets `core.hooksPath` so the hook lives in the tree and is reviewable in a diff. Breaking a guard on purpose produced "FAILED in npm run test:static / first failure: not ok 16 - deliberate failure for the hook test", which is the output shape this entry asks for.
+
+**Why it is an entry rather than a tool note.** A hook that runs something adjacent to the gate teaches people that green locally means less than they think. A hook that blocks when it could not run teaches them `--no-verify`, and then it enforces nothing.
+
+**Check.** The hook's command list is the gate's list; a missing dependency prints SKIP with its reason; the README names the checks it omits, and why a slow hook is a bypassed hook.
+
+**Enforced by:** the hook itself once it lands, and `test:static` running `test:hooks` (see 39). Until it merges it is a patch, and this entry says so.
+
+**Status, 2026-12-21. MERGED:** no, a patch. **LIVE:** not applicable.
+
+## 39. A local check wired into a chain it also runs will call itself
+
+**Rule.** When a local check is added to a chain that the check itself runs, the chain becomes recursive. The fix is an environment marker the check sets for everything it starts, and exits on immediately when it sees. The marker belongs in the check, not in the caller, because every future caller will forget it.
+
+**Incident.** 2026-12-21: `test:static` runs `test:hooks`, which runs the hook, and the hook runs `test:static`. Without a guard, the first push after the hook landed would have recursed. Reported by main with the fix measured on the applied tree.
+
+**Check.** Any script that both runs a chain and is run by that chain sets a marker before doing work and exits 0 when it finds one set.
+
+**Enforced by:** attention until the hook lands; then a test that runs the hook with the marker set and asserts it exits 0 without running a single check.
+
+**Status, 2026-12-21. MERGED:** no, in the same patch as 38. **LIVE:** not applicable.
+
 
 ## Retiring these
 
