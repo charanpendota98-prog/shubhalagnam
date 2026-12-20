@@ -346,7 +346,7 @@ check("F1 verification progress answers for the owner", r.status_code == 200
       and r.json()["recorded_checks"] == 0, r.status_code)
 check("F2 verification progress is private",
       anon.get("/api/verification/%s/progress" % BRIDE["tsap_id"]).status_code == 401
-      and anon.get("/api/verification/%s/progress" % BRIDE["tsap_id"], headers=OH).status_code == 401)
+      and anon.get("/api/verification/%s/progress" % BRIDE["tsap_id"], headers=OH).status_code == 403)
 
 r = client.get("/api/matches/%s/insights/%s" % (GROOM["tsap_id"], BRIDE["tsap_id"]), headers=GH)
 check("F3 insights answer for the owner", r.status_code == 200
@@ -358,7 +358,7 @@ check("F4 insights on an unapproved profile stay 404",
                  headers=GH).status_code == 404)
 check("F5 insights are private to the viewer",
       anon.get("/api/matches/%s/insights/%s" % (GROOM["tsap_id"], BRIDE["tsap_id"]),
-               headers=OH).status_code == 401)
+               headers=OH).status_code == 403)
 
 r = client.get("/api/interest/coach?from_id=%s&to_id=%s" % (GROOM["tsap_id"], BRIDE["tsap_id"]),
                headers=GH)
@@ -369,7 +369,7 @@ check("F7 answering the coach costs nothing",
       M.DB_USERS[[u["tsap_id"] for u in M.DB_USERS].index(GROOM["tsap_id"])]["credits"] == 3)
 check("F8 the coach refuses to advise on another member's request",
       anon.get("/api/interest/coach?from_id=%s&to_id=%s" % (GROOM["tsap_id"], BRIDE["tsap_id"]),
-               headers=OH).status_code == 401)
+               headers=OH).status_code == 403)
 check("F9 the coach needs both ids",
       client.get("/api/interest/coach?from_id=%s" % GROOM["tsap_id"], headers=GH).status_code == 400)
 
@@ -385,7 +385,7 @@ check("F11 the sender reads their own timeline", r.status_code == 200
 check("F12 the receiving owner may also read it",
       anon.get("/api/interest/%s/timeline" % req_id, headers=BH).status_code == 200)
 check("F13 a stranger cannot read someone else's timeline",
-      anon.get("/api/interest/%s/timeline" % req_id, headers=OH).status_code == 401)
+      anon.get("/api/interest/%s/timeline" % req_id, headers=OH).status_code == 403)
 check("F14 an unknown request id is a clean 404",
       client.get("/api/interest/NOPE-1/timeline", headers=GH).status_code == 404)
 
@@ -395,7 +395,7 @@ check("F15 activity answers for the owner", r.status_code == 200
 check("F16 a brand-new account is flagged as a small sample",
       r.json()["small_sample"] is True)
 check("F17 activity is private",
-      anon.get("/api/me/%s/activity" % GROOM["tsap_id"], headers=OH).status_code == 401)
+      anon.get("/api/me/%s/activity" % GROOM["tsap_id"], headers=OH).status_code == 403)
 
 payload = honest(json.dumps(r.json()).lower() + json.dumps(body).lower()
                  + json.dumps(tl).lower() + json.dumps(coach).lower()

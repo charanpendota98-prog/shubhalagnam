@@ -96,7 +96,7 @@ other = client.get(
     f"/api/stories/prompt?tsap_id={new_member['tsap_id']}",
     headers=headers_for("TSAP-NUDGE-INTRUDER"),
 )
-check("another member's token is refused", other.status_code == 401, other.status_code)
+check("another member's token is refused", other.status_code == 403, other.status_code)
 
 missing = prompt("TSAP-NUDGE-GHOST", headers_for("TSAP-NUDGE-GHOST"))
 check("an unknown profile is a 404, not a fabricated nudge", missing.status_code == 404,

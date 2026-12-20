@@ -908,6 +908,16 @@ def require_owner(request: Request, tsap_id: str) -> None:
         return
     ABUSE["auth_denied"] += 1
     abuse_log("auth_denied", request.url.path if request else "?", {"has_token": bool(ident)})
+    # Signed in, but as somebody else: the request has a session, so telling this member to
+    # "log in" is a wrong instruction - they are logged in, and the sentence makes them think
+    # their session died. The decision (refuse) was always right; the message was not. No
+    # session at all still gets the sign-in message, because there the instruction is true.
+    if ident:
+        raise HTTPException(403, {
+            "reason": "not_record_owner",
+            "message_en": "This record belongs to another account. You are signed in, but you cannot act on it.",
+            "message_te": "ఈ record వేరే ఖాతాకు చెందినది. మీరు లాగిన్ అయ్యారు, కానీ దీనిపై మీరు చర్య తీసుకోలేరు.",
+        })
     raise HTTPException(401, "🔒 మీ account కి login చెయ్యండి — ఫోన్ నంబర్ మరియు పాస్‌వర్డ్ (OTP ఉపయోగించబడదు). Token లేకపోతే ఈ data చూడలేరు.")
 
 

@@ -139,7 +139,7 @@ check("B1 inbox token lekunda 401", r.status_code == 401, r.status_code)
 tok = H.sign_token(U1)
 check("B2 mee token tho inbox 200", client.get(f"/api/interest/inbox/{U1}", headers={"X-Tsap-Token": tok}).status_code == 200)
 check("B3 veru user token tho 401 (IDOR block)",
-      client.get(f"/api/interest/inbox/{U1}", headers={"X-Tsap-Token": H.sign_token(U2)}).status_code == 401)
+      client.get(f"/api/interest/inbox/{U1}", headers={"X-Tsap-Token": H.sign_token(U2)}).status_code == 403)
 for ep, label in [(f"/api/credits/{U1}", "credits"), (f"/api/interest/sent/{U1}", "sent"), (f"/api/views/{U1}", "views"),
                   (f"/api/saved/{U1}", "saved"), (f"/api/blocks/{U1}", "blocks"), (f"/api/referral/{U1}", "referral"),
                   (f"/api/verification/{U1}", "verification")]:
