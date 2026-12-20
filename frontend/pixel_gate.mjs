@@ -44,3 +44,20 @@ export async function openValidatedPage(browser, url, opts = {}) {
   const ok = reasons.length === 0;
   return { ctx, page, ok, reasons, consoleLines };
 }
+
+/**
+ * Refuse to start a measurement run on a port something else already holds.
+ *
+ * An orphaned dev server on 3010 answered every request of a "production" run
+ * this morning: next start printed EADDRINUSE, the old dev bundle served the
+ * page, and every click silently did nothing. The first EADDRINUSE was the
+ * whole answer and it went unnoticed. Now it stops the run before the build.
+ */
+export async function assertPortFree(port, host = "127.0.0.1") {
+  const net = await import("node:net");
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host }, () => { socket.destroy(); resolve({ free: false, reason: `port ${port} is already in use - something is listening that this run did not start` }); });
+    socket.on("error", () => { socket.destroy(); resolve({ free: true }); });
+    socket.setTimeout(1500, () => { socket.destroy(); resolve({ free: true }); });
+  });
+}

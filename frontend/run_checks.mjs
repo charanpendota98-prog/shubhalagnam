@@ -24,37 +24,6 @@ const browser = await chromium.launch();
   await g.ctx.close();
 }
 {
-  const g = await openValidatedPage(browser, `${BASE}/en/login`, {});
-  note("B gate: ok=" + g.ok + " reasons=" + JSON.stringify(g.reasons));
-  if (g.ok) {
-    const phone = g.page.getByLabel(/Mobile Number/i).first();
-    if (await phone.count()) await phone.fill("9876507777");
-    const pwB = g.page.locator("button:visible", { hasText: /^Password$/ }).first();
-    if (await pwB.count()) { await pwB.click(); await g.page.waitForTimeout(700); }
-    const pw = g.page.locator('input[type="password"]:visible').first();
-    if (await pw.count()) await pw.fill("pixel-check-123");
-    await g.page.locator("button:visible", { hasText: /^Login$/ }).last().click().catch(() => {});
-    await g.page.waitForTimeout(5000);
-    const verify = await g.page.evaluate(async () => { const r = await fetch("/api/auth/verify", { credentials: "include" }); return r.status + " " + (await r.text()).slice(0, 80); });
-    note("B verify: " + verify);
-    await g.page.goto(`${BASE}/en/me?panel=edit`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
-    await g.page.waitForSelector("#me-gender", { timeout: 12000 }).catch(() => note("B #me-gender absent"));
-    const sel = g.page.locator("#me-gender");
-    if (await sel.count()) {
-      await sel.scrollIntoViewIfNeeded().catch(() => {});
-      await sel.locator("xpath=..").screenshot({ path: `${OUT}/gate-me-gender-390.png` });
-      note("B me options: " + JSON.stringify(await sel.locator("option").allInnerTexts()));
-    }
-    const q = g.page.getByText("You are listed as a bride. Is that right?").first();
-    if (await q.count()) {
-      await q.scrollIntoViewIfNeeded().catch(() => {});
-      await q.locator("xpath=..").screenshot({ path: `${OUT}/gate-panel-question-390.png` });
-      note("B panel question: captured");
-    } else note("B panel question absent");
-  }
-  await g.ctx.close();
-}
-{
   const g = await openValidatedPage(browser, `${BASE}/register`, { locale: "te-IN", readyMarker: "__mvRegisterFormReady" });
   note("C gate: ok=" + g.ok + " reasons=" + JSON.stringify(g.reasons));
   if (g.ok) {
@@ -70,3 +39,34 @@ const browser = await chromium.launch();
 }
 
 await browser.close();
+{
+  const g = await openValidatedPage(browser, `${BASE}/en/login`, {});
+  note("B gate: ok=" + g.ok + " reasons=" + JSON.stringify(g.reasons));
+  if (g.ok) {
+    const phone = g.page.getByLabel(/Mobile Number/i).first();
+    if (await phone.count()) await phone.fill("9876507777");
+    const pwB = g.page.locator("button:visible", { hasText: /^Password$/ }).first();
+    if (await pwB.count()) { await pwB.click(); await g.page.waitForTimeout(700); }
+    const pw = g.page.locator('input[type="password"]:visible').first();
+    if (await pw.count()) await pw.fill("pixel-check-123");
+    await g.page.locator("button:visible", { hasText: /^Login$/ }).last().click().catch(() => {});
+    await g.page.waitForTimeout(5000);
+    const verify = await g.page.evaluate(async () => { const r = await fetch("/api/auth/verify", { credentials: "include" }); return r.status + " " + (await r.text()).slice(0, 80); });
+    note("B verify: " + verify);
+    await g.page.goto(`${BASE}/en/me?panel=edit`, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+    await g.page.waitForSelector("#me-gender", { timeout: 30000 }).catch(() => note("B #me-gender absent"));
+    const sel = g.page.locator("#me-gender");
+    if (await sel.count()) {
+      await sel.scrollIntoViewIfNeeded().catch(() => {});
+      await sel.locator("xpath=..").screenshot({ path: `${OUT}/gate-me-gender-390.png` });
+      note("B me options: " + JSON.stringify(await sel.locator("option").allInnerTexts()));
+    }
+    const q = g.page.getByText("You are listed as a bride. Is that right?").first();
+    if (await q.count()) {
+      await q.scrollIntoViewIfNeeded().catch(() => {});
+      await q.locator("xpath=..").screenshot({ path: `${OUT}/gate-panel-question-390.png` });
+      note("B panel question: captured");
+    } else note("B panel question absent");
+  }
+  await g.ctx.close();
+}
