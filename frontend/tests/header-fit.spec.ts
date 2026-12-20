@@ -29,12 +29,12 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
    await menu.click();await expect(details).toHaveJSProperty('open',true);
    const inMenu=await header.evaluate(h=>{const a=[...h.querySelectorAll('#mobile-menu a, #mobile-menu button')].filter(e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'}).map(e=>{const r=e.getBoundingClientRect();return{t:((e.textContent||'').trim()||e.tagName).replace(/\s+/g,' ').slice(0,24),w:Math.round(r.width),h:Math.round(r.height),fs:parseFloat(getComputedStyle(e).fontSize)}});return a;});
    for(const c of inMenu){expect(c.w,`menu ${c.t} width ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(44);expect(c.h,`menu ${c.t} height ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(44);expect(c.fs,`menu ${c.t} font ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(12)}
-   const box=await p.evaluate(()=>{const a=[...document.querySelectorAll('#mobile-menu a, #mobile-menu button')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!a)return null;const r=a.getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};});
+   const box=await page.evaluate(()=>{const a=[...document.querySelectorAll('#mobile-menu a, #mobile-menu button')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!a)return null;const r=a.getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};});
    await menu.click();await expect(details).toHaveJSProperty('open',false);
    if(box){
-    const hit=await p.evaluate(({x,y})=>{const e=document.elementFromPoint(x,y);return e?{tag:e.tagName,cls:(e.className||'').toString(),insideMenu:!!e.closest('#mobile-menu')}:null;},box);
+    const hit=await page.evaluate(({x,y})=>{const e=document.elementFromPoint(x,y);return e?{tag:e.tagName,cls:(e.className||'').toString(),insideMenu:!!e.closest('#mobile-menu')}:null;},box);
     expect(hit?.insideMenu,`closed menu still hit-testable at ${box.x},${box.y} ${lang} ${authenticated?'member':'guest'} ${width}`).toBeFalsy();
-    const before=p.url();await p.mouse.click(box.x,box.y);await p.waitForTimeout(200);expect(p.url(),`tap through a closed menu ${lang} ${width}`).toBe(before);
+    const before=page.url();await page.mouse.click(box.x,box.y);await p.waitForTimeout(200);expect(page.url(),`tap through a closed menu ${lang} ${width}`).toBe(before);
    }
   }
   /* The rail must not run into the actions group. nav.scrollWidth is not the
