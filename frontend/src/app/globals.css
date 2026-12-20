@@ -4812,3 +4812,11 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
+
+/* A stage with no photograph behind it keeps the band's shape but not a picture's height.
+   The sign-in door carries no artwork on purpose, so its card is as tall as what is in it
+   instead of reserving 84-124px of empty dark above the brand on a phone. */
+.mv-stage.mv-stage--no-scene { min-height: 0; padding: clamp(16px, 2.6vw, 28px) 0; align-content: center; }
+@media (max-width: 767px) {
+  .mv-stage.mv-stage--no-scene { min-height: 0; padding: 16px 0 18px; align-content: center; }
+}

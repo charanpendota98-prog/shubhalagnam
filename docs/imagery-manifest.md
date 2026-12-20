@@ -37,7 +37,6 @@ suits every community and is the safe default for a page that serves all three.
 | `detail-shortlist` | Folded wedding silks with a string of jasmine | All | /shortlist | 1600x900 | 168 KB |
 | `detail-saved` | Gold bangles and jasmine on a velvet tray | All | /saved searches | 1600x900 | 131 KB |
 | `detail-pricing` | A plate of sweets between two lit brass lamps | All | /pricing | 1600x900 | 134 KB |
-| `detail-safety` | A brass box tied with gold thread beside a lamp | All | /safety | 1600x900 | 102 KB |
 
 ## Wiring
 
@@ -131,7 +130,6 @@ and reading the image requests (`frontend/tests/scene-uniqueness.spec.ts`):
 | `/shortlist` | `detail-shortlist` |
 | `/saved-searches` | `detail-saved` |
 | `/pricing` | `detail-pricing` |
-| `/safety` | `detail-safety` |
 
 No scene file is requested on two routes. Pages with no assigned scene (`/login`, `/me`,
 `/events`, `/spotlight`, `/referral`, `/vendors`, `/vendors/register`, `/matches`,
@@ -172,3 +170,24 @@ creation record beside it, so the folder stays one file to one record:
 That is 89,062 B for the band on a phone against 289,900 B for the originals: 200,838 B less, and
 the picture is the same picture. `srcPhone` in `wedding-scenes.ts` is the only thing that selects
 them, through a `<picture>` source at 767px and narrower.
+
+## Composition rule (added 2026-12-20)
+
+Every band places its copy card over the CENTRE of the frame, on every page, at every width. So
+the centre is the one place a subject must not be.
+
+- The subject goes in the TOP THIRD or at the outer edges. The calm area is the middle.
+- A centre-weighted scene has its subject covered wherever it is used - which is why seven of the
+  first set read as one photograph: they were all objects on a table edge, centred.
+- The brightest area of the frame must not be an empty window or blank wall; the eye goes there
+  and finds nothing.
+- Neutral does not mean empty. Removing every ritual object from a wedding scene leaves a still
+  life; a wedding without a specific rite (a decorated venue, guests at a distance, a flat-lay of
+  invitation and sweets) is what an all-faith scene looks like.
+
+### The band's two aspect ratios (known consequence, not a defect)
+
+The band is about 450x306 at 390 (1.47:1) and 1,340x343 at 1280 (3.9:1). A 16:9 source cannot
+serve both without a loss: at 390 the left and right edges are cut, at 1280 the top of the frame
+is cut by the band's own edge. Scenes are composed with their subject in the top third, which
+keeps the loss to the edges - do not try to fix the remaining crop by regenerating the image.

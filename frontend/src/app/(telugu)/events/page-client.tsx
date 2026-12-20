@@ -176,6 +176,7 @@ export default function EventsPageClient() {
   return (
     <div className="mv-editorial-workspace max-w-6xl mx-auto px-4 py-8 space-y-8">
       <SceneStage
+        scene="stories-reception"
         compact
         eyebrow={te ? "సమాజం ప్లాట్‌ఫారమ్‌లు • వివాహ బండిల్స్ • సమాజ పోర్టల్స్" : "Community Events • Wedding Bundles • Org Portals"}
         title={te ? "పరిచయ ప్లాట్‌ఫారమ్‌లు & వివాహ సేవల హబ్" : "Verified Parichaya Vedikas & Wedding Services Hub"}

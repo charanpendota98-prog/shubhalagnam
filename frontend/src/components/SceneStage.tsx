@@ -38,7 +38,7 @@ export default function SceneStage({
   /** @deprecated Retired scene ids. Accepted, ignored: pages name a `scene` instead. */
   base?: string;
   /** The wedding scene this page shows. Omitted means the neutral default. */
-  scene?: WeddingSceneKey;
+  scene?: WeddingSceneKey | "none";
   /** Optional row above the eyebrow, e.g. the brand link on sign-in. */
   kicker?: ReactNode;
   eyebrow?: string;
@@ -94,7 +94,7 @@ export default function SceneStage({
   return (
     <>
     <header
-      className={`mv-stage mv-stage--${tone}${showPhoto ? " mv-stage--photo" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
+      className={`mv-stage mv-stage--${tone}${showPhoto ? " mv-stage--photo" : ""}${scene === "none" ? " mv-stage--no-scene" : ""}${compact ? " mv-stage--compact" : ""}${align === "center" ? " mv-stage--center" : ""}${
         className ? ` ${className}` : ""
       }`}
       data-still={still ? "1" : undefined}

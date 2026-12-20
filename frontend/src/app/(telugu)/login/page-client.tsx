@@ -268,7 +268,9 @@ export default function LoginPage() {
         {/* Brand Header */}
         <div className="mb-1 sm:mb-5">
           <SceneStage
-            scene="detail-saved"
+            /* No artwork: sign-in is a door, not a page. Every member of every community passes
+               through it, so it carries no faith signal at all. */
+            scene="none"
             compact
             className="mv-stage--card"
             kicker={

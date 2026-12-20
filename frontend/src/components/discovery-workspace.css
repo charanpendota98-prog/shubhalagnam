@@ -13,7 +13,17 @@
 @media(max-width:480px){.mv-discovery-workspace select{width:100%;min-width:0}.mv-discovery-workspace label:has(select){width:100%;min-width:0}.mv-discovery-workspace.search-landing{padding-top:1.5rem}}
 @media(max-width:639px){
  .mv-discovery-workspace .search-landing__intro{padding:1.25rem}
- .mv-discovery-workspace .search-landing__intro>div[aria-hidden=true]{display:none}
+ /* The band's copy sits over the middle of the photograph. Keep the top fifth open so the
+    people in the frame are visible as a subject, and firm the veil from a third down so the
+    heading is read on atmosphere instead of on a face. */
+ .mv-discovery-workspace .search-landing__intro .hero-bd__veil{background:linear-gradient(180deg,rgba(26,4,12,.16) 0%,rgba(26,4,12,.28) 18%,rgba(26,4,12,.74) 36%,rgba(26,4,12,.9) 100%)}
+ /* The band keeps a subject above the copy: the photograph aligns to its top, where the people
+    are, and the copy sits at the bottom of a band tall enough to hold both. */
+ .mv-discovery-workspace .search-landing__intro{min-height:clamp(300px,78vw,360px);display:flex;flex-direction:column;justify-content:flex-end}
+ .mv-discovery-workspace .search-landing__intro .hero-bd__media{object-position:top center}
+ /* The band keeps its backdrop on a phone: the scene now has an upright crop cut for this
+    width, so hiding it left the page as a flat card and hid a picture the phone had already
+    downloaded. */
  .mv-discovery-workspace .search-landing__intro h1{margin-top:1rem;font-size:1.75rem;line-height:1.4}
  .mv-discovery-workspace .search-landing__intro>.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:1rem}
  .mv-discovery-workspace .search-landing__intro>.grid>div{padding:.5rem}

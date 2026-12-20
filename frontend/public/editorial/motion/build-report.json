@@ -13,19 +13,19 @@
     {
       "name": "home-cinema-wide.mp4",
       "source": "public/editorial/scenes/home-cinema.webp",
-      "size": "1280x548",
+      "size": "1672x716",
       "crf": 30,
-      "bytes": 174860,
-      "sha256": "4a95de891b3d334a230a00cbc0c3146f2dd4d63b623468faa865c4eb7312157e",
+      "bytes": 254253,
+      "sha256": "fb7dc8baff0ca3e75b2625e338cd25ba071e2e722981cd31864949b5664d1181",
       "used_on": "the home hero at 768px and wider"
     },
     {
       "name": "home-cinema-tall.mp4",
       "source": "public/editorial/scenes/home-cinema-mobile.webp",
-      "size": "540x676",
+      "size": "1122x1402",
       "crf": 33,
-      "bytes": 96711,
-      "sha256": "32bacb32b82e9b148e34fa19a9c4bd4324ca7015454c67ad451a405173be5f37",
+      "bytes": 304889,
+      "sha256": "9279b4298b7db49723e943d7857782ba83098937542cd134418dc73b4398f898",
       "used_on": "the home hero at 767px and narrower"
     }
   ]
