@@ -3607,6 +3607,33 @@ def _registration_request_hash(value: str) -> str:
     return hashlib.sha256(str(value or "").encode("utf-8")).hexdigest() if value else ""
 
 
+def _next_steps_review_line(user: Dict[str, Any]) -> List[str]:
+    """The next-steps list opens with review only when review is what happens next.
+
+    A draft profile has not been sent anywhere, so "Profile review (timing may vary)"
+    would be the same false claim as the message sentence, in list form.
+    """
+    if review_gate.review_state(user) == review_gate.SUBMITTED:
+        return ["Profile review (timing may vary)"]
+    return []
+
+
+def _registration_message_te(tsap_id: str, match_count: int, referral_suffix: str, user: Dict[str, Any]) -> str:
+    """What the registration response tells the member about their review state.
+
+    Registration starts every profile as a draft (review_gate.DRAFT), so the message
+    must not claim the profile was sent for review - that was the sentence twenty
+    members read while nothing had been submitted. It says "sent" only when the gate
+    itself says sent.
+    """
+    if review_gate.review_state(user) == review_gate.SUBMITTED:
+        return ("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. "
+                "%d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s" % (tsap_id, match_count, referral_suffix))
+    return ("మీ ID: %s. మీ ప్రొఫైల్ ఇంకా రివ్యూకి పంపలేదు. మిగిలిన వివరాలు నింపి పంపండి. "
+            "అనుమతి వచ్చే వరకు మీ ప్రొఫైల్ ఇతరులకు కనిపించదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
+            % (tsap_id, match_count, referral_suffix))
+
+
 def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
     """Return a safe success response for a same-key registration retry.
 
@@ -3630,7 +3657,7 @@ def _registration_recovery_response(user: Dict[str, Any]) -> RegisterResponse:
         credits=int(user.get("credits", 3) or 0),
         message_telugu="✅ మీ నమోదు ఇప్పటికే భద్రంగా ఉంది. కనెక్షన్ తిరిగి ప్రయత్నించినందుకు అదే ప్రొఫైల్‌ను తెరిచాం; కొత్త అకౌంట్ సృష్టించలేదు.",
         message_plan_telugu="Contact details are private and become available only through the accepted-request account flow.",
-        next_steps=["Profile review (timing may vary)", "Complete remaining details in My Profile", "Use your profile ID to sign in or recover this session"],
+        next_steps=[*_next_steps_review_line(user), "Complete remaining details in My Profile", "Use your profile ID to sign in or recover this session"],
         auto_post_queue=[str(value) for value in channels],
         top_3_matches=[],
         publish_queued=bool(user.get("publish_queued")),
@@ -4537,9 +4564,11 @@ async def register(
         message_plan_telugu=("మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
-        message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
-                        % (tsap_id, len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
-        next_steps=["Profile review (timing may vary)", "Recent profiles with factual comparisons",
+        message_telugu=_registration_message_te(
+            tsap_id, len(top_matches),
+            (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "",
+            user),
+        next_steps=[*_next_steps_review_line(user), "Recent profiles with factual comparisons",
                     "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం · పెయిడ్ ప్లాన్ ధరలు /pricing లో (చెల్లింపు ఇంకా తెరవలేదు)",
                     "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
         auto_post_queue=auto_queue,
