@@ -53,12 +53,13 @@ print("ok %d runs" % len(runs))
 PY
 ) || PROOF="$OUT"
 fi
+# The build always runs the type check: next.config.mjs sets ignoreBuildErrors false
+# and build-config-guard pins that literal. There is no switch to skip it, and this
+# script must not pretend there is one.
 if [ -z "$PROOF" ]; then
-  export DEPLOY_SKIP_TYPECHECK=1
-  say "PROOF OK ($OUT): building with DEPLOY_SKIP_TYPECHECK=1 - the type-check stays enforced by the gate"
+  say "PROOF OK ($OUT): building the gated commit"
 else
-  unset DEPLOY_SKIP_TYPECHECK
-  say "PROOF FAILED: $PROOF -> building WITH the type-check (slow, safe)"
+  say "PROOF FAILED: $PROOF -> building anyway; the proof is not a build input"
 fi
 
 git worktree remove --force "$WT" 2>/dev/null || true
