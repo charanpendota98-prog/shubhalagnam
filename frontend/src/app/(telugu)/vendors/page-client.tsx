@@ -245,7 +245,7 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
           <div className="mt-4 grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {(pkgs?.packages || []).map((p: any) => (
               <div key={p.code} className="bg-white rounded-3xl border border-gold/30 p-4 card-shadow">
-                <div className="font-bold text-maroon text-[15px]">{te ? p.name : englishText(p.name, p.code || "Package")}</div>
+                <div className="font-bold text-maroon text-[15px]">{te ? (p.telugu || p.name) : englishText(p.name, p.code || "Package")}</div>
                 <div className="mt-1 text-2xl font-extrabold text-maroon">
                   ₹{p.price} <span className="text-[12px] font-semibold text-gray-500">{p.code === "V_SINGLE_POST" ? (te ? "· 1 రోజు ప్రైవేట్ కిట్ యాక్సెస్" : "· 1-day private kit access") : p.code === "V_STATUS_BLAST" ? (te ? "· ఒక్కసారి kit" : "· one-time kit") : `/ ${p.days} days`}</span>
                 </div>
