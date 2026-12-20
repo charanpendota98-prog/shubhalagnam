@@ -27,7 +27,34 @@ try:
 except Exception:
     PIL_OK = False
 
-PREVIEW_DIR = os.getenv("PREVIEW_DIR", "/tmp/previews")
+def _state_root() -> str:
+    """The directory this process owns its own files in.
+
+    /tmp is the wrong home for a cache the service must be able to replace: on
+    2026-12-20 the service ran as manavivaha, /tmp/previews was owned by ubuntu,
+    and chmod 1777 did not help because the sticky bit stops one user replacing
+    another user's file. Every /api/og/* endpoint answered 500 until an operator
+    changed the ownership by hand - and /tmp is tmpfs, so a reboot would undo it.
+    """
+    explicit = (os.getenv("MANA_VIVAHA_STATE_DIR") or os.getenv("MANA_VIVAHA_APP_STATE_DIR") or "").strip()
+    if explicit:
+        return explicit
+    return os.path.join(os.path.expanduser("~"), ".manavivaha")
+
+
+PREVIEW_DIR = (os.getenv("PREVIEW_DIR", "").strip()
+               or os.path.join(_state_root(), "previews"))
+
+
+def ensure_preview_dir() -> str:
+    """Create the preview directory as this process, and return it.
+
+    Called before every write, not only at startup: a directory that disappears
+    (a tmpfs mount, a cleanup job) must be recreated rather than turning a card
+    request into a 500.
+    """
+    os.makedirs(PREVIEW_DIR, exist_ok=True)
+    return PREVIEW_DIR
 MAROON = (122, 12, 46)
 MAROON_DARK = (92, 8, 34)
 GOLD = (212, 175, 55)
@@ -142,6 +169,8 @@ def og_profile_png(user: Dict, out_path: Optional[str] = None) -> Optional[str]:
     d.text((W - 500, y + 24), "Details + Interest: manavivaha.in", font=_font(22, True), fill=MAROON)
 
     _brand_bar(d, W, H, img=img)
+    if not out_path:
+        ensure_preview_dir()
     out_path = out_path or os.path.join(PREVIEW_DIR, "profile-%s.png" % tsap)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     img.save(out_path, "PNG", optimize=True)
@@ -172,6 +201,8 @@ def og_generic_png(title: str, subtitle: str, out_path: Optional[str] = None, na
     d.rounded_rectangle([60, 420, 620, 480], radius=26, fill=GOLD)
     _draw_text(d, (84, 436), "manavivaha.in — FREE గా register చెయ్యండి", MAROON, 22, bold=True)
     _brand_bar(d, W, H, img=img)
+    if not out_path:
+        ensure_preview_dir()
     out_path = out_path or os.path.join(PREVIEW_DIR, "og-%s.png" % name)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     img.save(out_path, "PNG", optimize=True)

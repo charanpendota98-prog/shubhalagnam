@@ -41,7 +41,15 @@ import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-MEDIA_ROOT = os.path.realpath(os.getenv("MANA_VIVAHA_MEDIA_DIR", "/tmp"))
+# Media lives in the directory this process owns, never in /tmp: a cache the service
+# cannot replace is an outage waiting for a reboot. MANA_VIVAHA_MEDIA_DIR still wins
+# where an operator sets it.
+def _state_root() -> str:
+    explicit = (os.getenv("MANA_VIVAHA_STATE_DIR") or os.getenv("MANA_VIVAHA_APP_STATE_DIR") or "").strip()
+    return explicit or os.path.join(os.path.expanduser("~"), ".manavivaha")
+
+
+MEDIA_ROOT = os.path.realpath(os.getenv("MANA_VIVAHA_MEDIA_DIR") or os.path.join(_state_root(), "media"))
 CARD_MEDIA_DIR = os.path.join(MEDIA_ROOT, "cards")
 PHOTO_MEDIA_DIR = os.path.join(MEDIA_ROOT, "photos")
 VOICE_MEDIA_DIR = os.path.join(MEDIA_ROOT, "voice")
@@ -419,6 +427,15 @@ async def _app_lifespan(_application):
     is open (2026-12-15: two deploys showed visitors a 502 error page).
     """
     install_review_log_filters()
+    # The directories this process writes its own files into exist before the first
+    # request needs them, owned by this process. Created here rather than assumed: a
+    # preview cache the service cannot write turned every share card into a 500 for a
+    # day, and the directory it was pointed at came back owned by root after a reboot.
+    try:
+        os.makedirs(preview.ensure_preview_dir(), exist_ok=True)
+        os.makedirs(CARD_MEDIA_DIR, exist_ok=True)
+    except OSError as exc:
+        print("[MEDIA] startup directory check failed:", type(exc).__name__, str(exc)[:120])
     # One line so an operator (or the backup agent) can see where the staff
     # duplicate-pair decisions are stored, and whether the backup writer covers
     # that directory. A path outside MANA_VIVAHA_STATE_DIR survives restarts but
