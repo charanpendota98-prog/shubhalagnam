@@ -254,13 +254,13 @@ export default function TermsPage() {
         <ul data-testid="terms-grievance-section">
           {te ? (
             <>
-              <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, {POLICY_SUPPORT_EMAIL ? <><b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి.</> : <>support channel ద్వారా చెప్పండి.</>} అన్ని ఫిర్యాదులు ఈ contact ద్వారానే వస్తాయి; ప్రత్యేకంగా పేరు పెట్టిన అధికారి లేరు.</li>
+              <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, {POLICY_SUPPORT_EMAIL ? <><b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి.</> : <>support channel ద్వారా చెప్పండి.</>} అన్ని ఫిర్యాదులు ఈ contact ద్వారానే వస్తాయి.</li>
               <li>ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం. Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
               <li>చెల్లింపు లేదా ప్లాన్ వివాదం అయితే §9 లో చెప్పిన గడువు వర్తిస్తుంది: 48 గంటల్లో అందిందని చెబుతాం, ఒక నెలలో పరిష్కరించడానికి ప్రయత్నిస్తాం.</li>
             </>
           ) : (
             <>
-              <li>For a complaint about referrals, your wallet, your account or these terms, {POLICY_SUPPORT_EMAIL ? <>email <b>{POLICY_SUPPORT_EMAIL}</b>.</> : <>use the support channel.</>} All grievances go through this contact; no individual officer is named.</li>
+              <li>For a complaint about referrals, your wallet, your account or these terms, {POLICY_SUPPORT_EMAIL ? <>email <b>{POLICY_SUPPORT_EMAIL}</b>.</> : <>use the support channel.</>} All grievances go through this contact.</li>
               <li>We acknowledge a complaint within 24 hours and resolve it within 7 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
               <li>A dispute about a payment or a plan follows section 9: acknowledged within 48 hours, and we try to resolve it within one month.</li>
             </>
