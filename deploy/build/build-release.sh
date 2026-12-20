@@ -75,6 +75,10 @@ if [ -n "$ARTIFACT" ]; then
   [ -f "$ARTIFACT" ] || die "no artefact at $ARTIFACT"
   cp -f "$ARTIFACT" "$TAR" || die "could not stage $ARTIFACT"
   say "artefact staged from $ARTIFACT"
+  if [ -f "$ARTIFACT.sha256" ]; then
+    cp -f "$ARTIFACT.sha256" "$SIDECAR" || die "could not stage $ARTIFACT.sha256"
+    say "sidecar staged from $ARTIFACT.sha256"
+  fi
 elif [ -f "$TAR" ]; then
   say "artefact already staged at $TAR"
 else
@@ -96,7 +100,9 @@ if [ -f "$SIDECAR" ]; then
   say "tarball sha256 $got matches the sidecar"
 else
   got=$(sha256sum "$TAR" | awk '{print $1}')
-  say "WARNING: no sidecar for $TAR; tarball sha256 is $got and is unverified against anything published"
+  die "no published sidecar for $TAR, so the tarball's sha256 ($got) cannot be checked against anything.
+      A release that cannot say which bytes it is shipping does not ship. Stage the published
+      .sha256 beside the tarball (the same filename plus .sha256) and run this again."
 fi
 
 # 4. unpack and verify every file against the manifest inside the tree
@@ -127,6 +133,46 @@ else
   say "backend tree taken from $REPO at $SHA (the artefact carries only the front)"
 fi
 [ -d "$BACK_DIR.new/backend" ] || die "no backend/ in the release"
+
+# 6b. the per-release launcher. pm2 keys an app on its script path and every release shares one
+#     venv python, so a release without its own run-api.sh cannot be started - and a step nobody
+#     wrote down is a release that stops at 2am. The environment is carried over from the previous
+#     release with the release-specific values substituted: it holds the store's configuration and
+#     secrets, and this script is not the place to invent them.
+PREV_BACK=${PREV_BACK_DIR:-}
+if [ -z "$PREV_BACK" ]; then
+  PREV_BACK=$(ls -d "$DEPLOY_ROOT"/manavivaha-back-* 2>/dev/null \
+    | grep -vE '\.(new|prev)$' | grep -v -- "-$S8$" | sort | tail -1)
+fi
+[ -n "$PREV_BACK" ] && [ -f "$PREV_BACK/run-api.env" ] \
+  || die "no previous run-api.env to carry the backend environment over from; set PREV_BACK_DIR"
+BACK_PORT=${BACK_PORT:-8027}
+PREV_S8=$(basename "$PREV_BACK" | sed 's/.*-//')
+VENV_PY=$(grep -o '/[^ ]*venv[^ ]*/bin/python' "$PREV_BACK/run-api.sh" 2>/dev/null | head -1)
+[ -n "$VENV_PY" ] || die "could not read the venv python from $PREV_BACK/run-api.sh"
+sed -e "s|manavivaha-back-$PREV_S8|manavivaha-back-$S8|g" \
+    -e "s|^export RELEASE_ID=.*|export RELEASE_ID=$SHA|" \
+    -e "s|^export name=.*|export name=manavivaha-backend-$S8|" \
+    -e "s|^export PORT=[0-9]*|export PORT=$BACK_PORT|" \
+    "$PREV_BACK/run-api.env" > "$BACK_DIR.new/run-api.env" || die "could not write run-api.env"
+cat > "$BACK_DIR.new/run-api.sh" <<LAUNCHER
+#!/bin/bash
+# Per-release launcher. pm2 keys an app on its script path and every release shares the same
+# venv python, so pointing pm2 at the interpreter lets it adopt an older app entry and keep that
+# older name, cwd and env. This file is unique per release and carries its own environment, so
+# the name, the release and the configuration cannot drift apart.
+set -a
+. $BACK_DIR/run-api.env
+set +a
+cd $BACK_DIR || exit 1
+exec $VENV_PY -m uvicorn backend.main:app \\
+  --app-dir $BACK_DIR/backend --host 127.0.0.1 --port $BACK_PORT \\
+  --no-access-log
+LAUNCHER
+chmod 755 "$BACK_DIR.new/run-api.sh"
+chmod 600 "$BACK_DIR.new/run-api.env"
+[ -n "${PM2_USER:-}" ] && chown -R "$PM2_USER:$PM2_USER" "$BACK_DIR.new" 2>/dev/null
+say "launcher written for $S8 on port $BACK_PORT (env carried over from $(basename "$PREV_BACK"))"
 
 # 7. swap the trees into place, keeping the previous ones until the flip is done
 rm -rf "$FRONT_DIR.prev" "$BACK_DIR.prev"
