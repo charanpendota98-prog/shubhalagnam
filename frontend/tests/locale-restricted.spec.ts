@@ -50,13 +50,57 @@ for(const lang of ['te','en'])test(`referral language does not repeat attributed
 // over-block: a session the verifier accepts must still reach the dashboard, or
 // a change to the extracted cookie verification could lock the owner out of his
 // own admin panel and every other assertion here would stay green.
-for(const lang of ['te','en'])test(`verified control session still reaches the dashboard ${lang}`,async({request})=>{
+for(const lang of ['te','en'])test(`verified control session still reaches the dashboard ${lang}`,async({browser})=>{
+ // ASSERTED ON WHAT A PERSON SEES, NOT ON THE BYTES.
+ //
+ // This read response.text() and looked for the not-found sentence anywhere in it. Next
+ // serialises the route tree's not-found component into the RSC flight payload embedded
+ // in every document, so once the English boundary was given genuinely English words, an
+ // English dashboard carried "This page was not found" in its payload while rendering no
+ // such panel at all. The old assertion was matching a serialised component.
+ //
+ // It also passed for a worse reason before that: a notFound() thrown from a matched
+ // route served Next's bare error document, so there was no panel in the bytes to find.
  const target=localeHref('/admin',lang);
- const response=await request.get(target,{headers:{Cookie:`mv_control_session=${SYNTHETIC_CONTROL_SESSION}`}});
- expect(response.status(),target).toBe(200);
- const raw=await response.text();
- expect(raw).toContain(`lang="${lang}-IN"`);
- expect(raw).not.toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
+ const c=await browser.newContext();
+ const p=await c.newPage();
+ await p.route('**/api/**',r=>r.fulfill({json:{success:true,role:'owner',username:'FICTIONAL-LOCALE-STAFF',csrf:'FICTIONAL-CSRF',items:[],queue:[],count:0,totals:{},growth:{},referrals:{},content:{},channels:{},plans:[],templates:[]}}));
+ await grantControlSession(p);
+ const response=await p.goto(target);
+ expect(response?.status(),target).toBe(200);
+ await expect(p.locator('html')).toHaveAttribute('lang',lang==='te'?'te-IN':'en-IN');
+ const text=await p.locator('main').innerText();
+ expect(text).not.toContain(lang==='en'?'This page was not found':'ఈ పేజీ దొరకలేదు');
+ await c.close();
+});
+
+/**
+ * POSITIVE CONTROLS AS A CLASS: a route that exists must not render the not-found panel.
+ *
+ * The negative assertions elsewhere in this suite prove the gate blocks. These prove it
+ * does not over-block, on the same surface the 404 patch touches - a route that resolves
+ * must still show its own page. Read from the rendered document rather than the bytes,
+ * because the boundary is serialised into the payload of pages that never show it.
+ *
+ * A route that answers 200 in this environment is asserted; one that does not is skipped
+ * with its status printed, because several of these depend on the backend having data and
+ * a skip that says why is honest where a silent pass is not.
+ */
+const POSITIVE_CONTROLS:[string,string][]=[
+ ['/castes/reddy-bride','te'],['/en/castes/reddy-groom','en'],
+ ['/castes/p/2','te'],['/en/channels/p/2','en'],
+ ['/blog/telugu-matrimony-profile-ela-create-cheyali','te'],['/en/blog/online-matrimony-safety-telugu','en'],
+ ['/safety','te'],['/en/terms','en'],
+];
+for(const [route,lang] of POSITIVE_CONTROLS)test(`a route that exists renders its own page ${route}`,async({page})=>{
+ const response=await page.goto(route);
+ const status=response?.status()??0;
+ test.skip(status!==200,`${route} answered ${status} in this environment, so there is no rendered page to assert`);
+ await expect(page.locator('html')).toHaveAttribute('lang',lang==='te'?'te-IN':'en-IN');
+ const text=await page.locator('main').innerText();
+ expect(text).not.toContain('ఈ పేజీ దొరకలేదు');
+ expect(text).not.toContain('This page was not found');
+ expect(text.trim().length,`${route} rendered an empty main`).toBeGreaterThan(0);
 });
 
 /**

@@ -5,13 +5,13 @@ import { buildCasteMetadata } from "@/lib/caste-metadata";
  * Shell stays server (generateMetadata SSR — fast + crawlable); body is client with te/en toggle.
  */
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { buildSlug, channelForCaste, parseSlug } from "@/lib/seo-pages";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
 import { communityBreadcrumb, communityFaq, communityFaqSchema } from "@/lib/community-faq.mjs";
 import Breadcrumbs, { type Crumb } from "@/components/Breadcrumbs";
 import CasteClient, { type CommunitySnapshot } from "./caste-client";
+import NotFoundPanel from "@/components/NotFoundPanel";
 import { loadCommunitySnapshot as loadSnapshot } from "@/lib/community-snapshot";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -44,7 +44,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function CasteLandingPage({ params }: Params) {
   const { slug } = await params;
   const parsed = parseSlug(slug);
-  if (!parsed) notFound();
+  // A slug this route does not understand renders the not-found panel here, and the proxy
+  // sets its 404 status: throwing notFound() would replace the document with Next's bare
+  // error shell, which has no <h1> and no language.
+  if (!parsed) return <NotFoundPanel lang="te" />;
   const { caste, role, district } = parsed;
   const chan = channelForCaste(caste.key, role);
   const otherRole = role === "bride" ? "groom" : "bride";
