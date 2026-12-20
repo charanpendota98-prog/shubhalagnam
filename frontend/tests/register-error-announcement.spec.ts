@@ -50,8 +50,10 @@ test('an empty submit is announced, focused, and every invalid field carries its
     return {count: rows.length, rows};
   });
 
-  // Eleven validated fields or more, all wired.
-  expect(wiring.count).toBeGreaterThanOrEqual(11);
+  // Ten validated fields or more, all wired. The photo consent is required only once a
+  // photo is attached, so an empty submit does not make it invalid; the case below proves
+  // that it becomes invalid - and wired - the moment a photo exists.
+  expect(wiring.count).toBeGreaterThanOrEqual(10);
 
   const unresolved = wiring.rows.filter((row) => !row.describedBy || !row.resolves || row.text.length === 0);
   expect(unresolved, `unresolved aria-describedby: ${JSON.stringify(unresolved, null, 2)}`).toEqual([]);
@@ -87,4 +89,48 @@ test('the fields carry their own message text, not the whole summary', async ({p
   // A phone field that says nothing about the phone number is the defect again.
   const phone = pairs.find((pair) => /phone|ఫోన్/i.test(pair.field));
   if (phone) expect(phone.message).toMatch(/\d/);
+});
+
+/**
+ * The photo consent is required for a photo that exists, not for one that does not.
+ *
+ * It used to be required unconditionally, so a member with no photo was asked to confirm
+ * permission to upload something they had not chosen, and got a second error stacked on
+ * the one that mattered. It is now required exactly when a photo is attached. This case
+ * is the only place that rule is exercised in a browser: the consent must become invalid,
+ * announce itself, and resolve its own message in reading order the moment a photo exists.
+ */
+test('with a photo attached, the photo consent becomes invalid and announces itself', async ({page}) => {
+  await page.route('**/api/**', (route) => route.fulfill({json: {success: true, items: [], plans: [], banners: [], offers: []}}));
+  await page.goto('/register', {waitUntil: 'load'});
+  await page.getByLabel(/గ్యాలరీ నుంచి ఫోటో ఎంచుకోండి|Choose a photo from your gallery/).setInputFiles('tests/fixtures/synthetic-profile.jpg');
+
+  const consent = page.locator('input[name="photo-consent"]');
+  // Photo preparation is client-side and asynchronous; wait for the consent to become
+  // required rather than assuming it is instant.
+  await expect.poll(async () => consent.getAttribute('aria-required')).toBe('true');
+
+  await page.getByRole('button', {name: /నా ప్రొఫైల్ సృష్టించండి|Create my profile/}).first().click();
+
+  const wiring = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('input[name="photo-consent"]');
+    if (!el) return null;
+    const describedBy = (el.getAttribute('aria-describedby') || '').trim();
+    const target = describedBy ? document.getElementById(describedBy) : null;
+    const after = target && el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false;
+    return {
+      invalid: el.getAttribute('aria-invalid') === 'true',
+      describedBy,
+      resolves: Boolean(target),
+      text: (target?.textContent || '').trim(),
+      after,
+    };
+  });
+
+  expect(wiring, 'the photo consent control is missing from the page').not.toBeNull();
+  expect(wiring!.invalid, 'a photo is attached, so the consent must be refused until it is ticked').toBe(true);
+  expect(wiring!.describedBy, 'the refusal must describe itself').not.toBe('');
+  expect(wiring!.resolves, 'the description must resolve to an element').toBe(true);
+  expect(wiring!.text.length, 'the description must say something').toBeGreaterThan(0);
+  expect(wiring!.after, 'the message must come after its control in reading order').toBe(true);
 });

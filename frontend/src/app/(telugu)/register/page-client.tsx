@@ -126,7 +126,6 @@ const REGISTRATION_ENGLISH_COPY: Record<string, string> = {
   "కనీసం 8 అక్షరాలు (min 8 chars)": "At least 8 characters",
   "కనీసం 8 అక్షరాలు": "At least 8 characters",
   "రాష్ట్రం ఎంచుకోండి (Select state)": "Select a state",
-  "విద్యార్హత ఎంచుకోండి (Optional)": "Select education (optional)",
   "ఉద్యోగం ఎంచుకోండి (Optional)": "Select an occupation (optional)",
   "కులం / సమాజం": "Community",
   "ఉపకులం": "Sub-community",
@@ -1000,7 +999,7 @@ function RequiredProfilePhoto({
             name="photo-consent"
             id={consentId}
             type="checkbox"
-            aria-required="true"
+            aria-required={file ? true : undefined}
             aria-invalid={consentError ? true : undefined}
             aria-describedby={consentError ? `${consentId}-error` : undefined}
             checked={photoConsent}
@@ -1009,7 +1008,7 @@ function RequiredProfilePhoto({
           />
           <span className="min-w-0">
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>
-              {te ? "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు అనుమతి ఉంది" : "I have permission to upload this photo"} <span className="text-rose-700" aria-hidden="true">*</span>
+              {te ? "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి నాకు అనుమతి ఉంది" : "I have permission to upload this photo"}{file ? <span className="text-rose-700" aria-hidden="true"> *</span> : null}
             </span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
@@ -1584,7 +1583,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
     if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
     if (!photoFile) e.push({field:"photo", message: T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing")});
-    if (!f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
+    // Permission is needed for a photo that exists. Asking a member who has not attached
+    // one yet to confirm permission to upload it is a question about nothing, and it is a
+    // second error stacked on the one that matters (no photo).
+    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
     if (photoPreparing) e.push({field:"photo", message: T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")});
     return e;
   };
@@ -1628,7 +1630,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     }
     if (s === 5) {
       if (!photoFile) e.push({field:"photo", message: T("నమోదుకు ముందు తప్పనిసరిగా స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "A clear profile photo is required before registration")});
-      if (!f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
+      // Permission is needed for a photo that exists. Asking a member who has not attached
+    // one yet to confirm permission to upload it is a question about nothing, and it is a
+    // second error stacked on the one that matters (no photo).
+    if (photoFile && !f.photo_consent_confirmed) e.push({field:"photo_consent", message: T("ఈ ఫోటోను అప్‌లోడ్ చేయడానికి అనుమతి ఉన్నట్లు నిర్ధారించండి", "Confirm you have permission to upload this photo")});
       if (photoPreparing) e.push({field:"photo", message: T("ఫోటో సిద్ధమవుతోంది — పూర్తయ్యే వరకు వేచి ఉండండి", "Your photo is still being prepared; please wait")});
       const about = String(f.about_myself || "").trim();
       if (about && about.length < 50) e.push({field:"about_myself", message: T("నా గురించి కనీసం 50 అక్షరాలు రాయండి", "If you add an About section, enter at least 50 characters")});
@@ -2673,7 +2678,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* 4.5. Education & Profession */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50/70 p-3 rounded-2xl border border-slate-200">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత (ఐచ్ఛికం)", "Education (optional)")}</label>
+                  {/* The form requires education (validateStep refuses without it, and the
+                      full form labels it required). This label said optional, so a member
+                      read "optional", skipped it, and was stopped at submit. */}
+                  <label className="text-xs font-bold text-slate-800">{T("విద్యార్హత", "Education")} *</label>
                   <select aria-label={te ? "విద్యార్హత" : "Education"}
                     name="education-quick"
                         aria-required="true"
@@ -2683,7 +2691,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     onChange={(e) => set("education", e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                   >
-                    <option value="">{T("విద్యార్హత ఎంచుకోండి (ఐచ్ఛికం)", "Select education (optional)")}</option>
+                    <option value="">{T("విద్యార్హత ఎంచుకోండి", "Select education")}</option>
                     {EDUCATIONS.map((e) => (
                       <option key={e} value={e}>
                         {e}
