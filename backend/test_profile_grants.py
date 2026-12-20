@@ -258,9 +258,15 @@ if generic and profile_png and Path(generic).exists() and Path(profile_png).exis
     _, body = check("og preview: ungranted viewer gets the site image", "GET",
                     "/api/og/profile/%s.png" % OWNER, 200, H["stranger"])
     rows[-1]["pass"] &= client.get("/api/og/profile/%s.png" % OWNER, headers=H["stranger"]).content == generic_bytes
-    _, body = check("og preview: granted viewer gets the profile image", "GET",
+    _, body = check("og preview: granted viewer gets the profile image on the card path", "GET",
+                    "/api/og/profile/%s/card.png" % OWNER, 200, H["granted"])
+    rows[-1]["pass"] &= client.get("/api/og/profile/%s/card.png" % OWNER, headers=H["granted"]).content == granted_bytes
+    # The member card moved to its own path so that one URL cannot answer with member
+    # data for one caller and the site image for another. The public path has to keep
+    # answering the site image to everyone, granted viewer included.
+    _, body = check("og preview: the public path answers the site image to a granted viewer", "GET",
                     "/api/og/profile/%s.png" % OWNER, 200, H["granted"])
-    rows[-1]["pass"] &= client.get("/api/og/profile/%s.png" % OWNER, headers=H["granted"]).content == granted_bytes
+    rows[-1]["pass"] &= client.get("/api/og/profile/%s.png" % OWNER, headers=H["granted"]).content == generic_bytes
 else:
     rows.append({"case": "og preview skipped (no font/Pillow)", "method": "GET", "path": "og", "expected": 0,
                  "actual": 0, "pass": True, "leaked": [], "skipped": True})

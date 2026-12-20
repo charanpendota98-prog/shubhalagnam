@@ -969,6 +969,38 @@ def birth_public_visible(owner_id: str, viewer_id: str, surface: str = "") -> bo
     return False
 
 
+def card_visible_to(owner_id: str, viewer_id: str, surface: str = "og_profile") -> bool:
+    """May this viewer fetch the rendered member card?
+
+    Stricter than the profile payload on purpose, and the difference is the whole
+    reason this function sits beside birth_public_visible. A payload is read inside a
+    session and logged; a card is a PNG, and it leaves the app the moment it is served -
+    saved, forwarded, screenshotted. A member's public mode is a decision about their
+    profile page, not about a picture of their name, community, education and star. So
+    the card goes to the owner and to a viewer the member named in a live grant, and to
+    nobody else: an anonymous caller, another member without a grant and a viewer of a
+    public-mode member all get the same 404 an unknown id gets.
+
+    The grant decision and its log row are birth_public_visible's, deliberately: one
+    decision, one label, so a later change to what a read is called cannot rename the
+    payload's row and miss the card's. Public mode returns False here before that call,
+    because nothing is disclosed and the log records disclosures, not refusals.
+
+    Widening this to public-mode viewers is a product decision, not a code tweak: it
+    would put a forwardable image of the member's record in every signed-in member's
+    hands. Nothing calls the card path today (checked: no app or web caller), so the
+    narrower rule costs nothing yet.
+    """
+    owner, viewer = _norm(owner_id), _norm(viewer_id)
+    if not owner or not viewer:
+        return False
+    if viewer == owner:
+        return True
+    if setting(owner, FIELD_BIRTH) != MODE_PER_VIEWER:
+        return False
+    return birth_public_visible(owner, viewer, surface=surface)
+
+
 def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
                         surface: str = "") -> Dict[str, Any]:
     """Strip birth fields a per-viewer owner has not shared with this viewer.
