@@ -17,6 +17,8 @@
  *   test-coverage     what the gates actually measure. Source: a coverage artifact on disk.
  *   chatbot-accuracy  the eval's own result, tied to the question set it ran. Source:
  *                     metrics/support_bot_eval.json, whose set.sha256 must match the fixture.
+ *                     When the file carries gate.floor, the floor is the enforced bar and the
+ *                     target is aspirational; the row prints both and says which one it meets.
  *   first-try         of the PRs that ran the gate, the share whose FIRST run was green.
  *                     Source: workflow runs, grouped by head sha, earliest run per head.
  */
@@ -110,10 +112,20 @@ export function chatbotAccuracy(root) {
   }
   const questions = set.questions ?? strict.of;
   const gate = data.gate || {};
-  const bar =
-    typeof gate.target === "number"
-      ? `, target ${gate.target}, ${gate.passes ? "passes" : "does not pass"}${gate.enforced ? " (enforced)" : " (not enforced)"}`
-      : "";
+  const target = typeof gate.target === "number" ? gate.target : null;
+  const floor = typeof gate.floor === "number" ? gate.floor : null;
+  let bar = "";
+  if (floor !== null && target !== null) {
+    const verdict =
+      strict.rate >= floor
+        ? strict.rate >= target
+          ? "passes the floor and the target"
+          : "passes the floor, below target"
+        : "below the floor";
+    bar = `, against a floor of ${floor} and a target of ${target}: ${verdict}`;
+  } else if (target !== null) {
+    bar = `, target ${target}, ${gate.passes ? "passes" : "does not pass"}${gate.enforced ? " (enforced)" : " (not enforced)"}`;
+  }
   return computed(
     `strict ${strict.rate} (${strict.correct}/${strict.of}), shown ${shown.rate} (${shown.correct}/${shown.of}) over ${questions} questions${bar}`,
     `${EVAL_METRIC} (${data.generated_at || "undated"})`,
