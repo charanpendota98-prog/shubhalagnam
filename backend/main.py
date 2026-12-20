@@ -3871,6 +3871,9 @@ async def register(
                 "checks": {**photo_verdict["checks"], **text_verdict["checks"]},
             })
         photo_verdict["checks"].update(text_verdict["checks"])
+        _th = _text_hint_of(text_verdict)
+        if _th:
+            _staff_hints["text_hint"] = _th
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"]:
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
@@ -8141,6 +8144,25 @@ def _photo_dup_check(data: bytes, checks: dict, exclude_tid: str = "", face_box=
             "en": "This photo is already used on another profile. Upload your own recent photo.",
             "te": "ఈ ఫోటో ఇప్పటికే మరో ప్రొఫైల్‌లో ఉంది. మీ స్వంత ఇటీవలి ఫోటోను అప్‌లోడ్ చేయండి."})
 
+def _text_hint_of(verdict: dict) -> dict | None:
+    """The reviewer's burned-in-text hint, or None when there is nothing to show.
+
+    A hint, never a decision: it carries what was seen and where, no reject
+    reason, no status and no member-facing field. An unreadable or empty result
+    yields None so the review row shows nothing rather than a finding.
+    """
+    hint = verdict.get('hint') if isinstance(verdict, dict) else None
+    if not isinstance(hint, dict) or not hint.get('found'):
+        return None
+    regions = hint.get('regions') if isinstance(hint.get('regions'), list) else []
+    biggest = max(regions, key=lambda r: r.get('area_pct') or 0, default={}) if regions else {}
+    return {'kind': str(hint.get('kind') or ''),
+            'detail_en': str(hint.get('detail_en') or ''),
+            'detail_te': str(hint.get('detail_te') or ''),
+            'area_pct': biggest.get('area_pct'),
+            'box': biggest.get('box')}
+
+
 _TRUST_MODES = ("shadow", "on", "1", "true")
 
 # One rule for every long free-text field a member can write. Registration and
@@ -9551,6 +9573,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
                 "checks": {**verdict["checks"], **text_verdict["checks"]},
             })
         verdict["checks"].update(text_verdict["checks"])
+        _th = _text_hint_of(text_verdict)
+        if _th:
+            _staff_hints["text_hint"] = _th
         face_verdict = await run_in_threadpool(check_photo_face, data)
         if not face_verdict["ok"]:
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
@@ -9700,9 +9725,17 @@ def admin_photos_pending(request: Request):
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
             if u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
+                _text_hint = (u.get("photo_staff_hints") or {}).get("text_hint")
+                _th = _text_hint if isinstance(_text_hint, dict) else {}
                 q.append({"kind": "photo", "tsap_id": u.get("tsap_id"), "name": _first,
                           "url": f"/api/admin/photos/{urllib.parse.quote(str(u.get('tsap_id', '')), safe='')}/content?kind=photo&revision={revision}",
-                          "revision": _photo_review_revision(u, "photo"), "checks": {**u.get("photo_checks", {}), **(u.get("photo_staff_hints") or {})}, "at": u.get("photo_uploaded_at", "")})
+                          "revision": _photo_review_revision(u, "photo"), "checks": {**u.get("photo_checks", {}), **(u.get("photo_staff_hints") or {})}, "at": u.get("photo_uploaded_at", ""),
+                          # What the text screen saw, for a reviewer's eye. Empty when
+                          # nothing was seen or the screen could not read the photo, so
+                          # the row shows no hint rather than a finding.
+                          "text_hint_en": str(_th.get("detail_en") or ""),
+                          "text_hint_te": str(_th.get("detail_te") or ""),
+                          "text_hint_kind": str(_th.get("kind") or "")})
             if u.get("selfie_status") == "pending":
                 revision = _photo_review_revision(u, "selfie")
                 q.append({"kind": "selfie", "tsap_id": u.get("tsap_id"), "name": _first,
