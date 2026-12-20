@@ -107,6 +107,21 @@ Separate facts, each with the instrument that produced it:
 If a gate failed: which one, the exact line, and that the site is still on the previous buildId
 with the old colour running - read from healthz, not assumed.
 
+## 7b. Known state on the box, so it is not a surprise at 2am
+
+- **node is 20.20.2 and the app requires >=22.12.0.** That is fine exactly as long as nothing
+  builds here: releases are shipped from a CI artefact, and `build-release.sh` no longer runs
+  `npm ci` or `npm run build` at all. It prints a warning on every run saying so. If a build
+  path ever comes back into that script, the node assertion becomes fatal in the same commit
+  that brings the path back - a build here would produce a release on an unsupported toolchain.
+- **`MANIFEST.sha256` in artefacts published before 2026-12-20 lists itself** (the shell created
+  the file before `find` ran, so it recorded the hash of an empty file). `sha256sum -c` fails on
+  that one line in those artefacts and it is not corruption. `build-release.sh` excludes that
+  line and says how many entries it verified; new artefacts are generated without it.
+- **The pm2 logs rotate weekly** by `mv-log-rotate.timer` (copy-then-truncate, one previous
+  generation, `/home/manavivaha/.pm2/logs` only). Stopped-release logs are kept deliberately.
+- **`--no-access-log` is on the backend launcher** until the access-log patch ships; see 8.
+
 ## 8. Paired changes that must land together
 
 - The access-log patch (`request_privacy.py`, the `record.args` fix) and removing
