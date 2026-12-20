@@ -41,6 +41,6 @@ test("the footer trigger only appears where hiding is what it does", () => {
 });
 
 test("a rejected member is offered neither control", () => {
-  const rejectedGate = /\{visibility !== "rejected" && \(\s*\n\s*<button/.test(page);
+  const rejectedGate = /\{myId && visibility !== "rejected" && visibility !== "draft" && \(\s*\n\s*<button/.test(page);
   assert.ok(rejectedGate, "the header control must stay gated on the rejected state");
 });

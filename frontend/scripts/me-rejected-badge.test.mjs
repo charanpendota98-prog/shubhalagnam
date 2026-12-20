@@ -27,7 +27,7 @@ test("the backend still produces the status this badge reads", () => {
 test("the badge has a rejected state read from the status", () => {
   assert.match(
     page,
-    /useState<"unknown" \| "visible" \| "hidden" \| "pending" \| "rejected">/,
+    /useState<"unknown" \| "visible" \| "hidden" \| "pending" \| "rejected" \| "draft">/,
     "the visibility state machine has no rejected state, so a rejected profile can only be drawn as visible or hidden",
   );
   // The state comes from the shared derivation now (src/lib/member-visibility.ts),

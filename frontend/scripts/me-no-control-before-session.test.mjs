@@ -15,7 +15,7 @@ const page = fs.readFileSync(path.join(root, "src/app/(telugu)/me/page-client.ts
 test("the member actions are gated on a known member id", () => {
   assert.match(
     page,
-    /\{myId && visibility !== "rejected" && \(\s*\n\s*<button[^]*?setShowDeleteModal\(true\)/,
+    /\{myId && visibility !== "rejected" && visibility !== "draft" && \(\s*\n\s*<button[^]*?setShowDeleteModal\(true\)/,
     "the hide/withdraw control must not render until the member is known",
   );
   assert.match(

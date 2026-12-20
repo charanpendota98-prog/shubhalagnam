@@ -58,7 +58,7 @@ type Digest = {
   replies: number;
   acceptedReplies: number;
   credits: number;
-  profileState: "listed" | "hidden" | "pending" | "rejected" | "unknown";
+  profileState: "listed" | "hidden" | "pending" | "rejected" | "draft" | "unknown";
 };
 
 export default function VisitDigest({ myId }: { myId: string }) {
@@ -102,6 +102,8 @@ export default function VisitDigest({ myId }: { myId: string }) {
         ? "pending"
         : state === "rejected"
         ? "rejected"
+        : state === "draft"
+        ? "draft"
         : "listed";
 
       setDigest({
@@ -157,6 +159,8 @@ export default function VisitDigest({ myId }: { myId: string }) {
     ? (te ? "ప్రొఫైల్ రివ్యూలో ఉంది" : "Profile is in review")
     : digest.profileState === "rejected"
     ? (te ? "ప్రొఫైల్ ఆమోదం కాలేదు" : "Profile was not approved")
+    : digest.profileState === "draft"
+    ? (te ? "ఇంకా రివ్యూకి పంపలేదు" : "Not submitted yet")
     : (te ? "ప్రొఫైల్ స్టేటస్ తెలియలేదు" : "Profile state unknown");
 
   const tiles = [
