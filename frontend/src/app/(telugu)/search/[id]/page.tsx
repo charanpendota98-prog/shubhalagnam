@@ -1,6 +1,5 @@
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
@@ -56,7 +55,7 @@ async function fetchProfile(id: string) {
  */
 const PROFILE_NOT_FOUND = /profile[^.]*not found/i;
 
-async function profileState(id: string): Promise<"found" | "missing" | "unknown"> {
+export async function profileState(id: string): Promise<"found" | "missing" | "unknown"> {
   try {
     const r = await fetch(`${BACKEND}/api/search/${encodeURIComponent(id)}`, { cache: "no-store" });
     if (r.status === 404) {
@@ -126,7 +125,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id: rawId } = await params;
   // Unknown profile id answers the site's own not-found page with a 404 status,
   // so crawlers, uptime checks and stale links are told the truth.
-  if ((await profileState(String(rawId || "").toUpperCase())) === "missing") notFound();
+  // The 404 STATUS for a profile that does not exist is decided in src/proxy.ts, not by a
+  // throw here: in this app a thrown notFound() serves the framework's bare error document
+  // (no lang, no header, no nav, no panel), which is a blank page to a visitor. The proxy
+  // answers 404 while this page renders the app's own document, and the client shows the
+  // "profile not available" state from the same probe. A backend that is down is "unknown"
+  // there and passes through, so an outage never reads as a missing member.
   // 🌊 WAVE 23 — SECURITY: JSON-LD script-breakout fix (</script> in URL id)
   const safeId = String(rawId || "").replace(/[<>"']/g, "").slice(0, 40);
   return (
