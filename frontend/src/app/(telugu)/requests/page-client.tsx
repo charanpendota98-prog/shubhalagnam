@@ -116,7 +116,6 @@ export default function RequestsPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "err" | "info"; text: string } | null>(null);
   const [lastSend, setLastSend] = useState<any>(null);
-  const [wa, setWa] = useState<any>(null);
   const [showOwnerMsg, setShowOwnerMsg] = useState(false);
   const [addons, setAddons] = useState<Addon[]>([]);
   const [renewal, setRenewal] = useState<any>(null);
@@ -152,7 +151,6 @@ export default function RequestsPage() {
         if (d?.renewal) setRenewal(d.renewal);
       })
       .catch(() => {});
-    fetch("/api/wa/status").then((r) => readApiJson(r)).then(setWa).catch(() => {});
   }, []);
 
   const refresh = useCallback(
@@ -636,9 +634,7 @@ export default function RequestsPage() {
                   <div className="text-[11px] text-emerald-900/80 mt-1">
                     {te ? "ప్రొఫైల్ వివరాలు, మీరు దాచుకున్న ఎంపికలు మాత్రమే చూపిస్తున్నాం. సంబంధం ఎంతవరకు సరిపోతుందనే కొలమానం లెక్కించలేదు." : "Profile details and saved preferences only; no compatibility score is calculated."}
                   </div>
-                  <div className="text-[12px] text-emerald-900 mt-2">
-                     {te ? "WhatsApp సమాచారం:" : "WhatsApp notification:"} {lastSend.whatsapp?.owner_queued ? (te ? "పంపే లిస్ట్‌లో చేరింది. అందుతుందని హామీ లేదు" : "queued; delivery is not guaranteed") : (te ? "పంపే లిస్ట్‌లో చేరలేదు" : "not queued")}
-                  </div>
+
                   <button type="button" onClick={() => setShowOwnerMsg(!showOwnerMsg)} className="mt-3 text-[12px] font-bold text-emerald-800 underline">
                     {showOwnerMsg ? (te ? "మెసేజ్ దాచండి" : "Hide message") : (te ? "వారికి పంపే మెసేజ్ చూడండి" : "Preview their message")}
                   </button>
@@ -705,12 +701,6 @@ export default function RequestsPage() {
                 </div>
               )}
 
-              {wa?.queued != null && Number(wa.queued) > 0 && (
-                <div className="bg-navy text-white rounded-2xl p-4">
-                  <div className="font-bold text-[13px]"> {te ? "WhatsApp పంపే లిస్ట్" : "WhatsApp queue status"}</div>
-                  <div className="text-[11px] opacity-90 mt-1">{te ? `పంపే జాబితాలో ${wa.queued} నమోదులు ఉన్నాయి. సమాచారం అందిందని నిర్ధారణ కాలేదు.` : `${wa.queued} queue entries reported; external delivery is not confirmed.`}</div>
-                </div>
-              )}
             </div>
           </div>
         )}
