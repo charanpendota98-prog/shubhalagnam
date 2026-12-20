@@ -4237,6 +4237,24 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 
 /* ---- Cinematic hero backdrop (staging) ---- */
 .wedding-editorial > .hero-bd { position: absolute; inset: 0 0 21% 0; z-index: -1; overflow: hidden; background: #1a040c; }
+
+/* Definite height for the home hero, so the container resolves before any
+   ancestor and before the photograph arrives. Without it the media layer is
+   108% of a box that is still 0px tall at first paint, so the image lands into
+   nothing and the page shifts when the band settles: measured 0.10-0.28 CLS on
+   4G and 0.116-0.143 on Slow 4G, on the first screen of the site.
+
+   One rule, no breakpoints: a line through the two settled heights,
+   1,258.86px at 390 and 944.13px at 1280. Slope = (944.13 - 1258.86) / (1280 -
+   390) = -0.35363, intercept = 1396.78px. It holds at every width between them
+   rather than stepping at two constants.
+
+   !important because this element is inset-positioned further down this file
+   (the cinema overrides) and because the height has to beat an ancestor-driven
+   box, which is the whole point of the rule. */
+.wedding-editorial > .hero-bd {
+  height: calc(1396.78px - 35.363vw) !important;
+}
 .hero-bd { overflow: hidden; }
 .hero-bd picture { display: contents; }
 .hero-bd__media { position: absolute; inset: -4% -30px; width: calc(100% + 60px); max-width: none; height: 108%; object-fit: cover; transform: translate3d(var(--mx, 0px), calc(var(--hy, 0px) + var(--my, 0px)), 0) scale(var(--hs, 1)); will-change: transform; }
