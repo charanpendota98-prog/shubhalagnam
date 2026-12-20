@@ -65,8 +65,25 @@ csrf_missing = client.post("/api/interest/respond", json={})
 check("cookie-authenticated member mutations require CSRF", csrf_missing.status_code == 403,
       csrf_missing.text[:180])
 csrf_valid = client.post("/api/interest/respond", headers={"X-CSRF-Token": "csrf-test-token"}, json={})
-check("a valid CSRF token reaches route authorization", csrf_valid.status_code != 403,
-      csrf_valid.status_code)
+# 403 carries two meanings now, so the code alone cannot say which one happened: a CSRF
+# failure is {"error": "csrf_required"} and an ownership refusal is
+# {"reason": "not_record_owner"}. This asserts the reason, which is what a client has to
+# branch on; asserting status != 403 would fail for the second meaning and asserting
+# status == 403 would pass for a CSRF failure.
+def _refusal(body):
+    detail = body.get("detail") if isinstance(body, dict) else None
+    if isinstance(detail, dict):
+        return detail.get("reason") or detail.get("error")
+    return body.get("error") if isinstance(body, dict) else None
+
+csrf_valid_body = csrf_valid.json() if "json" in (csrf_valid.headers.get("content-type") or "") else {}
+check("a valid CSRF token reaches route authorization",
+      csrf_valid.status_code != 403 or _refusal(csrf_valid_body) == "not_record_owner",
+      {"status": csrf_valid.status_code, "refusal": _refusal(csrf_valid_body)})
+csrf_missing_body = csrf_missing.json() if "json" in (csrf_missing.headers.get("content-type") or "") else {}
+check("a CSRF failure is distinguishable from an ownership refusal by its reason",
+      csrf_missing.status_code == 403 and _refusal(csrf_missing_body) == "csrf_required",
+      {"status": csrf_missing.status_code, "refusal": _refusal(csrf_missing_body)})
 check("cookie-session mode does not serialize bearer tokens for JavaScript",
       H.MEMBER_COOKIE_SESSIONS and M._browser_auth_token("secret-token") == "")
 

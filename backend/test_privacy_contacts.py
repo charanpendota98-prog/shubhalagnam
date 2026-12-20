@@ -330,7 +330,7 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
                                       headers={"X-Tsap-Token": main.sign_token(BRIDE_ID)},
                                       json={"tsap_id": GROOM_ID, "plan": "S_99"})
     check("credits balance rejects unauthenticated and cross-account reads",
-          no_token.status_code == 401 and wrong_owner.status_code == 401,
+          no_token.status_code == 401 and wrong_owner.status_code == 403,
           {"no_token": no_token.status_code, "wrong_owner": wrong_owner.status_code})
     credits_body = owner_credits.json()
     check("credits endpoint returns only the authenticated owner's plan and counters",
@@ -340,7 +340,7 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
           and credits_body.get("requests_sent") == 0 and not leaks(credits_body),
           {"status": owner_credits.status_code, "keys": sorted(credits_body) if isinstance(credits_body, dict) else []})
     check("cross-account credit purchase is rejected before payment mutation",
-          wrong_owner_buy.status_code == 401 and not main.DB_PAYMENTS,
+          wrong_owner_buy.status_code == 403 and not main.DB_PAYMENTS,
           {"status": wrong_owner_buy.status_code, "payments": len(main.DB_PAYMENTS)})
 
     for endpoint in (

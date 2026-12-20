@@ -14,6 +14,7 @@ Cover chesedi:
 
 Run:  WA_TEST_FAST=1 /tmp/venv/bin/python test_wave9_hardening.py
 """
+import base64
 import os, sys, json, re, asyncio
 from unittest.mock import patch
 
@@ -122,7 +123,32 @@ except Exception as e:
     check("A15 req_choice enum → 400", getattr(e, "status_code", 0) == 400, e)
 check("A16 req_bool parse", H.req_bool("true") and not H.req_bool("0"))
 check("A17 token sign/verify roundtrip", (H.verify_token(H.sign_token("TSAP-X")) or {}).get("tsap_id") == "TSAP-X")
-check("A18 tampered token reject", H.verify_token(H.sign_token("TSAP-X")[:-2] + "zz") is None)
+def _tampered(token):
+    """Flip one bit in the FIRST byte of the signature and re-encode.
+
+    The old form was `sign_token("TSAP-X")[:-2] + "zz"`, which replaces the last two
+    base64 characters. That is a no-op whenever the signature already ends in "zz":
+    the token is then unchanged, verify_token correctly accepts it, and the assertion
+    fails while the code is right. sign_token includes a nonce, so the tail differs on
+    every call - measured 4 no-op tampers in 4000 signatures, so the test went red
+    about once in a thousand runs, which is what it did in CI on 20 Dec.
+    Flipping a bit in the first byte cannot be a no-op: every base64 character except
+    the last encodes used bits, and the first byte is the first two characters.
+    """
+    p_b64, s_b64 = token.split(".", 1)
+    raw = bytearray(H._b64d(s_b64))
+    raw[0] ^= 0x01
+    return p_b64 + "." + base64.urlsafe_b64encode(bytes(raw)).decode().rstrip("=")
+
+_tok = H.sign_token("TSAP-X")
+_tampered_tok = _tampered(_tok)
+check("A18 tampered token reject",
+      H.verify_token(_tampered_tok) is None,
+      {"tampered_equals_original": _tampered_tok == _tok,
+       "sig_head": H._b64d(_tok.split(".", 1)[1])[:4].hex(),
+       "tampered_sig_head": H._b64d(_tampered_tok.split(".", 1)[1])[:4].hex(),
+       "sig_b64_tail": _tok.split(".", 1)[1][-4:],
+       "tampered_sig_b64_tail": _tampered_tok.split(".", 1)[1][-4:]})
 check("A19 expired token reject", H.verify_token(H.sign_token("TSAP-X", ttl_seconds=-10)) is None)
 check("A20 garbage token reject", H.verify_token("abc.def") is None and H.verify_token("") is None)
 check("A21 idempotency first False then True", H.seen("k1") is False and H.seen("k1") is True)
@@ -139,7 +165,7 @@ check("B1 inbox token lekunda 401", r.status_code == 401, r.status_code)
 tok = H.sign_token(U1)
 check("B2 mee token tho inbox 200", client.get(f"/api/interest/inbox/{U1}", headers={"X-Tsap-Token": tok}).status_code == 200)
 check("B3 veru user token tho 401 (IDOR block)",
-      client.get(f"/api/interest/inbox/{U1}", headers={"X-Tsap-Token": H.sign_token(U2)}).status_code == 401)
+      client.get(f"/api/interest/inbox/{U1}", headers={"X-Tsap-Token": H.sign_token(U2)}).status_code == 403)
 for ep, label in [(f"/api/credits/{U1}", "credits"), (f"/api/interest/sent/{U1}", "sent"), (f"/api/views/{U1}", "views"),
                   (f"/api/saved/{U1}", "saved"), (f"/api/blocks/{U1}", "blocks"), (f"/api/referral/{U1}", "referral"),
                   (f"/api/verification/{U1}", "verification")]:

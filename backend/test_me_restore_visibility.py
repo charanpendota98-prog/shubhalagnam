@@ -105,7 +105,9 @@ class RestoreVisibilityTests(unittest.TestCase):
     def test_a_member_cannot_restore_somebody_elses_profile(self) -> None:
         self.assertEqual(self._hide(self.owner, self.owner_token).status_code, 200)
         response = self._restore(self.owner, self.other_token)
-        self.assertEqual(response.status_code, 401, response.text)
+        # A signed-in member who is not the record's owner: refused, and told that rather
+        # than told to sign in. The no-token case below keeps 401, where the message is true.
+        self.assertEqual(response.status_code, 403, response.text)
         still_hidden = main._find_user(self.owner)
         self.assertEqual(str(still_hidden.get("status")), "deleted")
         self.assertFalse(main._is_approved_profile(still_hidden))

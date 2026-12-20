@@ -188,7 +188,9 @@ try:
             rg = client.get(path, headers=H1)
             tag = path.split("?")[0].split("/")[2]
             check(f"R6 {tag} noauth->401", rn.status_code == 401, rn.status_code)
-            check(f"R6 {tag} wrong-owner->401", rw.status_code == 401, rw.status_code)
+            # rw sends H2, another member's own signed-in token, so the refusal is an
+            # ownership refusal and the guard answers 403; rn above has no session and stays 401.
+            check(f"R6 {tag} wrong-owner->403", rw.status_code == 403, rw.status_code)
             check(f"R6 {tag} self->200", rg.status_code == 200, f"{rg.status_code} {rg.text[:120]}")
     finally:
         if _wtf is None:

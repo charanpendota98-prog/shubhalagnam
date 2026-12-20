@@ -40,7 +40,7 @@ def test_upload_false_raised_save_and_invalid_owner_preserve_approved_state():
    return False
   with patch.object(M,'_persist_core_state',side_effect=fail):assert upload(h).status_code==503
   assert u==before and Path(M.DBSTORE.DB_FILE).read_bytes()==disk and set(Path(M.PHOTO_MEDIA_DIR).glob('*'))==files
-  assert upload(other).status_code==401 and upload(h,data=b'invalid').status_code==422 and u==before
+  assert upload(other).status_code==403 and upload(h,data=b'invalid').status_code==422 and u==before
   assert upload(h).status_code==200 and not u['selfie_verified']
 
 

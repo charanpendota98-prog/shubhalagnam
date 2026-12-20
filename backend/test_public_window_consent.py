@@ -161,7 +161,7 @@ class PublicWindowConsentTests(unittest.TestCase):
         other = {"X-Tsap-Token": main.sign_token(CONSENTED_ID)}
         response = self.client.post(f"/api/me/{APPROVED_ONLY_ID}/public-preview-consent",
                                     headers=other, json={"consent": True})
-        self.assertEqual(response.status_code, 401, response.text)
+        self.assertEqual(response.status_code, 403, response.text)
         anonymous = self.client.post(f"/api/me/{APPROVED_ONLY_ID}/public-preview-consent",
                                      json={"consent": True})
         self.assertEqual(anonymous.status_code, 401, anonymous.text)
