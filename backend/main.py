@@ -12030,10 +12030,17 @@ def api_verify_request(payload: dict, request: Request = None):
     """Refresh the caller's recorded verification evidence; never mutate another account."""
     d = payload or {}
     clean_id = clean(d.get("tsap_id", ""), 60, "tsap_id").strip().upper()
+    # Authorise before looking the profile up. The lookup used to come first, so an
+    # unauthenticated caller got 404 for an id that does not exist and 401 for one that
+    # does - a member-id existence oracle on a route anyone can call, with ids minted as
+    # MV%04d from 1000 (card_generator.py:56), which is a walkable space. The sibling
+    # route below, GET /api/verification/{tsap_id}, has always had this order; this brings
+    # the POST into line with it. Nothing writes before the guard, so moving it earlier
+    # cannot break a write path.
+    require_owner(request, clean_id)
     u = _find_user(clean_id)
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
-    require_owner(request, clean_id)
     kind = str(d.get("kind", "")).lower()
     ok, msg, _ = safety.set_verification(u, kind)
     if not ok:
