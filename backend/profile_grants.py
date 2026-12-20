@@ -1034,6 +1034,30 @@ def photo_access_granted(owner_ids: Iterable[str], viewer_id: str) -> bool:
     return all(active_grant(owner, viewer, FIELD_PHOTO) is not None for owner in restricted)
 
 
+def photo_urls_for_viewer(owner_id: str, viewer_id: str, urls: Iterable[str]) -> List[str]:
+    """The photo URLs this viewer may be shown, without recording a read.
+
+    The photo route decides whether the bytes are served; this decides whether a
+    payload may advertise them, and the two have to agree. A member who set photo
+    sharing to per-viewer used to have their file name handed to every member who
+    opened their profile while the route refused those same viewers: a broken image in
+    front of someone the member did not grant, and the path sitting in that person's
+    network tab. A URL in a payload is not a read, so nothing is logged here; the row
+    belongs to the request that actually asks for the bytes.
+
+    A member who keeps the default public mode is unaffected, and so is the owner.
+    """
+    owner, viewer = _norm(owner_id), _norm(viewer_id)
+    values = [str(value) for value in (urls or []) if value]
+    if not values:
+        return []
+    if setting(owner, FIELD_PHOTO) != MODE_PER_VIEWER:
+        return values
+    if viewer and (viewer == owner or active_grant(owner, viewer, FIELD_PHOTO) is not None):
+        return values
+    return []
+
+
 def photo_view_allowed(owner_ids: Iterable[str], viewer_id: str,
                        surface: str = "photo") -> bool:
     """Extra per-viewer gate for photos, on top of the existing photo rules.
