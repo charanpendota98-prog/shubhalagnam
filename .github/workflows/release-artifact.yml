@@ -90,10 +90,23 @@ jobs:
 
   build:
     name: Build, prove reproducible, and package the artifact
+    # always() so a failed or cancelled self-check leaves this job RED rather than grey,
+    # and the first step asserts the need explicitly: a leg that did not run must never
+    # read as a leg that passed.
+    if: ${{ always() }}
     needs: self-check
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      - name: The self-check must have run and passed
+        run: |
+          set -euo pipefail
+          result="${{ needs.self-check.result }}"
+          if [ "$result" != "success" ]; then
+            echo "::error::self-check finished as '$result' - the guards are unproven, so nothing is built"
+            exit 1
+          fi
+          echo "self-check passed"
       - name: Refuse anything but a full commit SHA
         id: want
         run: |

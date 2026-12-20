@@ -37,6 +37,9 @@
     "backend/scripts/review_duplicate_people.py": "Read-only forensic answer about existing rows; its test runs in the backend job. It reports, it does not pass or fail.",
     "backend/scripts/calibrate_photo_dup.py": "Calibrates the photo-duplicate thresholds on a synthetic corpus. Its output is a decision about a threshold, which is an owner's call, not a gate.",
     "backend/scripts/local_demo_harness.py": "Local-only harness that serves a demo API from two synthetic members. It needs a port and a browser, and touches no real record.",
-    "scripts/nightly-alert.mjs": "Runs in the nightly's alert job, not in the merge gate: it needs the two job results and issues: write. Its wiring is asserted in the gate instead - frontend/scripts/nightly-alert-wiring.test.mjs, in test:static, fails if the alert job is deleted, stops needing both checks, or loses issues: write."
+    "scripts/nightly-alert.mjs": "Runs in the nightly's alert job, not in the merge gate: it needs the two job results and issues: write. Its wiring is asserted in the gate instead - frontend/scripts/nightly-alert-wiring.test.mjs, in test:static, fails if the alert job is deleted, stops needing both checks, or loses issues: write.",
+    "deploy/ci/release-repro.py": "Compares two release trees for reproducibility. It needs two full Next builds of the same commit, which no merge gate performs; release-artifact.yml runs it between its two builds, and the same workflow's self-check job runs its --self-test so the comparison is proven to still catch a real difference.",
+    "deploy/ci/placeholder-scan.py": "Scans a built release's prerendered HTML for the loading placeholder. It needs a production build, which the gate's frontend job does not keep; release-artifact.yml runs it against the artefact it is about to ship, and its --self-test runs in that workflow's self-check job.",
+    "deploy/ci/wait-backend.sh": "Waits for a running backend to answer before a build prerenders against it. A merge gate has no backend and no build to protect; release-artifact.yml runs it, and its --self-test (a port nothing listens on must fail) runs in that workflow's self-check job."
   }
 }
