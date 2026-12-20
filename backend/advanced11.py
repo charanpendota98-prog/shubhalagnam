@@ -390,16 +390,18 @@ def vapid_delivery_ready() -> bool:
 
 
 def push_subscribe(tsap_id: str, endpoint: str, keys: Optional[Dict[str, str]] = None,
-                   ua: str = "") -> Dict[str, Any]:
+                   ua: str = "", lang: str = "") -> Dict[str, Any]:
     tid = req_text(tsap_id, "tsap_id", 4, 30)
     ep = req_text(endpoint, "endpoint", 10, 500)
     keys = keys or {}
+    language = "en" if str(lang or "").strip().lower() == "en" else "te"
     old = next((s for s in PUSH_SUBS if s.get("endpoint") == ep), None)
     old_before = copy.deepcopy(old) if old is not None else None
     if old:
         old["tsap_id"] = tid
         old["keys"] = {"p256dh": clean(keys.get("p256dh", ""), 200, "p256dh"),
                        "auth": clean(keys.get("auth", ""), 200, "auth")}
+        old["lang"] = language
         old["updated_at"] = datetime.utcnow().isoformat()
         if not save_push():
             old.clear()
@@ -413,7 +415,8 @@ def push_subscribe(tsap_id: str, endpoint: str, keys: Optional[Dict[str, str]] =
     rec = {"sub_id": sid, "tsap_id": tid, "endpoint": ep,
            "keys": {"p256dh": clean(keys.get("p256dh", ""), 200, "p256dh"),
                     "auth": clean(keys.get("auth", ""), 200, "auth")},
-           "ua": clean(ua, 160, "ua"), "created_at": datetime.utcnow().isoformat(),
+           "ua": clean(ua, 160, "ua"), "lang": language,
+           "created_at": datetime.utcnow().isoformat(),
            "updated_at": datetime.utcnow().isoformat(), "fail_count": 0}
     PUSH_SUBS.append(rec)
     if not save_push():
@@ -446,10 +449,17 @@ def subs_for(tsap_id: str) -> List[Dict[str, Any]]:
     return [s for s in PUSH_SUBS if s.get("tsap_id") == tsap_id]
 
 
-def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches") -> Dict[str, Any]:
+def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches",
+                kind: str = "", record_id: str = "",
+                i18n: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Notify = queue + (VAPID keys + pywebpush unte real send, lekapothe preview mode).
     Keys lekunda kooda API/UX motham test avvadaniki graceful design.
+
+    ``kind`` and ``record_id`` make a send auditable: a queue row can be matched
+    to the record it was about, so the event layer refuses duplicates and the
+    delivery caps count only what actually left the box. ``i18n`` carries a
+    per-language variant so an English browser does not receive the Telugu body.
     """
     title = req_text(title, "title", 1, 80)
     body = req_text(body, "body", 1, 200)
@@ -458,8 +468,15 @@ def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches") -> D
         return {"success": False, "reason": "no_subscription", "queued": 0,
                 "message_telugu": "🔔 ఈ user alerts ON చెయ్యలేదు — matches page లో 🔔 button నొక్కితే ON అవుతుంది",
                 "message_en": "Push alerts are not enabled for this account. Turn them on from the matches page."}
+    kind = clean(kind, 30, "kind") or "alert"
+    record_id = clean(record_id, 64, "record_id")
+    variants = i18n if isinstance(i18n, dict) else {}
     payload = {"title": title, "body": body, "url": clean(url, 200, "url"),
-               "icon": "/icons/icon-192.png", "tag": f"mv-{tsap_id}",
+               "icon": "/icons/icon-192.png",
+               # One tag per kind and record: a later match alert must never
+               # replace a security alert the member has not read yet.
+               "tag": f"mv-{kind}-{record_id or tsap_id}",
+               "kind": kind, "record_id": record_id,
                "at": datetime.utcnow().isoformat()}
     # Real sends require an owner-configured VAPID subject as well as both keys.
     # Without the complete configuration, retain only an honest preview record.
@@ -476,9 +493,14 @@ def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches") -> D
         else:
             for sub in targets:
                 attempted += 1
+                english = variants.get("en") if isinstance(variants.get("en"), dict) else {}
+                localized = payload
+                if str(sub.get("lang", "")) == "en" and english:
+                    localized = dict(payload, title=str(english.get("title") or title),
+                                     body=str(english.get("body") or body))
                 try:
                     webpush(subscription_info={"endpoint": sub["endpoint"], "keys": sub.get("keys", {})},
-                            data=json.dumps(payload), vapid_private_key=vapid_priv,
+                            data=json.dumps(localized), vapid_private_key=vapid_priv,
                             vapid_claims={"sub": vapid_subject})
                     sent += 1
                 except Exception:
@@ -486,7 +508,7 @@ def push_notify(tsap_id: str, title: str, body: str, url: str = "/matches") -> D
                     sub["fail_count"] = int(sub.get("fail_count", 0)) + 1
     mode = "live" if attempted else "preview"
     qid = f"PQ-{len(PUSH_QUEUE) + 1:05d}"
-    PUSH_QUEUE.append({"queue_id": qid, "tsap_id": tsap_id, "payload": payload,
+    PUSH_QUEUE.append({"queue_id": qid, "tsap_id": tsap_id, "payload": payload, "kind": kind,
                        "targets": len(targets), "attempted": attempted, "sent": sent, "failed": failed,
                        "mode": mode, "at": datetime.utcnow().isoformat()})
     if not save_push():

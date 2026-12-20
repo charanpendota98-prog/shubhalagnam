@@ -69,13 +69,22 @@ sw = src_page("frontend/public/sw.js")
 check("M1 sw push+click handlers", 'addEventListener("push"' in sw
       and 'addEventListener("notificationclick"' in sw, sw[:80])
 _sw_version = re.search(r"mv-v(\d+)-", sw)
-check("M1 sw private-cache version bumped (v10 or later)",
-      bool(_sw_version) and int(_sw_version.group(1)) >= 10, sw[:80])
+check("M1 sw private-cache version bumped (v11 or later)",
+      bool(_sw_version) and int(_sw_version.group(1)) >= 11, sw[:80])
+check("M1 sw push payload carries the record it is about",
+      "record_id" in sw and "safePushUrl" in sw, sw[:80])
 pb = src_page("frontend/src/components/PushBell.tsx")
-check("M1 PushBell wires 3 APIs", "/api/push/subscribe" in pb and "/api/push/unsubscribe" in pb
-      and "/api/push/notify/" in pb and "pushManager" in pb)
+check("M1 PushBell wires the push APIs", "/api/push/subscribe" in pb and "/api/push/unsubscribe" in pb
+      and "/api/push/notify/" in pb and "/api/push/prefs/" in pb and "pushManager" in pb)
 me = src_page("frontend/src/app/(telugu)/me/page.tsx")
-check("M1 /me Alerts tab", '"alerts"' in me and "PushBell" in me)
+# This check used to assert that the string "PushBell" appeared in the page source.
+# An unused import satisfied it, so the site shipped with no control at all and the
+# check stayed green. It now has to find the rendered element.
+check("M1 /me renders the push control", "<PushBell myId={myId} />" in me)
+check("M1 /me Alerts tab", '"alerts"' in me and 'tab === "alerts"' in me)
+check("M1 dead AlertsPanel removed", "function AlertsPanel(" not in me)
+check("M1 control states this-device truth", 'data-testid="push-control"' in pb
+      and "pushManager.getSubscription" in pb.replace("pushManager?.getSubscription", "pushManager.getSubscription"))
 al = src_page("frontend/public/.well-known/assetlinks.json")
 check("M1 assetlinks package", "in.manavivaha.app" in al)
 check("M1 playstore guide", os.path.exists(os.path.join(ROOT, "PLAYSTORE-GUIDE-TELUGU.md")))
@@ -110,6 +119,20 @@ b1 = client.post("/api/push/subscribe", json={"tsap_id": U1["tsap_id"], "endpoin
 check("M2 bad endpoint -> 400", b1.status_code == 400, b1.status_code)
 v1 = client.get("/api/push/vapid").json()
 check("M2 vapid endpoint shape", "vapid_public_key" in v1 and "mode" in v1, v1)
+
+# The control writes the same flag the event layer reads, and only real booleans.
+p1 = client.get(f"/api/push/prefs/{U1['tsap_id']}", headers=H1).json()
+check("M2 prefs default activity+security on, match off",
+      p1.get("prefs") == {"activity": True, "match": False, "security": True}, p1)
+p2 = client.post(f"/api/push/prefs/{U1['tsap_id']}", json={"match": True}, headers=H1).json()
+check("M2 prefs save", p2.get("prefs", {}).get("match") is True, p2)
+p3 = client.post(f"/api/push/prefs/{U1['tsap_id']}", json={"match": "yes"}, headers=H1)
+check("M2 prefs reject non-boolean", p3.status_code == 400, p3.status_code)
+# The owner-only refusal is asserted in test_push_routes.py, which runs with
+# TSAP_AUTH_MODE=enforce; this file does not enforce auth, so a signed-out call
+# here would pass and prove nothing.
+md = client.post("/api/push/match-digest/run", headers=H_ADMIN).json()
+check("M2 match digest refuses while PUSH_EVENTS is off", md.get("reason") == "flag_off", md)
 
 # ===========================================================================
 # O1 - owner summary

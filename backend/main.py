@@ -219,6 +219,7 @@ import interest as interest_rules
 import topmatch, safety, preview, bot_pool, wa_pool
 import matchbot  # 🧠 Smart Match Assistant — personalized daily briefing + tips
 import digest_engine  # 📬 personalized daily digest engine (generate queue, gated send)
+import push_events  # 🔔 which events may become a push, who may get one, and how often
 import smart12 as S12  # 🔒 WAVE 12: masked captions + unlock/entitlement + ₹500 assisted
 import contact_reveal  # 🔒 short-lived single-use contact QR tokens
 import astro as AST      # 🪐 WAVE 13: astrology evidence + Jathakam review
@@ -7555,6 +7556,7 @@ def admin_approve(tsap_id: str, request: Request):
         _regenerate_profile_card(user)
         raise HTTPException(503, "Profile approval could not be saved safely. Please try again.")
     publication = _queue_approved_profile_publication(user)
+    push_events.notify("account", user, record_id=f"approved:{tsap_id}")
     caption = build_caption(user, tsap_id)
     targets = publication.get("targets", [])
 
@@ -8526,6 +8528,10 @@ async def interest_send(payload: dict, request: Request = None):
         "recorded_at": datetime.utcnow().isoformat(),
     }
     _persist_core_state()
+    # 🔔 The request is saved; a push nudge is best effort and never raises. It runs
+    # off the event loop because the transport makes a network call per device.
+    await asyncio.to_thread(push_events.notify, "interest_received", to, frm,
+                            rec.get("request_id", ""))
     if not wa_plan.get("queued"):
         start_wa_worker()
 
@@ -8669,6 +8675,7 @@ def _interest_respond_locked(payload: dict, request: Request = None):
             "delivery_confirmed": False,
             "note": "Queue state only; external WhatsApp delivery was not checked.",
         }
+        push_events.notify("interest_accepted", requester, actor=owner, record_id=request_id)
         res["contact"] = {"name": requester.get("full_name"), "phone": mask_phone(requester.get("phone", ""))}
         # This records the access grant from owner acceptance, not message delivery.
         try:
@@ -9999,6 +10006,8 @@ def _auth_reset_locked(payload: dict, response: Response = None):
             else:
                 PW_LOCKS[phone] = previous_pw_lock
         raise HTTPException(503, "Password reset could not be saved safely. Please try again.")
+    push_events.notify("security", u,
+                       record_id=f"password_reset:{datetime.utcnow().date().isoformat()}")
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
     return {"success": True, "tsap_id": u["tsap_id"], "auth_token": _browser_auth_token(auth_token),
@@ -13075,7 +13084,8 @@ def push_subscribe(payload: dict, request: Request = None):
     if not _find_user(tsap_id):
         raise HTTPException(404, "Mee profile dorakaledu")
     result = A11.push_subscribe(tsap_id, str(d.get("endpoint", "")),
-                                d.get("keys") or {}, ua=str(d.get("ua", "")))
+                                d.get("keys") or {}, ua=str(d.get("ua", "")),
+                                lang=str(d.get("lang", "")))
     if not result.get("success") and result.get("reason") == "persistence_failed":
         raise HTTPException(503, result.get("message_telugu"))
     return result
@@ -13115,7 +13125,74 @@ def admin_push_queue(request: Request = None):
     require_admin(request)
     return {"success": True, "subs": len(A11.PUSH_SUBS),
             "queue": A11.PUSH_QUEUE[-30:][::-1],
-            "vapid_ready": A11.vapid_delivery_ready()}
+            "vapid_ready": A11.vapid_delivery_ready(),
+            "events_enabled": push_events.flag_on()}
+
+
+# 🔔 The event layer decides; this module only supplies the facts it needs. The
+# callables are injected here, once, so push_events stays importable and testable
+# without booting the app.
+push_events.configure(
+    blocked=lambda recipient_id, actor_id: safety.is_blocked(recipient_id, actor_id, DB_BLOCKS),
+    visible=_is_approved_profile,
+    opted_out=digest_engine.is_opted_out,
+    queue=lambda: A11.PUSH_QUEUE,
+)
+
+
+@app.get("/api/push/prefs/{tsap_id}")
+def push_prefs(tsap_id: str, request: Request = None):
+    """Which push categories this member allows, and how many devices are on."""
+    require_owner(request, tsap_id)
+    u = _user_or_404(tsap_id)
+    return {"success": True, "prefs": push_events.prefs_for(u),
+            "devices": len(A11.subs_for(u["tsap_id"])),
+            "events_enabled": push_events.flag_on(),
+            "defaults": dict(push_events.DEFAULT_PREFS)}
+
+
+@app.post("/api/push/prefs/{tsap_id}")
+def push_prefs_set(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """The member's own switch for push categories.
+
+    Writes the flag the event layer reads, so the control and the delivery
+    decision cannot hold different opinions. Only real booleans for known
+    categories are accepted: a misread here would send what the member declined.
+    """
+    require_owner(request, tsap_id)
+    u = _user_or_404(tsap_id)
+    cleaned = push_events.clean_prefs(payload, push_events.prefs_for(u))
+    if not cleaned.get("success"):
+        raise HTTPException(400, "Push notification preference is not valid.")
+    had_key = "push_prefs" in u
+    before = copy.deepcopy(u.get("push_prefs"))
+    u["push_prefs"] = cleaned["prefs"]
+    if not _persist_core_state():
+        if had_key:
+            u["push_prefs"] = before
+        else:
+            u.pop("push_prefs", None)
+        raise HTTPException(503, "Your notification choice could not be saved safely. Please try again.")
+    return {"success": True, "prefs": push_events.prefs_for(u)}
+
+
+@app.post("/api/push/match-digest/run")
+def push_match_digest_run(request: Request = None):
+    """Admin: turn today's personalized-digest queue into at most one push per member.
+
+    Gated twice over: PUSH_EVENTS must be on, and each member must have switched
+    the match category on. The content decision reuses the digest engine, so the
+    opt-out, engagement window and saved-search consent are settled in one place
+    rather than growing a second opinion here.
+    """
+    require_admin(request, staff_ok=True)
+    if not push_events.flag_on():
+        return {"success": False, "reason": "flag_off",
+                "message_en": "Automatic push events are off. Set PUSH_EVENTS=on to enable them."}
+    result = push_events.match_digest(
+        DB_USERS, [u for u in DB_USERS if _is_approved_profile(u)],
+        lambda: _personal_digest_batch("te", True))
+    return {"success": True, **result}
 
 
 @app.post("/api/voice/upload")
