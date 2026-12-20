@@ -144,7 +144,7 @@ const RULES = [
     id: "scripts-changed",
     hit: (record) => record.local === "package.json",
     say: () => "package.json scripts changed",
-    contract: "scripts/gate-parity.mjs, scripts/gate-scope.mjs",
+    contract: "scripts/gate-parity.mjs",
     what: "a script key is only a gate if a gate reaches it, and a covered file needs a browser test.",
     place: "run `npm run test:static` and `node scripts/gate-parity.mjs` before pushing",
   },
