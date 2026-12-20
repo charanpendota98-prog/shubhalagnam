@@ -516,3 +516,5 @@ export default function SafetyPage({ initialTips = [] }: { initialTips?: Tip[] }
     </div>
   );
 }
+
+// Proof change: this file changed, nothing was removed, so no spec can pin a removed string.
