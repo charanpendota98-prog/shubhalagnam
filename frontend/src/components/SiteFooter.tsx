@@ -1,6 +1,6 @@
 "use client";
 import { footerChannelLabels } from "@/lib/channel-status";
-import { useEffect, useState } from "react";
+
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
@@ -18,34 +18,13 @@ import {
    price changes, so it is read from the same public packages payload the vendor
    page uses. Cached per session; a failed read shows the link without a price
    rather than a guess. */
-let shareKitPricePromise: Promise<number | null> | null = null;
-function loadShareKitPrice(): Promise<number | null> {
-  if (!shareKitPricePromise) {
-    shareKitPricePromise = fetch("/api/vendors/packages", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const kit = (d?.packages || []).find((p: { code?: string }) => p?.code === "V_SINGLE_POST");
-        const price = Number(kit?.price);
-        return Number.isFinite(price) && price > 0 ? price : null;
-      })
-      .catch(() => { shareKitPricePromise = null; return null; });
-  }
-  return shareKitPricePromise;
-}
-
-export default function SiteFooter() {
+export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: number | null }) {
   const { lang } = useLang();
   const te = lang === "te";
   // A signed-in member is not a prospective registrant; their footer entry
   // points at the account page instead of "Register (FREE)".
   const { tsapId, ready } = useSession();
   const signedIn = ready && !!tsapId;
-  const [shareKitPrice, setShareKitPrice] = useState<number | null>(null);
-  useEffect(() => {
-    let live = true;
-    loadShareKitPrice().then((price) => { if (live) setShareKitPrice(price); });
-    return () => { live = false; };
-  }, []);
   const year = new Date().getFullYear();
   /* The support address is the same one the legal pages publish, so the footer
      always carries a human route: a deployment with no support env still shows

@@ -143,7 +143,7 @@ const TEXT = {
   },
 };
 
-export default function Home() {
+export default function Home({ initialVendorsEmpty = null }: { initialVendorsEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
   const L = TEXT[lang as Lang];
   const te = lang === "te";
@@ -412,7 +412,7 @@ export default function Home() {
       <ReligionsStrip />
 
       {/* The optional vendor marketplace follows the member trust/pricing journey rather than interrupting it. */}
-      <HomeVendorsShowcase />
+      <HomeVendorsShowcase initialEmpty={initialVendorsEmpty} />
 
       {/* 📢 Paid placement slot — falls back to a compact house promo when no campaign
           is running. Paid promotions never appear inside matching or profile flows. */}

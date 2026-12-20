@@ -1,6 +1,6 @@
 import {localeHref} from "./locale-href";
 import {test,expect} from '@playwright/test';import fs from 'node:fs';
-const routes=['/','/about','/safety','/privacy','/terms','/pelli-choopulu','/register','/login','/districts','/castes','/stories','/verify','/shortlist','/me','/requests'];
+const routes=['/','/about','/safety','/privacy','/terms','/pelli-choopulu','/register','/login','/districts','/castes','/stories','/verify','/shortlist','/requests'];
 for(const route of [...routes,'/pricing'])test(`crawler main ${route==='/pricing'?'dynamic pricing':'static'} includes real content ${route}`,async({browser,baseURL,request})=>{const response=await request.get(route,{headers:{'User-Agent':'Googlebot/2.1 (+http://www.google.com/bot.html)'}});expect(response.ok()).toBe(true);const raw=await response.text();const main=raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]||'';expect(main).toMatch(/<h1\b/);expect(main.replace(/<[^>]+>/g,'').length).toBeGreaterThan(100);expect(main).not.toContain('పేజీ సిద్ధమవుతోంది');const c=await browser.newContext({javaScriptEnabled:false,userAgent:'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'});const p=await c.newPage();await p.goto(baseURL+route);await expect(p.locator('main h1')).toBeVisible();await expect(p.locator('main')).not.toHaveAttribute('aria-busy','true');expect((await p.locator('main').innerText()).length).toBeGreaterThan(100);await expect(p.locator('main')).not.toContainText('పేజీ సిద్ధమవుతోంది');await c.close()});
 for(const lang of ['te','en'])for(const width of [390,1280])test(`static shell visible layout ${lang} ${width}`,async({page})=>{await page.setViewportSize({width,height:920});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);await page.route('**/api/**',r=>r.fulfill({json:{success:true,valid:false,tips:[],items:[],profiles:[],report_categories:[],verify_levels:[]}}));for(const route of ['/','/safety','/login','/shortlist']){await page.goto(localeHref(route,lang));await expect(page.locator('main h1')).toBeVisible();await expect(page.getByRole('button',{name:lang==='en'?'Show in English':'తెలుగులో చూపించండి',exact:true}).first()).toHaveAttribute('aria-pressed','true');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);fs.mkdirSync('artifacts/static-shell',{recursive:true});await page.screenshot({path:`artifacts/static-shell/${route.slice(1)||'home'}-${lang}-${width}.png`})}});
 
@@ -29,3 +29,33 @@ for (const [route, title] of [['/register','మీ ఉచిత ప్రొఫ�
     }
   });
 }
+
+/* /me is member-only, so "does a crawler get a hundred characters of main" was
+   never the right question. It asked the crawler to see an account page, which
+   is the behaviour the signed-out-shell change removed on purpose. The question
+   that matters has two halves, and both are asserted here: the crawler must see
+   NO member data, and it must still see something a person could act on. */
+test('crawler gets the login prompt and no member data on /me',async({request})=>{
+ const response=await request.get('/me',{headers:{'User-Agent':'Googlebot/2.1 (+http://www.google.com/bot.html)'}});
+ expect(response.ok()).toBe(true);
+ const raw=await response.text();
+ const main=raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]||'';
+ expect(main).toMatch(/<h1\b/);
+ for(const member of ['Hide profile','ప్రొఫైల్ దాచు','Logout','లాగౌట్'])expect(main,`member control ${member} in the bytes`).not.toContain(member);
+ expect(main.replace(/<[^>]+>/g,'').trim().length,`/me served the heading and nothing to act on`).toBeGreaterThan(100);
+});
+
+/* The defect the signed-out shell introduced, made deliberate: a page whose main
+   holds a heading and nothing else is a blank card under a title. A crawler and a
+   visitor without JavaScript see exactly that, so the length of main must never
+   be the length of its own heading. */
+for(const route of [...routes,'/me','/pricing'])test(`main has content under its heading ${route}`,async({request})=>{
+ const response=await request.get(route,{headers:{'User-Agent':'Googlebot/2.1 (+http://www.google.com/bot.html)'}});
+ expect(response.ok()).toBe(true);
+ const raw=await response.text();
+ const main=raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]||'';
+ const text=main.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+ const heading=(main.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+ if(!heading)return;
+ expect(text.length,`${route} served its heading with nothing under it`).toBeGreaterThan(heading.length+40);
+});

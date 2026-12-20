@@ -24,21 +24,27 @@ export const metadata = localeMetadata("/safety", "en");
 
 const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
 
-async function loadSafetyTips() {
+/* One read serves both, and it now also carries the report categories: on live ba9a4b5e the
+   served bytes contained the category select with zero options, so a visitor with JavaScript
+   off saw an empty chooser. Seven categories on the payload as measured today. */
+async function loadSafetyContent() {
   try {
     const response = await fetch(`${BACKEND}/api/safety/tips`, {
       next: { revalidate: 300 },
       headers: { accept: "application/json" },
     });
-    if (!response.ok) return [];
+    if (!response.ok) return { tips: [], categories: [] };
     const payload = await response.json();
-    return Array.isArray(payload?.tips) ? payload.tips : [];
+    return {
+      tips: Array.isArray(payload?.tips) ? payload.tips : [],
+      categories: Array.isArray(payload?.report_categories) ? payload.report_categories : [],
+    };
   } catch {
-    return [];
+    return { tips: [], categories: [] };
   }
 }
 
 export default async function SafetyPage() {
-  const tips = await loadSafetyTips();
-  return <Safety initialTips={tips} />;
+  const { tips, categories } = await loadSafetyContent();
+  return <Safety initialTips={tips} initialCategories={categories} />;
 }

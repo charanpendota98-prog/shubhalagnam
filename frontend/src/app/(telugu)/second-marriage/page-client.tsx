@@ -72,7 +72,7 @@ function parseChildrenCount(value?: string | null): number | null {
   return match ? Number(match[0]) : null;
 }
 
-export default function SecondMarriagePage() {
+export default function SecondMarriagePage({ initialEmpty = null }: { initialEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   const profileText = (value: unknown, fallback = "") => {
@@ -91,7 +91,10 @@ export default function SecondMarriagePage() {
   const [activeTab, setActiveTab] = useState<string>("all");
 
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  // When the server has already confirmed there are no published profiles, the empty state is
+  // the truthful first paint: no skeleton, and the trust statement is in the HTML rather than
+  // arriving after a browser fetch. A null (read failed or unknown) keeps the skeleton.
+  const [loading, setLoading] = useState<boolean>(initialEmpty !== true);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);

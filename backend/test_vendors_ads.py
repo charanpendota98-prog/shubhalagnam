@@ -518,9 +518,22 @@ check("Owner control panel lo live vendor queue + approve/reject/revenue",
       "/api/control/vendors?status=" in control_dashboard and "handleVendorAction" in control_dashboard
       and "vendorRevenue" in control_dashboard and "X-Control-CSRF" in control_dashboard)
 check("Header lo Vendors link", "/vendors" in header)
-check("Footer lo vendors + advertise links read the real share-kit price, not a typed-in figure",
+# The footer used to read the share-kit price in a browser fetch, so the served HTML carried the
+# label without a price and the price appeared after hydration: two labels for one product, and a
+# price that no-JS visitors and crawlers never saw. The price is resolved on the server in the
+# layout and passed down as a prop now, so this check pins the mechanism that replaced the fetch:
+# the prop is accepted, it is rendered when present, the honest-empty label is rendered when it is
+# null, and the footer itself neither looks the package up nor fetches it.
+check("Footer lo vendors + advertise links read the share-kit price from the server, not a client fetch",
       "/vendors/register" in footer and "Vendor one-day promo kit" in footer
-      and "V_SINGLE_POST" in footer and "₹149" not in footer)
+      and "shareKitPrice" in footer
+      and "shareKitPrice ?" in footer
+      and '"Vendor promo kits"' in footer
+      and "వ్యాపారులకు ప్రచార కిట్" in footer
+      and "V_SINGLE_POST" not in footer
+      and "useEffect" not in footer
+      and "fetch(" not in footer
+      and "₹149" not in footer)
 check("Sitemap lo /vendors + /vendors/register", '"/vendors"' in sitemap and '"/vendors/register"' in sitemap)
 
 print("\n=== RESULT: %d pass / %d fail ===" % (len(PASS), len(FAIL)))
