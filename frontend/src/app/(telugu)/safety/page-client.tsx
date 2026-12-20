@@ -306,7 +306,12 @@ export default function SafetyPage({ initialTips = [] }: { initialTips?: Tip[] }
             <div className="md:col-span-1">
               <label htmlFor="safety-category" className="text-[12px] font-bold">Category</label>
               <select id="safety-category" value={report.category} onChange={(e) => setReport({ ...report, category: e.target.value })} className="input-mobile" aria-label={te ? "విభాగం" : "Category"}>
-                {cats.map((c) => <option key={c.key} value={c.key}>{te ? `${c.te} — ${c.desc.slice(0, 40)}` : c.en}</option>)}
+                {/* The Telugu option carries the whole description. It used to be cut at forty characters
+                    (c.desc.slice(0, 40)), which ended mid-word and lost the rest of the sentence
+                    everywhere: the option list, the selected value, and any assistive readout.
+                    A native option does not need a shortened label - the list shows the full text
+                    and the closed control shows its beginning. */}
+                {cats.map((c) => <option key={c.key} value={c.key}>{te ? `${c.te} — ${c.desc}` : c.en}</option>)}
               </select>
             </div>
           </div>
