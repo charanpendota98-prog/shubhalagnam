@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 
-const SITE = process.env.SITE_URL || "https://manavivaha.in";
+/**
+ * /r/<code> is a referral landing, and it answers 200 on purpose: an invite code that does not
+ * exist still gets a page that says so - "ఆహ్వాన సంకేతం <code> చెల్లదు. మీరు సంకేతం లేకుండా
+ * రిజిస్టర్ చేసుకోవచ్చు." (the invite code is invalid, you can register without one) - which is
+ * the only useful thing on that page and is lost if the route 404s.
+ *
+ * What is wrong with it is indexability: measured on live ba9a4b5e, /r/nosuch answered 200 with
+ * no robots directive, so every /r/<anything> is a URL a crawler can index. /review/<token>
+ * already declares noindex for the same reason. This matches it.
+ */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
-async function originalMetadata(): Promise<Metadata> {
-  return {
-    title: "Member Referral Invitation",
-    description: "Join Mana Vivaha through a friend's referral invitation.",
-    robots: { index: false, follow: true },
-    alternates: { canonical: `${SITE}/register` },
-  };
-}
-
-export default function ReferralCodeLayout({ children }: { children: React.ReactNode }) {
+export default function ReferralLandingLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
-
-import {translateMetadata} from "@/lib/locale-metadata";
-export async function generateMetadata({params}:{params:Promise<{code:string}>}){const p=await params;return translateMetadata(await originalMetadata(),"/r/"+encodeURIComponent(p.code),"te");}

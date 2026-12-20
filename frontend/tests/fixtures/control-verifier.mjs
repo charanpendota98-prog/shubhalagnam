@@ -174,6 +174,44 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // ENTITY PROBES for tests/entity-404.spec.ts. The proxy asks the backend whether a
+  // vendor or a profile exists before it decides a 404, so a browser-level stub cannot
+  // answer it: these three shapes are the only way to assert the rule that a backend
+  // failure must never become "this does not exist".
+  //   PRESENT-*  a real listing              -> 200
+  //   MISSING-*  a listing the API says is gone -> 404
+  //   BOOM-*     the API is broken           -> 500, which must NOT become a 404
+  const entity = /^\/api\/(vendors|search)\/(PRESENT|MISSING|BOOM|HANG|REFUSE)-[A-Za-z0-9]+$/.exec(path);
+  if (entity) {
+    const [, family, shape] = entity;
+    // HANG and REFUSE are the two shapes a live listener cannot fake: a backend that
+    // accepts the connection and never answers, and one that drops it. Both must leave
+    // the page rendering, and the probe's own timeout is what bounds the wait.
+    if (shape === "REFUSE") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> socket destroyed`);
+      req.destroy();
+      return;
+    }
+    if (shape === "HANG") {
+      console.log(`[control-test-verifier] ${req.method} ${path} -> hanging`);
+      setTimeout(() => { try { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ success: true })); } catch { /* client gone */ } }, 5000);
+      return;
+    }
+    const status = shape === "PRESENT" ? 200 : shape === "MISSING" ? 404 : 500;
+    console.log(`[control-test-verifier] ${req.method} ${path} -> ${status} (${shape})`);
+    res.writeHead(status, { "content-type": "application/json" });
+    res.end(JSON.stringify(
+      status === 200
+        ? family === "vendors"
+          ? { success: true, vendor: { id: path.split("/").pop(), business_name: "Synthetic Vendor", category: "Catering" } }
+          : { success: true, profile: { tsap_id: path.split("/").pop(), full_name: "Synthetic Profile" } }
+        : status === 404
+          ? { detail: family === "vendors" ? "Active vendor listing not found" : "Profile not found" }
+          : { detail: "internal error" }
+    ));
+    return;
+  }
+
   console.log(`[control-test-verifier] ${req.method} ${path} -> 404`);
   res.writeHead(404, { "content-type": "application/json" });
   res.end(JSON.stringify({ success: false, detail: "Not Found" }));

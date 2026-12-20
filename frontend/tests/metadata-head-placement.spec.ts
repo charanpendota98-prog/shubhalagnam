@@ -11,10 +11,16 @@ import {test,expect} from '@playwright/test';
  * all pass while the page is still broken for search.
  *
  * This reads the raw response and requires the description to start before </head>.
+ *
+ * The probe is a listing the fixture answers as present, not an unknown id. The route now
+ * decides existence through the backend, so an unknown id answers 404 - correctly - and a
+ * probe on one would pin that status instead of the property here, which is where the
+ * description lands. A 404 has a head too, so "200 or 404" would let this assertion stop
+ * covering the page it was written for.
  */
 const BASE = process.env.VISUAL_BASE_URL || 'http://localhost:3100';
 
-for (const route of ['/vendors/zz-placement-probe', '/en/vendors/zz-placement-probe']) {
+for (const route of ['/vendors/PRESENT-0001', '/en/vendors/PRESENT-0001']) {
   test(`description is delivered inside the head ${route}`, async ({request}) => {
     const res = await request.get(`${BASE}${route}`);
     expect(res.status(), `${route} must answer`).toBe(200);
