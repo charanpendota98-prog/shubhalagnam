@@ -665,7 +665,9 @@ jobs:
       - name: Build backend production target
         run: docker build --file backend/Dockerfile --target prod --tag mana-vivaha-ci-backend:sha-${GITHUB_SHA} backend
       - name: Build frontend standalone runtime target
-        run: docker build --file frontend/Dockerfile --target runner --tag mana-vivaha-ci-frontend:sha-${GITHUB_SHA} frontend
+        # The image has no .git, so the commit identity has to be passed in;
+        # without it generateBuildId stops the build rather than inventing an id.
+        run: docker build --file frontend/Dockerfile --target runner --build-arg RELEASE_ID=${GITHUB_SHA:0:8} --tag mana-vivaha-ci-frontend:sha-${GITHUB_SHA} frontend
       - name: Verify runtime users are non-root
         run: |
           test "$(docker image inspect mana-vivaha-ci-backend:sha-${GITHUB_SHA} --format '{{.Config.User}}')" = app

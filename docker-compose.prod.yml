@@ -171,6 +171,9 @@ services:
       dockerfile: Dockerfile
       target: runner
       args:
+        # Commit identity for BUILD_ID; the build context has no .git. Set it to
+        # the commit being built (the same value the release uses).
+        RELEASE_ID: ${RELEASE_ID:-}
         BACKEND_URL: http://backend:8000
         NEXT_PUBLIC_SUPPORT_PHONE: ${NEXT_PUBLIC_SUPPORT_PHONE:-}
         NEXT_PUBLIC_SUPPORT_WHATSAPP: ${NEXT_PUBLIC_SUPPORT_WHATSAPP:-}
