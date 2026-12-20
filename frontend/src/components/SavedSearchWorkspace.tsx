@@ -27,6 +27,7 @@ import { useLang } from "@/lib/lang";
 import { useMemberId } from "@/lib/member-id";
 import AuthGate from "@/components/AuthGate";
 import { CardSkeletonList } from "@/components/Skeletons";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { Button, Card, CardBody, EmptyState } from "@/components/ui";
 import { isBroadSavedSearch, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
 
@@ -279,6 +280,20 @@ export default function SavedSearchWorkspace() {
         </Link>
       </div>
 
+      {/* The list's own live region: mounted before the read starts and kept
+          after it ends, so it carries both "loading" and what arrived. The
+          notice region below is a different thing — it reports actions on a
+          row, and is left alone. The skeleton stays silent (announce={false}). */}
+      <ListStatusAnnouncer
+        state={unauthorized ? "idle" : loadError ? "error" : loading ? "loading" : "ready"}
+        loading={te ? "దాచుకున్న వెతుకుడులు లోడ్ అవుతున్నాయి." : "Loading your saved searches."}
+        loaded={
+          searches.length === 0
+            ? te ? "వెతుకుడులు లోడ్ అయ్యాయి. దాచుకున్న వెతుకుడులు ఇంకా లేవు." : "Saved searches loaded. There are none yet."
+            : te ? `వెతుకుడులు లోడ్ అయ్యాయి. ${searches.length} దాచుకున్న వెతుకుడులు ఉన్నాయి.` : `Saved searches loaded. ${searches.length} saved search${searches.length === 1 ? "" : "es"}.`
+        }
+      />
+
       {notice && (
         <div
           role={notice.tone === "error" ? "alert" : "status"}
@@ -296,7 +311,7 @@ export default function SavedSearchWorkspace() {
       )}
 
       {loading ? (
-        <CardSkeletonList n={3} />
+        <CardSkeletonList n={3} announce={false} />
       ) : loadError ? (
         <Card tone="brand" interactive className="mv-card">
           <CardBody>

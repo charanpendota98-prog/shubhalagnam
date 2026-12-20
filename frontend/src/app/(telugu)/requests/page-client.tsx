@@ -22,6 +22,7 @@ import "./workspace.css";
 import { validRequestSecondary, type SecondaryPanel } from "@/lib/requests-secondary";
 import PayBox from "@/components/PayBox";
 import { CardSkeletonList } from "@/components/Skeletons";
+import ListStatusAnnouncer, { type ListReadState } from "@/components/ListStatusAnnouncer";
 import AcceptedNextSteps from "@/components/AcceptedNextSteps";
 import SafetyActions from "@/components/SafetyActions";
 import { Duo, duo } from "@/lib/duo";
@@ -322,8 +323,33 @@ export default function RequestsPage() {
 
   const visibleTemplates = te ? templates : templates.filter((template) => Boolean(template.text_en));
 
+  // The list live region below (see ListStatusAnnouncer) covers the two request
+  // lists this page opens with — received and sent — because both are read on
+  // the same load. It is silent on a read failure: those panels already carry
+  // `role="alert"` with the failure text and a Retry, and a second region would
+  // announce the same failure twice.
+  const requestsReadState: ListReadState =
+    !myId
+      ? "idle"
+      : requestReads.inbox === "error" || requestReads.sent === "error"
+        ? "error"
+        : inboxReady && sentReady
+          ? "ready"
+          : "loading";
+  const receivedCount = inboxReady && Array.isArray(inbox.received) ? inbox.received.length : 0;
+  const sentCount = sentReady && Array.isArray(sent.sent) ? sent.sent.length : 0;
+  const requestsLoadedMessage =
+    receivedCount === 0 && sentCount === 0
+      ? te ? "రిక్వెస్ట్‌లు లోడ్ అయ్యాయి. ఇంకా రిక్వెస్ట్‌లు లేవు." : "Requests loaded. There are none yet."
+      : te ? `రిక్వెస్ట్‌లు లోడ్ అయ్యాయి. ${receivedCount} వచ్చినవి, ${sentCount} పంపినవి.` : `Requests loaded. ${receivedCount} received, ${sentCount} sent.`;
+
   return (
     <div className="mv-requests-workspace min-h-dvh pb-36">
+      <ListStatusAnnouncer
+        state={requestsReadState}
+        loading={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు లోడ్ అవుతున్నాయి." : "Loading your interest requests."}
+        loaded={requestsLoadedMessage}
+      />
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <SceneStage
           scene="detail-requests"
@@ -915,7 +941,7 @@ function Empty({ text }: { text: string }) {
 
 function RequestReadState({ state, te, retry }: { state: RequestRead; te: boolean; retry: () => void }) {
   return <div className="mv-surface mv-surface__body">
-    {state === "error" ? <><p role="alert" className="text-sm font-bold text-rose-800">{te ? "రిక్వెస్ట్‌లు తెచ్చుకోలేకపోయాం. రిక్వెస్ట్‌లు లేవని దీని అర్థం కాదు." : "Requests could not be loaded. This does not mean there are no requests."}</p><button type="button" onClick={retry} className="mv-btn mv-btn--secondary mt-3"><RefreshCw aria-hidden="true" className="h-4 w-4" />{te ? "మళ్లీ ప్రయత్నించండి" : "Retry requests"}</button></> : <CardSkeletonList n={3} label={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు లోడ్ అవుతున్నాయి" : "Loading your interest requests"} />}
+    {state === "error" ? <><p role="alert" className="text-sm font-bold text-rose-800">{te ? "రిక్వెస్ట్‌లు తెచ్చుకోలేకపోయాం. రిక్వెస్ట్‌లు లేవని దీని అర్థం కాదు." : "Requests could not be loaded. This does not mean there are no requests."}</p><button type="button" onClick={retry} className="mv-btn mv-btn--secondary mt-3"><RefreshCw aria-hidden="true" className="h-4 w-4" />{te ? "మళ్లీ ప్రయత్నించండి" : "Retry requests"}</button></> : <CardSkeletonList n={3} announce={false} label={te ? "మీ ఆసక్తి రిక్వెస్ట్‌లు లోడ్ అవుతున్నాయి" : "Loading your interest requests"} />}
   </div>;
 }
 

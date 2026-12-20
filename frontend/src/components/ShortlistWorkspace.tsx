@@ -24,6 +24,7 @@ import { useLang } from "@/lib/lang";
 import { useMemberId } from "@/lib/member-id";
 import AuthGate from "@/components/AuthGate";
 import { CardSkeletonList } from "@/components/Skeletons";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { Button, Card, CardBody, EmptyState, Field } from "@/components/ui";
 
 type SavedProfile = {
@@ -203,6 +204,20 @@ export default function ShortlistWorkspace() {
         </Link>
       </div>
 
+      {/* One region for the whole read: it is here before the request starts and
+          still here when it ends, so it can say "loading" and then say what
+          arrived. The skeleton stays silent (announce={false}) so the loading
+          state is not announced twice. */}
+      <ListStatusAnnouncer
+        state={unauthorized ? "idle" : loadError ? "error" : loading ? "loading" : "ready"}
+        loading={te ? "మీ షార్ట్‌లిస్ట్ లోడ్ అవుతోంది." : "Loading your shortlist."}
+        loaded={
+          items.length === 0
+            ? te ? "షార్ట్‌లిస్ట్ లోడ్ అయింది. ఇది ఖాళీగా ఉంది." : "Shortlist loaded. It is empty."
+            : te ? `షార్ట్‌లిస్ట్ లోడ్ అయింది. ${items.length} ప్రొఫైళ్లు ఉన్నాయి.` : `Shortlist loaded. ${items.length} saved profile${items.length === 1 ? "" : "s"}.`
+        }
+      />
+
       {notice && (
         <p
           role="status"
@@ -217,7 +232,7 @@ export default function ShortlistWorkspace() {
       )}
 
       {loading ? (
-        <CardSkeletonList n={3} />
+        <CardSkeletonList n={3} announce={false} />
       ) : loadError ? (
         <EmptyState
           icon={<Radio aria-hidden="true" className="h-6 w-6" />}

@@ -76,15 +76,27 @@ export function CardSkeleton() {
   );
 }
 
-/** List of card skeletons */
-export function CardSkeletonList({ n = 4, label = "Loading profiles" }: { n?: number; label?: string }) {
+/**
+ * List of card skeletons.
+ *
+ * role="status" keeps the loading state announced. Before this the requests page
+ * used an explicit `<p role="status">`, so swapping in the skeleton without the
+ * role would have silently stopped announcing it to a screen reader.
+ *
+ * `announce={false}` is for pages that own a persistent live region across the
+ * whole read (see ListStatusAnnouncer): that region says "loading" and then says
+ * what arrived, so a second live region on the skeleton would announce the same
+ * loading state twice. The bars are decorative either way.
+ */
+export function CardSkeletonList({ n = 4, label = "Loading profiles", announce = true }: { n?: number; label?: string; announce?: boolean }) {
+  const cards = Array.from({ length: n }).map((_, i) => <CardSkeleton key={i} />);
+  if (!announce) {
+    return <div className="space-y-3" aria-busy="true" aria-hidden="true">{cards}</div>;
+  }
   return (
-    // role="status" keeps the loading state announced. Before this the requests page
-    // used an explicit `<p role="status">`, so swapping in the skeleton without the
-    // role would have silently stopped announcing it to a screen reader.
     <div className="space-y-3" role="status" aria-busy="true">
       <span className="sr-only">{label}</span>
-      {Array.from({ length: n }).map((_, i) => <CardSkeleton key={i} />)}
+      {cards}
     </div>
   );
 }
