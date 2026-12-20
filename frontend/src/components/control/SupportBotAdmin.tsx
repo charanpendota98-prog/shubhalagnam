@@ -19,7 +19,11 @@ type Overview = {
   daily: Record<string, Record<string, number>>;
   top_unanswered: { q: string; count: number; off_topic?: boolean }[];
   thumbs_down: { id: string; at: string; q: string; cards: string[]; wrong: boolean }[];
-  tickets: { id: string; at: string; topic: string; status: string; notified: boolean }[];
+  tickets: {
+    id: string; at: string; topic: string; status: string;
+    tsap_id?: string; reachable?: boolean; staff_visible?: boolean;
+    email_accepted?: boolean; email_to?: string; notified?: boolean;
+  }[];
 };
 
 export default function SupportBotAdmin({ me }: { me: Me }) {
@@ -121,7 +125,18 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
               <li key={t.id} className="flex flex-wrap items-center gap-2">
                 <span className="font-mono">{t.id}</span>
                 <span>{t.topic}</span>
-                <span className="text-gray-500">{t.notified ? tr("email వెళ్ళింది", "emailed") : tr("email వెళ్ళలేదు", "email not sent")}</span>
+                <span className="font-mono text-gray-700">
+                  {t.tsap_id ? t.tsap_id : tr("sign in చేయలేదు", "not signed in")}
+                </span>
+                {t.reachable === false && (
+                  <span className="text-amber-700">{tr("సంప్రదించే route లేదు", "no contact route")}</span>
+                )}
+                {/* provider acceptance only: a mailbox can bounce after the API takes the message */}
+                <span className="text-gray-500">
+                  {t.email_to
+                    ? `${tr("provider తీసుకుంది", "provider accepted")} → ${t.email_to}`
+                    : tr("staff email పంపలేదు", "no staff email sent")}
+                </span>
                 <label className="sr-only" htmlFor={`st-${t.id}`}>{tr("Status", "Status")} {t.id}</label>
                 <select
                   id={`st-${t.id}`}

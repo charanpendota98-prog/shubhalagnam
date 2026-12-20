@@ -86,15 +86,20 @@ def test_chat_rate_limit(monkeypatch):
 def test_escalate_needs_turn_and_limits(monkeypatch):
     on(monkeypatch)
     sent = []
-    monkeypatch.setattr(email_channel, "send_email", lambda to, s, t: sent.append((to, s, t)) or {"ok": True})
+    monkeypatch.setenv(R.STAFF_EMAIL_ENV, "staff@example.test")
+    monkeypatch.setattr(email_channel, "send_email", lambda to, s, t: sent.append((to, s, t)) or {"ok": True, "detail": "mock_sent"})
     body = {"session_id": SID, "topic": "payment", "note": "call 9876543210"}
     assert client.post("/api/support-bot/escalate", json=body).status_code == 400
     chat("my payment failed and money was cut")
     r = client.post("/api/support-bot/escalate", json=body)
-    assert r.status_code == 200 and r.json()["notified"] is True
+    assert r.status_code == 200 and r.json()["reachable"] is False and r.json()["signed_in"] is False
     to, subj, text = sent[0]
-    assert to == "manavivaha@gmail.com" and r.json()["ticket_id"] in subj
+    assert to == "staff@example.test" and r.json()["ticket_id"] in subj
     assert "payment failed" not in text and "9876543210" not in text and "/control" in text
+    # the record says the provider took the message, which is not the same claim as "a person was told"
+    tk = STORE.get_ticket(r.json()["ticket_id"])
+    assert tk["email_accepted"] is True and tk["email_to"] == "staff@example.test"
+    assert "notified" not in tk and tk["staff_visible"] is True
     assert client.post("/api/support-bot/escalate", json=body).status_code == 200
     assert client.post("/api/support-bot/escalate", json=body).status_code == 429
 
@@ -115,10 +120,14 @@ def test_honeypot_creates_nothing(monkeypatch):
 
 def test_email_failure_still_creates_ticket(monkeypatch):
     on(monkeypatch)
-    monkeypatch.setattr(email_channel, "send_email", lambda *a: {"ok": False})
+    monkeypatch.setenv(R.STAFF_EMAIL_ENV, "staff@example.test")
+    monkeypatch.setattr(email_channel, "send_email", lambda *a: {"ok": False, "detail": "resend_http:422"})
     chat()
     r = client.post("/api/support-bot/escalate", json={"session_id": SID})
-    assert r.status_code == 200 and r.json()["notified"] is False and r.json()["mailto"].startswith("mailto:manavivaha@gmail.com")
+    assert r.status_code == 200 and r.json()["reachable"] is False
+    assert "mailto" not in r.json() and "@" not in r.json()["message"]["en"]
+    tk = STORE.get_ticket(r.json()["ticket_id"])
+    assert tk["email_accepted"] is False and tk["email_to"] == "" and tk["email_detail"] == "resend_http:422"
 
 
 def test_feedback_and_delete(monkeypatch):
@@ -174,11 +183,13 @@ def test_no_contact_email_stored(monkeypatch):
     assert r.status_code == 200
     t = STORE.get_ticket(r.json()["ticket_id"])
     assert "contact" not in t and "a@b.com" not in str(t)
-    assert "manavivaha@gmail.com" in r.json()["mailto"]
+    # no reply address is handed back at all: the site has no support mailbox it can prove receives
+    assert "mailto" not in r.json() and "a@b.com" not in str(r.json()["message"])
 
 
 def test_global_mail_cap_not_bypassed_by_new_sessions(monkeypatch):
     on(monkeypatch)
+    monkeypatch.setenv(R.STAFF_EMAIL_ENV, "staff@example.test")
     sent = []
     monkeypatch.setattr(email_channel, "send_email", lambda *a: sent.append(a) or {"ok": True})
     for i in range(STORE.MAIL_PER_HOUR + 4):
@@ -271,7 +282,7 @@ def test_ticket_ids_are_unique_and_wide(monkeypatch):
     monkeypatch.setattr(STORE, "MAX_TICKETS", 5000)
     ids = set()
     for i in range(300):
-        ok, t, _ = STORE.create_ticket("u%023d" % i, "other", "")
+        ok, t, _ = STORE.create_ticket("u%023d" % i, "other", "please check my payment")
         ids.add(t["id"])
     assert len(ids) == 300 and all(len(i.split("-")[-1]) == 8 for i in ids)
 
@@ -393,19 +404,22 @@ def test_control_reads_are_no_store_even_when_denied(monkeypatch):
 
 def test_failed_mail_send_gives_the_slot_back(monkeypatch):
     on(monkeypatch)
-    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": False})
+    monkeypatch.setenv(R.STAFF_EMAIL_ENV, "staff@example.test")
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": False, "detail": "resend_http:422"})
     assert chat().status_code == 200
     before = len(STORE._load()["mail"])
     r = client.post("/api/support-bot/escalate", json={"session_id": SID, "topic": "other"})
-    assert r.status_code == 200 and r.json()["notified"] is False
+    assert r.status_code == 200 and r.json()["reachable"] is False
     assert len(STORE._load()["mail"]) == before
 
 def test_successful_send_is_not_refunded(monkeypatch):
     on(monkeypatch)
-    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": True})
+    monkeypatch.setenv(R.STAFF_EMAIL_ENV, "staff@example.test")
+    monkeypatch.setattr(email_channel, "send_email", lambda *a, **k: {"ok": True, "detail": "mock_sent"})
     assert chat().status_code == 200
     r = client.post("/api/support-bot/escalate", json={"session_id": SID, "topic": "other"})
-    assert r.json()["notified"] is True and len(STORE._load()["mail"]) == 1
+    assert STORE.get_ticket(r.json()["ticket_id"])["email_accepted"] is True
+    assert len(STORE._load()["mail"]) == 1
 
 def test_refund_only_the_slot_it_was_given(monkeypatch):
     s1, s2, s3 = STORE.mail_reserve(), STORE.mail_reserve(), STORE.mail_reserve()

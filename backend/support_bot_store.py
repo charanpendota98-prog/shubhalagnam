@@ -1,10 +1,14 @@
 """
 SUPPORT BOT STORE: redacted 7-day chat log, feedback, escalation tickets, kill switch.
 
-Stores only redacted text (see support_bot.redact). No IP, no member id, no
-profile data. Session ids are salted hashes. Chat text is purged after
-CHAT_RETENTION_DAYS; only aggregate counters survive (kept 12 months).
-Tickets keep the redacted turns of their session; they are staff-visible only.
+Stores only redacted text (see support_bot.redact). No IP, no contact values, no
+profile data: a ticket carries the signed-in member's tsap_id when the caller
+presented a valid token, plus a boolean saying whether staff have a phone or
+email on file to answer on. The panel looks the member up by tsap_id, so the
+phone and the email are never copied into this file. Session ids are salted
+hashes. Chat text is purged after CHAT_RETENTION_DAYS; only aggregate counters
+survive (kept 12 months). Tickets keep the redacted turns of their session;
+they are staff-visible only.
 """
 from __future__ import annotations
 
@@ -15,6 +19,7 @@ import os
 import secrets
 import threading
 import time
+import unicodedata
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -28,6 +33,8 @@ MAX_TICKETS = 500
 TICKET_RETENTION_DAYS = 90
 MAIL_PER_HOUR = 6
 MAIL_PER_DAY = 20
+TICKET_MIN_CHARS = 10   # a ticket has to carry something to act on, not a name
+TICKET_MIN_WORDS = 2
 MAX_ROWS = 20000
 _LOCK = threading.Lock()
 _STATE: Optional[Dict[str, Any]] = None
@@ -100,7 +107,12 @@ def _shape_ok(d: Any) -> bool:
     for t in d.get("tickets", []):
         if not isinstance(t, dict) or not all(isinstance(t.get(k), str) for k in ("id", "sid", "at", "topic", "status")):
             return False
-        if not isinstance(t.get("notified"), bool):
+        # notified is the pre-identity email flag; staff_visible is the panel record. A file with
+        # either, both or neither is valid: an older ticket keeps its own field and is never rewritten.
+        for k in ("notified", "staff_visible", "email_accepted", "reachable"):
+            if k in t and not isinstance(t[k], bool):
+                return False
+        if any(k in t and not isinstance(t[k], str) for k in ("tsap_id", "email_to", "email_detail")):
             return False
         if "turns" in t and (not isinstance(t["turns"], list) or not all(isinstance(x, dict) for x in t["turns"])):
             return False
@@ -257,8 +269,44 @@ def delete_session(session_id: str) -> Tuple[int, bool]:
 
 
 # ------------------------------------------------------------------ tickets
-def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float] = None) -> Tuple[bool, Dict[str, Any], str]:
-    """Create an escalation ticket. Limit: 2 per session per hour. Returns (ok, ticket, error)."""
+def _wordish(text: str) -> int:
+    """Words that carry something: at least one letter, mark or digit.
+
+    Telugu vowel signs are Mn/Mc, so a word is counted by any L/M/N character in it. str.isalnum()
+    is False for a bare combining sign, which would drop a Telugu word to nothing.
+    """
+    n = 0
+    for w in str(text or "").split():
+        if any(unicodedata.category(ch)[0] in ("L", "M", "N") for ch in w):
+            n += 1
+    return n
+
+
+def ticket_substance(note: str, turns: List[Dict[str, Any]]) -> str:
+    """The text a ticket actually carries: its note plus its most recent chat turn.
+
+    Returns "" when there is something to act on, else the error the caller reports. A single word
+    ("Karth") is not a question, however the topic is set.
+    """
+    last = ""
+    for t in reversed(list(turns or [])):
+        if isinstance(t, dict) and str(t.get("q") or "").strip():
+            last = str(t.get("q"))
+            break
+    text = " ".join(x for x in (str(note or "").strip(), last.strip()) if x)
+    if len(text.strip()) < TICKET_MIN_CHARS or _wordish(text) < TICKET_MIN_WORDS:
+        return "empty_ticket"
+    return ""
+
+
+def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float] = None,
+                  tsap_id: str = "", reachable: bool = False) -> Tuple[bool, Dict[str, Any], str]:
+    """Create an escalation ticket. Limit: 2 per session per hour. Returns (ok, ticket, error).
+
+    The ticket carries the signed-in member's tsap_id when the caller presented a valid token, and a
+    reachable flag saying whether staff have a phone or email on file to answer on. Neither value is
+    copied here: the panel resolves the member by tsap_id.
+    """
     sid = session_hash(session_id)
     cutoff = _iso(_now() - timedelta(hours=1))
     with _LOCK:
@@ -268,8 +316,14 @@ def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float
             return False, {}, "rate_limited"
         turns = [{"q": c["q"], "type": c["type"], "cards": c["cards"], "at": c["at"]}
                  for c in st["chats"] if c["sid"] == sid][-TURNS_PER_TICKET:]
+        reason = ticket_substance(note, turns)
+        if reason:
+            return False, {}, reason
         t = {"id": "SB-%s-%s" % (_now().strftime("%y%m%d"), secrets.token_hex(4).upper()), "at": _iso(), "sid": sid,
-             "topic": topic, "note": note, "status": "open", "notified": False, "turns": turns}
+             "topic": topic, "note": note, "status": "open", "turns": turns,
+             "staff_visible": True,        # this file is what the control panel lists, so the row is on a staff surface
+             "tsap_id": str(tsap_id or "")[:40], "reachable": bool(reachable),
+             "email_accepted": False, "email_to": "", "email_detail": ""}
         st["tickets"].append(t)
         _purge(st)
         _bump(st, escalations=1)
@@ -316,13 +370,21 @@ def refund_mail(slot: Optional[str]) -> bool:
         return True
 
 
-def mark_notified(ticket_id: str, ok: bool) -> bool:
+def mark_email_sent(ticket_id: str, accepted: bool, to: str = "", detail: str = "") -> bool:
+    """Record what a staff mail attempt got: provider acceptance, never delivery.
+
+    A ticket is staff-visible because it is in this store, which the control panel reads. This field
+    only says whether the mail provider took the message, and to which address, so nothing here reads
+    as "a person was told" when the address is one that bounces.
+    """
     with _LOCK:
         st = _load()
         for t in st["tickets"]:
             if t["id"] == ticket_id:
-                t["notified"] = bool(ok)
-        return _save(st)
+                t["email_accepted"] = bool(accepted)
+                t["email_to"] = str(to or "")[:120]
+                t["email_detail"] = str(detail or "")[:40]
+                return _save(st)
     return False
 
 
@@ -357,7 +419,9 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         merged.sort(key=lambda x: -x[1])      # one list by count: off-topic is tagged, never hidden
         top_unanswered = merged[:limit]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
-        tickets = [{k: t[k] for k in ("id", "at", "topic", "status", "notified")} for t in st["tickets"][-limit:]]
+        tickets = [{k: t.get(k) for k in ("id", "at", "topic", "status", "notified", "staff_visible",
+                                          "tsap_id", "reachable", "email_accepted", "email_to")}
+                   for t in st["tickets"][-limit:]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,
             "turns_kept": len(chats), "off_topic_count": off_topic, "daily": dict(sorted(st["daily"].items())[-30:]),

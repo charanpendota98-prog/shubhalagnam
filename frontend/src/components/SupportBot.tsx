@@ -69,6 +69,7 @@ export default function SupportBot() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [ticket, setTicket] = useState("");
+  const [ticketNote, setTicketNote] = useState("");
   const [showTicket, setShowTicket] = useState(false);
   const [trap, setTrap] = useState("");
   const sid = useRef("");
@@ -153,14 +154,18 @@ export default function SupportBot() {
     const r = await post("/api/support-bot/escalate", { session_id: sid.current, topic: "other", website: trap });
     setBusy(false);
     if (r.ok) {
-      const j = r.json as { ticket_id: string };
+      // The server knows whether the ticket carries a way back to this member, so it writes the sentence.
+      const j = r.json as { ticket_id: string; message?: { en?: string; te?: string } };
       setTicket(j.ticket_id);
+      setTicketNote((te ? j.message?.te : j.message?.en) || "");
       setShowTicket(false);
     } else {
       setNote(
         r.status === 429
           ? te ? "కొంత సమయం తర్వాత ప్రయత్నించండి." : "Please try again later."
-          : te ? "Ticket సృష్టించలేకపోయాను. manavivaha@gmail.com కి రాయండి." : "Could not create the ticket. Please email manavivaha@gmail.com.",
+          : r.status === 400
+            ? te ? "మొదట chat లో మీ ప్రశ్న రాయండి." : "Please type your question in the chat first."
+            : te ? "Ticket సృష్టించలేకపోయాను. కొంత సేపటి తర్వాత మళ్ళీ ప్రయత్నించండి." : "Could not create the ticket. Please try again in a while.",
       );
     }
   };
@@ -290,13 +295,13 @@ export default function SupportBot() {
             {busy && <p className="text-xs text-gray-500">{te ? "ఒక్క నిమిషం..." : "One moment..."}</p>}
             {ticket && (
               <p className="rounded-xl bg-green-50 px-3 py-2 text-green-900">
-                {te ? `Ticket ${ticket} తయారైంది. ఈ ticket id తో manavivaha@gmail.com కి రాయండి.` : `Ticket ${ticket} created. Write to manavivaha@gmail.com quoting this id.`}
+                {ticketNote || (te ? `Ticket ${ticket} తయారైంది.` : `Ticket ${ticket} created.`)}
               </p>
             )}
             {showTicket && (
               <div className="rounded-xl border border-gray-300 p-2">
                 <p className="text-xs">
-                  {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. Reply manavivaha@gmail.com నుండి వస్తుంది; ఈ ticket id తో మాకు రాయండి." : "We pass your question to our team. Write to manavivaha@gmail.com quoting the ticket id."}
+                  {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. మీరు sign in చేసి ఉంటే, మీ profile లో నమోదు చేసిన phone లేదా email కి reply వస్తుంది." : "We pass your question to our team. If you are signed in, they reply on the phone or email registered on your profile."}
                 </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
