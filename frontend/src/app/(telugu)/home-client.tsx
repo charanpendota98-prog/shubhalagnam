@@ -135,7 +135,7 @@ const TEXT = {
     ],
     trustSteps: ["Create a profile", "Review the details", "Send an interest"],
     trustSample: "Sample profile",
-    trustSampleNote: "Illustration only — not any member's details.",
+    trustSampleNote: "Sample layout only — not any member's details.",
     trustOperator: "Mana Vivaha, run from Hyderabad",
     trustCall: "Call",
     trustWhatsapp: "WhatsApp",
