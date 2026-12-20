@@ -21,9 +21,10 @@ import email_channel
 import support_bot as BOT
 import support_bot_store as STORE
 import support_kb as KB
-from hardening import client_ip
+from hardening import client_ip, token_from_request
 
 ENABLED_ENV = "MANA_VIVAHA_SUPPORT_BOT_ENABLED"
+STAFF_EMAIL_ENV = "SUPPORT_STAFF_EMAIL"   # no default: the old one was a mailbox that bounced
 CHAT_PER_MIN = 12
 CHAT_GLOBAL_PER_MIN = 600   # floor under the per-IP buckets: thousands of distinct IPs cannot flush them for free
 ESCALATE_PER_HOUR_PER_IP = 2
@@ -32,6 +33,7 @@ _RL: "OrderedDict[str, deque]" = OrderedDict()        # per-IP buckets
 _RL_SID: "OrderedDict[str, deque]" = OrderedDict()    # per-session buckets: churning session ids can only evict these
 _RL_LOCK = threading.Lock()
 _SESSION_RE = re.compile(r"^[A-Za-z0-9_\-]{16,64}$")
+_EMAIL_RE = re.compile(r"^[^@\s<>]{1,64}@[^@\s<>]+\.[^@\s<>]{2,}$")
 TOPICS = ("payment", "refund", "account", "profile", "referral", "safety", "other")
 
 
@@ -72,11 +74,55 @@ def _session(payload: dict) -> str:
     return sid
 
 
-def _ticket_reply(tid: str, notified: bool) -> dict:
-    return {"success": True, "ticket_id": tid, "notified": notified,
-            "mailto": "mailto:%s?subject=%s" % (KB.SUPPORT_EMAIL, tid),
-            "message": {"en": "Ticket %s created. Write to %s quoting this ticket id and our team will reply." % (tid, KB.SUPPORT_EMAIL),
-                        "te": "Ticket %s తయారైంది. ఈ ticket id తో %s కి email చేయండి, మా team reply ఇస్తుంది." % (tid, KB.SUPPORT_EMAIL)}}
+def _clean_contact(raw: Any) -> str:
+    """The reply address a visitor typed, normalised, or "" when they left it blank.
+
+    Only a phone number or an email is accepted: this value exists to answer one ticket, and staff
+    cannot use a handle nobody can act on. A typo is refused rather than stored as a dead end.
+    """
+    v = str(raw or "").strip()[:120]
+    if not v:
+        return ""
+    if _EMAIL_RE.match(v):
+        return v.lower()
+    plus = v.startswith("+")
+    digits = re.sub(r"[\s\-().]", "", v.lstrip("+"))
+    # A bare number is an Indian mobile: 10 digits. With a country code the local part can be shorter,
+    # but not so short that "+91 98765" slips through as a reachable number.
+    if digits.isdigit() and (8 if plus else 10) <= len(digits) <= 15:
+        return digits
+    raise HTTPException(400, "Please enter a phone number or an email we can reply to, or leave it blank")
+
+
+def _ticket_reply(tid: str, signed_in: bool, reachable: bool, contact: str) -> dict:
+    """What the member is told, and where it points.
+
+    No address: there is no support mailbox this site can prove receives. A contact the visitor typed
+    is the one route back to a signed-out ticket, so it is named first. With identity attached, staff
+    answer on the member's registered details. With neither, the reply says so instead of promising a
+    contact that cannot be made.
+    """
+    if contact:
+        en = ("Ticket %s created. Our team will reply to the contact details you gave with this "
+              "ticket." % tid)
+        te = ("Ticket %s తయారైంది. ఈ ticket తో మీరు ఇచ్చిన contact కి మా team reply ఇస్తుంది." % tid)
+    elif signed_in and reachable:
+        en = ("Ticket %s created. Our team will contact you on the phone or email registered on your "
+              "profile." % tid)
+        te = ("Ticket %s తయారైంది. మీ profile లో నమోదు చేసిన phone లేదా email కి మా team మిమ్మల్ని "
+              "సంప్రదిస్తుంది." % tid)
+    elif signed_in:
+        en = ("Ticket %s created. Your profile has no phone or email on it, so our team has no way to "
+              "contact you about this. Add one on your account page, then raise it again." % tid)
+        te = ("Ticket %s తయారైంది. మీ profile లో phone లేదా email లేదు, కాబట్టి మా team మిమ్మల్ని "
+              "సంప్రదించలేరు. Account page లో ఒకటి add చేసి, మళ్ళీ raise చేయండి." % tid)
+    else:
+        en = ("Ticket %s created. You are not signed in, so our team has no way to contact you about it. "
+              "Sign in and raise it again from your account and we can answer you." % tid)
+        te = ("Ticket %s తయారైంది. మీరు sign in చేయలేదు, కాబట్టి మా team మిమ్మల్ని సంప్రదించలేరు. "
+              "Sign in చేసి మీ account నుంచి మళ్ళీ raise చేయండి." % tid)
+    return {"success": True, "ticket_id": tid, "signed_in": bool(signed_in), "reachable": bool(reachable),
+            "contact_given": bool(contact), "message": {"en": en, "te": te}}
 
 
 _NOSTORE_PREFIXES = ("/api/control/support-bot", "/api/admin/support-bot")
@@ -113,6 +159,7 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
     router = APIRouter(tags=["support-bot"], dependencies=[Depends(_nostore_dep)])
     require_admin = ctx["require_admin"]
     control_guard = ctx["control_owner_session_guard"]   # owner session cookie; writes also need the CSRF header
+    member_lookup = ctx.get("find_user")                 # tsap_id -> member record, for the reachable flag
 
     def _need_enabled():
         if not enabled():
@@ -182,27 +229,44 @@ def build_support_bot_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRou
         topic = str(payload.get("topic") or "other").lower()
         topic = topic if topic in TOPICS else "other"
         note, _ = BOT.redact(str(payload.get("note") or "")[:500])
+        contact = _clean_contact(payload.get("contact"))
+        # Identity comes from the credential on the request, never from the body: a caller cannot name
+        # someone else as the ticket's owner. No token means an anonymous ticket with no route back.
+        who = token_from_request(request) or {}
+        tsap_id = str(who.get("tsap_id") or "")[:40]
+        member = member_lookup(tsap_id) if (member_lookup and tsap_id) else None
+        reachable = bool(member and (str(member.get("phone") or "").strip() or str(member.get("email") or "").strip()))
         if honeypot:     # same shape and delay profile as a real ticket, nothing stored or mailed
             fake = "SB-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(4).upper())
-            return _ticket_reply(fake, False)
-        ok, ticket, err = STORE.create_ticket(sid, topic, note)
+            return _ticket_reply(fake, bool(tsap_id), reachable, contact)
+        ok, ticket, err = STORE.create_ticket(sid, topic, note, tsap_id=tsap_id, reachable=reachable,
+                                             contact=contact)
         if not ok:
             if err == "rate_limited":
                 raise HTTPException(429, "Too many requests, please try later")
-            raise HTTPException(503, "Could not create the ticket. Please email %s" % KB.SUPPORT_EMAIL)
-        # Notification carries only the ticket id, topic and a staff link: no transcript, no contact.
+            if err == "empty_ticket":
+                raise HTTPException(400, "Please type your question in the chat first")
+            raise HTTPException(503, "Could not create the ticket. Please try again.")
+        # Staff surface: the ticket is in the store the control panel reads, so staff have it the moment
+        # it is saved. Mail is an extra, sent only to an address configured for it, and the record below
+        # says provider acceptance, never delivery. Nothing here writes "a person was told".
         site = os.getenv("SITE_URL", "https://manavivaha.in").rstrip("/")
-        sent = False
-        slot = STORE.mail_reserve()      # global hourly/daily cap: a flood cannot fill the staff inbox
-        if slot:
-            res = email_channel.send_email(
-                KB.SUPPORT_EMAIL, "Support chat ticket %s (%s)" % (ticket["id"], topic),
-                "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
-            sent = bool(res.get("ok"))
-            if not sent:
-                STORE.refund_mail(slot)   # give back exactly this send's slot
-        STORE.mark_notified(ticket["id"], sent)
-        return _ticket_reply(ticket["id"], sent)
+        to = os.getenv(STAFF_EMAIL_ENV, "").strip()
+        accepted, detail = False, "no_staff_address"
+        if to:
+            slot = STORE.mail_reserve()      # global hourly/daily cap: a flood cannot fill the staff inbox
+            if slot:
+                res = email_channel.send_email(
+                    to, "Support chat ticket %s (%s)" % (ticket["id"], topic),
+                    "A support chat ticket was created.\nTicket: %s\nTopic: %s\nOpen it in the control panel: %s/control\n" % (ticket["id"], topic, site))
+                accepted = bool(res.get("ok"))
+                detail = str(res.get("detail") or "")
+                if not accepted:
+                    STORE.refund_mail(slot)   # give back exactly this send's slot
+            else:
+                detail = "capped"
+        STORE.mark_email_sent(ticket["id"], accepted, to if accepted else "", detail)
+        return _ticket_reply(ticket["id"], bool(tsap_id), reachable, contact)
 
     # ------------------------------------------------------------------ admin
     @router.get("/api/admin/support-bot/overview")

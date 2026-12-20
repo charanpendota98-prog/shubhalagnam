@@ -164,6 +164,8 @@ export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: n
           ))}
           <div>
             {te ? "ఫిర్యాదులు, సహాయం" : "Complaints and support"}:{" "}
+            {te ? "ఏ పేజీలోనైనా Support నొక్కి ticket పెట్టండి" : "tap Support on any page to raise a ticket"}
+            {" · "}
             <LocaleAnchor href={`mailto:${supportEmail}`} className="underline underline-offset-2">{supportEmail}</LocaleAnchor>
           </div>
         </div>

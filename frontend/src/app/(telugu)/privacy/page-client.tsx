@@ -42,7 +42,7 @@ export default function PrivacyPage() {
               <li><b>సంప్రదింపు:</b> mobile number, WhatsApp number (అవసరమైతే), guardian contact (అవసరమైతే). Login మీరు పెట్టుకున్న phone number మరియు password తోనే; phone OTP వాడము.</li>
               <li><b>యాక్టివిటీ:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (security కోసం).</li>
               <li><b>చెల్లింపులు:</b> payment ID, amount, plan వంటి records. Card/UPI payment credentials మా దగ్గర store చేయము. Paid checkout ప్రస్తుతం అందుబాటులో లేదు. Verified checkout destination కనిపించే వరకు డబ్బు పంపవద్దు. Payment handling వివరాలను paid checkout ప్రారంభించే ముందు update చేస్తాం.</li>
-              <li><b>సపోర్ట్:</b> మీరు పంపిన messages/screenshots (complaints resolve చెయ్యడానికి).</li>
+              <li><b>సపోర్ట్:</b> మీరు పంపిన messages/screenshots (complaints resolve చెయ్యడానికి). Support request లో మీరు ఇష్టపూర్వకంగా ఇచ్చే phone లేదా email ఉండవచ్చు; దాన్ని ఆ request కి reply ఇవ్వడానికి మాత్రమే వాడతాం.</li>
             </>
           ) : (
             <>
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
               <li><b>Contact:</b> mobile number, optional WhatsApp number, guardian contact (optional). Login is by phone number plus your password; phone OTP is not used.</li>
               <li><b>Activity:</b> profile views, requests, saves, channel posts, login times, device/browser (basic), IP (for security).</li>
               <li><b>Payments:</b> records such as payment ID, amount and plan. We do not store card/UPI payment credentials. Paid checkout is currently unavailable. Do not send money until a verified checkout destination is shown. Payment handling details will be updated before paid checkout is enabled.</li>
-              <li><b>Support:</b> messages/screenshots you send (to resolve complaints).</li>
+              <li><b>Support:</b> messages/screenshots you send (to resolve complaints). A support request may include contact details you choose to give; we use them only to reply to that request.</li>
             </>
           )}
         </ul>
