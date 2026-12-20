@@ -220,7 +220,21 @@ export default function MePage() {
   // A stored profile ID is not a session. Before this, a stale ID in the browser
   // made the account page render its signed-in header and an error about "your
   // latest changes", which reads as somebody's account. Ask for the login instead.
-  if (sessionReady && !sessionAuthenticated) return (
+  // A signed-out caller was served the member toolbar in the HTML: "Hide profile" /
+  // "ప్రొఫైల్ దాచు" was in the bytes at both widths in both locales, drawn and enabled, and
+  // hydration removed it about 0.7s later. A visitor with JavaScript off kept a control that
+  // does nothing, and a slow phone showed it and then took it away. Nothing member-only may be
+  // rendered before the session is known, so the unresolved state gets the page's own heading
+  // and nothing else.
+  if (!sessionReady) return (
+    <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
+      <h1 className="mb-4 text-[28px] font-bold leading-[1.6] text-[#65132e]">
+        {te ? "మీ ఖాతా" : "Your account"}
+      </h1>
+    </div>
+  );
+
+  if (!sessionAuthenticated) return (
     <div className="mv-account-workspace mx-auto max-w-5xl px-4 py-5">
       {/* The gate card's own title is a paragraph, so this branch served the
           page with no heading at all: nothing for a screen reader to navigate
