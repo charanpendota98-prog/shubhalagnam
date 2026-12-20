@@ -35,7 +35,15 @@ concurrency:
   # aggregate red while every completed shard was green.
   # Cancelling on purpose is a separate, explicit decision; it should not be the accidental
   # consequence of pushing.
-  group: quality-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  # Keyed on the commit, for every ref. It used to key non-main refs on the branch NAME, so
+  # every push to a branch joined the group of the run already in flight for that branch and
+  # waited for it - including a run on a commit nobody would merge any more. Seen on 2026-12-20:
+  # 594 was re-cut twice and each new head queued behind the superseded run, which is a large
+  # part of why one gate took over an hour. Seen again on 2026-12-19: 18 minutes 46 seconds with
+  # zero jobs while a superseded run finished its last shard, waiting on the group, not a machine.
+  # A run for a commit that has been superseded should not hold the runner that the commit which
+  # will merge is waiting for.
+  group: quality-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
