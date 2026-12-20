@@ -14,6 +14,9 @@ type Status = {
   photo_status: string;
   photo_reason: string;
   photo_reason_te: string;
+  profile_status?: string;
+  profile_reject_note?: string;
+  profile_reject_note_at?: string;
 };
 
 type ApiError = { detail?: unknown; [key: string]: unknown };
@@ -138,6 +141,25 @@ export default function PhotoFlow({ tsapId, onUploaded }: { tsapId: string; onUp
           <ProtectedImage src={st.photo_url} alt={te ? "ప్రైవేట్ ఫోటో ముందస్తు చూపు" : "Private photo preview"} className="h-20 w-16 shrink-0 rounded-xl border border-slate-200 object-cover" />
         ) : null}
       </div>
+
+      {/* A rejected profile used to say nothing: the queue wrote reject_note and
+          nothing read it. Shown here, on the member's own card, in their language,
+          word for word as staff wrote it, with the next step. */}
+      {st?.profile_status === "rejected" && (st.profile_reject_note || "").trim() ? (
+        <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3" role="status">
+          <p className={`text-xs font-black text-rose-900 ${te ? "telugu" : ""}`}>
+            {te ? "మీ ప్రొఫైల్ ఆమోదించబడలేదు" : "Your profile was not approved"}
+          </p>
+          <p className={`mt-1 text-xs leading-relaxed text-rose-900 ${te ? "telugu" : ""}`}>
+            {st.profile_reject_note}
+          </p>
+          <p className={`mt-2 text-[11px] leading-relaxed text-rose-800 ${te ? "telugu" : ""}`}>
+            {te
+              ? "పైన రాసినది సరిచేసి, మీ ప్రొఫైల్ వివరాలు మార్చి, మళ్లీ రివ్యూకి పంపండి."
+              : "Fix what is written above, update your profile details, then send it for review again."}
+          </p>
+        </div>
+      ) : null}
 
       <input
         ref={fileRef}
