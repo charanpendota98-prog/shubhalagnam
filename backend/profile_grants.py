@@ -39,6 +39,23 @@ Design rules this module keeps:
      written. A mutation whose audit row cannot be written is rolled back rather than
      succeeding silently; a failed row on a *read* is counted and reported through
      ``audit_health`` instead of breaking the page.
+  7. Durability has a limit, and anyone reading this file as a complete audit trail has
+     to know it. Grant and setting rows are written straight through. A read row is
+     queued in memory and written when the queue fills (25 rows), when the owner opens
+     their log, or when the process shuts down. The queue is one list for the whole
+     process, not one per member, so at most 24 rows can be held. A hard kill loses
+     those rows, and on a quiet site a row can wait in memory for an unbounded time
+     because nothing else writes it. When a row is written is therefore not under any
+     member's or operator's control: one owner opening their page writes another
+     owner's queued rows. Write-through on reads would remove both limits, and the
+     condition for doing it is traffic rather than preference: once flushes happen
+     often enough that a per-view append is not the dominant cost of a profile view,
+     it is free. Twenty members and low traffic is why it has not been done.
+     And the loss is not merely possible, it is invisible: ``audit_health`` counts rows a
+     *mutation* failed to write while the process runs, and it does not cover the shutdown
+     path at all, so a flush that raises on the way down leaves no counter, no health
+     signal and no row. The only trace is the stderr line the shutdown hook prints, and a
+     deploy that never reads stderr loses the fact along with the rows.
 
 Staff surfaces are an explicit exception to rule 1: moderation and owner tooling read
 raw records (``/api/admin``, ``/control``) so a reviewer can see what a member
@@ -546,6 +563,32 @@ def flush_views() -> int:
             else:
                 _AUDIT_FAILURES["count"] += 1
         return written
+
+
+def fold_leftovers() -> int:
+    """Fold gap rows left by a previous process into the log; returns how many moved.
+
+    A hard kill takes the read queue with it, because the queue lives in the dead
+    process's memory: a fresh process has nothing to flush. What does survive is the
+    gap file, where a mutation recorded the row its primary append could not write.
+    Startup is the one moment those rows can be folded without waiting for a member to
+    open their log, so the boot path calls this before the port opens.
+    """
+    gap = _gap_log_path()
+    try:
+        with open(gap, "r", encoding="utf-8") as handle:
+            pending = sum(1 for line in handle if line.strip())
+    except OSError:
+        return 0
+    if not pending:
+        try:
+            os.remove(gap)
+        except OSError:
+            pass
+        return 0
+    with _LOG_LOCK:
+        _fold_gap_file()
+        return 0 if os.path.exists(gap) else pending
 
 
 def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "",
