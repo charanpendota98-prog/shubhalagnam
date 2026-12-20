@@ -2,6 +2,7 @@
 TSAP Matrimony — Profile Card Generator (Pillow + QR + Watermark + Hashtags)
 Pin-to-Pin Perfect Advanced
 """
+import secrets
 from typing import Dict
 
 # Colors
@@ -50,10 +51,24 @@ def caste_code(caste: str) -> str:
     return "TEL"
 
 
+def random_profile_id() -> str:
+    """A new profile ID: MV plus six random digits.
+
+    The old IDs were MV1001, MV1002, ... — dense and sequential — so anyone could walk the space with
+    /api/search/{id} and learn which IDs belong to approved members. Random digits make that walk useless
+    without touching a single stored reference: existing IDs stay valid, printed cards keep working, and
+    the walkable range freezes at today's high-water mark instead of growing with every registration.
+    """
+    return "MV%06d" % secrets.randbelow(900000)
+
+
 def generate_profile_id(caste: str, seq: int) -> str:
-    """Generate an internal Mana Vivaha profile ID from the allocated sequence."""
-    num = 1000 + int(seq) if int(seq) < 1000 else int(seq)
-    return f"MV{num:04d}"
+    """Kept for callers that still pass a caste and a sequence. Both arguments are ignored.
+
+    The sequence used to decide the ID, which is what made the space walkable. A caller that needs a
+    collision-checked ID must use main.unique_tsap_id(), which checks against the member table.
+    """
+    return random_profile_id()
 
 
 def create_profile_card(user: Dict, output_path: str) -> str:
