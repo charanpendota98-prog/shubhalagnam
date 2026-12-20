@@ -10,6 +10,7 @@ import "./workspace.css";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
+import { memberVisibility } from "@/lib/member-visibility";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
@@ -108,7 +109,10 @@ export default function MePage() {
   const tabDefaulted = useRef(false);
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
-  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending">("unknown");
+  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending" | "rejected">("unknown");
+  // What the reviewer wrote, and when. Shown verbatim: it is their words, written
+  // for the member now that the prompt asks for that, and we do not soften it.
+  const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -139,9 +143,16 @@ export default function MePage() {
       // profile is hidden says they hid it themselves and offers an undo that cannot
       // work. Every new account lands here, so it is the first thing a member reads
       // about their own account.
-      const awaitingReview = status === "pending" || String(data.profile.profile_visibility || "") === "pending_review";
-      const hidden = ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || data.profile.is_active === false;
-      setVisibility(awaitingReview ? "pending" : hidden ? "hidden" : "visible");
+      // One derivation, shared with the digest line and the controls, so the
+      // badge cannot say one thing and the rest of the page another.
+      const state = memberVisibility(data.profile);
+      setVisibility(state);
+      if (state === "rejected") {
+        setRejectInfo({
+          note: String(data.profile.reject_note || "").trim(),
+          at: String(data.profile.rejected_at || ""),
+        });
+      }
       if (!tabDefaulted.current) {
         tabDefaulted.current = true;
         // Only a member who was sent here to finish the form opens on it. The marker
@@ -272,16 +283,37 @@ export default function MePage() {
                   ? "border-amber-300 bg-amber-50 text-amber-900"
                   : visibility === "pending"
                     ? "border-sky-300 bg-sky-50 text-sky-900"
-                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                    : visibility === "rejected"
+                      ? "border-rose-300 bg-rose-50 text-rose-900"
+                      : "border-emerald-300 bg-emerald-50 text-emerald-900"
               }`}
             >
-              {visibility === "hidden" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              {visibility === "hidden" || visibility === "rejected" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
               {visibility === "hidden"
                 ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile hidden from search")
                 : visibility === "pending"
                   ? (te ? "ప్రొఫైల్ ఆమోదం కోసం వేచి ఉంది" : "Profile is waiting for approval")
-                  : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
+                  : visibility === "rejected"
+                    ? (te ? "ప్రొఫైల్ కనిపించదు" : "Profile not visible")
+                    : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
+          )}
+          {visibility === "rejected" && (
+            <div className="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-[12px] text-rose-900">
+              <div className="font-bold">
+                {te ? "మీ ప్రొఫైల్ ఎందుకు కనిపించడం లేదు" : "Why your profile is not visible"}
+              </div>
+              {rejectInfo?.note ? (
+                <p className="mt-1 whitespace-pre-wrap break-words">{rejectInfo.note}</p>
+              ) : null}
+              {rejectInfo?.at ? (
+                <p className="mt-1 text-[11px] text-rose-800/80">
+                  {new Date(rejectInfo.at).toLocaleDateString(te ? "te-IN" : "en-IN", {
+                    day: "2-digit", month: "long", year: "numeric",
+                  })}
+                </p>
+              ) : null}
+            </div>
           )}
           {visibility === "hidden" && (
             <button type="button"
@@ -293,14 +325,20 @@ export default function MePage() {
               <span>{restoring ? (te ? "మళ్లీ చూపిస్తోంది…" : "Showing again…") : (te ? "ప్రొఫైల్ మళ్లీ చూపించు" : "Show profile again")}</span>
             </button>
           )}
+          {visibility !== "rejected" && (
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
             title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
           >
             <Heart aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>{te ? "ప్రొఫైల్ దాచు" : "Hide profile"}</span>
+            <span>
+              {visibility === "pending"
+                ? (te ? "రివ్యూ నుంచి తీసుకోండి" : "Withdraw from review")
+                : (te ? "ప్రొఫైల్ దాచు" : "Hide profile")}
+            </span>
           </button>
+          )}
           <Link href="/referral" className="pill pill--on-gold min-h-11 whitespace-nowrap px-3.5 text-xs font-black">
             <Handshake aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{te ? "రెఫరల్ & ₹50" : "Referrals & ₹50"}</span>
@@ -383,6 +421,7 @@ export default function MePage() {
             <p className="text-xs text-slate-500 font-medium">
               {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
             </p>
+            {visibility === "visible" && (
             <button type="button"
               onClick={() => setShowDeleteModal(true)}
               className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition inline-flex items-center gap-1.5"
@@ -391,6 +430,7 @@ export default function MePage() {
               <span>•</span>
               <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}</span>
             </button>
+            )}
           </div>
         </>
       ) : (
