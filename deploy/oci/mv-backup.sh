@@ -5,6 +5,27 @@ set -Eeuo pipefail
 umask 077
 
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+
+# An archive that exists, is big enough, is young enough and matches its sidecar is still only a
+# file. This answers the question the other checks cannot: does it open. Decrypt to stdout, list
+# the tar, discard both. Under pipefail either half failing fails the check.
+archive_opens() {
+  local a="$1" k="$2"
+  [ -f "$a" ] && [ -r "$a" ] && [ -f "$k" ] && [ -r "$k" ] || return 1
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$k" -in "$a" 2>/dev/null | tar -tzf - >/dev/null 2>&1
+}
+
+if [ "${1:-}" = "--verify-archive" ]; then
+  CHECK_ARCHIVE="${2:?usage: $0 --verify-archive <archive.tar.gz.enc>}"
+  CHECK_KEY="${ENC_KEY_FILE:-/etc/manavivaha/backup-enc.key}"
+  if archive_opens "$CHECK_ARCHIVE" "$CHECK_KEY"; then
+    echo "opens: $CHECK_ARCHIVE"
+    exit 0
+  fi
+  echo "DOES NOT OPEN with $CHECK_KEY: $CHECK_ARCHIVE" >&2
+  exit 1
+fi
+
 if [ "${1:-}" = "--self-test" ]; then
   set +e
   root=$(mktemp -d /tmp/mv-backup-selftest-XXXXXX)
@@ -85,8 +106,10 @@ if [ "${1:-}" = "--self-test" ]; then
   out=$(DATA="$root/e/data" DEST="$root/e/backups" WORKROOT="$root/e" ENC_KEY_FILE="$root/e/outside.key" KEEP_DAILY=4 KEEP_WEEKLY=0 "$SELF" 2>&1); rc=$?
   [ $rc -eq 0 ] && r=1 || r=0
   check "a run with a stale plaintext archive still succeeds" $r
-  if find "$root/e/backups" -name 'data-*.tar.gz' | grep -q .; then r=0; else r=1; fi
-  check "the leftover plaintext archive is removed" $r
+  if find "$root/e/backups" -name 'data-20200101T000000Z.tar.gz' | grep -q .; then r=1; else r=0; fi
+  check "an uncovered leftover plaintext archive is KEPT, not swept" $r
+  echo "$out" | grep -q "no encrypted archive with the same stamp opens" && r=1 || r=0
+  check "and the run names it on stderr" $r
   if find "$root/e/backups" -name '*.enc' | grep -q .; then r=1; else r=0; fi
   check "the encrypted archive survives the sweep" $r
 
@@ -183,7 +206,76 @@ if [ "${1:-}" = "--self-test" ]; then
   [ $rc -ne 0 ] && echo "$out" | grep -q "inside a systemd unit" && r=1 || r=0
   check "manual inside systemd aborts rather than mislabeling" $r
 
-  set -e
+  echo "case O: an archive that does not open is not a backup"
+  mkdir -p "$root/o/data/state"
+  cp "$root/a/data/state/data_db.json" "$root/o/data/state/data_db.json"
+  printf 'KEY' > "$root/o/outside.key"
+  out=$(DATA="$root/o/data" DEST="$root/o/backups" WORKROOT="$root/o" ENC_KEY_FILE="$root/o/outside.key" KEEP_DAILY=4 KEEP_WEEKLY=0 "$SELF" 2>&1); rc=$?
+  enc=$(find "$root/o/backups" -name 'data-*.tar.gz.enc' | head -1)
+  ENC_KEY_FILE="$root/o/outside.key" "$SELF" --verify-archive "$enc" >/dev/null 2>&1 && r=1 || r=0
+  check "a freshly written archive opens with its own key" $r
+  head -c 300 "$enc" > "$root/o/short.enc"
+  ENC_KEY_FILE="$root/o/outside.key" "$SELF" --verify-archive "$root/o/short.enc" >/dev/null 2>&1 && r=0 || r=1
+  check "a truncated archive is reported as not opening" $r
+  printf 'wrong-key-material\n' > "$root/o/other.key"
+  ENC_KEY_FILE="$root/o/other.key" "$SELF" --verify-archive "$enc" >/dev/null 2>&1 && r=0 || r=1
+  check "the same archive with the wrong key is reported as not opening" $r
+
+  echo "case P: the plaintext sweep only removes what an encrypted archive covers"
+  mkdir -p "$root/p/data/state"
+  cp "$root/a/data/state/data_db.json" "$root/p/data/state/data_db.json"
+  printf 'KEY' > "$root/p/outside.key"
+  out=$(DATA="$root/p/data" DEST="$root/p/backups" WORKROOT="$root/p" ENC_KEY_FILE="$root/p/outside.key" KEEP_DAILY=9 KEEP_WEEKLY=0 "$SELF" 2>&1)
+  first=$(find "$root/p/backups" -name 'data-*.tar.gz.enc' | head -1)
+  s1=$(basename "$first" .tar.gz.enc)
+  printf 'COVERED' > "$root/p/backups/$(basename "$(dirname "$first")")/$s1.tar.gz"
+  mkdir -p "$root/p/backups/manavivaha-20200101T000000Z"
+  printf 'UNCOVERED' > "$root/p/backups/manavivaha-20200101T000000Z/data-20200101T000000Z.tar.gz"
+  out=$(DATA="$root/p/data" DEST="$root/p/backups" WORKROOT="$root/p" ENC_KEY_FILE="$root/p/outside.key" KEEP_DAILY=9 KEEP_WEEKLY=0 "$SELF" 2>&1)
+  [ -f "$root/p/backups/$(basename "$(dirname "$first")")/$s1.tar.gz" ] && r=0 || r=1
+  check "a plaintext archive with a proven encrypted counterpart is swept" $r
+  [ -f "$root/p/backups/manavivaha-20200101T000000Z/data-20200101T000000Z.tar.gz" ] && r=1 || r=0
+  check "a plaintext archive with no encrypted counterpart is kept" $r
+  echo "$out" | grep -q "kept 1 without one" && r=1 || r=0
+  check "and the run says so on its output" $r
+
+  echo "case Q: a manifest that shrinks beyond tolerance stops the run"
+  mkdir -p "$root/q/data/state" "$root/q/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/q/data/state/data_db.json"
+  for i in 1 2 3 4 5; do echo "m$i" > "$root/q/data/media/p$i.jpg"; done
+  printf 'KEY' > "$root/q/outside.key"
+  out=$(DATA="$root/q/data" DEST="$root/q/backups" WORKROOT="$root/q" ENC_KEY_FILE="$root/q/outside.key" KEEP_DAILY=9 KEEP_WEEKLY=0 "$SELF" 2>&1); rc=$?
+  check "a first run with no history passes" $([ $rc -eq 0 ] && echo 1 || echo 0)
+  # move the first archive to an older stamp so the second run compares against it
+  d1=$(dirname "$(find "$root/q/backups" -name 'data-*.tar.gz.enc' | head -1)")
+  mv "$d1" "$root/q/backups/manavivaha-20200101T000000Z"
+  mv "$root/q/backups/manavivaha-20200101T000000Z"/data-*.tar.gz.enc "$root/q/backups/manavivaha-20200101T000000Z/data-20200101T000000Z.tar.gz.enc"
+  rm -f "$root/q/data/media/p2.jpg" "$root/q/data/media/p3.jpg" "$root/q/data/media/p4.jpg" "$root/q/data/media/p5.jpg"
+  out=$(DATA="$root/q/data" DEST="$root/q/backups" WORKROOT="$root/q" ENC_KEY_FILE="$root/q/outside.key" KEEP_DAILY=9 KEEP_WEEKLY=0 "$SELF" 2>&1); rc=$?
+  check "a media drop beyond tolerance fails the run" $([ $rc -ne 0 ] && echo 1 || echo 0)
+  ls "$root/q"/backups/*/MONOTONIC-BREACH.txt >/dev/null 2>&1 && r=1 || r=0
+  check "and the breach is recorded beside the archive" $r
+  n=$(find "$root/q/backups" -name 'data-*.tar.gz.enc' | wc -l)
+  check "and the archive from the failing run is still written" $([ "$n" -eq 2 ] && echo 1 || echo 0)
+  enc_last=$(find "$root/q/backups" -name 'data-*.tar.gz.enc' ! -name 'data-20200101T000000Z.tar.gz.enc' | head -1)
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/q/outside.key" -in "$enc_last" 2>/dev/null | tar -tzf - | grep -q '^manifest-history.txt$' && r=1 || r=0
+  check "the baseline travels inside the archive" $r
+
+  echo "case R: a staged copy that lost a file is called out"
+  mkdir -p "$root/r/data/state" "$root/r/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/r/data/state/data_db.json"
+  for i in 1 2 3; do echo "m$i" > "$root/r/data/media/p$i.jpg"; done
+  printf 'KEY' > "$root/r/outside.key"
+  out=$(MV_TEST_SHORT_STAGE=1 DATA="$root/r/data" DEST="$root/r/backups" WORKROOT="$root/r" ENC_KEY_FILE="$root/r/outside.key" KEEP_DAILY=9 KEEP_WEEKLY=0 "$SELF" 2>&1); rc=$?
+  check "the run still completes and keeps its archive" $([ $rc -eq 0 ] && echo 1 || echo 0)
+  echo "$out" | grep -q "the staged copy is short of the live tree" && r=1 || r=0
+  check "and says the staged copy is short" $r
+  enc_r=$(find "$root/r/backups" -name 'data-*.tar.gz.enc' | head -1)
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/r/outside.key" -in "$enc_r" 2>/dev/null | tar -xzO MANIFEST.txt | grep -q '^staged_short=yes$' && r=1 || r=0
+  check "and records staged_short=yes in the manifest" $r
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/r/outside.key" -in "$enc_r" 2>/dev/null | tar -xzO MANIFEST.txt | grep -q '^live.media_files=3$' && r=1 || r=0
+  check "and records the live count beside the staged one" $r
+
   echo "self-test: $pass passed, $failn failed"
   [ "$failn" -eq 0 ]
   exit $?
@@ -289,6 +381,12 @@ for d in state stores app-state posters runtime-env media; do
   fi
 done
 
+# Test hook: simulate a staged copy that lost a file, so the live-versus-staged comparison can be
+# proved to fire rather than assumed to. Never set outside the selftest.
+if [ "${MV_TEST_SHORT_STAGE:-0}" = "1" ]; then
+  find "$WORK/data/media" -type f 2>/dev/null | head -1 | xargs -r rm -f
+fi
+
 # ---- sqlite: consistent snapshot through the backup API (WAL-safe), then integrity check
 shopt -s nullglob
 for db in "$DATA"/state/*.sqlite3 "$DATA"/state/*.db; do
@@ -359,10 +457,16 @@ else
 fi
 chmod -R go-rwx "$WORK/env"
 
+# The baseline travels with the data. The history of previous runs goes into the archive, so a
+# restored box has a real baseline on its first backup instead of a blank one, and the thing the
+# monotonic check compares against survives the disaster it is meant to detect.
+[ -f "$DEST/manifest-history.txt" ] && cp "$DEST/manifest-history.txt" "$WORK/manifest-history.txt"
+
 # ---- manifest: counts, live releases, checksums
-python3 - "$WORK" <<'PY'
+python3 - "$WORK" "$DATA" <<'PY'
 import hashlib, json, os, subprocess, sys, time
-work = sys.argv[1]
+work, live = sys.argv[1], sys.argv[2]
+db = {}
 lines = [f"created_utc={time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}"]
 lines.append("trigger=" + os.environ.get("MV_BACKUP_TRIGGER_RESOLVED", "unknown"))
 lines.append("trigger_source=" + os.environ.get("MV_BACKUP_TRIGGER_SOURCE", "unknown"))
@@ -387,6 +491,52 @@ for root, _d, files in os.walk(media):
         total += os.path.getsize(os.path.join(root, f))
 lines.append(f"media_files={n}")
 lines.append(f"media_bytes={total}")
+
+# The staged copy is what gets archived, and the manifest counts the staged copy. That makes the
+# manifest a true record of the archive and says nothing about whether the archive matches the
+# box. So count the live tree as well and put both numbers in the manifest. A staged count that
+# comes out BELOW the live one means the copy lost something, and that is worth saying loudly.
+# It cannot see a live tree that was already short - the copy reproduces that faithfully and the
+# two numbers agree - which is what the monotonic check against earlier runs is for.
+def media_counts(root):
+    count = 0
+    size = 0
+    for r, _dirs, files in os.walk(os.path.join(root, "media")):
+        for f in files:
+            fp = os.path.join(r, f)
+            try:
+                size += os.path.getsize(fp)
+            except OSError:
+                continue
+            count += 1
+    return count, size
+
+staged_short = "no"
+try:
+    live_n, live_total = media_counts(live)
+    lines.append(f"live.media_files={live_n}")
+    lines.append(f"live.media_bytes={live_total}")
+    if live_n > n or live_total > total:
+        staged_short = "yes"
+        print("WARNING: the staged copy is short of the live tree: media_files staged %d, live %d; media_bytes staged %d, live %d" % (n, live_n, total, live_total), file=sys.stderr)
+    live_db_path = os.path.join(live, "state", "data_db.json")
+    if os.path.exists(live_db_path):
+        try:
+            live_db = json.load(open(live_db_path))
+            for key in ("users", "members", "payments", "orders", "interests", "views", "vendors", "registrations"):
+                lv = live_db.get(key)
+                if not isinstance(lv, (list, dict)):
+                    continue
+                lines.append(f"live.count.{key}={len(lv)}")
+                sv = db.get(key) if isinstance(db, dict) else None
+                if isinstance(sv, (list, dict)) and len(sv) < len(lv):
+                    staged_short = "yes"
+                    print("WARNING: the staged copy holds fewer %s than the live state file: staged %d, live %d" % (key, len(sv), len(lv)), file=sys.stderr)
+        except Exception as e:
+            print("WARNING: could not read the live state file to compare counts: %s" % e, file=sys.stderr)
+except Exception as e:
+    print("WARNING: could not count the live tree to compare with the staged copy: %s" % e, file=sys.stderr)
+lines.append(f"staged_short={staged_short}")
 try:
     jl = json.load(open(os.path.join(work, "env", "pm2-jlist.json")))
     for app in jl:
@@ -415,6 +565,7 @@ PY
 ARCHIVE="$OUT/data-$STAMP.tar.gz"
 archive_members=(data env MANIFEST.txt)
 [ -f "$WORK/MANIFEST.sha256" ] && archive_members+=(MANIFEST.sha256)
+[ -f "$WORK/manifest-history.txt" ] && archive_members+=(manifest-history.txt)
 tar -C "$WORK" -czf "$ARCHIVE" "${archive_members[@]}" || { rm -f "$ARCHIVE"; fail "tar failed; no archive left behind"; }
 tar -tzf "$ARCHIVE" > /dev/null || fail "archive is not readable after writing"
 if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
@@ -439,12 +590,129 @@ if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
   fi
   rm -f "$ARCHIVE"
   ARCHIVE="$ARCHIVE.enc"
+  # The archive is only a backup if it opens. A file that decrypts and lists now is a backup
+  # tonight; the same file discovered on the night it is needed is a hope. The check is cheap
+  # on an archive this size and it is the only one that touches the ciphertext with the key.
+  if ! archive_opens "$ARCHIVE" "$ENC_KEY_FILE"; then
+    mv "$ARCHIVE" "$ARCHIVE.broken" 2>/dev/null || true
+    fail "the archive does not decrypt and list with the key that just encrypted it; renamed to $(basename "$ARCHIVE").broken so it cannot be mistaken for a good backup. Nothing was written that can be restored."
+  fi
+  echo "archive opens: decrypt and list verified with the key"
 fi
 chmod 600 "$ARCHIVE"
 ( cd "$(dirname "$ARCHIVE")" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256" ) || fail "could not write the archive checksum sidecar"
 echo "archive: $ARCHIVE"
 ls -l "$ARCHIVE"
 cat "$WORK/MANIFEST.txt"
+
+# ---- monotonic check: this manifest against the recent maximum of the previous ones
+# A copy that lost something copies perfectly, so comparing the staged tree to the live tree
+# cannot see a live tree that was already short. The earlier manifests can: media and members
+# only fall on this site when a member asks for it, which is one or two files, not tens of
+# percent. The baseline is the maximum over the last few runs rather than only the previous
+# one, because a tree that shrinks two files per run never trips a check against yesterday.
+# The archive is already written and verified above, so a breach does not cost the night's
+# backup: it fails the run after the backup exists, and records why beside it.
+HISTORY="$DEST/manifest-history.txt"
+prev_archive=$(find "$DEST" -maxdepth 2 -name 'data-*.tar.gz.enc' ! -name "data-$STAMP.tar.gz.enc" -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-)
+prev_manifest="$WORK/prev-MANIFEST.txt"
+if [ -s "$HISTORY" ]; then
+  : > "$prev_manifest"
+elif [ -n "$prev_archive" ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$ENC_KEY_FILE" -in "$prev_archive" 2>/dev/null | tar -xzO MANIFEST.txt > "$prev_manifest" 2>/dev/null; then
+  echo "monotonic: seeding the baseline from $(basename "$prev_archive")"
+else
+  : > "$prev_manifest"
+  echo "monotonic: no history and no readable previous manifest; nothing to compare"
+fi
+python3 - "$WORK/MANIFEST.txt" "$prev_manifest" "$OUT" "$HISTORY" <<'PYEOF'
+import os, sys
+cur_path, prev_path, out_dir, hist_path = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+KEYS = ("media_files", "count.users", "count.payments", "count.interests", "count.views")
+def load(p):
+    d = {}
+    if not os.path.exists(p):
+        return d
+    for line in open(p):
+        if "=" in line:
+            k, v = line.strip().split("=", 1)
+            d[k] = v
+    return d
+cur = load(cur_path)
+stamp = cur.get("created_utc", "")
+rows = []
+if os.path.exists(hist_path):
+    for line in open(hist_path):
+        parts = line.split()
+        if not parts:
+            continue
+        d = {}
+        for p in parts[1:]:
+            if "=" in p:
+                k, v = p.split("=", 1)
+                d[k] = v
+        rows.append((parts[0], d))
+prev = load(prev_path)
+line = " ".join([stamp] + ["%s=%s" % (k, cur.get(k, "")) for k in KEYS]) + "\n"
+try:
+    hist = open(hist_path).readlines()[-199:] if os.path.exists(hist_path) else []
+    hist.append(line)
+    open(hist_path, "w").writelines(hist)
+except Exception as e:
+    print("monotonic: could not record history: %s" % e)
+if not rows and not prev:
+    print("monotonic: first run recorded, nothing to compare yet")
+    sys.exit(0)
+base = {}
+src = "the last %d runs" % min(len(rows), 8) if rows else "the previous archive"
+for k in KEYS:
+    vals = []
+    for _s, d in rows[-8:]:
+        try:
+            vals.append(int(d[k]))
+        except Exception:
+            pass
+    if not vals and k in prev:
+        try:
+            vals.append(int(prev[k]))
+        except Exception:
+            pass
+    if vals:
+        base[k] = max(vals)
+notes, breaches = [], []
+def check(key, tol_abs=0, tol_pct=0.0):
+    a, b = base.get(key), None
+    try:
+        b = int(cur[key])
+    except Exception:
+        return
+    if a is None:
+        return
+    notes.append("%s: baseline %d, now %d (%+d)" % (key, a, b, b - a))
+    allowed = max(tol_abs, int(a * tol_pct))
+    if a - b > allowed:
+        breaches.append("%s fell from a recent %d to %d; a fall of up to %d is treated as member activity" % (key, a, b, allowed))
+check("media_files", tol_abs=2, tol_pct=0.01)
+check("count.users")
+check("count.payments")
+check("count.interests", tol_abs=5, tol_pct=0.05)
+check("count.views", tol_abs=5, tol_pct=0.05)
+if "media_bytes" in base and "media_bytes" in cur:
+    try:
+        notes.append("media_bytes: baseline %d, now %d (%+d), reported not judged" % (base["media_bytes"], int(cur["media_bytes"]), int(cur["media_bytes"]) - base["media_bytes"]))
+    except Exception:
+        pass
+for n in notes:
+    print("monotonic: " + n)
+if breaches:
+    lines = ["A count fell further than member activity explains, so the live tree may have been short",
+             "when this copy was made. The archive this run wrote is still in place and is named above.",
+             ""] + breaches + [""]
+    open(os.path.join(out_dir, "MONOTONIC-BREACH.txt"), "w").write("\n".join(lines))
+    for b in breaches:
+        print("MONOTONIC BREACH: " + b, file=sys.stderr)
+    sys.exit(1)
+print("monotonic: consistent with " + src)
+PYEOF
 
 # ---- retention: newest KEEP_DAILY, plus newest archive of each of the last KEEP_WEEKLY weeks
 python3 - "$DEST" "$KEEP_DAILY" "$KEEP_WEEKLY" <<'PY'
@@ -466,16 +734,31 @@ for d in dirs:
 print("kept", len(keep), "archives")
 PY
 
-# Plaintext archives are unencrypted member data on disk. Once this run has produced an
-# encrypted archive AND that archive verifies, remove any leftover plaintext under the
-# backup root, including ones from older runs that predate the key guard. Guarded so an
-# unencrypted run never deletes its own output, and so a failed encrypt never triggers it.
+# Plaintext archives are unencrypted member data on disk, so they must go. But deleting by
+# filename pattern alone is how a snapshot disappears with nothing to replace it: on 19 December
+# a hand-run without the key wrote data-20261219T034159Z.tar.gz, no encrypted archive covered that
+# period, and a later sweep removed it by pattern with no way to know. A plaintext archive is now
+# only removed when an encrypted archive with the SAME stamp sits beside it AND that encrypted
+# archive decrypts and lists. Anything else is left in place and named on stderr, so the next
+# person decides with the facts rather than discovering the gap later.
 if [ -n "${ENC_KEY_FILE:-}" ] && [ -f "$ARCHIVE" ] && [ -f "$ARCHIVE.sha256" ]; then
-  if ( cd "$(dirname "$ARCHIVE")" && sha256sum -c "$(basename "$ARCHIVE").sha256" > /dev/null 2>&1 ); then
-    swept=$(find "$DEST" -type f \( -name 'data-*.tar.gz' -o -name 'data-*.tar.gz.sha256' \) -print -delete | wc -l)
-    echo "plaintext sweep: removed $swept stale plaintext file(s) after verifying $(basename "$ARCHIVE")"
+  if archive_opens "$ARCHIVE" "$ENC_KEY_FILE"; then
+    swept=0; kept_plain=0
+    while IFS= read -r pt; do
+      [ -n "$pt" ] || continue
+      pt_stamp=$(basename "$pt" | sed -n 's/^data-\(.*\)\.tar\.gz$/\1/p')
+      enc_same="$(dirname "$pt")/data-$pt_stamp.tar.gz.enc"
+      if [ -n "$pt_stamp" ] && [ -f "$enc_same" ] && archive_opens "$enc_same" "$ENC_KEY_FILE"; then
+        rm -f -- "$pt" "$pt.sha256"
+        swept=$((swept+1))
+      else
+        kept_plain=$((kept_plain+1))
+        echo "WARNING: plaintext archive left in place, no encrypted archive with the same stamp opens beside it: $pt" >&2
+      fi
+    done < <(find "$DEST" -type f -name 'data-*.tar.gz' 2>/dev/null)
+    echo "plaintext sweep: removed $swept plaintext archive(s) with a proven encrypted counterpart, kept $kept_plain without one"
   else
-    echo "WARNING: new encrypted archive failed its own checksum; plaintext sweep skipped"
+    echo "WARNING: the new encrypted archive does not open; plaintext sweep skipped" >&2
   fi
 fi
 
