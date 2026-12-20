@@ -70,7 +70,7 @@ test("a scoreboard with nothing to read still prints four rows, each saying why"
   for (const row of rows) assert.ok(row.reason && row.reason.length > 20, row.metric);
 });
 
-function metricRoot({ hash = null, gate = { target: 0.95, enforced: false, passes: false }, strict = { correct: 86, of: 117, rate: 0.735 } } = {}) {
+function metricRoot({ hash = null, gate = { target: 0.95, enforced: false, passes: false }, strict = { correct: 86, of: 117, rate: 0.735 }, accuracy = null } = {}) {
   const fixture = '{"questions":[{"q":"how do I delete my account"}]}';
   const sha = createHash("sha256").update(fixture).digest("hex");
   return tempRoot({
@@ -80,6 +80,7 @@ function metricRoot({ hash = null, gate = { target: 0.95, enforced: false, passe
       generated_at: "2026-12-21T01:40:00Z",
       set: { name: "support-bot", version: 1, file: "qa/chatbot-eval/questions.json", sha256: hash || sha, questions: 117 },
       strict,
+      ...(accuracy ? { accuracy } : {}),
       shown: { correct: 107, of: 117, rate: 0.9145 },
       by_language: { en: { questions: 60, strict: 0.75, shown: 0.92 } },
       gate,
@@ -127,4 +128,54 @@ test("a score under the floor says so rather than passing on a rounded rate", ()
     }),
   );
   assert.match(row.value, /below the floor/);
+});
+
+test("a second, non-ratcheted metric file is named beneath the row rather than listed beside it", () => {
+  const fixture = '{"questions":[{"q":"x"}]}';
+  const sha = createHash("sha256").update(fixture).digest("hex");
+  const base = {
+    generated_at: "2026-12-21T02:00:00Z",
+    set: { name: "golden+holdout", version: 2, file: "qa/chatbot-eval/questions.json", sha256: sha, questions: 467 },
+    accuracy: { correct: 382, of: 467, rate: 0.818 },
+    strict: { correct: 363, of: 467, rate: 0.778 },
+    shown: { correct: 438, of: 467, rate: 0.937 },
+    gate: { floor: 0.818, target: 0.95, enforced: true, passes: true },
+  };
+  const root = tempRoot({
+    "qa/chatbot-eval/questions.json": fixture,
+    "metrics/support_bot_eval.json": JSON.stringify({ ...base, metric: "support_bot_eval", ratcheted: true }),
+    "metrics/support_bot_eval_coverage.json": JSON.stringify({
+      ...base,
+      metric: "support_bot_eval_coverage",
+      ratcheted: false,
+      set: { ...base.set, questions: 155, sha256: sha },
+      strict: { correct: 108, of: 155, rate: 0.697 },
+    }),
+  });
+  const row = chatbotAccuracy(root);
+  assert.match(row.value, /accuracy 0\.818 \(382\/467\)/);
+  assert.match(row.value, /over 467 questions/);
+  assert.match(row.value, /passes the floor, below target/);
+  assert.match(row.note, /support_bot_eval_coverage\.json/);
+  assert.match(row.note, /coverage set rather than a measure/);
+  assert.doesNotMatch(row.value, /155 questions/);
+});
+
+test("a lone non-ratcheted file says so in the value", () => {
+  const row = chatbotAccuracy(
+    metricRoot({ gate: { target: 0.95, enforced: false, passes: false } }),
+  );
+  assert.equal(row.value.includes("not ratcheted"), false, "the default fixture is a measure");
+});
+
+test("the floor and the target apply to accuracy when the file carries it, not to strict", () => {
+  const row = chatbotAccuracy(
+    metricRoot({
+      accuracy: { correct: 382, of: 467, rate: 0.818 },
+      strict: { correct: 363, of: 467, rate: 0.778 },
+      gate: { floor: 0.818, target: 0.95, enforced: true, passes: true },
+    }),
+  );
+  assert.match(row.value, /accuracy 0\.818 \(382\/467\), strict 0\.778/);
+  assert.match(row.value, /passes the floor, below target/);
 });
