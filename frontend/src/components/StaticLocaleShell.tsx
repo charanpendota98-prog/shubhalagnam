@@ -109,7 +109,11 @@ export const metadata: Metadata = {
   },
   // The default for every page. A segment that needs something else says so itself
   // and its value replaces this one; the not-found paths below do exactly that.
-  robots: { index: true, follow: true },
+  // No robots directive here on purpose: index/follow is what a page gets when it
+  // declares nothing, and declaring it stamped "index, follow" onto 404 responses,
+  // where Next adds its own "noindex" - two directives, one of them a lie. A page
+  // that must not be indexed declares noindex where it knows that; a 404 gets the
+  // single noindex Next emits for it.
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

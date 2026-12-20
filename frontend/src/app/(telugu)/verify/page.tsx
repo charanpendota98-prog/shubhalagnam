@@ -7,7 +7,7 @@ export const metadata: Metadata = translateMetadata({
   description:
     "How Mana Vivaha records independent profile checks (Live Selfie, Profile Photo moderation, Government ID review, Education, and Employment) without synthetic trust scores.",
   alternates: { canonical: "https://manavivaha.in/verify" },
-  robots: { index: true, follow: true },
+  
 },"/verify","te");
 
 export default function VerifyPage() {

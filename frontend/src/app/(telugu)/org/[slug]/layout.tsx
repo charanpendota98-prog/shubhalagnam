@@ -27,10 +27,12 @@ async function portalMissing(slug: string): Promise<boolean> {
 }
 
 // This segment decides for a dead portal: it replaces the shell default rather
-// than leaving the shell to speak for a page that does not exist.
+// than leaving the shell to speak for a page that does not exist. It sets the title
+// and drops the canonical, and deliberately declares NO robots directive: the
+// response is a 404, Next emits "noindex" for it, and a second declaration here
+// emitted a duplicate tag that read as the page arguing with itself.
 const notFoundMetadata: Metadata = {
   title: "పేజీ కనబడలేదు",
-  robots: { index: false, follow: false },
   alternates: { canonical: null },
 };
 
