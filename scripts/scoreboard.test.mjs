@@ -1,0 +1,70 @@
+/**
+ * Tests for the scoreboard's two properties: a row that cannot be computed says UNKNOWN
+ * rather than 0, and first-try counts the FIRST run for a head, not the last.
+ *
+ *   node --test scripts/scoreboard.test.mjs
+ */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { escapedBugs, firstTry, scoreboard } from "./scoreboard.mjs";
+
+function tempRoot(files = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "scoreboard-"));
+  for (const [rel, content] of Object.entries(files)) {
+    const full = path.join(root, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, content);
+  }
+  return root;
+}
+
+test("an absent register is UNKNOWN, never zero", () => {
+  const row = escapedBugs(tempRoot());
+  assert.equal(row.value, "UNKNOWN");
+  assert.match(row.reason, /escaped-bugs\.json/);
+});
+
+test("a register counts the last seven days and the total", () => {
+  const now = new Date().toISOString();
+  const old = new Date(Date.now() - 30 * 864e5).toISOString();
+  const root = tempRoot({
+    "docs/agent-procedures/escaped-bugs.json": JSON.stringify([
+      { pr: 610, found_at: now, found_by: "verifier" },
+      { pr: 500, found_at: old, found_by: "owner" },
+    ]),
+  });
+  const row = escapedBugs(root);
+  assert.equal(row.value, "1 in the last 7 days, 2 recorded");
+});
+
+test("first-try counts the first run for a head, so a red-then-green PR counts against us", () => {
+  const runs = [
+    { head_sha: "aaa", created_at: "2026-12-20T01:00:00Z", conclusion: "failure", event: "pull_request" },
+    { head_sha: "aaa", created_at: "2026-12-20T02:00:00Z", conclusion: "success", event: "pull_request" },
+    { head_sha: "bbb", created_at: "2026-12-20T03:00:00Z", conclusion: "success", event: "pull_request" },
+  ];
+  const row = firstTry(runs);
+  assert.equal(row.value, "1/2 = 50.0%");
+});
+
+test("a cancelled first run is excluded from the denominator rather than counted as a failure", () => {
+  const runs = [
+    { head_sha: "aaa", created_at: "2026-12-20T01:00:00Z", conclusion: "cancelled", event: "pull_request" },
+    { head_sha: "bbb", created_at: "2026-12-20T03:00:00Z", conclusion: "success", event: "pull_request" },
+  ];
+  const row = firstTry(runs);
+  assert.equal(row.value, "1/1 = 100.0%");
+  assert.match(row.note, /1 cancelled/);
+});
+
+test("a scoreboard with nothing to read still prints four rows, each saying why", () => {
+  const rows = scoreboard({ root: tempRoot(), runs: null });
+  assert.equal(rows.length, 4);
+  assert.equal(rows.filter((row) => row.value === "UNKNOWN").length, 4);
+  for (const row of rows) assert.ok(row.reason && row.reason.length > 20, row.metric);
+});
