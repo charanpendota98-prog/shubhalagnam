@@ -12179,30 +12179,58 @@ def _og_generic_card() -> FileResponse:
 
 @app.get("/api/og/profile/{tsap_id}.png")
 def api_og_profile(tsap_id: str, request: Request = None):
+    """The share card for a profile link: the site image, never member data.
+
+    Link previews are fetched by anonymous crawlers and by caches keyed on the URL
+    alone, so this path has to answer the same bytes to everyone. The member card used
+    to be produced here for a signed-in viewer, which made one cache slot hold both the
+    site image and a card carrying the member's name, community, education and star; the
+    only thing keeping them apart was a Cache-Control directive. A path is a fact where
+    a directive is a promise, so the member card moved to
+    /api/og/profile/{tsap_id}/card.png and this path answers the site image always.
+    """
+    _og_id = str(tsap_id or "").strip().upper()
+    if not _og_id or len(_og_id) > 40 or not all(ch.isalnum() or ch in "-_" for ch in _og_id):
+        raise HTTPException(400, "Malformed profile id")
+    # Unknown, deleted, renamed, pending, rejected and a perfectly ordinary member all
+    # get the same image here, which is what keeps a crawler and a shared cache from
+    # learning that an id exists.
+    return _og_generic_card()
+
+
+@app.get("/api/og/profile/{tsap_id}/card.png")
+def api_og_profile_card(tsap_id: str, request: Request = None):
+    """The member card, for the owner or a viewer the member named, and nobody else.
+
+    Stricter than the profile payload on purpose: a payload is read in a session, a
+    card is an image that can be saved and forwarded, so a public-mode profile is not
+    by itself permission to fetch a picture of the member's record. The decision
+    lives in profile_grants.card_visible_to so the rule, its log row and its reason
+    are in one place. A caller with no session, another member without a grant and an
+    id that does not exist all get the same 404, so the refusal cannot be used to
+    learn that a member is there. Every answer on this path is private, no-store: a
+    URL that can produce member data is not a URL a shared cache may hold.
+    """
     _og_id = str(tsap_id or "").strip().upper()
     if not _og_id or len(_og_id) > 40 or not all(ch.isalnum() or ch in "-_" for ch in _og_id):
         raise HTTPException(400, "Malformed profile id")
     u = _find_user(tsap_id)
     if not _is_approved_profile(u):
-        # Unknown, deleted, renamed, pending or rejected: an image, not a JSON 404.
-        return _og_generic_card()
+        raise HTTPException(404, "Card not found")
     _og_viewer = _member_viewer(request)
     _og_viewer_id = str((_og_viewer or {}).get("tsap_id", "")).strip().upper()
     _og_owner_id = str(u.get("tsap_id", "")).strip().upper()
-    # Link previews are fetched by anonymous crawlers. The profile image renders the
-    # member's name, community, education and profession, so a stranger gets the site
-    # image instead of member data keyed by a guessable TSAP ID. P1-9 adds the second
-    # reason to fall back: this image also renders star and rasi, so a signed-in member
-    # without a live grant gets the site image too, not the member's birth facts.
-    if not (bool(_og_viewer_id) and PROFILE_GRANTS.birth_public_visible(
-            _og_owner_id, _og_viewer_id, surface="og_profile")):
-        return _og_generic_card()
+    if not _og_viewer_id:
+        # No session, no card. The public path is the one a link preview uses.
+        raise HTTPException(404, "Card not found")
+    if not PROFILE_GRANTS.card_visible_to(_og_owner_id, _og_viewer_id, surface="og_profile"):
+        # The same refusal an unknown id gets: a card path that answers differently for
+        # a real member would be an existence oracle for the one surface that renders
+        # their name, community, education and star.
+        raise HTTPException(404, "Card not found")
     path = preview.og_profile_png(u)
     if not path or not os.path.exists(path):
         raise HTTPException(500, "Preview generate అవ్వలేదు (Pillow/font check చెయ్యండి)")
-    # This image carries the member's name, community, education and profession. A public
-    # cache directive invites a shared cache to store member data, and max-age=0 only
-    # shortens how long it may; the caller is signed in, so the answer is private.
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, no-store"})
 
 
@@ -15692,7 +15720,7 @@ def api_pay_qr_alias(order_id: str, token: str = ""):
 
 @app.get("/api/og/profile/{tsap_id}")
 def api_og_profile_alias(tsap_id: str, request: Request = None):
-    """Alias for /api/og/profile/{tsap_id}.png"""
+    """Alias for /api/og/profile/{tsap_id}.png: the site image, never member data."""
     return api_og_profile(tsap_id, request=request)
 
 

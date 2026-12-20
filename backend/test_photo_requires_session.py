@@ -137,14 +137,38 @@ check("4b. and it keeps the public cache it is meant to have",
 
 og_anon = get("/api/og/profile/%s.png" % PUB)
 og_site = get("/api/og/site.png")
-og_member = get("/api/og/profile/%s.png" % PUB, viewer_headers)
+# 5b used to read: a signed-in member gets the member preview from the card path
+# (og_member.status_code == 200 and og_member.content != og_anon.content). That was the
+# card path serving a public-mode member's picture to any signed-in member - an IDOR to
+# anyone who had not read profile_grants.card_visible_to, which is now the decision the
+# card path uses. A card is a PNG that can be saved and forwarded, so public mode (a
+# decision about the profile page) is not permission to fetch it: the owner and a viewer
+# the member named in a live grant get the card, everyone else gets the same 404 an
+# unknown id gets. The member-preview checks moved to the owner's own request, so the
+# no-store assertion still tests a served card instead of passing on a refusal.
+pub_owner_headers = {"X-TSAP-Token": M.sign_token(PUB)}
+og_member = get("/api/og/profile/%s/card.png" % PUB, pub_owner_headers)
+og_stranger = get("/api/og/profile/%s/card.png" % PUB, viewer_headers)
+og_public_with_session = get("/api/og/profile/%s.png" % PUB, viewer_headers)
 check("5a. an anonymous crawler gets the generic site image, not member data",
       og_anon.status_code == 200 and og_anon.content == og_site.content, og_anon.status_code)
-check("5b. a signed-in member gets the member preview", og_member.status_code == 200
+check("5b. the owner gets the member preview from the card path", og_member.status_code == 200
       and og_member.content != og_anon.content, og_member.status_code)
+check("5b2. another member without a grant is refused the card, even on a public profile",
+      og_stranger.status_code == 404, og_stranger.status_code)
+check("5b3. and the refusal is the same bytes an unknown id gets",
+      og_stranger.content == get("/api/og/profile/TSAP000000/card.png", viewer_headers).content,
+      og_stranger.content[:60])
 check("5c. the member preview is no longer marked public",
       og_member.headers.get("cache-control") == "private, no-store",
       og_member.headers.get("cache-control"))
+# The member preview moved to its own path, so the public path must answer the site
+# image to a signed-in member too: one URL that can return member data for one caller
+# and the site image for another is a cache slot waiting to be stored by the wrong one.
+check("5d. the public preview path answers the site image even to a signed-in member",
+      og_public_with_session.status_code == 200
+      and og_public_with_session.content == og_site.content,
+      og_public_with_session.status_code)
 
 seen = []
 original = card_pro.CardBuilder.section
