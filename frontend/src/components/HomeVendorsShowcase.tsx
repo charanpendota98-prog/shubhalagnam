@@ -65,11 +65,13 @@ const CATEGORY_CHIPS = [
   { key: "wedding_planner", label_te: "ప్లానర్స్", label_en: "Planners" },
 ];
 
-export default function HomeVendorsShowcase() {
+export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [loading, setLoading] = useState(true);
+  // A server-confirmed empty directory is the truthful first paint: no skeletons, and the
+  // honest empty state is in the HTML rather than arriving after a browser fetch.
+  const [loading, setLoading] = useState(initialEmpty !== true);
   const [activeCat, setActiveCat] = useState<string>("all");
 
   useEffect(() => {

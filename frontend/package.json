@@ -15,7 +15,7 @@
     "test:control-finance": "node --test scripts/control-finance.test.mjs",
     "test:registration": "node --test scripts/registration-submit.test.mjs",
     "gate:parity": "node scripts/gate-parity.mjs",
-    "test:structure": "node --test scripts/save-outcome.test.mjs && node --test scripts/component-coverage.test.mjs scripts/lib-modules.test.mjs scripts/muhurtham-data.test.mjs scripts/pricing-copy-cleanup.test.mjs scripts/deletion-copy-truth.test.mjs scripts/nightly-alert-wiring.test.mjs && node --test scripts/community-snapshot-retry.test.mjs && node --test scripts/vendor-package-titles.test.mjs && node --test scripts/me-signed-out-shell.test.mjs && node --test scripts/footer-share-kit-price.test.mjs && node --test scripts/second-marriage-empty-in-bytes.test.mjs",
+    "test:structure": "node --test scripts/save-outcome.test.mjs && node --test scripts/component-coverage.test.mjs scripts/lib-modules.test.mjs scripts/muhurtham-data.test.mjs scripts/pricing-copy-cleanup.test.mjs scripts/deletion-copy-truth.test.mjs scripts/nightly-alert-wiring.test.mjs && node --test scripts/community-snapshot-retry.test.mjs && node --test scripts/vendor-package-titles.test.mjs && node --test scripts/me-signed-out-shell.test.mjs && node --test scripts/footer-share-kit-price.test.mjs && node --test scripts/second-marriage-empty-in-bytes.test.mjs && node --test scripts/home-vendor-empty-in-bytes.test.mjs",
     "test:copy-string-sweep": "node scripts/copy-string-sweep.test.mjs",
     "check:copy-pins": "node scripts/copy-pins-gate.mjs",
     "test:copy-pins-gate": "node --test scripts/copy-pins-gate.test.mjs",
