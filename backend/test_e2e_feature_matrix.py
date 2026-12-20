@@ -417,8 +417,11 @@ def read(rel):
 
 
 workspace = read("src/app/(telugu)/control/workspace/page.tsx")
-check("K1 control workspace page exists and is client-rendered",
-      bool(workspace.strip()) and ("use client" in workspace or "Workspace" in workspace),
+# K1 used to require the literal "use client" in this file. That pinned an implementation
+# string rather than the thing it stood for: this page is a real component that renders the
+# shared control dashboard, and K2 checks that dashboard is wired to the control APIs.
+check("K1 control workspace page renders the shared control dashboard",
+      bool(workspace.strip()) and "Dashboard" in workspace,
       len(workspace))
 dashboard_src = read("src/components/control/Dashboard.tsx")
 check("K2 control workspace renders the shared control dashboard (worker RBAC)",

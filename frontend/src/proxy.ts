@@ -3,6 +3,7 @@ import {controlCookieName,verifyControlCookie} from "@/lib/control-session";
 import {isServiceResourcePath} from "@/lib/reserved-resources.mjs";
 import {hasEnglishRoute,localeHref} from "@/lib/locale-path";
 import {restrictedRoutePolicy,restrictedRouteLoginPath} from "@/lib/restricted-routes";
+import {parseSlug} from "@/lib/seo-pages";
 
 // App Router's thrown notFound() can return an empty error shell before hydration
 // with separate root layouts. Render our localized catch-all normally and set
@@ -83,6 +84,19 @@ export async function proxy(request:NextRequest){
   // The answer depends on a cookie, so no shared cache may keep it.
   moved.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
   return moved;
+ }
+ /* A COMMUNITY SLUG THAT IS NOT A COMMUNITY PAGE IS ANSWERED HERE, for the reason above:
+  * a notFound() thrown in the page cannot be placed in either root layout, so Next serves
+  * its bare error document and the 404 has no <h1> in the bytes. parseSlug is a pure
+  * function over the route's own slug grammar - no network, no chance of 404ing a live
+  * community - so the page can render the not-found panel normally and this sets the
+  * status, exactly as the catch-all already does. Two segments or more (/castes/p/2) are
+  * pagination and never match here. */
+ const casteSlug=p.match(/^\/(?:en\/)?castes\/([^/]+)\/?$/);
+ if(casteSlug){
+  let decoded=casteSlug[1];
+  try{decoded=decodeURIComponent(decoded);}catch{}
+  if(!parseSlug(decoded))return NextResponse.next({status:404});
  }
  const service=isServiceResourcePath(p);
  const staticFile=new Set(["/favicon.ico","/favicon.png","/og-image.png","/logo.png","/dp-tsbride.png","/dp-tsgroom1.png","/vercel.svg","/next.svg","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml"]).has(p);

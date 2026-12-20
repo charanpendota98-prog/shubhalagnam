@@ -9,19 +9,45 @@ import {renderToStaticMarkup} from 'react-dom/server';
 
 // Render the real shared boundary in isolation. Invalid API data must now stay
 // inside its own panel, so it is no longer a legitimate way to crash this page.
+function requireShim(lang:string){
+ return (id:string)=>{
+  // The app's language module is resolved by suffix, not by its import path: this test
+  // cares that the language reaches the component, not which path supplies it.
+  if(id.endsWith('/lang'))return {useLang:()=>({lang})};
+  if(id==='@/lib/site-config')return {SITE_CONFIG:{supportLink:''}};
+  if(id.endsWith('/LocaleLink'))return {__esModule:true,default:({children,href,...props}:any)=>React.createElement('a',{...props,href:localeHref(href,lang)},children)};
+  if(id==='next/link')return {__esModule:true,default:({children,...props}:any)=>React.createElement('a',props,children)};
+  return require(id);
+ };
+}
 function boundaryMarkup(lang:string){
  const source=fs.readFileSync(path.resolve('src/app/(telugu)/error.tsx'),'utf8');
  const code=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
  const mod={exports:{} as any};
- vm.runInNewContext(code,{module:mod,exports:mod.exports,require:(id:string)=>{
-  if(id==='@/lib/lang')return {useLang:()=>({lang})};
-  if(id==='@/lib/site-config')return {SITE_CONFIG:{supportLink:''}};
-  if(id==='@/components/LocaleLink')return {__esModule:true,default:({children,href,...props}:any)=>React.createElement('a',{...props,href:localeHref(href,lang)},children)};
-  if(id==='next/link')return {__esModule:true,default:({children,...props}:any)=>React.createElement('a',props,children)};
-  return require(id);
- }});
+ vm.runInNewContext(code,{module:mod,exports:mod.exports,require:requireShim(lang)});
  return renderToStaticMarkup(React.createElement(mod.exports.default,{error:new Error('Isolated fictional error'),reset:()=>{}}));
 }
+// THE 404 PANEL SAYS IT IN THE READER'S LANGUAGE.
+// The panel used to take its language from the app's lang module, inside a client
+// component. It takes the language as a prop now, because a client-only boundary cannot
+// render a server-side <h1>. What this protects has not changed: the right sentence
+// reaches the right reader. Asserting the import path instead would have failed on that
+// improvement without anything being wrong.
+function notFoundMarkup(lang:'te'|'en'){
+ const source=fs.readFileSync(path.resolve('src/components/NotFoundPanel.tsx'),'utf8');
+ const code=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
+ const mod={exports:{} as any};
+ vm.runInNewContext(code,{module:mod,exports:mod.exports,require:requireShim(lang)});
+ return renderToStaticMarkup(React.createElement(mod.exports.default,{lang}));
+}
+test('the 404 panel speaks the reader\'s language and only that one',()=>{
+ const te=notFoundMarkup('te'),en=notFoundMarkup('en');
+ expect(te).toContain('ఈ పేజీ దొరకలేదు (404)');
+ expect(te).not.toContain('This page was not found');
+ expect(en).toContain('This page was not found (404)');
+ expect(en).not.toContain('ఈ పేజీ దొరకలేదు');
+});
+
 for(const lang of ['en','te'])for(const width of [320,390,1280]){
  test(`malformed saved data stays in panel ${lang} ${width}`,async({page})=>{
   await page.setViewportSize({width,height:920});
