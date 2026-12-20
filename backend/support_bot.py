@@ -131,6 +131,7 @@ def fold(tok: str) -> str:
 _STOP_RAW = """a an the is are am was were be been to of in on for and or i me my mine you your we our it its this that these those
 do does did can could how what when where why which who whom will would should shall have has had with at by from as if any some there
 please pls plz tell want need get got give know about like just also so than then too very really im ive dont cant not no yes ok okay
+go
 ela em enti ante cheyali cheyyali cheyadam cheyyadam cheyyandi cheppandi cheppu undi unda undha unnaya unnayi unnadi ayindi ayyindi ayyayi
 avuthundi avutundi avtundi avtunda vastundi vastunda naku naaku nenu nenu naa mee meeru mi na emi emiti ekkada eppudu entha enduku
 ela ela ante kada kani ayite aithe ayithe lo ki ku ni nu tho to ga ra andi sir madam bro anna
@@ -151,7 +152,8 @@ _SYN_RAW = {
     "c_contact": "contact number numbers phone mobile nambar nambaru నంబర్ ఫోన్",
     "c_support": "support helpline customercare care complaint complaints grievance ఫిర్యాదు సపోర్ట్",
     "c_human": "human person agent manishi manishitho representative executive మనిషి ఏజెంట్",
-    "c_delete": "delete remove erase teeseyali teeyali tholagimpu close డిలీట్ తొలగించు",
+    "c_delete": "delete remove erase teeseyali teeyali tholagimpu close cancel deactivate shutdown shut "
+                "museyandi musiveyandi tiseyandi raddu radhudu డిలీట్ తొలగించు మూసివేయండి మూసేయండి తీసేయండి రద్దు",
     "c_hide": "hide private pause aapali apali దాచు",
     "c_fake": "fake fraud scam cheating mosam moham spam duplicate ఫేక్ మోసం",
     "c_harass": "harass harassing harassment abuse abusive threat threatening bedirinchu vedhinchu vedhistunnaru bedirinchutunnaru వేధింపు బెదిరింపు",
@@ -171,6 +173,7 @@ _SYN_RAW = {
     "c_age": "age vayasu vayassu years old వయస్సు",
     "c_greet": "hi hello hai hey namaste namaskaram hola హాయ్ నమస్తే",
     "c_qr": "qr barcode క్యూఆర్",
+    "c_leave": "povali poovali vellali velali పోవాలి వెళ్లాలి",
 }
 SYNONYMS: Dict[str, str] = {}
 for _concept, _words in _SYN_RAW.items():
@@ -182,7 +185,51 @@ for _concept, _words in _SYN_RAW.items():
 _PHRASES = [(re.compile(r"\bsign[\s-]?up\b"), "signup"), (re.compile(r"\bsign[\s-]?in\b"), "signin"),
             (re.compile(r"\blog[\s-]?in\b"), "login"), (re.compile(r"\blog[\s-]?out\b"), "logout"),
             (re.compile(r"\bpay[\s-]?ment\b"), "payment"), (re.compile(r"\bre[\s-]?fund\b"), "refund"),
-            (re.compile(r"\bpass[\s-]?word\b"), "password"), (re.compile(r"\bsub[\s-]?caste\b"), "subcaste")]
+            (re.compile(r"\bpass[\s-]?word\b"), "password"), (re.compile(r"\bsub[\s-]?caste\b"), "subcaste"),
+            # "my account should go" and "account gone" say the member wants to leave without
+            # naming deletion, so they carry the leave concept instead of a confident answer.
+            (re.compile(r"\b(?:should|to|will|would|can|could|must)\s+go\b"), "povali"),
+            (re.compile(r"\bgo(?:es|ing)?\s+away\b"), "povali"), (re.compile(r"\bgone\b"), "povali"),
+            (re.compile(r"\bleav(?:e|ing)\b"), "povali"), (re.compile(r"\bquit\b"), "povali")]
+
+
+# Spellings that must be read before phonetic folding.
+# fold() is deliberately lossy, so two different Telugu words can share one skeleton: ఖాతా
+# (khaataa, "account") and కట్టు (kattu, "to pay") both fold to "kata". Folding first turned
+# "my account" into the concept "pay" and pulled money cards into account questions. These
+# spellings are matched on the romanised word, case suffix stripped but not folded, so the two
+# words stay apart. Matched before fold() in tokens().
+_EXACT_SYN = {
+    "khata": "c_profile", "khatha": "c_profile", "khaata": "c_profile", "khaataa": "c_profile",
+}
+
+# The same word in Telugu script, matched on the script form so no romanisation step can
+# collide with another word. Telugu case endings are stripped here, not by fold().
+_TE_EXACT = {"ఖాతా": "c_profile"}
+_TE_CASE = ("నుంచి", "నుండి", "తో", "లో", "కి", "కు", "ను", "ని", "లు", "ల", "కై", "గా", "పై")
+
+
+def _te_exact_concept(word: str) -> Optional[str]:
+    if word in _TE_EXACT:
+        return _TE_EXACT[word]
+    for suf in _TE_CASE:
+        if word.endswith(suf) and len(word) - len(suf) >= 3 and word[: -len(suf)] in _TE_EXACT:
+            return _TE_EXACT[word[: -len(suf)]]
+    return None
+
+
+def _exact_concept(word: str) -> Optional[str]:
+    """Concept for a known spelling, read before fold() can collapse it onto another word.
+    Telugu case endings are stripped here, and the transliterator's long vowels (oo/ee/ii)
+    are shortened first so ఖాతాలో ("khaataaloo") still reaches ఖాతా ("khaataa")."""
+    w = (word or "").lower()
+    if w in _EXACT_SYN:
+        return _EXACT_SYN[w]
+    for long_v, short_v in (("oo", "o"), ("ee", "e"), ("ii", "i")):
+        if w.endswith(long_v):
+            w = w[: -2] + short_v
+            break
+    return _EXACT_SYN.get(w) or _EXACT_SYN.get(strip_suffix(w))
 
 
 def tokens(text: str) -> List[str]:
@@ -190,11 +237,20 @@ def tokens(text: str) -> List[str]:
     text = unicodedata.normalize("NFKC", text or "").lower()
     for rx, rep in _PHRASES:
         text = rx.sub(rep, text)
+    exact_map: Dict[str, str] = {}
     if has_telugu(text):
+        for w in re.findall(r"[\u0c00-\u0c7f]+", text):
+            concept = _te_exact_concept(w)
+            if concept:
+                exact_map[te_to_roman(w).lower()] = concept
         text = te_to_roman(text)
     raw = re.findall(r"[a-z0-9]+", text)
     out: List[str] = []
     for r in raw:
+        exact = exact_map.get(r) or _exact_concept(r)
+        if exact:
+            out.append(exact)
+            continue
         f = fold(r)
         if not f or f in STOP_CANON:
             continue
@@ -208,6 +264,11 @@ _LOCK = threading.Lock()
 _INDEX: Optional[Dict] = None
 
 
+# Concepts that only gate an answer path and must not score cards. c_leave says the member wants
+# out; if it scored, every card that happens to say "leave" or "quit" would answer for it.
+SIGNAL_ONLY = {"c_leave"}
+
+
 def _doc_tokens(card: Dict) -> List[str]:
     toks: List[str] = []
     for q in card["questions"]:
@@ -215,7 +276,7 @@ def _doc_tokens(card: Dict) -> List[str]:
     toks += tokens(card["title"]["en"] + " " + card["title"]["te"]) * 2
     toks += tokens(" ".join(card["keywords"])) * 2
     toks += tokens(card["summary"]["en"])
-    return toks
+    return [t for t in toks if t not in SIGNAL_ONLY]
 
 
 def build_index(cards: Optional[List[Dict]] = None) -> Dict:
@@ -273,6 +334,39 @@ DICE_HIGH = 0.3
 DICE_MED = 0.1
 
 
+# ------------------------------------------------------------------ intent precedence
+# tokens() maps Telugu script, romanised Telugu and English onto the same concepts, so a
+# concept is the register-independent statement of what a member is asking. Ranking has to
+# follow that statement: a card that only shares vocabulary with the register a question was
+# typed in must never outrank the card that answers the intent.
+#
+# Invariant (asserted in tests/test_support_bot_register_parity.py): a question asking for the
+# account or profile to be deleted ranks account_delete above every card in a money topic, in
+# every register. The trigger is scoped to account/profile deletion on purpose: a bare delete
+# concept also covers "delete my referral link" and "remove my profile photo", which must keep
+# their own cards first.
+MONEY_TOPICS = ("payments", "referral")
+INTENT_PRECEDENCE = (
+    {"signals": ("c_delete", "c_profile"), "card": "account_delete", "above_topics": MONEY_TOPICS},
+)
+
+
+def _precedence(scored: List[Tuple[float, str]], qset: set, ix: Dict) -> List[Tuple[float, str]]:
+    """Push money cards below the card that answers an intent the member stated."""
+    for rule in INTENT_PRECEDENCE:
+        if not all(sig in qset for sig in rule["signals"]):
+            continue
+        if not any(cid == rule["card"] and s > 0 for s, cid in scored):
+            continue          # nothing to promote: leave the ranking as it is
+        keep: List[Tuple[float, str]] = []
+        below: List[Tuple[float, str]] = []
+        for s, cid in scored:
+            demote = cid != rule["card"] and ix["cards"][cid]["topic"] in rule["above_topics"]
+            (below if demote else keep).append((s, cid))
+        scored = keep + below
+    return scored
+
+
 _REQUIRE_CACHE: Dict[str, set] = {}
 
 
@@ -320,6 +414,7 @@ def search(query: str, top_n: int = 3) -> Dict:
     # A card that answers one narrow question must not win on a different question that shares a word with it.
     scored = [(s, cid) for s, cid in scored if _topic_ok(cid, qset)]
     scored.sort(reverse=True)
+    scored = _precedence(scored, qset, ix)
     ranked = [(cid, s) for s, cid in scored[:top_n] if s > 0]
 
     def coverage(cid: str) -> float:
@@ -609,6 +704,26 @@ def _view(card: Dict) -> Dict:
     }
 
 
+# An unsure answer that names nothing but an account or a profile is most likely someone trying
+# to close it. The bot still says it is not sure (పోవాలి can mean "should go", not "close it"),
+# but it offers the deletion card under a condition in words instead of leaving the member with
+# "email us" on the one request where they are deciding whether the site will let them go.
+_ACCOUNT_OFFER = {
+    "en": "If you want to delete your account, this is how:",
+    "te": "మీ ఖాతా delete చేయాలనుకుంటే, ఇలా చేయండి:",
+}
+
+
+# The deletion offer belongs to a question about the account, not about the profile: "leave my
+# profile alone" and "keep my profile as it is" are not members trying to leave. c_profile carries
+# both nouns, so the offer is gated on the account word itself, in any register.
+_ACCOUNT_WORD = re.compile(r"\baccounts?\b|\bkhata\b|\bkh?aa?taa?\b|\bఅకౌంట్", re.I)
+
+
+def _mentions_account(text: str) -> bool:
+    return "ఖాతా" in (text or "") or bool(_ACCOUNT_WORD.search(text or ""))
+
+
 def _refusal(kind: str) -> Dict:
     r = KB.REFUSALS[kind]
     return {"en": KB.render(r["en"], "en"), "te": KB.render(r["te"], "te")}
@@ -638,9 +753,27 @@ def answer(message: str) -> Dict:
     if level == "low":
         # No overlap with the KB at all is off-topic; some overlap but weak is "unsure".
         kind = "off_topic" if not res["ranked"] else "unsure"
-        return {**base, "type": "unsure", "reason": kind, "text": _refusal(kind), "handoff": kind == "unsure",
-                "confidence": "low", "scores": [(c, round(s, 2)) for c, s in res["ranked"]]}
+        text = _refusal(kind)
+        cards: List[Dict] = []
+        if kind == "unsure":
+            concepts = {t for t in res["tokens"] if t.startswith("c_")}
+            if _mentions_account(red) and concepts <= {"c_profile", "c_delete", "c_leave"}:
+                cards = [_view(get_index()["cards"]["account_delete"])]
+                text = {l: text[l] + " " + _ACCOUNT_OFFER[l] for l in ("en", "te")}
+        return {**base, "type": "unsure", "reason": kind, "text": text, "cards": cards,
+                "handoff": kind == "unsure", "confidence": "low",
+                "scores": [(c, round(s, 2)) for c, s in res["ranked"]]}
     ix = get_index()
+    concepts = {t for t in res["tokens"] if t.startswith("c_")}
+    if _mentions_account(red) and "c_leave" in concepts:
+        # "my account should go" is not a request the bot can answer confidently in any
+        # register: it says the member wants to leave, without saying what to do with the
+        # account. Answer it the way the Telugu is answered: unsure, plus the deletion card
+        # under a condition in words.
+        text = {l: _refusal("unsure")[l] + " " + _ACCOUNT_OFFER[l] for l in ("en", "te")}
+        return {**base, "type": "unsure", "reason": "unsure", "text": text,
+                "cards": [_view(ix["cards"]["account_delete"])], "handoff": True, "confidence": "low",
+                "scores": [(c, round(s, 2)) for c, s in res["ranked"]]}
     cards = [_view(ix["cards"][i]) for i in ids]
     handoff = handoff or any(c["sensitive"] for c in cards)
     if level == "medium":
