@@ -329,6 +329,32 @@ def _startup_quarantine(reason: str, records: Dict) -> str:
         return ""
 
 
+def _gender_bucket(user: Optional[Dict]) -> str:
+    """Classify a stored gender for counting.
+
+    The store says "Bride" and "Groom". A split that counted strings starting
+    with "m"/"f" read 0/0 on every dashboard since launch; legacy spellings are
+    still classified so an older row is not silently dropped.
+    """
+    value = str((user or {}).get("gender") or "").strip().lower()
+    if value in {"groom", "male", "m"}:
+        return "groom"
+    if value in {"bride", "female", "f"}:
+        return "bride"
+    return ""
+
+
+def _profile_status(user: Optional[Dict]) -> str:
+    """One derivation of a profile's status, so absent means the same thing everywhere.
+
+    A record written before registration set a status has none. Three readers
+    treated that absence as "pending" and one as "", so the queue counted twenty
+    members waiting while the gate called the same rows drafts. Absent is read in
+    exactly one place now.
+    """
+    return str((user or {}).get("status") or "pending").strip().lower()
+
+
 def _is_approved_profile(profile: Optional[Dict]) -> bool:
     """Fail closed for public listings, including accounts explicitly deactivated by their owner."""
     if not isinstance(profile, dict) or profile.get("is_banned") or _is_synthetic_profile(profile):
@@ -488,7 +514,7 @@ def control_summary(request: Request):
     item = CONTROL_AUTH.require(request)
     # Workers receive counts only; no phone/email/payment values are serialized.
     result = {"success": True, "role": item["role"], "profiles": len(DB_USERS),
-              "pending_profiles": sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending"),
+              "pending_profiles": sum(1 for u in DB_USERS if _profile_status(u) == "pending"),
               "open_reports": sum(1 for r in DB_REPORTS if str(r.get("status", "open")) == "open")}
     if item["role"] == "owner":
         result.update({"payments": len(DB_PAYMENTS), "audit": CONTROL_AUTH.audit_recent(50)})
@@ -508,7 +534,7 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
     query = str(q or "").strip().casefold()[:120]
     rows = []
     for user in DB_USERS:
-        current = str(user.get("status", "pending"))
+        current = _profile_status(user)
         if status != "all" and current != status:
             continue
         if query and not any(query in str(user.get(k, "")).casefold() for k in ("tsap_id", "full_name", "district")):
@@ -626,15 +652,15 @@ def control_analytics(request: Request):
             return None
 
     total = len(DB_USERS)
-    pending = sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending")
+    pending = sum(1 for u in DB_USERS if _profile_status(u) == "pending")
     approved = sum(1 for u in DB_USERS if u.get("is_approved") or str(u.get("status")) == "approved")
     rejected = sum(1 for u in DB_USERS if str(u.get("status")) == "rejected")
     with_photo = sum(1 for u in DB_USERS if str(u.get("photo_status", "none")) not in {"none", ""})
     recorded_checks = sum(1 for u in DB_USERS if safety.has_verification_evidence(u))
 
     # gender split
-    males = sum(1 for u in DB_USERS if str(u.get("gender", "")).lower().startswith("m"))
-    females = sum(1 for u in DB_USERS if str(u.get("gender", "")).lower().startswith("f"))
+    males = sum(1 for u in DB_USERS if _gender_bucket(u) == "groom")
+    females = sum(1 for u in DB_USERS if _gender_bucket(u) == "bride")
 
     # signups last 14 days (sparkline)
     days = []
@@ -1889,7 +1915,7 @@ def control_directory(
         "unpaid_count": sum(1 for u in DB_USERS if not (u.get("is_premium") or str(u.get("plan", "FREE")).upper() not in ("FREE", "", "NONE"))),
         "verified_count": sum(1 for u in DB_USERS if safety.has_verification_evidence(u)),
         "photo_count": sum(1 for u in DB_USERS if _has_profile_photo(u)),
-        "pending_count": sum(1 for u in DB_USERS if str(u.get("status", "pending")) == "pending"),
+        "pending_count": sum(1 for u in DB_USERS if _profile_status(u) == "pending"),
     }
 
     items = list(DB_USERS)
@@ -11605,7 +11631,7 @@ def api_inventory(request: Request = None):
                and (u.get("is_active") is None or str(u.get("is_active")).strip().lower() in {"1", "true", "yes", "on", "active", "approved"})]
     approved = [u for u in members if _is_approved_profile(u)]
     pending = [u for u in members if not _is_approved_profile(u)
-               and (u.get("is_approved") is False or str(u.get("status", "")).strip().lower() == "pending")]
+               and (u.get("is_approved") is False or _profile_status(u) == "pending")]
     return {
         "success": True,
         **inventory_status(len(members)),
