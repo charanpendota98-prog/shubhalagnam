@@ -834,8 +834,13 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(403, "Moderation staff may only approve or reject pending profiles")
         if str(user.get("status", "pending")) != "pending":
             raise HTTPException(409, "Only pending profiles can be changed by moderation staff")
-    if action == "reject" and not note:
-        raise HTTPException(400, "A rejection reason is required")
+    if action == "reject":
+        note = " ".join(note.split())
+        # This note is the only thing a rejected member ever reads, so it has to be
+        # a sentence they can act on, not a label. A one-word note is not an
+        # explanation; the floor keeps the field from being filled with "no".
+        if len(note) < 40:
+            raise HTTPException(400, "Rejection reason must be a sentence of at least 40 characters, written for the member to read.")
 
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
@@ -875,6 +880,9 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
         user["is_approved"] = False
         user["status"] = "rejected"
         user["reject_note"] = note
+        # When the note was written, so the member's card can say when the decision
+        # was made instead of implying it just happened.
+        user["reject_note_at"] = datetime.now(timezone.utc).isoformat()
         user["publish_queued"] = False
         if not _persist_core_state():
             user.clear()
@@ -9590,7 +9598,10 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
 
 @app.get("/api/photo/status/{tsap_id}")
 def photo_status(tsap_id: str, request: Request):
-    """Owner-only photo/selfie review status; never expose moderation reasons by guessed ID."""
+    """Owner-only photo/selfie review status and the member's own profile rejection note.
+
+    Both are moderation reasons, so the owner check is what keeps them off a guessed
+    ID: the member reads their own decision here and nobody else can."""
     u = _find_user(tsap_id)
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
@@ -9602,7 +9613,13 @@ def photo_status(tsap_id: str, request: Request):
             "photo_reason": u.get("photo_reason", ""), "photo_reason_te": u.get("photo_reason_te", ""),
             "selfie_status": u.get("selfie_status", "none"),
             "selfie_verified": bool(u.get("selfie_verified", False)),
-            "selfie_reason": u.get("selfie_reason", ""), "selfie_reason_te": u.get("selfie_reason_te", "")}
+            "selfie_reason": u.get("selfie_reason", ""), "selfie_reason_te": u.get("selfie_reason_te", ""),
+            # The profile-level decision, read by the member on their own card. The
+            # queue has always written reject_note; until now nothing read it, so a
+            # rejected member was told nothing at all.
+            "profile_status": str(u.get("status", "")),
+            "profile_reject_note": str(u.get("reject_note", "")),
+            "profile_reject_note_at": str(u.get("reject_note_at", ""))}
 
 
 @app.post("/api/verify/selfie")

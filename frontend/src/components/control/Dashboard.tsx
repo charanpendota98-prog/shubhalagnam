@@ -998,8 +998,23 @@ export default function Dashboard() {
 
   async function profileAction(id: string, action: "approve" | "reject" | "pending") {
     if (!me) return;
-    const note = action === "reject" ? window.prompt("Enter a specific rejection reason:")?.trim() || "" : "";
-    if (action === "reject" && !note) return;
+    // The member reads this note word for word on their own card, so it must be a
+    // sentence in Telugu where staff can write it, not a label.
+    const note = action === "reject"
+      ? window.prompt(
+          "Rejection reason — the member reads this word for word.\n"
+          + "తెలుగులో రాయండి: సభ్యుడు ఈ వాక్యాన్ని అలాగే చదువుతారు.\n"
+          + "(One sentence, at least 40 characters.)",
+        )?.trim() || ""
+      : "";
+    if (action === "reject" && note.length < 40) {
+      if (note) {
+        flash(te
+          ? "కారణం కనీసం 40 అక్షరాల ఒక వాక్యంగా రాయండి — సభ్యుడు ఇదే చదువుతారు."
+          : "Write at least one 40-character sentence; the member reads this word for word.");
+      }
+      return;
+    }
     setBusyId(id);
     try {
       const r = await fetch(`/api/control/profile/${encodeURIComponent(id)}/action`, {
