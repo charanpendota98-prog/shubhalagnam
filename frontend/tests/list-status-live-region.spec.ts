@@ -285,3 +285,36 @@ for (const lang of ["en", "te"] as Lang[]) {
     });
   }
 }
+
+/* ------------------------------------------- the panel flag, as served HTML */
+
+/**
+ * #requests-task-panel carries aria-busy while either request list is being
+ * read, and the delay case in requests-read-integrity.spec.ts asserts it on the
+ * hydrated DOM. That assertion would pass vacuously if the server ever stopped
+ * emitting the attribute: the panel would simply never be busy, and the spec
+ * would be checking a flag the page no longer ships.
+ *
+ * So this reads the SERVED HTML, before any JavaScript runs, and fails if the
+ * first paint no longer carries the flag. It is a contract test on the response,
+ * not on React.
+ */
+for (const lang of ["en", "te"] as Lang[]) {
+  test(`requests panel is server-rendered busy before any list read ${lang}`, async ({ request }) => {
+    const response = await request.get(localeHref("/requests", lang));
+    expect(response.ok()).toBe(true);
+    const html = await response.text();
+    const panel = html.match(/<div id="requests-task-panel"[^>]*>/)?.[0] ?? "";
+    expect(panel, "the requests task panel must be in the served HTML").not.toBe("");
+    expect(panel, "the served first paint must carry aria-busy for the panel-level loading state").toContain('aria-busy="true"');
+    // And the page-level region is server-rendered too, idle and empty: at
+    // first paint no member id is known yet, so no read has started and there is
+    // nothing true to announce. The loading message is a change that arrives
+    // after the session resolves, which is exactly what makes it announced.
+    const region = html.match(/<p[^>]*data-testid="list-status"[^>]*><\/p>/)?.[0] ?? "";
+    expect(region, "the live region must be in the served HTML, empty").not.toBe("");
+    expect(region).toContain('data-state="idle"');
+    expect(region).toContain('aria-live="polite"');
+    expect(region).toContain('role="status"');
+  });
+}
