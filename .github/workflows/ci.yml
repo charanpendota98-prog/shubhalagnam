@@ -797,6 +797,13 @@ jobs:
           node-version: "22"
       - name: The refusals are tested, not just written
         run: node --test scripts/gate-record.test.mjs
+      - name: A returned patch is checked against the one that was sent
+        # A re-cut can drop a hunk and still come back longer than what was sent, so this
+        # compares added lines as a multiset per file rather than lengths. Tonight a
+        # returned patch silently dropped a hunk (the stderr trace in PR 614).
+        run: |
+          node --test scripts/patch-superset.test.mjs
+          node -e "import('./scripts/patch-superset.mjs').then(m=>{if(typeof m.comparePatches!=='function'){console.error('patch-superset.mjs exports no comparePatches');process.exit(1)}})"
       - name: Emit the tree-identity gate record
         env:
           GITHUB_TOKEN: ${{ github.token }}
