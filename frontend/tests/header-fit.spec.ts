@@ -23,9 +23,29 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
      menu button only. They were 42x23 at 360 and 390 and 50x23 at 1280 until
      this assertion existed, because the hit pad that was meant to widen them is
      clipped by the pill's overflow:hidden. */
-  const langParts=header.locator('.lang-toggle button:visible');
-  expect(await langParts.count(),`visible language targets ${width}`).toBe(2);
-  for(const part of await langParts.all()){const b=await part.boundingBox();expect(b!.width,`language target width ${width}`).toBeGreaterThanOrEqual(44);expect(b!.height,`language target height ${width}`).toBeGreaterThanOrEqual(44)}
+  /* What a finger HITS, not what the element's box says. boundingBox read 45x44
+     on a control whose tappable area was 45x42, because the pill's overflow
+     clips the button at its padding box and the 1px borders take the other two
+     pixels. So the box is probed outward from the centre with
+     elementFromPoint until the point stops belonging to the button. */
+  const langTargets=await header.evaluate(h=>{
+    const visible=(e:Element)=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'};
+    /* The drawer holds a second toggle; the bar's is the one in the row, and the
+       drawer's is measured with the drawer open by the drawer assertion below. */
+    return [...h.querySelectorAll('.lang-toggle button')].filter(b=>!b.closest('#mobile-menu')).filter(visible).map(el=>{
+      const r=el.getBoundingClientRect();
+      const cx=Math.round(r.x+r.width/2),cy=Math.round(r.y+r.height/2);
+      const owns=(x:number,y:number)=>{const e=document.elementFromPoint(x,y);return !!(e&&(e===el||el.contains(e)))};
+      let top=cy,bottom=cy,left=cx,right=cx;
+      while(top>0&&owns(cx,top-1))top-=1;
+      while(bottom<innerHeight-1&&owns(cx,bottom+1))bottom+=1;
+      while(left>0&&owns(left-1,cy))left-=1;
+      while(right<innerWidth-1&&owns(right+1,cy))right+=1;
+      return {t:((el.textContent||'').trim()||el.tagName).slice(0,12),painted:[Math.round(r.width),Math.round(r.height)],hit:[right-left+1,bottom-top+1]};
+    });
+  });
+  expect(langTargets.length,`visible language targets ${width}`).toBe(2);
+  for(const c of langTargets){expect(c.hit[0],`language target width ${c.t} ${width}`).toBeGreaterThanOrEqual(44);expect(c.hit[1],`language target height ${c.t} ${width}`).toBeGreaterThanOrEqual(44)}
   if(!authenticated){const pill=header.locator('.header-login-pill');if(width>=1024)await expect(pill,`login pill visible at ${width}`).toBeVisible();else await expect(pill,`login pill hidden at ${width}`).toBeHidden()}
   if([320,1280,1366].includes(width))await page.screenshot({path:`artifacts/header-fit/${lang}-${authenticated?'member':'guest'}-${width}.png`});
  }
