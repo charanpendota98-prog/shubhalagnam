@@ -36,6 +36,7 @@
     "backend/scripts/member_endpoint_inventory.py": "The static inventory is imported and walked by backend/tests/test_member_endpoint_guards.py, which the backend job runs, so its rule is enforced there. The --probe mode needs a live store and is run by hand to regenerate docs/MEMBER-ENDPOINT-GUARDS.md.",
     "backend/scripts/review_duplicate_people.py": "Read-only forensic answer about existing rows; its test runs in the backend job. It reports, it does not pass or fail.",
     "backend/scripts/calibrate_photo_dup.py": "Calibrates the photo-duplicate thresholds on a synthetic corpus. Its output is a decision about a threshold, which is an owner's call, not a gate.",
-    "backend/scripts/local_demo_harness.py": "Local-only harness that serves a demo API from two synthetic members. It needs a port and a browser, and touches no real record."
+    "backend/scripts/local_demo_harness.py": "Local-only harness that serves a demo API from two synthetic members. It needs a port and a browser, and touches no real record.",
+    "scripts/nightly-alert.mjs": "Runs in the nightly's alert job, not in the merge gate: it needs the two job results and issues: write. Its wiring is asserted in the gate instead - frontend/scripts/nightly-alert-wiring.test.mjs, in test:static, fails if the alert job is deleted, stops needing both checks, or loses issues: write."
   }
 }

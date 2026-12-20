@@ -58,3 +58,33 @@ jobs:
       - name: Sitemap dates are not stale
         working-directory: frontend
         run: node scripts/sitemap-dates.mjs --check
+
+  alert:
+    name: Report the nightly's result
+    needs: [served, repo]
+    # always(), so a red check still gets reported: the one thing worse than a
+    # failing nightly is a failing nightly nobody is told about.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job in this workflow allowed to write anything, and the only write it
+    # has is the one an issue needs.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      # If this step itself breaks, the run is red and the issue is not updated - the
+      # silent path. frontend/scripts/nightly-alert-wiring.test.mjs is the guard on it:
+      # it asserts this job exists, needs both checks, holds issues: write and calls
+      # this script, so deleting or unhooking the alert fails the merge gate.
+      - name: Open, update or close the nightly issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SERVED: ${{ needs.served.result }}
+          REPO_JOB: ${{ needs.repo.result }}
+        run: node scripts/nightly-alert.mjs --served "${SERVED:-missing}" --repo "${REPO_JOB:-missing}"
