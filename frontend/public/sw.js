@@ -1,5 +1,5 @@
 /* Public app shell only. Member data and guarded media stay network-only. */
-const VERSION = "mv-v10-2026-12-copy-shell";
+const VERSION = "mv-v11-2026-12-push-events";
 const SHELL = ["/en", "/en/matches", "/en/register", "/en/porutham", "/en/safety", "/en/offline", "/", "/matches", "/register", "/porutham", "/safety", "/offline", "/manifest.webmanifest", "/icons/icon-192.png"];
 const PUBLIC_ROOT_ASSETS = new Set(["/manifest.webmanifest", "/favicon.png", "/logo.png", "/og-image.png", "/dp-tsbride.png", "/dp-tsgroom1.png", "/next.svg", "/vercel.svg"]);
 const PUBLIC_ASSET_PREFIXES = ["/_next/static/", "/icons/", "/editorial/", "/promo/"];
@@ -61,24 +61,38 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("message", (e) => { if (e.data === "skipWaiting") self.skipWaiting(); });
 
-/* 🔔 WAVE 38 — WEB PUSH (match alerts: title/body/url/icon/tag from backend queue) */
+/* 🔔 WEB PUSH — the payload comes from the backend event layer:
+   title, body, url, icon, tag, kind, record_id. Nothing in it may name another
+   member; the detail lives behind the tap, on a page that enforces who may see it. */
+const safePushUrl = (value) => {
+  try {
+    const target = new URL(String(value || "/matches"), self.location.origin);
+    // A push must never be able to open another origin. An admin key or a bug in
+    // the sender would otherwise turn a notification into a phishing link.
+    return target.origin === self.location.origin
+      ? target.pathname + target.search + target.hash
+      : "/matches";
+  } catch { return "/matches"; }
+};
+
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch { d = {}; }
   const title = d.title || "💍 మన వివాహ";
-  const body = d.body || "కొత్త matches వచ్చాయి — చూడండి!";
-  const url = d.url || "/matches";
+  const body = d.body || "మన వివాహ — తెరిచి చూడండి.";
+  const url = safePushUrl(d.url);
   event.waitUntil(
     self.registration.showNotification(title, {
       body, icon: d.icon || "/icons/icon-192.png", badge: "/icons/icon-192.png",
-      tag: d.tag || "mv-alert", data: { url }, requireInteraction: false,
+      tag: d.tag || "mv-alert", requireInteraction: false,
+      data: { url, kind: String(d.kind || ""), record_id: String(d.record_id || "") },
     })
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/matches";
+  const url = safePushUrl((event.notification.data && event.notification.data.url) || "/matches");
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) { if ("focus" in c) { c.navigate(url); return c.focus(); } }

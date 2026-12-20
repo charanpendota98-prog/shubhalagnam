@@ -380,7 +380,23 @@ export default function MePage() {
             {tab === "voice" && <VoicePanel myId={myId} />}
             {tab === "jathakam" && <JathakamPanel key={myId} myId={myId} />}
             {tab === "share" && <SharePanel />}
-            {tab === "alerts" && <Phase2MemberWorkspace key={`${myId}:alerts`} myId={myId} mode="alerts" />}
+            {tab === "alerts" && (
+              <div className="space-y-4">
+                <section className="mv-surface mv-surface__body space-y-2">
+                  <h2 className="text-base font-extrabold text-[#7A0C2E]">
+                    <Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" />{" "}
+                    {te ? "ఈ పరికరంలో అలర్ట్‌లు" : "Alerts on this device"}
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    {te
+                      ? "బ్రౌజర్ notification — ఈ పరికరానికి మాత్రమే. వేరే ఫోన్ లేదా ల్యాప్‌టాప్‌లో విడిగా ఆన్ చేయాలి."
+                      : "Browser notifications, for this device only. Another phone or laptop has its own switch."}
+                  </p>
+                  <PushBell myId={myId} />
+                </section>
+                <Phase2MemberWorkspace key={`${myId}:alerts`} myId={myId} mode="alerts" />
+              </div>
+            )}
           </div>
           {/* Outside #account-task-panel: its own load/error state must not leak into the task panel's. */}
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
@@ -2787,20 +2803,3 @@ function SharePanel() {
   );
 }
 
-/* ----------------  ALERTS ---------------- */
-function AlertsPanel() {
-  const { lang } = useLang();
-  const te = lang === "te";
-  return (
-    <section className="mv-surface mv-surface__body space-y-3 text-center">
-      <div className="text-4xl" aria-hidden="true"><Bell aria-hidden="true" className="inline-block h-[1em] w-[1em] shrink-0 align-middle" /></div>
-      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "మ్యాచ్ అలర్ట్స్" : "Match alerts"}</h2>
-      <p className="mx-auto max-w-lg text-xs leading-relaxed text-slate-600">
-        {te ? "ఈ ఖాతా‌లో మ్యాచ్ అలర్ట్‌లను ఇంకా సెటప్ చేయలేదు. కొత్త ప్రొఫైల్‌లను మ్యాచెస్ పేజీలో చూడండి." : "Match alerts are not configured for this account yet. Browse available profiles on the Matches page."}
-      </p>
-      <Link href="/matches" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#7A0C2E] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#7A0C2E]">
-        {te ? "మ్యాచెస్ చూడండి" : "Browse matches"}
-      </Link>
-    </section>
-  );
-}
