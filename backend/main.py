@@ -5107,6 +5107,18 @@ def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict
     if safety.is_blocked(str(user.get("tsap_id", "")), str(candidate.get("tsap_id", "")), DB_BLOCKS):
         return False, []
 
+    # Matching engine v4: one decision path. With the flag on, the engine's gate
+    # decides eligibility for every route that asks this function, so the older
+    # filter below cannot disagree with Best fit about who is eligible. That is
+    # what puts the religion-first rule (same religion only, both sides stated)
+    # on the live matches list, which this function never applied on its own.
+    # The flag-off behaviour is untouched: the checks below still build the
+    # member-facing reasons for every profile that passes.
+    if _match_fit_enabled():
+        import match_fit as _MF
+        if not _MF.verdict(user, prefs, candidate)["eligible"]:
+            return False, []
+
     checks: List[Dict[str, str]] = []
 
     def values(key: str) -> List[str]:
@@ -5396,8 +5408,27 @@ def save_partner_preferences(payload: dict, request: Request):
         "marital_statuses": list(payload.get("marital_statuses") or ["Never Married"]),
         "diet": str(payload.get("diet") or "Any").strip(),
         "notes": str(payload.get("notes") or "").strip(),
+        # Matching engine v4: the faith-scoped choices are stored like the rest.
+        # They stay inert for a member whose faith does not have them (the engine
+        # never reads another faith's field), so a client that does not send them
+        # yet changes nothing. sects is Muslim-only; stars/rasis/dosham/
+        # gothram_exclude are Hindu-only.
+        "sects": _pref_list("sects"),
+        "stars": _pref_list("stars"),
+        "rasis": _pref_list("rasis"),
+        "dosham": str(payload.get("dosham") or "").strip()[:60],
+        "gothram_exclude": bool(payload.get("gothram_exclude")),
         "saved_at": datetime.now().isoformat(),
     }
+    if _match_fit_enabled():
+        # A community choice from another faith's list can never match anyone of
+        # this member's faith. Drop it rather than let it empty the page, and
+        # never refuse the save: the member may be re-saving a form that predates
+        # a religion change.
+        _foreign = _MF.foreign_community_choices(prefs, user.get("religion"))
+        if _foreign:
+            prefs["castes"] = [c for c in prefs["castes"] if c not in _foreign]
+            prefs["dropped_community_choices"] = _foreign[:10]
 
     missing = object()
     previous = {key: user.get(key, missing) for key in ("partner_preferences", "exp_filters")}
@@ -5486,11 +5517,22 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
     if str(sort or "").strip().lower() == "best_fit" and _match_fit_enabled():
         import match_fit as _MF
         import quality as _Q
+        # The pool is every profile the member may be shown at all: audience
+        # rules (gender, self, ban, block) plus the engine's hard gates, with
+        # must-have left out because a must-have miss is "hidden, and countable"
+        # rather than "not in the pool". Building it here, from the engine,
+        # rather than from the older filter's passing rows is what makes the
+        # religion-first rule real on this route.
+        audience_prefs = dict(prefs)
+        audience_prefs["must_have"] = []
         pool = []
-        for c, c_safe in passed:
+        for c in DB_USERS:
+            shown, _audience_checks = _evaluate_partner_preferences_match(user, audience_prefs, c)
+            if not shown:
+                continue
             row = dict(c)
             row["completeness"] = _Q.ranking_completeness_percent(c)
-            pool.append((row, c_safe))
+            pool.append((row, safe_user(c)))
         by_id = {id(r): cs for r, cs in pool}
         conf = prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else []
         must = prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else []
@@ -5515,6 +5557,7 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
             "total_matches": len(rows),
             "matches": rows[:limit],
             "hidden_not_listed": ordered["hidden_not_listed"],
+            "stale_community_choices": ordered.get("stale_community_choices") or [],
             "ranking_basis": ("fit_count_then_percent_then_completeness_then_recency"
                               if counted else "creation_time_after_explicit_hard_filters"),
             "compatibility_score_calculated": False,
