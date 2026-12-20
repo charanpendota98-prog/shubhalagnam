@@ -192,6 +192,13 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Two commits, not one: the copy-pins gate below takes HEAD^ as its base on a
+          # push to main, and a depth-1 checkout has no parent to diff against. A pull
+          # request still unshallows inside the gate, because a merge base needs the
+          # history between the branches; that cost is paid by the step that needs it
+          # rather than by every job in the workflow.
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -203,6 +210,13 @@ jobs:
       # eslint would otherwise mask whether the guards ran at all.
       - name: Static guards (test:static)
         run: npm run test:static
+      # copy-string-sweep.py and copy-pins-gate.mjs were both tested and neither was
+      # invoked: test:static ran the guard's test, so this job was green whether or not
+      # the guard ever looked at the product. This runs the sweep over the change, from
+      # the repository root, and the gate fails (exit 2) when it cannot resolve a base
+      # instead of reporting clean after comparing nothing.
+      - name: Copy pins gate (removed copy must not stay pinned in a test)
+        run: npm run check:copy-pins
       - run: npm run lint
       - run: npx tsc --noEmit
       # A single hung test is invisible from outside a running job: GitHub will not
