@@ -14232,6 +14232,23 @@ def prometheus_metrics(request: Request):
     return Response(content=payload, media_type=content_type, headers={"Cache-Control": "no-store"})
 
 
+def _release_identity() -> str:
+    """The release this process is actually running.
+
+    The front's /healthz reports the build it was compiled as; this is the backend's
+    equivalent. It is read from where this file lives rather than from an environment
+    variable, because on 2026-12-20 the environment was the thing that went stale while the
+    code was already the new one - the live API ran 0d90ecc9 with an env that still named the
+    previous release. RELEASE_ID still wins when it is set explicitly.
+    """
+    explicit = (os.environ.get("RELEASE_ID") or "").strip()
+    if explicit:
+        return explicit
+    name = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    prefix = "manavivaha-back-"
+    return name[len(prefix):] if name.startswith(prefix) else ""
+
+
 @app.get("/api/health")
 def api_health(request: Request):
     """Public liveness only, in every environment.
@@ -14246,6 +14263,9 @@ def api_health(request: Request):
         "success": True,
         "service": "manavivaha-api",
         "version": "2.2-hardened",
+        # Which release answered. Without it /api/health cannot settle which release is live,
+        # and two agents cited it as provenance on 2026-12-20 when it carried no such fact.
+        "release": _release_identity(),
         "time": datetime.utcnow().isoformat(),
         "status": "ok",
         "message_telugu": "✅ Server బాగానే ఉంది",

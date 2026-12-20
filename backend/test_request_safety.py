@@ -113,6 +113,19 @@ try:
           and "pay_mode" not in production_body
           and "wa_queue" not in production_body,
           production_body)
+    # The public health answer must be able to say which release it is healthy about. A
+    # health endpoint that cannot name its own release is the field two agents cited as
+    # provenance on 2026-12-20 when it carried no such fact.
+    check("production health names the release it is answering for",
+          isinstance(production_body.get("release"), str),
+          production_body)
+    os.environ["RELEASE_ID"] = "deadbeef"
+    try:
+        check("an explicit RELEASE_ID wins over the directory name",
+              client.get("/api/health").json().get("release") == "deadbeef",
+              client.get("/api/health").json())
+    finally:
+        os.environ.pop("RELEASE_ID", None)
 finally:
     if _original_app_env is None:
         os.environ.pop("APP_ENV", None)
