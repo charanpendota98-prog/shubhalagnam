@@ -27,6 +27,7 @@ Usage:
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import sys
@@ -58,6 +59,47 @@ def walk(root: str, build_id: str) -> dict[str, tuple[str, bool]]:
     return out
 
 
+def json_key_diff(path_a: str, path_b: str, limit: int = 25) -> list[str]:
+    """Name the keys that differ between two JSON files, not just that they differ.
+
+    The comparison can say a file differs; it cannot say why, and on a failure the two
+    trees die with the runner. So the difference is spelled out here, in the log, while
+    both copies still exist. Bounded, because a whole-file dump helps nobody.
+    """
+    try:
+        with open(path_a, encoding="utf-8") as fh:
+            a = json.load(fh)
+        with open(path_b, encoding="utf-8") as fh:
+            b = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return ["  (not comparable as JSON: %s)" % exc]
+    out: list[str] = []
+
+    def walk(x, y, path=""):
+        if len(out) >= limit:
+            return
+        if isinstance(x, dict) and isinstance(y, dict):
+            for key in sorted(set(x) | set(y)):
+                here = path + "/" + key
+                if key not in x:
+                    out.append("  only in B: %s = %s" % (here, json.dumps(y[key])[:140]))
+                elif key not in y:
+                    out.append("  only in A: %s = %s" % (here, json.dumps(x[key])[:140]))
+                else:
+                    walk(x[key], y[key], here)
+        elif isinstance(x, list) and isinstance(y, list):
+            if x != y:
+                out.append("  list differs at %s: A=%s B=%s"
+                           % (path or "/", json.dumps(x)[:120], json.dumps(y)[:120]))
+        elif x != y:
+            out.append("  %s: A=%s B=%s" % (path or "/", json.dumps(x)[:120], json.dumps(y)[:120]))
+
+    walk(a, b)
+    if len(out) >= limit:
+        out.append("  (stopped at %d differences)" % limit)
+    return out or ["  (same parsed JSON; the bytes differ somewhere a parse does not show)"]
+
+
 def compare(a_root: str, b_root: str) -> tuple[bool, list[str]]:
     """Return (reproducible, report lines)."""
     id_a, id_b = read_build_id(a_root), read_build_id(b_root)
@@ -78,6 +120,18 @@ def compare(a_root: str, b_root: str) -> tuple[bool, list[str]]:
             lines.append("%s (%d):" % (label, len(items)))
             lines.extend("  " + item for item in items[:40])
     ok = not only_a and not only_b and not unexplained
+    if unexplained:
+        # Keep the evidence in the log: the two trees are gone the moment this job ends.
+        for item in unexplained[:10]:
+            for root, label in ((a_root, "A"), (b_root, "B")):
+                candidate = os.path.join(root, item)
+                if os.path.exists(candidate):
+                    with open(candidate, "rb") as fh:
+                        digest = hashlib.sha256(fh.read()).hexdigest()
+                    lines.append("KEY_DIFF %s [%s] sha256 %s size %d"
+                                 % (item, label, digest, os.path.getsize(candidate)))
+            lines.append("KEY_DIFF %s differences:" % item)
+            lines.extend(json_key_diff(os.path.join(a_root, item), os.path.join(b_root, item)))
     lines.append("REPRODUCIBLE: %s" % ("yes" if ok else "NO"))
     return ok, lines
 
@@ -116,6 +170,17 @@ def self_test() -> int:
             print("\n".join(lines))
             return 1
         print("SELF-TEST: one changed file in the release tree -> fails and names server.js, as it must")
+
+        # And a JSON file that differs in one key: the diff must name the key, not the file.
+        for tree, size in ((a, 100), (b, 101)):
+            with open(os.path.join(tree, ".next", "prerender-manifest.json"), "w", encoding="utf-8") as fh:
+                json.dump({"routes": {"/": {"htmlSize": size}}}, fh, sort_keys=True)
+        ok, lines = compare(a, b)
+        if ok or not any("/routes///htmlSize" in line for line in lines):
+            print("SELF-TEST FAILED: a differing JSON key was not named in the output")
+            print("\n".join(lines))
+            return 1
+        print("SELF-TEST: a differing JSON key is named, as it must be")
 
         # And a file that exists in only one of the two trees.
         with open(os.path.join(b, "public", "extra.txt"), "w", encoding="utf-8") as fh:
