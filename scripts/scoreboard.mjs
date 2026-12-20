@@ -15,16 +15,18 @@
  *   escaped-bugs      defects a merged, green PR shipped and a later verification found.
  *                     Source: docs/agent-procedures/escaped-bugs.json, one row per defect.
  *   test-coverage     what the gates actually measure. Source: a coverage artifact on disk.
- *   chatbot-accuracy  the eval set's own output. Source: qa/chatbot-eval/latest.json.
+ *   chatbot-accuracy  the eval's own result, tied to the question set it ran. Source:
+ *                     metrics/support_bot_eval.json, whose set.sha256 must match the fixture.
  *   first-try         of the PRs that ran the gate, the share whose FIRST run was green.
  *                     Source: workflow runs, grouped by head sha, earliest run per head.
  */
 
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 export const REGISTER = "docs/agent-procedures/escaped-bugs.json";
-export const EVAL_OUTPUT = "qa/chatbot-eval/latest.json";
+export const EVAL_METRIC = "metrics/support_bot_eval.json";
 export const COVERAGE_CANDIDATES = [
   "frontend/coverage/coverage-summary.json",
   "backend/coverage.xml",
@@ -75,22 +77,47 @@ export function testCoverage(root) {
 }
 
 export function chatbotAccuracy(root) {
-  const file = path.join(root, EVAL_OUTPUT);
+  const file = path.join(root, EVAL_METRIC);
   if (!fs.existsSync(file)) {
     return unknown(
-      `no eval output at ${EVAL_OUTPUT}: the eval must write its own strict and shown counts there, and this row reads them rather than accepting a number from a message`,
+      `no eval result at ${EVAL_METRIC}: the eval writes it on every run, and this row reads it rather than accepting a number from a message`,
     );
   }
+  let data;
   try {
-    const data = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (typeof data.strict !== "number" || typeof data.shown !== "number") {
-      return unknown(`${EVAL_OUTPUT} has no numeric strict and shown fields`);
-    }
-    const n = data.questions ? ` over ${data.questions} questions` : "";
-    return computed(`strict ${data.strict}, shown ${data.shown}${n}`, `${EVAL_OUTPUT} (${data.at || "undated"})`);
+    data = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (error) {
-    return unknown(`${EVAL_OUTPUT} does not parse: ${error.message}`);
+    return unknown(`${EVAL_METRIC} does not parse: ${error.message}`);
   }
+  const set = data.set || {};
+  if (!set.file || !set.sha256) {
+    return unknown(`${EVAL_METRIC} does not name its question set (set.file, set.sha256), so the number cannot be tied to a measurement`);
+  }
+  const fixture = path.join(root, set.file);
+  if (!fs.existsSync(fixture)) {
+    return unknown(`${EVAL_METRIC} names ${set.file}, which is not in the tree`);
+  }
+  const actual = createHash("sha256").update(fs.readFileSync(fixture)).digest("hex");
+  if (actual !== set.sha256) {
+    return unknown(
+      `the result was measured against a different question set: ${EVAL_METRIC} says ${String(set.sha256).slice(0, 12)}, ${set.file} hashes to ${actual.slice(0, 12)}; re-run the eval`,
+    );
+  }
+  const strict = data.strict || {};
+  const shown = data.shown || {};
+  if (typeof strict.rate !== "number" || typeof shown.rate !== "number") {
+    return unknown(`${EVAL_METRIC} has no numeric strict.rate and shown.rate`);
+  }
+  const questions = set.questions ?? strict.of;
+  const gate = data.gate || {};
+  const bar =
+    typeof gate.target === "number"
+      ? `, target ${gate.target}, ${gate.passes ? "passes" : "does not pass"}${gate.enforced ? " (enforced)" : " (not enforced)"}`
+      : "";
+  return computed(
+    `strict ${strict.rate} (${strict.correct}/${strict.of}), shown ${shown.rate} (${shown.correct}/${shown.of}) over ${questions} questions${bar}`,
+    `${EVAL_METRIC} (${data.generated_at || "undated"})`,
+  );
 }
 
 export function firstTry(runs) {
