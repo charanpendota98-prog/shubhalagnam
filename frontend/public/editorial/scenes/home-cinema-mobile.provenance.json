@@ -1,12 +1,13 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
-  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "source_filename": "mv-hero-mobile.png",
+  "created": "2026-12-20",
+  "source": "Frame zero of the site's own upright hero film, generated for this project in Arena (arena.ai) on Cherry's own account from a written brief. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "source_filename": "home-cinema-tall.mp4 (sha256 74161d60c291e274059fdbd797d28746f64e794e6333e5a76ee04c57bcdb7fce)",
+  "arena_chat": "https://arena.ai/c/01a292ed-6d3a-7268-93f6-139cec81db40",
   "derivative": "home-cinema-mobile.webp",
-  "derivation": "Resized, WebP quality 80-82",
-  "subject": "Upright crop of the home hero: the groom's hands lowering a jasmine garland onto the bride's braided hair, mandapam lamps behind",
+  "derivation": "First frame of the encoded upright clip, 720x900, WebP quality 80",
+  "subject": "Upright crop of the hero film: the bride's shoulder, braid and jasmine garland with the groom's hands settling the garland, mandapam lamps behind",
   "faith": "Hindu",
-  "used_on": "/ hero at 767px and narrower (upright crop of home-cinema)",
-  "people": "Hands and the back of the head only; no face in the frame."
+  "used_on": "/ hero at 767px and narrower",
+  "people": "Back of the head and shoulder only; no identifiable face."
 }

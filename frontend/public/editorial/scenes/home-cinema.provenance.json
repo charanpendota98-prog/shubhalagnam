@@ -1,13 +1,13 @@
 {
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-16",
-  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "brief": "Cinema pass for the home hero: one full-bleed scene built from a detail (hands and garland), faces rare and small, shot close and shallow so it reads as a photograph taken at a real Telugu wedding. Replacement for the three-frame collage the user rejected.",
-  "source_filename": "mv-cine-a.png",
+  "created": "2026-12-20",
+  "source": "Frame zero of the site's own hero film, generated for this project in Arena (arena.ai) on Cherry's own account from a written brief. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "source_filename": "hero-01a292ed-6d63-7da0-aa9a-5ca3c2653033.mp4 (sha256 fc43fc64c741375224365b85d058d6a398635d27ae044bb1bc5cf2053916275f)",
+  "arena_chat": "https://arena.ai/c/01a292ed-6d3a-7268-93f6-139cec81db40",
   "derivative": "home-cinema.webp",
-  "derivation": "Resized to 1800x771, WebP quality 80",
-  "subject": "Groom's hands lifting a thick jasmine garland over the bride's head, mandapam and lamps dissolving into warm bokeh behind",
+  "derivation": "First frame of the encoded hero clip, scaled to 1600x900, WebP quality 80",
+  "subject": "A bride seated at a Telugu wedding mandapam seen from behind and slightly to her right, jasmine woven down her braid, red and gold Kanchipuram silk, the groom's hands settling a jasmine garland on her head, brass oil lamps and marigold strings behind",
   "faith": "Hindu",
   "used_on": "/ hero, full-bleed behind the copy at 768px and wider",
-  "people": "Hands and the back of the head only, or no person at all; no face in the frame, and no member profile, testimonial or specific real wedding is depicted."
+  "people": "Back of the head and a three-quarter profile only; no identifiable face, and no member profile, testimonial or specific real wedding is depicted. The film was briefed as a fictional wedding."
 }
