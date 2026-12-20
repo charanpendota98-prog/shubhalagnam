@@ -69,6 +69,14 @@ else
   exit 1
 fi
 
+# The pages where an unintended change is a legal or trust problem are recorded before Caddy
+# moves and checked after the public gate. A release that is meant to change one of them says so
+# by editing the capture file deliberately, not by explaining the difference afterwards.
+CAP_BUILD="$EXPECT"
+say "capturing the public routes that must not change (build $CAP_BUILD)"
+bash /home/ubuntu/bin/mv-capture-routes.sh capture "https://manavivaha.in" "$CAP_BUILD" \
+  || say "WARN: route capture failed; the compare after the gate will refuse and the flip will roll back"
+
 BAK="/etc/caddy/Caddyfile.bak-$(date -u +%Y%m%dT%H%M%SZ)"
 sudo cp /etc/caddy/Caddyfile "$BAK" || { result "did_not_flip" "could not back up Caddyfile" "$seen"; exit 1; }
 say "caddy backup -> $BAK"
@@ -91,7 +99,11 @@ if [ "$pub" = "$EXPECT" ]; then
   api_pub=$(curl -s -m 8 https://manavivaha.in/api/health 2>/dev/null | grep -o '"service":"manavivaha-api"' | head -1)
   say "public /healthz=$pub  public /api/health service marker='$api_pub'"
 fi
-if [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ]; then
+cap_ok=1
+if ! bash /home/ubuntu/bin/mv-capture-routes.sh compare "https://manavivaha.in" "$CAP_BUILD"; then
+  cap_ok=0; say "a captured route changed on the new colour"
+fi
+if [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ] && [ "$cap_ok" = "1" ]; then
   say "public buildId and an API path both answer through Caddy -> stopping old colour"
   pm2 delete "$OLD_F" >/dev/null 2>&1
   pm2 delete "$OLD_B" >/dev/null 2>&1
@@ -99,12 +111,12 @@ if [ "$pub" = "$EXPECT" ] && [ -n "$api_pub" ]; then
   result "completed" "public buildId $pub and public /api/health ok on $NF_PORT/$NB_PORT; old colour stopped; caddy backup $BAK" "$pub"
   say "flip completed"; exit 0
 fi
-say "public buildId='$pub' api_marker='$api_pub' failed the post-flip gate -> rolling Caddy back to $OF_PORT/$OB_PORT (old colour still running)"
+say "public buildId='$pub' api_marker='$api_pub' cap_ok='$cap_ok' failed the post-flip gate -> rolling Caddy back to $OF_PORT/$OB_PORT (old colour still running)"
 sudo cp "$BAK" /etc/caddy/Caddyfile
 sudo systemctl reload caddy || sudo caddy reload --config /etc/caddy/Caddyfile
 back=$(pub_bid)
 pm2 delete "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NF_ECO")" >/dev/null 2>&1
 pm2 delete "$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0]['name'])" "$NB_ECO")" >/dev/null 2>&1
 pm2 save >/dev/null 2>&1
-result "rolled_back" "public gate failed (buildId='$pub' api='$api_pub', expected $EXPECT); Caddy restored from $BAK; public now $back" "$pub"
+result "rolled_back" "public gate failed (buildId='$pub' api='$api_pub' cap_ok='$cap_ok', expected $EXPECT); Caddy restored from $BAK; public now $back" "$pub"
 exit 1
