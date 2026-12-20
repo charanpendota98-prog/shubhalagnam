@@ -15,10 +15,20 @@
   --header-h: 64px;
 }
 
+/* In @layer base, not raw. Tailwind v4 puts its utilities in @layer utilities,
+   and an UNLAYERED rule beats every layered one regardless of specificity - so
+   this reset, written raw, defeated every min-w-* utility in the stylesheet.
+   The logout button carried min-w-11 and computed min-width 0, which is how a
+   12px control shipped on every desktop width. Layering the reset is the fix;
+   a !important at each element it broke would have been the symptom.
+   box-sizing stays here with it: same layer as Tailwind's own preflight, which
+   also sets it. */
+@layer base {
 *, *::before, *::after {
   box-sizing: border-box;
   min-width: 0;
   -webkit-tap-highlight-color: transparent;
+}
 }
 
 /* ============================================================
@@ -410,15 +420,6 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
 }
 .float { animation: float 3s ease-in-out infinite; }
 
-/* ---------- Accordion ---------- */
-.faq-body {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
-  opacity: 0;
-}
-.faq-body.open { max-height: 420px; opacity: 1; }
-
 /* ---------- Scrollbars ---------- */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -761,12 +762,21 @@ button:not(:disabled):active { transform: scale(0.97); }
   inset-inline: 0;
   max-height: 0;
   overflow: hidden;
+  /* Hidden the moment it closes, not 240ms later. The old rule delayed
+     visibility to the end of the collapse so the animation could be seen, and
+     the cost was a quarter second in which a closed menu still held layout
+     boxes and accepted taps: at 320 the account link inside it measured 26px
+     and was hittable while invisible. A menu that is closed is closed. The
+     collapse still animates on the way in, because that is the half a person
+     actually watches. */
   visibility: hidden;
-  transition: max-height .24s ease, visibility 0s linear .24s;
+  pointer-events: none;
+  transition: max-height .24s ease;
 }
 .header-menu-disclosure[open] > .mobile-menu {
   max-height: calc(100dvh - var(--header-h, 64px));
   visibility: visible;
+  pointer-events: auto;
   transition: max-height .24s ease;
 }
 /* Native disclosure state keeps the control usable before React loads. */
@@ -4078,6 +4088,79 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .header-login-pill { display: none; }
 }
 
+
+
+/* Header targets and type, measured 2026-12-18 in both locales at 320, 390,
+   768, 1023, 1152, 1280, 1366 and 1440.
+   Before: the language pills were 42x23 at 10px, the register pill 56x44 at
+   11px at 390 (10px at 320), the desktop rail's items 34px tall, and the rail
+   overflowed its own box by 73px from 1366 up.
+   Two reasons the 44px floor was not actually met. The language buttons carried
+   an invisible ::after hit pad, but .lang-toggle sets overflow:hidden, so the
+   pad was clipped and the real target stayed 23px. And 10px Telugu is not small
+   type, it is illegible type: this script needs more height than Latin before
+   conjuncts and vowel signs separate, which is the same reason a కమ్మ/కమ్ము
+   reading only settles at 14px. So the floor is 12px, the default is 14px, and
+   the target is the control itself rather than a pad behind it. */
+@media (max-width: 1365px) {
+  .brand-header .lang-toggle,
+  .brand-header .lang-toggle--compact {
+    width: 124px;
+    flex-basis: 124px;
+    height: 46px;
+    /* Padding goes to zero so each language is a real 44px target rather than
+       a 23px label with an invisible pad behind it. */
+    padding: 0;
+  }
+  .brand-header .lang-toggle button {
+    height: 44px;
+    /* The base rule pins 23px with !important, so this has to answer in kind. */
+    min-height: 44px !important;
+    font-size: 14px;
+  }
+  .brand-header .header-home { min-width: 44px; min-height: 44px; }
+  .brand-header [data-session-chip] a { display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* The pad is gone because the control is now its own target; leaving it would
+     let two 44px targets overlap across the seam between the two languages. */
+  .brand-header .lang-toggle button::after { display: none; }
+  /* 14px wherever the row can hold it, which is every width from 360 up; the
+     row has 66px of slack at 390 even with both languages and the register
+     label at 14. */
+  .brand-header .header-auth-pill { font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .brand-header .lang-toggle,
+  .brand-header .lang-toggle--compact { width: 116px; flex-basis: 116px; }
+  .brand-header .lang-toggle button { font-size: 13px; }
+  .brand-header .header-auth-pill { font-size: 13px; }
+}
+/* From 1366 the rail is on screen. It needs its own width instead of being
+   squeezed by a brand link that grows into the slack, its items need the same
+   44px floor as the phone controls, and the longest item (Second Marriage) is
+   one tap away in More, which is where the rail already sends three others. */
+@media (min-width: 1366px) {
+  .brand-header .header-home { flex: 0 0 auto; }
+  .brand-header nav[aria-label] a,
+  .brand-header nav[aria-label] button,
+  .brand-header nav[aria-label] summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+  .brand-header .header-login-pill { min-height: 44px; }
+  .brand-header .header-auth-pill--register {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .brand-header .lang-toggle { height: 46px; padding: 0; }
+  .brand-header .lang-toggle button { height: 44px; min-height: 44px !important; font-size: 13px; }
+  .brand-header .lang-toggle button::after { display: none; }
+  .brand-header .header-home { min-width: 44px; min-height: 44px; }
+  .brand-header [data-session-chip] a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 /* Give native sort labels their own row on narrow phones, without squeezing Filters. */
 .match-results-controls { flex-wrap: wrap; max-width: 100%; }
 .match-results-filter { flex-shrink: 0; white-space: nowrap; }
@@ -4237,6 +4320,24 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
 
 /* ---- Cinematic hero backdrop (staging) ---- */
 .wedding-editorial > .hero-bd { position: absolute; inset: 0 0 21% 0; z-index: -1; overflow: hidden; background: #1a040c; }
+
+/* Definite height for the home hero, so the container resolves before any
+   ancestor and before the photograph arrives. Without it the media layer is
+   108% of a box that is still 0px tall at first paint, so the image lands into
+   nothing and the page shifts when the band settles: measured 0.10-0.28 CLS on
+   4G and 0.116-0.143 on Slow 4G, on the first screen of the site.
+
+   One rule, no breakpoints: a line through the two settled heights,
+   1,258.86px at 390 and 944.13px at 1280. Slope = (944.13 - 1258.86) / (1280 -
+   390) = -0.35363, intercept = 1396.78px. It holds at every width between them
+   rather than stepping at two constants.
+
+   !important because this element is inset-positioned further down this file
+   (the cinema overrides) and because the height has to beat an ancestor-driven
+   box, which is the whole point of the rule. */
+.wedding-editorial > .hero-bd {
+  height: calc(1396.78px - 35.363vw) !important;
+}
 .hero-bd { overflow: hidden; }
 .hero-bd picture { display: contents; }
 .hero-bd__media { position: absolute; inset: -4% -30px; width: calc(100% + 60px); max-width: none; height: 108%; object-fit: cover; transform: translate3d(var(--mx, 0px), calc(var(--hy, 0px) + var(--my, 0px)), 0) scale(var(--hs, 1)); will-change: transform; }
@@ -4268,8 +4369,14 @@ html[data-lang="te"] .wedding-motion__caption p{font-family:inherit;font-size:18
   background-clip: text;
   color: transparent;
 }
-.wedding-editorial__intro > * { animation: heroRise .9s cubic-bezier(.2,.7,.2,1) both; }
-.wedding-editorial__intro > *:nth-child(2) { animation-delay: .08s; } .wedding-editorial__intro > *:nth-child(3) { animation-delay: .2s; } .wedding-editorial__intro > *:nth-child(4) { animation-delay: .32s; } .wedding-editorial__intro > *:nth-child(5) { animation-delay: .44s; } .wedding-editorial__intro > *:nth-child(6) { animation-delay: .56s; } .wedding-editorial__intro > *:nth-child(7) { animation-delay: .68s; }
+.wedding-editorial__intro > * { animation: mvEnterT .64s cubic-bezier(.22,1,.36,1) both; }
+.wedding-editorial__intro > *:nth-child(2) { animation-delay: .07s; } .wedding-editorial__intro > *:nth-child(3) { animation-delay: .14s; } .wedding-editorial__intro > *:nth-child(4) { animation-delay: .22s; } .wedding-editorial__intro > *:nth-child(5) { animation-delay: .30s; } .wedding-editorial__intro > *:nth-child(6) { animation-delay: .38s; } .wedding-editorial__intro > *:nth-child(7) { animation-delay: .46s; }
+/* Transform only, and no opacity anywhere: the h1 used to start at opacity 0
+   with a 6px blur, which held the largest element off the screen for the first
+   frame of a 900ms animation. Measured at 390 on 4x CPU and Slow 4G, dropping
+   the opacity and the blur moved LCP from 3,448ms to 3,204ms on a like-for-like
+   build; the entrance itself is the same idea, 640ms, 16px of travel, staged. */
+@keyframes mvEnterT { from { transform: translate3d(0, 16px, 0); } to { transform: none; } }
 @keyframes heroRise { from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @media (max-width: 767px) { .wedding-editorial > .hero-bd { inset: 0 0 24% 0; } .hero-bd__veil { background: linear-gradient(180deg, rgba(26,4,12,.7), rgba(26,4,12,.92)); } }
 @media (prefers-reduced-motion: reduce) { .hero-bd__media { transform: none; } .hero-bd__glow, .wedding-editorial__intro > * { animation: none; } }
@@ -4793,3 +4900,84 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   R1 — type and colour foundation. Tokens only: no layout, no component
+   structure. The scale exists so that every later release has one place to
+   change the type, and the Telugu minimums exist because 10px Telugu is not
+   small type, it is unreadable type: this script needs more height than Latin
+   before conjuncts and vowel signs separate.
+   --------------------------------------------------------------------------- */
+:root {
+  /* Two families doing two jobs. The serif carries the emotional lines; the
+     sans carries everything a member has to operate. */
+  --ds-font-family-display: Georgia, 'Times New Roman', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', serif;
+  --ds-font-family-ui: 'Poppins', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', system-ui, sans-serif;
+
+  /* One scale with a jump in it: a caption, a body, a card title, a section
+     opener and a display line. Nothing between 14 and 18, so a card title
+     cannot quietly become a heading. */
+  --ds-text-caption: 12px;
+  --ds-text-body: 14px;
+  --ds-text-title: 18px;
+  --ds-text-opener: 28px;
+  --ds-text-display: clamp(38px, 4.6vw, 68px);
+
+  /* Gold is emphasis, not decoration: one meaning per screen. */
+  --ds-gold-emphasis: #E1BD82;
+}
+
+html[data-lang="te"] {
+  /* Telugu floors. 12 is the smallest legible size for labels and captions;
+     14 is the floor for anything a member reads as a sentence. */
+  --ds-text-caption: 12px;
+  --ds-text-body: 14px;
+}
+
+/* Keyed on the script, not on the page language: the Telugu in the language
+   switcher is Telugu on an English page too, and it was the 10px case that
+   started this. !important because Tailwind's arbitrary values (text-[10px])
+   outrank a single class selector, and a floor that loses the cascade is not a
+   floor. max() means it only ever raises a size, never caps one. */
+/* The language toggle is the one exception, and it is a measured one: its two
+   columns are a fixed 92px (108px at 1280), and the Telugu label at 12px
+   collided with "English" inside the same pill. That control is resized as a
+   unit by the header patch (0162), which raises it to 13-14px inside wider
+   columns; until that lands the floor leaves it exactly as it is. */
+.telugu:not(.lang-toggle *),
+[lang="te-IN"]:not(.lang-toggle *),
+.brand-name-telugu {
+  font-size: max(12px, 1em) !important;
+}
+
+
+
+p.telugu,
+.wedding-editorial__lead.telugu,
+.mv-rule.telugu {
+  font-size: max(14px, 1em) !important;
+}
+
+/*
+   Subtraction: nine decorative loops off, four kept.
+   Measured with scripts/ab-median.mjs (three interleaved rounds, idle window,
+   390, 4x CPU): the worst frame in an idle second fell from about 150ms to
+   about 33ms, style work fell by a third, and script time fell 190ms per idle
+   second. The p95 improvement is directional but was NOT callable at three
+   rounds, because the baseline's own spread was 133ms; what is callable is the
+   worst frame and the count.
+   Each rule below is one loop, on its own line, so any single one can come back
+   without reverting the rest.
+   What the page loses: the home hero has ONE piece of motion above the fold
+   after the entrance finishes instead of four. That is a real change to how the
+   site feels and it is the price of the frame budget.
+   --------------------------------------------------------------------------- */
+.mv-ambience__beam { animation: none; }              /* 24s rotate and scale */
+.mv-ambience__veil { animation: none; }              /* 34s and 41s drift, both veils */
+.mv-ambience__mote { animation: none; }              /* four motes, 26s each */
+.hero-bd__glow { animation: none; }                  /* 6s radial pulse over the photo */
+.wedding-note img { animation: none; }               /* 7s float on the note image */
+.mv-stage__sweep { animation: none; }                /* 11s sweep across the stage */
+/* hpDust stays as a static texture rather than disappearing: the grain is part
+   of the band's look, the 26s background-position loop is the cost. */
+.mv-home-workspace .hp-dark::before { animation: none; }
