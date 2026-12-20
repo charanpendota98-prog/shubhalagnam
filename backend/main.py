@@ -9714,7 +9714,7 @@ def admin_photo_content(tsap_id: str, request: Request, kind: str = "photo", rev
 @app.post("/api/admin/photos/review")
 def admin_photos_review(payload: dict, request: Request):
     """📸 ADMIN — approve/reject photo or selfie (wrong-person/group/celebrity → reject)."""
-    require_admin(request, staff_ok=True)
+    actor_role = require_admin(request, staff_ok=True)
     with _PHOTO_REVIEW_LOCK:
         d = payload or {}
         u = next((x for x in DB_USERS if x.get("tsap_id") == str(d.get("tsap_id", ""))), None)
@@ -9761,6 +9761,15 @@ def admin_photos_review(payload: dict, request: Request):
             if kind == "photo":
                 _regenerate_profile_card(u)
             raise HTTPException(503, "Photo review could not be saved safely. Please try again.")
+        # One line per reviewer click, on the same audit trail the control actions use:
+        # who, when, which profile, which kind, the decision and the revision it was
+        # made against. Written only after the decision is durable, so a 400/409/503
+        # never reads as a decision later. Before this, a click left no trace anywhere.
+        CONTROL_AUTH.audit("control_photo_review", actor_role, request,
+                           tsap_id=u.get("tsap_id"), kind=kind, decision=decision,
+                           revision=d.get("revision"),
+                           status=u.get("photo_status") if kind == "photo" else u.get("selfie_status"),
+                           reason=(u.get("photo_reason") if kind == "photo" else u.get("selfie_reason")))
         # Say what actually happens. The reason is stored and the member sees it on
         # their own photo screen; nothing is sent to them when this decision is made.
         return {"success": True, "tsap_id": u["tsap_id"], "kind": kind, "decision": decision,
