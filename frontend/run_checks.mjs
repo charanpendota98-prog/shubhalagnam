@@ -37,8 +37,6 @@ const browser = await chromium.launch();
   }
   await g.ctx.close();
 }
-
-await browser.close();
 {
   const g = await openValidatedPage(browser, `${BASE}/en/login`, {});
   note("B gate: ok=" + g.ok + " reasons=" + JSON.stringify(g.reasons));
@@ -70,3 +68,5 @@ await browser.close();
   }
   await g.ctx.close();
 }
+
+await browser.close();
