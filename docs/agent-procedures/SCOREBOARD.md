@@ -1,6 +1,6 @@
 # Scoreboard
 
-Four numbers the owner asked for on 2026-12-21 01:59, which rules and gates cannot answer: is the team getting better. Thirty-six rules and a full gate tell you what was decided and what was checked. They do not tell you whether a rule took.
+Four numbers the owner asked for on 2026-12-21 01:59, which rules and gates cannot answer: is the team getting better. Thirty-nine rules and a full gate tell you what was decided and what was checked. They do not tell you whether a rule took.
 
 **The rule that makes it worth having.** No number here is typed. `scripts/scoreboard.mjs` computes each row from a named source, and prints UNKNOWN with the reason when it cannot compute one. A scoreboard someone can type into is worse than none, because it will look like progress. A row that stays UNKNOWN for three days is itself the finding.
 
@@ -26,11 +26,22 @@ Four numbers the owner asked for on 2026-12-21 01:59, which rules and gates cann
 
 ## 3. Chatbot accuracy
 
-**Definition.** The support bot's answers against the eval set, as two numbers: strict, where the answer contains the required fact and no contradiction, and shown, where the required fact appears anywhere in the reply. The set's size travels with the numbers.
+**Definition.** The support bot's answers against its question set, as strict (the required fact is present and nothing contradicts it) and shown (the fact appears anywhere in the reply), each with its counts, plus the gate's target, so the number is read against its bar rather than on its own.
 
-**Source.** `qa/chatbot-eval/latest.json`, written by the eval run itself: `{ "questions": 117, "strict": 0.735, "shown": 0.915, "at": "<ISO>" }`.
+**Source.** `metrics/support_bot_eval.json`, written by the eval on every run, including in CI:
 
-**Today.** UNKNOWN. The numbers 0.735 strict and 0.915 shown over 117 questions were reported to me by main on 2026-12-21, and no file in the tree at `2cce76e` contains them. A number quoted from a message is what this row exists to refuse.
+```json
+{ "metric": "support_bot_eval", "generated_at": "<ISO>",
+  "set": { "name": "...", "version": 1, "file": "qa/chatbot-eval/questions.json", "sha256": "...", "questions": 117 },
+  "strict": { "correct": 86, "of": 117, "rate": 0.735 },
+  "shown": { "correct": 107, "of": 117, "rate": 0.9145 },
+  "by_language": { "en": {}, "te": {}, "tenglish": {} },
+  "gate": { "target": 0.95, "enforced": false, "passes": false } }
+```
+
+**Why the set hash is in the file.** A score without its question set cannot be compared to anything. The row re-hashes `set.file` and prints UNKNOWN when the two disagree, so a changed set reads as "re-run the eval" rather than as a drop in accuracy. That is the "different measurement" problem solved in the data instead of in a sentence.
+
+**Today.** The bot lane's committed result is strict 86/117 = 0.735 and shown 107/117 = 0.9145 against a 0.95 target that is not enforced and does not pass. The scoreboard prints those numbers only when `metrics/support_bot_eval.json` is in the tree and its set hash matches the fixture; until that file lands, the row says UNKNOWN with that reason.
 
 ## 4. First-try success rate
 
@@ -45,13 +56,13 @@ curl -s "https://api.github.com/repos/charanpendota98-prog/shubhalagnam/actions/
 node scripts/scoreboard.mjs --runs runs.json
 ```
 
-## Today, 2026-12-21 02:03 IST
+## Today, 2026-12-21 02:08 IST
 
 | Metric | Value | Source |
 | --- | --- | --- |
 | escaped-bugs | UNKNOWN | UNKNOWN: no register at docs/agent-procedures/escaped-bugs.json: a row needs the PR that shipped it, the date it was found, who found it and the verification that caught it |
 | test-coverage | UNKNOWN | UNKNOWN: no coverage artifact is produced by any gate: frontend/package.json has no coverage script and the backend runs no --cov, so there is nothing to read |
-| chatbot-accuracy | UNKNOWN | UNKNOWN: no eval output at qa/chatbot-eval/latest.json: the eval must write its own strict and shown counts there, and this row reads them rather than accepting a number from a message |
+| chatbot-accuracy | UNKNOWN | UNKNOWN: no eval result at metrics/support_bot_eval.json: the eval writes it on every run, and this row reads it rather than accepting a number from a message |
 | first-try | 51/83 = 61.4% (13 cancelled and 4 still running, excluded from the denominator) | workflow runs, earliest run per head sha (100 heads, 2026-12-20T03:15:25Z to 2026-12-20T20:30:55Z) |
 
 ## What would turn each UNKNOWN into a number
