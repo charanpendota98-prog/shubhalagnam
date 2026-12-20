@@ -15,10 +15,20 @@
   --header-h: 64px;
 }
 
+/* In @layer base, not raw. Tailwind v4 puts its utilities in @layer utilities,
+   and an UNLAYERED rule beats every layered one regardless of specificity - so
+   this reset, written raw, defeated every min-w-* utility in the stylesheet.
+   The logout button carried min-w-11 and computed min-width 0, which is how a
+   12px control shipped on every desktop width. Layering the reset is the fix;
+   a !important at each element it broke would have been the symptom.
+   box-sizing stays here with it: same layer as Tailwind's own preflight, which
+   also sets it. */
+@layer base {
 *, *::before, *::after {
   box-sizing: border-box;
   min-width: 0;
   -webkit-tap-highlight-color: transparent;
+}
 }
 
 /* ============================================================
@@ -4110,6 +4120,7 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   }
   .brand-header .header-home { min-width: 44px; min-height: 44px; }
   .brand-header [data-session-chip] a { display: inline-flex; align-items: center; min-height: 44px; }
+
   /* The pad is gone because the control is now its own target; leaving it would
      let two 44px targets overlap across the seam between the two languages. */
   .brand-header .lang-toggle button::after { display: none; }

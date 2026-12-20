@@ -16,8 +16,17 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
      Written as a box measurement rather than a hit-pad check because the pads
      that used to stand in for targets were clipped by .lang-toggle's
      overflow:hidden, so the box is the only thing that was ever hittable. */
-  const controls=await header.evaluate(h=>[...h.querySelectorAll('a,button,summary')].filter(e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'}).map(e=>{const r=e.getBoundingClientRect();return{t:((e.textContent||'').trim()||e.getAttribute('aria-label')||e.tagName).replace(/\s+/g,' ').slice(0,24),w:Math.round(r.width),h:Math.round(r.height),fs:parseFloat(getComputedStyle(e).fontSize)}}));
-  for(const c of controls){expect(c.w,`${c.t} width ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(44);expect(c.h,`${c.t} height ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(44);expect(c.fs,`${c.t} font ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(12)}
+  const controls=await header.evaluate(h=>[...h.querySelectorAll('a,button,summary')].filter(e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'}).map(e=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return{t:((e.textContent||'').trim()||e.getAttribute('aria-label')||e.tagName).replace(/\s+/g,' ').slice(0,24),w:Math.round(r.width),h:Math.round(r.height),fs:parseFloat(cs.fontSize),mw:parseFloat(cs.minWidth),declaresMinW:/\bmin-w-/.test((e.className||'').toString())}}));
+  for(const c of controls){
+   /* A control that declares a min-w-* utility must actually get one. A global
+      reset in globals.css sets `min-width: 0` on every element, which defeats
+      every min-w-* utility in the stylesheet: the logout button carried min-w-11
+      and rendered 12px wide at 640 and above, for as long as it existed, because
+      nothing measured the computed min-width. This assertion is the cheap guard
+      for that class of defect - the next min-w-* anybody writes goes red here
+      instead of silently shrinking. */
+   if(c.declaresMinW)expect(c.mw,`${c.t} declares a min-w-* utility but computes min-width ${c.mw}px ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThan(0);
+   expect(c.w,`${c.t} width ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(44);expect(c.h,`${c.t} height ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(44);expect(c.fs,`${c.t} font ${lang} ${authenticated?'member':'guest'} ${width}`).toBeGreaterThanOrEqual(12)}
   /* The loop above only measures what is visible, which means a control inside
      a closed menu is skipped - and a menu closed by animation can leave that
      control hit-testable while invisible (it did: 26px at 320, both locales,
