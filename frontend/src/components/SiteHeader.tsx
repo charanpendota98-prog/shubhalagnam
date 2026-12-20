@@ -487,7 +487,7 @@ export default function SiteHeader() {
               </Link>
               <button type="button"
                 onClick={() => { logout(); setLoggedOutToken(token); router.replace("/"); }}
-                className="tap-pad relative ml-1 inline-flex items-center justify-center rounded-full bg-emerald-200 p-1 hover:bg-emerald-300"
+                className="tap-pad relative ml-1 inline-flex min-w-11 min-h-11 items-center justify-center rounded-full bg-emerald-200 hover:bg-emerald-300"
                 aria-label="Logout"
               >
                 <LogOut className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />

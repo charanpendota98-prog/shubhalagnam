@@ -410,15 +410,6 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
 }
 .float { animation: float 3s ease-in-out infinite; }
 
-/* ---------- Accordion ---------- */
-.faq-body {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
-  opacity: 0;
-}
-.faq-body.open { max-height: 420px; opacity: 1; }
-
 /* ---------- Scrollbars ---------- */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
@@ -761,12 +752,21 @@ button:not(:disabled):active { transform: scale(0.97); }
   inset-inline: 0;
   max-height: 0;
   overflow: hidden;
+  /* Hidden the moment it closes, not 240ms later. The old rule delayed
+     visibility to the end of the collapse so the animation could be seen, and
+     the cost was a quarter second in which a closed menu still held layout
+     boxes and accepted taps: at 320 the account link inside it measured 26px
+     and was hittable while invisible. A menu that is closed is closed. The
+     collapse still animates on the way in, because that is the half a person
+     actually watches. */
   visibility: hidden;
-  transition: max-height .24s ease, visibility 0s linear .24s;
+  pointer-events: none;
+  transition: max-height .24s ease;
 }
 .header-menu-disclosure[open] > .mobile-menu {
   max-height: calc(100dvh - var(--header-h, 64px));
   visibility: visible;
+  pointer-events: auto;
   transition: max-height .24s ease;
 }
 /* Native disclosure state keeps the control usable before React loads. */
@@ -4078,6 +4078,78 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .header-login-pill { display: none; }
 }
 
+
+
+/* Header targets and type, measured 2026-12-18 in both locales at 320, 390,
+   768, 1023, 1152, 1280, 1366 and 1440.
+   Before: the language pills were 42x23 at 10px, the register pill 56x44 at
+   11px at 390 (10px at 320), the desktop rail's items 34px tall, and the rail
+   overflowed its own box by 73px from 1366 up.
+   Two reasons the 44px floor was not actually met. The language buttons carried
+   an invisible ::after hit pad, but .lang-toggle sets overflow:hidden, so the
+   pad was clipped and the real target stayed 23px. And 10px Telugu is not small
+   type, it is illegible type: this script needs more height than Latin before
+   conjuncts and vowel signs separate, which is the same reason a కమ్మ/కమ్ము
+   reading only settles at 14px. So the floor is 12px, the default is 14px, and
+   the target is the control itself rather than a pad behind it. */
+@media (max-width: 1365px) {
+  .brand-header .lang-toggle,
+  .brand-header .lang-toggle--compact {
+    width: 124px;
+    flex-basis: 124px;
+    height: 46px;
+    /* Padding goes to zero so each language is a real 44px target rather than
+       a 23px label with an invisible pad behind it. */
+    padding: 0;
+  }
+  .brand-header .lang-toggle button {
+    height: 44px;
+    /* The base rule pins 23px with !important, so this has to answer in kind. */
+    min-height: 44px !important;
+    font-size: 14px;
+  }
+  .brand-header .header-home { min-width: 44px; min-height: 44px; }
+  .brand-header [data-session-chip] a { display: inline-flex; align-items: center; min-height: 44px; }
+  /* The pad is gone because the control is now its own target; leaving it would
+     let two 44px targets overlap across the seam between the two languages. */
+  .brand-header .lang-toggle button::after { display: none; }
+  /* 14px wherever the row can hold it, which is every width from 360 up; the
+     row has 66px of slack at 390 even with both languages and the register
+     label at 14. */
+  .brand-header .header-auth-pill { font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .brand-header .lang-toggle,
+  .brand-header .lang-toggle--compact { width: 116px; flex-basis: 116px; }
+  .brand-header .lang-toggle button { font-size: 13px; }
+  .brand-header .header-auth-pill { font-size: 13px; }
+}
+/* From 1366 the rail is on screen. It needs its own width instead of being
+   squeezed by a brand link that grows into the slack, its items need the same
+   44px floor as the phone controls, and the longest item (Second Marriage) is
+   one tap away in More, which is where the rail already sends three others. */
+@media (min-width: 1366px) {
+  .brand-header .header-home { flex: 0 0 auto; }
+  .brand-header nav[aria-label] a,
+  .brand-header nav[aria-label] button,
+  .brand-header nav[aria-label] summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+  .brand-header .header-login-pill { min-height: 44px; }
+  .brand-header .header-auth-pill--register {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .brand-header .lang-toggle { height: 46px; padding: 0; }
+  .brand-header .lang-toggle button { height: 44px; min-height: 44px !important; font-size: 13px; }
+  .brand-header .lang-toggle button::after { display: none; }
+  .brand-header .header-home { min-width: 44px; min-height: 44px; }
+  .brand-header [data-session-chip] a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 /* Give native sort labels their own row on narrow phones, without squeezing Filters. */
 .match-results-controls { flex-wrap: wrap; max-width: 100%; }
 .match-results-filter { flex-shrink: 0; white-space: nowrap; }
