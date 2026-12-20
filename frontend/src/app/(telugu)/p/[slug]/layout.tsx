@@ -78,12 +78,13 @@ export default async function CmsSlugLayout({
 import {translateMetadata} from "@/lib/locale-metadata";
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}){
   const p=await params;
-  // A slug the backend says does not exist renders the not-found boundary, so this
-  // page's own robots tag must agree with it. Without this the shell shipped the
-  // layout's "index, follow" next to the boundary's "noindex": two directives that
-  // disagree on a 404, which is the one place they must not.
+  // A slug the backend says does not exist renders the not-found boundary. This branch
+  // sets the title and drops the canonical and declares NO robots directive: the
+  // response is a 404 and Next emits "noindex" for it, so a second declaration here was
+  // a duplicate tag. The shell no longer declares index/follow either, so there is
+  // nothing left for a 404 to contradict.
   if ((await pageState(String(p.slug || ""))) === "missing") {
-    return translateMetadata({title:"పేజీ కనబడలేదు", robots:{index:false, follow:false}, alternates:{canonical:null}}, "/p/"+encodeURIComponent(p.slug), "te");
+    return translateMetadata({title:"పేజీ కనబడలేదు", alternates:{canonical:null}}, "/p/"+encodeURIComponent(p.slug), "te");
   }
   return translateMetadata(await originalMetadata({params:Promise.resolve(p)}),"/p/"+encodeURIComponent(p.slug),"te");
 }
