@@ -53,8 +53,11 @@ test('every 404-capable segment declares a not-found title of its own', () => {
 // Next's bare error document instead, which is the defect this replaces.
 test('a caste slug that is not a caste page is decided by the proxy, not by a throw', () => {
   const proxy = read('src/proxy.ts');
-  assert.match(proxy, /import \{parseSlug\}/, 'the proxy must use the route slug grammar');
-  assert.match(proxy, /castes\\\/\(\[\^\/\]\+\)\\\/\?\$/, 'the proxy rule must match exactly one segment, so pagination is untouched');
+  assert.match(proxy, /casteRouteMissing/, 'the proxy must use the shared community-route decision');
+  // The one-segment rule lives with the decision now, and a second copy of it in the proxy
+  // is how the two answers drift apart.
+  const helper = read('src/lib/caste-route-404.ts');
+  assert.match(helper, /castes\\\/\(\[\^\/\]\+\)/, 'the rule must match exactly one segment, so pagination is untouched');
   const te = read('src/app/(telugu)/castes/[slug]/page.tsx').split('\n').filter((line) => !line.trim().startsWith('//')).join('\n');
   assert.ok(!/notFound\(\)/.test(te), 'the castes page must render the panel; a throw serves the bare error document');
   assert.match(te, /<NotFoundPanel lang="te" \/>/);
