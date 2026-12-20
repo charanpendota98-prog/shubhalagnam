@@ -169,7 +169,7 @@ bad, _ = log_rows(field="not_a_field")
 check("4d. an unknown field is refused rather than ignored", bad.status_code == 400, bad.status_code)
 other_read = client.get("/api/profile/%s/grants/log" % OWNER,
                         headers={"X-TSAP-Token": M.sign_token(OTHER)})
-check("4e. another member cannot read this log", other_read.status_code == 401, other_read.status_code)
+check("4e. another member cannot read this log", other_read.status_code == 403, other_read.status_code)
 
 # 5. a failed log write does not fail the member's request
 real_append = G._append_log

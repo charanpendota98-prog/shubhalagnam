@@ -101,7 +101,7 @@ assert profile.get("star") == "Rohini", "default public mode must keep today's b
 # ── 2. the member switches birth details to per-viewer ─────────────────────────
 check("owner sets per-viewer birth mode", "POST", "/api/profile/%s/grants/settings" % OWNER, 200,
       H["owner"], {"field": "birth_details", "mode": "per_viewer"})
-check("a viewer cannot change the setting", "POST", "/api/profile/%s/grants/settings" % OWNER, 401,
+check("a viewer cannot change the setting", "POST", "/api/profile/%s/grants/settings" % OWNER, 403,
       H["stranger"], {"field": "birth_details", "mode": "public"})
 
 profile = search_payload(OWNER, H["stranger"])
@@ -145,7 +145,7 @@ assert all(set(r) == {"id", "at", "event", "owner_id", "viewer_id", "field", "su
 log_text = Path(G.log_path()).read_text()
 rows[-1]["pass"] &= "1996-04-12" not in log_text and "04:35 AM" not in log_text and "Warangal" not in log_text
 assert "1996-04-12" not in log_text and "Warangal" not in log_text, "the log must never copy a field value"
-check("another member cannot read this log", "GET", "/api/profile/%s/grants" % OWNER, 401, H["stranger"])
+check("another member cannot read this log", "GET", "/api/profile/%s/grants" % OWNER, 403, H["stranger"])
 
 # ── 6. revoke closes it again ────────────────────────────────────────────────
 check("owner revokes", "POST", "/api/profile/%s/grants/revoke" % OWNER, 200, H["owner"],
