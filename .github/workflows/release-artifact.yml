@@ -28,6 +28,13 @@ name: release-artifact
 # worth measuring, so the artifact is not published.
 
 on:
+  # Every commit that lands on main is BUILT here, not published and not deployed. The
+  # manual dispatch below is still the only path that publishes a release asset, so a
+  # merge can never release itself. This trigger exists because "does main build" used
+  # to be a question a person had to ask and answer, and the answer went missing exactly
+  # when it mattered - and because two PRs can each build and still break each other.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       sha:
@@ -44,7 +51,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-artifact-${{ inputs.sha }}
+  # Keyed on the commit that is being built, whether it came from a dispatch or a push.
+  group: release-artifact-${{ inputs.sha || github.sha }}
   cancel-in-progress: false
 
 env:
@@ -53,7 +61,7 @@ env:
 
 jobs:
   build:
-    name: Build, prove reproducible, and package the artifact
+    name: ${{ github.event_name == 'push' && 'Build only, not published (push to main)' || 'Build, prove reproducible, and package the artifact' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -62,6 +70,8 @@ jobs:
         run: |
           set -euo pipefail
           SHA="${{ inputs.sha }}"
+          # A push run has no inputs.sha: the commit that landed is the thing to build.
+          if [ -z "$SHA" ]; then SHA="${{ github.sha }}"; fi
           if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "::error::sha input is not a full 40-character lowercase commit SHA: $SHA"
             exit 1
@@ -136,6 +146,17 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci --no-audit --no-fund
+
+      # The build is not the whole gate: a tree can compile and still be wrong. These run
+      # before the build so a green push run means "this tree builds AND its gates pass",
+      # which is the sentence anyone reading the run list will assume it already meant.
+      - name: Type-check the frontend
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Frontend static gates
+        working-directory: frontend
+        run: npm run test:static
 
       - name: Build twice on the same runner
         working-directory: frontend
@@ -269,7 +290,7 @@ jobs:
           retention-days: 30
 
       - name: Publish the tarball as a release asset
-        if: ${{ inputs.publish }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
