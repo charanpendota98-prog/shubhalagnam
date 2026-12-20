@@ -46,6 +46,24 @@ COPY_PREFIXES = ("backend/", "frontend/src/")
 TEST_PREFIXES = ("backend/tests/", "frontend/tests/")
 MIN_STRING = 10
 
+# A removed string is not always copy. The /requests page stopped calling
+# '/api/wa/status' and nine test files still name that endpoint, because they call it
+# and assert its payload - a path that a page stopped using is a coincidence between
+# the change and the tests, not copy anyone pinned. Eight of the nine pins reported on
+# the WhatsApp patch were exactly that. So a URL or an absolute path is not copy, and
+# the pin match skips it.
+#
+# The shape is deliberately narrow. A copy string that merely CONTAINS a slash is not
+# path-shaped: it has a space, or letters outside the path alphabet, or it does not
+# start with a slash. Excluding real copy would be a silent hole in the one check that
+# exists to stop silent holes, so both directions have a test.
+PATH_SHAPED = re.compile(r"^(?:https?://\S+|/[A-Za-z0-9._~%\-/{}\[\]=&?]*)$")
+
+
+def is_path_shaped(text: str) -> bool:
+    """True for a URL or an absolute path, and only for those."""
+    return bool(PATH_SHAPED.match(text))
+
 
 ROOT: Path | None = None
 
@@ -149,13 +167,20 @@ def removed_strings(root: Path, base: str, files: list[str]) -> tuple[list[str],
     def gone(text: str) -> bool:
         return text not in added_set and text not in current
 
-    whole = sorted(s for s in set(removed) if gone(s))
+    whole_all = sorted(s for s in set(removed) if gone(s))
+    # A path-shaped string is dropped BEFORE its clauses are derived, not after. A URL
+    # with a query string splits into '/api/x' and 'scope=admin' on the '?', and the
+    # second fragment is not path-shaped on its own: filtering after the split would
+    # report half a URL as a pinned sentence, which is the same false positive wearing
+    # a smaller coat.
+    whole = [text for text in whole_all if not is_path_shaped(text)]
+    skipped = len(whole_all) - len(whole)
     clauses = set()
     for text in whole:
         for part in fragments(text):
             if part not in set(whole) and gone(part):
                 clauses.add(part)
-    return whole, sorted(clauses)
+    return whole, sorted(c for c in clauses if not is_path_shaped(c)), skipped
 
 
 def test_files(root: Path) -> list[Path]:
@@ -192,7 +217,7 @@ def main() -> int:
         print(f"copy-string-sweep: no copy-bearing files changed against {base[:12]}; nothing to sweep.")
         return 0
 
-    gone, clauses = removed_strings(root, base, files)
+    gone, clauses, skipped = removed_strings(root, base, files)
     needles: list[tuple[str, bool]] = [(text, False) for text in gone] + [(part, True) for part in clauses]
     tests = test_files(root)
     hits = 0
@@ -205,8 +230,10 @@ def main() -> int:
                     print(f"PINNED: {text[:70]!r}{kind} still expected by {path.relative_to(root)}")
             except OSError:
                 continue
+    skipped_note = f", {skipped} path-shaped string(s) skipped as not copy" if skipped else ""
     print(f"copy-string-sweep: {len(files)} file(s), {len(gone)} removed string(s), "
-          f"{len(clauses)} removed clause(s), {len(tests)} test file(s) scanned, {hits} pin(s)")
+          f"{len(clauses)} removed clause(s){skipped_note}, {len(tests)} test file(s) scanned, "
+          f"{hits} pin(s)")
     if hits:
         print("Update the assertion to accept the old and new wording, or stop pinning copy and "
               "find the control by a stable handle. Do not loosen the check.")
