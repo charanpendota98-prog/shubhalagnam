@@ -470,7 +470,7 @@ export default function RequestsPage() {
         </nav>
 
         {/* Panel transition on the shared motion token. */}
-        <div id="requests-task-panel" className="mv-panel" key={tab}>
+        <div id="requests-task-panel" className="mv-panel" key={tab} aria-busy={requestReads.inbox === "loading" || requestReads.sent === "loading" ? true : undefined}>
 
         {/* INBOX */}
         {tab === "inbox" && (

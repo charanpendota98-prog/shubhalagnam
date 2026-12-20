@@ -24,6 +24,10 @@
  *   silence it completely, which is the common mistake this comment is here to
  *   stop someone "fixing" later.
  *
+ * `data-state` carries the same state as a machine-readable fact, so a spec can
+ * assert "this list is not announcing a load" without pinning either locale's
+ * prose - a prose pin is what went stale when the copy moved.
+ *
  * Polite, not assertive: loading is not an emergency. Error states stay silent
  * here — those surfaces already carry `role="alert"`, and repeating the same
  * failure in a second region would announce it twice.
@@ -56,6 +60,7 @@ export default function ListStatusAnnouncer({
       aria-live="polite"
       aria-atomic="true"
       data-testid={testId}
+      data-state={state}
       className="sr-only"
     >
       {message}
