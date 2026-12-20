@@ -4812,3 +4812,20 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
+
+/* The English-route Telugu subset, scoped to English documents.
+   ---------------------------------------------------------------------------
+   The brand face covers the 34 Telugu codepoints an English page can paint. It is NOT in the
+   shared stacks above, and that is deliberate: a Telugu document renders glyphs outside those 34,
+   so a shared stack would make it fetch both faces - 40,024 + 120,204 = 160,228 B - instead of
+   the single 120,204 B face it fetches today. Scoped here, a Telugu route is unchanged and an
+   English route fetches 40,024 B instead of 120,204 B. */
+html[data-lang="en"] body {
+  font-family: 'Manavivaha Telugu Brand', 'Poppins', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', 'Manavivaha Emoji', system-ui, sans-serif;
+}
+html[data-lang="en"] .telugu {
+  font-family: 'Manavivaha Telugu Brand', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', 'Manavivaha Emoji', system-ui, sans-serif;
+}
+html[data-lang="en"] .brand-name-telugu {
+  font-family: 'Manavivaha Telugu Brand', 'Noto Serif Telugu', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', 'Manavivaha Emoji', serif;
+}
