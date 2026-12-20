@@ -1,14 +1,16 @@
 """
 SUPPORT BOT STORE: redacted 7-day chat log, feedback, escalation tickets, kill switch.
 
-Stores only redacted text (see support_bot.redact). No IP, no contact values, no
-profile data: a ticket carries the signed-in member's tsap_id when the caller
-presented a valid token, plus a boolean saying whether staff have a phone or
-email on file to answer on. The panel looks the member up by tsap_id, so the
-phone and the email are never copied into this file. Session ids are salted
-hashes. Chat text is purged after CHAT_RETENTION_DAYS; only aggregate counters
-survive (kept 12 months). Tickets keep the redacted turns of their session;
-they are staff-visible only.
+Stores only redacted text (see support_bot.redact). No IP and no profile data: a
+ticket carries the signed-in member's tsap_id when the caller presented a valid
+token, plus a boolean saying whether staff have a phone or email on file to
+answer on. The panel looks the member up by tsap_id, so the profile's phone and
+email are never copied into this file. The one contact value this file can hold
+is the reply address a visitor chooses to type into the escalation form, kept
+only to answer that ticket and purged with it after TICKET_RETENTION_DAYS.
+Session ids are salted hashes. Chat text is purged after CHAT_RETENTION_DAYS;
+only aggregate counters survive (kept 12 months). Tickets keep the redacted
+turns of their session; they are staff-visible only.
 """
 from __future__ import annotations
 
@@ -112,7 +114,7 @@ def _shape_ok(d: Any) -> bool:
         for k in ("notified", "staff_visible", "email_accepted", "reachable"):
             if k in t and not isinstance(t[k], bool):
                 return False
-        if any(k in t and not isinstance(t[k], str) for k in ("tsap_id", "email_to", "email_detail")):
+        if any(k in t and not isinstance(t[k], str) for k in ("tsap_id", "email_to", "email_detail", "contact")):
             return False
         if "turns" in t and (not isinstance(t["turns"], list) or not all(isinstance(x, dict) for x in t["turns"])):
             return False
@@ -300,12 +302,14 @@ def ticket_substance(note: str, turns: List[Dict[str, Any]]) -> str:
 
 
 def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float] = None,
-                  tsap_id: str = "", reachable: bool = False) -> Tuple[bool, Dict[str, Any], str]:
+                  tsap_id: str = "", reachable: bool = False,
+                  contact: str = "") -> Tuple[bool, Dict[str, Any], str]:
     """Create an escalation ticket. Limit: 2 per session per hour. Returns (ok, ticket, error).
 
     The ticket carries the signed-in member's tsap_id when the caller presented a valid token, and a
-    reachable flag saying whether staff have a phone or email on file to answer on. Neither value is
-    copied here: the panel resolves the member by tsap_id.
+    reachable flag saying whether staff have a phone or email on file to answer on. Neither profile
+    value is copied here: the panel resolves the member by tsap_id. contact is the reply address the
+    visitor chose to type in, which is the only way back to a ticket raised while signed out.
     """
     sid = session_hash(session_id)
     cutoff = _iso(_now() - timedelta(hours=1))
@@ -323,6 +327,7 @@ def create_ticket(session_id: str, topic: str, note: str, now_ts: Optional[float
              "topic": topic, "note": note, "status": "open", "turns": turns,
              "staff_visible": True,        # this file is what the control panel lists, so the row is on a staff surface
              "tsap_id": str(tsap_id or "")[:40], "reachable": bool(reachable),
+             "contact": str(contact or "")[:120],
              "email_accepted": False, "email_to": "", "email_detail": ""}
         st["tickets"].append(t)
         _purge(st)
@@ -420,7 +425,7 @@ def overview(limit: int = 50) -> Dict[str, Any]:
         top_unanswered = merged[:limit]
         down = [c for c in chats if c.get("fb") == "down" or c.get("wrong")][-limit:]
         tickets = [{k: t.get(k) for k in ("id", "at", "topic", "status", "notified", "staff_visible",
-                                          "tsap_id", "reachable", "email_accepted", "email_to")}
+                                          "tsap_id", "reachable", "contact", "email_accepted", "email_to")}
                    for t in st["tickets"][-limit:]]
         return {
             "killed": st["killed"], "retention_days": CHAT_RETENTION_DAYS,

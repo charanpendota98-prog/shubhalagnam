@@ -21,7 +21,7 @@ type Overview = {
   thumbs_down: { id: string; at: string; q: string; cards: string[]; wrong: boolean }[];
   tickets: {
     id: string; at: string; topic: string; status: string;
-    tsap_id?: string; reachable?: boolean; staff_visible?: boolean;
+    tsap_id?: string; reachable?: boolean; staff_visible?: boolean; contact?: string;
     email_accepted?: boolean; email_to?: string; notified?: boolean;
   }[];
 };
@@ -128,7 +128,10 @@ export default function SupportBotAdmin({ me }: { me: Me }) {
                 <span className="font-mono text-gray-700">
                   {t.tsap_id ? t.tsap_id : tr("sign in చేయలేదు", "not signed in")}
                 </span>
-                {t.reachable === false && (
+                {t.contact && (
+                  <span className="font-mono text-emerald-800">{tr("reply contact", "reply contact")}: {t.contact}</span>
+                )}
+                {t.reachable === false && !t.contact && (
                   <span className="text-amber-700">{tr("సంప్రదించే route లేదు", "no contact route")}</span>
                 )}
                 {/* provider acceptance only: a mailbox can bounce after the API takes the message */}

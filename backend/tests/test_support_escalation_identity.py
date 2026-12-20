@@ -5,8 +5,9 @@ Three defects this pins down:
   * a ticket with one word in it ("Karth") was created as if it were a question;
   * notified=True recorded that send_email returned ok, to a mailbox that bounced in November.
 
-The reply copy is asserted here too: it must point at the member's registered details, never at an
-address, and it must say plainly when no route back exists instead of promising one.
+The reply copy is asserted here too: it must point at the member's registered details or at a contact
+the visitor chose to give, never at an address, and it must say plainly when no route back exists
+instead of promising one.
 """
 import os
 import sys
@@ -180,3 +181,53 @@ def test_a_legacy_ticket_row_still_loads_and_is_not_rewritten(monkeypatch):
     row = STORE.get_ticket("SB-241209-AAAA")
     assert row["notified"] is True and "staff_visible" not in row
     assert row["tsap_id"] if "tsap_id" in row else True   # untouched: no identity invented for it
+
+
+def test_a_signed_out_ticket_can_carry_a_contact_the_visitor_chooses(monkeypatch):
+    sent = []
+    monkeypatch.setenv(R.STAFF_EMAIL_ENV, "staff@example.test")
+    monkeypatch.setattr(email_channel, "send_email", lambda to, s, t: sent.append(t) or {"ok": True, "detail": "mock_sent"})
+    assert chat().status_code == 200
+    r = escalate(contact="98765 43210")
+    assert r.status_code == 200
+    j = r.json()
+    assert j["contact_given"] is True and j["signed_in"] is False
+    assert "the contact details you gave" in j["message"]["en"] and "@" not in j["message"]["en"]
+    tk = STORE.get_ticket(j["ticket_id"])
+    assert tk["contact"] == "9876543210"          # normalised phone, the only route back to this ticket
+    # the staff mail still carries no transcript and no contact: the panel is where staff read it
+    assert "9876543210" not in sent[0]
+    panel = client.get("/api/admin/support-bot/overview", headers=ADMIN).json()
+    row = [t for t in panel["tickets"] if t["id"] == j["ticket_id"]][0]
+    assert row["contact"] == "9876543210"
+
+
+def test_an_email_contact_is_lowercased_and_kept(monkeypatch):
+    assert chat().status_code == 200
+    r = escalate(contact=" Someone@Example.TEST ")
+    assert r.status_code == 200
+    assert STORE.get_ticket(r.json()["ticket_id"])["contact"] == "someone@example.test"
+
+
+def test_a_contact_nobody_can_act_on_is_refused(monkeypatch):
+    assert chat().status_code == 200
+    for bad in ("karth", "12345", "not an address@", "+91 98765"):
+        R.reset_limits()                       # the per-IP ticket cap is not what this case is about
+        assert escalate(contact=bad).status_code == 400, bad
+    assert STORE.overview()["tickets"] == []
+
+
+def test_a_signed_in_member_needs_no_contact_field(monkeypatch):
+    member()
+    assert chat().status_code == 200
+    j = escalate(headers=signed_in()).json()
+    assert j["contact_given"] is False and "registered on your profile" in j["message"]["en"]
+    assert STORE.get_ticket(j["ticket_id"])["contact"] == ""
+
+
+def test_the_privacy_page_discloses_the_voluntary_contact():
+    import pathlib
+    page = (pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src" / "app"
+            / "(telugu)" / "privacy" / "page-client.tsx").read_text(encoding="utf-8")
+    assert "A support request may include contact details you choose to give" in page
+    assert "Support request లో మీరు ఇష్టపూర్వకంగా ఇచ్చే phone లేదా email" in page

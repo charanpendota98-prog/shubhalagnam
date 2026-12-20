@@ -71,6 +71,7 @@ export default function SupportBot() {
   const [ticket, setTicket] = useState("");
   const [ticketNote, setTicketNote] = useState("");
   const [showTicket, setShowTicket] = useState(false);
+  const [contact, setContact] = useState("");
   const [trap, setTrap] = useState("");
   const sid = useRef("");
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -93,8 +94,10 @@ export default function SupportBot() {
   }, []);
 
   useEffect(() => {
+    // showTicket belongs here: opening the ticket form on a short panel left the label, the hint and
+    // Create ticket below the fold, so the form looked like one input with no way to send it.
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [msgs, busy]);
+  }, [msgs, busy, showTicket]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -151,7 +154,9 @@ export default function SupportBot() {
 
   const escalate = async () => {
     setBusy(true);
-    const r = await post("/api/support-bot/escalate", { session_id: sid.current, topic: "other", website: trap });
+    const r = await post("/api/support-bot/escalate", {
+      session_id: sid.current, topic: "other", contact: contact.trim(), website: trap,
+    });
     setBusy(false);
     if (r.ok) {
       // The server knows whether the ticket carries a way back to this member, so it writes the sentence.
@@ -302,6 +307,25 @@ export default function SupportBot() {
               <div className="rounded-xl border border-gray-300 p-2">
                 <p className="text-xs">
                   {te ? "మీ ప్రశ్నను మా team కి పంపుతాం. మీరు sign in చేసి ఉంటే, మీ profile లో నమోదు చేసిన phone లేదా email కి reply వస్తుంది." : "We pass your question to our team. If you are signed in, they reply on the phone or email registered on your profile."}
+                </p>
+                <label htmlFor="sb-contact" className="mt-2 block text-xs font-semibold text-gray-700">
+                  {te ? "మీకు reply ఇవ్వడానికి phone లేదా email (optional)" : "Phone or email so we can reply to you (optional)"}
+                </label>
+                <input
+                  id="sb-contact"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  maxLength={120}
+                  className="focus-brand mt-1 min-h-11 w-full rounded border border-gray-300 px-2 text-sm"
+                  placeholder={te ? "ఉదా. 98765 43210" : "e.g. 98765 43210"}
+                />
+                <p className="mt-1 text-[11px] text-gray-500">
+                  {te
+                    ? "ఇచ్చిన contact ను ఈ ticket కి reply ఇవ్వడానికి మాత్రమే వాడతాం. ఖాళీగా వదిలేస్తే ticket record అవుతుంది, కానీ మేము మిమ్మల్ని సంప్రదించలేము."
+                    : "We use this only to reply about this ticket. If you leave it blank the ticket is still recorded, but we have no way to reach you."}
                 </p>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
                   <input tabIndex={-1} aria-label="Leave this field empty" autoComplete="off" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />

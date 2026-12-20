@@ -182,7 +182,8 @@ def test_no_contact_email_stored(monkeypatch):
     r = _esc(contact_email="a@b.com")
     assert r.status_code == 200
     t = STORE.get_ticket(r.json()["ticket_id"])
-    assert "contact" not in t and "a@b.com" not in str(t)
+    # only the form's own contact field is ever read: an arbitrary body key cannot inject one
+    assert t["contact"] == "" and "a@b.com" not in str(t)
     # no reply address is handed back at all: the site has no support mailbox it can prove receives
     assert "mailto" not in r.json() and "a@b.com" not in str(r.json()["message"])
 
