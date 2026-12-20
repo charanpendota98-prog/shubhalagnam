@@ -28,6 +28,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 
 export const REGISTER = "docs/agent-procedures/escaped-bugs.json";
+export const METRICS_DIR = "metrics";
 export const EVAL_METRIC = "metrics/support_bot_eval.json";
 export const COVERAGE_CANDIDATES = [
   "frontend/coverage/coverage-summary.json",
@@ -78,47 +79,71 @@ export function testCoverage(root) {
   );
 }
 
+export function metricFiles(root) {
+  const dir = path.join(root, METRICS_DIR);
+  if (!fs.existsSync(dir)) return [];
+  const found = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    if (!name.endsWith(".json")) continue;
+    const full = path.join(dir, name);
+    try {
+      const data = JSON.parse(fs.readFileSync(full, "utf8"));
+      if (data && typeof data.metric === "string" && data.metric.startsWith("support_bot_eval")) {
+        found.push({ path: full, rel: path.relative(root, full), data });
+      }
+    } catch {
+      // a metric file that does not parse is reported below by the row that reads it
+    }
+  }
+  return found;
+}
+
 export function chatbotAccuracy(root) {
-  const file = path.join(root, EVAL_METRIC);
-  if (!fs.existsSync(file)) {
+  const files = metricFiles(root);
+  if (files.length === 0) {
     return unknown(
       `no eval result at ${EVAL_METRIC}: the eval writes it on every run, and this row reads it rather than accepting a number from a message`,
     );
   }
-  let data;
-  try {
-    data = JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch (error) {
-    return unknown(`${EVAL_METRIC} does not parse: ${error.message}`);
-  }
+  // The ratcheted file is the measure; a coverage set written with the answers in view is not.
+  const ordered = [...files].sort((a, b) => Number(a.data.ratcheted === false) - Number(b.data.ratcheted === false));
+  const main = ordered.find((file) => file.rel === EVAL_METRIC) || ordered[0];
+  const data = main.data;
   const set = data.set || {};
   if (!set.file || !set.sha256) {
-    return unknown(`${EVAL_METRIC} does not name its question set (set.file, set.sha256), so the number cannot be tied to a measurement`);
+    return unknown(`${main.rel} does not name its question set (set.file, set.sha256), so the number cannot be tied to a measurement`);
   }
   const fixture = path.join(root, set.file);
   if (!fs.existsSync(fixture)) {
-    return unknown(`${EVAL_METRIC} names ${set.file}, which is not in the tree`);
+    return unknown(`${main.rel} names ${set.file}, which is not in the tree`);
   }
   const actual = createHash("sha256").update(fs.readFileSync(fixture)).digest("hex");
   if (actual !== set.sha256) {
     return unknown(
-      `the result was measured against a different question set: ${EVAL_METRIC} says ${String(set.sha256).slice(0, 12)}, ${set.file} hashes to ${actual.slice(0, 12)}; re-run the eval`,
+      `the result was measured against a different question set: ${main.rel} says ${String(set.sha256).slice(0, 12)}, ${set.file} hashes to ${actual.slice(0, 12)}; re-run the eval`,
     );
   }
   const strict = data.strict || {};
   const shown = data.shown || {};
   if (typeof strict.rate !== "number" || typeof shown.rate !== "number") {
-    return unknown(`${EVAL_METRIC} has no numeric strict.rate and shown.rate`);
+    return unknown(`${main.rel} has no numeric strict.rate and shown.rate`);
   }
   const questions = set.questions ?? strict.of;
+  // The floor and the target apply to accuracy when the file carries it; strict and shown are
+  // the sub-measures beside it. Without accuracy, the strict rate is the headline.
+  const accuracy = data.accuracy && typeof data.accuracy.rate === "number" ? data.accuracy : null;
+  const headline = accuracy ? accuracy.rate : strict.rate;
+  const headlineText = accuracy
+    ? `accuracy ${accuracy.rate} (${accuracy.correct}/${accuracy.of}), strict ${strict.rate} (${strict.correct}/${strict.of}), shown ${shown.rate} (${shown.correct}/${shown.of})`
+    : `strict ${strict.rate} (${strict.correct}/${strict.of}), shown ${shown.rate} (${shown.correct}/${shown.of})`;
   const gate = data.gate || {};
   const target = typeof gate.target === "number" ? gate.target : null;
   const floor = typeof gate.floor === "number" ? gate.floor : null;
   let bar = "";
   if (floor !== null && target !== null) {
     const verdict =
-      strict.rate >= floor
-        ? strict.rate >= target
+      headline >= floor
+        ? headline >= target
           ? "passes the floor and the target"
           : "passes the floor, below target"
         : "below the floor";
@@ -126,10 +151,17 @@ export function chatbotAccuracy(root) {
   } else if (target !== null) {
     bar = `, target ${target}, ${gate.passes ? "passes" : "does not pass"}${gate.enforced ? " (enforced)" : " (not enforced)"}`;
   }
-  return computed(
-    `strict ${strict.rate} (${strict.correct}/${strict.of}), shown ${shown.rate} (${shown.correct}/${shown.of}) over ${questions} questions${bar}`,
-    `${EVAL_METRIC} (${data.generated_at || "undated"})`,
-  );
+  const unratcheted = data.ratcheted === false ? ", not ratcheted: a coverage set, not a quality measure" : "";
+  const others = files
+    .filter((file) => file.rel !== main.rel)
+    .map((file) => `${file.rel}${file.data.ratcheted === false ? " (ratcheted false, a coverage set rather than a measure)" : ""} is a second file and is not the number above`);
+  return {
+    ...computed(
+      `${headlineText} over ${questions} questions${bar}${unratcheted}`,
+      `${main.rel} (${data.generated_at || "undated"})`,
+    ),
+    ...(others.length ? { note: others.join("; ") } : {}),
+  };
 }
 
 export function firstTry(runs) {
