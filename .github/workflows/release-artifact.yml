@@ -207,6 +207,11 @@ jobs:
             cp -a "/tmp/build-$n/static" "$STAGE/.next/static"
             cp -a frontend/public "$STAGE/public"
             cp -a frontend/package.json "$STAGE/package.json"
+            # The artefact carries the backend source too, so a box can ship a release without
+            # needing a checkout that happens to contain the commit. It did not until 2026-12-20:
+            # the artefact was front-only, and the box's repo was 19 commits behind main, so the
+            # first attempt to ship from an artefact stopped at "no backend/ and no such commit".
+            cp -a backend "$STAGE/backend"
             printf '%s\n' "$SHA" > "$STAGE/BUILD_SHA"
             # The commit's own time, not the wall clock. Two builds of one commit have to
             # produce the same bytes, and a timestamp taken at build time makes that
@@ -258,12 +263,21 @@ jobs:
           set -euo pipefail
           SHA="${{ steps.want.outputs.sha }}"
           STAGE=/tmp/release-1
-          ( cd "$STAGE" && find . -type f -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256 )
+          ( cd "$STAGE" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256 )
+          # ^ excluding MANIFEST.sha256 itself: the redirect creates the file before find runs,
+          #   so it used to be listed with the hash of an empty file and no artefact could ever
+          #   verify against its own manifest.
           BUILD_ID=$(cat "$STAGE/BUILD_ID")
           echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
           echo "BUILD_SHA=$(cat "$STAGE/BUILD_SHA") BUILD_ID=$BUILD_ID files=$(wc -l < "$STAGE/MANIFEST.sha256")"
           echo "MANIFEST sha256: $(sha256sum "$STAGE/MANIFEST.sha256" | cut -d' ' -f1)"
-          tar -C /tmp -czf "/tmp/release-$SHA.tar.gz" release-1
+          # Normalised so the tarball is a stable identity for a commit, not just a container
+          # for identical files: without this, two tars of the same tree differ in mtimes and
+          # member order and the sha256 changes for no reason. This is a convenience for the
+          # check on the box, not a stronger correctness claim - release-repro.py already
+          # compares the 4,052 files themselves, which is the stronger statement.
+          tar -C /tmp --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+              --format=gnu -czf "/tmp/release-$SHA.tar.gz" release-1
           ( cd /tmp && sha256sum "release-$SHA.tar.gz" | tee "release-$SHA.tar.gz.sha256" )
           du -h "/tmp/release-$SHA.tar.gz"
 
