@@ -322,7 +322,7 @@ export default function VendorDetailPage() {
                   <li>{te ? "• చెల్లింపు‌కు ముందు మొత్తం, తేదీలు, refund terms రాతపూర్వకంగా కన్ఫర్మ్ చేయండి." : "• Agree the amount, dates, and refund terms in writing before paying."}</li>
                   <li>{te ? "• Vendor వివరాలు, పాత పనుల నమూనాలు స్వయంగా చెక్ చేయండి." : "• Independently check vendor details and work samples."}</li>
                   <li>{te ? "• OTPలు లేదా banking passwords ఎవరితోనూ పంచుకోకండి." : "• Never share OTPs or banking passwords."}</li>
-                  <li>{te ? "• Problem ఉంటే report చెయ్యండి: /safety" : "• Problem? Report: /safety"}</li>
+                  <li>{te ? "• సమస్య ఉంటే భద్రతా కేంద్రంలో చెప్పండి" : "• Problem? Report it in the Safety Center"}</li>
                 </ul>
               </div>
               <div className="bg-navy text-white rounded-3xl p-5 text-[12px]">
