@@ -133,6 +133,7 @@ export default function SiteHeader() {
   const mobileMenuButtonRef = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
   const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
+  const mobileMenuNavRef = useRef<HTMLElement>(null);
   const studiosRef = useRef<HTMLDivElement>(null);
   const studiosButtonRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -229,8 +230,22 @@ export default function SiteHeader() {
   useEffect(() => {
     const menu = mobileMenuRef.current;
     if (!menu) return;
+    /* A closed drawer is not there, and it has to say so in every engine.
+       `visibility` alone lands only after its transition delay - it is delayed
+       on purpose, so the collapse can be watched - and for that quarter second
+       a browser that still paints the closed <details> content keeps every
+       control inside it live: a tap at a menu item's old coordinate lands on
+       the item. inert states the same thing for pointer input, focus and the
+       accessibility tree at once, and CSS carries pointer-events: none for the
+       engines and the pre-hydration taps where this attribute is not set yet.
+       Synced here rather than through React state because the open attribute is
+       the native source of truth and this element is a native disclosure. */
+    const nav = mobileMenuNavRef.current;
+    const sync = () => { nav?.toggleAttribute("inert", !menu.open); };
+    sync();
     let frameId = 0;
     const onToggle = () => {
+      sync();
       window.cancelAnimationFrame(frameId);
       if (menu.open) frameId = window.requestAnimationFrame(() => {
         if (menu.open && document.activeElement === mobileMenuButtonRef.current) {
@@ -265,7 +280,7 @@ export default function SiteHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const groupTitle = (en: string, teL: string) => (
-    <div className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold-deep">
+    <div data-drawer-group="" className="px-4 pt-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-gold-deep">
       {te ? teL : en}
     </div>
   );
@@ -528,6 +543,7 @@ export default function SiteHeader() {
             </summary>
             <nav
               id="mobile-menu"
+              ref={mobileMenuNavRef}
               aria-label={te ? "ఫోన్ నావిగేషన్" : "Mobile navigation"}
               className="mobile-menu min-[1366px]:hidden"
             >

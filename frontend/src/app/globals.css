@@ -762,11 +762,18 @@ button:not(:disabled):active { transform: scale(0.97); }
   max-height: 0;
   overflow: hidden;
   visibility: hidden;
+  /* The visibility change is delayed so the collapse can be watched; taps may
+     not be. pointer-events is not transitioned, so it stops the moment the
+     disclosure closes - otherwise the panel is a live hit target for the whole
+     240ms it is still painted, and a tap at a control's old coordinate lands on
+     that control instead of the page. */
+  pointer-events: none;
   transition: max-height .24s ease, visibility 0s linear .24s;
 }
 .header-menu-disclosure[open] > .mobile-menu {
   max-height: calc(100dvh - var(--header-h, 64px));
   visibility: visible;
+  pointer-events: auto;
   transition: max-height .24s ease;
 }
 /* Native disclosure state keeps the control usable before React loads. */
