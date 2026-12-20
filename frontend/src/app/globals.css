@@ -4793,3 +4793,60 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 @media (prefers-reduced-motion: reduce) {
   .hero-bd__clip { display: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   R1 — type and colour foundation. Tokens only: no layout, no component
+   structure. The scale exists so that every later release has one place to
+   change the type, and the Telugu minimums exist because 10px Telugu is not
+   small type, it is unreadable type: this script needs more height than Latin
+   before conjuncts and vowel signs separate.
+   --------------------------------------------------------------------------- */
+:root {
+  /* Two families doing two jobs. The serif carries the emotional lines; the
+     sans carries everything a member has to operate. */
+  --ds-font-family-display: Georgia, 'Times New Roman', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', serif;
+  --ds-font-family-ui: 'Poppins', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', system-ui, sans-serif;
+
+  /* One scale with a jump in it: a caption, a body, a card title, a section
+     opener and a display line. Nothing between 14 and 18, so a card title
+     cannot quietly become a heading. */
+  --ds-text-caption: 12px;
+  --ds-text-body: 14px;
+  --ds-text-title: 18px;
+  --ds-text-opener: 28px;
+  --ds-text-display: clamp(38px, 4.6vw, 68px);
+
+  /* Gold is emphasis, not decoration: one meaning per screen. */
+  --ds-gold-emphasis: #E1BD82;
+}
+
+html[data-lang="te"] {
+  /* Telugu floors. 12 is the smallest legible size for labels and captions;
+     14 is the floor for anything a member reads as a sentence. */
+  --ds-text-caption: 12px;
+  --ds-text-body: 14px;
+}
+
+/* Keyed on the script, not on the page language: the Telugu in the language
+   switcher is Telugu on an English page too, and it was the 10px case that
+   started this. !important because Tailwind's arbitrary values (text-[10px])
+   outrank a single class selector, and a floor that loses the cascade is not a
+   floor. max() means it only ever raises a size, never caps one. */
+/* The language toggle is the one exception, and it is a measured one: its two
+   columns are a fixed 92px (108px at 1280), and the Telugu label at 12px
+   collided with "English" inside the same pill. That control is resized as a
+   unit by the header patch (0162), which raises it to 13-14px inside wider
+   columns; until that lands the floor leaves it exactly as it is. */
+.telugu:not(.lang-toggle *),
+[lang="te-IN"]:not(.lang-toggle *),
+.brand-name-telugu {
+  font-size: max(12px, 1em) !important;
+}
+
+
+
+p.telugu,
+.wedding-editorial__lead.telugu,
+.mv-rule.telugu {
+  font-size: max(14px, 1em) !important;
+}

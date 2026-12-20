@@ -77,6 +77,19 @@ export const DESIGN_TOKENS = {
 
   /* ---------- Type scale ---------- */
   "--ds-font-display": "clamp(1.75rem, 5vw, 3rem)",
+  /* Type and colour foundation (R1). Values are the same text as the :root
+     block in globals.css: the design-system gate compares the two strings, so
+     a token that differs by a space fails. --ds-font-family-display is a
+     family stack; the older --ds-font-display above is a size, and the two
+     names must not be confused. */
+  "--ds-font-family-display": "Georgia, 'Times New Roman', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', serif",
+  "--ds-font-family-ui": "'Poppins', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', system-ui, sans-serif",
+  "--ds-text-caption": "12px",
+  "--ds-text-body": "14px",
+  "--ds-text-title": "18px",
+  "--ds-text-opener": "28px",
+  "--ds-text-display": "clamp(38px, 4.6vw, 68px)",
+  "--ds-gold-emphasis": "#E1BD82",
   "--ds-font-h2": "clamp(1.3rem, 4.4vw, 1.9rem)",
   "--ds-font-h3": "1.0625rem",
   "--ds-font-body": "0.9375rem",
