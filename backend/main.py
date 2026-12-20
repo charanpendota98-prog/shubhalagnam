@@ -4887,9 +4887,15 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     visible_photos = public_photos if not is_owner else [
         value for value in [primary_photo, *approved_photos] if value
     ]
+    # The payload must not advertise a photo the photo route will refuse. A member who
+    # restricted their photo to named viewers used to be shown to everyone else as
+    # having an openable photo: the route answered 404 while the payload carried the
+    # URL, which is a broken image and a file name in the wrong person's network tab.
+    visible_photos = PROFILE_GRANTS.photo_urls_for_viewer(
+        user.get("tsap_id"), authenticated_id, visible_photos)
     pub["photo_url"] = visible_photos[0] if visible_photos else ""
     pub["photo_urls"] = list(dict.fromkeys(visible_photos))
-    pub["has_photo"] = bool(public_photos) if not is_owner else bool(visible_photos)
+    pub["has_photo"] = bool(visible_photos)
     # Review state and rejection reasons are available only through the owner-gated status route.
     if is_owner:
         pub["voice_private"] = _voice_is_private(user)
@@ -6296,6 +6302,11 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
         ]]
         public_photo_values = list(dict.fromkeys(value for value in approved_photo_values if value)) \
             if profile.get("photo_status") == "approved" and not private_photo else []
+        # Same rule as the photo route: a member who restricted their photo to named
+        # viewers is not advertised as having an openable photo in someone else's
+        # matches list.
+        public_photo_values = PROFILE_GRANTS.photo_urls_for_viewer(
+            profile.get("tsap_id"), clean_id, public_photo_values)
         row.update({
             "observations": match.get("observations", []),
             "observations_te": match.get("observations_te", []),
@@ -11313,6 +11324,10 @@ def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
         if profile.get("photo_status") == "approved" and not private_photo:
             public_photo = next((spotlight._profile_photo_url(value) for value in photo_candidates
                                  if spotlight._profile_photo_url(value)), "")
+        # A member who restricted their photo to named viewers is not advertised as
+        # openable to a viewer they did not grant, here or on the route.
+        allowed = PROFILE_GRANTS.photo_urls_for_viewer(target_id, viewer_id, [public_photo])
+        public_photo = allowed[0] if allowed else ""
         row.update({
             "viewed_at": event.get("at", ""),
             "id_verified": bool(profile.get("id_verified")),

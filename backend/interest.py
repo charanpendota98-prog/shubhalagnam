@@ -361,6 +361,14 @@ def safe_user(u: Optional[Dict]) -> Dict:
     # The viewer comes from the request scope main.py binds; no viewer means withheld.
     public = profile_grants.view_public_profile(
         u.get("tsap_id"), profile_grants.current_viewer(), public, surface="safe_user")
+    # P1-9 - the payload may only advertise a photo the photo route would serve. The
+    # member's per-viewer choice is the same decision on both sides: a member who
+    # restricted their photo to named viewers is not shown as having an openable photo
+    # to anyone else, and their file name does not travel in another member's payload.
+    if not profile_grants.photo_urls_for_viewer(
+            u.get("tsap_id"), profile_grants.current_viewer(), [public.get("photo_url")]):
+        public["photo_url"] = ""
+        public["has_photo"] = False
     # Defense in depth for imported/legacy records: member-entered text fields must not
     # bypass the structured contact lock by embedding a phone number or email address.
     return sanitize_public_payload(public)
