@@ -433,6 +433,16 @@ async def _app_lifespan(_application):
     _application.state.ready = False
     OBS.set_ready(False)
     await _startup_publisher()
+    # Rows a mutation recorded while the primary log was failing survive in the gap
+    # file; folding them here is the only moment they land without somebody opening a
+    # log page (profile_grants.fold_leftovers). A hard kill leaves nothing else behind:
+    # the read queue lived in the dead process's memory.
+    try:
+        _folded_gaps = PROFILE_GRANTS.fold_leftovers()
+        if _folded_gaps:
+            print("[PROFILE-GRANTS] folded %d audit row(s) left by the previous run" % _folded_gaps)
+    except Exception:
+        pass
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
@@ -449,6 +459,14 @@ async def _app_lifespan(_application):
         # zip, and a deploy must not be held up by it.
         snapshot_task.cancel()
         queue_task.cancel()
+        # Read rows since the last flush exist only in this process's memory. pm2
+        # restarts the backend on every deploy, so a shutdown that skips them loses up
+        # to 24 rows (profile_grants rule 7). Flush before the database save so one
+        # failing does not skip the other.
+        try:
+            PROFILE_GRANTS.flush_views()
+        except Exception:
+            pass
         await _shutdown_flush_db()
 
 
