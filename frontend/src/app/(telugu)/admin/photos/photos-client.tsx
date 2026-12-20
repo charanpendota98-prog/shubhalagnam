@@ -35,6 +35,16 @@ const REJECT_REASONS = [
   { en: "Photo of a photo / screenshot", te: "వేరే ఫోటో/screen ని తీసినది — ORIGINAL ఫోటో పంపండి" },
   { en: "Face not clearly visible", te: "ముఖం స్పష్టంగా కనిపించట్లేదు — clear front-face ఫోటో పంపండి" },
   { en: "Celebrity / downloaded image", te: "సినిమా/download ఫోటో వద్దు — మీ original ఫోటో పంపండి" },
+  // Two cases the five above cannot describe: an avatar/drawing that is not a
+  // photograph at all, and a real person cut out onto another background. Without
+  // them a reviewer is forced to pick a reason that is not true, and the member
+  // reads a coded lie instead of a true sentence.
+  { en: "Not a real photograph", te: "ఇది అసలు ఫోటో కాదు — మీ అసలు ఫోటో పంపండి" },
+  { en: "Edited or composited image", te: "ఇది edit చేసిన ఫోటో — మీ అసలు ఫోటో పంపండి" },
+  // Neutral fallback, kept last: true for any case no reason above names, so a
+  // future surprise still sends the member a true sentence. The forced choice
+  // stays: this is a reason to pick, not a default.
+  { en: "Photo does not meet our guidelines", te: "ఈ ఫోటో మా నిబంధనలకు అనుగుణంగా లేదు — మరో ఫోటో పంపండి" },
 ];
 
 export default function AdminPhotosPage() {
