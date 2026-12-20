@@ -2234,11 +2234,9 @@ def control_add_profile(payload: dict, request: Request):
     with _REGISTER_LOCK:
         if any(u.get("phone") == phone and not u.get("seed_source") for u in DB_USERS):
             raise HTTPException(409, "A profile already exists with this phone number")
-        seq = len(DB_USERS) + 1
-        tsap_id = generate_profile_id(caste, seq)
-        while any(str(u.get("tsap_id")) == str(tsap_id) for u in DB_USERS):
-            seq += 1
-            tsap_id = generate_profile_id(caste, seq)
+        # One minter for every new member: the admin path used to build its own sequential ID, which
+        # would have kept the walkable range growing from this route alone.
+        tsap_id = unique_tsap_id(caste)
         
         user = {
             "tsap_id": tsap_id,
@@ -3509,35 +3507,25 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
 DB_POSTS = []
 DB_REFERRALS = []
 
-# Helper — unique Profile ID (MV1001, MV1002, MV1003...)
+# Helper — unique Profile ID (random MV######; the old sequential MV1001, MV1002... was walkable)
 def unique_tsap_id(caste: str = "") -> str:
-    # Super Easy & Clean Profile ID: MV1001, MV1002, MV1003... (MV prefix + 4-digit sequence starting at 1001).
-    prefix = "MV"
-    existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
-    
-    highest = 1000
-    for tid in existing:
-        if tid.startswith("MV"):
-            num_part = tid[2:]
-            if num_part.isdigit():
-                highest = max(highest, int(num_part))
-        elif tid.startswith("TSAP-"):
-            parts = tid.split("-")
-            if parts and parts[-1].isdigit():
-                highest = max(highest, int(parts[-1]))
-        elif any(tid.startswith(c) for c in ["RED", "KAM", "KAP", "BRA", "VYS", "VEL"]):
-            # Also read 3-letter codes
-            num_part = tid[3:]
-            if num_part.isdigit():
-                highest = max(highest, int(num_part))
+    """Mint a profile ID that no member already holds: MV plus six random digits.
 
-    next_num = highest + 1
-    for _ in range(2000):
-        candidate_id = f"{prefix}{next_num:04d}"
-        if candidate_id not in existing:
-            return candidate_id
-        next_num += 1
-    return f"{prefix}{random.randint(1001, 9999)}"
+    This used to return the next number in sequence (MV1001, MV1002, ...), which made the whole member
+    table enumerable: /api/search/{id} answers a teaser for an approved ID and 404 otherwise, so walking
+    1001 upward revealed which IDs are real members. Random IDs cost one collision check and nothing else;
+    every existing ID stays valid, so tokens, printed cards and shared links are unaffected.
+
+    The collision set is every ID already stored, whatever its old format (MV####, TSAP-####, the
+    three-letter caste codes), so a new random ID cannot collide with a legacy one either.
+    """
+    existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
+    for _ in range(200):
+        candidate = generate_profile_id(caste, 0)
+        if candidate.upper() not in existing:
+            return candidate
+    # 200 collisions in a 900,000-value space means the table is far past what this format can hold.
+    raise HTTPException(503, "Could not allocate a profile ID, please try again")
 
 
 def verify_webhook_signature(header_sig: str, secret: str, payload: str = "") -> bool:
