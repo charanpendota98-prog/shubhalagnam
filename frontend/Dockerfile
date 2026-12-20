@@ -9,6 +9,13 @@ RUN npm ci --no-audit --no-fund
 
 FROM deps AS builder
 WORKDIR /app
+# Build identity. The image has no .git, so next.config.mjs cannot read a commit
+# and its generateBuildId refuses to invent an id: two builds of one commit must
+# produce the same output paths. The invoker passes the commit sha. An empty value
+# stops the build by design - a random or fixed id would make the artifact
+# incomparable again, which is the defect this identity exists to remove.
+ARG RELEASE_ID=""
+ENV RELEASE_ID=$RELEASE_ID
 ARG BACKEND_URL="http://backend:8000"
 ARG NEXT_PUBLIC_SUPPORT_PHONE=""
 ARG NEXT_PUBLIC_SUPPORT_WHATSAPP=""

@@ -100,6 +100,36 @@ const nextConfig = {
   // build dependencies and the full source tree stay out of production.
   output: "standalone",
 
+  // Two builds of the same commit must produce the same tree, because BUILD_ID is
+  // embedded in output paths: static/<BUILD_ID>/_buildManifest.js differs between
+  // any two builds that let Next choose the id, so a byte-for-byte comparison of two
+  // artifacts from one commit can never pass. Deriving the id from the same release
+  // identity the artifact already carries (RELEASE_ID, else the short commit sha)
+  // makes the paths stable, and makes a release directory identifiable from the
+  // filesystem without reading a manifest.
+  //
+  // A build with no commit identity gets no id rather than a random one: silently
+  // falling back to a generated id is how the comparison came to be narrowed instead
+  // of fixed.
+  generateBuildId: async () => {
+    if (releaseId) return releaseId;
+    throw new Error(
+      [
+        "",
+        "BUILD STOPPED: BUILD_ID cannot be derived from a commit.",
+        "",
+        "generateBuildId returns the release identity so two builds of the same",
+        "commit produce the same paths. Neither RELEASE_ID nor a git commit is",
+        "available here, so the id would be random and the artifact would stop",
+        "being comparable to another build of the same commit.",
+        "",
+        "Set RELEASE_ID to the commit sha and build again, for example:",
+        "  RELEASE_ID=$(git rev-parse --short=8 HEAD) npm run build",
+        "",
+      ].join("\n"),
+    );
+  },
+
   // Inlined into the server bundle at build time; /healthz reports this and nothing else.
   env: {NEXT_RELEASE_ID: releaseId},
 

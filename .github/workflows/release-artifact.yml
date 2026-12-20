@@ -16,16 +16,23 @@ name: release-artifact
 # baked into /safety and /en/safety in the first HTML. A guard that only requires the
 # variable to be SET passes that build - which is exactly what the frontend job in
 # ci.yml does. So this workflow:
-#   1. starts a real backend and WAITS for it to answer, failing the job when it never
-#      does, and
+#   1. starts a real backend and WAITS for it to answer (deploy/ci/wait-backend.sh),
+#      failing the job when it never does, and
 #   2. asserts, independently of that wait, that no prerendered page carries the
-#      loading placeholder.
-# Either guard alone has already been proved insufficient on this project.
+#      loading placeholder (deploy/ci/placeholder-scan.py).
+# Both guards carry a --self-test that runs on every dispatch, because a guard nobody has
+# seen fail is not known to be a guard.
 #
-# REPRODUCIBILITY COMES BEFORE ANYTHING DOWNSTREAM. The same SHA is built twice on the
-# runner and every file must match, except BUILD_ID and the files that literally
-# contain it. If the job is not reproducible with itself, nothing measured after it is
-# worth measuring, so the artifact is not published.
+# REPRODUCIBILITY COMES BEFORE ANYTHING DOWNSTREAM, and it is checked on the RELEASE
+# TREE - what the tarball contains - not on the whole .next build directory. The first
+# version of this check compared the build directory and went red on turbopack cache
+# bookkeeping and Next build traces, none of which ever leaves the runner; a check that
+# fails on things that do not ship gets switched off, and then it protects nothing.
+# deploy/ci/release-repro.py normalises the build id in paths and allows a content
+# difference only in a file that contains its own build id.
+#
+# prove_red exists so the guards can be shown to bite. It injects one deliberate fault
+# and the run MUST fail; it is for proving the checks, never for shipping.
 
 on:
   workflow_dispatch:
@@ -39,6 +46,16 @@ on:
         required: true
         type: boolean
         default: true
+      prove_red:
+        description: "Inject one deliberate fault to prove a guard bites (never ships)"
+        required: true
+        type: choice
+        default: none
+        options:
+          - none
+          - nondeterminism
+          - no-backend
+          - placeholder
 
 permissions:
   contents: write
@@ -52,11 +69,44 @@ env:
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
+  self-check:
+    name: Prove the guards still fail when they should
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Reproducibility comparator catches a real change and ignores a build-id change
+        run: python3 deploy/ci/release-repro.py --self-test
+      - name: Placeholder assertion catches a page that carries it
+        run: python3 deploy/ci/placeholder-scan.py --self-test
+      - name: Backend wait fails when nothing answers
+        run: bash deploy/ci/wait-backend.sh --self-test
+
   build:
     name: Build, prove reproducible, and package the artifact
+    # always() so a failed or cancelled self-check leaves this job RED rather than grey,
+    # and the first step asserts the need explicitly: a leg that did not run must never
+    # read as a leg that passed.
+    if: ${{ always() }}
+    needs: self-check
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      - name: The self-check must have run and passed
+        run: |
+          set -euo pipefail
+          result="${{ needs.self-check.result }}"
+          if [ "$result" != "success" ]; then
+            echo "::error::self-check finished as '$result' - the guards are unproven, so nothing is built"
+            exit 1
+          fi
+          echo "self-check passed"
       - name: Refuse anything but a full commit SHA
         id: want
         run: |
@@ -96,11 +146,11 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
-      # GUARD 1, first half: a backend that is actually running, on the port the build
-      # is told to talk to. APP_ENV is deliberately not production: this is a build-time
+      # GUARD 1, first half. APP_ENV is deliberately not production: this is a build-time
       # content source on a runner, and production markers make the app refuse to start
       # without the real deployment secrets.
       - name: Start the backend the build will talk to
+        if: ${{ inputs.prove_red != 'no-backend' }}
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check -r backend/requirements.txt
@@ -109,29 +159,12 @@ jobs:
               --host 127.0.0.1 --port "${BACKEND_PORT}" > /tmp/backend.log 2>&1 &
           echo $! > /tmp/backend.pid
 
-      # GUARD 1, second half: wait for it to ANSWER, and fail loudly when it never
-      # does. A build that proceeds without the backend produces exactly the artifact
-      # this workflow exists to stop shipping.
+      # GUARD 1, second half. Runs whether or not the backend was started: with
+      # prove_red=no-backend there is nothing listening, and this is where the job dies.
       - name: Wait for the backend to answer (fails the job when it never does)
         run: |
           set -euo pipefail
-          URL="http://127.0.0.1:${BACKEND_PORT}/api/safety/tips"
-          for i in $(seq 1 90); do
-            if curl -sf -m 5 "$URL" -o /tmp/tips.json; then
-              python3 -c 'import json,sys; d=json.load(open("/tmp/tips.json")); n=len(d.get("tips") or []); print("backend answered on attempt", sys.argv[1], "with", n, "tips"); sys.exit(0 if n else 1)' "$i"
-              echo "BACKEND_ANSWERS $URL"
-              exit 0
-            fi
-            if ! kill -0 "$(cat /tmp/backend.pid)" 2>/dev/null; then
-              echo "::error::backend process died before it answered $URL"
-              tail -80 /tmp/backend.log || true
-              exit 1
-            fi
-            sleep 2
-          done
-          echo "::error::backend never answered $URL within 180s - refusing to build a prerender against nothing"
-          tail -120 /tmp/backend.log || true
-          exit 1
+          bash deploy/ci/wait-backend.sh "http://127.0.0.1:${BACKEND_PORT}/api/safety/tips" 90 2
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -150,112 +183,87 @@ jobs:
           rm -rf /tmp/build-2 && cp -a .next /tmp/build-2
           echo "BUILD_2_DONE"
 
+      # The release tree, assembled twice from the two builds. This is what the tarball
+      # contains: next.config.mjs sets output: "standalone", so it is server.js, a trimmed
+      # node_modules, .next/static, public and package.json - the same shape as
+      # /home/ubuntu/manavivaha-front-<sha> on the box.
+      - name: Assemble both release trees
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.want.outputs.sha }}"
+          for n in 1 2; do
+            STAGE="/tmp/release-$n"
+            rm -rf "$STAGE"; mkdir -p "$STAGE"
+            if [ ! -f "/tmp/build-$n/standalone/server.js" ]; then
+              echo "::error::build $n has no standalone/server.js at the root of its output"
+              find "/tmp/build-$n/standalone" -maxdepth 2 2>/dev/null | head -40
+              exit 1
+            fi
+            # Everything comes from build N, so a tree is one build and not a mixture:
+            # /tmp/build-N is that build's .next, which contains its own standalone output.
+            cp -a "/tmp/build-$n/standalone/." "$STAGE/"
+            mkdir -p "$STAGE/.next"
+            cp -a "/tmp/build-$n/BUILD_ID" "$STAGE/BUILD_ID"
+            cp -a "/tmp/build-$n/static" "$STAGE/.next/static"
+            cp -a frontend/public "$STAGE/public"
+            cp -a frontend/package.json "$STAGE/package.json"
+            printf '%s\n' "$SHA" > "$STAGE/BUILD_SHA"
+            # The commit's own time, not the wall clock. Two builds of one commit have to
+            # produce the same bytes, and a timestamp taken at build time makes that
+            # impossible - the two stages below are seconds apart even when nothing else
+            # differs. Author date is used rather than committer date because a rebase
+            # preserves the author date and rewrites the committer date, so this value
+            # stays a property of the change instead of a property of when it was applied.
+            printf '%s\n' "$(git show -s --format=%aI "$SHA")" > "$STAGE/BUILT_AT"
+          done
+          echo "release-1:"; ls -a /tmp/release-1
+          echo "ids: $(cat /tmp/release-1/BUILD_ID) / $(cat /tmp/release-2/BUILD_ID)"
+
+      - name: Inject a deliberate nondeterminism (prove_red only)
+        if: ${{ inputs.prove_red == 'nondeterminism' }}
+        run: |
+          set -euo pipefail
+          echo "// built at $(date -u +%Y-%m-%dT%H:%M:%S.%NZ)" >> /tmp/release-2/server.js
+          echo "INJECTED: a timestamp appended to release-2/server.js - the comparison must fail and name it"
+
       # GUARD 2: independent of the wait above. If a prerender ever bakes the loading
-      # placeholder into a page again, this fails the job even though the backend was
-      # up and answered.
+      # placeholder into a page again, this fails the job even though the backend was up.
       - name: Assert no loading placeholder was baked into the prerendered HTML
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import glob, sys
-          needle = "Load అవుతుంది"
-          files = sorted(glob.glob("/tmp/build-1/server/app/**/*.html", recursive=True))
-          print("prerendered html files scanned:", len(files))
-          if not files:
-              print("::error::no prerendered HTML found - the build did not prerender anything, which is itself a failure")
-              sys.exit(1)
-          hits = []
-          for path in files:
-              with open(path, encoding="utf-8", errors="replace") as fh:
-                  if needle in fh.read():
-                      hits.append(path)
-          if hits:
-              print("PLACEHOLDER FOUND in %d page(s):" % len(hits))
-              for path in hits:
-                  print("  " + path)
-              sys.exit(1)
-          print("PLACEHOLDER_ABSENT_IN_ALL_PAGES")
+          if [ "${{ inputs.prove_red }}" = "placeholder" ]; then
+            target=$(find /tmp/build-1/server/app -name "safety.html" | head -1)
+            if [ -z "$target" ]; then
+              echo "::error::no safety.html to inject into"
+              exit 1
+            fi
+            python3 - "$target" <<'PY'
+          import sys
+          path = sys.argv[1]
+          with open(path, encoding="utf-8", errors="replace") as fh:
+              html = fh.read()
+          with open(path, "w", encoding="utf-8") as fh:
+              fh.write(html.replace("</body>", "<div>Load అవుతుంది…</div></body>", 1))
+          print("INJECTED: the loading placeholder into %s - the scan must fail and name it" % path)
           PY
+          fi
+          python3 deploy/ci/placeholder-scan.py /tmp/build-1/server/app
 
-      - name: Compare the two builds (differences allowed only in files that contain the build id)
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import hashlib, os, sys
+      - name: Compare the two release trees (the build id is the only allowed difference)
+        run: python3 deploy/ci/release-repro.py /tmp/release-1 /tmp/release-2
 
-          def walk(root):
-              out = {}
-              for dirpath, _dirnames, filenames in os.walk(root):
-                  for name in filenames:
-                      path = os.path.join(dirpath, name)
-                      rel = os.path.relpath(path, root)
-                      with open(path, "rb") as fh:
-                          out[rel] = hashlib.sha256(fh.read()).hexdigest()
-              return out
-
-          a = walk("/tmp/build-1")
-          b = walk("/tmp/build-2")
-          only_a = sorted(set(a) - set(b))
-          only_b = sorted(set(b) - set(a))
-          differing = sorted(k for k in set(a) & set(b) if a[k] != b[k])
-          bid1 = open("/tmp/build-1/BUILD_ID", encoding="utf-8").read().strip()
-          bid2 = open("/tmp/build-2/BUILD_ID", encoding="utf-8").read().strip()
-
-          def embeds(path, bid):
-              try:
-                  with open(path, "rb") as fh:
-                      return bid.encode() in fh.read()
-              except OSError:
-                  return False
-
-          unexplained = [k for k in differing
-                         if not embeds(os.path.join("/tmp/build-1", k), bid1)
-                         and not embeds(os.path.join("/tmp/build-2", k), bid2)]
-
-          print("files: build-1=%d build-2=%d" % (len(a), len(b)))
-          print("only in build-1: %d, only in build-2: %d" % (len(only_a), len(only_b)))
-          print("differing: %d, of which unexplained: %d" % (len(differing), len(unexplained)))
-          print("build ids: %s / %s" % (bid1, bid2))
-          for label, items in (("ONLY_IN_1", only_a), ("ONLY_IN_2", only_b), ("UNEXPLAINED", unexplained)):
-              if items:
-                  print("%s (%d):" % (label, len(items)))
-                  for item in items[:40]:
-                      print("  " + item)
-          ok = not only_a and not only_b and not unexplained
-          print("REPRODUCIBLE:", "yes" if ok else "NO")
-          sys.exit(0 if ok else 1)
-          PY
-
-      - name: Assemble the release tree the box runs
+      - name: Package the artifact
         id: tree
         run: |
           set -euo pipefail
           SHA="${{ steps.want.outputs.sha }}"
-          STAGE=/tmp/release
-          rm -rf "$STAGE"; mkdir -p "$STAGE"
-          # next.config.mjs sets output: "standalone", so the runnable tree is exactly
-          # the shape of /home/ubuntu/manavivaha-front-<sha> on the box: server.js, a
-          # trimmed node_modules, .next, public and package.json.
-          if [ ! -f frontend/.next/standalone/server.js ]; then
-            echo "::error::standalone/server.js is not at the root of the standalone output"
-            find frontend/.next/standalone -maxdepth 2 | head -40
-            exit 1
-          fi
-          cp -a frontend/.next/standalone/. "$STAGE/"
-          mkdir -p "$STAGE/.next"
-          cp -a frontend/.next/static "$STAGE/.next/static"
-          cp -a frontend/public "$STAGE/public"
-          cp -a frontend/package.json "$STAGE/package.json"
-          BUILD_ID=$(cat frontend/.next/BUILD_ID)
-          printf '%s\n' "$SHA" > "$STAGE/BUILD_SHA"
-          printf '%s\n' "$BUILD_ID" > "$STAGE/BUILD_ID"
-          printf '%s\n' "$(git rev-parse HEAD)" > "$STAGE/SOURCE_HEAD"
-          printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STAGE/BUILT_AT"
+          STAGE=/tmp/release-1
           ( cd "$STAGE" && find . -type f -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256 )
+          BUILD_ID=$(cat "$STAGE/BUILD_ID")
           echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
-          echo "STAGE CONTENTS:"; ls -la "$STAGE"
           echo "BUILD_SHA=$(cat "$STAGE/BUILD_SHA") BUILD_ID=$BUILD_ID files=$(wc -l < "$STAGE/MANIFEST.sha256")"
-          tar -C /tmp -czf "/tmp/release-$SHA.tar.gz" release
+          echo "MANIFEST sha256: $(sha256sum "$STAGE/MANIFEST.sha256" | cut -d' ' -f1)"
+          tar -C /tmp -czf "/tmp/release-$SHA.tar.gz" release-1
           ( cd /tmp && sha256sum "release-$SHA.tar.gz" | tee "release-$SHA.tar.gz.sha256" )
           du -h "/tmp/release-$SHA.tar.gz"
 
@@ -269,7 +277,7 @@ jobs:
           retention-days: 30
 
       - name: Publish the tarball as a release asset
-        if: ${{ inputs.publish }}
+        if: ${{ inputs.publish && inputs.prove_red == 'none' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -289,4 +297,4 @@ jobs:
         if: always()
         run: |
           if [ -f /tmp/backend.pid ]; then kill "$(cat /tmp/backend.pid)" 2>/dev/null || true; fi
-          tail -5 /tmp/backend.log || true
+          tail -5 /tmp/backend.log 2>/dev/null || true
