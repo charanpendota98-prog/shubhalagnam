@@ -4958,6 +4958,7 @@ p.telugu,
   font-size: max(14px, 1em) !important;
 }
 
+/*
    Subtraction: nine decorative loops off, four kept.
    Measured with scripts/ab-median.mjs (three interleaved rounds, idle window,
    390, 4x CPU): the worst frame in an idle second fell from about 150ms to
