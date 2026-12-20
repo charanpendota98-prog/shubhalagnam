@@ -1502,6 +1502,53 @@ def family_hub_snapshot(owner_tsap_id: str) -> Dict[str, Any]:
 TICKET_CATEGORIES = {"billing", "verification", "privacy_dpdp", "safety_appeal", "technical", "general"}
 
 
+
+def _complaint_copy_body(rec: Dict[str, Any]) -> str:
+    """The complaint as recorded, in the words the member used."""
+    first = ""
+    msgs = rec.get("messages") or []
+    if msgs:
+        first = str(msgs[0].get("text") or "")
+    return (
+        "This is a copy of the complaint we have recorded, as required by rule 4(5) of the "
+        "Consumer Protection (E-Commerce) Rules, 2020.\n\n"
+        f"Ticket: {rec.get('ticket_id')}\n"
+        f"Received (UTC): {rec.get('created_at')}\n"
+        f"Category: {rec.get('category')}\n"
+        f"Subject: {rec.get('subject')}\n\n"
+        "Your message, as recorded:\n"
+        f"{first}\n\n"
+        "What happens next: we acknowledge a complaint within 24 hours and resolve it within "
+        "7 days. A payment or plan dispute is acknowledged within 48 hours and resolved within "
+        "one month.\n\n"
+        "If the text above is not what you meant to send, reply quoting the ticket number and "
+        "we will correct the record.\n\n"
+        "- Mana Vivaha\n"
+    )
+
+
+def send_complaint_copy(rec: Dict[str, Any], member: Dict[str, Any]) -> Dict[str, Any]:
+    """Email the member a copy of their complaint as recorded (rule 4(5)).
+
+    Never raises and never fails the complaint: a complaint that is recorded but
+    not emailed is still recorded, and the outcome is stored on the ticket so the
+    operator can see whether the member holds the copy.
+    """
+    addr = str((member or {}).get("email") or "").strip()
+    tid = str(rec.get("ticket_id") or "")
+    if not addr or "@" not in addr:
+        return {"status": "skipped_no_email", "at": _utc_iso()}
+    try:
+        from email_channel import send_email  # local import keeps this module importable without email config
+        res = send_email(addr, f"Your complaint is recorded - {tid}", _complaint_copy_body(rec))
+    except Exception as exc:  # noqa: BLE001 - a copy failure must not fail the complaint
+        return {"status": "failed", "at": _utc_iso(), "detail": str(exc)[:120]}
+    out: Dict[str, Any] = {"status": "sent" if (res or {}).get("ok") else "failed", "at": _utc_iso()}
+    if out["status"] != "sent":
+        out["detail"] = str((res or {}).get("detail") or "")[:120]
+    return out
+
+
 def create_support_ticket(
     user: Dict[str, Any], category: str, subject: str, message: str,
 ) -> Tuple[bool, str, Dict[str, Any]]:
@@ -1529,6 +1576,14 @@ def create_support_ticket(
             "messages": [
                 {"sender": "member", "author": tid, "text": msg, "at": now}
             ],
+            # Rule 4(5): the member is given a copy of the complaint as recorded.
+            # Seeded here so a member with no e-mail on file is recorded honestly
+            # in the same write, and updated below when the copy is sent.
+            "complaint_copy": (
+                {"status": "skipped_no_email", "at": now}
+                if not str((user or {}).get("email") or "").strip()
+                else {"status": "pending", "at": now}
+            ),
         }
         tickets.append(rec)
         try:
@@ -1538,7 +1593,26 @@ def create_support_ticket(
         if not saved:
             tickets.remove(rec)
             return False, "Support ticket could not be saved. Please retry.", {}
-        return True, "created", dict(rec)
+        created = dict(rec)
+
+    # Outside the lock: give the member their own copy of the complaint (rule
+    # 4(5), Consumer Protection (E-Commerce) Rules, 2020). A copy that cannot be
+    # emailed never fails the complaint; the outcome is recorded on the ticket so
+    # the operator can see whether the member actually holds it.
+    if (created.get("complaint_copy") or {}).get("status") != "skipped_no_email":
+        copy_state = send_complaint_copy(created, user or {})
+        with _LOCK:
+            state = _ensure_loaded()
+            for t in state["support_tickets"]:
+                if t.get("ticket_id") == created.get("ticket_id"):
+                    t["complaint_copy"] = copy_state
+                    created["complaint_copy"] = copy_state
+                    break
+            try:
+                save_state()
+            except Exception:
+                pass
+    return True, "created", created
 
 
 def list_member_tickets(tsap_id: str) -> List[Dict[str, Any]]:
