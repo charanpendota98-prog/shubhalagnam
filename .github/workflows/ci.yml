@@ -217,6 +217,10 @@ jobs:
       # instead of reporting clean after comparing nothing.
       - name: Copy pins gate (removed copy must not stay pinned in a test)
         run: npm run check:copy-pins
+      # 0.22s and 251 assertions over 17 page files: at that price there is no argument
+      # for leaving it to whoever remembers to run it.
+      - name: Copy truth pins (the same pins, without the backend stack)
+        run: npm run check:copy-truth
       - run: npm run lint
       - run: npx tsc --noEmit
       # A single hung test is invisible from outside a running job: GitHub will not

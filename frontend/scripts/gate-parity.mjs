@@ -137,6 +137,201 @@ const browserSpecs = listing("tests", (name) => name.endsWith(".spec.ts"));
   if (browserSpecs.length === 0) problems.push("browser specs: found no files at all, which means this check is blind");
 }
 
+/* ------------------------------------------------------------------ *
+ * Guard scripts, not just tests
+ *
+ * The check above asks whether a TEST is executed. That is half the question:
+ * frontend/scripts/copy-pins-gate.mjs and scripts/copy-string-sweep.py were both
+ * executed by their own tests and by nothing else, so a green gate proved the
+ * guard's test passed, over a scan that never ran on the product. Twice over:
+ * the test was wired, the guard was not, and the report said nothing.
+ *
+ * So every non-test script under the guard directories is now accounted for, by
+ * the same three-way rule: something the gate runs executes it, or it is listed
+ * here with a reason someone can act on, or this check fails. A listed guard that
+ * has since been wired fails too, so the list cannot outlive its own entries.
+ *
+ * "Executes it" is deliberately literal: the path is named in a command a gate
+ * runs - a package.json script reachable from a gate root, or a `run:` block in a
+ * workflow - or it is named in the text of a guard that is itself executed, which
+ * is how scripts/copy-pins-gate.mjs carries scripts/copy-string-sweep.py.
+ * A test importing a guard does NOT count. That is the illusion, not the fix.
+ * ------------------------------------------------------------------ */
+const REPO = path.resolve(ROOT, "..");
+const posix = path.posix;
+
+function listingRepo(dir, match) {
+  const full = path.join(REPO, dir);
+  if (!fs.existsSync(full)) return [];
+  const out = [];
+  const walk = (absolute, relative) => {
+    for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === ".git") continue;
+      const nextAbsolute = path.join(absolute, entry.name);
+      const nextRelative = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) walk(nextAbsolute, nextRelative);
+      else if (match(entry.name)) out.push(nextRelative);
+    }
+  };
+  walk(full, dir);
+  return out.sort();
+}
+
+const GUARD_DIRS = [
+  ["scripts", (name) => /\.(mjs|js|cjs|py|sh)$/.test(name) && !isTestLike(name)],
+  ["frontend/scripts", (name) => /\.(mjs|js|cjs)$/.test(name) && !isTestLike(name)],
+  ["backend/scripts", (name) => name.endsWith(".py")],
+  ["deploy", (name) => name.endsWith(".sh")],
+  ["ops", (name) => /\.(mjs|py|sh)$/.test(name)],
+];
+const guardFiles = GUARD_DIRS.flatMap(([dir, match]) => listingRepo(dir, match));
+
+// Tokens that name a script, normalised to a repository-relative path. A package.json
+// script runs with frontend/ as its working directory, so "scripts/x.mjs" there is
+// frontend/scripts/x.mjs, and "../scripts/x.py" is scripts/x.py.
+function scriptTokens(text, base) {
+  const out = new Set();
+  for (const raw of text.split(/[\s"'`()|;&,]+/)) {
+    let token = raw.replace(/^\.\//, "");
+    if (!token || token.startsWith("-")) continue;
+    if (!/\.(mjs|js|cjs|py|sh)$/.test(token)) continue;
+    const joined = posix.normalize(base ? posix.join(base, token) : token);
+    // A workflow step runs with the job's working-directory, which is frontend/ for the
+    // frontend job: "node scripts/pricing-browser.mjs" there is frontend/scripts/... .
+    // Resolve by existence rather than by parsing defaults, so the check does not need
+    // to model every job's cwd to be right.
+    if (!fs.existsSync(path.join(REPO, joined)) && fs.existsSync(path.join(REPO, "frontend", joined))) {
+      out.add(posix.join("frontend", joined));
+    } else {
+      out.add(joined);
+    }
+  }
+  return out;
+}
+
+const commandTokens = new Set();
+const elsewhereTokens = new Set();
+for (const key of reachable) for (const token of scriptTokens(S[key], "frontend")) commandTokens.add(token);
+
+for (const workflow of listingRepo(".github/workflows", (name) => name.endsWith(".yml"))) {
+  const workflowText = fs.readFileSync(path.join(REPO, workflow), "utf8");
+  // The gate is the workflow that carries the gate-completeness job. Everything else -
+  // the nightly, the report-only triage - runs things too, and a guard that runs there
+  // and not in the gate is still a guard the merge does not wait for. So its tokens are
+  // collected separately and the message says which it is.
+  const isGate = workflowText.includes("gate-completeness");
+  const lines = workflowText.split("\n");
+  let block = null;
+  for (const line of lines) {
+    const run = line.match(/^\s*run:\s*(.*)$/);
+    if (run) {
+      block = [run[1]];
+      continue;
+    }
+    if (block) {
+      if (/^\s*#/.test(line)) continue;
+      if (line.trim() === "" || /^\s+\S/.test(line)) { block.push(line); continue; }
+      block = null;
+    }
+  }
+  // A second pass with the blocks collected, so a `run:` line is not lost to the
+  // line that ends it.
+  const collected = [];
+  let current = null;
+  for (const line of lines) {
+    const run = line.match(/^\s*run:\s*(.*)$/);
+    if (run) {
+      if (current) collected.push(current.join("\n"));
+      current = [run[1]];
+      continue;
+    }
+    if (current && (/^\s*#/.test(line) || line.trim() === "" || /^\s+\S/.test(line))) current.push(line);
+    else if (current) { collected.push(current.join("\n")); current = null; }
+  }
+  if (current) collected.push(current.join("\n"));
+
+  for (const text of collected) {
+    const cleaned = text
+      .split("\n")
+      .filter((line) => !/^\s*#/.test(line))
+      .join("\n");
+    for (const token of scriptTokens(cleaned, "")) (isGate ? commandTokens : elsewhereTokens).add(token);
+    // `npm run <key>` in a workflow means that script's own command line, run from frontend/.
+    for (const match of cleaned.matchAll(/npm run ([\w:-]+)/g)) {
+      if (S[match[1]]) for (const token of scriptTokens(S[match[1]], "frontend")) commandTokens.add(token);
+    }
+  }
+}
+
+// Comments are stripped before asking whether one guard names another. Without
+// this, a docstring that MENTIONS a guard marks that guard as carried by it: this
+// file's own header names copy-pins-gate.mjs, which made the check blind to the
+// one guard it was written for. A guard is carried when the code names it.
+const withoutComments = (text) =>
+  text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !/^\s*(\/\/|#)/.test(line))
+    .join("\n");
+
+const executedGuards = new Set();
+const guardText = new Map();
+for (const file of guardFiles) {
+  try {
+    guardText.set(file, withoutComments(fs.readFileSync(path.join(REPO, file), "utf8")));
+  } catch {
+    guardText.set(file, "");
+  }
+}
+let grew = true;
+while (grew) {
+  grew = false;
+  for (const file of guardFiles) {
+    if (executedGuards.has(file)) continue;
+    if (commandTokens.has(file)) {
+      executedGuards.add(file);
+      grew = true;
+      continue;
+    }
+    // Named by a guard that is itself executed: the wrapper carries the scan.
+    const base = posix.basename(file);
+    for (const running of executedGuards) {
+      if ((guardText.get(running) ?? "").includes(base)) {
+        executedGuards.add(file);
+        grew = true;
+        break;
+      }
+    }
+  }
+}
+
+{
+  const listed = exceptions.guards ?? {};
+  for (const [file, reason] of Object.entries(listed)) {
+    if (typeof reason !== "string" || reason.trim().length < 20) {
+      problems.push(`${file}: the guards entry needs a reason someone can act on`);
+    }
+    if (!fs.existsSync(path.join(REPO, file))) {
+      problems.push(`${file}: listed as not executed, but the file does not exist; delete the entry`);
+    }
+  }
+  for (const file of guardFiles) {
+    const isExecuted = executedGuards.has(file);
+    const isListed = Object.prototype.hasOwnProperty.call(listed, file);
+    if (!isExecuted && !isListed) {
+      problems.push(
+        elsewhereTokens.has(file)
+          ? `${file}: a workflow runs it, but no merge gate does - list it in gate-parity.json with that reason, so the next reader knows a merge does not wait for it`
+          : `${file}: no gate executes it - not a reachable package.json script, not a gate run block, not an executed guard - so its test proves its functions work and nothing proves it ran`,
+      );
+    }
+    if (isExecuted && isListed) {
+      problems.push(`${file}: a gate executes it now, so the gate-parity.json guards entry must be deleted`);
+    }
+  }
+  if (guardFiles.length === 0) problems.push("guard scripts: found no files at all, which means this check is blind");
+}
+
 if (problems.length) {
   for (const problem of problems) console.error(`::error title=Gate parity::${problem}`);
   console.error(`gate parity: ${problems.length} problem(s) across ${staticGuards.length} static guards and ${browserSpecs.length} browser specs`);
@@ -145,6 +340,7 @@ if (problems.length) {
 
 const explained = Object.keys(exceptions.specs ?? {}).length + Object.keys(exceptions.scripts ?? {}).length;
 console.log(
-  `gate parity: ${staticGuards.length} static guards and ${browserSpecs.length} browser specs, ` +
-    `${explained} listed as not gating with a reason`,
+  `gate parity: ${staticGuards.length} static test files, ${browserSpecs.length} browser specs and ` +
+    `${guardFiles.length} guard scripts; ${executedGuards.size} of those guards are executed by a gate, ` +
+    `${explained} test files and ${Object.keys(exceptions.guards ?? {}).length} guards listed with a reason`,
 );

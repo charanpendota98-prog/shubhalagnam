@@ -8,5 +8,35 @@
   },
   "scripts": {
     "scripts/robots-single-directive.test.mjs": "A document must not carry two robots directives that disagree. Needs a running server (BASE_URL, default http://localhost:3100); no runner provides one, so this is recorded as not run rather than silently skipped. Wire it to a job with a built server."
+  },
+  "guards": {
+    "deploy/build/build-release.sh": "Runs on the production box, not in CI: it builds a release from a sha and writes BUILD_EXIT_OK. A merge gate has no box to build on. Its marker rule is asserted by the build-marker test in test:static.",
+    "ops/restore/mv-restore.sh": "Restore drill into a scratch directory. It needs a backup archive and a host, and it refuses without them; the backup side's self-test (deploy/oci/mv-backup.sh --self-test) is what CI runs.",
+    "scripts/backup-volume.sh": "Encrypted backup of the production volume to OCI Object Storage, using the host's instance principal. Nothing in a merge gate has the host or the credential.",
+    "scripts/restore-volume.sh": "Restores one encrypted archive into a NEW docker volume for review. It needs the production host and an archive; the backup self-test in CI covers the half that can run without either.",
+    "scripts/update-vm.sh": "Operator deploy helper for an already reviewed checkout. It changes the live VM, which no CI run may do.",
+    "scripts/oracle-setup.sh": "Historical host bootstrap. Its own header says it does not deploy or configure the site; re-running it in CI would change a host, not test one.",
+    "scripts/check-served-copy.mjs": "Banned copy (per-request pricing, Aadhaar/PAN claims) read from SERVED bytes, so it needs a deployed site. It runs in the nightly (nightly-live.yml) against production; the same two claims are checked over source in test:static by no-per-request-copy.test.mjs.",
+    "scripts/legal-clocks-served.py": "The two grievance clocks read from the SERVED legal pages, so it needs a deployed site. It runs in the nightly (nightly-live.yml) against production, first, because a legal clock that is wrong is the one with a deadline behind it.",
+    "frontend/scripts/sitemap-dates.mjs": "Its --check mode walks the full history of src/lib/metadata-i18n.ts (git log -p) and takes ~4s on a full clone; the gate's checkout is depth 2, so a wrong answer there would be a false red. It runs in the nightly on a full clone instead. NOTE: it reports src/lib/sitemap-dates.json stale at 7f118b08, so the nightly is red until that file is regenerated.",
+    "frontend/scripts/contract-precheck.mjs": "Advisory by design: it names the invariant a diff touches and only --strict fails. The owner decided on 2026-12-20 to leave it advisory rather than change what the gate means.",
+    "frontend/scripts/i18n-audit.mjs": "Report only: it exits 0 unless the script itself breaks, so wiring it would add a step that cannot fail. Its money-surface rule is enforced in test:static through i18n-money-copy.test.mjs.",
+    "frontend/scripts/i18n-money-copy.mjs": "The scan runs inside test:static: i18n-money-copy.test.mjs imports scanMoneyCopy and runs it over src, which is the guard doing its work. The CLI face is for a person, not the gate.",
+    "frontend/scripts/i18n-allowed-english.mjs": "A data module, not a guard: the allowed-English set that i18n-audit and i18n-money-copy both import. It has no entry point of its own.",
+    "frontend/scripts/build-hero-motion.mjs": "Builds the hero's camera-move clips from the scene itself. Its --check mode rebuilds them and compares bytes, which is an asset build rather than a merge gate; a candidate to wire if the rebuild is cheap, not measured.",
+    "frontend/scripts/match-fit-capture.mjs": "Produces the matching-v1 captures from a built page and a fixture. An artefact builder, not a pass/fail check.",
+    "frontend/scripts/pending-visibility-states.mjs": "Renders pending-profile states for screenshots against a base URL. An artefact builder, not a pass/fail check.",
+    "frontend/scripts/ladder-copy-check.mjs": "One-off rendered proof for the ladder-copy branch: it needs a build and a stub server. The rule it proved (no visitor-facing page offers the ladder as something to buy) is asserted in test:static by pricing-copy-cleanup.test.mjs and no-per-request-copy.test.mjs.",
+    "frontend/scripts/locale-filmstrip.cjs": "An older locale check from before the Playwright locale specs; those specs (tests/locale-*.spec.ts) run in the browser shards and cover the same routes.",
+    "frontend/scripts/locale-full-smoke.cjs": "An older locale smoke over locale-routes.json; tests/locale-routing.spec.ts and locale-not-found.spec.ts run in the browser shards and assert the same routing.",
+    "frontend/scripts/locale-inventory-check.cjs": "An older inventory check over locale-routes.json; the route table is asserted in test:static by locale-path.test.mjs and dynamic-route-metadata.test.mjs.",
+    "frontend/scripts/locale-navigation-check.cjs": "An older navigation probe with stubbed APIs; the Playwright locale specs run the same navigation against the real build.",
+    "frontend/scripts/locale-prototype-check.cjs": "An older prototype check that fetches from a fixed 127.0.0.1 port; it needs a server and predates the locale specs that now run in the shards.",
+    "frontend/scripts/locale-slow-check.cjs": "An older slow-network locale probe; throttling is asserted in the browser shards (fixed-overlay-clearance and motion specs) rather than here.",
+    "backend/scripts/member_endpoint_inventory.py": "The static inventory is imported and walked by backend/tests/test_member_endpoint_guards.py, which the backend job runs, so its rule is enforced there. The --probe mode needs a live store and is run by hand to regenerate docs/MEMBER-ENDPOINT-GUARDS.md.",
+    "backend/scripts/review_duplicate_people.py": "Read-only forensic answer about existing rows; its test runs in the backend job. It reports, it does not pass or fail.",
+    "backend/scripts/calibrate_photo_dup.py": "Calibrates the photo-duplicate thresholds on a synthetic corpus. Its output is a decision about a threshold, which is an owner's call, not a gate.",
+    "backend/scripts/local_demo_harness.py": "Local-only harness that serves a demo API from two synthetic members. It needs a port and a browser, and touches no real record.",
+    "scripts/nightly-alert.mjs": "Runs in the nightly's alert job, not in the merge gate: it needs the two job results and issues: write. Its wiring is asserted in the gate instead - frontend/scripts/nightly-alert-wiring.test.mjs, in test:static, fails if the alert job is deleted, stops needing both checks, or loses issues: write."
   }
 }

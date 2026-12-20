@@ -1,0 +1,90 @@
+name: nightly-live
+
+# Three checks that need something the merge gate does not have: the deployed site
+# (the grievance clocks and the banned-copy rules are read from SERVED bytes) and full
+# git history (the sitemap dates walk the history of the copy map). Running any of them
+# in ci.yml would be a false red or an unexplained cost there, so they run here, and
+# frontend/scripts/gate-parity.json says so under "guards" for each one.
+#
+# Read-only: GET requests to public pages. No login, no member record, no write, no
+# deploy. Two jobs rather than one, because the sitemap dates are known to be stale
+# today and a red job must not hide the legal clocks behind it.
+
+on:
+  schedule:
+    # 02:00 IST. A quiet hour, and the clocks this checks are legal ones, so a failure
+    # should be waiting in the morning rather than arriving mid-afternoon.
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-live
+  cancel-in-progress: false
+
+jobs:
+  served:
+    name: Served pages (legal clocks, banned copy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      # The clocks first: 24-hour acknowledgement and 15-day resolution are deadlines,
+      # and this is the only place either is checked against what a member is served.
+      - name: Grievance clocks on the served legal pages
+        run: python3 scripts/legal-clocks-served.py https://manavivaha.in
+      - name: Banned copy on the served pages
+        run: node scripts/check-served-copy.mjs https://manavivaha.in
+
+  repo:
+    name: Repository (sitemap dates against full history)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The check dates each route from the last commit that changed the files
+          # that render it, so a shallow clone answers with the wrong dates. It is
+          # here rather than in the gate for exactly this reason.
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Sitemap dates are not stale
+        working-directory: frontend
+        run: node scripts/sitemap-dates.mjs --check
+
+  alert:
+    name: Report the nightly's result
+    needs: [served, repo]
+    # always(), so a red check still gets reported: the one thing worse than a
+    # failing nightly is a failing nightly nobody is told about.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job in this workflow allowed to write anything, and the only write it
+    # has is the one an issue needs.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      # If this step itself breaks, the run is red and the issue is not updated - the
+      # silent path. frontend/scripts/nightly-alert-wiring.test.mjs is the guard on it:
+      # it asserts this job exists, needs both checks, holds issues: write and calls
+      # this script, so deleting or unhooking the alert fails the merge gate.
+      - name: Open, update or close the nightly issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SERVED: ${{ needs.served.result }}
+          REPO_JOB: ${{ needs.repo.result }}
+        run: node scripts/nightly-alert.mjs --served "${SERVED:-missing}" --repo "${REPO_JOB:-missing}"
