@@ -70,7 +70,7 @@ test("a scoreboard with nothing to read still prints four rows, each saying why"
   for (const row of rows) assert.ok(row.reason && row.reason.length > 20, row.metric);
 });
 
-function metricRoot({ hash = null } = {}) {
+function metricRoot({ hash = null, gate = { target: 0.95, enforced: false, passes: false }, strict = { correct: 86, of: 117, rate: 0.735 } } = {}) {
   const fixture = '{"questions":[{"q":"how do I delete my account"}]}';
   const sha = createHash("sha256").update(fixture).digest("hex");
   return tempRoot({
@@ -79,10 +79,10 @@ function metricRoot({ hash = null } = {}) {
       metric: "support_bot_eval",
       generated_at: "2026-12-21T01:40:00Z",
       set: { name: "support-bot", version: 1, file: "qa/chatbot-eval/questions.json", sha256: hash || sha, questions: 117 },
-      strict: { correct: 86, of: 117, rate: 0.735 },
+      strict,
       shown: { correct: 107, of: 117, rate: 0.9145 },
       by_language: { en: { questions: 60, strict: 0.75, shown: 0.92 } },
-      gate: { target: 0.95, enforced: false, passes: false },
+      gate,
     }),
   });
 }
@@ -106,4 +106,25 @@ test("a matching result prints the rates, the counts, the set size and the bar i
   assert.match(row.value, /117 questions/);
   assert.match(row.value, /target 0\.95, does not pass \(not enforced\)/);
   assert.match(row.source, /support_bot_eval\.json \(2026-12-21T01:40:00Z\)/);
+});
+
+test("with a ratchet floor the row prints the floor and the target and says which one it meets", () => {
+  const row = chatbotAccuracy(
+    metricRoot({
+      gate: { floor: 0.6968, target: 0.95, enforced: true, passes: true },
+      strict: { correct: 108, of: 155, rate: 0.697 },
+    }),
+  );
+  assert.match(row.value, /strict 0\.697 \(108\/155\)/);
+  assert.match(row.value, /against a floor of 0\.6968 and a target of 0\.95: passes the floor, below target/);
+});
+
+test("a score under the floor says so rather than passing on a rounded rate", () => {
+  const row = chatbotAccuracy(
+    metricRoot({
+      gate: { floor: 0.7, target: 0.95, enforced: true, passes: false },
+      strict: { correct: 107, of: 155, rate: 0.69 },
+    }),
+  );
+  assert.match(row.value, /below the floor/);
 });
