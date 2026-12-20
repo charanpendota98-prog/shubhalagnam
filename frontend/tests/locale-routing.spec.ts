@@ -2,6 +2,8 @@ import {test,expect} from '@playwright/test';
 import {LOCALE_ROUTES,localeHref} from '../src/lib/locale-path';
 import fs from 'node:fs';
 
+/* Rules for assertions that compare two responses: tests/README.md. */
+
 /* Two responses of one URL are compared as: the document outside inline scripts,
    byte for byte, plus the streaming payload's rows as a SET. The payload is streamed,
    and under load a row lands in a different order between two renders of the same
