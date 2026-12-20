@@ -168,7 +168,7 @@ export default function RequestsPage() {
           if (r.status === 401) setNeedsLogin(true);
           const data = await readApiJson(r);
           if (epoch !== readEpoch.current) return;
-          if (!r.ok || !validRequests(data, id, kind)) throw new Error("Request list unavailable");
+          if (!r.ok || !validRequests(data, id, kind)) throw new Error("Requests are not available right now");
           if (kind === "inbox") setInbox(data); else setSent(data);
           setRequestReads(old => ({ ...old, [kind]: "ready" }));
         } catch {
