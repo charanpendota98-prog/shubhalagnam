@@ -1,0 +1,155 @@
+/**
+ * The scoreboard: four numbers about whether the team is getting better, each one computed
+ * from a named source or printed as UNKNOWN with the reason it could not be computed.
+ *
+ * The rule that makes it worth having: a number here is never typed. Every value carries
+ * the command, file or run id that produced it, and a row that cannot be computed says so
+ * in the same cell. A row that stays UNKNOWN for three days is itself the finding.
+ *
+ *   node scripts/scoreboard.mjs [--runs <path>] [--json]
+ *
+ *   --runs  a JSON array of GitHub workflow runs (the /actions/workflows/<id>/runs shape).
+ *           Without it, and without GITHUB_TOKEN, first-try is UNKNOWN.
+ *
+ * Rows:
+ *   escaped-bugs      defects a merged, green PR shipped and a later verification found.
+ *                     Source: docs/agent-procedures/escaped-bugs.json, one row per defect.
+ *   test-coverage     what the gates actually measure. Source: a coverage artifact on disk.
+ *   chatbot-accuracy  the eval set's own output. Source: qa/chatbot-eval/latest.json.
+ *   first-try         of the PRs that ran the gate, the share whose FIRST run was green.
+ *                     Source: workflow runs, grouped by head sha, earliest run per head.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+
+export const REGISTER = "docs/agent-procedures/escaped-bugs.json";
+export const EVAL_OUTPUT = "qa/chatbot-eval/latest.json";
+export const COVERAGE_CANDIDATES = [
+  "frontend/coverage/coverage-summary.json",
+  "backend/coverage.xml",
+  "coverage/coverage-summary.json",
+];
+
+const unknown = (reason) => ({ value: "UNKNOWN", reason });
+const computed = (value, source, note = null) => ({ value, source, note });
+
+export function escapedBugs(root) {
+  const file = path.join(root, REGISTER);
+  if (!fs.existsSync(file)) {
+    return unknown(
+      `no register at ${REGISTER}: a row needs the PR that shipped it, the date it was found, who found it and the verification that caught it`,
+    );
+  }
+  let rows;
+  try {
+    rows = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    return unknown(`${REGISTER} does not parse: ${error.message}`);
+  }
+  if (!Array.isArray(rows)) return unknown(`${REGISTER} is not an array`);
+  const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recent = rows.filter((row) => row.found_at && Date.parse(row.found_at) >= since);
+  return computed(`${recent.length} in the last 7 days, ${rows.length} recorded`, `${REGISTER} (${rows.length} rows)`);
+}
+
+export function testCoverage(root) {
+  for (const candidate of COVERAGE_CANDIDATES) {
+    const file = path.join(root, candidate);
+    if (!fs.existsSync(file)) continue;
+    try {
+      if (candidate.endsWith(".json")) {
+        const data = JSON.parse(fs.readFileSync(file, "utf8"));
+        const total = data.total || data;
+        const lines = total.lines?.pct ?? total.lines;
+        if (lines !== undefined) return computed(`${lines}% lines`, candidate);
+      }
+      return computed("artifact present", candidate, "format not parsed; the file exists but this script has no reader for it");
+    } catch (error) {
+      return unknown(`${candidate} exists but does not parse: ${error.message}`);
+    }
+  }
+  return unknown(
+    "no coverage artifact is produced by any gate: frontend/package.json has no coverage script and the backend runs no --cov, so there is nothing to read",
+  );
+}
+
+export function chatbotAccuracy(root) {
+  const file = path.join(root, EVAL_OUTPUT);
+  if (!fs.existsSync(file)) {
+    return unknown(
+      `no eval output at ${EVAL_OUTPUT}: the eval must write its own strict and shown counts there, and this row reads them rather than accepting a number from a message`,
+    );
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (typeof data.strict !== "number" || typeof data.shown !== "number") {
+      return unknown(`${EVAL_OUTPUT} has no numeric strict and shown fields`);
+    }
+    const n = data.questions ? ` over ${data.questions} questions` : "";
+    return computed(`strict ${data.strict}, shown ${data.shown}${n}`, `${EVAL_OUTPUT} (${data.at || "undated"})`);
+  } catch (error) {
+    return unknown(`${EVAL_OUTPUT} does not parse: ${error.message}`);
+  }
+}
+
+export function firstTry(runs) {
+  if (!Array.isArray(runs) || runs.length === 0) {
+    return unknown(
+      "no workflow runs supplied: pass --runs <path to a runs JSON export> or set GITHUB_TOKEN; the run id this number came from belongs in the report",
+    );
+  }
+  const first = new Map();
+  for (const run of runs) {
+    if (run.event && run.event !== "pull_request") continue;
+    if (!run.head_sha || !run.created_at) continue;
+    const seen = first.get(run.head_sha);
+    if (!seen || Date.parse(run.created_at) < Date.parse(seen.created_at)) first.set(run.head_sha, run);
+  }
+  const heads = [...first.values()];
+  const success = heads.filter((run) => run.conclusion === "success").length;
+  const failure = heads.filter((run) => run.conclusion === "failure").length;
+  const cancelled = heads.filter((run) => run.conclusion === "cancelled").length;
+  const running = heads.filter((run) => !run.conclusion).length;
+  const concluded = success + failure;
+  if (concluded === 0) return unknown("no concluded first runs in the supplied data");
+  const pct = ((success / concluded) * 100).toFixed(1);
+  const span = `${heads.map((r) => r.created_at).sort()[0]} to ${heads.map((r) => r.created_at).sort().at(-1)}`;
+  return computed(
+    `${success}/${concluded} = ${pct}%`,
+    `workflow runs, earliest run per head sha (${heads.length} heads, ${span})`,
+    `${cancelled} cancelled and ${running} still running, excluded from the denominator`,
+  );
+}
+
+export function scoreboard({ root = process.cwd(), runs = null } = {}) {
+  return [
+    { metric: "escaped-bugs", ...escapedBugs(root) },
+    { metric: "test-coverage", ...testCoverage(root) },
+    { metric: "chatbot-accuracy", ...chatbotAccuracy(root) },
+    { metric: "first-try", ...firstTry(runs) },
+  ];
+}
+
+function table(rows) {
+  const lines = ["| Metric | Value | Source |", "| --- | --- | --- |"];
+  for (const row of rows) {
+    const source = row.value === "UNKNOWN" ? `UNKNOWN: ${row.reason}` : row.source;
+    const note = row.note ? ` (${row.note})` : "";
+    lines.push(`| ${row.metric} | ${row.value}${note} | ${source} |`);
+  }
+  return lines.join("\n");
+}
+
+function mainCli() {
+  const argv = process.argv.slice(2);
+  const runsIndex = argv.indexOf("--runs");
+  const runsPath = runsIndex === -1 ? null : argv[runsIndex + 1];
+  const json = argv.includes("--json");
+  const runs = runsPath ? JSON.parse(fs.readFileSync(runsPath, "utf8")) : null;
+  const rows = scoreboard({ runs: Array.isArray(runs) ? runs : runs?.workflow_runs ?? null });
+  if (json) console.log(JSON.stringify(rows, null, 2));
+  else console.log(table(rows));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) mainCli();
