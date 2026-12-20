@@ -44,7 +44,9 @@ const REJECT_REASONS = [
   // Neutral fallback, kept last: true for any case no reason above names, so a
   // future surprise still sends the member a true sentence. The forced choice
   // stays: this is a reason to pick, not a default.
-  { en: "Photo does not meet our guidelines", te: "ఈ ఫోటో మా నిబంధనలకు అనుగుణంగా లేదు — మరో ఫోటో పంపండి" },
+  // Deliberately not a terms phrase: a photo rejection is not a terms violation,
+  // and the member did nothing wrong beyond sending a photo we cannot use.
+  { en: "This photo did not work for us. Send another one.", te: "ఈ ఫోటో మాకు సరిపోలేదు — మరో ఫోటో పంపండి" },
 ];
 
 export default function AdminPhotosPage() {
