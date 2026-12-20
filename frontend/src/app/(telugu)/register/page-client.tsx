@@ -15,6 +15,7 @@ import { registrationNameError, registrationFailureMessage } from "@/lib/registr
 import "./workspace.css";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
+import GenderGlyph from "@/components/GenderGlyph";
 import { Zap, Sparkles, Save, TriangleAlert, Camera, UserRound, Heart, BriefcaseBusiness, MapPin, GraduationCap, Wallet, Lightbulb, Rocket, Check, CircleCheck, KeyRound, Mail, Gift, Target, Users, Radio, ChartNoAxesCombined, Image as ImageIcon, Pencil, Search, Store, IdCard } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -2503,13 +2504,20 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       type="button"
                       onClick={() => setGender(g.v)}
                       aria-pressed={f.gender === g.v}
-                      className={`rounded-2xl border-2 p-3 text-center transition-all ${
+                      className={`relative rounded-2xl border-2 p-3 text-center transition-all ${
                         f.gender === g.v
-                          ? "border-maroon bg-maroon-soft shadow-sm ring-2 ring-maroon/20"
+                          ? "border-maroon bg-maroon-soft shadow-md ring-2 ring-maroon/40"
                           : "border-slate-200 bg-white hover:border-maroon/40"
                       }`}
                     >
-                      <div className="text-2xl"><UserRound aria-hidden="true" className="mx-auto h-7 w-7" /></div>
+                      {/* The chosen card says so three ways: filled ground, a ring and a
+                          tick. A border colour alone is easy to miss on a phone. */}
+                      {f.gender === g.v && (
+                        <span className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-maroon text-white">
+                          <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      <GenderGlyph kind={g.v} className={`mx-auto h-9 w-9 ${f.gender === g.v ? "text-maroon" : "text-slate-500"}`} />
                       <div className="font-black text-xs text-maroon mt-1">{g.l}</div>
                     </button>
                   ))}
@@ -2971,14 +2979,19 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                             type="button"
                             onClick={() => setGender(g.v)}
                             aria-pressed={f.gender === g.v}
-                            className={`rounded-2xl border-2 p-3.5 text-center transition-all ${
+                            className={`relative rounded-2xl border-2 p-3.5 text-center transition-all ${
                               f.gender === g.v
-                                ? "border-maroon bg-maroon-soft shadow-sm ring-2 ring-maroon/20"
+                                ? "border-maroon bg-maroon-soft shadow-md ring-2 ring-maroon/40"
                                 : "border-slate-200 bg-white hover:border-maroon/40"
                             }`}
                           >
-                            <div className="text-3xl"><UserRound aria-hidden="true" className="mx-auto h-7 w-7" /></div>
-                            <div className="font-black text-sm text-maroon mt-1 telugu">{g.l}</div>
+                            {f.gender === g.v && (
+                              <span className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-maroon text-white">
+                                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                              </span>
+                            )}
+                            <GenderGlyph kind={g.v} className={`mx-auto h-10 w-10 ${f.gender === g.v ? "text-maroon" : "text-slate-500"}`} />
+                            <div className="font-black text-sm text-maroon mt-1">{g.l}</div>
                           </button>
                         ))}
                       </div>
