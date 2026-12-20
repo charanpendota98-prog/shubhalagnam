@@ -208,7 +208,13 @@ jobs:
             cp -a frontend/public "$STAGE/public"
             cp -a frontend/package.json "$STAGE/package.json"
             printf '%s\n' "$SHA" > "$STAGE/BUILD_SHA"
-            printf '%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STAGE/BUILT_AT"
+            # The commit's own time, not the wall clock. Two builds of one commit have to
+            # produce the same bytes, and a timestamp taken at build time makes that
+            # impossible - the two stages below are seconds apart even when nothing else
+            # differs. Author date is used rather than committer date because a rebase
+            # preserves the author date and rewrites the committer date, so this value
+            # stays a property of the change instead of a property of when it was applied.
+            printf '%s\n' "$(git show -s --format=%aI "$SHA")" > "$STAGE/BUILT_AT"
           done
           echo "release-1:"; ls -a /tmp/release-1
           echo "ids: $(cat /tmp/release-1/BUILD_ID) / $(cat /tmp/release-2/BUILD_ID)"
