@@ -441,8 +441,9 @@ async def _app_lifespan(_application):
         _folded_gaps = PROFILE_GRANTS.fold_leftovers()
         if _folded_gaps:
             print("[PROFILE-GRANTS] folded %d audit row(s) left by the previous run" % _folded_gaps)
-    except Exception:
-        pass
+    except Exception as _exc:  # a boot must not fail because the gap file could not be read
+        print("[PROFILE-GRANTS] STARTUP FOLD FAILED: %r - gap rows stay in the gap file, where "
+              "nothing folds them until the next boot" % (_exc,), file=sys.stderr)
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
@@ -465,8 +466,12 @@ async def _app_lifespan(_application):
         # failing does not skip the other.
         try:
             PROFILE_GRANTS.flush_views()
-        except Exception:
-            pass
+        except Exception as _exc:  # a shutdown must not fail because a log could not be written
+            # Silent loss is the defect this flush exists to prevent, one layer down. The
+            # print is the only trace this path can leave: audit_health counts failed rows
+            # during operation and does not cover the shutdown path (rule 7).
+            print("[PROFILE-GRANTS] SHUTDOWN FLUSH FAILED: %r - up to 24 queued read row(s) are "
+                  "lost, and no health check reports it" % (_exc,), file=sys.stderr)
         await _shutdown_flush_db()
 
 

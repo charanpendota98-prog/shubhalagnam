@@ -51,6 +51,11 @@ Design rules this module keeps:
      condition for doing it is traffic rather than preference: once flushes happen
      often enough that a per-view append is not the dominant cost of a profile view,
      it is free. Twenty members and low traffic is why it has not been done.
+     And the loss is not merely possible, it is invisible: ``audit_health`` counts rows a
+     *mutation* failed to write while the process runs, and it does not cover the shutdown
+     path at all, so a flush that raises on the way down leaves no counter, no health
+     signal and no row. The only trace is the stderr line the shutdown hook prints, and a
+     deploy that never reads stderr loses the fact along with the rows.
 
 Staff surfaces are an explicit exception to rule 1: moderation and owner tooling read
 raw records (``/api/admin``, ``/control``) so a reviewer can see what a member
