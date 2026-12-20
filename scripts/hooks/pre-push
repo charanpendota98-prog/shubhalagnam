@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Manavivaha pre-push gate.
+#
+# Installed per clone by scripts/install-git-hooks.sh, which sets
+# core.hooksPath=scripts/hooks. It is not installed by the repository itself, so it
+# protects the clones where someone ran that command.
+#
+# The rule this file follows: run what is fast enough that nobody disables it, stop at
+# the first failure, and say which script failed and what the first failure was. A hook
+# that exits non-zero with no output teaches people to push with --no-verify.
+#
+# It fails closed only on checks it actually ran. A check it cannot run is SKIPPED with
+# a printed reason, never a refusal: a hook that blocks a push because node_modules is
+# missing is a hook that gets bypassed. The one exception is the secret scan: a match
+# refuses the push, because a pushed key is already published.
+#
+# Measured on a cold clone with `npm ci` done: test:static 17s, tsc 25s, py_compile 2s.
+# What it does not run, and why, is in .claude/agents/README.md: copy-pins (needs a base
+# commit), the production build, the Playwright shards and axe (a build plus 198 specs),
+# and the backend suites (the 30-minute backend job). Those belong to CI.
+set -u
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$ROOT" || exit 0
+
+say() { printf 'pre-push: %s\n' "$*"; }
+
+if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  cat <<'HELP'
+pre-push runs four checks and stops at the first failure.
+
+  1. secret scan   Added lines only, in the commits you are pushing. Matches are
+                   reported by file, line and class, never by value. A match refuses
+                   the push: a pushed key is already published. A new .env is refused;
+                   .env.example, .env.sample and .env.template are allowed.
+                   Override deliberately: MV_ALLOW_SECRET_SCAN=1 git push
+  2. test:static   The gate's own static chain: gate:parity, this hook's self-test,
+                   and about sixty guards over source, copy, routes, locales, the bot.
+  3. tsc           npx tsc --noEmit.
+  4. py_compile    python3 -m py_compile backend/main.py backend/*.py. Compile only:
+                   the backend suites are the 30-minute CI job.
+
+Skipped with a printed reason, never refused: the frontend checks when
+frontend/node_modules is missing, the backend compile when backend/main.py is absent.
+Exit 0 means every check it ran passed. Exit 1 means one failed and the push is refused.
+HELP
+  exit 0
+fi
+
+# test:static runs `npm run test:hooks`, which runs this hook in a throwaway repo to
+# prove its skip path. That nested run must do nothing, or a hook that runs the gate
+# that runs the hook never finishes.
+if [ -n "${MV_PREPUSH_DEPTH:-}" ]; then
+  say "nested run (a gate this hook started is invoking it again); nothing to do"
+  exit 0
+fi
+
+# git passes "<local ref> <local sha> <remote ref> <remote sha>" per ref on stdin. Read
+# it once here: the steps below run in subshells and would not see it otherwise.
+MV_PUSH_REFS=""
+if [ ! -t 0 ]; then MV_PUSH_REFS=$(cat 2>/dev/null || true); fi
+export MV_PUSH_REFS
+
+OUT=$(mktemp)
+trap 'rm -f "$OUT"' EXIT
+RAN=0
+SKIPPED=0
+
+skip() {
+  SKIPPED=$((SKIPPED + 1))
+  say "SKIP  $1 - $2"
+}
+
+# The first line that names a failure, across the shapes these checks emit: node --test
+# TAP ("not ok 3 - name"), tsc ("error TS2345"), eslint ("  12:3  error  ..."),
+# python ("SyntaxError", "AssertionError"), and a plain "FAIL".
+first_failure() {
+  grep -m1 -E '^not ok|error TS[0-9]+|^[[:space:]]*[0-9]+:[0-9]+[[:space:]]+error|SyntaxError|AssertionError|^Error|FAIL' "$OUT" \
+    || grep -m1 -v '^[[:space:]]*$' "$OUT" \
+    || echo "(no output captured)"
+}
+
+run_step() {
+  local name="$1" cmd="$2"
+  say "RUN   $name"
+  RAN=$((RAN + 1))
+  # A subshell, so a step's "cd frontend" cannot leak into the next step, and
+  # MV_PREPUSH_DEPTH marks everything this step starts as nested.
+  if ! ( export MV_PREPUSH_DEPTH=1; eval "$cmd" ) >"$OUT" 2>&1; then
+    say "FAILED in $name"
+    say "  first failure: $(first_failure)"
+    say "  last 25 lines:"
+    tail -25 "$OUT" | sed 's/^/    /'
+    say "push refused. Fix the failure above, or push with --no-verify and say why in the PR."
+    exit 1
+  fi
+  say "ok    $name"
+}
+
+say "checking the push from $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo '(detached)')"
+
+# --- 1. secret scan, added lines only -------------------------------------------
+# The merge gate's supply-chain job greps the tree for four shapes; nothing scanned what
+# a push publishes. This does, and it is the only check here that fails closed on a match.
+if [ "${MV_ALLOW_SECRET_SCAN:-}" = "1" ]; then
+  skip "secret scan" "MV_ALLOW_SECRET_SCAN=1 was set, so the added lines were not scanned"
+elif [ -f scripts/hooks/secret-scan.sh ]; then
+  run_step "secret scan (added lines only)" "bash scripts/hooks/secret-scan.sh --refs"
+else
+  skip "secret scan" "scripts/hooks/secret-scan.sh is missing from this checkout"
+fi
+
+# --- 2. frontend ----------------------------------------------------------------
+# test:static is the gate's own static chain: gate:parity, this hook's own self-test,
+# and about sixty guards over source, copy, routes, locales and the bot. It reads the
+# tree, needs no build, and takes 17 seconds. The full `npm run lint` is left to CI
+# because it re-runs test:static and test:security inside itself.
+if [ ! -d frontend/node_modules ]; then
+  skip "frontend checks" "frontend/node_modules is missing; run (cd frontend && npm ci)"
+elif ! command -v node >/dev/null 2>&1; then
+  skip "frontend checks" "node is not on PATH"
+else
+  run_step "npm run test:static"  "cd frontend && npm run --silent test:static"
+  run_step "npx tsc --noEmit"     "cd frontend && npx --no-install tsc --noEmit"
+fi
+
+# --- backend --------------------------------------------------------------------
+# Compile only. The backend job runs 154 test_*.py scripts and 105 tests/test_*.py
+# suites, each in its own process, and takes about 30 minutes; that is CI's.
+if [ ! -f backend/main.py ]; then
+  skip "backend compile" "backend/main.py is not in this checkout"
+elif command -v python3 >/dev/null 2>&1; then
+  run_step "python -m py_compile backend" "python3 -m py_compile backend/main.py backend/*.py"
+else
+  skip "backend compile" "python3 is not on PATH"
+fi
+
+say "done: $RAN checks ran, $SKIPPED skipped"
+exit 0

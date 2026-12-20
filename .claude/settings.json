@@ -1,0 +1,13 @@
+{
+  "_comment": "Claude Code wiring only. This file is not an enforcement surface: the merge gate (.github/workflows/ci.yml) and scripts/hooks/pre-push are. See .claude/agents/README.md.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "bash .claude/hooks/post-edit-check.sh" }
+        ]
+      }
+    ]
+  }
+}
