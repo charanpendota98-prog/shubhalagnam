@@ -10,6 +10,14 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
   const geometry=await header.evaluate(h=>{const brand=h.querySelector('a.header-home')!,word=brand.querySelector('.brand-name')!,last=brand.querySelector('.brand-name-accent')!;const b=brand.getBoundingClientRect(),w=word.getBoundingClientRect(),l=last.getBoundingClientRect();const siblings=Array.from(brand.parentElement!.children).filter(e=>e!==brand&&getComputedStyle(e).display!=='none').map(e=>e.getBoundingClientRect().left);return{brandRight:b.right,wordRight:w.right,paintRight:l.right,nextLeft:Math.min(...siblings),overflow:document.documentElement.scrollWidth>innerWidth}});
   expect(geometry.wordRight,`word ${width}`).toBeLessThanOrEqual(geometry.nextLeft);expect(geometry.paintRight,`paint ${width}`).toBeLessThanOrEqual(geometry.nextLeft);expect(geometry.overflow).toBeFalsy();
   if(width<1366){await expect(nav).toBeHidden();await expect(menu).toBeVisible();const target=await menu.boundingBox();expect(target!.width).toBeGreaterThanOrEqual(44);expect(target!.height).toBeGreaterThanOrEqual(44);await menu.click();await expect(details).toHaveJSProperty('open',true);await expect(page.locator('#mobile-menu')).toBeVisible();await menu.click();await expect(details).toHaveJSProperty('open',false);await expect(page.locator('#mobile-menu')).toBeHidden()}else{await expect(nav).toBeVisible();await expect(menu).toBeHidden()}
+  /* Both halves of the language switch are controls a thumb has to hit, and
+     neither was measured anywhere: the bar's 44px floor was asserted on the
+     menu button only. They were 42x23 at 360 and 390 and 50x23 at 1280 until
+     this assertion existed, because the hit pad that was meant to widen them is
+     clipped by the pill's overflow:hidden. */
+  const langParts=header.locator('.lang-toggle button:visible');
+  expect(await langParts.count(),`visible language targets ${width}`).toBe(2);
+  for(const part of await langParts.all()){const b=await part.boundingBox();expect(b!.width,`language target width ${width}`).toBeGreaterThanOrEqual(44);expect(b!.height,`language target height ${width}`).toBeGreaterThanOrEqual(44)}
   if(!authenticated){const pill=header.locator('.header-login-pill');if(width>=1024)await expect(pill,`login pill visible at ${width}`).toBeVisible();else await expect(pill,`login pill hidden at ${width}`).toBeHidden()}
   if([320,1280,1366].includes(width))await page.screenshot({path:`artifacts/header-fit/${lang}-${authenticated?'member':'guest'}-${width}.png`});
  }

@@ -184,6 +184,18 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
 .lang-toggle button:not(.is-selected):hover { background: #f9edf0; color: #7a0c2e; }
 .lang-toggle--compact { width: 108px; flex-basis: 108px; }
 
+/* The language switch is two controls and both were 23px tall - and 42px wide
+   in the compact header - at every breakpoint. The invisible hit pad on each
+   button (::after, inset -11px 0) does not rescue that: this pill's
+   overflow:hidden clips it, so the pad never extended the target and the box
+   was all there was. Measured before: 42x23 at 360 and 390, 50x23 at 1280.
+   44px is the target, so the pill grows to hold it and the padding goes, which
+   also takes each half from 42 to 45 in the 92px compact pill.
+   Scoped to the header: the drawer's own toggle is a different control in a
+   different row and is not part of this measurement. */
+.brand-header .lang-toggle { height: 44px; padding: 0; }
+.brand-header .lang-toggle button { height: 44px; min-height: 44px !important; }
+
 @media (max-width: 640px) {
   /* iOS zooms the entire page when a focused control is below 16px. */
   input, select, textarea {
