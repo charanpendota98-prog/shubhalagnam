@@ -183,8 +183,8 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
     height: 825,
     faith: "Muslim",
     alt: {
-      en: "A bride's hennaed hands and gold bangles resting on emerald silk",
-      te: "పచ్చని పట్టుపై గోరింటాకు చేతులు, బంగారు గాజులు",
+      en: "A bride's hennaed hands resting over the groom's hand, a gold ring between them, emerald silk and jasmine beside a brass tray",
+      te: "వరుడి చేతిపై వధువు గోరింటాకు చేతులు, మధ్యలో బంగారు ఉంగరం, పచ్చని పట్టు, మల్లెపువ్వులు",
     },
   },
   "search-families": {
