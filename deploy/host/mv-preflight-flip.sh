@@ -20,6 +20,22 @@ PHASE="${1:-}"; shift || true
 fail(){ echo "PREFLIGHT FAIL [$PHASE] $*" >&2; exit 1; }
 note(){ echo "PREFLIGHT OK   [$PHASE] $*"; }
 pm2u(){ sudo -u manavivaha pm2 "$@" 2>/dev/null; }
+# A release that listens on anything but loopback is reachable without Caddy: no TLS, no
+# headers, no /api routing. On 2026-12-20 a front came up on 0.0.0.0 because its eco carried no
+# HOSTNAME, and the static phase could not see it - it only inspects the OLD colour. This runs
+# in the post-start phase, against the NEW colour, after it is up and before Caddy moves.
+check_loopback(){ # check_loopback <port> <what>
+  local port="$1" what="$2" addrs a
+  addrs=$(ss -ltnH "sport = :$port" 2>/dev/null | awk '{print $4}')
+  [ -n "$addrs" ] || fail "$what on $port is not listening at all"
+  for a in $addrs; do
+    case "$a" in
+      127.0.0.1:*|\[::1\]:*) ;;
+      *) fail "$what on $port listens on $a, not loopback - it would be reachable without Caddy (the HOSTNAME defect of 2026-12-20)" ;;
+    esac
+  done
+  note "$what on $port listens on loopback only ($(echo $addrs | tr '\n' ' '))"
+}
 app_field(){ # app_field <name> <python expr over a>
   pm2u jlist | python3 -c "
 import json,sys
@@ -128,11 +144,19 @@ post-start)
   bport=$(printf '%s' "$burl" | sed -E 's|.*:([0-9]+)/?$|\1|')
   [ "$bport" = "$NB_PORT" ] || fail "new front points at BACKEND_URL=$burl (port $bport) but the new backend listens on $NB_PORT - this is the caste-hub defect of 2026-12-20"
   note "new front BACKEND_URL port $bport matches the new backend port"
+  # 3b. both new listeners are on loopback, checked against the NEW colour.
+  check_loopback "$NF_PORT" "new front"
+  check_loopback "$NB_PORT" "new backend"
   # 4. the new backend's record agrees with the release it runs.
   cwd=$(app_field "$NB_APP" 'e.get("pm_cwd","")')
   case "$cwd" in *manavivaha-back-*) note "new backend $NB_APP cwd $(basename "$cwd")" ;;
     *) fail "new backend $NB_APP cwd is '$cwd', not a release directory" ;;
   esac
   ;;
-*) fail "usage: mv-preflight-flip.sh {static|post-start} ..." ;;
+loopback)
+  # proof harness: loopback <port> <what>. Used to demonstrate that the assertion above
+  # actually fails when something binds 0.0.0.0, rather than merely being written down.
+  check_loopback "${1:-}" "${2:-service}"
+  ;;
+*) fail "usage: mv-preflight-flip.sh {static|post-start|loopback} ..." ;;
 esac
