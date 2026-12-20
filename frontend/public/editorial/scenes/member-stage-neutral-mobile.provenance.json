@@ -1,0 +1,13 @@
+{
+  "commissioned_for": "Mana Vivaha",
+  "created": "2026-12-16",
+  "source": "Original image made for this project from a written brief by Instinct's image tool. No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "source_filename": "mv-member-stage-neutral.png",
+  "derivative": "member-stage-neutral-mobile.webp",
+  "derivation": "Resized to 780x439, WebP quality 80, from member-stage-neutral.webp (1600x900)",
+  "subject": "Wedding table: brass tumblers, jasmine, ivory silk, laddus, an oil lamp out of focus",
+  "faith": "All",
+  "used_on": "Fallback only, as member-stage-neutral is: a component passed no scene, served at 767px and narrower",
+  "people": "Still life; no person in the frame.",
+  "note": "Phone derivative of member-stage-neutral.webp. Added by the deploy queue on 2026-12-20 because the patch that introduced it shipped the image without a creation record; every value here is copied from the parent record or measured from the file (780x439, 34006 bytes), not chosen."
+}
