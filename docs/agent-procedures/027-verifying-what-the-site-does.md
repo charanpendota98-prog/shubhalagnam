@@ -1,6 +1,6 @@
 # Verifying what the site does
 
-Twenty-two entries from 2026-12-19: twenty rules, one measurement protocol and one fact entry, each with the failure that produced it and a status read against main b031189. Every one cost a real night, and the cost was always the same: someone trusted an instrument that was measuring something other than what it claimed. Read this before you report what the site does. Seventeen entries from 2026-12-20 and 2026-12-21 follow the twenty-second, each read against the main and live release it names; every one says whether a test enforces it, and where a test could, names the file it would live in and why it is not there yet.
+Twenty-two entries from 2026-12-19: twenty rules, one measurement protocol and one fact entry, each with the failure that produced it and a status read against main b031189. Every one cost a real night, and the cost was always the same: someone trusted an instrument that was measuring something other than what it claimed. Read this before you report what the site does. Eighteen entries from 2026-12-20 and 2026-12-21 follow the twenty-second, each read against the main and live release it names; every one says whether a test enforces it, and where a test could, names the file it would live in and why it is not there yet.
 
 ## The practice
 
@@ -545,3 +545,15 @@ This is a fact entry, not a defect. It records what is true today and what would
 ## Retiring these
 
 Each rule retires when the instrument stops being able to lie in that way: a fetch that reports its cache status retires 1; a route registry that names its guards retires 2 and 3; a harness that refuses to run unauthenticated retires 4. Until then they are the check, and the check is cheaper than the night.
+
+## 40. A reply that claims an action nobody performed
+
+**Rule.** A bot reply may only say that something was done when the result that did it is in the same turn. Where the bot performs no actions at all, no reply and no knowledge-base card may describe one as done. "I have set it", "fixed", "updated your profile" are claims about the world, and a sentence generated from a plausible pattern is not a result.
+
+**Incident.** 2026-12-21, from the owner's agent pack rather than from this repository: the pack describes an LLM support bot that answered "I have set it" and "fixed" while nothing in the backend had changed, because the sentence was produced without a tool call and without reading a tool result. This repository's bot cannot repeat that today, and the reason is structural rather than careful: `backend/support_bot.py` is standard library only, opens no socket and writes no store, and returns one of `card`, `did_you_mean`, `unsure`, `refuse` or `pii_warning`. The rule is recorded here so that the day someone gives the bot an action, the claim is tied to the result rather than to the prose.
+
+**Check.** For any reply that reports an action: name the call, its response and the state afterwards. For this bot: the eval set scores card selection and refusal, and a card that says an action was performed would have to be in `backend/support_kb.py` to be shown, which is a copy review rather than a runtime check.
+
+**Enforced by:** attention, plus the bot's shape. A test could assert that `support_bot` imports no store and no network module, and that no card in `support_kb` contains a first-person past-tense action claim; neither test exists, and the second one is the one worth writing first.
+
+**Status, 2026-12-21. MERGED:** not applicable, no code change. **LIVE:** not applicable.
