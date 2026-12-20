@@ -231,6 +231,18 @@ export default function MePage() {
       <h1 className="mb-4 text-[28px] font-bold leading-[1.6] text-[#65132e]">
         {te ? "మీ ఖాతా" : "Your account"}
       </h1>
+      {/* A heading and nothing under it is not a page. This branch is what a
+          crawler and a visitor with JavaScript off receive, and it used to be
+          the heading alone: no prompt, no explanation, a blank card under a
+          title. AuthGate carries no member data, so rendering it here keeps the
+          bytes free of every member control while still telling the person
+          arriving without a session what to do. */}
+      <AuthGate
+        title={te ? "మీ ప్రొఫైల్ చూడటానికి లాగిన్ అవ్వండి" : "Login to view your profile"}
+        note={te
+          ? "మీ ప్రొఫైల్ వివరాలు చూడటానికి లేదా ఎడిట్ చేయడానికి ఫోన్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి — ఈ లాగిన్‌కు SMS/WhatsApp OTP ఉపయోగించబడదు."
+          : "Sign in with your phone number and password to view or edit your profile. This login does not use SMS/WhatsApp OTP."}
+      />
     </div>
   );
 
