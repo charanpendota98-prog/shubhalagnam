@@ -496,6 +496,12 @@ def member_activity(user: Optional[Dict], interests: Optional[List[Dict]] = None
 
     received_pending = [r for r in received if str(r.get("status") or "") == "pending"]
     received_accepted = [r for r in received if str(r.get("status") or "") == "accepted"]
+    received_declined = [r for r in received if str(r.get("status") or "") == "declined"]
+    # The requests this member actually answered. They are not the same population as the
+    # requests they sent, and until 20 Dec only the sent side was counted: a member who
+    # received two requests and answered both was shown "responded: 0, 0%" because both
+    # numbers were computed over their outgoing requests. Two populations, two numbers.
+    answered_received = received_accepted + received_declined
 
     response_hours = []
     for rec in accepted + declined:
@@ -517,9 +523,20 @@ def member_activity(user: Optional[Dict], interests: Optional[List[Dict]] = None
         "sent": {"total": len(sent), "pending": len(pending), "accepted": len(accepted),
                  "declined": len(declined), "expired": len(expired)},
         "received": {"total": len(received), "pending": len(received_pending),
-                     "accepted": len(received_accepted)},
+                     "accepted": len(received_accepted), "declined": len(received_declined)},
+        # `responded` and `response_rate_percent` keep their names and values for the consumers
+        # that already read them; they measure the SENT side. The names below say so out loud,
+        # and the received side gets numbers of its own.
         "responded": len(accepted) + len(declined),
         "response_rate_percent": round(100.0 * (len(accepted) + len(declined)) / len(sent), 1) if sent else 0.0,
+        "sent_answered": len(accepted) + len(declined),
+        "sent_answered_rate_percent": round(100.0 * (len(accepted) + len(declined)) / len(sent), 1) if sent else 0.0,
+        "sent_answered_label_en": "How often the people you wrote to answered you",
+        "sent_answered_label_te": "మీరు పంపిన requests కి ఎంతమంది సమాధానం ఇచ్చారు",
+        "responded_to_received": len(answered_received),
+        "responded_to_received_rate_percent": round(100.0 * len(answered_received) / len(received), 1) if received else 0.0,
+        "responded_to_received_label_en": "How often you answered the requests you received",
+        "responded_to_received_label_te": "మీకు వచ్చిన requests లో ఎన్నింటికి మీరు సమాధానం ఇచ్చారు",
         "median_response_hours": round(median, 1) if median is not None else None,
         "oldest_pending_hours": round(oldest_pending_hours, 1) if oldest_pending_hours is not None else None,
         "sample_size": len(sent),
