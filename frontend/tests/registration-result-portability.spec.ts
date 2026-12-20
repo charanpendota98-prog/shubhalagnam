@@ -11,10 +11,14 @@ async function fill(page:Page,lang:string){
  
 }
 
+// The review block the server actually sends. Without it the screen cannot confirm a
+// submission and falls to the honest branch, so a fixture that omits it is a draft, not
+// a pending review - the nine cases below set it explicitly for that reason.
+const REVIEW_SUBMITTED={state:'submitted',missing:[],missing_count:0,core_total:8};
 for(const {lang,width,photoStatus} of [...['en','te'].flatMap(lang=>[320,390,1280].map(width=>({lang,width,photoStatus:'pending'}))),...['approved','rejected','none'].map(photoStatus=>({lang:'te',width:390,photoStatus}))])test(`portable registration result ${lang} ${width} ${photoStatus}`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const writes:string[]=[];
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;if(r.request().method()!=='GET')writes.push(p);
- if(p==='/api/register')return r.fulfill({status:201,json:{success:true,tsap_id:'FICTIONAL-RESULT',card_url:'',credits:4,phone_verified:false,is_approved:false,email_verify:{required:true,verified:false,sent:true},referral:{my_code:'FIXTURE',joined_with:{ok:true,bonus_credits:1}}}});
+ if(p==='/api/register')return r.fulfill({status:201,json:{success:true,tsap_id:'FICTIONAL-RESULT',card_url:'',credits:4,phone_verified:false,is_approved:false,review:REVIEW_SUBMITTED,email_verify:{required:true,verified:false,sent:true},referral:{my_code:'FIXTURE',joined_with:{ok:true,bonus_credits:1}}}});
  if(p==='/api/photo/status/FICTIONAL-RESULT')return r.fulfill({json:{photo_url:'',photo_status:photoStatus,photo_reason:'',photo_reason_te:''}});
  if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,login_identifier:'phone',phone_otp:false,email_recovery_configured:true,passkeys_configured:true,email_optional_at_registration:true}});
  return r.fulfill({json:{success:true,castes:['Kapu'],districts:['Hyderabad'],items:[]}});
@@ -27,4 +31,38 @@ for(const {lang,width,photoStatus} of [...['en','te'].flatMap(lang=>[320,390,128
  await expect(root).toContainText(lang==='en'?'4 interest requests':'4 పరిచయ రిక్వెస్ట్‌లు');await expect(root).toContainText(lang==='en'?'Review pending':'రివ్యూ కోసం వేచి ఉంది');await expect(root).toContainText(lang==='en'?'Phone not OTP verified':'ఫోన్ OTP వెరిఫై కాలేదు');
  for(const path of ['/me','/matches','/referral','/biodata'])expect(await root.locator(`a[href="${localeHref(path,lang)}"]`).count()).toBeGreaterThan(0);
  expect(writes).toEqual(['/api/register']);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();await page.locator('h1').click();await page.evaluate(()=>window.scrollTo(0,0));await root.screenshot({path:`artifacts/registration-result-portability/result-${lang}-${width}-${photoStatus}.png`});
+});
+
+// The branch that exists today: a response with no review block cannot confirm a
+// submission, so the screen says so. Do NOT "simplify" the mock by dropping the review
+// key from the cases above - doing that is what made nine green assertions sit on top of
+// an untested branch, and it would put the old lie back on the strength of a missing field.
+test('registration result with no review block says it was not submitted',async({page})=>{
+ await page.setViewportSize({width:390,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),'en');
+ await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;
+ if(p==='/api/register')return r.fulfill({status:201,json:{success:true,tsap_id:'FICTIONAL-RESULT',card_url:'',credits:4,phone_verified:false,is_approved:false,email_verify:{required:true,verified:false,sent:true},referral:{my_code:'FIXTURE',joined_with:{ok:true,bonus_credits:1}}}});
+ if(p==='/api/photo/status/FICTIONAL-RESULT')return r.fulfill({json:{photo_url:'',photo_status:'pending',photo_reason:'',photo_reason_te:''}});
+ if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,login_identifier:'phone',phone_otp:false,email_recovery_configured:true,passkeys_configured:true,email_optional_at_registration:true}});
+ return r.fulfill({json:{success:true,castes:['Kapu'],districts:['Hyderabad'],items:[]}});});
+ await fill(page,'en');await page.getByRole('button',{name:'Create my profile',exact:false}).click();
+ const root=page.locator('.mv-register-workspace');
+ await expect(root).toContainText('Saved — not submitted for review yet');
+ await expect(root).toContainText('Not submitted yet');
+ await expect(root).not.toContainText('Review pending');
+ await expect(root).not.toContainText('Submitted for review');
+});
+
+// A draft that names a missing field must show the completion step instead of the
+// success screen. This is the only place the step's gate is exercised end to end.
+test('registration result with missing fields shows the completion step',async({page})=>{
+ await page.setViewportSize({width:390,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),'en');
+ await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;
+ if(p==='/api/register')return r.fulfill({status:201,json:{success:true,tsap_id:'FICTIONAL-RESULT',card_url:'',credits:4,phone_verified:false,is_approved:false,review:{state:'draft',missing:[{key:'family_type',en:'Family type',te:'కుటుంబ రకం'}],missing_count:1,core_total:8},email_verify:{required:true,verified:false,sent:true},referral:{my_code:'FIXTURE',joined_with:{ok:true,bonus_credits:1}}}});
+ if(p==='/api/photo/status/FICTIONAL-RESULT')return r.fulfill({json:{photo_url:'',photo_status:'pending',photo_reason:'',photo_reason_te:''}});
+ if(p==='/api/auth/capabilities')return r.fulfill({json:{password_login:true,login_identifier:'phone',phone_otp:false,email_recovery_configured:true,passkeys_configured:true,email_optional_at_registration:true}});
+ return r.fulfill({json:{success:true,castes:['Kapu'],districts:['Hyderabad'],items:[]}});});
+ await fill(page,'en');await page.getByRole('button',{name:'Create my profile',exact:false}).click();
+ await expect(page.getByRole('heading',{name:'Your profile is saved. A few details are still needed.',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Registration Successful!',exact:true})).toHaveCount(0);
+ await expect(page.getByLabel('Family type')).toBeVisible();
 });
