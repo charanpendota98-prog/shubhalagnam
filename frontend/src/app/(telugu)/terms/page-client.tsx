@@ -170,7 +170,7 @@ export default function TermsPage() {
                 మీరే కూడా verify చెయ్యాలి (meeting, documents, family background).</li>
               <li>వ్యక్తి వేరే వ్యక్తి మధ్య జరిగే matter, meetings, money dealings కి మేము <b>party కాదు, responsible కాదు</b>.</li>
               <li>మేము ఇచ్చే service maximum liability = <b>మీ last 3 months లో pay చేసిన amount</b> వరకే.</li>
-              <li>Fraud జరిగిన వెంటనే <Link href="/safety" className="underline font-bold">/safety</Link> లో report చెయ్యండి — మేము 24 గంటల్లో చర్య తీసుకుంటాం (hide/ban + help).</li>
+              <li>Fraud జరిగిన వెంటనే <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లో report చెయ్యండి — మేము 24 గంటల్లో చర్య తీసుకుంటాం (hide/ban + help).</li>
             </>
           ) : (
             <>
@@ -178,7 +178,7 @@ export default function TermsPage() {
                 You must verify too (meeting, documents, family background).</li>
               <li>For matters, meetings, or money dealings between individuals, we are <b>not a party and not responsible</b>.</li>
               <li>Our maximum liability = <b>the amount you paid in the last 3 months</b>, at most.</li>
-              <li>Report fraud immediately in <Link href="/safety" className="underline font-bold">/safety</Link> — we act within 24h (hide/ban + help).</li>
+              <li>Report fraud immediately in <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> — we act within 24h (hide/ban + help).</li>
             </>
           )}
         </ul>
@@ -190,14 +190,14 @@ export default function TermsPage() {
             <>
               <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
-              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">/safety</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>support channel</>} కి email చెయ్యవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
+              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>support channel</>} కి email చెయ్యవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
               <li>మీరు account delete చెయ్యాలంటే — /privacy లో process (data delete, credits forfeit).</li>
             </>
           ) : (
             <>
               <li>Terms violations, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits are not refunded (in fraud cases).</li>
-              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">/safety</Link>, or email {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>the support channel</>}. We review it again (response times are in section 11).</li>
+              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link>, or email {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>the support channel</>}. We review it again (response times are in section 11).</li>
               <li>To delete your account — process in /privacy (data delete, credits forfeit).</li>
             </>
           )}
