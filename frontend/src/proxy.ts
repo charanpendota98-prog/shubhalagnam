@@ -4,6 +4,14 @@ import {isServiceResourcePath} from "@/lib/reserved-resources.mjs";
 import {hasEnglishRoute,localeHref} from "@/lib/locale-path";
 import {restrictedRoutePolicy,restrictedRouteLoginPath} from "@/lib/restricted-routes";
 import {casteRouteMissing} from "@/lib/caste-route-404";
+import {ENTITY_MISS_TTL_MS,PROBE_TIMEOUT_MS,classifyEntityStatus,entityProbePath} from "@/lib/entity-miss.mjs";
+
+const BACKEND_URL=(process.env.BACKEND_URL||"http://127.0.0.1:8000").replace(/\/$/,"");
+/** Same rule the search page applies to its own probe: a 404 that does not name a
+ *  missing profile is not proof that a profile is missing. */
+const PROFILE_NOT_FOUND=/profile[^.]*not found/i;
+/** probe path -> epoch ms until which it is remembered as missing. Per instance. */
+const entityMisses=new Map<string,number>();
 
 // App Router's thrown notFound() can return an empty error shell before hydration
 // with separate root layouts. Render our localized catch-all normally and set
@@ -93,6 +101,34 @@ export async function proxy(request:NextRequest){
   * status, exactly as the catch-all already does. Two segments or more (/castes/p/2) are
   * pagination and never match here. */
  if(casteRouteMissing(p))return NextResponse.next({status:404});
+ /* ENTITY ROUTES: /vendors/{id} and /search/{id} only.
+  *
+  * These two families cannot be decided from local data, and a thrown notFound() cannot
+  * produce a document with a body in this app (see lib/entity-miss.mjs for what was
+  * measured and what was ruled out). So the existence question is answered here, once,
+  * and the status comes from the proxy while the page renders the app's own document.
+  *
+  * Only a definitive 404 from the backend becomes a 404 here. A 500, a 502, a 503, a 429
+  * or a timeout is "unknown" and passes through: a backend hiccup must never tell a
+  * visitor or a crawler that a real vendor or profile does not exist. A negative is
+  * remembered for ENTITY_MISS_TTL_MS (60s) and no longer, so a listing that goes live is
+  * not invisible after the fact.
+  */
+ const probe=entityProbePath(p);
+ if(probe){
+  const cached=entityMisses.get(probe);
+  if(cached&&cached>Date.now())return NextResponse.next({status:404});
+  let state="unknown";
+  try{
+   const res=await fetch(`${BACKEND_URL}${probe}`,{cache:"no-store",signal:AbortSignal.timeout(PROBE_TIMEOUT_MS)});
+   const body=res.status===404&&probe.startsWith("/api/search/")?await res.text():"";
+   state=classifyEntityStatus(res.status,body,probe.startsWith("/api/search/")?PROFILE_NOT_FOUND:null);
+  }catch{state="unknown";}
+  if(state==="missing"){
+   entityMisses.set(probe,Date.now()+ENTITY_MISS_TTL_MS);
+   return NextResponse.next({status:404});
+  }
+ }
  const service=isServiceResourcePath(p);
  const staticFile=new Set(["/favicon.ico","/favicon.png","/og-image.png","/logo.png","/dp-tsbride.png","/dp-tsgroom1.png","/vercel.svg","/next.svg","/sw.js","/manifest.webmanifest","/robots.txt","/sitemap.xml"]).has(p);
  if(!hasEnglishRoute(p) && !service && !staticFile)return NextResponse.next({status:404});
