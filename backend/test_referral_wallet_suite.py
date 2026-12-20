@@ -104,7 +104,7 @@ code = ref.get("referral_code", "")
 anon = client.get(f"/api/referral/{ref['tsap_id']}/wallet")
 check("wallet statement is closed to anonymous callers", anon.status_code == 401, anon.status_code)
 intruder = client.get(f"/api/referral/{ref['tsap_id']}/wallet", headers=headers_for("TSAP-W-OTHER"))
-check("wallet statement is closed to another member's token", intruder.status_code == 401,
+check("wallet statement is closed to another member's token", intruder.status_code == 403,
       intruder.status_code)
 for path in ("earnings", "insights", "invites"):
     r = client.get(f"/api/referral/{ref['tsap_id']}/{path}")

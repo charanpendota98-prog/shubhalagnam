@@ -14,7 +14,7 @@ c=TestClient(M.app,raise_server_exceptions=False);ha={'X-TSAP-Token':hard.sign_t
 def check(name,method,path,expected,headers=None,payload=None):
  r=c.request(method,path,headers=headers,json=payload);rows.append({'case':name,'method':method,'path':path.split('?')[0],'expected':expected,'actual':r.status_code,'pass':r.status_code==expected,'cache':r.headers.get('cache-control'),'body':{'response_keys':sorted(r.json())} if r.headers.get('content-type','').startswith('application/json') else {'bytes':len(r.content)} if not r.headers.get('content-type','').startswith('image/') else {'bytes':len(r.content),'sha256':hashlib.sha256(r.content).hexdigest()}});return r
 check('Guest owner record denied','GET','/api/profile/'+A,401)
-check('Peer owner record denied','GET','/api/profile/'+A,401,hb)
+check('Peer owner record denied','GET','/api/profile/'+A,403,hb)
 r=check('Owner record allowed','GET','/api/profile/'+A,200,ha)
 check('Guest private photo denied','GET','/photos/'+fn,404)
 check('Peer private photo denied','GET','/photos/'+fn,404,hb)

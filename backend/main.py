@@ -2234,11 +2234,9 @@ def control_add_profile(payload: dict, request: Request):
     with _REGISTER_LOCK:
         if any(u.get("phone") == phone and not u.get("seed_source") for u in DB_USERS):
             raise HTTPException(409, "A profile already exists with this phone number")
-        seq = len(DB_USERS) + 1
-        tsap_id = generate_profile_id(caste, seq)
-        while any(str(u.get("tsap_id")) == str(tsap_id) for u in DB_USERS):
-            seq += 1
-            tsap_id = generate_profile_id(caste, seq)
+        # One minter for every new member: the admin path used to build its own sequential ID, which
+        # would have kept the walkable range growing from this route alone.
+        tsap_id = unique_tsap_id(caste)
         
         user = {
             "tsap_id": tsap_id,
@@ -3509,35 +3507,25 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
 DB_POSTS = []
 DB_REFERRALS = []
 
-# Helper — unique Profile ID (MV1001, MV1002, MV1003...)
+# Helper — unique Profile ID (random MV######; the old sequential MV1001, MV1002... was walkable)
 def unique_tsap_id(caste: str = "") -> str:
-    # Super Easy & Clean Profile ID: MV1001, MV1002, MV1003... (MV prefix + 4-digit sequence starting at 1001).
-    prefix = "MV"
-    existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
-    
-    highest = 1000
-    for tid in existing:
-        if tid.startswith("MV"):
-            num_part = tid[2:]
-            if num_part.isdigit():
-                highest = max(highest, int(num_part))
-        elif tid.startswith("TSAP-"):
-            parts = tid.split("-")
-            if parts and parts[-1].isdigit():
-                highest = max(highest, int(parts[-1]))
-        elif any(tid.startswith(c) for c in ["RED", "KAM", "KAP", "BRA", "VYS", "VEL"]):
-            # Also read 3-letter codes
-            num_part = tid[3:]
-            if num_part.isdigit():
-                highest = max(highest, int(num_part))
+    """Mint a profile ID that no member already holds: MV plus six random digits.
 
-    next_num = highest + 1
-    for _ in range(2000):
-        candidate_id = f"{prefix}{next_num:04d}"
-        if candidate_id not in existing:
-            return candidate_id
-        next_num += 1
-    return f"{prefix}{random.randint(1001, 9999)}"
+    This used to return the next number in sequence (MV1001, MV1002, ...), which made the whole member
+    table enumerable: /api/search/{id} answers a teaser for an approved ID and 404 otherwise, so walking
+    1001 upward revealed which IDs are real members. Random IDs cost one collision check and nothing else;
+    every existing ID stays valid, so tokens, printed cards and shared links are unaffected.
+
+    The collision set is every ID already stored, whatever its old format (MV####, TSAP-####, the
+    three-letter caste codes), so a new random ID cannot collide with a legacy one either.
+    """
+    existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
+    for _ in range(200):
+        candidate = generate_profile_id(caste, 0)
+        if candidate.upper() not in existing:
+            return candidate
+    # 200 collisions in a 900,000-value space means the table is far past what this format can hold.
+    raise HTTPException(503, "Could not allocate a profile ID, please try again")
 
 
 def verify_webhook_signature(header_sig: str, secret: str, payload: str = "") -> bool:
@@ -12030,10 +12018,17 @@ def api_verify_request(payload: dict, request: Request = None):
     """Refresh the caller's recorded verification evidence; never mutate another account."""
     d = payload or {}
     clean_id = clean(d.get("tsap_id", ""), 60, "tsap_id").strip().upper()
+    # Authorise before looking the profile up. The lookup used to come first, so an
+    # unauthenticated caller got 404 for an id that does not exist and 401 for one that
+    # does - a member-id existence oracle on a route anyone can call, with ids minted as
+    # MV%04d from 1000 (card_generator.py:56), which is a walkable space. The sibling
+    # route below, GET /api/verification/{tsap_id}, has always had this order; this brings
+    # the POST into line with it. Nothing writes before the guard, so moving it earlier
+    # cannot break a write path.
+    require_owner(request, clean_id)
     u = _find_user(clean_id)
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
-    require_owner(request, clean_id)
     kind = str(d.get("kind", "")).lower()
     ok, msg, _ = safety.set_verification(u, kind)
     if not ok:
@@ -14237,6 +14232,23 @@ def prometheus_metrics(request: Request):
     return Response(content=payload, media_type=content_type, headers={"Cache-Control": "no-store"})
 
 
+def _release_identity() -> str:
+    """The release this process is actually running.
+
+    The front's /healthz reports the build it was compiled as; this is the backend's
+    equivalent. It is read from where this file lives rather than from an environment
+    variable, because on 2026-12-20 the environment was the thing that went stale while the
+    code was already the new one - the live API ran 0d90ecc9 with an env that still named the
+    previous release. RELEASE_ID still wins when it is set explicitly.
+    """
+    explicit = (os.environ.get("RELEASE_ID") or "").strip()
+    if explicit:
+        return explicit
+    name = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    prefix = "manavivaha-back-"
+    return name[len(prefix):] if name.startswith(prefix) else ""
+
+
 @app.get("/api/health")
 def api_health(request: Request):
     """Public liveness only, in every environment.
@@ -14251,6 +14263,9 @@ def api_health(request: Request):
         "success": True,
         "service": "manavivaha-api",
         "version": "2.2-hardened",
+        # Which release answered. Without it /api/health cannot settle which release is live,
+        # and two agents cited it as provenance on 2026-12-20 when it carried no such fact.
+        "release": _release_identity(),
         "time": datetime.utcnow().isoformat(),
         "status": "ok",
         "message_telugu": "✅ Server బాగానే ఉంది",

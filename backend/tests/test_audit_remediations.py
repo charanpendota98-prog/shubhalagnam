@@ -166,12 +166,25 @@ def test_verification_refresh_requires_the_profile_owner() -> None:
     M.DB_USERS.extend([target, other])
     M._reindex_users()
 
-    assert CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"}).status_code == 401
-    assert CLIENT.post(
-        "/api/verify/request",
-        json={"tsap_id": target["tsap_id"], "kind": "phone"},
-        headers={"x-tsap-token": H.sign_token(other["tsap_id"])},
-    ).status_code == 401
+    anon_real = CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"})
+    anon_fake = CLIENT.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"})
+    assert anon_real.status_code == 401
+    # An unauthenticated caller must not be able to tell a real member id from a
+    # fabricated one. The route used to look the profile up before it authorised the
+    # caller, so a real id answered 401 and a fabricated one 404 - an existence oracle
+    # on a route anyone can call, over ids minted as MV%04d from 1000, which is a
+    # walkable space. Both legs are asserted together so they cannot drift apart.
+    assert (anon_real.status_code, anon_real.text) == (anon_fake.status_code, anon_fake.text)
+
+    stranger = {"x-tsap-token": H.sign_token(other["tsap_id"])}
+    stranger_real = CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"}, headers=stranger)
+    stranger_fake = CLIENT.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"}, headers=stranger)
+    # 403 not_record_owner, not 401: this leg only reaches require_owner once the token
+    # resolves to an identity, and a signed-in member acting on somebody else's record is
+    # an ownership refusal. What matters is unchanged and is asserted on the next line -
+    # both ids answer identically, so the refusal still says nothing about existence.
+    assert stranger_real.status_code == 403
+    assert (stranger_real.status_code, stranger_real.text) == (stranger_fake.status_code, stranger_fake.text)
     owner = CLIENT.post(
         "/api/verify/request",
         json={"tsap_id": target["tsap_id"], "kind": "phone"},

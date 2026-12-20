@@ -87,6 +87,67 @@ test("it finds the pin when run from a subdirectory, which is how npm runs it", 
   assert.match(run.stdout, /PINNED/);
 });
 
+/** A repository where the before/after source is spelled out, for the shape cases. */
+function shaped({ before, after, testBody }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "copy-sweep-shape-"));
+  git(dir, "init", "-q");
+  git(dir, "config", "user.email", "sweep@test.invalid");
+  git(dir, "config", "user.name", "Copy Sweep");
+  fs.mkdirSync(path.join(dir, "backend", "tests"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "frontend"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "backend", "page.py"), before);
+  fs.writeFileSync(path.join(dir, "backend", "tests", "test_page.py"), `${testBody}\n`);
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "base");
+  const base = git(dir, "rev-parse", "HEAD");
+  fs.writeFileSync(path.join(dir, "backend", "page.py"), after);
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "copy change");
+  return { dir, base };
+}
+
+test("a removed URL path is not copy, so a test that still calls the endpoint is not a pin", () => {
+  // The WhatsApp patch: the /requests page stopped calling /api/wa/status, and eight
+  // backend tests legitimately call that endpoint and assert its payload. A path is not
+  // a sentence, and a page that stopped using one did not change any copy.
+  const { dir, base } = shaped({
+    before: 'STATUS = "/api/wa/status"\nLINE = "మీకు వచ్చిన requests లో ఎన్నింటికి మీరు సమాధానం ఇచ్చారు"\n',
+    after: 'LINE = "మీకు వచ్చిన requests లో ఎన్నింటికి మీరు సమాధానం ఇచ్చారు"\n',
+    testBody: 'def test_status():\n    assert client.get("/api/wa/status").status_code == 200\n',
+  });
+  const run = sweep(dir, base);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stdout, /PINNED/);
+  assert.match(run.stdout, /1 path-shaped string\(s\) skipped as not copy/);
+});
+
+test("a copy string that merely contains a slash is still copy and still pinned", () => {
+  // The other direction, and the one that matters: widening the exclusion until it
+  // swallows real copy would be a silent hole. This sentence has a slash in it and is
+  // a sentence.
+  const SENTENCE = "Telugu/English రెండింటిలో రాయండి";
+  const { dir, base } = shaped({
+    before: `LINE = "${SENTENCE}"\n`,
+    after: 'LINE = "Telugu/English రెండింటిలోనూ రాయండి"\n',
+    testBody: `assert "${SENTENCE}" in page\n`,
+  });
+  const run = sweep(dir, base);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /PINNED/);
+  assert.doesNotMatch(run.stdout, /path-shaped/);
+});
+
+test("a removed query string is a path, and a removed sentence with a slash in it is not", () => {
+  const { dir, base } = shaped({
+    before: 'A = "/api/wa/status?scope=admin"\nB = "privacy/terms రెండూ చదవండి"\n',
+    after: 'B = "privacy/terms రెండూ చదవండి"\n',
+    testBody: 'assert "/api/wa/status?scope=admin" in routes\n',
+  });
+  const run = sweep(dir, base);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stdout, /PINNED/);
+});
+
 test("no resolvable base skips loudly instead of pretending to pass", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "copy-sweep-empty-"));
   git(dir, "init", "-q");
