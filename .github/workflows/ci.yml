@@ -3,8 +3,14 @@ name: quality-gates
 on:
   push:
     branches: [main]
+  # ANY BASE BRANCH, not just main. CI used to run only for PRs targeting main, so a PR
+  # opened against another branch was never gated at all - it existed, reviewed clean, was
+  # green locally, and no workflow ever ran on it. PR 574 sat like that on 2026-12-20 until
+  # the queue noticed it had zero runs. This repository works by chained PRs, so the hole was
+  # structural rather than unlucky: a rule in a document is followed by whoever read it, a
+  # trigger is followed by everyone. The cost is one full gate per chained PR, which is
+  # cheaper than a merge into main that no gate ever saw.
   pull_request:
-    branches: [main]
     # Not 'labeled': a label change used to start a run in which every job
     # skipped, and a skipped required check reads as satisfied. With no label
     # event there is nothing to skip.
