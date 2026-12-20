@@ -109,7 +109,10 @@ export default function MePage() {
   const tabDefaulted = useRef(false);
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
-  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending" | "rejected">("unknown");
+  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending" | "rejected" | "draft">("unknown");
+  // The review gate's own list of what a draft still needs, labels included, so
+  // the account page names the fields instead of only saying "not submitted".
+  const [draftMissing, setDraftMissing] = useState<{ key: string; en: string; te: string }[]>([]);
   // What the reviewer wrote, and when. Shown verbatim: it is their words, written
   // for the member now that the prompt asks for that, and we do not soften it.
   const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
@@ -147,6 +150,18 @@ export default function MePage() {
       // badge cannot say one thing and the rest of the page another.
       const state = memberVisibility(data.profile);
       setVisibility(state);
+      if (state === "draft") {
+        // Ask the gate, not a copy of it: review_gate.state_block returns the
+        // missing core fields with their labels. A failure here only drops the
+        // list; the badge still says "not submitted yet", which is the safe claim.
+        void apiGet<Row>(`/api/profile/${encodeURIComponent(myId)}/quality`).then(({ ok: qOk, data: qData }) => {
+          if (!active || !qOk) return;
+          const list = Array.isArray(qData?.review?.missing) ? qData.review.missing : [];
+          setDraftMissing(list
+            .filter((f: Row) => f && typeof f.key === "string")
+            .map((f: Row) => ({ key: String(f.key), en: String(f.en || f.key), te: String(f.te || f.en || f.key) })));
+        });
+      }
       if (state === "rejected") {
         setRejectInfo({
           note: String(data.profile.reject_note || "").trim(),
@@ -285,18 +300,28 @@ export default function MePage() {
                     ? "border-sky-300 bg-sky-50 text-sky-900"
                     : visibility === "rejected"
                       ? "border-rose-300 bg-rose-50 text-rose-900"
-                      : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                      : visibility === "draft"
+                        ? "border-slate-300 bg-slate-50 text-slate-700"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-900"
               }`}
             >
-              {visibility === "hidden" || visibility === "rejected" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              {visibility === "hidden" || visibility === "rejected" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "draft" ? <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
               {visibility === "hidden"
                 ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile hidden from search")
                 : visibility === "pending"
                   ? (te ? "ప్రొఫైల్ ఆమోదం కోసం వేచి ఉంది" : "Profile is waiting for approval")
                   : visibility === "rejected"
                     ? (te ? "ప్రొఫైల్ కనిపించదు" : "Profile not visible")
-                    : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
+                    : visibility === "draft"
+                      ? (te ? "ఇంకా రివ్యూకి పంపలేదు" : "Not submitted yet")
+                      : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
+          )}
+          {visibility === "draft" && draftMissing.length > 0 && (
+            <div className="w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-[12px] text-slate-700">
+              <div className="font-bold">{te ? "రివ్యూకి పంపాలంటే ఇవి నింపాలి" : "Fill these to send it for review"}</div>
+              <p className="mt-1 break-words">{draftMissing.map((f) => (te ? f.te : f.en)).join(" · ")}</p>
+            </div>
           )}
           {visibility === "rejected" && (
             <div className="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-[12px] text-rose-900">
@@ -325,7 +350,12 @@ export default function MePage() {
               <span>{restoring ? (te ? "మళ్లీ చూపిస్తోంది…" : "Showing again…") : (te ? "ప్రొఫైల్ మళ్లీ చూపించు" : "Show profile again")}</span>
             </button>
           )}
-          {visibility !== "rejected" && (
+          {/* Member actions render only once the session is known to be the
+              member's: a signed-out visitor loading this page used to see an
+              enabled "Hide profile" in the server-rendered shell before the page
+              settled into the sign-in gate. Not hidden, not disabled - not
+              rendered. */}
+          {myId && visibility !== "rejected" && visibility !== "draft" && (
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
@@ -339,10 +369,12 @@ export default function MePage() {
             </span>
           </button>
           )}
+          {myId && (
           <Link href="/referral" className="pill pill--on-gold min-h-11 whitespace-nowrap px-3.5 text-xs font-black">
             <Handshake aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{te ? "రెఫరల్ & ₹50" : "Referrals & ₹50"}</span>
           </Link>
+          )}
         </div>
       </div>
 
