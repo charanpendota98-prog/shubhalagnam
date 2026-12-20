@@ -39,6 +39,10 @@ Four numbers the owner asked for on 2026-12-21 01:59, which rules and gates cann
   "gate": { "target": 0.95, "enforced": false, "passes": false } }
 ```
 
+**One measure, one file.** `metrics/` may hold more than one `support_bot_eval*` file. The row reads the ratcheted one, and a file marked `ratcheted: false` is named in a line beneath the row rather than listed beside it, because two numbers side by side invite a comparison that means nothing: the golden+holdout set measures quality, and a coverage set written with the answers in view measures whether the cards cover the questions.
+
+**The headline number is accuracy when the file carries it.** The floor and the target apply to accuracy; strict and shown are printed beside it as sub-measures. A file without accuracy is read on strict, as before.
+
 **Why the set hash is in the file.** A score without its question set cannot be compared to anything. The row re-hashes `set.file` and prints UNKNOWN when the two disagree, so a changed set reads as "re-run the eval" rather than as a drop in accuracy. That is the "different measurement" problem solved in the data instead of in a sentence.
 
 **Today.** The bot lane's committed result is strict 86/117 = 0.735 and shown 107/117 = 0.9145 against a 0.95 target that is not enforced and does not pass. The scoreboard prints those numbers only when `metrics/support_bot_eval.json` is in the tree and its set hash matches the fixture; until that file lands, the row says UNKNOWN with that reason.
