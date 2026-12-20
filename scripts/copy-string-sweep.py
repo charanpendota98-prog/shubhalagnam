@@ -142,7 +142,21 @@ def quoted_strings(lines: list[str]) -> set[str]:
     return found
 
 
-def removed_strings(root: Path, base: str, files: list[str]) -> tuple[list[str], list[str]]:
+
+COMMENT_PREFIXES = ("//", "#", "*", "/*", "*/", "--", "<!--")
+
+
+def without_comments(text: str) -> str:
+    """The file's code and copy, without comment lines.
+
+    A sentence that survives only in a comment is not copy a reader can see, so naming
+    that file as evidence would be a false reassurance. Comments are dropped before the
+    survival search for that reason.
+    """
+    return "\n".join(line for line in text.splitlines()
+                     if not line.strip().startswith(COMMENT_PREFIXES))
+
+def removed_strings(root: Path, base: str, files: list[str]) -> tuple[list[str], list[str], int, dict[str, str]]:
     diff = git("diff", base, "--", *files)
     removed: list[str] = []
     added: list[str] = []
@@ -164,8 +178,44 @@ def removed_strings(root: Path, base: str, files: list[str]) -> tuple[list[str],
     # still on the page was never removed, and reporting it would flag every spec that
     # mentions a common word like పాస్‌వర్డ్.
     added_set = set(added)
+    survivors: dict[str, str] = {}
+
+    def where_still(text: str) -> str | None:
+        """The first file that still contains the string: the change, then the source.
+
+        This is evidence, not a verdict: a sentence extracted from a member-facing page
+        into a shared component still reaches a member, and a pin on it is valid; the same
+        sentence moved into an admin-only file does not. The sweep cannot tell those apart,
+        so it names the file and leaves the judgement to the reader.
+        """
+        for rel in files:
+            try:
+                if text in without_comments((root / rel).read_text()):
+                    return rel
+            except OSError:
+                continue
+        for path in source_files(root, set(files)):
+            try:
+                if text in without_comments(path.read_text()):
+                    return str(path.relative_to(root))
+            except OSError:
+                continue
+        return None
+
     def gone(text: str) -> bool:
-        return text not in added_set and text not in current
+        if text in added_set or text in current:
+            # Rewritten in place, or present in the change: not a removal. Record where it
+            # survives so the run can name it if a test still expects it.
+            where = where_still(text)
+            if where:
+                survivors[text] = where
+            return False
+        # A string that still exists somewhere in the source was moved, not removed.
+        where = where_still(text)
+        if where:
+            survivors[text] = where
+            return False
+        return True
 
     whole_all = sorted(s for s in set(removed) if gone(s))
     # A path-shaped string is dropped BEFORE its clauses are derived, not after. A URL
@@ -180,13 +230,36 @@ def removed_strings(root: Path, base: str, files: list[str]) -> tuple[list[str],
         for part in fragments(text):
             if part not in set(whole) and gone(part):
                 clauses.add(part)
-    return whole, sorted(c for c in clauses if not is_path_shaped(c)), skipped
+    return whole, sorted(c for c in clauses if not is_path_shaped(c)), skipped, survivors
 
 
 def test_files(root: Path) -> list[Path]:
     found: list[Path] = []
     for pattern in ("frontend/tests/**/*.ts", "backend/tests/*.py", "backend/test_*.py"):
         found.extend(p for p in root.glob(pattern) if p.is_file())
+    return found
+
+
+def source_files(root: Path, exclude: set[str]) -> list[Path]:
+    """Every copy-bearing source file except the ones this change already read.
+
+    A string that left one file and arrived in another was not removed from the site.
+    The sweep used to judge "gone" against the changed files alone, so an extraction -
+    moving a sentence out of a page into a shared component - read as a deletion, and
+    every spec still asserting that sentence was reported as a pin.
+    """
+    found: list[Path] = []
+    for prefix in COPY_PREFIXES:
+        base = root / prefix
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*"):
+            if not path.is_file() or path.suffix not in COPY_SUFFIXES:
+                continue
+            rel = str(path.relative_to(root))
+            if rel in exclude or rel.startswith(TEST_PREFIXES):
+                continue
+            found.append(path)
     return found
 
 
@@ -217,7 +290,7 @@ def main() -> int:
         print(f"copy-string-sweep: no copy-bearing files changed against {base[:12]}; nothing to sweep.")
         return 0
 
-    gone, clauses, skipped = removed_strings(root, base, files)
+    gone, clauses, skipped, survivors = removed_strings(root, base, files)
     needles: list[tuple[str, bool]] = [(text, False) for text in gone] + [(part, True) for part in clauses]
     tests = test_files(root)
     hits = 0
@@ -231,7 +304,17 @@ def main() -> int:
             except OSError:
                 continue
     skipped_note = f", {skipped} path-shaped string(s) skipped as not copy" if skipped else ""
+    # Named, not suppressed: a string a test still expects, that this change did not
+    # remove from the site, is reported with the file that still carries it. The reader
+    # decides whether the pin still asserts something a member sees; the sweep does not
+    # pretend to know, and it does not stay quiet either.
+    moved = {text: where for text, where in survivors.items()
+             if any(text in path.read_text(errors="ignore") for path in tests)}
+    for text, where in sorted(moved.items()):
+        print(f"MOVED: {text[:70]!r} left a changed file and is still in {where} - "
+              f"not counted as a removal, so any pin naming it may still be valid")
     print(f"copy-string-sweep: {len(files)} file(s), {len(gone)} removed string(s), "
+          f"{len(moved)} moved string(s), "
           f"{len(clauses)} removed clause(s){skipped_note}, {len(tests)} test file(s) scanned, "
           f"{hits} pin(s)")
     if hits:

@@ -50,7 +50,7 @@ async function originalMetadata({
  * unreachable or answers anything else leaves the page as it is: an outage must
  * not look like a missing page.
  */
-async function pageState(slug: string): Promise<"missing" | "present" | "unknown"> {
+export async function pageState(slug: string): Promise<"missing" | "present" | "unknown"> {
   try {
     const res = await fetch(`${BACKEND}/api/cms/pages/${encodeURIComponent(slug)}`, {
       next: { revalidate: 300 },

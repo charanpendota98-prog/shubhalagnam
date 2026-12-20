@@ -155,3 +155,46 @@ test("no resolvable base skips loudly instead of pretending to pass", () => {
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /SKIPPED/);
 });
+
+/** A repository where a sentence leaves one source file and arrives in another. */
+function extracted({ arriveIn }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "copy-sweep-moved-"));
+  git(dir, "init", "-q");
+  git(dir, "config", "user.email", "sweep@test.invalid");
+  git(dir, "config", "user.name", "Copy Sweep");
+  fs.mkdirSync(path.join(dir, "backend", "tests"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "frontend"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "backend", "page.py"), `LINE = "${OLD}"\n`);
+  fs.writeFileSync(path.join(dir, "backend", "tests", "test_page.py"), `assert "${OLD}" in page\n`);
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "base");
+  const base = git(dir, "rev-parse", "HEAD");
+  fs.writeFileSync(path.join(dir, "backend", "page.py"), `LINE = "${NEW}"\n`);
+  if (arriveIn) fs.writeFileSync(path.join(dir, arriveIn), `LINE = "${OLD}"\n`);
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "copy change");
+  return { dir, base };
+}
+
+test("a sentence extracted into another source file is reported as moved, with the file named", () => {
+  // The 404 patch: "This page was not found (404)" left not-found.tsx and arrived in a
+  // shared panel. The copy still reaches a reader, so the specs pinning it are correct,
+  // and the sweep must say so out loud rather than either failing them or going quiet.
+  const { dir, base } = extracted({ arriveIn: "backend/panel.py" });
+  const run = sweep(dir, base);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stdout, /PINNED/);
+  assert.match(run.stdout, /MOVED/);
+  assert.match(run.stdout, /backend\/panel\.py/, "the moved line must name the file that still contains the copy");
+  assert.match(run.stdout, /1 moved string/);
+});
+
+test("a sentence that left the site entirely is still a pin", () => {
+  // The other direction, so the moved rule cannot become a hole: nothing else in the
+  // source contains it, so a suite still asserting it is pinning wording that is gone.
+  const { dir, base } = extracted({ arriveIn: null });
+  const run = sweep(dir, base);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /PINNED/);
+  assert.doesNotMatch(run.stdout, /MOVED/);
+});
