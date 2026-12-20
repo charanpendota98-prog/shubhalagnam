@@ -34,7 +34,7 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
    if(box){
     const hit=await page.evaluate(({x,y})=>{const e=document.elementFromPoint(x,y);return e?{tag:e.tagName,cls:(e.className||'').toString(),insideMenu:!!e.closest('#mobile-menu')}:null;},box);
     expect(hit?.insideMenu,`closed menu still hit-testable at ${box.x},${box.y} ${lang} ${authenticated?'member':'guest'} ${width}`).toBeFalsy();
-    const before=page.url();await page.mouse.click(box.x,box.y);await p.waitForTimeout(200);expect(page.url(),`tap through a closed menu ${lang} ${width}`).toBe(before);
+    const before=page.url();await page.mouse.click(box.x,box.y);await page.waitForTimeout(200);expect(page.url(),`tap through a closed menu ${lang} ${width}`).toBe(before);
    }
   }
   /* The rail must not run into the actions group. nav.scrollWidth is not the
