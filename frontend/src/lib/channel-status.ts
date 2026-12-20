@@ -38,9 +38,13 @@ export function savedSearchAlertLine(te: boolean, configured: boolean = whatsapp
 
 /** The terms' description of the service. */
 export function termsServicePhrase(te: boolean, configured: boolean = whatsappConfigured()): string {
+  // "a profiles + channels service" reads as a plural noun with a singular article, so the phrase
+  // is a singular noun phrase: one profile and channel service, not a plural list with "a" in
+  // front of it. The same string is used in the Telugu sentence, where it is a quoted English
+  // phrase, so both branches change together.
   return configured
-    ? (te ? "profiles + channels + WhatsApp sharing service" : "profiles + channels + WhatsApp sharing service")
-    : (te ? "profiles + channels service" : "profiles + channels service");
+    ? (te ? "profile, channel and WhatsApp sharing service" : "profile, channel and WhatsApp sharing service")
+    : (te ? "profile and channel service" : "profile and channel service");
 }
 
 /** The terms' permission clause: permission to use a channel that exists, not a promise that it does. */
