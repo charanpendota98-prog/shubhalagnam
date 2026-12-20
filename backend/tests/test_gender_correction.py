@@ -74,12 +74,14 @@ def test_gender_is_normalised_and_junk_is_refused(client):
     assert client.get(f"/api/profile/{tsap}", headers=_auth(token)).json()["profile"]["gender"] == "Groom"
 
 
-def test_switching_to_groom_cannot_keep_a_homemaker_occupation(client):
+def test_the_gender_correction_is_never_blocked_by_an_occupation(client):
+    """The door has to open: a wrong gender is the defect, an empty job is a prompt."""
     tsap, token = _register(client, "9848770103", "Gender Occupation Member")
     client.post("/api/profile/update", json={"tsap_id": tsap, "job": "Housewife / Homemaker"}, headers=_auth(token))
-    refused = client.post("/api/profile/update", json={"tsap_id": tsap, "gender": "Groom"}, headers=_auth(token))
-    assert refused.status_code == 400
-    assert "Homemaker" in refused.text
-    assert client.get(f"/api/profile/{tsap}", headers=_auth(token)).json()["profile"]["gender"] == "Bride"
-
-
+    fixed = client.post("/api/profile/update", json={"tsap_id": tsap, "gender": "Groom"}, headers=_auth(token))
+    assert fixed.status_code == 200, fixed.text
+    body = fixed.json()
+    assert body["profile"]["gender"] == "Groom"
+    assert body["profile"]["job"] == "", body["profile"].get("job")
+    assert "occupation" in body["message_en"].lower()
+    assert "గృహిణి" in body["message_telugu"]

@@ -5760,6 +5760,7 @@ def _update_user_profile(payload: dict, request: Request):
     # real choice, and only the member knows which it was. The value is
     # normalised exactly as registration normalises it, so the store never
     # holds a third shape.
+    cleared_occupation = False
     if "gender" in payload and payload.get("gender") is not None:
         _g_clean = str(payload.get("gender") or "").strip().lower()
         if (_g_clean in {"bride", "female", "f", "అమ్మాయి", "వధువు", "woman", "girl"}
@@ -5772,12 +5773,17 @@ def _update_user_profile(payload: dict, request: Request):
             raise HTTPException(400, {"reason": "GENDER_INVALID",
                                       "message_en": "Choose a bride or a groom.",
                                       "message_te": "వధువు లేదా వరుడు ఎంచుకోండి."})
-        # Refuse before the record changes: a rejected update must leave the
-        # stored value exactly as it was. The payload may not carry the job at
-        # all, so the stored values are checked too, not only the submitted ones.
-        _reject_groom_homemaker(_gender_update,
-                                payload.get("job", user.get("job")),
-                                payload.get("work_type", user.get("work_type")))
+        # Never block the correction for a field that is merely now
+        # inconsistent. A wrong gender is the defect; an empty occupation is a
+        # prompt. The occupation is cleared and the member is told to pick again
+        # - refusing the gender change would lock the door we just built.
+        if _gender_update == "Groom":
+            if _is_homemaker_occupation(user.get("job")):
+                user["job"] = ""
+                cleared_occupation = True
+            if _is_homemaker_occupation(user.get("work_type")):
+                user["work_type"] = ""
+                cleared_occupation = True
         user["gender"] = _gender_update
 
     # 🏡 A Groom can never be *set* to the "Housewife / గృహిణి" occupation,
@@ -5827,7 +5833,10 @@ def _update_user_profile(payload: dict, request: Request):
 
     return {
         "success": True,
-        "message_telugu": "✅ మీ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!",
+        "message_telugu": ("✅ ప్రొఫైల్ అప్‌డేట్ అయ్యింది. మీరు ఇప్పుడు వరుడు — గృహిణి ఉద్యోగం వర్తించదు కాబట్టి అది తీసేయబడింది. మీ ఉద్యోగం మళ్లీ ఎంచుకోండి."
+                           if cleared_occupation else "✅ మీ ప్రొఫైల్ వివరాలు విజయవంతంగా అప్‌డేట్ అయ్యాయి!"),
+        "message_en": ("Your profile is updated and is now a groom's. The occupation you had saved (housewife / homemaker) does not apply, so it was cleared — please choose your occupation again."
+                       if cleared_occupation else "Profile details updated."),
         "completeness_score": user["completeness_score"],
         "missing_fields": missing,
         "profile": safe_user(user)
