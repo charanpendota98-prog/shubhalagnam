@@ -476,12 +476,12 @@ _NAME_TRIG = re.compile(
 _NAME_STOP = {"and", "but", "i", "im", "i'm", "want", "need", "how", "can", "please", "my", "is", "so", "because", "kavali", "ledu",
               "ela", "ante", "also", "with", "from", "who", "what", "when", "why", "to", "for",
               "\u0c2e\u0c30\u0c3f\u0c2f\u0c41", "\u0c28\u0c3e\u0c15\u0c41", "\u0c05\u0c28\u0c3f"}
-_SW = (r"(?:password|passcode|passwd|pwd|pass|\u0c2a\u0c3e\u0c38\u0c4d\u200c\u0c35\u0c30\u0c4d\u0c21\u0c4d|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d|otp|pin|cvv|\u0c2a\u0c3f\u0c28\u0c4d)")
+_SW = (r"(?:password|passcode|passwd|pwd|pass|\u0c2a\u0c3e\u0c38\u0c4d\u200c\u0c35\u0c30\u0c4d\u0c21\u0c4d|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d|otp|pin|cvv|\u0c2a\u0c3f\u0c28\u0c4d|\u0c13\u0c1f\u0c40\u0c2a\u0c40|\u0c13\u0c1f\u0c3f\u0c2a\u0c3f|\u0c13\u0c1f\u0c40\u0c2a\u0c3f|\u0c13\u0c1f\u0c3f\u0c2a\u0c40)")
 # "password is hunter22", "pin: 4455"
 _PRICE_TOKENS = {"99", "149", "199", "299", "399", "499", "599", "799", "999", "1499", "1999", "2999", "4999", "9999"}
 _SECRET_TRIG = re.compile(_SW + r"\s*(is|=|:|-|\u0c0f\u0c2e\u0c3f\u0c1f\u0c02\u0c1f\u0c47|\u0c05\u0c02\u0c1f\u0c47)\s*([^\s,;]{3,})", re.I)
 # "my password abc12345", "password abc12345 login help": the value follows the word with no connector and has a digit.
-_SECRET_BARE = re.compile(r"(?<![A-Za-z])(?:password|passcode|passwd|pwd|otp|pin|cvv|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d)\s+(?=[^\s,;]*\d)([^\s,;]{4,})", re.I)
+_SECRET_BARE = re.compile(r"(?<![A-Za-z])(?:password|passcode|passwd|pwd|otp|pin|cvv|\u0c2a\u0c3e\u0c38\u0c4d\u0c35\u0c30\u0c4d\u0c21\u0c4d|\u0c2a\u0c3f\u0c28\u0c4d|\u0c13\u0c1f\u0c40\u0c2a\u0c40|\u0c13\u0c1f\u0c3f\u0c2a\u0c3f|\u0c13\u0c1f\u0c40\u0c2a\u0c3f|\u0c13\u0c1f\u0c3f\u0c2a\u0c40)\s+(?=[^\s,;]*\d)([^\s,;]{4,})", re.I)
 # Words that follow "password is" in a normal question ("password is not working").
 _NOT_SECRET = {"ఏంటి", "ఏమిటి", "enti", "not", "the", "wrong", "incorrect", "invalid", "required", "working", "correct", "showing", "rejected", "forgotten",
                "expired", "same", "weak", "strong", "missing", "lost", "stolen", "hacked", "changed", "blocked", "locked", "there",
