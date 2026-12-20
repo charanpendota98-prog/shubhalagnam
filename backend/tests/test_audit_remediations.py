@@ -179,7 +179,11 @@ def test_verification_refresh_requires_the_profile_owner() -> None:
     stranger = {"x-tsap-token": H.sign_token(other["tsap_id"])}
     stranger_real = CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"}, headers=stranger)
     stranger_fake = CLIENT.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"}, headers=stranger)
-    assert stranger_real.status_code == 401
+    # 403 not_record_owner, not 401: this leg only reaches require_owner once the token
+    # resolves to an identity, and a signed-in member acting on somebody else's record is
+    # an ownership refusal. What matters is unchanged and is asserted on the next line -
+    # both ids answer identically, so the refusal still says nothing about existence.
+    assert stranger_real.status_code == 403
     assert (stranger_real.status_code, stranger_real.text) == (stranger_fake.status_code, stranger_fake.text)
     owner = CLIENT.post(
         "/api/verify/request",
