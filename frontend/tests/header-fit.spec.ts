@@ -41,9 +41,16 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
    const box=await page.evaluate(()=>{const a=[...document.querySelectorAll('#mobile-menu a, #mobile-menu button')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0});if(!a)return null;const r=a.getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};});
    await menu.click();await expect(details).toHaveJSProperty('open',false);
    if(box){
-    const hit=await page.evaluate(({x,y})=>{const e=document.elementFromPoint(x,y);return e?{tag:e.tagName,cls:(e.className||'').toString(),insideMenu:!!e.closest('#mobile-menu')}:null;},box);
+    /* The failure has to name the node, not only the URL. The red this replaced
+       said a tap had navigated and could not say what was under the point, so
+       the first question - is it the closed panel, the header or the page - had
+       to be answered by rebuilding the page somewhere else. `hit` is already
+       computed here; this only widens it with the href and the ancestor chain
+       and prints it in the message. No assertion, threshold or tap changed. */
+    const hit=await page.evaluate(({x,y})=>{const e=document.elementFromPoint(x,y);if(!e)return null;const chain=[];for(let n=e;n&&chain.length<6;n=n.parentElement)chain.push(n.tagName.toLowerCase()+(n.id?'#'+n.id:'')+(typeof n.className==='string'&&n.className.trim()?'.'+n.className.trim().split(/\s+/).join('.'):''));return{tag:e.tagName,cls:(e.className||'').toString(),href:e.getAttribute('href'),insideMenu:!!e.closest('#mobile-menu'),chain:chain.join(' < ')};},box);
     expect(hit?.insideMenu,`closed menu still hit-testable at ${box.x},${box.y} ${lang} ${authenticated?'member':'guest'} ${width}`).toBeFalsy();
-    const before=page.url();await page.mouse.click(box.x,box.y);await page.waitForTimeout(200);expect(page.url(),`tap through a closed menu ${lang} ${width}`).toBe(before);
+    const under=hit?`${hit.tag}${hit.href?` href=${hit.href}`:''} via ${hit.chain}`:'nothing hit-testable';
+    const before=page.url();await page.mouse.click(box.x,box.y);await page.waitForTimeout(200);expect(page.url(),`tap through a closed menu ${lang} ${authenticated?'member':'guest'} ${width} at ${box.x},${box.y}; under the point: ${under}`).toBe(before);
    }
   }
   /* The rail must not run into the actions group. nav.scrollWidth is not the
