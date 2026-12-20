@@ -5729,6 +5729,31 @@ def _update_user_profile(payload: dict, request: Request):
     if is_nri_value is not None:
         user["is_nri"] = is_nri_value
 
+    # Gender is the member's own record, so the member can correct it. A
+    # mis-tapped registration card is not something we can tell apart from a
+    # real choice, and only the member knows which it was. The value is
+    # normalised exactly as registration normalises it, so the store never
+    # holds a third shape.
+    if "gender" in payload and payload.get("gender") is not None:
+        _g_clean = str(payload.get("gender") or "").strip().lower()
+        if (_g_clean in {"bride", "female", "f", "అమ్మాయి", "వధువు", "woman", "girl"}
+                or "bride" in _g_clean or "female" in _g_clean):
+            _gender_update = "Bride"
+        elif (_g_clean in {"groom", "male", "m", "అబ్బాయి", "వరుడు", "man", "boy"}
+              or "groom" in _g_clean or "male" in _g_clean):
+            _gender_update = "Groom"
+        else:
+            raise HTTPException(400, {"reason": "GENDER_INVALID",
+                                      "message_en": "Choose a bride or a groom.",
+                                      "message_te": "వధువు లేదా వరుడు ఎంచుకోండి."})
+        # Refuse before the record changes: a rejected update must leave the
+        # stored value exactly as it was. The payload may not carry the job at
+        # all, so the stored values are checked too, not only the submitted ones.
+        _reject_groom_homemaker(_gender_update,
+                                payload.get("job", user.get("job")),
+                                payload.get("work_type", user.get("work_type")))
+        user["gender"] = _gender_update
+
     # 🏡 A Groom can never be *set* to the "Housewife / గృహిణి" occupation,
     # whichever client sends the update. Existing stored values are left alone so
     # a member with older data can always come back and correct it.

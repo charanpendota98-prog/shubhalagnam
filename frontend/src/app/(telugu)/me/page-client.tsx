@@ -1933,7 +1933,7 @@ function EditProfilePanel({ myId }: { myId: string }) {
         </div>
       </div>
 
-      <ProfileReviewPanel tsapId={myId} te={te} onSave={saveProfile} verifySaved={verifySaved} />
+      <ProfileReviewPanel tsapId={myId} te={te} gender={String(profile.gender || "")} onSave={saveProfile} verifySaved={verifySaved} />
 
       {msg && <div ref={feedbackRef} tabIndex={-1} role={msg.ok ? "status" : "alert"} aria-live={msg.ok ? "polite" : "assertive"}><Msg m={msg} /></div>}
 
@@ -1977,6 +1977,21 @@ function EditProfilePanel({ myId }: { myId: string }) {
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label htmlFor="me-gender" className="font-bold text-slate-800 block mb-1">{T("ఈ ప్రొఫైల్ వధువు కోసమా, వరుడు కోసమా?", "Is this profile for a bride or a groom?")}:</label>
+              <select id={`me-gender`}
+                value={profile.gender || ""}
+                onChange={(e) => setField("gender", e.target.value)}
+                className="w-full p-2.5 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-maroon"
+              >
+                <option value="">{T("ఎంచుకోండి", "Select")}</option>
+                <option value="Bride">{T("వధువు", "A bride")}</option>
+                <option value="Groom">{T("వరుడు", "A groom")}</option>
+              </select>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                {T("మీ రికార్డులో ఇక్కడ ఎంచుకున్నదే ఉంటుంది. తప్పు ఉంటే ఇక్కడ మార్చుకోండి.", "Your record keeps whatever you choose here. If it is wrong, change it here.")}
+              </p>
             </div>
             <div>
               <label htmlFor="me-marital_status" className="font-bold text-slate-800 block mb-1">{te ? "వైవాహిక స్టేటస్" : "Marital status"}:</label>

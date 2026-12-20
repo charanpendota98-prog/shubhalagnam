@@ -2491,12 +2491,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               ) : (
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-800">
-                  {T("ప్రొఫైల్ ఎవరిది?", "Whose profile is this?")} <span className="text-rose-600 font-black">*</span>
+                  {T("ఈ ప్రొఫైల్ వధువు కోసమా, వరుడు కోసమా?", "Is this profile for a bride or a groom?")} <span className="text-rose-600 font-black">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { v: "Bride", l: te ? "వధువు" : "Bride" },
-                    { v: "Groom", l: te ? "వరుడు" : "Groom" },
+                    { v: "Bride", l: te ? "వధువు" : "A bride" },
+                    { v: "Groom", l: te ? "వరుడు" : "A groom" },
                   ].map((g) => (
                     <button
                       key={g.v}
@@ -2959,12 +2959,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     ) : (
                     <div className="space-y-1.5">
                       <label className="text-[13px] font-bold text-slate-800">
-                        {T("ప్రొఫైల్ ఎవరిది?", "Whose profile is this?")} <span className="text-rose-600 font-black">*</span>
+                        {T("ఈ ప్రొఫైల్ వధువు కోసమా, వరుడు కోసమా?", "Is this profile for a bride or a groom?")} <span className="text-rose-600 font-black">*</span>
                       </label>
                       <div className="grid grid-cols-2 gap-3">
                         {[
-                          { v: "Bride", l: te ? "వధువు" : "Bride" },
-                          { v: "Groom", l: te ? "వరుడు" : "Groom" },
+                          { v: "Bride", l: te ? "వధువు" : "A bride" },
+                          { v: "Groom", l: te ? "వరుడు" : "A groom" },
                         ].map((g) => (
                           <button
                             key={g.v}

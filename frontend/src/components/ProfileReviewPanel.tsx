@@ -33,7 +33,7 @@ type Preview = Record<string, unknown>;
 // cannot read. Past this point the label says it is still working.
 const SAVE_SLOW_AFTER_MS = 5000;
 
-export default function ProfileReviewPanel({ tsapId, te, onSave, verifySaved }: { tsapId: string; te: boolean; onSave?: () => Promise<boolean>; verifySaved?: () => Promise<boolean> }) {
+export default function ProfileReviewPanel({ tsapId, te, gender, onSave, verifySaved }: { tsapId: string; te: boolean; gender?: string; onSave?: () => Promise<boolean>; verifySaved?: () => Promise<boolean> }) {
   const T = (telugu: string, english: string) => (te ? telugu : english);
   const { token } = useSession();
   const [review, setReview] = useState<Review | null>(null);
@@ -141,6 +141,32 @@ export default function ProfileReviewPanel({ tsapId, te, onSave, verifySaved }: 
                 ? T("కింద ఉన్నది నింపి, సేవ్ చేసి చూడండి.", "Fill the one below, then save and check.")
                 : T(`కింద చూపిన ${review.missing_count} వివరాలు నింపి, సేవ్ చేసి చూడండి.`, `Fill the ${review.missing_count} below, then save and check.`)}
           </p>
+        )}
+
+        {/* The member's own record, asked as a question. Registration renders a
+            two-card choice; a wrong tap there is not something we can detect from
+            the data, so the member is the only one who can correct it. */}
+        {(gender === "Bride" || gender === "Groom") && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 space-y-1.5">
+            <p className="text-xs leading-relaxed text-slate-800">
+              {gender === "Bride"
+                ? T("మీరు వధువుగా ఉన్నారు. సరైనదేనా?", "You are listed as a bride. Is that right?")
+                : T("మీరు వరుడుగా ఉన్నారు. సరైనదేనా?", "You are listed as a groom. Is that right?")}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                const control = document.getElementById("me-gender");
+                if (!control) return;
+                control.scrollIntoView({ behavior: "smooth", block: "center" });
+                (control as HTMLElement).focus({ preventScroll: true });
+                setAnnounce(te ? "లింగం - ఫీల్డ్ తెరిచింది" : "Gender - field opened");
+              }}
+              className="min-h-9 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+            >
+              {T("కాదు, మార్చండి", "No, change it")}
+            </button>
+          </div>
         )}
 
         {review && review.missing_count > 0 && (

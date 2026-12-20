@@ -56,3 +56,26 @@ test("the success header never claims a review the record does not have", () => 
   // Nothing left to fill once the profile is already with the reviewer.
   assert.match(source, /result\.review && !reviewSubmitted && Number\.isSafeInteger/);
 });
+
+const meSource = fs.readFileSync(
+  path.join(process.cwd(), "src/app/(telugu)/me/page-client.tsx"),
+  "utf8",
+);
+const reviewPanelSource = fs.readFileSync(
+  path.join(process.cwd(), "src/components/ProfileReviewPanel.tsx"),
+  "utf8",
+);
+
+test("gender is asked in words on registration and correctable on the account", () => {
+  // The question asks what the profile is, and each card answers it in words.
+  assert.match(source, /Is this profile for a bride or a groom\?/);
+  assert.match(source, /\{ v: "Bride", l: te \? "వధువు" : "A bride" \}/);
+  assert.match(source, /\{ v: "Groom", l: te \? "వరుడు" : "A groom" \}/);
+  assert.doesNotMatch(source, /Whose profile is this\?/);
+  // The member can correct the stored value, and the completion panel asks.
+  assert.match(meSource, /id=\{`me-gender`\}/);
+  assert.match(meSource, /setField\("gender"/);
+  assert.match(meSource, /gender=\{String\(profile\.gender \|\| ""\)\}/);
+  assert.match(reviewPanelSource, /You are listed as a bride\. Is that right\?/);
+  assert.match(reviewPanelSource, /No, change it/);
+});
