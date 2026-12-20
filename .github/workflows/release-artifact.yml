@@ -263,7 +263,13 @@ jobs:
           echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
           echo "BUILD_SHA=$(cat "$STAGE/BUILD_SHA") BUILD_ID=$BUILD_ID files=$(wc -l < "$STAGE/MANIFEST.sha256")"
           echo "MANIFEST sha256: $(sha256sum "$STAGE/MANIFEST.sha256" | cut -d' ' -f1)"
-          tar -C /tmp -czf "/tmp/release-$SHA.tar.gz" release-1
+          # Normalised so the tarball is a stable identity for a commit, not just a container
+          # for identical files: without this, two tars of the same tree differ in mtimes and
+          # member order and the sha256 changes for no reason. This is a convenience for the
+          # check on the box, not a stronger correctness claim - release-repro.py already
+          # compares the 4,052 files themselves, which is the stronger statement.
+          tar -C /tmp --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
+              --format=gnu -czf "/tmp/release-$SHA.tar.gz" release-1
           ( cd /tmp && sha256sum "release-$SHA.tar.gz" | tee "release-$SHA.tar.gz.sha256" )
           du -h "/tmp/release-$SHA.tar.gz"
 
