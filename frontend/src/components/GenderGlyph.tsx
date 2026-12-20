@@ -11,9 +11,9 @@ export default function GenderGlyph({ kind, className = "" }: { kind: string; cl
   if (kind === "Bride") {
     return (
       <svg viewBox="0 0 48 48" className={className} aria-hidden="true" focusable="false" role="presentation">
-        <path d="M11 22c0-9 5.5-16 13-16s13 7 13 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M10 22c0-9.5 6-17 14-17s14 7.5 14 17" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
         <circle cx="24" cy="18" r="6.2" fill="currentColor" />
-        <path d="M24 25c-4.6 0-8 4.4-8 9.5V44h16v-9.5c0-5.1-3.4-9.5-8-9.5z" fill="currentColor" />
+        <path d="M24 25c-5.4 0-9.5 4.4-9.5 9.5V44h19v-9.5c0-5.1-4.1-9.5-9.5-9.5z" fill="currentColor" />
       </svg>
     );
   }
