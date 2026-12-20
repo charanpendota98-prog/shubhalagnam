@@ -4525,6 +4525,9 @@ async def register(
             # referral/card/status enrichment is only in memory.
             raise HTTPException(503, "Registration was saved, but final profile processing could not be confirmed. Please retry the same form safely.")
     _set_member_session_cookie(response, auth_token)
+    # What this member is told about review follows the record, not the screen's
+    # hopes: a quick registration is a draft and says so.
+    _success_copy = review_gate.success_copy(user)
     return RegisterResponse(
         tsap_id=tsap_id,
         auth_token=_browser_auth_token(auth_token),
@@ -4537,9 +4540,10 @@ async def register(
         message_plan_telugu=("మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
-        message_telugu=("🎉 మీ ID: %s. మీ ప్రొఫైల్ రివ్యూ కోసం పంపబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు. %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
-                        % (tsap_id, len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
-        next_steps=["Profile review (timing may vary)", "Recent profiles with factual comparisons",
+        message_telugu=("🎉 మీ ID: %s. %s %d సంభావ్య matches అందుబాటులో ఉన్నాయి.%s"
+                        % (tsap_id, _success_copy["te"], len(top_matches), (" మీ friend code తో +%d FREE credit వచ్చింది 🎁" % _ref_bonus) if _ref_bonus else "")),
+        next_steps=[("Profile review (timing may vary)" if _success_copy["submitted"]
+                     else "Finish your profile and send it for review"), "Recent profiles with factual comparisons",
                     "మొదటి 3 ఆసక్తి రిక్వెస్ట్లు ఉచితం · పెయిడ్ ప్లాన్ ధరలు /pricing లో (చెల్లింపు ఇంకా తెరవలేదు)",
                     "🤝 Referral: ₹50 once may qualify only on the referee’s first eligible paid consumer-plan payment (minimum ₹99); exclusions and manual payout review apply. See /referral."],
         auto_post_queue=auto_queue,

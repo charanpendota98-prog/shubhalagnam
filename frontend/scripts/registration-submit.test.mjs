@@ -46,3 +46,13 @@ test("queued autosave cannot recreate a completed registration draft", () => {
  assert.match(source,/if \([^)]*registrationCompleteRef\.current[^)]*\) return/);
  assert.ok(source.indexOf("registrationCompleteRef.current = true") < source.indexOf("setResult(confirmation)"));
 });
+
+test("the success header never claims a review the record does not have", () => {
+  assert.match(source, /const reviewSubmitted = reviewBlock\?\.state === "submitted"/);
+  assert.match(source, /const statusLabel = profileApproved/);
+  assert.match(source, /Draft — not sent for review yet/);
+  assert.doesNotMatch(source, /profileApproved \? "Approved" : "Submitted for review"/);
+  assert.match(source, /data-testid="registration-status-line"/);
+  // Nothing left to fill once the profile is already with the reviewer.
+  assert.match(source, /result\.review && !reviewSubmitted && Number\.isSafeInteger/);
+});

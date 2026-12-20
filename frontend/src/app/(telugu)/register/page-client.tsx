@@ -1845,6 +1845,16 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     // The API nests this under referral; refLocked is only an input hint, not
     // proof that the code was valid or that a credit was attached.
     const joined_with = result.referral?.joined_with;
+    // The status line follows the record. Registration writes a draft, so a
+    // member who took the quick path was being told "Submitted for review" the
+    // moment they registered - the one sentence on this screen that was false.
+    const reviewBlock = result.review as { state?: string; missing_count?: number; core_total?: number } | undefined;
+    const reviewSubmitted = reviewBlock?.state === "submitted";
+    const statusLabel = profileApproved
+      ? T("ఆమోదించబడింది", "Approved")
+      : reviewSubmitted
+        ? T("రివ్యూ కోసం సమర్పించబడింది", "Submitted for review")
+        : T("డ్రాఫ్ట్ — ఇంకా రివ్యూకి పంపలేదు", "Draft — not sent for review yet");
     return (
       <div className="mv-register-workspace min-h-dvh py-8 px-4 bg-[#FAF7F2]">
         <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-gold/40 shadow-2xl overflow-hidden animate-fade">
@@ -1854,10 +1864,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             <h1 className="text-xl sm:text-2xl font-black">
               {T("నమోదు విజయవంతంగా పూర్తయింది!", "Registration Successful!")}
             </h1>
-            <p className="text-xs sm:text-sm text-gold-light font-medium" lang={te ? "te-IN" : "en-IN"}>
+            <p className="text-xs sm:text-sm text-gold-light font-medium" lang={te ? "te-IN" : "en-IN"} data-testid="registration-status-line">
               {T(
-                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${profileApproved ? "ఆమోదించబడింది" : "రివ్యూ కోసం సమర్పించబడింది"}`,
-                `Profile ID: ${tsap} • ${profileApproved ? "Approved" : "Submitted for review"}`,
+                `మీ ప్రొఫైల్ ఐడీ: ${tsap} • ${statusLabel}`,
+                `Profile ID: ${tsap} • ${statusLabel}`,
               )}
             </p>
           </div>
@@ -1991,8 +2001,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </p>
             )}
 
-            {/* The moment the member has just invested: what is still missing. */}
-            {result.review && Number.isSafeInteger(result.review.core_total) && (
+            {/* The moment the member has just invested: what is still missing.
+                Nothing to add once the profile is already with the reviewer. */}
+            {result.review && !reviewSubmitted && Number.isSafeInteger(result.review.core_total) && (
               <div className="bg-white border-2 border-gold/50 rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-black text-maroon">

@@ -75,6 +75,29 @@ def state_block(user: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def success_copy(user: Dict[str, Any]) -> Dict[str, Any]:
+    """What the member is told the moment registration succeeds.
+
+    A quick registration writes a draft. Telling that member their profile was
+    "sent for review" was false for every one of them, and it is the sentence
+    that made twenty half-filled profiles look like a moderation backlog. The
+    wording is derived from the same block the submit gate uses, so the message
+    cannot claim a submission the record does not have.
+    """
+    block = state_block(user)
+    if block["state"] == SUBMITTED:
+        return {"submitted": True,
+                "te": "మీ ప్రొఫైల్ రివ్యూ కోసం సమర్పించబడింది; ఆమోదం వచ్చే వరకు ప్రచురించబడదు.",
+                "en": ("Your profile has been sent for review; it is not published "
+                       "until it is approved.")}
+    done = block["core_total"] - block["missing_count"]
+    return {"submitted": False,
+            "te": (f"మీ ప్రొఫైల్ సేవ్ అయింది — ఇంకా రివ్యూకి పంపలేదు. "
+                   f"{block['core_total']} వివరాల్లో {done} పూర్తయ్యాయి; మిగిలినవి నింపి రివ్యూకి పంపండి."),
+            "en": (f"Your profile is saved but not sent for review yet. {done} of "
+                   f"{block['core_total']} details are in; add the rest and send it for review.")}
+
+
 def submit(user: Dict[str, Any]) -> Dict[str, Any]:
     """Mark submitted when allowed. Returns the state block; caller decides on refusal."""
     block = state_block(user)

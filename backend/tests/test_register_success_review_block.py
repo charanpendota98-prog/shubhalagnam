@@ -94,3 +94,42 @@ def test_a_complete_registration_reports_nothing_missing(client):
     review = r.json()["review"]
     assert review["missing_count"] == 0 and review["can_submit"] is True
     assert review["state"] == "draft", "completeness alone does not submit the profile"
+
+
+def test_the_success_message_does_not_claim_a_review_that_did_not_happen(client):
+    """The API's own sentence follows the record.
+
+    Twenty live profiles were told "sent for review" the moment they registered,
+    while the record said draft. The message is now derived from the same block
+    the submit gate reads, so it cannot say that again.
+    """
+    data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
+            "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
+            "consent_confirmed": "true", "dob": "1996-05-20", "phone": "9848770003",
+            "full_name": "Message Truth Fixture", "gender": "Bride"}
+    r = client.post("/api/register", data=data,
+                    files={"photo_file": ("f.jpg", _photo(805), "image/jpeg")})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    message = body["message_telugu"]
+    assert "రివ్యూ కోసం సమర్పించబడింది" not in message, message
+    assert "ఇంకా రివ్యూకి పంపలేదు" in message, message
+    assert "8 వివరాల్లో 1 పూర్తయ్యాయి" in message, message
+    assert body["next_steps"][0] == "Finish your profile and send it for review"
+
+
+def test_success_copy_follows_the_gate_in_both_directions():
+    import review_gate as RG
+
+    draft = {"district": "Hyderabad"}
+    copy = RG.success_copy(draft)
+    assert copy["submitted"] is False
+    assert "1" in copy["en"] and "8" in copy["en"]
+    assert "not sent for review yet" in copy["en"]
+
+    complete = {field["key"]: "x" for field in RG.CORE_REVIEW_FIELDS}
+    complete["review_state"] = RG.SUBMITTED
+    copy2 = RG.success_copy(complete)
+    assert copy2["submitted"] is True
+    assert "sent for review" in copy2["en"]
+    assert "రివ్యూ కోసం సమర్పించబడింది" in copy2["te"]
