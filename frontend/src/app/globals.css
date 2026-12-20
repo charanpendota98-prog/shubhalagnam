@@ -193,7 +193,11 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
    also takes each half from 42 to 45 in the 92px compact pill.
    Scoped to the header: the drawer's own toggle is a different control in a
    different row and is not part of this measurement. */
-.brand-header .lang-toggle { height: 44px; padding: 0; }
+/* 46, not 44: the pill carries a 1px border and clips at its padding box, so a
+   44px pill gives a 42px tappable box. Measured with elementFromPoint probing
+   on the 44px version: painted 45x44, hit 45x42. The content box has to be 44
+   for the hit box to be 44. */
+.brand-header .lang-toggle { height: 46px; padding: 0; }
 .brand-header .lang-toggle button { height: 44px; min-height: 44px !important; }
 
 @media (max-width: 640px) {
