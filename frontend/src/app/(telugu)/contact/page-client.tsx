@@ -99,8 +99,8 @@ export default function ContactPageClient() {
         <ul className="mt-3 space-y-1.5">
           <li>
             {te
-              ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి; ప్రత్యేకంగా పేరు పెట్టిన అధికారి లేరు."
-              : "All complaints come through this email; no individual officer is named."}
+              ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
+              : "All complaints come through this email."}
           </li>
           <li>
             {te
