@@ -18,21 +18,29 @@ export const metadata = localeMetadata("/safety", "te");
 
 const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
 
-async function loadSafetyTips() {
+/* The same payload also carries the report categories, which the form renders as its chooser.
+   Measured on live ba9a4b5e: the served bytes of /safety contained the select and ZERO options -
+   the categories arrived only from the browser fetch, so a visitor with JavaScript off, and a
+   crawler, saw a chooser with nothing in it. Seven categories on the payload as measured today.
+   One read serves both, and an unreachable backend degrades to the client fetch as before. */
+async function loadSafetyContent() {
   try {
     const response = await fetch(`${BACKEND}/api/safety/tips`, {
       next: { revalidate: 300 },
       headers: { accept: "application/json" },
     });
-    if (!response.ok) return [];
+    if (!response.ok) return { tips: [], categories: [] };
     const payload = await response.json();
-    return Array.isArray(payload?.tips) ? payload.tips : [];
+    return {
+      tips: Array.isArray(payload?.tips) ? payload.tips : [],
+      categories: Array.isArray(payload?.report_categories) ? payload.report_categories : [],
+    };
   } catch {
-    return [];
+    return { tips: [], categories: [] };
   }
 }
 
 export default async function SafetyPage() {
-  const tips = await loadSafetyTips();
-  return <Safety initialTips={tips} />;
+  const { tips, categories } = await loadSafetyContent();
+  return <Safety initialTips={tips} initialCategories={categories} />;
 }

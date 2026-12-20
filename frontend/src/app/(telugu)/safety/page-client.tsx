@@ -31,14 +31,16 @@ function TipIcon({ icon }: { icon: string }) {
 type Tip = { icon: string; title: string; title_en?: string; telugu: string; en?: string };
 type Cat = { key: string; en: string; te: string; severity: string; desc: string };
 
-export default function SafetyPage({ initialTips = [] }: { initialTips?: Tip[] } = {}) {
+export default function SafetyPage({ initialTips = [], initialCategories = [] }: { initialTips?: Tip[]; initialCategories?: Cat[] } = {}) {
   const { lang } = useLang();
   const te = lang === "te";
   // Server-rendered tips arrive with the first HTML; the fetch below only fills them in
   // when the page was served without them (backend unreachable at render time).
   const [tips, setTips] = useState<Tip[]>(initialTips);
   const [needsLogin, setNeedsLogin] = useState(false);
-  const [cats, setCats] = useState<Cat[]>([]);
+  // Server-rendered when the read succeeded, so the chooser is populated in the bytes; the
+  // client fetch still replaces it when the backend answers later.
+  const [cats, setCats] = useState<Cat[]>(initialCategories);
   const [levels, setLevels] = useState<{ level: string; telugu: string }[]>([]);
   const [report, setReport] = useState({ target_id: "", category: "fake_profile", detail: "" });
   const { tsapId, authenticated, ready: sessionReady } = useSession();
