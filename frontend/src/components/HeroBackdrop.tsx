@@ -36,8 +36,9 @@ export default function HeroBackdrop({
     if (!motion) return;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
     if (nav.connection?.saveData) return;
-    // A slow link gets the still: the clip is 97 KB (phones) to 175 KB (desktop), and the poster
-    // already shows the same frame. Save-Data and reduced motion take the same path.
+    // A slow link gets the still: the clip is 443 KB (phones) to 492 KB (desktop), and the poster
+    // is the clip's own first frame, so nothing is lost by skipping it. Save-Data and reduced
+    // motion take the same path.
     if (nav.connection?.effectiveType && ["slow-2g", "2g", "3g"].includes(nav.connection.effectiveType)) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const phone = window.matchMedia?.("(max-width: 767px)").matches;

@@ -62,8 +62,8 @@ export type WeddingScene = {
    */
   srcPhone?: string;
   /**
-   * A silent camera-move loop cut from this scene, for the one page that wants motion. The
-   * still above stays the poster, so nothing flashes and the page is complete without the clip.
+   * Real motion for the one page that wants it: a silent seamless loop of the scene as filmed,
+   * with the still above as its poster. Nothing flashes and the page is complete without the clip.
    */
   motion?: { wide: string; tall: string };
 };
@@ -72,12 +72,12 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   "home-cinema": {
     src: "/editorial/scenes/home-cinema.webp",
     srcPhone: "/editorial/scenes/home-cinema-mobile.webp",
-    width: 1800,
-    height: 771,
+    width: 1600,
+    height: 900,
     faith: "Hindu",
     alt: {
-      en: "The groom's hands lifting a jasmine garland over the bride's head, mandapam lamps dissolving into warm bokeh behind",
-      te: "పెళ్లి మండపంలో వధువు తలపై మల్లెపువ్వుల హారం ఎత్తుతున్న వరుడి చేతులు",
+      en: "A bride seated at the mandapam seen from behind, jasmine down her braid, the groom's hands settling a garland on her head, brass lamps and marigold strings behind",
+      te: "మండపంలో వెనుక నుంచి కనిపిస్తున్న వధువు, ఆమె జడలో మల్లెపువ్వులు, తలపై హారం పెడుతున్న వరుడి చేతులు, వెనుక ఇత్తడి దీపాలు, బంతిపూలు",
     },
     motion: {
       wide: "/editorial/motion/home-cinema-wide.mp4",
@@ -86,12 +86,12 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "home-cinema-mobile": {
     src: "/editorial/scenes/home-cinema-mobile.webp",
-    width: 900,
-    height: 1125,
+    width: 720,
+    height: 900,
     faith: "Hindu",
     alt: {
-      en: "Upright view of the groom's hands lowering a jasmine garland onto the bride's braided hair, mandapam lamps behind",
-      te: "వధువు జడపై మల్లెపువ్వుల హారం పెడుతున్న వరుడి చేతులు, వెనుక మండపపు దీపాలు",
+      en: "Upright view of the bride's braid and jasmine garland as the groom's hands settle it, mandapam lamps behind",
+      te: "వధువు జడ, మల్లెపువ్వుల హారం, తలపై హారం పెడుతున్న వరుడి చేతులు, వెనుక మండపపు దీపాలు",
     },
   },
   "home-note-pelli-choopulu": {

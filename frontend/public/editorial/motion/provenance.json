@@ -1,12 +1,15 @@
 {
+  "status": "NOT FOR MERGE. The owner rejected this footage on 2026-12-20 (\"thappuga chesthunav videos\", then \"perfectga correctga chyu\"): it closes into a close-up instead of holding a wide frame, it is too dark for a wedding, and it never shows a couple. The branch and this record are kept for the pipeline and the encoding recipe; the clip and its posters must not go live. The replacement is generated natively vertical at the hero's own ratios.",
+  "rejected_on": "2026-12-20",
   "commissioned_for": "Mana Vivaha",
-  "created": "2026-12-17",
-  "source": "Cut from the site's own documented hero scene (scenes/home-cinema.webp and its upright re-composition scenes/home-cinema-mobile.webp). No downloaded, stock or reference imagery; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
-  "method": "A slow centred push-in (8% over 6 seconds at 24 fps) over the still, encoded H.264, no audio, faststart. Regenerate with `node scripts/build-hero-motion.mjs`; `--check` proves the committed bytes are what the recipe produces.",
+  "created": "2026-12-20",
+  "source": "Real motion, generated for this project in Arena (arena.ai) on Cherry's own account from a written brief: a Telugu Hindu wedding at golden hour, a bride seated at the mandapam seen from behind, the groom's hands settling a jasmine garland on her head. No downloaded, stock or reference footage; no member photo; no text, label, caption, logo or watermark anywhere in the frame.",
+  "master": "hero-01a292ed-6d63-7da0-aa9a-5ca3c2653033.mp4, 1920x1080, 8.03s, 24 fps, sha256 fc43fc64c741375224365b85d058d6a398635d27ae044bb1bc5cf2053916275f. Not committed: 9.7 MB against a 1 GB box. The master is kept in the Arena chat it was generated in (https://arena.ai/c/01a292ed-6d3a-7268-93f6-139cec81db40) and can be downloaded from there again.",
+  "method": "The first 3.4 seconds of the master (the widest framing, before the generated push-in closes on the garland) made into a seamless loop by playing it forward and then reversed, so the camera pushes in and eases back out and the last frame meets the first. H.264, no audio, faststart, 24 fps. Regenerate the derivatives with `node scripts/build-hero-motion.mjs --master <path to the master mp4>`.",
   "derivatives": {
-    "home-cinema-wide.mp4": "1280x548, for the hero at 768px and wider",
-    "home-cinema-tall.mp4": "540x676, for the hero at 767px and narrower"
+    "home-cinema-wide.mp4": "1280x720, 6.79s, crf 33, for the hero at 768px and wider",
+    "home-cinema-tall.mp4": "720x900 (4:5 crop of the same frames, x offset 700), 6.79s, crf 33, for the hero at 767px and narrower"
   },
-  "poster": "The still it was cut from is the poster; the clip fades in over it only once it can play.",
-  "people": "No member profile, testimonial or specific real wedding is depicted."
+  "poster": "The stills the hero paints first are frame zero of each clip, so the poster and the first frame of the film are the same picture and nothing jumps when the clip fades in.",
+  "people": "Back of the head and a three-quarter profile only; no identifiable face, no member profile, testimonial or specific real wedding. The film was briefed as a fictional wedding."
 }

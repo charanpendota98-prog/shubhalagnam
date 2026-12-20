@@ -1,32 +1,36 @@
 {
   "built_for": "Mana Vivaha home hero",
-  "recipe": "scripts/build-hero-motion.mjs",
+  "recipe": "scripts/build-hero-motion.mjs --master <master mp4>",
   "fps": 24,
-  "seconds": 6,
-  "frames": 144,
-  "zoom": 1.08,
-  "toolchain": {
-    "ffmpeg": "ffmpeg version 8.1.3-instinct Copyright (c) 2000-2026 the FFmpeg developers",
-    "libx264": "Encoder libx264 [libx264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10]:"
-  },
+  "source_seconds_used": 3.4,
+  "loop": "forward then reversed, so the clip ends where it starts",
+  "master_sha256": "fc43fc64c741375224365b85d058d6a398635d27ae044bb1bc5cf2053916275f",
   "variants": [
     {
       "name": "home-cinema-wide.mp4",
-      "source": "public/editorial/scenes/home-cinema.webp",
-      "size": "1280x548",
-      "crf": 30,
-      "bytes": 174860,
-      "sha256": "4a95de891b3d334a230a00cbc0c3146f2dd4d63b623468faa865c4eb7312157e",
-      "used_on": "the home hero at 768px and wider"
+      "used_on": "the home hero at 768px and wider",
+      "bytes": 491652,
+      "sha256": "d1818213eaaa12569dda76e77524e8d216bbab533844545da3754bfee85b6c19"
     },
     {
       "name": "home-cinema-tall.mp4",
-      "source": "public/editorial/scenes/home-cinema-mobile.webp",
-      "size": "540x676",
-      "crf": 33,
-      "bytes": 96711,
-      "sha256": "32bacb32b82e9b148e34fa19a9c4bd4324ca7015454c67ad451a405173be5f37",
-      "used_on": "the home hero at 767px and narrower"
+      "used_on": "the home hero at 767px and narrower",
+      "bytes": 442518,
+      "sha256": "74161d60c291e274059fdbd797d28746f64e794e6333e5a76ee04c57bcdb7fce"
+    }
+  ],
+  "posters": [
+    {
+      "name": "home-cinema.webp",
+      "size": "1600x900",
+      "bytes": 85498,
+      "sha256": "795f34b8d458faa2931f91f4b74da520d12d0af0369201f0f038b95a52324cfc"
+    },
+    {
+      "name": "home-cinema-mobile.webp",
+      "size": "720x900",
+      "bytes": 44308,
+      "sha256": "100a587939e9a619c2a3baf9b31f2514c49a3f2f1546fc43965e8ae1f580e267"
     }
   ]
 }
