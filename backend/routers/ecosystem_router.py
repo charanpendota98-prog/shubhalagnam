@@ -51,16 +51,31 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
 
     @router.get("/api/verification/{tsap_id}/badges")
     def api_member_badges(tsap_id: str, request: Request = None):
+        """A member's verification badges: their own, and nobody else's.
+
+        The badge set names what this member proved to staff - government ID, selfie,
+        education, employment - and two of those (education, employment) are published
+        on no other surface. This route answered any caller, signed in or not, with the
+        whole set: an anonymous request for a tsap_id returned another member's
+        verification record with a 200. There is no grant a member can give for their
+        badges, so until there is one, the member and staff are the only readers, and
+        everyone else gets the same 404 an unknown id gets so the answer cannot be used
+        to learn that a member exists.
+        """
         tid = clean(tsap_id, 40, "tsap_id").upper()
+        ident = token_from_request(request)
+        is_self = bool(ident and str(ident.get("tsap_id", "")).upper() == tid)
+        if not is_self and not is_admin(request):
+            # Decided before the member is looked up: an id that never existed, a pending
+            # member and a real member all answer the same 404 to a caller who is neither
+            # the member nor staff, so the refusal cannot be used to learn that someone
+            # is there.
+            raise HTTPException(404, "Profile not found")
         u = find_user(tid)
         if not u:
             raise HTTPException(404, "Profile not found")
         verification_recovery()
         data = ECOSYSTEM3.member_badges(u)
-        ident = token_from_request(request)
-        is_self = bool(ident and str(ident.get("tsap_id", "")).upper() == tid)
-        if not is_self and not is_admin(request):
-            data["submissions"] = []
         return {"success": True, **data}
 
     @router.post("/api/verification/{tsap_id}/submit")

@@ -108,7 +108,11 @@ def env():
             u["photo_status"] = "approved"
     client.post("/api/auth/login-password", json={"phone": "9848330001", "password": "isolated-test-only"},
                 headers={"origin": "http://testserver"})
-    return {"main": main, "client": client, "owner": owner, "other": other}
+    # A second client with no cookies at all: the signed-out shape of every allowlisted
+    # route is a different payload from the signed-in one, and it is the shape a stranger
+    # reads, so it gets its own probe below.
+    anon = TestClient(main.app, raise_server_exceptions=False)
+    return {"main": main, "client": client, "anon": anon, "owner": owner, "other": other}
 
 
 def _inventory():
@@ -117,9 +121,27 @@ def _inventory():
     return inv.enumerate_routes()
 
 
-def _call(env, row, ident: str):
-    client = env["client"]
-    headers = {"X-CSRF-Token": client.cookies.get("mv_member_csrf", "")}
+def _call(env, row, ident: str, client=None, as_caller: str = ""):
+    """Call one route with `ident` in the member slot, optionally as another member.
+
+    `as_caller` is who the request is signed in as, and it defaults to nobody: an
+    anonymous caller. The owner probe passes the owner, so it is genuinely the owner's
+    own request. The fixture's client is also signed in with a cookie, but CI pins
+    MEMBER_COOKIE_SESSIONS=0, where a cookie is not an identity - a cookie-only probe is
+    an anonymous request wearing the owner's id, and the owner probe silently became a
+    stranger probe. That is how a route that refused its own owner
+    (/api/profile/{id}/birth-details) sat behind a passing guard test: every owner probe
+    was anonymous, and an anonymous 401 on a guarded route was the expected answer.
+
+    The stranger probe stays anonymous on purpose. Signing it in would make it a
+    different test (a signed-in member reading another member's record), which is a
+    wider question than this gate asks and is not what its allowlists were written
+    against; it is reported separately rather than folded in here.
+    """
+    client = client or env["client"]
+    headers = {"X-CSRF-Token": env["client"].cookies.get("mv_member_csrf", "")}
+    if as_caller:
+        headers["X-TSAP-Token"] = env["main"].sign_token(as_caller)
     method = "GET" if "GET" in row["methods"] else row["methods"][0]
     if row["scope"] == "path":
         path = row["path"]
@@ -136,6 +158,29 @@ def _call(env, row, ident: str):
         return client.request(method, path, **kwargs)
     body = {key: ident for key in ("tsap_id", "member_id", "profile_id", "user_id", "owner")}
     return client.request(method, row["path"], json=body, headers=headers)
+
+
+def test_included_routers_are_enumerated():
+    """The inventory must see the routes a lazily included router carries.
+
+    FastAPI wraps an included router in an ``_IncludedRouter`` whose own path is empty.
+    Walking app.routes alone therefore skipped every route the modular routers add, and
+    two member-scoped routes - GET /api/verification/{id}/badges and
+    GET /api/profile/{id}/birth-details - shipped with no guard and no written decision
+    without this test ever seeing them. The walk follows original_router now; this pins
+    the two routes that proved the hole, and any new modular router is covered by the
+    same walk.
+    """
+    paths = {row["path"] for row in _inventory()}
+    missing = [p for p in ("/api/verification/{tsap_id}/badges",
+                           "/api/profile/{tsap_id}/birth-details") if p not in paths]
+    _fail(
+        "These routes are served but missing from the inventory, so no test can gate them:",
+        missing,
+        "The inventory walks app.routes and follows each _IncludedRouter's original_router.\n"
+        "If a route is still missing, its router is included some other way: find it and make\n"
+        "scripts/member_endpoint_inventory.py walk that too. A route the inventory cannot see\n"
+        "is a route no guard test protects.")
 
 
 def test_every_route_is_classified(env):
@@ -182,7 +227,7 @@ def test_no_stranger_reads_member_data(env):
         if row["path"] in PUBLIC_ALLOWLIST or row["path"] in BODY_ALLOWLIST:
             continue
         staff_only = any(g in ("require_admin", "control_session") for g in row["guards"])
-        own = _call(env, row, env["owner"])
+        own = _call(env, row, env["owner"], as_caller=env["owner"])
         stranger = _call(env, row, env["other"])
         if staff_only:
             if stranger.status_code not in (401, 403, 404):
@@ -223,6 +268,36 @@ def _flatten(payload, prefix=""):
     return keys
 
 
+def _field_problems(path, label, response, public_fields):
+    """Every key a public route returned, checked against its whitelist."""
+    problems = []
+    allowed = public_fields.get(path, "missing")
+    if allowed == "missing":
+        return ["%s has no PUBLIC_FIELDS entry" % path]
+    if allowed is None:                       # image route
+        if not response.headers.get("content-type", "").startswith("image/png"):
+            return ["%s should serve a PNG to a %s caller, served %s"
+                    % (path, label, response.headers.get("content-type"))]
+        if len(response.content) < 1000:
+            return ["%s served a %d-byte image to a %s caller" % (path, len(response.content), label)]
+        return []
+    payload = response.json()
+    extra = _flatten(payload) - set(allowed)
+    if extra:
+        problems.append("%s returned keys nobody approved for a public page to a %s caller: %s"
+                        % (path, label, sorted(extra)))
+    for key in _flatten(payload):
+        leaf = key.split(".")[-1]
+        if leaf in FORBIDDEN_KEYS:
+            problems.append("%s returned a private field to a %s caller: %s" % (path, label, key))
+    text = response.text
+    if "9848330002" in text or "9848330001" in text:
+        problems.append("%s echoed a full phone number to a %s caller" % (path, label))
+    if "password_hash" in text or "auth_token" in text:
+        problems.append("%s exposed a credential field to a %s caller" % (path, label))
+    return problems
+
+
 def test_public_routes_serve_only_allowlisted_fields(env):
     """Each public route is a whitelist of exact keys, not a shrug.
 
@@ -236,32 +311,10 @@ def test_public_routes_serve_only_allowlisted_fields(env):
         row = next((r for r in _inventory() if r["path"] == path), None)
         if row is None:
             continue
-        response = _call(env, row, env["other"])
-        if response.status_code != 200:
-            continue
-        allowed = PUBLIC_FIELDS.get(path, "missing")
-        if allowed == "missing":
-            problems.append("%s has no PUBLIC_FIELDS entry" % path)
-            continue
-        if allowed is None:                       # image route
-            if not response.headers.get("content-type", "").startswith("image/png"):
-                problems.append("%s should serve a PNG, served %s" % (path, response.headers.get("content-type")))
-            elif len(response.content) < 1000:
-                problems.append("%s served a %d-byte image" % (path, len(response.content)))
-            continue
-        payload = response.json()
-        extra = _flatten(payload) - set(allowed)
-        if extra:
-            problems.append("%s returned keys nobody approved for a public page: %s" % (path, sorted(extra)))
-        for key in _flatten(payload):
-            leaf = key.split(".")[-1]
-            if leaf in FORBIDDEN_KEYS:
-                problems.append("%s returned a private field: %s" % (path, key))
-        text = response.text
-        if "9848330002" in text or "9848330001" in text:
-            problems.append("%s echoed a full phone number" % path)
-        if "password_hash" in text or "auth_token" in text:
-            problems.append("%s exposed a credential field" % path)
+        for label, answer in (("signed-in", _call(env, row, env["owner"], as_caller=env["other"])),
+                              ("signed-out", _call(env, row, env["owner"], client=env["anon"]))):
+            if answer.status_code == 200:
+                problems.extend(_field_problems(path, label, answer, PUBLIC_FIELDS))
     _fail(
         "A public route returned something nobody approved. Each entry is a whitelist, not a shrug:",
         problems,
