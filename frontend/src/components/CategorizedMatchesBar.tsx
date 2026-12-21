@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
-import { firstName } from "@/lib/names";
 
 const BUCKETS = [
   { key: "strong_preference", en: "🎯 Strong Preference", te: "🎯 మీ ప్రాధాన్యతలకు సరిపోయేవి" },
@@ -136,7 +135,7 @@ export default function CategorizedMatchesBar({ myTsapId }: { myTsapId: string }
                 className="w-[88%] shrink-0 snap-start rounded-2xl border border-slate-200 bg-[#FAF7F2] p-3 hover:border-[#7A0C2E] transition block sm:w-auto"
               >
                 <div className="flex items-center justify-between text-xs font-extrabold text-[#7A0C2E]">
-                  <span>{firstName(p.full_name)}</span>
+                  <span>{String(p.full_name || "").trim() || p.tsap_id}</span>
                   <span className="font-mono text-[11px] text-slate-500">{p.tsap_id}</span>
                 </div>
                 <div className="mt-1 text-[11px] text-slate-700">

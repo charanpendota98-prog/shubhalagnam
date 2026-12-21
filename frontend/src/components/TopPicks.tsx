@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { apiDisplayMessage, apiGet } from "@/lib/api";
 import { isExplicitTrue } from "@/lib/explicit-truth.mjs";
-import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
 
 type Row = Record<string, any>;
@@ -59,7 +58,7 @@ export default function TopPicks() {
               {r.has_voice ? <span className="text-[11px]" title={te ? "వాయిస్ పరిచయం ఉంది" : "Voice introduction available"}>🎙️</span> : null}
               {isExplicitTrue(r.is_nri) ? <span className="text-[11px]" title={te ? "సభ్యుడు తెలిపిన విదేశీ స్థానం" : "Listed overseas location"}>✈️</span> : null}
             </div>
-            <p className="mt-1 truncate text-[13px] font-bold">{firstName(r.full_name) === "—" ? r.tsap_id : firstName(r.full_name)}{r.age ? ` • ${r.age}y` : ""}</p>
+            <p className="mt-1 truncate text-[13px] font-bold">{String(r.full_name || "").trim() || r.tsap_id}{r.age ? ` • ${r.age}y` : ""}</p>
             <p className="truncate text-[11px] text-gray-600">{terms.join(" • ")}</p>
             <p className="font-mono text-[10px] text-gray-400">{r.tsap_id}</p>
           </Link>
