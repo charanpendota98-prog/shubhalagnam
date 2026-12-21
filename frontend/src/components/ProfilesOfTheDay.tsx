@@ -2,6 +2,8 @@
 
 
 import { apiDisplayMessage, readApiJson } from "@/lib/api";
+import { CASTE_TELUGU, DISTRICT_TELUGU } from "@/lib/telugu-data";
+import { subcommunityLabel } from "@/lib/subcommunity-labels";
 import { useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
@@ -149,7 +151,15 @@ export default function ProfilesOfTheDay() {
             const name = profile.full_name?.trim() || profile.tsap_id;
             const video = getVideoSource(profile.video_url);
             const englishText = (value: unknown) => apiDisplayMessage({ message_en: value }, false, "");
-            const attributes = [profile.caste, profile.subcaste, profile.district].filter(Boolean);
+            // The whole line is localized or none of it is: a Telugu caste beside an
+            // English sub-community is the mixed card this work exists to remove.
+            const attributes = te
+              ? [
+                  CASTE_TELUGU[profile.caste || ""] || profile.caste,
+                  subcommunityLabel(profile.caste, profile.subcaste, { telugu: true }),
+                  DISTRICT_TELUGU[profile.district || ""] || profile.district,
+                ].filter(Boolean)
+              : [profile.caste, profile.subcaste, profile.district].filter(Boolean);
             const displayAttributes = te ? attributes : attributes.map(englishText).filter(Boolean);
             const displayBadge = te
               ? (profile.badge_text_te || "స్పాన్సర్డ్ ప్రొఫైల్")

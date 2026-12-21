@@ -5,6 +5,7 @@ import { apiDisplayMessage } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 import { Check, Clipboard, Handshake, UserRound, UsersRound, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
+import { subcommunityLabel } from "@/lib/subcommunity-labels";
 
 export interface ProposalProfileData {
   tsap_id: string;
@@ -130,7 +131,7 @@ export default function WhatsAppProposalModal({ isOpen, onClose, profile }: Prop
 
     const location = [profile.district, profile.state].map(displayField).filter(Boolean).join(", ");
     if (location) lines.push(`${te ? "ఊరు / జిల్లా" : "Location"}: ${location}`);
-    const community = [profile.caste, profile.sub_caste].map(displayField).filter(Boolean).join(" / ");
+    const community = [profile.caste, subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te, allowComposed: false })].map(displayField).filter(Boolean).join(" / ");
     if (community) lines.push(`${te ? "కులం / ఉపకులం" : "Community / sub-community"}: ${community}`);
 
     if (includeAstro) {

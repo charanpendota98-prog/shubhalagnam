@@ -6,6 +6,7 @@ import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import "./discovery-workspace.css";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { WhatsAppIcon } from "@/components/BrandIcons";
+import { subcommunityLabel } from "@/lib/subcommunity-labels";
 import { useLang } from "@/lib/lang";
 import { apiDisplayMessage, apiPost } from "@/lib/api";
 import {
@@ -193,7 +194,7 @@ export default function ProfileCompareStudio() {
       lines.push(`${index + 1}. ${valueOrLabel(profile.full_name, te ? "సభ్యుల వివరాలు" : "Member profile")} (${profile.tsap_id})`);
       const details = [
         [label("Age", "వయస్సు"), safeValue(profile.age)],
-        [label("Community / sub-community", "సమాజం / ఉప-సమాజం"), [profile.caste, profile.sub_caste].filter(Boolean).map(safeValue).filter((value) => !isMissingValue(value)).join(" · ")],
+        [label("Community / sub-community", "సమాజం / ఉప-సమాజం"), [profile.caste, subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te, allowComposed: false })].filter(Boolean).map(safeValue).filter((value) => !isMissingValue(value)).join(" · ")],
         [label("Gothram", "గోత్రం"), safeValue(profile.gothram)],
         [label("Star / Rasi", "నక్షత్రం / రాశి"), [profile.star, profile.rasi].filter(Boolean).map(safeValue).filter(Boolean).join(" / ")],
         [label("Education", "విద్య"), safeValue(profile.education)],
@@ -442,7 +443,7 @@ export default function ProfileCompareStudio() {
                     <dl className="divide-y divide-gray-100 px-4 sm:px-5">
                       {visibleRows.map((row) => {
                         let value: unknown = (profile as Record<string, unknown>)[row.key];
-                        if (row.key === "caste") value = [profile.caste, profile.sub_caste].filter((value) => !isMissingValue(value)).join(" · ");
+                        if (row.key === "caste") value = [profile.caste, subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te })].filter((value) => !isMissingValue(value)).join(" · ");
                         if (row.key === "district") value = [profile.district, profile.state].filter((value) => !isMissingValue(value)).join(", ");
                         return (
                           <div key={row.key} className="grid grid-cols-[minmax(6.5rem,0.7fr)_minmax(0,1.3fr)] gap-3 py-3 text-sm">
