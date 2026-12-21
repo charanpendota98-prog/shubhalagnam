@@ -1,8 +1,13 @@
 /* System-first font stack avoids render-blocking third-party font requests. */
 @import "tailwindcss";
-@import "./emoji-font.css";
-@import "./telugu-font.css";
+@import "./emoji-font.css" layer(base);
+@import "./telugu-font.css" layer(base);
 @config "../../tailwind.config.mjs";
+
+/* cascade-layer-wrap: the rest of this file was unlayered author CSS and therefore
+   outranked every Tailwind utility regardless of specificity. It now lives in
+   @layer base, which loses to @layer utilities, as utilities are meant to win. */
+@layer base {
 
 :root {
   --maroon: #7a0c2e;
@@ -4098,7 +4103,11 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 /* A returning member gets Login in the bar from 1024 up. Below that the one-row
    bar has no room for it beside Register, and the menu carries it first, which is
    where a phone user expects it. Measured at 1024, 1280 and 1440: the row stays
-   one line and nothing wraps. */
+   one line and nothing wraps.
+   The pill carries `hidden lg:inline-flex` itself, so the design is expressed by
+   the utilities that win the cascade. This rule stays as the floor for any
+   element that is not a utility consumer - while the file was unlayered it was
+   the rule doing the work, and it is not any more. */
 @media (max-width: 1023px) {
   .brand-header .header-login-pill { display: none; }
 }
@@ -4834,4 +4843,6 @@ html[data-lang="en"] .telugu {
 }
 html[data-lang="en"] .brand-name-telugu {
   font-family: 'Manavivaha Telugu Brand', 'Noto Serif Telugu', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', 'Manavivaha Emoji', serif;
+}
+
 }

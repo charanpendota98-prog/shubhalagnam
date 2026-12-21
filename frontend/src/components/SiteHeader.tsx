@@ -514,7 +514,7 @@ export default function SiteHeader() {
           ) : (
             <Link
               href="/login"
-              className="header-auth-pill header-login-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
+              className="header-auth-pill header-login-pill hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold border border-maroon/30 text-maroon rounded-full hover:bg-maroon-soft transition"
             >
               <Smartphone className="hidden sm:block w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
               <span>{te ? "లాగిన్" : "Login"}</span>

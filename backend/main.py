@@ -902,7 +902,7 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
         # with no date reads as a standing judgement rather than a decision made
         # on a day. The note itself is never rewritten here or on a resubmission.
         user["reject_note"] = note
-        user["rejected_at"] = datetime.utcnow().isoformat()
+        user["rejected_at"] = datetime.now(timezone.utc).isoformat()
         user["publish_queued"] = False
         if not _persist_core_state():
             user.clear()
@@ -3660,6 +3660,10 @@ DB_POSTS = []
 DB_REFERRALS = []
 
 # Helper — unique Profile ID (random MV######; the old sequential MV1001, MV1002... was walkable)
+_MINTED_IDS = set()  # IDs this process has already handed out; see unique_tsap_id
+_MINT_LOCK = threading.Lock()  # one mint at a time, so a check-and-reserve cannot interleave
+
+
 def unique_tsap_id(caste: str = "") -> str:
     """Mint a profile ID that no member already holds: MV plus six random digits.
 
@@ -3669,15 +3673,20 @@ def unique_tsap_id(caste: str = "") -> str:
     every existing ID stays valid, so tokens, printed cards and shared links are unaffected.
 
     The collision set is every ID already stored, whatever its old format (MV####, TSAP-####, the
-    three-letter caste codes), so a new random ID cannot collide with a legacy one either.
+    three-letter caste codes), so a new random ID cannot collide with a legacy one either, plus every ID
+    this process has already handed out but not yet stored: two registrations handled in the same second
+    can both mint before either is written, and the table cannot see the other one yet.
     """
-    existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
-    for _ in range(200):
-        candidate = generate_profile_id(caste, 0)
-        if candidate.upper() not in existing:
-            return candidate
-    # 200 collisions in a 900,000-value space means the table is far past what this format can hold.
-    raise HTTPException(503, "Could not allocate a profile ID, please try again")
+    with _MINT_LOCK:
+        existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
+        for _ in range(200):
+            candidate = generate_profile_id(caste, 0)
+            key = candidate.upper()
+            if key not in existing and key not in _MINTED_IDS:
+                _MINTED_IDS.add(key)
+                return candidate
+        # 200 collisions in a 900,000-value space means the table is far past what this format can hold.
+        raise HTTPException(503, "Could not allocate a profile ID, please try again")
 
 
 def verify_webhook_signature(header_sig: str, secret: str, payload: str = "") -> bool:
@@ -8085,8 +8094,18 @@ def admin_approve(tsap_id: str, request: Request):
     user["is_approved"] = True
     user["status"] = "approved"
     if not _regenerate_profile_card(user):
+        card_error = str(user.get("card_error") or "")
         user.clear()
         user.update(user_before)
+        if card_error == "approved_photo_missing":
+            # Permanent, and about this member's stored data rather than about the service
+            # being unwell. A 503 here reads as "try again" to every client and monitor, and
+            # the file is not coming back, so the retry never ends. Same refusal, honest code.
+            raise HTTPException(409, {
+                "reason": "PHOTO_FILE_MISSING",
+                "message_en": "This profile's approved photo file is missing, so it cannot be approved. Restore the photo, or ask the member for one that passes.",
+                "message_te": "ఈ ప్రొఫైల్‌కు ఆమోదించిన ఫోటో ఫైల్ దొరకలేదు, అందుకే ఆమోదించలేము. ఫోటోను పునరుద్ధరించండి లేదా సభ్యుడిని ఆమోదయోగ్యమైన ఫోటో అడగండి.",
+            })
         raise HTTPException(503, "Profile card could not be regenerated safely. Please try again.")
 
     route = route_profile(user)
@@ -12880,7 +12899,7 @@ def submit_profile_for_review(tsap_id: str, request: Request = None):
     # the note is not overwritten and the prior status is kept.
     if str(u.get("status") or "").strip().lower() == "rejected":
         u["status_before_resubmit"] = "rejected"
-        u["resubmitted_at"] = datetime.utcnow().isoformat()
+        u["resubmitted_at"] = datetime.now(timezone.utc).isoformat()
         u["status"] = "pending"
     if not _persist_core_state():
         u.clear(); u.update(before)
@@ -14932,6 +14951,88 @@ def api_admin_audit(request: Request, event: str = "", limit: int = 100, since: 
     items = MAUD.read_audit(event=(event or "").strip(), limit=limit, since=(since or "").strip())
     return {"success": True, "count": len(items), "events": items,
             "message_telugu": f"🧾 {len(items)} audit records"}
+
+
+# Fields staff may correct on a member's record, and members may not. Gender is
+# here because it decides who is shown to whom: a member flipping it themselves is
+# an abuse vector, so a member asks and an admin makes the change, with a trail.
+ADMIN_CORRECTABLE_FIELDS = {"gender"}
+
+# The same normalisation the register form's value goes through. Kept beside the
+# admin correction rather than shared, because the registration path is live and
+# this route must never change what registration accepts.
+_GENDER_WORDS = {
+    "Bride": ("bride", "female", "f", "అమ్మాయి", "వధువు", "woman", "girl"),
+    "Groom": ("groom", "male", "m", "అబ్బాయి", "వరుడు", "man", "boy"),
+}
+
+
+def _normalise_gender_word(value: str) -> str:
+    clean = str(value or "").strip().lower()
+    for canonical, words in _GENDER_WORDS.items():
+        if clean in words or canonical.lower() in clean:
+            return canonical
+    raise HTTPException(400, {
+        "reason": "GENDER_VALUE_INVALID",
+        "message_en": "Gender must be Bride or Groom.",
+        "message_te": "వధువు లేదా వరుడు ఎంచుకోండి.",
+    })
+
+
+@app.post("/api/admin/profile/{tsap_id}/correction")
+def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
+    """Staff-only correction of a field a member cannot change themselves.
+
+    Every correction writes an admin_correction row through the same trail the
+    member's own edits use, naming the actor, so a record can always say who changed
+    it and when. Partner preferences are derived from gender, so they are
+    regenerated - but only where the member never set them: a member's own numbers
+    are theirs and a correction must leave them exactly as they were.
+    """
+    role = require_admin(request)
+    session_item = CONTROL_AUTH.session(request) or {}
+    actor = "control:" + str(session_item.get("username") or role)
+
+    field = str((payload or {}).get("field") or "").strip()
+    if field not in ADMIN_CORRECTABLE_FIELDS:
+        raise HTTPException(400, {
+            "reason": "FIELD_NOT_CORRECTABLE",
+            "message_en": "That field cannot be corrected here.",
+            "message_te": "ఈ ఫీల్డ్ ఇక్కడ సరిచేయలేరు.",
+            "correctable": sorted(ADMIN_CORRECTABLE_FIELDS),
+        })
+
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+
+    value = _normalise_gender_word((payload or {}).get("value"))
+    before_value = str(user.get(field) or "")
+    if before_value == value:
+        return {"success": True, "changed": False, "tsap_id": clean_id, "field": field,
+                "from": before_value, "to": value, "preferences": "unchanged"}
+
+    snapshot = copy.deepcopy(user)
+    user[field] = value
+    preferences = "kept_member_choice"
+    if not str((user.get("partner_preferences") or {}).get("saved_at") or "").strip():
+        user["partner_preferences"] = _generate_default_preferences(user)
+        preferences = "regenerated"
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "The correction could not be saved safely. Nothing was changed.")
+
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
+                                      event="admin_correction", fields=[field, "partner_preferences"])
+    except Exception:
+        logging.getLogger("tsap").warning("admin correction trail row failed for %s", clean_id)
+
+    return {"success": True, "changed": True, "tsap_id": clean_id, "field": field,
+            "from": before_value, "to": value, "preferences": preferences, "actor": actor}
 
 
 @app.get("/api/admin/profile-history/{tsap_id}")
