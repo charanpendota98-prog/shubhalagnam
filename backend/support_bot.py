@@ -269,6 +269,22 @@ def tokens(text: str) -> List[str]:
     text = unicodedata.normalize("NFKC", text or "").lower()
     for rx, rep in _PHRASES:
         text = rx.sub(rep, text)
+    # "Are the remarriage profiles checked?" asks the verification question without the word
+    # the KB uses, and "check" alone is too generic to carry a concept ("check my refund").
+    # Gated on the profile word in the same sentence, in both registers, so the two registers
+    # cannot answer the same question with different cards.
+    # "how much" is how members ask what something costs; the words are a price question even
+    # when the sentence also names what they want to buy.
+    # Telugu asks the price with ఎంత, which is also "how many" and so is a stop word. Beside a
+    # payment word it is the price question, and the two registers must read it the same way.
+    if "ఎంత" in text and re.search(r"కట్ట|చెల్లించ|డబ్బు|ఖర్చు|ప్లాన్|ధర", text):
+        text = text.replace("ఎంత", "ఖర్చు")
+    if re.search(r"\bhow much\b", text):
+        text = re.sub(r"\bhow much\b", "cost", text)
+    if re.search(r"\bprofiles?\b", text) and re.search(r"\bcheck(?:ed|ing)?\b", text):
+        text = re.sub(r"\bcheck(?:ed|ing)?\b", "verified", text)
+    if re.search(r"ప్రొఫైల", text) and "చెక్" in text:
+        text = text.replace("చెక్", "వెరిఫై")
     exact_map: Dict[str, str] = {}
     if has_telugu(text):
         for w in re.findall(r"[\u0c00-\u0c7f]+", text):
@@ -380,6 +396,9 @@ DICE_MED = 0.1
 MONEY_TOPICS = ("payments", "referral")
 INTENT_PRECEDENCE = (
     {"signals": ("c_delete", "c_profile"), "card": "account_delete", "above_topics": MONEY_TOPICS},
+    # The site answers "what does it cost to contact someone" with the price, not with the
+    # contact card: "contact" names what is being bought, "cost" is what is being asked.
+    {"signals": ("c_price",), "card": "plans", "above_cards": ("contact_share",)},
 )
 
 
@@ -393,9 +412,17 @@ def _precedence(scored: List[Tuple[float, str]], qset: set, ix: Dict) -> List[Tu
         keep: List[Tuple[float, str]] = []
         below: List[Tuple[float, str]] = []
         for s, cid in scored:
-            demote = cid != rule["card"] and ix["cards"][cid]["topic"] in rule["above_topics"]
+            demote = cid != rule["card"] and (
+                ix["cards"][cid]["topic"] in rule.get("above_topics", ()) or cid in rule.get("above_cards", ()))
             (below if demote else keep).append((s, cid))
-        scored = keep + below
+        if rule.get("above_cards") and below:
+            # Named cards go just under the card that answers the question, not to the end:
+            # the contact card is still a fair second answer to "what does it cost to contact
+            # someone", it just is not the answer.
+            at = next((i for i, (_s, cid) in enumerate(keep) if cid == rule["card"]), len(keep) - 1)
+            scored = keep[: at + 1] + below + keep[at + 1:]
+        else:
+            scored = keep + below
     return scored
 
 # A card that only makes sense when the member names its subject: the bureau plan
