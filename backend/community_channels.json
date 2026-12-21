@@ -1,0 +1,627 @@
+{
+  "version": "community-channels-v1",
+  "note": "Operator-filled map: which Telegram channel each community or category posts into. chat_id accepts a public @username or a -100... channel id. Leave it empty when the channel does not exist yet - an empty value posts nothing and is never guessed. fallback names another key from this file that should receive the post when this community has no channel of its own; leave it empty and that community posts nowhere. defaults.fallback is the last resort and is only used when it is filled in.",
+  "defaults": {
+    "fallback": ""
+  },
+  "communities": {
+    "official": {
+      "tier": "L0_OFFICIAL",
+      "name": "📢 మన వివాహ Official | మన వివాహ — TS-AP",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "ap_bride": {
+      "tier": "L1_REGION",
+      "name": "👰 AP Brides | ఆంధ్రా వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "ap_groom": {
+      "tier": "L1_REGION",
+      "name": "🤵 AP Grooms | ఆంధ్రా వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "nri_global": {
+      "tier": "L1_REGION",
+      "name": "🌍 NRI Telugu Matrimony | విదేశీ సంబంధాలు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "ts_bride": {
+      "tier": "L1_REGION",
+      "name": "👰 TS Brides | తెలంగాణ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "ts_groom": {
+      "tier": "L1_REGION",
+      "name": "🤵 TS Grooms | తెలంగాణ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "buddhist_bride": {
+      "tier": "L2_RELIGION",
+      "name": "👰 Buddhist Brides | Buddhist వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "buddhist_groom": {
+      "tier": "L2_RELIGION",
+      "name": "🤵 Buddhist Grooms | Buddhist వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "christian_bride": {
+      "tier": "L2_RELIGION",
+      "name": "👰 Christian Brides | Christian వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "christian_groom": {
+      "tier": "L2_RELIGION",
+      "name": "🤵 Christian Grooms | Christian వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "hindu": {
+      "tier": "L2_RELIGION",
+      "name": "🕉️ Hindu Matrimony | హిందూ వివాహాలు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "jain_bride": {
+      "tier": "L2_RELIGION",
+      "name": "👰 Jain Brides | Jain వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "jain_groom": {
+      "tier": "L2_RELIGION",
+      "name": "🤵 Jain Grooms | Jain వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "muslim_bride": {
+      "tier": "L2_RELIGION",
+      "name": "👰 Muslim Brides | Muslim వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "muslim_groom": {
+      "tier": "L2_RELIGION",
+      "name": "🤵 Muslim Grooms | Muslim వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "other_religion_bride": {
+      "tier": "L2_RELIGION",
+      "name": "👰 Other Religion Brides | Other_Religion వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "other_religion_groom": {
+      "tier": "L2_RELIGION",
+      "name": "🤵 Other Religion Grooms | Other_Religion వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "sikh_bride": {
+      "tier": "L2_RELIGION",
+      "name": "👰 Sikh Brides | Sikh వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "sikh_groom": {
+      "tier": "L2_RELIGION",
+      "name": "🤵 Sikh Grooms | Sikh వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_adi_andhra_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Adi Andhra Brides | ఆది ఆంధ్ర వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_adi_andhra_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Adi Andhra Grooms | ఆది ఆంధ్ర వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_bestha_gangaputra_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Bestha • Gangaputra Brides | బెస్త • గంగపుత్ర వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_bestha_gangaputra_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Bestha • Gangaputra Grooms | బెస్త • గంగపుత్ర వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_boya_valmiki_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Boya • Valmiki Brides | బోయ • వాల్మీకి వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_boya_valmiki_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Boya • Valmiki Grooms | బోయ • వాల్మీకి వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_brahmin_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Brahmin Brides | బ్రాహ్మణ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_brahmin_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Brahmin Grooms | బ్రాహ్మణ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_dasari_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Dasari Brides | దాసరి వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_dasari_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Dasari Grooms | దాసరి వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_gandla_telikula_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Gandla • Telikula Brides | గాండ్ల • తెలికుల వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_gandla_telikula_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Gandla • Telikula Grooms | గాండ్ల • తెలికుల వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_gavara_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Gavara Brides | గవర వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_gavara_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Gavara Grooms | గవర వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_goud_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Goud Brides | గౌడ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_goud_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Goud Grooms | గౌడ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_jangam_lingayat_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Jangam • Lingayat Brides | జంగం • లింగాయత వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_jangam_lingayat_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Jangam • Lingayat Grooms | జంగం • లింగాయత వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kamma_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Kamma Brides | కమ్మ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kamma_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Kamma Grooms | కమ్మ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kapu_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Kapu • Balija • Telaga Brides | కాపు • బలిజ • తెలగ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kapu_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Kapu • Balija • Telaga Grooms | కాపు • బలిజ • తెలగ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_koya_gond_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Koya • Gond Brides | కోయ • గోండ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_koya_gond_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Koya • Gond Grooms | కోయ • గోండ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kummari_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Kummari Brides | కుమ్మరి వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kummari_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Kummari Grooms | కుమ్మరి వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kuruma_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Kuruma Brides | కురుమ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_kuruma_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Kuruma Grooms | కురుమ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_lambada_banjara_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Lambada • Banjara (ST) Brides | లంబాడ • బంజార వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_lambada_banjara_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Lambada • Banjara (ST) Grooms | లంబాడ • బంజార వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_madiga_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Madiga Brides | మాదిగ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_madiga_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Madiga Grooms | మాదిగ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_mala_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Mala Brides | మాల వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_mala_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Mala Grooms | మాల వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_medari_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Medari • Medara Brides | మేదరి • మేదర వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_medari_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Medari • Medara Grooms | మేదరి • మేదర వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_mudiraj_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Mudiraj • Tenugollu Brides | ముదిరాజ • తెనుగొల్ల వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_mudiraj_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Mudiraj • Tenugollu Grooms | ముదిరాజ • తెనుగొల్ల వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_munnuru_kapu_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Munnuru Kapu Brides | మున్నూరు కాపు వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_munnuru_kapu_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Munnuru Kapu Grooms | మున్నూరు కాపు వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_nayee_brahmin_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Nayee Brahmin • Mangali Brides | నాయీ బ్రాహ్మణ • మంగలి వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_nayee_brahmin_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Nayee Brahmin • Mangali Grooms | నాయీ బ్రాహ్మణ • మంగలి వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_neighbour_south_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Vokkaliga • Nair • Nadar Brides | వొక్కలిగ • నాయర్ • నాదార్ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_neighbour_south_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Vokkaliga • Nair • Nadar Grooms | వొక్కలిగ • నాయర్ • నాదార్ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_north_indian_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Marwari • Gujarati • Punjabi Brides | మార్వాడీ • గుజరాతీ • పంజాబీ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_north_indian_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Marwari • Gujarati • Punjabi Grooms | మార్వాడీ • గుజరాతీ • పంజాబీ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_other_states_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Marathi • Odia • Bengali Brides | మరాఠీ • ఒడియా • బెంగాలీ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_other_states_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Marathi • Odia • Bengali Grooms | మరాఠీ • ఒడియా • బెంగాలీ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_others_bc_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Other BC Communities Brides | ఇతర BC కులాలు వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_others_bc_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Other BC Communities Grooms | ఇతర BC కులాలు వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_others_sc_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Other SC Communities Brides | ఇతర SC కులాలు వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_others_sc_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Other SC Communities Grooms | ఇతర SC కులాలు వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_others_st_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Other ST Communities Brides | ఇతర ST కులాలు వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_others_st_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Other ST Communities Grooms | ఇతర ST కులాలు వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_padmashali_weavers_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Padmashali • Devanga (Weavers) Brides | పద్మశాలి • దేవాంగ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_padmashali_weavers_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Padmashali • Devanga (Weavers) Grooms | పద్మశాలి • దేవాంగ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_perika_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Perika Brides | పెరిక వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_perika_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Perika Grooms | పెరిక వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_rajaka_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Rajaka Brides | రజక వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_rajaka_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Rajaka Grooms | రజక వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_raju_kshatriya_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Raju • Kshatriya Brides | రాజు • క్షత్రియ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_raju_kshatriya_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Raju • Kshatriya Grooms | రాజు • క్షత్రియ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_reddy_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Reddy Brides | రెడ్డి వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_reddy_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Reddy Grooms | రెడ్డి వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_uppara_sagara_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Uppara • Sagara Brides | ఉప్పర • సాగర వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_uppara_sagara_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Uppara • Sagara Grooms | ఉప్పర • సాగర వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_vaddera_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Vaddera • Odde Brides | వడ్డెర • ఒడ్డె వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_vaddera_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Vaddera • Odde Grooms | వడ్డెర • ఒడ్డె వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_velama_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Velama Brides | వెలమ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_velama_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Velama Grooms | వెలమ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_viswabrahmana_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Viswabrahmana (Viswakarma) Brides | విశ్వబ్రాహ్మణ వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_viswabrahmana_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Viswabrahmana (Viswakarma) Grooms | విశ్వబ్రాహ్మణ వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_vysya_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Arya Vysya • Komati Brides | వైశ్య • కోమటి వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_vysya_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Arya Vysya • Komati Grooms | వైశ్య • కోమటి వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_yadava_goud_bride": {
+      "tier": "L3_CASTE",
+      "name": "👰 Yadava • Golla Brides | యాదవ • గొల్ల వధువులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "c_yadava_goud_groom": {
+      "tier": "L3_CASTE",
+      "name": "🤵 Yadava • Golla Grooms | యాదవ • గొల్ల వరులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "bureau_network": {
+      "tier": "L4_SPECIAL",
+      "name": "🤝 Bureau / Broker Network | బ్రోకర్ల నెట్‌వర్క్",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "differently_abled": {
+      "tier": "L4_SPECIAL",
+      "name": "♿ Differently-Abled | ప్రత్యేక సామర్థ్యం",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "doctors_teachers": {
+      "tier": "L4_SPECIAL",
+      "name": "🩺 Doctors & Teachers Matrimony | వైద్యులు + ఉపాధ్యాయులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "fraud_alerts": {
+      "tier": "L4_SPECIAL",
+      "name": "🚨 Fraud Alerts | మోసం జాగ్రత్త",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "govt_jobs": {
+      "tier": "L4_SPECIAL",
+      "name": "🏛️ Govt Jobs Matrimony | ప్రభుత్వ ఉద్యోగులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "second_marriage": {
+      "tier": "L4_SPECIAL",
+      "name": "💍 Second Marriage | రెండో పెళ్లి",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "software_it": {
+      "tier": "L4_SPECIAL",
+      "name": "💻 Software Matrimony | సాఫ్ట్‌వేర్ ఉద్యోగులు",
+      "chat_id": "",
+      "fallback": ""
+    },
+    "success_stories": {
+      "tier": "L4_SPECIAL",
+      "name": "🏆 Success Stories | విజయ గాథలు",
+      "chat_id": "",
+      "fallback": ""
+    }
+  }
+}

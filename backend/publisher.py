@@ -17,7 +17,13 @@ Features:
 ENV:
   BOT_TOKEN                 — telegram bot token
   AUTO_POST_ON_REGISTER     — explicit opt-in before automatic publishing (default false)
-  PUBLISH_DRY_RUN           — "true" prevents real posts (default true; live sends require explicit opt-in)
+  AUTO_POST_ON_APPROVAL     — the same switch under its current name (default false)
+  COMMUNITY_CHANNEL_POSTING — opens the profile-post queue at all (default false). Even when
+                              it is on, a member is posted only with a stored opt-in in
+                              channel_consent.py; no environment variable supplies that consent.
+  PUBLISH_DRY_RUN           — "true" prevents real posts (default true; live sends require explicit opt-in).
+                              A dry run records the exact payload in MANA_VIVAHA_CHANNEL_DRYRUN_LOG
+                              and sends nothing.
   WHATSAPP_MODE             — off | cloud_api | bridge   (default off)
   WHATSAPP_TOKEN            — Meta Cloud API token
   WHATSAPP_PHONE_ID         — Meta Cloud API phone number id
@@ -60,6 +66,7 @@ LOG_FILE = os.environ.get("MANA_VIVAHA_PUBLISH_LOG_FILE", os.path.join(os.path.d
 # In-memory state (real lo Redis/DB)
 PUBLISH_QUEUE: List[Dict] = []
 PUBLISH_LOG: List[Dict] = []
+DRY_RUN_LOG: List[Dict] = []   # exact payloads a live run would send (dry-run only)
 _SEEN = set()          # (tsap_id, channel) duplicates block
 _WORKER_TASK: Optional[asyncio.Task] = None
 
@@ -137,6 +144,86 @@ def _env_bool(name: str, default: bool) -> bool:
     return str(v).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _consent_gate(tsap_id: str, cfg: Dict) -> Optional[Dict]:
+    """The two gates every profile post passes before anything is built or queued.
+
+    Order matters. The operator switch comes first: while community posting is
+    off, nothing is routed, queued or logged. Then the member's stored consent
+    record, which is the only source for the opt-in - a profile field or a
+    request body cannot supply it. A member who did not opt in is never queued,
+    not even in dry-run, because the dry-run log is a preview of a real post.
+
+    Returns a refusal dict, or None when the post may proceed.
+    """
+    if not cfg.get("community_posting"):
+        return {"queued": False, "reason": "community_channel_posting_disabled", "targets": [],
+                "note": "COMMUNITY_CHANNEL_POSTING is off; nothing was routed, queued or sent."}
+    import channel_consent
+    if not channel_consent.is_granted(tsap_id):
+        return {"queued": False, "reason": "community_channel_consent_missing", "targets": [],
+                "note": "The member has no stored opt-in for community-channel posting; nothing was queued or sent."}
+    return None
+
+
+def _routing_profile(profile: Dict, tsap_id: str) -> Dict:
+    """Routing input for a consented post.
+
+    Caste destinations are enabled by the consent record, never by a field in
+    the submitted profile, so a request cannot opt itself in.
+    """
+    import channel_consent
+    return {**(profile or {}), "community_channel_opt_in": channel_consent.is_granted(tsap_id)}
+
+
+def _consent_snapshot() -> Dict:
+    try:
+        import channel_consent
+        return channel_consent.snapshot()
+    except Exception:
+        return {"members_with_consent": 0, "members_revoked": 0}
+
+
+def _channel_map_status() -> Dict:
+    try:
+        import channel_map
+        return channel_map.status()
+    except Exception:
+        return {"communities_listed": 0, "communities_with_chat_id": 0}
+
+
+def _dry_run_log_path() -> str:
+    return os.environ.get(
+        "MANA_VIVAHA_CHANNEL_DRYRUN_LOG",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "channel_dryrun_log.jsonl"),
+    )
+
+
+def _record_dry_run(tsap_id: str, targets: List[str], caption: str, photo_path: Optional[str]) -> Dict:
+    """Record exactly what a live run would send. Nothing leaves the process."""
+    import channel_consent
+    entry = {
+        "at": datetime.utcnow().isoformat(),
+        "mode": "dry_run",
+        "tsap_id": tsap_id,
+        "targets": list(targets),
+        "caption": caption,
+        "photo_attached": bool(photo_path),
+        "consent_version": channel_consent.CONSENT_VERSION,
+        "delivered": False,
+    }
+    DRY_RUN_LOG.append(entry)
+    try:
+        atomic_append_line(_dry_run_log_path(), json.dumps(entry, ensure_ascii=False, sort_keys=True))
+    except Exception:
+        pass  # the in-memory entry stays reviewable even if the file cannot be written
+    return entry
+
+
+def dry_run_log(limit: int = 50) -> List[Dict]:
+    """The newest dry-run payloads, for an operator to read before enabling live posting."""
+    return list(DRY_RUN_LOG[-max(0, int(limit)):])
+
+
 def config() -> Dict:
     token = os.getenv("BOT_TOKEN", "").strip()
     wa_mode = os.getenv("WHATSAPP_MODE", "off").strip().lower()
@@ -161,6 +248,10 @@ def config() -> Dict:
         "wa_bridge_targets": [x.strip() for x in os.getenv("WHATSAPP_BRIDGE_TARGETS", "").split(",") if x.strip()],
         "retries": int(os.getenv("PUBLISH_RETRIES", "3")),
         "rate_limit_seconds": float(os.getenv("PUBLISH_RATE_LIMIT", "1.2")),
+        # Community-channel posting is its own switch, default off. It is the
+        # operator's decision to open the queue at all; the member's consent
+        # record is a separate gate that no environment variable can bypass.
+        "community_posting": _env_bool("COMMUNITY_CHANNEL_POSTING", False),
     }
 
 
@@ -185,6 +276,9 @@ def publish_status() -> Dict:
                        "does not confirm external delivery."),
         "auto_post_on_approval": c["auto_post_on_approval"],
         "auto_post_on_register": c["auto_post_on_register"],  # legacy alias
+        "community_posting": c["community_posting"],
+        "community_consent": _consent_snapshot(),
+        "community_channel_map": _channel_map_status(),
         "whatsapp_queue": wa_queue_stats(),
         "bots": bot_pool.bot_health(),
         "whatsapp_instances": wa_pool.wa_health(),
@@ -614,10 +708,22 @@ async def publish_profile(profile: Dict, tsap_id: str, score: int | None = None,
     Returns detailed per-channel result.
     """
     cfg = config()
+    refusal = _consent_gate(tsap_id, cfg)
+    if refusal:
+        refusal["tsap_id"] = tsap_id
+        refusal["telegram"] = []
+        refusal["external_status_checked"] = False
+        return refusal
+    profile = _routing_profile(profile, tsap_id)
     targets = post_targets(profile)
     # ``score`` is a deprecated legacy argument and intentionally ignored.
     caption = build_caption(profile, tsap_id)
     wa_text = build_whatsapp_text(profile, tsap_id)
+
+    if cfg["dry_run"]:
+        # The dry run is the review surface: it records exactly what a live run
+        # would send, and sends nothing.
+        _record_dry_run(tsap_id, targets["routing_candidates"], caption, photo_path)
 
     tg_results = []
     for chat in targets["routing_candidates"]:
@@ -713,11 +819,18 @@ def read_log(limit: int = 50) -> List[Dict]:
 # ---------------------------------------------------------------------------
 def enqueue(profile: Dict, tsap_id: str, score: int | None = None, photo_path: Optional[str] = None) -> Dict:
     """Queue a profile post; deprecated ``score`` argument is ignored and never stored."""
-    job = {"profile": profile, "tsap_id": tsap_id,
-           "photo_path": photo_path, "queued_at": datetime.utcnow().isoformat()}
+    cfg = config()
+    refusal = _consent_gate(tsap_id, cfg)
+    if refusal:
+        return refusal
+    routed_profile = _routing_profile(profile, tsap_id)
+    job = {"profile": routed_profile, "tsap_id": tsap_id,
+           "photo_path": photo_path, "queued_at": datetime.utcnow().isoformat(),
+           "dry_run": cfg["dry_run"]}
     PUBLISH_QUEUE.append(job)
     return {"queued": True, "position": len(PUBLISH_QUEUE), "tsap_id": tsap_id,
-            "targets": post_targets(profile)["routing_candidates"]}
+            "targets": post_targets(routed_profile)["routing_candidates"],
+            "dry_run": cfg["dry_run"]}
 
 
 async def _worker_loop(interval: float = 2.0):

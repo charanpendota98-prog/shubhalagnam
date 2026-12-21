@@ -299,6 +299,9 @@ const DEFAULT_FORM: Record<string, any> = {
   password: "",
   photo_private: true,
   photo_consent_confirmed: false,
+  // Community-channel posting is a separate, opt-in consent. Default off, and
+  // never restored from a saved draft: a consent has to be given on this form.
+  community_channel_opt_in: false,
   about_myself: "",
   expectations: "",
   exp_age_min: "",
@@ -421,6 +424,36 @@ function ConsentNotice({ checked, onChange }: { checked: boolean; onChange: (che
       <div className="pl-6 text-[11px]">
         {te ? "చదవండి: " : "Read: "}<Link href="/terms" className="font-bold text-[#7A0C2E] underline">{te ? "నిబంధనలు & షరతులు" : "Terms of Service"}</Link> · <Link href="/privacy" className="font-bold text-[#7A0C2E] underline">{te ? "గోప్యతా విధానం" : "Privacy Policy"}</Link> · <Link href="/data-rights" className="font-bold text-[#7A0C2E] underline">{te ? "మీ డేటా హక్కులు" : "Your data rights"}</Link> · <Link href="/data-deletion" className="font-bold text-[#7A0C2E] underline">{te ? "తొలగింపు" : "Deletion"}</Link>
       </div>
+    </div>
+  );
+}
+
+function CommunityChannelOptIn({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  const { lang } = useLang();
+  const te = lang === "te";
+  // Opt-in for posting this profile into the member's community Telegram channel.
+  // Default off, a separate box from the data-consent notice above, and never
+  // pre-ticked: the server stores a record only when this is ticked here.
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 text-xs text-slate-700 space-y-1.5">
+      <p className="font-bold text-[#7A0C2E]">{te ? "సంఘ ఛానెల్ (ఐచ్ఛికం)" : "Community channel (optional)"}</p>
+      <p className="text-slate-600">
+        {te
+          ? "మీ ప్రొఫైల్‌ను మీ సంఘ Telegram ఛానెల్‌లో పోస్ట్ చేయాలా? ఇది ఐచ్ఛికం, డిఫాల్ట్‌గా ఆఫ్. టిక్ చేయకపోతే ఎక్కడా పోస్ట్ అవ్వదు."
+          : "Should your profile be posted in your community's Telegram channel? This is optional and off by default. If you do not tick it, nothing is posted."}
+      </p>
+      <label htmlFor="registration-community-channel" className="flex items-start gap-2.5 cursor-pointer border-t border-slate-200 pt-2">
+        <input
+          id="registration-community-channel"
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E]"
+        />
+        <span>{te
+          ? "నా ప్రొఫైల్‌ను నా సంఘ ఛానెల్‌లో పోస్ట్ చేయవచ్చు: మొదటి పేరు, వయస్సు, ఎత్తు, కులం, చదువు, ఉద్యోగం, జిల్లా, రాష్ట్రం, గోత్రం, నక్షత్రం, ప్రొఫైల్ లింక్. ఫోన్ నంబర్ ఎప్పుడూ పోస్ట్ అవ్వదు. ఎప్పుడైనా /me లో ఆఫ్ చేయవచ్చు."
+          : "You may post my profile in my community channel: first name, age, height, caste, education, job, district, state, gothram, star and a profile link. My phone number is never posted. I can switch this off any time in /me."}</span>
+      </label>
     </div>
   );
 }
@@ -1389,7 +1422,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       if (registrationCompleteRef.current) return;
       try {
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-        const draftData = { ...f, password: "", consent_confirmed: false, photo_consent_confirmed: false };
+        const draftData = { ...f, password: "", consent_confirmed: false, photo_consent_confirmed: false, community_channel_opt_in: false };
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: draftData, step, savedAt: now }));
         setSavedAt(now);
       } catch {
@@ -1557,6 +1590,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       fd.append("age", String(ageFromDob(String(payload.dob ?? "")) ?? ""));
       fd.append("photo_private", String(!!payload.photo_private));
       fd.append("photo_consent_confirmed", String(!!payload.photo_consent_confirmed));
+      fd.append("community_channel_opt_in", String(!!payload.community_channel_opt_in));
       fd.append("consent_confirmed", String(!!payload.consent_confirmed));
       if (!photoFile) throw new Error(T("నమోదుకు ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "A clear profile photo is required before registration"));
       fd.append("photo_file", photoFile, photoFile.name);
@@ -2555,6 +2589,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
 
               <ConsentNotice checked={!!f.consent_confirmed} onChange={(checked) => set("consent_confirmed", checked)} />
 
+              <CommunityChannelOptIn
+                checked={!!f.community_channel_opt_in}
+                onChange={(checked) => set("community_channel_opt_in", checked)}
+              />
+
               {/* Submit CTA */}
               <button
                 type="button"
@@ -3181,6 +3220,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 )}
 
                 <ConsentNotice checked={!!f.consent_confirmed} onChange={(checked) => set("consent_confirmed", checked)} />
+
+                <CommunityChannelOptIn
+                  checked={!!f.community_channel_opt_in}
+                  onChange={(checked) => set("community_channel_opt_in", checked)}
+                />
 
                 {/* Wizard Bottom Buttons */}
                 <div className="border-t border-slate-100 pt-4 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">

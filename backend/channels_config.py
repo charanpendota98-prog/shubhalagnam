@@ -440,6 +440,15 @@ def _apply_explicit_routing_configuration() -> None:
         destination = mapped.get(key, "")
         if not destination and username and (key.casefold() in requested or username.casefold() in requested):
             destination = _normalize_telegram_destination(username)
+        if not destination:
+            # Operator-filled data file (backend/community_channels.json): which
+            # channel this community posts into. An empty value stays empty, so
+            # nothing is routed and no destination is guessed.
+            try:
+                import channel_map
+                destination = channel_map.chat_id_for(key)
+            except Exception:
+                destination = ""
         channel["routing_destination"] = destination
         # `live` is retained for compatibility but now means an exact configured
         # routing destination only; it never means reachability or bot permissions.
@@ -898,6 +907,7 @@ def route_profile(profile: dict, max_posts: int = MAX_POSTS) -> dict:
     caste_opt_in = is_explicit_true(profile.get("community_channel_opt_in"))
 
     seen, keys, reasons = set(), [], []
+    used_destinations = set()
     for key, why in ordered:
         if key in seen:
             continue
@@ -908,16 +918,38 @@ def route_profile(profile: dict, max_posts: int = MAX_POSTS) -> dict:
             notes.append("Some category routes are not listed publicly and were not selected.")
             continue
         destination = channel_chat_id(key)
+        via, fallback_key = "direct", ""
         if not destination:
-            notes.append(f"No explicit Telegram destination configured for {key}; no alternate was guessed.")
-            continue
+            # The operator data file may point this community at a channel that
+            # does exist. Only a declared fallback is used; a similar-sounding
+            # community is never inferred.
+            try:
+                import channel_map
+                resolved = channel_map.resolve(key)
+            except Exception:
+                resolved = {"destination": "", "fallback_key": ""}
+            if resolved.get("destination"):
+                destination = str(resolved["destination"])
+                via = "fallback"
+                fallback_key = str(resolved.get("fallback_key") or "")
+                notes.append(f"No channel configured for {key}; using the declared fallback channel {fallback_key}.")
+            else:
+                notes.append(f"No explicit Telegram destination configured for {key}; no alternate was guessed.")
+                continue
         if len(keys) >= max(0, int(max_posts)):
             notes.append(f"Destination limit {max_posts} reached; additional configured categories were not selected.")
             continue
+        if destination in used_destinations:
+            notes.append(f"{key} resolves to a channel already receiving this profile; it was posted once.")
+            continue
+        used_destinations.add(destination)
         seen.add(key)
         keys.append(key)
-        reasons.append({"key": key, "why": why, "telugu": why_telugu(key, profile),
-                        "destination": destination, "username": destination})
+        reason_row = {"key": key, "why": why, "telugu": why_telugu(key, profile),
+                      "destination": destination, "username": destination, "via": via}
+        if fallback_key:
+            reason_row["fallback_from"] = fallback_key
+        reasons.append(reason_row)
 
     destinations = [reason["destination"] for reason in reasons]
     hashtags = build_hashtags(profile, keys)

@@ -343,6 +343,7 @@ export default function MePage() {
           </div>
           {/* Outside #account-task-panel: its own load/error state must not leak into the task panel's. */}
           {tab === "privacy" && <AccountEmailPanel key={`${myId}:email`} myId={myId} />}
+          {tab === "privacy" && <CommunityChannelPanel key={`${myId}:community-channel`} myId={myId} />}
 
           <details className="account-activity">
             <summary>{te ? "మీ ఖాతా కార్యకలాపాలు, సజెషన్‌లు" : "Your account activity and suggestions"}</summary>
@@ -2514,6 +2515,96 @@ function BoostPanel({ myId }: { myId: string }) {
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/* ----------------  COMMUNITY CHANNEL CONSENT ---------------- */
+function CommunityChannelPanel({ myId }: { myId: string }) {
+  const { lang } = useLang();
+  const te = lang === "te";
+  // Withdrawing a consent has to be as easy as giving one. This panel reads the
+  // stored record and flips it through /api/community-channel/consent/{id};
+  // the posting worker reads that same record and nothing else.
+  const [granted, setGranted] = useState<boolean | null>(null);
+  const [grantedAt, setGrantedAt] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/community-channel/consent/${encodeURIComponent(myId)}`, { headers: authHeaders(false, false), credentials: "same-origin" })
+      .then((r) => readApiJson(r))
+      .then((d) => {
+        if (!active || !d || !d.success) return;
+        setGranted(!!d.granted);
+        setGrantedAt(typeof d.granted_at === "string" ? d.granted_at : "");
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [myId]);
+
+  const setConsent = async (next: boolean) => {
+    if (granted === null || saving) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      const res = await fetch(`/api/community-channel/consent/${encodeURIComponent(myId)}`, {
+        method: "POST",
+        headers: authHeaders(),
+        credentials: "same-origin",
+        body: JSON.stringify({ granted: next }),
+      });
+      const d = await readApiJson(res);
+      if (res.ok && d && d.success) {
+        setGranted(!!d.granted);
+        setGrantedAt(typeof d.granted_at === "string" ? d.granted_at : "");
+        setMsg({ ok: true, text: next
+          ? (te ? "అంగీకరించారు. మీ ప్రొఫైల్ మీ సంఘ ఛానెల్‌లో పోస్ట్ కావచ్చు." : "Opted in. Your profile may be posted in your community channel.")
+          : (te ? "ఆఫ్ చేశారు. ఇక మీ ప్రొఫైల్ ఏ సంఘ ఛానెల్‌లో పోస్ట్ అవ్వదు." : "Switched off. Your profile will not be posted in any community channel.") });
+      } else {
+        setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "సెట్టింగ్ మార్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The setting could not be changed. Please try again.") });
+      }
+    } catch {
+      setMsg({ ok: false, text: te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again." });
+    }
+    setSaving(false);
+  };
+
+  return (
+    <section className="mv-surface mv-surface__body space-y-3">
+      <h2 className="text-base font-extrabold text-[#7A0C2E]">{te ? "సంఘ ఛానెల్ పోస్టింగ్" : "Community channel posting"}</h2>
+      <p className="text-xs text-slate-600">
+        {te
+          ? "మీ అనుమతి ఉంటే మాత్రమే మీ ప్రొఫైల్ మీ సంఘ Telegram ఛానెల్‌లో పోస్ట్ అవుతుంది. మొదటి పేరు, వయస్సు, ఎత్తు, కులం, చదువు, ఉద్యోగం, జిల్లా, రాష్ట్రం, గోత్రం, నక్షత్రం, ప్రొఫైల్ లింక్ మాత్రమే; ఫోన్ నంబర్ ఎప్పుడూ పోస్ట్ అవ్వదు."
+          : "Your profile is posted in your community Telegram channel only if you allow it. The post carries your first name, age, height, caste, education, job, district, state, gothram, star and a profile link. Your phone number is never posted."}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setConsent(true)}
+          disabled={granted === null || saving || granted === true}
+          className="px-4 py-2 rounded-xl border border-[#7A0C2E] text-[#7A0C2E] text-xs font-bold disabled:opacity-40"
+        >
+          {te ? "అనుమతి ఇవ్వండి" : "Allow posting"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConsent(false)}
+          disabled={granted === null || saving || granted === false}
+          className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold disabled:opacity-40"
+        >
+          {te ? "ఆఫ్ చేయండి" : "Switch off"}
+        </button>
+        <span className="text-[11px] text-slate-500">
+          {granted === null
+            ? (te ? "లోడ్ అవుతోంది…" : "Loading…")
+            : granted
+              ? (te ? `ఇప్పుడు అనుమతి ఉంది${grantedAt ? ` (${grantedAt})` : ""}` : `Allowed${grantedAt ? ` (${grantedAt})` : ""}`)
+              : (te ? "ఇప్పుడు ఆఫ్‌లో ఉంది" : "Currently off")}
+        </span>
+      </div>
+      {msg && <p className={`text-xs ${msg.ok ? "text-emerald-700" : "text-rose-700"}`}>{msg.text}</p>}
     </section>
   );
 }

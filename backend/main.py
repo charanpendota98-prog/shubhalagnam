@@ -127,6 +127,8 @@ import auth_policy as AUTH_POLICY
 import observability as OBS  # optional scrape surface; no PII labels
 import ecosystem3 as ECOSYSTEM3
 import identity_repo as IDENTITY_REPO
+import channel_consent as CHANNEL_CONSENT  # explicit, revocable community-channel opt-in
+import paid_highlight as PAID_HIGHLIGHT    # paid highlight: wired, off until a gateway is live
 import phase2_store as PHASE2
 import enterprise_sql as ESQL
 import enterprise_ops as EOPS
@@ -779,6 +781,10 @@ def _queue_approved_profile_publication(user: dict) -> dict:
         return {"queued": False, "targets": [], "reason": "profile_not_approved"}
     if not publish_config().get("auto_post_on_approval", False):
         return {"queued": False, "targets": [], "reason": "auto_publish_disabled"}
+    # The member's own stored opt-in, not the profile row, decides whether a
+    # profile may go to a community channel at all.
+    if not CHANNEL_CONSENT.is_granted(str(user.get("tsap_id", ""))):
+        return {"queued": False, "targets": [], "reason": "community_channel_consent_missing"}
 
     plan = post_targets(user)
     if not plan.get("routing_candidates"):
@@ -3048,7 +3054,7 @@ _BODY_LIMITS = {
 }
 _CSRF_MEMBER_PREFIXES = (
     "/api/interest", "/api/credits", "/api/views", "/api/saved", "/api/blocks",
-    "/api/consent", "/api/verification", "/api/profile", "/api/user", "/api/photo",
+    "/api/consent", "/api/community-channel", "/api/verification", "/api/profile", "/api/user", "/api/photo",
     "/api/voice", "/api/astro", "/api/notifications", "/api/save", "/api/referral",
     "/api/spotlight/apply", "/api/auth/logout-everywhere",
     "/api/verify/", "/api/welcome-pack/", "/api/streak/", "/api/push/",
@@ -3600,6 +3606,9 @@ async def register(
     phone_verified: bool = Form(False),  # ignored: client cannot attest server-side OTP verification
     consent_confirmed: bool = Form(False),
     photo_consent_confirmed: bool = Form(False),
+    # Community-channel posting is opt-in per member and off by default. The
+    # record it writes is the only thing the posting worker reads.
+    community_channel_opt_in: bool = Form(False),
     request: Request = None,
     response: Response = None,
 ):
@@ -4142,6 +4151,22 @@ async def register(
         if _quota_reservation is not None and request is not None:
             release_success_slot(request, "register", _quota_reservation)
 
+    # 3b. COMMUNITY-CHANNEL CONSENT — recorded after the profile is durably
+    # saved, so a consent record can never outlive a registration that failed.
+    # An unticked box records nothing at all: absence is the answer, not a "no"
+    # that some future default could flip.
+    _channel_consent = {"granted": False, "reason": "not_opted_in"}
+    try:
+        _channel_consent = CHANNEL_CONSENT.record_registration(tsap_id, community_channel_opt_in)
+    except Exception as _consent_error:
+        # Fail closed: the registration stands, and nothing is posted because
+        # there is no record for the gate to read.
+        _channel_consent = {"granted": False, "reason": "consent_store_unavailable",
+                            "error": str(_consent_error)[:120]}
+    user["community_channel_opt_in"] = bool(_channel_consent.get("granted"))
+    user["community_channel_opt_in_at"] = _channel_consent.get("granted_at", "")
+    user["community_channel_consent_version"] = CHANNEL_CONSENT.CONSENT_VERSION
+
     # 4. The pending/monogram card was generated and checkpointed with the
     # profile above. Approval and photo moderation regenerate it from the
     # reviewed media path; the local card_path is used only by internal queues.
@@ -4212,6 +4237,7 @@ async def register(
         "gender": gender, "state": state, "caste": caste, "age": age,
         "marital_status": marital_status, "job": job, "education": education,
         "district": district, "photo_private": photo_private,
+        "community_channel_opt_in": bool(user.get("community_channel_opt_in")),
     })
     auto_queue = route["usernames"]
     user["auto_post_channels"] = auto_queue
@@ -12027,6 +12053,76 @@ def consent_log_endpoint(tsap_id: str, request: Request = None):
             "your_rights_telugu": ["Stored-data access/correction/erasure request కోసం /privacy లోని contact ను సంప్రదించండి; request స్వయంగా instant erasure కాదు",
                                    "Block చేసిన profiles కు మీ data కనిపించదు; ఇది stored records erase చేయదు",
                                    "Contact details public profile/search లో ఉండవు; accepted request తర్వాత account flows లో కనిపించవచ్చు"]}
+
+
+@app.get("/api/community-channel/consent/{tsap_id}")
+def community_channel_consent_status(tsap_id: str, request: Request = None):
+    """Owner-only view of the community-channel posting opt-in.
+
+    This is the record the posting worker reads. A granted record is permission
+    to post; it is not proof that anything was posted.
+    """
+    require_owner(request, tsap_id)
+    member = str(tsap_id or "").strip()
+    record = CHANNEL_CONSENT.status(member)
+    granted = bool(record.get("granted"))
+    return {
+        "success": True,
+        "tsap_id": member,
+        "granted": granted,
+        "recorded": bool(record.get("recorded")),
+        "granted_at": record.get("granted_at", ""),
+        "revoked_at": record.get("revoked_at", ""),
+        "consent_version": record.get("version", CHANNEL_CONSENT.CONSENT_VERSION),
+        "posted_fields_en": CHANNEL_CONSENT.POSTED_FIELDS_EN[0],
+        "posted_fields_te": CHANNEL_CONSENT.POSTED_FIELDS_TE[0],
+        "message_en": ("Your profile may be posted to your community channel because you opted in. "
+                       "You can withdraw this at any time and posting stops.") if granted else
+                      ("Your profile is not posted to any community channel. Nothing is posted without your opt-in."),
+        "message_telugu": ("మీరు అంగీకరించినందున మీ ప్రొఫైల్ మీ సంఘ ఛానెల్‌లో పోస్ట్ కావచ్చు. "
+                           "ఎప్పుడైనా ఆఫ్ చేయవచ్చు; అప్పుడు పోస్టింగ్ ఆగిపోతుంది.") if granted else
+                          ("మీ ప్రొఫైల్ ఏ సంఘ ఛానెల్‌లో పోస్ట్ అవ్వదు. మీ అనుమతి లేకుండా ఏదీ పోస్ట్ చేయము."),
+        "note_en": "A consent record is permission, not a delivery; a queue entry does not confirm an external post.",
+    }
+
+
+@app.post("/api/community-channel/consent/{tsap_id}")
+def community_channel_consent_update(tsap_id: str, payload: dict, request: Request = None):
+    """Grant or withdraw the community-channel posting opt-in.
+
+    Only an explicit boolean is accepted. Anything else is refused, so a client
+    cannot opt a member in with a stray truthy value, and nothing here can opt a
+    member in on their behalf.
+    """
+    require_owner(request, tsap_id)
+    member = str(tsap_id or "").strip()
+    if not isinstance(payload, dict) or not isinstance(payload.get("granted"), bool):
+        raise HTTPException(400, "Send {\"granted\": true} to opt in or {\"granted\": false} to withdraw")
+    user = _find_user(member)
+    if not user:
+        raise HTTPException(404, "Mee profile dorakaledu")
+    try:
+        record = (CHANNEL_CONSENT.grant(member, source="profile-settings")
+                  if payload["granted"] else CHANNEL_CONSENT.revoke(member, source="profile-settings"))
+    except Exception:
+        raise HTTPException(503, "The consent record could not be saved; nothing changed. Please retry.")
+    user["community_channel_opt_in"] = bool(record.get("granted"))
+    user["community_channel_opt_in_at"] = record.get("granted_at", "")
+    user["community_channel_consent_version"] = CHANNEL_CONSENT.CONSENT_VERSION
+    _persist_core_state()
+    granted = bool(record.get("granted"))
+    return {
+        "success": True,
+        "tsap_id": member,
+        "granted": granted,
+        "granted_at": record.get("granted_at", ""),
+        "revoked_at": record.get("revoked_at", ""),
+        "consent_version": CHANNEL_CONSENT.CONSENT_VERSION,
+        "message_en": ("Opted in. Your profile may be posted to your community channel; you can withdraw this at any time."
+                       if granted else "Withdrawn. Your profile will not be posted to any community channel."),
+        "message_telugu": ("అంగీకరించారు. మీ ప్రొఫైల్ మీ సంఘ ఛానెల్‌లో పోస్ట్ కావచ్చు; ఎప్పుడైనా ఆఫ్ చేయవచ్చు."
+                           if granted else "వెనక్కి తీసుకున్నారు. మీ ప్రొఫైల్ ఏ సంఘ ఛానెల్‌లో పోస్ట్ అవ్వదు."),
+    }
 
 
 @app.get("/api/admin/abuse")
