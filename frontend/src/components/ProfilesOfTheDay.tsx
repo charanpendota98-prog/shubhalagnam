@@ -151,8 +151,17 @@ export default function ProfilesOfTheDay() {
             const name = profile.full_name?.trim() || profile.tsap_id;
             const video = getVideoSource(profile.video_url);
             const englishText = (value: unknown) => apiDisplayMessage({ message_en: value }, false, "");
-            // The whole line is localized or none of it is: a Telugu caste beside an
-            // English sub-community is the mixed card this work exists to remove.
+            // The caste and the district are localized; the sub-community is localized only
+            // where a Telugu name exists. 42 of the 192 sub-community values have none in an
+            // acceptable source (see subcommunity-labels.ts and the backend map), so those
+            // print their English name, in the middle of a Telugu line.
+            //
+            // That mixed line is deliberate, not a leftover. An earlier comment here claimed
+            // the whole line was localized or none of it was, which the code never did and
+            // does not do now: the alternative is a blank slot or a Telugu name nobody could
+            // source, and both are worse than an English word. Latin script is itself the
+            // marker that this one is the English name, which is also how the site's own
+            // register works, Telugu sentences carrying English technical nouns.
             const attributes = te
               ? [
                   CASTE_TELUGU[profile.caste || ""] || profile.caste,
