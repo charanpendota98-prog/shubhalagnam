@@ -1284,6 +1284,10 @@ def control_story_action(story_id: str, payload: dict, request: Request):
     story = next((x for x in A11.STORIES if x.get("story_id") == story_id), None)
     if not story:
         raise HTTPException(404, "⚠️ Story దొరకలేదు — ID సరి చూడండి")
+    # Bad input is bad input whatever state the story is in, so the action is checked before
+    # the state: a bogus action on a closed story is a 400, not a 409 that hides the typo.
+    if action not in ("approve", "reject"):
+        raise HTTPException(400, "⚠️ action approve / reject మాత్రమే")
     if not story_is_actionable(story):
         raise HTTPException(409, {
             "reason": "story_closed",
@@ -13714,6 +13718,11 @@ def admin_story_action(story_id: str, payload: dict = None, request: Request = N
     story = next((s for s in A11.STORIES if s.get("story_id") == story_id), None)
     if not story:
         raise HTTPException(404, "Story dorakaledu: %s" % story_id)
+    action = str(d.get("action", "")).strip().lower()
+    # Bad input is bad input whatever state the story is in, so the action is checked before
+    # the state: a bogus action on a closed story is a 400, not a 409 that hides the typo.
+    if action not in ("approve", "reject"):
+        raise HTTPException(400, "⚠️ action approve / reject మాత్రమే")
     if not story_is_actionable(story):
         raise HTTPException(409, {
             "reason": "story_closed",
