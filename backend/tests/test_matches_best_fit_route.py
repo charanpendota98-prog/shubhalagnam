@@ -37,6 +37,11 @@ def _build(users, monkeypatch, flag):
         "_evaluate_partner_preferences_match":
             lambda u, p, c: (c["tsap_id"] != u["tsap_id"], [{"key": "x", "status": "met"}]),
         "_generate_default_preferences": lambda u: {"age_min": 18, "age_max": 60},
+        # The route now asks for the age band corrected to the member's age
+        # today. This harness is about ordering and the include-hidden switch,
+        # so it stubs the correction to "the stored band" - the pre-band-change
+        # behaviour - and the band itself is tested where it lives.
+        "_matching_preferences": lambda u: (u.get("partner_preferences") or {}),
         "safe_user": lambda c: {k: v for k, v in c.items() if k not in ("password_hash",)},
         # The eligibility function compares marital status by meaning, so the
         # harness scope has to carry that helper as well as the module names.
@@ -261,6 +266,9 @@ def _build_real(users, monkeypatch):
         "_find_user": lambda i: next((u for u in users if u["tsap_id"] == i), None),
         "require_owner": lambda *a: None,
         "_generate_default_preferences": lambda u: {"age_min": 18, "age_max": 60},
+        # the age band corrected to today; stubbed to the stored band here, since
+        # this harness is about eligibility and include-hidden
+        "_matching_preferences": lambda u: (u.get("partner_preferences") or {}),
         "safe_user": lambda c: {k: v for k, v in c.items() if k not in ("password_hash",)},
         # The eligibility function compares marital status by meaning, so the
         # harness scope carries that helper as well as the module names.
