@@ -8076,8 +8076,18 @@ def admin_approve(tsap_id: str, request: Request):
     user["is_approved"] = True
     user["status"] = "approved"
     if not _regenerate_profile_card(user):
+        card_error = str(user.get("card_error") or "")
         user.clear()
         user.update(user_before)
+        if card_error == "approved_photo_missing":
+            # Permanent, and about this member's stored data rather than about the service
+            # being unwell. A 503 here reads as "try again" to every client and monitor, and
+            # the file is not coming back, so the retry never ends. Same refusal, honest code.
+            raise HTTPException(409, {
+                "reason": "PHOTO_FILE_MISSING",
+                "message_en": "This profile's approved photo file is missing, so it cannot be approved. Restore the photo, or ask the member for one that passes.",
+                "message_te": "ఈ ప్రొఫైల్‌కు ఆమోదించిన ఫోటో ఫైల్ దొరకలేదు, అందుకే ఆమోదించలేము. ఫోటోను పునరుద్ధరించండి లేదా సభ్యుడిని ఆమోదయోగ్యమైన ఫోటో అడగండి.",
+            })
         raise HTTPException(503, "Profile card could not be regenerated safely. Please try again.")
 
     route = route_profile(user)
