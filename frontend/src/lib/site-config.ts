@@ -78,10 +78,10 @@ export const SITE_CONFIG = {
   // ---------- Pricing (home page lo chupisthundi) ----------
   pricing: {                       // 1 credit = 1 interest request
     currency: "₹",
-    trial: 99,                     // ₹99 → 5 interest requests
-    family: 199,                   // ₹199 → 12 interest requests
-    premium: 299,                  // ₹299 → 25 interest requests
-    vip: 499,                      // ₹499 → 50 interest requests
+    trial: 99,                     // Sambandham plan, 5 interest requests
+    family: 199,                   // Family plan, 12 interest requests
+    premium: 299,                  // Premium plan, 25 interest requests
+    vip: 499,                      // VIP plan, 50 interest requests
     bureauMonthly: 999,
     freeCredits: 3,                // modati 3 interest requests FREE
     referralPerPay: 50,            // referrer ki ₹50

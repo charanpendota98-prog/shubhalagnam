@@ -428,9 +428,12 @@ def test_pricing_pages_and_payments():
     codes = [p["code"] for p in I.plan_list()]
     check("Paid ladder starts at S_99", codes == ["S_99", "S_199", "S_299", "S_499"], codes)
     check("Retired S_29 resolves to FREE, not a paid plan", I.get_plan("S_29")["code"] == "FREE")
-    check("₹/request ladder matches the four active plans",
-          [p["per_profile"] for p in I.plan_list()] == [20, 17, 12, 10],
-          [p["per_profile"] for p in I.plan_list()])
+    # Cherry's 2026-12-10 instruction: show the plan price and what it gives, never a
+    # per-request cost. The field is gone from the public payload, so a page cannot
+    # print a rate even if someone re-adds the markup.
+    check("no plan exposes a per-request cost",
+          [p for p in I.plan_list() if "per_profile" in p] == [],
+          [p.get("code") for p in I.plan_list() if "per_profile" in p])
 
     # ---- legacy credits.py == interest.py for public paid plans ----
     mismatch = [(k, v["price"], v["credits"]) for k, v in CR.PLANS.items()

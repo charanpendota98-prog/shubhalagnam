@@ -83,7 +83,7 @@ test('pricing page names the free requests and the sign-up in one word 390', asy
   await expect(body).toContainText('మొదటి 3 రిక్వెస్ట్‌లు ఉచితం');
   // The plan cards come from the catalogue response, so the fixture that answers it
   // must carry the same word as backend/interest.py.
-  await expect(body).toContainText('₹99కు 5 రిక్వెస్ట్‌లు');
+  await expect(body).toContainText('5 రిక్వెస్ట్‌లు');
   await expect(body).not.toContainText('interest requests');
   for (const gone of GONE) await expect(body).not.toContainText(gone);
 });

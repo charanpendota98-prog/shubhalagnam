@@ -60,7 +60,7 @@ export default function TermsPage() {
               <li>Profile ని <b>స్వ-ఇచ్ఛతో</b> (own will) సృష్టించాలి — కుటుంబం సహాయం చేయవచ్చు, కానీ <b>ఆ profile యజమాని సమ్మతితో</b> మాత్రమే. వేరొకరి పేరుతో, వాళ్ల అనుమతి లేకుండా profile సృష్టించకూడదు.</li>
               <li>మీరు <b>చట్టబద్ధంగా వివాహం చేసుకోవడానికి అర్హులు</b> అయి ఉండాలి — ఇప్పుడు వివాహ బంధంలో ఉండకూడదు.</li>
               <li>ఒక్క వ్యక్తికి — ఒక్క <b>active profile మాత్రమే</b> (duplicate profiles ban అవుతాయి).</li>
-              <li>Aadhaar/PAN/photo verification అడగొచ్చు (trust కోసం) — ఇవ్వకపోతే profile <b>limited reach</b> లో ఉంటుంది.</li>
+              <li>మా టీమ్ ఫోటో రివ్యూ చేయడానికి ఫోటో అడగొచ్చు — ఇవ్వకపోతే profile <b>limited reach</b> లో ఉంటుంది.</li>
             </>
           ) : (
             <>
@@ -69,7 +69,7 @@ export default function TermsPage() {
               <li>Profiles must be created of your <b>own free will</b> — family can help, but only <b>with the consent of the person the profile belongs to</b>. Do not create a profile in someone else&apos;s name without their permission.</li>
               <li>You must be <b>legally free to marry</b> — not currently married.</li>
               <li>One person — one <b>active profile only</b> (duplicates get banned).</li>
-              <li>We may ask for Aadhaar/PAN/photo verification (for trust) — without it your profile stays in <b>limited reach</b>.</li>
+              <li>We may ask for a photo so our team can review it — without it your profile stays in <b>limited reach</b>.</li>
             </>
           )}
         </ul>

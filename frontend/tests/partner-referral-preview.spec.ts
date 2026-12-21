@@ -13,7 +13,7 @@ for(const lang of ['te','en'])for(const width of [320,390,1280])test(`partner jo
  if(p==='/api/vendors')return list==='error'?answer({success:false},503):answer({success:true,vendors:list==='empty'?[]:[vendor],total:list==='empty'?0:1});
  if(p==='/api/vendors/FICTIONAL-VENDOR')return detail==='error'?answer({success:false},503):detail==='missing'?answer({success:false},404):answer({success:true,vendor,similar:[]});
  if(p==='/api/vendors/FICTIONAL-VENDOR/promo')return answer({success:true,telegram_post_en:'FICTIONAL PROMO',telegram_post_te:'పరీక్ష సమాచారం'});
- if(p==='/api/meta/home-stats')return bureau==='error'?answer({success:false},503):answer({success:true,bureau:[{code:'BUREAU_999',price:999,profiles:25,validity_days:30,label:'FICTIONAL B2B PLAN - NOT AN OFFER',badge:'Fictional fixture',per_profile:40,perks:['Fictional layout only']}]});
+ if(p==='/api/meta/home-stats')return bureau==='error'?answer({success:false},503):answer({success:true,bureau:[{code:'BUREAU_999',price:999,profiles:25,validity_days:30,label:'FICTIONAL B2B PLAN - NOT AN OFFER',badge:'Fictional fixture',perks:['Fictional layout only']}]});
  if(p==='/api/ads/rates')return answer({success:true,rates:{base_per_day:100,per_district_per_day:0,state_per_day:100,all_per_day:100,video_plus_per_day:0,hero_plus_per_day:0}});
  if(p.includes('/kit'))return answer({success:false},410);
  return answer({success:true,leaderboard:[],payouts:[],campaigns:[],reviews:[],stats:{},items:[],payment_enabled:false});
