@@ -74,7 +74,7 @@ def reg(gender="male", **kw):
          "password": "test-password",
          "consent_confirmed": "true"}
     d.update(kw)
-    return c.post("/api/register", data=d)
+    return c.post("/api/register", data={**d, "email": "suite-registration@example.invalid"})
 
 
 def user_of(tsap):

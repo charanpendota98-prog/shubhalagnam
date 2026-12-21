@@ -45,7 +45,7 @@ ADMIN = {"X-Admin-Key": H.ADMIN_KEY}
 def register(phone: str, key: str, name: str, *, private: bool = False):
     return client.post(
         "/api/register",
-        data={
+        data={**{
             "gender": "male",
             "dob": "1992-02-02",
             "marital_status": "Pelli Kaledu",
@@ -62,8 +62,7 @@ def register(phone: str, key: str, name: str, *, private: bool = False):
             "photo_consent_confirmed": "true",
             "photo_private": "true" if private else "false",
             "registration_key": key,
-        },
-    )
+        }, "email": "suite-registration@example.invalid"})
 
 
 passed = 0
@@ -101,12 +100,12 @@ recovered_without_upload = client.request("POST", "/api/register", data={
 check("lost-response recovery does not require the File object again",
       recovered_without_upload.status_code == 200 and recovered_without_upload.json().get("tsap_id") == retry_id,
       recovered_without_upload.text[:220])
-wrong_password = client.post("/api/register", data={
+wrong_password = client.post("/api/register", data={**{
     "gender": "male", "dob": "1992-02-02", "marital_status": "Pelli Kaledu", "caste": "Reddy",
     "religion": "Hindu", "education": "BTech", "job": "Software", "state": "TS", "district": "Hyderabad",
     "phone": "9819900001", "full_name": "Retry Owner", "password": "different-password",
     "consent_confirmed": "true", "photo_consent_confirmed": "true", "registration_key": "retry-key-00000001",
-})
+}, "email": "suite-registration@example.invalid"})
 check("same key cannot recover with a different password", wrong_password.status_code == 409, wrong_password.text[:200])
 different_phone_same_key = register("9819900099", "retry-key-00000001", "Other Retry Owner")
 check("same key cannot bind a second phone/profile", different_phone_same_key.status_code == 409,

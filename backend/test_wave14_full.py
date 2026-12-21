@@ -212,11 +212,11 @@ BB3 = dict(BASE, gender="Bride", age="27", dob="1999-03-03", phone="9948044444",
 BNRI = dict(BASE, gender="Bride", age="25", dob="2001-01-01", phone="9948055555",
             full_name="Wave Fourteen Bride Endla", job="Nurse", caste="Reddy", gothram="GTE",
             state="AP", district="Guntur", country="USA", work_location="New Jersey, USA")
-g = client.post("/api/register", data=GG).json()
-b1 = client.post("/api/register", data=BB1).json()
-b2 = client.post("/api/register", data=BB2).json()
-b3 = client.post("/api/register", data=BB3).json()
-bn = client.post("/api/register", data=BNRI).json()
+g = client.post("/api/register", data={**GG, "email": "suite-registration@example.invalid"}).json()
+b1 = client.post("/api/register", data={**BB1, "email": "suite-registration@example.invalid"}).json()
+b2 = client.post("/api/register", data={**BB2, "email": "suite-registration@example.invalid"}).json()
+b3 = client.post("/api/register", data={**BB3, "email": "suite-registration@example.invalid"}).json()
+bn = client.post("/api/register", data={**BNRI, "email": "suite-registration@example.invalid"}).json()
 GID, B1, B2, B3, NRI = (x.get("tsap_id", "") for x in (g, b1, b2, b3, bn))
 # Signed-out listings are teasers without identity (0083/0090); these checks read
 # tsap_id, so they search as the viewer member.
@@ -517,20 +517,20 @@ section("O. RETIRED LABELS STILL SAVE (stored value keeps working)")
 _retired = {}
 for _lbl, _phone in (("CSI", "9948077771"), ("Roman Catholic", "9948077772"),
                      ("Baptist", "9948077773")):
-    _resp = client.post("/api/register", data=dict(
+    _resp = client.post("/api/register", data={**dict(
         BASE, religion="Christian", gender="Bride", age="27", dob="1998-05-09",
         phone=_phone, full_name="Wave Fourteen Bride " + _lbl.replace(" ", ""),
-        job="Teacher", caste=_lbl))
+        job="Teacher", caste=_lbl), "email": "suite-registration@example.invalid"})
     _new_id = (_resp.json() or {}).get("tsap_id", "") if _resp.status_code == 200 else ""
     _saved = next((u.get("caste", "") for u in main.DB_USERS if u.get("tsap_id") == _new_id), "")
     _retired[_lbl] = (_resp.status_code, _saved)
 check("O1 a Christian profile holding a retired label still registers",
       all(_status == 200 and _saved == _lbl for _lbl, (_status, _saved) in _retired.items()),
       _retired)
-_unknown = client.post("/api/register", data=dict(
+_unknown = client.post("/api/register", data={**dict(
     BASE, religion="Christian", gender="Bride", age="27", dob="1998-05-09",
     phone="9948077774", full_name="Wave Fourteen Bride Notalabel", job="Teacher",
-    caste="Not a community this site ever offered"))
+    caste="Not a community this site ever offered"), "email": "suite-registration@example.invalid"})
 check("O2 the legacy path is not a wildcard (an unknown label is still refused)",
       _unknown.status_code == 400, _unknown.text[:160])
 

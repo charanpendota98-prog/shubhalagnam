@@ -374,7 +374,7 @@ with TestClient(main.app) as c:
     # 🐞 FIX (R12): fixed phone → duplicate-register fail in re-runs; unique per run
     _run_phone = "98%08d" % (int(time.time()) % 100000000)
     from testutil_photos import TEST_PROFILE_PHOTO  # noqa: E402  # synthetic bytes, test-only
-    reg = c.post("/api/register", data={
+    reg = c.post("/api/register", data={**{
         "gender": "Bride", "age": 26, "height": "5'3\"", "marital_status": "Pelli Kaledu",
         "caste": "Reddy", "district": "Nalgonda", "state": "TS", "full_name": "Referral Test Bride",
         "phone": _run_phone, "job": "Teacher", "education": "BEd", "salary": "40k",
@@ -383,7 +383,7 @@ with TestClient(main.app) as c:
         #   tsap_id assalu undadu (photo ni testutil_client.TestClient auto-attach chestundi).
         "password": "ReferralTest123!", "dob": "1999-06-15",
         "religion": "Hindu", "consent_confirmed": "true", "photo_consent_confirmed": "true",
-        "referral_code": mcode},
+        "referral_code": mcode}, "email": "suite-registration@example.invalid"},
         files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
     rj = reg.json()
     check("Register + referral lock (my_code + joined bonus)", reg.status_code == 200

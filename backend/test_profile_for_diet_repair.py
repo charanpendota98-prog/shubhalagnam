@@ -62,9 +62,8 @@ def register(phone: str, **extra):
     payload.update(extra)
     return client.post(
         "/api/register",
-        data=payload,
-        files={"photo_file": ("profile.png", TEST_PROFILE_PHOTO, "image/png")},
-    )
+        data={**payload, "email": "suite-registration@example.invalid"},
+        files={"photo_file": ("profile.png", TEST_PROFILE_PHOTO, "image/png")})
 
 
 def headers(tsap_id: str) -> dict[str, str]:

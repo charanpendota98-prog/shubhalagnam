@@ -2,12 +2,12 @@ import {localeHref} from "./locale-href";
 import {test,expect,type Page} from '@playwright/test';
 import fs from 'node:fs';
 import {registrationConfirmation} from '../src/lib/registration-response';
-import {fillGateFields} from "./helpers/register-fields";
+import {fillGateFields,fillRecoveryEmail} from "./helpers/register-fields";
 fs.mkdirSync('artifacts/registration-confirmation',{recursive:true});
 async function fill(page:Page, route = "/register"){
  await page.goto(localeHref(route,'en'));await page.getByRole('button',{name:/Bride/}).click();await page.getByLabel('Full Name',{exact:false}).fill('Synthetic Capability Test');await page.getByLabel('Day',{exact:true}).selectOption('1');await page.getByLabel('Month',{exact:true}).selectOption('1');await page.getByLabel('Year',{exact:true}).selectOption('1998');await page.locator('#quick-religion').selectOption('Hindu');
  await page.getByRole('button',{name:/Select a caste|Select a community/}).click();await page.getByRole('button',{name:'Kapu',exact:true}).click();await page.getByLabel('State',{exact:true}).selectOption('TS');await page.getByRole('button',{name:/Select a district/}).click();await page.getByRole('button',{name:'Hyderabad',exact:true}).click();
- await page.getByLabel('Mobile number (10 digits)',{exact:false}).fill('9000000001');await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');await fillGateFields(page,'en');
+ await page.getByLabel('Mobile number (10 digits)',{exact:false}).fill('9000000001');await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');await fillGateFields(page,'en');await fillRecoveryEmail(page);
  await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();await page.locator('#registration-consent').check();
  
 }

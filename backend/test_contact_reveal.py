@@ -182,7 +182,7 @@ def run_suite():
             "phone": phone, "password": "Test-passw0rd-2026!", "email": email,
             "photo_private": "true", "consent_confirmed": "true", "photo_consent_confirmed": "true",
         }
-        resp = c.post("/api/register", data=payload,
+        resp = c.post("/api/register", data={**payload, "email": "suite-registration@example.invalid"},
                       files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
         return resp
 

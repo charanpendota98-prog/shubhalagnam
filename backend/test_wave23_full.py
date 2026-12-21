@@ -72,15 +72,15 @@ _old_key = H.API_KEY
 try:
     c = TestClient(M.app)
     M.VERIFIED_PHONES.discard("9230000023")
-    jr = c.post("/api/register", data={**BASE, "phone_verified": "true", "is_verified": "true",
-                                      "is_approved": "true", "plan": "VIP", "credits": "9999"})
+    jr = c.post("/api/register", data={**{**BASE, "phone_verified": "true", "is_verified": "true",
+                                      "is_approved": "true", "plan": "VIP", "credits": "9999"}, "email": "suite-registration@example.invalid"})
     check("A1 register 200", jr.status_code == 200, jr.status_code)
     u = next((x for x in M.DB_USERS if x.get("phone") == "9230000023"), {})
     check("A2 form phone_verified=true IGNORED (no OTP = not verified)",
           u.get("phone_verified") is not True, u.get("phone_verified"))
     # real OTP path still works
     M.VERIFIED_PHONES.add("9230000024")
-    jr2 = c.post("/api/register", data={**BASE, "phone": "9230000024", "full_name": "Wave Real OTP"})
+    jr2 = c.post("/api/register", data={**{**BASE, "phone": "9230000024", "full_name": "Wave Real OTP"}, "email": "suite-registration@example.invalid"})
     u2 = next((x for x in M.DB_USERS if x.get("phone") == "9230000024"), {})
     check("A3 OTP-verified phone → verified True", u2.get("phone_verified") is True, u2.get("phone_verified"))
 

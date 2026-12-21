@@ -162,7 +162,7 @@ bride_form = {
     "marital_status": "Pelli Kaledu",
     "expectations": "సాంప్రదాయ విలువలు గల కుటుంబం, సాఫ్ట్‌వేర్ ఉద్యోగం."
 }
-r_reg_bride = client.post("/api/register", data=bride_form)
+r_reg_bride = client.post("/api/register", data={**bride_form, "email": "suite-registration@example.invalid"})
 check(21, "Bride Registration Returns 200 / 201 Success", r_reg_bride.status_code in [200, 201])
 bride_res = r_reg_bride.json()
 bride_id = bride_res.get("tsap_id") or "MV1001"
@@ -194,7 +194,7 @@ groom_form = {
     "marital_status": "Pelli Kaledu",
     "expectations": "మంచి కుటుంబం, సాఫ్ట్‌వేర్ మేనేజర్."
 }
-r_reg_groom = client.post("/api/register", data=groom_form)
+r_reg_groom = client.post("/api/register", data={**groom_form, "email": "suite-registration@example.invalid"})
 check(23, "Groom Registration Returns 200 / 201 Success", r_reg_groom.status_code in [200, 201])
 groom_res = r_reg_groom.json()
 groom_id = groom_res.get("tsap_id") or "MV1002"
@@ -208,10 +208,10 @@ for _fixture_id in (bride_id, groom_id):
         raise AssertionError(f"Isolated test profile approval failed ({_approval.status_code})")
 
 # Validation checks on bad inputs
-r_underage = client.post("/api/register", data={**bride_form, "phone": "9848333333", "age": 15, "dob": "2011-01-01"})
+r_underage = client.post("/api/register", data={**{**bride_form, "phone": "9848333333", "age": 15, "dob": "2011-01-01"}, "email": "suite-registration@example.invalid"})
 check(24, "Underage Candidate (<18) Registration Blocked", r_underage.status_code in [400, 422])
 
-r_bad_phone = client.post("/api/register", data={**bride_form, "phone": "12345"})
+r_bad_phone = client.post("/api/register", data={**{**bride_form, "phone": "12345"}, "email": "suite-registration@example.invalid"})
 check(25, "Invalid Short Phone Number (<10 digits) Blocked", r_bad_phone.status_code in [400, 422])
 
 # Profile completeness calculation
@@ -240,7 +240,7 @@ remarriage_form = {
     "job": "Bank Manager",
     "salary": "₹10 - 15 Lakhs / year"
 }
-r_remarriage = client.post("/api/register", data=remarriage_form)
+r_remarriage = client.post("/api/register", data={**remarriage_form, "email": "suite-registration@example.invalid"})
 check(28, "Remarriage Profile Registration with Children Count", r_remarriage.status_code in [200, 201])
 
 # Profile update endpoint check
@@ -260,11 +260,11 @@ check(30, "Daily Activity Streak Endpoint Handles Credit Increment", r_streak.st
 print("\n--- 4. DUPLICATE DETECTION & ANTI-FRAUD CHECKS ---")
 
 # Exact phone duplication test
-r_dup_phone = client.post("/api/register", data={
+r_dup_phone = client.post("/api/register", data={**{
     **bride_form,
     "full_name": "శ్రీలక్ష్మి కొణిదెల (డూప్లికేట్)",
     "phone": "9848111111", # Duplicate phone
-})
+}, "email": "suite-registration@example.invalid"})
 # System should flag or link duplicate phone
 check(31, "Duplicate Phone Number Detected & Handled Safely", r_dup_phone.status_code in [200, 400, 409, 422])
 
@@ -278,11 +278,11 @@ is_dup_identity = quality.check_composite_duplicate(
 check(32, "Composite Name + DOB + Location Identity Hash Guard", bool(is_dup_identity) is not None)
 
 # Anti-tamper input sanitization
-r_xss_test = client.post("/api/register", data={
+r_xss_test = client.post("/api/register", data={**{
     **bride_form,
     "phone": "9848555555",
     "full_name": "<script>alert('xss')</script>సురేష్"
-})
+}, "email": "suite-registration@example.invalid"})
 check(33, "XSS Payload in Full Name Sanitized or Handled", r_xss_test.status_code in [200, 201, 400, 422])
 
 # Phone number format normalization (+91 vs 0 vs 10 digits)
@@ -590,12 +590,12 @@ r_val_ref = client.get(f"/api/referral/validate/{ref_code}")
 check(82, "Referral Code Validation Endpoint Returns 200", r_val_ref.status_code in [200, 404])
 
 # Referral attribution for new registration
-r_ref_reg = client.post("/api/register", data={
+r_ref_reg = client.post("/api/register", data={**{
     **groom_form,
     "full_name": "శివ రాజ్",
     "phone": "9848666666",
     "referral_code": ref_code
-})
+}, "email": "suite-registration@example.invalid"})
 check(83, "Referred Candidate Registration Handled Cleanly", r_ref_reg.status_code in [200, 201])
 
 # Referral Share Kit API

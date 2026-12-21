@@ -43,3 +43,16 @@ export async function fillGateFields(page: Page, lang: string): Promise<void> {
   await page.locator("#quick-about").fill(about);
   await page.locator("#quick-expectations").fill(expectations);
 }
+
+/**
+ * Email is required at registration since it became the only free recovery channel.
+ *
+ * These specs stub the API, so the address never leaves the browser; one fixed
+ * synthetic address keeps the failure messages readable when a spec forgets to call
+ * this, which is the point of filling it in a helper rather than in five specs.
+ */
+export const SYNTHETIC_REGISTER_EMAIL = "synthetic.registration@example.invalid";
+
+export async function fillRecoveryEmail(page: Page): Promise<void> {
+  await page.locator('input[type="email"]').first().fill(SYNTHETIC_REGISTER_EMAIL);
+}
