@@ -4095,16 +4095,12 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
     white-space: nowrap;
   }
 }
-/* A returning member gets Login in the bar at every width.
-
-   This used to be hidden below 1024 on the reasoning that the one-row bar had no
-   room for it beside Register and the menu carried it first. Two taps is not the
-   front door: a member who registered on a phone and came back to finish had to
-   open a menu to find the way in, on a site whose members are all returning. The
-   bar already wraps whenever its content does not fit (see the 520px-and-up
-   block above), so the pill moves to the next line rather than off the screen. */
+/* A returning member gets Login in the bar from 1024 up. Below that the one-row
+   bar has no room for it beside Register, and the menu carries it first, which is
+   where a phone user expects it. Measured at 1024, 1280 and 1440: the row stays
+   one line and nothing wraps. */
 @media (max-width: 1023px) {
-  .brand-header .header-login-pill { padding-inline: 0.65rem; font-size: 12px; }
+  .brand-header .header-login-pill { display: none; }
 }
 
 /* Give native sort labels their own row on narrow phones, without squeezing Filters. */
