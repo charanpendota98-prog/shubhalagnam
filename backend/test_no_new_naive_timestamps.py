@@ -103,3 +103,37 @@ def test_no_zoned_serialisation_in_the_tree_is_flagged():
                 assert not _is_naive(line), "%s:%d wrongly flagged: %s" % (path.name, number, line.strip())
                 zoned += 1
     assert zoned > 0, "expected the tree to contain zoned serialisations to test against"
+
+
+# ── script entry point ────────────────────────────────────────────────────────
+# The backend regression matrix runs every test_*.py AS A SCRIPT and requires a
+# result line on stdout. Without this block the file defines four test functions,
+# calls none of them, prints nothing, and the matrix reports "produced no output;
+# this script did not report its result" - which is how this guard spent its first
+# hour in CI looking green in a pytest sandbox and being invisible to the gate.
+if __name__ == "__main__":
+    import sys as _sys
+
+    _tests = [
+        ("1 no new naive timestamp serialisation", test_no_new_naive_timestamp_serialisation),
+        ("2 the guard does not fire on a zoned serialisation", test_the_guard_does_not_fire_on_a_zoned_serialisation),
+        ("3 the guard can fail", test_the_guard_can_fail),
+        ("4 no zoned serialisation in the tree is flagged", test_no_zoned_serialisation_in_the_tree_is_flagged),
+    ]
+    _fail = []
+    for _name, _fn in _tests:
+        try:
+            _fn()
+            print("  ✅ " + _name)
+        except AssertionError as _exc:
+            print("  ❌ " + _name + " :: " + str(_exc)[:400])
+            _fail.append(_name)
+    _rows = list(scan())
+    _baseline = load_baseline()
+    # The count is printed because a guard that says PASS without saying how many
+    # rows it examined cannot be told from a guard that examined nothing.
+    print("  naive serialisations found: %d, frozen in the baseline: %d" % (len(_rows), len(_baseline)))
+    if _fail:
+        print("RESULT: FAILED %d of %d :: %s" % (len(_fail), len(_tests), _fail))
+        _sys.exit(1)
+    print("RESULT: %d checks passed, %d naive rows examined against a %d-row baseline" % (len(_tests), len(_rows), len(_baseline)))
