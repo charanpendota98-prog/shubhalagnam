@@ -85,6 +85,7 @@ def test_the_save_route_answers_409_with_the_field_named(site):
         "safe_user": lambda u: dict(u),
         "_must_have_that_matches_nobody": M._must_have_that_matches_nobody,
         "_MF": __import__("match_fit"),
+        "_match_fit_enabled": lambda: False,
     }
     exec(compile(ast.Module(body=[node], type_ignores=[]), str(M.__file__), "exec"), scope)
     endpoint = scope["save_partner_preferences"]

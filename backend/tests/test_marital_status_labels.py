@@ -110,6 +110,11 @@ def _main_gate():
     scope = {"re": __import__("re"), "QUALITY": QUALITY, "List": list, "Dict": dict,
              "marital_status_matches": models.marital_status_matches,
              "safety": type("S", (), {"is_blocked": staticmethod(lambda *a: False)}),
+             # The gate now asks whether the engine is on before it decides, so
+             # the hand-built scope has to answer that question too. Off here:
+             # this test is about the labels the legacy gate uses.
+             "_match_fit_enabled": lambda: False,
+             "_MF": __import__("match_fit"),
              "DB_BLOCKS": []}
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(SRC), "exec"), scope)
     return scope["_evaluate_partner_preferences_match"]

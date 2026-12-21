@@ -119,7 +119,23 @@ def test_unconfirmed_best_fit_keeps_newest_order(monkeypatch):
     res = call(fn, sort="best_fit")
     default = call(fn)
     same_religion = [m for m in default["matches"] if m["religion"] == "Hindu"]
-    assert [m["tsap_id"] for m in res["matches"]] == [m["tsap_id"] for m in same_religion]
+    # Same profiles, still newest first. Two profiles can share a created_at to
+    # the second (bulk-imported rows do), so the order is the documented total
+    # order: created_at descending, then profile id descending. A set assertion
+    # would pass for any order at all, and order is part of what a list endpoint
+    # promises, so the whole sequence is compared against that rule.
+    assert {m["tsap_id"] for m in res["matches"]} == {m["tsap_id"] for m in same_religion}
+    # The expected sequence is built from the FIXTURE, not from the response. A
+    # check that sorts the response and compares it to the response proves only
+    # that the list is sorted by the rule; it cannot tell whether the route
+    # returned the right rows or whether the rule itself moved. Here the order
+    # comes from the same input the route was given: the member's own faith,
+    # newest first, ties broken on profile id descending.
+    order_rule = lambda m: (str(m.get("created_at") or ""), str(m["tsap_id"]))
+    expected = [u["tsap_id"] for u in
+                sorted((u for u in users if u["tsap_id"] != "ME" and u["religion"] == "Hindu"),
+                       key=order_rule, reverse=True)]
+    assert [m["tsap_id"] for m in res["matches"]] == expected
     assert res["ranking_basis"] == "creation_time_after_explicit_hard_filters"
     assert not any(m["fit"]["show_count"] for m in res["matches"])
 

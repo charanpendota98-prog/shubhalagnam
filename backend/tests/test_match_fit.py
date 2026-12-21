@@ -242,7 +242,14 @@ class TestNewFields(unittest.TestCase):
         self.assertEqual({c["key"]: c["status"] for c in r["checks"]},
                          {"mother_tongues": "met", "family_types": "differs"})
         r = self.ev(cand(), ["mother_tongues"])
-        self.assertEqual(r["checks"], [{"key": "mother_tongues", "status": "unknown"}])
+        self.assertEqual([{k: c[k] for k in ("key", "status")} for c in r["checks"]],
+                         [{"key": "mother_tongues", "status": "unknown"}])
+        # The projection above is about the verdict, so it ignores the payload on
+        # purpose. The payload is pinned here instead: a check carries exactly
+        # these keys, so a field nobody meant to add fails this test rather than
+        # riding along inside a dict the assertion never looked at.
+        self.assertEqual([set(c) for c in r["checks"]],
+                         [{"key", "status", "chose", "listed"}])
 
     def test_unconfirmed_never_counts_and_never_gates(self):
         r = self.ev(cand(mother_tongue="Tamil"), [])
