@@ -227,11 +227,11 @@ import time as _t
 _run_ts = int(_t.time())
 _otp_phone = "98%08d" % (_run_ts % 100000000)
 # D6 ki auth_token kavali → aa phone ki ACCOUNT undali → mundu register (unique phone, clean state)
-_reg_otp = client.post("/api/register", data={
+_reg_otp = client.post("/api/register", data={**{
     "gender": "Bride", "age": "24", "height": "5'4\"", "marital_status": "Pelli Kaledu", "caste": "Reddy",
     "education": "BTech", "job": "Software", "salary": "60k", "state": "TS", "district": "Nalgonda",
     "phone": _otp_phone, "full_name": "OTP Login Bride", "consent_confirmed": "true",
-    "religion": "Hindu", "dob": "2002-01-15", "password": "test-password"})
+    "religion": "Hindu", "dob": "2002-01-15", "password": "test-password"}, "email": "suite-registration@example.invalid"})
 _captured_otps = {}
 def _test_otp_delivery(phone, code, _users):
     _captured_otps[phone] = code
@@ -285,7 +285,7 @@ BASE = {"gender": "Bride", "age": "24", "height": "5'4\"", "marital_status": "Pe
 
 def reg(**over):
     d = dict(BASE); d.update(over)
-    return client.post("/api/register", data=d)
+    return client.post("/api/register", data={**d, "email": "suite-registration@example.invalid"})
 
 
 check("F1 under-18 date of birth → 400/422", reg(dob="2010-01-01").status_code in (400, 422))
@@ -489,16 +489,16 @@ section("K. CONSENT LEDGER (numbers exchange audit)")
 # ═══════════════════════════════════════════════════════════════════════════
 # 🐞 FIX (R12): U1/U2 modalu prior-run interests already persist ayyi untayi ("already request") —
 # fresh opposite-gender pair create chesi aa rendu mundu consent flow test
-_kg = client.post("/api/register", data={
+_kg = client.post("/api/register", data={**{
     "gender": "Groom", "age": "28", "height": "5'9\"", "marital_status": "Pelli Kaledu", "caste": "Reddy",
     "education": "BTech", "job": "Software", "salary": "80k", "state": "TS", "district": "Hyderabad",
     "phone": "98%08d" % ((_run_ts + 21) % 100000000), "full_name": "Consent Groom", "consent_confirmed": "true",
-    "religion": "Hindu", "dob": "1998-01-15", "password": "test-password"}).json()
-_kb = client.post("/api/register", data={
+    "religion": "Hindu", "dob": "1998-01-15", "password": "test-password"}, "email": "suite-registration@example.invalid"}).json()
+_kb = client.post("/api/register", data={**{
     "gender": "Bride", "age": "24", "height": "5'3\"", "marital_status": "Pelli Kaledu", "caste": "Reddy",
     "education": "BTech", "job": "Teacher", "salary": "40k", "state": "TS", "district": "Warangal",
     "phone": "98%08d" % ((_run_ts + 22) % 100000000), "full_name": "Consent Bride", "consent_confirmed": "true",
-    "religion": "Hindu", "dob": "2002-01-15", "password": "test-password"}).json()
+    "religion": "Hindu", "dob": "2002-01-15", "password": "test-password"}, "email": "suite-registration@example.invalid"}).json()
 U1, U2 = _kg.get("tsap_id") or U1, _kb.get("tsap_id") or U2
 sender = main._find_user(U1)
 target = main._find_user(U2)

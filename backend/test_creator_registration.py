@@ -24,7 +24,7 @@ class CreatorRegistration(unittest.TestCase):
  def signup(self,campaign,code=None):
   type(self).n+=1
   payload={'gender':'Bride','height':"5ft3",'marital_status':'Pelli Kaledu','caste':'Reddy','district':'Nalgonda','state':'TS','full_name':'Synthetic Campaign Bride '+chr(64+self.n),'phone':f'900003{self.n:04d}','job':'Teacher','education':'BEd','salary':'40k','password':'SyntheticSignup123!','dob':'1999-06-15','religion':'Hindu','consent_confirmed':'true','photo_consent_confirmed':'true','referral_code':code or self.code,'referral_campaign':campaign}
-  return self.c.post('/api/register',data=payload,files={'photo_file':('profile.jpg',TEST_PROFILE_PHOTO,'image/jpeg')})
+  return self.c.post('/api/register',data={**payload, "email": "suite-registration@example.invalid"},files={'photo_file':('profile.jpg',TEST_PROFILE_PHOTO,'image/jpeg')})
  def campaign(self,name):
   r=self.c.post('/api/referral/SYNCR11/campaigns',headers=self.h,json={'name':name,'channel':'youtube'});self.assertEqual(r.status_code,200,r.text);return r.json()['campaign']['id']
  def test_signup_reward_and_durability(self):

@@ -19,14 +19,14 @@ def check(name, cond, info=""):
     assert cond, f"{name} {info}"
 
 def register(password, phone="9000000011", name="Policy Test Bride"):
-    r = client.post("/api/register", data={
+    r = client.post("/api/register", data={**{
         "gender": "Bride", "full_name": name, "dob": "1998-05-10",
         "religion": "Hindu", "consent_confirmed": "true", "photo_private": "false",
         "age": 27, "height": "5'4\"",
         "caste": "Reddy", "state": "TS", "district": "Hyderabad", "mandal": "X",
         "phone": phone, "password": password, "marital_status": "Pelli Kaledu",
         "about_myself": "synthetic audit fixture profile created only for isolated password policy testing",
-    })
+    }, "email": "suite-registration@example.invalid"})
     return r
 
 # 1. short password rejected at registration

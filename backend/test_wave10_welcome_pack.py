@@ -222,7 +222,7 @@ registration = {
 # Assert that a WhatsApp queue call cannot occur with delivery explicitly disabled.
 with patch.object(main, "create_pro_card", None), \
      patch.object(main, "enqueue_whatsapp", side_effect=AssertionError("WhatsApp must remain off")):
-    registered = client.post("/api/register", data=registration)
+    registered = client.post("/api/register", data={**registration, "email": "suite-registration@example.invalid"})
 reg_body = registered.json()
 welcome = reg_body.get("welcome_pack") or {}
 reg_id = str(reg_body.get("tsap_id") or "")

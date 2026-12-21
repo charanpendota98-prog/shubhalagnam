@@ -127,7 +127,8 @@ def test_the_script_and_the_registration_rule_agree(tmp_path):
             "gender": "Bride",
             "about_myself": "Family oriented, working in Hyderabad, likes music and travelling."}
     for phone, seed in (("9848330001", 701), ("9848330002", 703)):
-        r = client.post("/api/register", data=dict(base, phone=phone),
+        r = client.post("/api/register", data=dict(base, phone=phone,
+                                                    email=f"audit-pair-{phone}@example.invalid"),
                         files={"photo_file": ("f.jpg", photo(seed), "image/jpeg")})
         assert r.status_code == 200, r.text
 

@@ -1,5 +1,6 @@
 import {localeHref} from "./locale-href";
 import {test,expect,type Page} from '@playwright/test';
+import {fillGateFields,fillRecoveryEmail} from "./helpers/register-fields";
 
 /**
  * The success screen in the SUBMITTED state must not tell a member to do what they have
@@ -85,6 +86,8 @@ async function fill(page: Page, lang: 'en'|'te') {
   await page.locator('[id$="-options"] button, [role="option"]').first().click();
   await page.locator(c.mobile).fill('9000000001');
   await page.locator('input[name="new-password"]').fill('synthetic-test-only');
+  await fillGateFields(page, lang);
+  await fillRecoveryEmail(page);
   await page.locator('input[name="photo-file"]').setInputFiles('tests/fixtures/synthetic-profile.jpg');
   // No force. force:true skips the actionability checks, and the one it skips that matters
   // here is stability: this control sits under the photo upload, whose preview re-renders the

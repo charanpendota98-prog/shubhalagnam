@@ -118,9 +118,9 @@ BG_SAME = dict(BB, gender="Groom", age="29", dob="1997-04-03", phone=_PH(),
                full_name="Wave Eleven Groom Same", gothram="bharadwaj", height="5'9\"")
 BG_DIFF = dict(BB, gender="Groom", age="30", dob="1996-04-03", phone=_PH(),
                full_name="Wave Eleven Groom Diff", gothram="Koundinya", height="5'10\"")
-bride_resp = client.post("/api/register", data=BB)
-same_resp = client.post("/api/register", data=BG_SAME)
-diff_resp = client.post("/api/register", data=BG_DIFF)
+bride_resp = client.post("/api/register", data={**BB, "email": "suite-registration@example.invalid"})
+same_resp = client.post("/api/register", data={**BG_SAME, "email": "suite-registration@example.invalid"})
+diff_resp = client.post("/api/register", data={**BG_DIFF, "email": "suite-registration@example.invalid"})
 bride, g_same, g_diff = (r.json() if r.status_code == 200 else {}
                          for r in (bride_resp, same_resp, diff_resp))
 BID, BTOK = bride.get("tsap_id", ""), bride.get("auth_token", "")

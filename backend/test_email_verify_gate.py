@@ -59,6 +59,21 @@ BASE = {"gender": "Bride", "age": "25", "dob": "2001-04-03", "password": "EmailG
 
 
 def make(name, gender, gothram, email):
+    """A member to test the verification gate against.
+
+    Registration requires an email now, so the phone-only member this gate exists for -
+    the one with no verified address - cannot be created through the route. That member
+    is seeded instead, the way the legacy records exist.
+    """
+    if not email:
+        u = {"tsap_id": f"T-{random.randint(100000, 999999)}", "full_name": name,
+             "gender": gender, "phone": _PH(),
+             "password_hash": main._hash_password(BASE["password"]),
+             "email": "", "email_verified": False, "is_approved": True,
+             "status": "approved", "is_banned": False, "gothram": gothram,
+             "star": "Rohini", "created_at": "2026-12-01T00:00:00"}
+        main.DB_USERS.append(u)
+        return u, {}
     r = client.post("/api/register", data=dict(BASE, phone=_PH(), full_name=name, gender=gender,
                                                gothram=gothram, star="Rohini", email=email))
     assert r.status_code == 200, r.text[:200]

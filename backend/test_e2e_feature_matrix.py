@@ -592,7 +592,7 @@ def _register(gender: str, phone: str, **overrides):
         "about_myself": "Family-oriented member who values traditions and clear, honest communication with families.",
     }
     payload.update(overrides)
-    return client.post("/api/register", data=payload)
+    return client.post("/api/register", data={**payload, "email": "suite-registration@example.invalid"})
 
 
 # 1. A completely filled groom registration must succeed — no phantom error.
@@ -618,13 +618,13 @@ check("N4 Bride + 'Housewife / గృహిణి' is still accepted",
       r.status_code == 200, "%s %s" % (r.status_code, str(r.json())[:120]))
 
 # 5. The same rule holds on profile edit.
-groom_id = (client.post("/api/register", data={
+groom_id = (client.post("/api/register", data={**{
     "full_name": "Ravi Teja Sharma", "gender": "Groom", "religion": "Hindu",
     "consent_confirmed": "true", "dob": _dob_groom, "height": "5'8\"", "caste": "Kamma",
     "marital_status": "Pelli Kaledu", "state": "TS", "district": "Khammam",
     "education": "B.Tech / B.E", "job": "Software Engineer", "work_type": "Software / IT / Tech",
     "salary": "₹8 - 12 Lakhs / year", "phone": "9350010005", "password": "Password123!",
-}).json() or {}).get("tsap_id")
+}, "email": "suite-registration@example.invalid"}).json() or {}).get("tsap_id")
 _owner = {"Authorization": "Bearer %s" % hardening.sign_token(groom_id),
           "X-TSAP-Token": hardening.sign_token(groom_id)}
 r = client.post("/api/profile/update", json={"tsap_id": groom_id, "job": "Housewife / Homemaker (గృహిణి)"}, headers=_owner)

@@ -66,7 +66,7 @@ def reg(name, gender, phone, marital, children=None, age="27"):
              marital_status=marital)
     if children is not None:
         d["children"] = children
-    return client.post("/api/register", data=d)
+    return client.post("/api/register", data={**d, "email": "suite-registration@example.invalid"})
 
 
 # ═══════════════════════════════════════════════════════════════════════════

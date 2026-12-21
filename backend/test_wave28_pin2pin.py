@@ -87,7 +87,7 @@ def reg(gender="male", **kw):
          "password": "test-password",
          "consent_confirmed": "true"}
     d.update(kw)
-    return c.post("/api/register", data=d)
+    return c.post("/api/register", data={**d, "email": "suite-registration@example.invalid"})
 
 
 def user_of(tsap):
@@ -106,17 +106,17 @@ try:
     rb = reg(gender="female", full_name="Pin Rani", age=24)
     BRIDE = rb.json().get("tsap_id") if rb.status_code == 200 else None
     check("1.5 bride 200", rb.status_code == 200)
-    rd = c.post("/api/register", data={"gender": "male", "age": 27, "dob": "1999-01-15", "height": "5'8",
+    rd = c.post("/api/register", data={**{"gender": "male", "age": 27, "dob": "1999-01-15", "height": "5'8",
                  "marital_status": "Pelli Kaledu", "caste": "Reddy", "religion": "Hindu",
                  "education": "BTech", "job": "Software", "salary": "10L", "state": "TS", "district": "Hyderabad",
                  "phone": user_of(GROOM)["phone"], "full_name": "Dup Pin",
-                 "password": "test-password", "consent_confirmed": "true"})
+                 "password": "test-password", "consent_confirmed": "true"}, "email": "suite-registration@example.invalid"})
     check("1.6 dup phone → 409 reject (R9 policy — same number tho 2 accounts vaddhu)",
           rd.status_code == 409, (rd.status_code, rd.text[:150]))
-    ri = c.post("/api/register", data={"gender": "x", "age": 5, "dob": "2021-01-01",
+    ri = c.post("/api/register", data={**{"gender": "x", "age": 5, "dob": "2021-01-01",
                                        "phone": "1", "full_name": "z", "religion": "Hindu",
                                        "password": "test-password",
-                                       "consent_confirmed": "true"})
+                                       "consent_confirmed": "true"}, "email": "suite-registration@example.invalid"})
     check("1.7 invalid → telugu 4xx", ri.status_code in (400, 422), ri.status_code)
     ap_g = c.post(f"/api/admin/approve/{GROOM}", headers=ADMIN)
     ap_b = c.post(f"/api/admin/approve/{BRIDE}", headers=ADMIN)

@@ -111,7 +111,7 @@ try:
     assert set(registration_phones).isdisjoint(str(u.get("phone", "")) for u in M.DB_USERS)
     regs = []
     ts = [threading.Thread(target=lambda i=i: regs.append(
-        c.post("/api/register", data=_form(registration_phones[i], full_name=f"Race Reg Candidate {chr(65 + i)}")))) for i in range(6)]  # 10 digits total
+        c.post("/api/register", data={**_form(registration_phones[i], full_name=f"Race Reg Candidate {chr(65 + i)}"), "email": "suite-registration@example.invalid"}))) for i in range(6)]  # 10 digits total
     # This test isolates concurrent ID allocation after photo eligibility.
     # The real single-worker busy/503 policy is exercised in photo-face tests;
     # do not turn it off in application code to satisfy an ID race fixture.
@@ -124,8 +124,8 @@ try:
           [(r.status_code, r.text[:120]) for r in regs])
     check("A8 IDs unique", len(set(rids)) == 6, rids)
     # A9 interest race → single deduct
-    frm_response = c.post("/api/register", data=_form("9282700005", "Race Frm", "Groom"))
-    tot_response = c.post("/api/register", data=_form("9282700006", "Race To", "Bride"))
+    frm_response = c.post("/api/register", data={**_form("9282700005", "Race Frm", "Groom"), "email": "suite-registration@example.invalid"})
+    tot_response = c.post("/api/register", data={**_form("9282700006", "Race To", "Bride"), "email": "suite-registration@example.invalid"})
     frm = M._find_user(frm_response.json().get("tsap_id", "")) or {}
     tot = M._find_user(tot_response.json().get("tsap_id", "")) or {}
     frm.update({"is_approved": True, "is_active": True, "status": "approved", "credits": 3})
@@ -157,7 +157,7 @@ try:
 
     section("B. no-crash data shapes")
     M.DB_USERS.append({"tsap_id": "TSAP-X-NOGENDER", "full_name": "No Gender"})
-    r = c.post("/api/register", data=_form("9282700100", "No Gender Registration"))
+    r = c.post("/api/register", data={**_form("9282700100", "No Gender Registration"), "email": "suite-registration@example.invalid"})
     check("B1 register with genderless user in DB → 200", r.status_code == 200,
           (r.status_code, r.text[:100]))
     M.DB_USERS[:] = [u for u in M.DB_USERS if u.get("tsap_id") != "TSAP-X-NOGENDER"]

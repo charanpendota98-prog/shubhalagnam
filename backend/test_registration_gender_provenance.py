@@ -38,6 +38,8 @@ class RegistrationGenderProvenance(unittest.TestCase):
             'district': 'Nalgonda', 'state': 'TS', 'full_name': 'Synthetic Provenance ' + chr(65 + n),
             'phone': f'900004{n:04d}', 'job': 'Teacher', 'education': 'BEd', 'salary': '40k',
             'password': 'SyntheticSignup123!', 'dob': '1999-06-15', 'religion': 'Hindu',
+            # The register route requires an address now, so this synthetic signup carries one.
+            'email': f'synthetic.provenance.{n:04d}@example.invalid',
             'consent_confirmed': 'true', 'photo_consent_confirmed': 'true',
         }
         if registrant is not None:

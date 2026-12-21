@@ -133,7 +133,7 @@ def reg(name, phone, **over):
              family_status="Middle Class", about_myself=ABOUT_OK, photo_private="false",
              consent_confirmed="true", photo_consent_confirmed="true")
     d.update(over)
-    return client.post("/api/register", data=d)
+    return client.post("/api/register", data={**d, "email": "suite-registration@example.invalid"})
 
 
 TID = reg("Wave Seventeen Photo", "9963222201").json().get("tsap_id", "")

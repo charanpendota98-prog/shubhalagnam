@@ -65,7 +65,7 @@ def reg(name, phone, **over):
              marital_status="Pelli Kaledu", family_status="Middle Class",
              about_myself=ABOUT_OK)
     d.update(over)
-    return client.post("/api/register", data=d)
+    return client.post("/api/register", data={**d, "email": "suite-registration@example.invalid"})
 
 
 # ═══════════════════════════════════════════════════════════════════════════
