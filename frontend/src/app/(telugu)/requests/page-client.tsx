@@ -246,10 +246,11 @@ export default function RequestsPage({ initialSession }: { initialSession?: Init
       return;
     }
     // The session the server just verified has ended (revoked, expired, signed out in
-    // another tab). Drop the id the server seeded - never one the member typed.
+    // another tab). Drop the id the server seeded - never one the member typed - and
+    // fall through: an explicit ?id= still decides which dashboard a signed-out visitor
+    // loads, exactly as it did before the session was read on the server.
     if (probeSaysSignedOut) {
       setMyId((current) => (current && current === serverTsapId ? "" : current));
-      return;
     }
     if (urlIdApplied.current) return;
     urlIdApplied.current = true;

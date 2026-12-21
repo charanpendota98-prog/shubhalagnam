@@ -84,3 +84,16 @@ test('a probe that got no answer cannot assert signed out', () => {
   assert.match(client, /probeSaysSignedOut = sessionReady && !authenticated && !probeFailed/,
     'the page must exclude a failed probe from "signed out"');
 });
+
+test('the ?id= fallback still applies when the session is signed out', () => {
+  // Regression from the first cut: clearing the server-seeded id on a signed-out page
+  // returned early, so the ?id= branch never ran and a link to /requests?id=... stopped
+  // loading that dashboard (tests/request-safety-actions.spec.ts:176).
+  const client = read(CLIENT);
+  const at = client.indexOf('if (probeSaysSignedOut) {');
+  assert.ok(at > 0, 'the signed-out clear must exist');
+  const url = client.indexOf('if (urlIdApplied.current) return;', at);
+  assert.ok(url > at, 'the ?id= branch must follow the signed-out clear');
+  const between = client.slice(at, url);
+  assert.doesNotMatch(between, /return;/, 'clearing the seeded id must not skip the ?id= fallback');
+});
