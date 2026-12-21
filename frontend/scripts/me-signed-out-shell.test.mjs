@@ -43,7 +43,7 @@ test('a signed-out caller gets the login gate, not the account shell', () => {
 test('both early returns come before the member toolbar', () => {
   // The toolbar button itself, not the "Hide profile from public search" confirm inside the
   // dialog that only opens when a member clicks it.
-  const label = src.indexOf('<span>{te ? "ప్రొఫైల్ దాచు" : "Hide profile"}</span>');
+  const label = src.indexOf('te ? "ప్రొఫైల్ దాచు" : "Hide profile"');
   assert.ok(label > 0, 'the member toolbar must still exist for signed-in members');
   assert.ok(src.indexOf('if (!sessionReady) return (') < label, 'the unresolved guard must precede the toolbar');
   assert.ok(src.indexOf('if (!sessionAuthenticated) return (') < label, 'the signed-out guard must precede the toolbar');

@@ -115,6 +115,7 @@ section("C–D. FILTER + FIELDS")
 for _u in main.DB_USERS:
     if _u.get("tsap_id") in (DID, NID, WID):
         _u["is_approved"] = True
+        _u["status"] = "approved"
 # Simulate a pre-normalization record whose first-marriage row still has stale data.
 nu["children"] = "2"
 sr = client.get("/api/search?children=2&limit=100", headers=AUTH16).json().get("results", [])

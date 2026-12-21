@@ -898,7 +898,11 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
     elif action == "reject":
         user["is_approved"] = False
         user["status"] = "rejected"
+        # The note is shown to the member verbatim, and the date with it: a note
+        # with no date reads as a standing judgement rather than a decision made
+        # on a day. The note itself is never rewritten here or on a resubmission.
         user["reject_note"] = note
+        user["rejected_at"] = datetime.utcnow().isoformat()
         user["publish_queued"] = False
         if not _persist_core_state():
             user.clear()
@@ -4432,6 +4436,11 @@ async def register(
                 #    OTP verify ayithe matrame VERIFIED_PHONES lo untundi (bypass closed).
                 "phone_verified": (phone in VERIFIED_PHONES),
                 "is_approved": False,
+                # Registration writes the state explicitly. It used to be implied
+                # by "not approved", and the owner's own profile payload then
+                # carried no status at all - so every consumer reading status saw
+                # nothing and the pending badge #533 added was unreachable.
+                "status": "pending",
                 "review_state": review_gate.DRAFT,
                 "photo_private": bool(photo_private),
                 "privacy_mode": "private" if photo_private else "public",
@@ -12862,6 +12871,17 @@ def submit_profile_for_review(tsap_id: str, request: Request = None):
         raise HTTPException(400, {"reason": "PROFILE_INCOMPLETE", "review": block,
                                   "message_en": "Fill the missing fields before sending your profile for review.",
                                   "message_te": "రివ్యూకి పంపే ముందు మిగిలిన వివరాలు నింపండి."})
+    # A resubmission has to land in the queue a reviewer actually works from. That
+    # queue filters on status (control_profile_queue compares status), and
+    # review_gate.submit only sets review_state, so a rejected member's resubmit
+    # used to leave status "rejected": the member was told it went for review and
+    # no reviewer ever saw it. Put it back to "pending", which is the state every
+    # new profile enters review in, and keep the rejection on record for audit -
+    # the note is not overwritten and the prior status is kept.
+    if str(u.get("status") or "").strip().lower() == "rejected":
+        u["status_before_resubmit"] = "rejected"
+        u["resubmitted_at"] = datetime.utcnow().isoformat()
+        u["status"] = "pending"
     if not _persist_core_state():
         u.clear(); u.update(before)
         raise HTTPException(503, "Your submission could not be saved safely. Please try again.")

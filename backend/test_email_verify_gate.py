@@ -65,6 +65,13 @@ def make(name, gender, gothram, email):
     j = r.json()
     u = next(x for x in main.DB_USERS if x["tsap_id"] == j["tsap_id"])
     u["is_approved"] = True
+    # Approval is stated in two places now. /api/register writes status "pending"
+    # explicitly (it used to be implied by is_approved being False), and
+    # _is_approved_profile refuses on status BEFORE it reads is_approved - so a
+    # fixture that sets only the flag is a member with status pending, which is not
+    # an approved member and is refused at /api/interest/send before the email gate
+    # is ever reached. This test means "an approved member", so it says so.
+    u["status"] = "approved"
     return u, {"X-Tsap-Token": j.get("auth_token", "")}
 
 
