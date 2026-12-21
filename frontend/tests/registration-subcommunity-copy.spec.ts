@@ -43,7 +43,9 @@ for(const lang of ['en','te'] as const)for(const width of [390,1280])test(`sub-c
 
 // Same class of risk on a different field: the email hint is picked by a locale
 // branch, not by the copy map, so a wrong branch would show the Telugu hint in
-// English mode and nothing would fail.
+// English mode and nothing would fail. The pin names the CURRENT promise - the field is
+// required because it is the only recovery channel - so a copy change has to be made
+// here deliberately rather than sliding through.
 for(const lang of ['en','te'] as const)test(`email recovery hint ${lang}`,async({page})=>{
  await page.setViewportSize({width:390,height:1200});
  await page.addInitScript((l)=>localStorage.setItem('tsap_lang',l),lang);
@@ -53,7 +55,7 @@ for(const lang of ['en','te'] as const)test(`email recovery hint ${lang}`,async(
  });
  await page.goto(localeHref('/register',lang));
  const hint=lang==='en'
-   ?'Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable.'
-   :'ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు.';
+   ?'We need this so you can get back in if you forget your password. Recovery goes to a verified address.'
+   :'పాస్‌వర్డ్ మర్చిపోతే తిరిగి లోపలికి రావడానికి ఇది కావాలి. వెరిఫై చేసిన ఈమెయిల్‌కే రికవరీ లింక్ వెళ్తుంది.';
  await expect(page.getByText(hint,{exact:false}).first()).toBeVisible({timeout:20000});
 });
