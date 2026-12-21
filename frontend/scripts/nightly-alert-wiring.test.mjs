@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { decide, parseArgs } from "../../scripts/nightly-alert.mjs";
+import { decide, parseArgs, phoneVerificationLine } from "../../scripts/nightly-alert.mjs";
 
 const WORKFLOW = fs.readFileSync(
   path.resolve(import.meta.dirname, "..", "..", ".github", "workflows", "nightly-live.yml"),
@@ -78,4 +78,23 @@ test("the two checks the nightly exists for are still in it", () => {
 test("parseArgs refuses a flag with no value instead of sending 'undefined' to GitHub", () => {
   assert.throws(() => parseArgs(["--served"]), /needs a value/);
   assert.deepEqual(parseArgs(["--served", "failure", "--repo", "success"]), { served: "failure", repo: "success" });
+});
+
+test("the phone-verification line fires only when members cannot verify", () => {
+  assert.equal(phoneVerificationLine({ phone_verification: { capability: "off" } }), "success");
+  assert.equal(phoneVerificationLine({ phone_verification: { capability: "on", alert: { fire: false } } }), "success");
+  assert.equal(phoneVerificationLine({ phone_verification: { capability: "on", alert: { fire: true } } }), "fail");
+  assert.equal(phoneVerificationLine(null), "unknown");
+  assert.equal(phoneVerificationLine({}), "unknown");
+});
+
+test("a failing phone line opens the same one issue, and a quiet night still does nothing", () => {
+  assert.deepEqual(decide({ served: "success", repo: "success", phone: "success" }), { action: "none" });
+  const opened = decide({ served: "success", repo: "success", phone: "fail" });
+  assert.equal(opened.action, "open");
+  assert.match(opened.body, /phone-verify=fail/);
+  const updated = decide({ served: "success", repo: "success", phone: "fail", openIssue: 42 });
+  assert.equal(updated.action, "update");
+  assert.equal(updated.number, 42);
+  assert.deepEqual(decide({ served: "success", repo: "success" }), { action: "none" });
 });

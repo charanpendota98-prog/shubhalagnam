@@ -85,6 +85,30 @@ def _email_send(phone: str, text: str, users: Optional[List[Dict]] = None) -> Di
         return {"ok": False, "detail": f"email_err:{str(e)[:60]}"}
 
 
+def _sms_delivery_id(body: str) -> str:
+    """The provider's own id for the message, when the body carries one."""
+    text = (body or "").strip()
+    if not text:
+        return ""
+    try:
+        import json as _json
+        data = _json.loads(text)
+    except Exception:
+        data = None
+    if isinstance(data, dict):
+        for key in ("request_id", "message_id", "id", "messageId"):
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+            if isinstance(value, (int, float)):
+                return str(value)
+        return ""
+    # MSG91 answers with a bare message id; Fast2SMS with a request id.
+    if len(text) <= 64 and " " not in text and text.isalnum():
+        return text
+    return ""
+
+
 def _sms_send(phone: str, text: str) -> Dict[str, Any]:
     """SMS provider (MSG91/Fast2SMS) — env keys ఉంటే మాత్రమే (trial free)."""
     key = os.getenv("MSG91_KEY", "").strip() or os.getenv("FAST2SMS_KEY", "").strip()
@@ -108,19 +132,102 @@ def _sms_send(phone: str, text: str) -> Dict[str, Any]:
         req = urllib.request.Request(url, method="GET",
                                      headers={"User-Agent": "manavivaha-otp/1.0"})
         with urllib.request.urlopen(req, timeout=12) as resp:
-            body = resp.read()[:200].decode("utf-8", "replace")
-        if resp.status == 200 and "error" not in body.lower():
-            return {"ok": True, "detail": "sms_sent"}
-        return {"ok": False, "detail": f"sms_api:{body[:60]}"}
+            body = resp.read()[:300].decode("utf-8", "replace")
+        if resp.status != 200 or "error" in body.lower():
+            return {"ok": False, "detail": f"sms_api:{body[:60]}"}
+        # A 200 is not a delivery. Call it sent only when the body carries an id
+        # we can point at later; otherwise say unconfirmed, because the old
+        # "no error in the body" test told the member the code was sent while
+        # the trace recorded a healthy send for a message that never left.
+        ident = _sms_delivery_id(body)
+        if ident:
+            return {"ok": True, "detail": f"sms_id:{ident[:24]}"}
+        return {"ok": False, "unconfirmed": True, "detail": f"sms_unconfirmed:{body[:60]}"}
     except Exception as e:
         return {"ok": False, "detail": f"sms_err:{str(e)[:60]}"}
+
+
+# Every name send_otp() knows how to attempt. A name outside this set is
+# skipped by the dispatch below, which makes a typo in OTP_CHANNELS behave
+# exactly like configuring nothing at all: phone verification silently off, with
+# no error anywhere. The probe exists to tell those two states apart.
+CHANNEL_ALIASES = {"wa": "wa", "whatsapp": "wa", "telegram": "telegram", "tg": "telegram",
+                   "email": "email", "sms": "sms"}
+
+
+def configured_channels() -> List[str]:
+    """The raw OTP_CHANNELS entries, in order, exactly as configured."""
+    return [c.strip().lower() for c in os.getenv("OTP_CHANNELS", "wa,telegram,sms").split(",") if c.strip()]
+
+
+def channel_readiness() -> Dict[str, Any]:
+    """What can be attempted right now, without attempting anything.
+
+    Reads environment only: no network, no send, no state change. Each configured
+    name comes back recognised or not, and ready or not with a reason, so an
+    operator can tell "nobody configured a channel" from "a channel name is
+    misspelt" from "the channel is configured and missing a key".
+    """
+    configured = configured_channels()
+    recognised: List[str] = []
+    unknown: List[str] = []
+    ready: List[str] = []
+    not_ready: Dict[str, str] = {}
+    for name in configured:
+        canonical = CHANNEL_ALIASES.get(name)
+        if not canonical:
+            unknown.append(name)
+            continue
+        if canonical not in recognised:
+            recognised.append(canonical)
+        if canonical in ready or canonical in not_ready:
+            continue
+        ok, reason = _channel_ready(canonical)
+        if ok:
+            ready.append(canonical)
+        else:
+            not_ready[canonical] = reason
+    return {"configured": configured, "recognised": recognised, "unknown": unknown,
+            "ready": ready, "not_ready": not_ready,
+            "can_attempt_send": bool(ready)}
+
+
+def _channel_ready(channel: str) -> tuple:
+    if channel == "wa":
+        mode = os.getenv("WHATSAPP_MODE", "off").strip().lower()
+        if mode not in ("bridge", "cloud_api"):
+            return False, f"WHATSAPP_MODE={mode or 'off'}"
+        if mode == "bridge" and not os.getenv("WHATSAPP_BRIDGE_URL", "").strip():
+            return False, "WHATSAPP_BRIDGE_URL missing"
+        return True, ""
+    if channel == "telegram":
+        if not os.getenv("BOT_TOKEN", "").strip():
+            return False, "BOT_TOKEN missing"
+        return True, ""
+    if channel == "email":
+        mode = os.getenv("EMAIL_MODE", "off").strip().lower()
+        if mode not in ("resend", "on", "live"):
+            return False, f"EMAIL_MODE={mode or 'off'}"
+        if not os.getenv("RESEND_API_KEY", "").strip():
+            return False, "RESEND_API_KEY missing"
+        return True, ""
+    if channel == "sms":
+        if os.getenv("MSG91_KEY", "").strip():
+            if not os.getenv("MSG91_TEMPLATE", "").strip():
+                return False, "MSG91_TEMPLATE missing (DLT template id)"
+            return True, ""
+        if os.getenv("FAST2SMS_KEY", "").strip():
+            return True, ""
+        return False, "MSG91_KEY / FAST2SMS_KEY missing"
+    return False, "unknown_channel"
 
 
 def send_otp(phone: str, code: str, users: Optional[List[Dict]] = None) -> Dict[str, Any]:
     """Try configured delivery channels only; never expose the OTP as a fallback."""
     text = OTP_TEXT.format(code=code)
-    order = [c.strip().lower() for c in os.getenv("OTP_CHANNELS", "wa,telegram,sms").split(",") if c.strip()]
+    order = configured_channels()
     tried: Dict[str, str] = {}
+    unknown: List[str] = []
     for ch in order:
         if ch in ("wa", "whatsapp"):
             result = _wa_send(phone, text)
@@ -131,12 +238,21 @@ def send_otp(phone: str, code: str, users: Optional[List[Dict]] = None) -> Dict[
         elif ch == "sms":
             result = _sms_send(phone, text)
         else:
+            # Keep the misspelt name rather than dropping it: "no channel
+            # configured" and "a channel name nobody recognises" are different
+            # operator mistakes and only one of them looks like a decision.
+            unknown.append(ch)
             continue
         tried[ch] = str(result.get("detail", ""))
         if result.get("ok"):
             return {"ok": True, "channel": ch if ch != "tg" else "telegram",
-                    "detail": result.get("detail", ""), "tried": tried}
-    return {"ok": False, "channel": "none", "detail": "no_channel_configured", "tried": tried}
+                    "detail": result.get("detail", ""), "tried": tried, "unknown": unknown}
+        if result.get("unconfirmed"):
+            return {"ok": False, "unconfirmed": True,
+                    "channel": ch if ch != "tg" else "telegram",
+                    "detail": result.get("detail", ""), "tried": tried, "unknown": unknown}
+    detail = "no_channel_configured" if not unknown else f"unknown_channel:{','.join(unknown)[:40]}"
+    return {"ok": False, "channel": "none", "detail": detail, "tried": tried, "unknown": unknown}
 
 
 CHANNEL_TELUGU = {
