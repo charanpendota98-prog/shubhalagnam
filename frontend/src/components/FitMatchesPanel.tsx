@@ -8,7 +8,6 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import FitChoicesPanel from "@/components/FitChoicesPanel";
 import { apiGet } from "@/lib/api";
-import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
 import { FIT_COPY, FIT_INITIAL, fitPanelReducer, fitRowView, hiddenCounterLine, sortParam } from "@/lib/match-fit-copy.mjs";
 
@@ -80,7 +79,7 @@ export default function FitMatchesPanel() {
           return (
             <li key={`${String(r.tsap_id)}-${idx}`} className="rounded-xl border border-gold/25 p-3">
               <Link href={v.href} className="block">
-                <p className="truncate text-[13px] font-bold">{firstName(r.full_name) === "—" ? r.tsap_id : firstName(r.full_name)}{r.age ? ` • ${r.age}y` : ""}</p>
+                <p className="truncate text-[13px] font-bold">{String(r.full_name || "").trim() || r.tsap_id}{r.age ? ` • ${r.age}y` : ""}</p>
                 <p className="truncate text-[11px] text-gray-600">{[r.caste, r.district].filter(Boolean).join(" • ")}</p>
               </Link>
               {v.line ? <p className="mt-1 text-[12px] font-bold text-maroon">{v.line}</p> : null}

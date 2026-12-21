@@ -57,7 +57,6 @@ import { readMatchPage } from "@/lib/match-response";
 import QuickLead from "@/components/QuickLead";
 import { useSession } from "@/lib/auth";
 import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson } from "@/lib/api";
-import { firstName } from "@/lib/names";
 import TopPicks from "@/components/TopPicks";
 import FitMatchesPanel from "@/components/FitMatchesPanel";
 import { fitPanelEnabled } from "@/lib/match-fit-copy.mjs";
@@ -1073,7 +1072,7 @@ export default function MatchesPage() {
     ].filter(Boolean);
     const brand = te ? "మన వివాహ (Mana Vivaha)" : "Mana Vivaha (మన వివాహ)";
     return [
-      `🙏 ${brand} ${te ? "ప్రొఫైల్" : "profile"} — ${firstName(row.full_name)} (${row.tsap_id})`,
+      `🙏 ${brand} ${te ? "ప్రొఫైల్" : "profile"} — ${String(row.full_name || "").trim() || row.tsap_id} (${row.tsap_id})`,
       details.join(" • "),
       te ? "సభ్యులు ఇచ్చిన వివరాలు; స్వతంత్రంగా కన్ఫర్మ్ చేయండి." : "Member-submitted details; verify independently.",
       `${te ? "పూర్తి వివరాలు" : "Full details"}: ${SITE_CONFIG.siteUrl}/search/${row.tsap_id}`,
@@ -1117,7 +1116,7 @@ export default function MatchesPage() {
             {/* Avatar / Photo */}
             <div className="relative shrink-0">
               {photo ? (
-                <Image src={photo} alt={firstName(row.full_name)} width={96} height={112} unoptimized className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl object-cover border border-gold/40 shadow-xs" />
+                <Image src={photo} alt={String(row.full_name || "").trim()} width={96} height={112} unoptimized className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl object-cover border border-gold/40 shadow-xs" />
               ) : (
                 <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl bg-amber-50/80 border border-gold/40 flex flex-col items-center justify-center text-3xl shadow-inner text-maroon">
                   <UserRound aria-hidden="true" className="h-7 w-7" />
@@ -1139,7 +1138,7 @@ export default function MatchesPage() {
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <Link href={`/search/${row.tsap_id}`} className="min-w-0 flex-1 break-words font-extrabold text-sm sm:text-base text-navy hover:text-maroon flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span className="break-words">{firstName(row.full_name) || row.tsap_id}</span>
+                  <span className="break-words">{String(row.full_name || "").trim() || row.tsap_id}</span>
                   <span className="break-all font-mono text-[10px] font-semibold text-slate-600">({row.tsap_id})</span>
                 </Link>
 
