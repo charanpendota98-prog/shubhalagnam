@@ -12702,6 +12702,17 @@ def submit_profile_for_review(tsap_id: str, request: Request = None):
         raise HTTPException(400, {"reason": "PROFILE_INCOMPLETE", "review": block,
                                   "message_en": "Fill the missing fields before sending your profile for review.",
                                   "message_te": "రివ్యూకి పంపే ముందు మిగిలిన వివరాలు నింపండి."})
+    # A resubmission has to land in the queue a reviewer actually works from. That
+    # queue filters on status (control_profile_queue compares status), and
+    # review_gate.submit only sets review_state, so a rejected member's resubmit
+    # used to leave status "rejected": the member was told it went for review and
+    # no reviewer ever saw it. Put it back to "pending", which is the state every
+    # new profile enters review in, and keep the rejection on record for audit -
+    # the note is not overwritten and the prior status is kept.
+    if str(u.get("status") or "").strip().lower() == "rejected":
+        u["status_before_resubmit"] = "rejected"
+        u["resubmitted_at"] = datetime.utcnow().isoformat()
+        u["status"] = "pending"
     if not _persist_core_state():
         u.clear(); u.update(before)
         raise HTTPException(503, "Your submission could not be saved safely. Please try again.")
