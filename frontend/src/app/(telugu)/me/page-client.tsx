@@ -2593,7 +2593,7 @@ function VoicePanel({ myId }: { myId: string }) {
         setVoicePrivate(!voicePrivate);
         setMsg({ ok: true, text: !voicePrivate
           ? (te ? "వాయిస్ ఇప్పుడు PRIVATE - మీరు + staff మాత్రమే వినగలరు." : "Voice intro is now PRIVATE - only you and authorized staff can hear it.")
-          : (te ? "ఇప్పుడు approved matches మీ వాయిస్ వినగలరు." : "Approved matches can now hear your voice intro.") });
+          : (te ? "ఇప్పుడు లాగిన్ అయిన సభ్యులు మీ వాయిస్ పరిచయం వినగలరు." : "Signed-in members can now hear your voice intro.") });
       } else {
         setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "సెట్టింగ్ మార్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The setting could not be changed. Please try again.") });
       }

@@ -60,6 +60,10 @@ MEMBER = {
 TEASER_ALLOWED = {
     "profile_for", "gender", "age", "marital_status", "district", "state",
     "has_photo", "photo_url", "boosted", "teaser",
+    # The voice note's opt-in state, added 2026-12-21 with the session rule for member
+    # media: an anonymous visitor is told there is something to hear once they sign in,
+    # and the URL itself is only served to a signed-in member.
+    "has_voice",
 }
 FORBIDDEN = (
     "full_name", "tsap_id", "caste", "sub_caste", "education", "job", "company",

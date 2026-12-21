@@ -126,7 +126,7 @@ PUBLIC_FIELDS = {
         # here, so the gate could not see them; the anonymous probe below now checks
         # this list against what a signed-out caller actually receives.
         "teaser", "signin_required",
-        "profile.teaser", "profile.boosted",
+        "profile.teaser", "profile.boosted", "profile.has_voice",
     },
 }
 

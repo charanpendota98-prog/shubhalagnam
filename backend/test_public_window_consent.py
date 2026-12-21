@@ -42,7 +42,11 @@ IDENTITY_KEYS = {"full_name", "caste", "sub_caste", "education", "education_deta
 # no client ever read it, and `boosted` carries the same fact.
 ALLOWED_KEYS = {"profile_for", "gender", "age", "marital_status", "district", "state",
                 "has_photo", "photo_url", "selfie_verified", "id_verified",
-                "boosted", "teaser"}
+                "boosted", "teaser",
+                # The voice note's opt-in state, added 2026-12-21 with the session rule for
+                # member media: a visitor is told there is something to hear once they sign
+                # in. It is a boolean about the member's own choice, not content.
+                "has_voice"}
 
 
 def member(tsap_id: str, **overrides) -> dict:
