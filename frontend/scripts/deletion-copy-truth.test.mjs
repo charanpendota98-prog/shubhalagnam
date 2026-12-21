@@ -1,16 +1,26 @@
-// The delete page copy and the delete endpoint must describe the same act.
-// If the endpoint starts erasing media (or stops keeping the prior state, so a
-// deleted profile can no longer be shown again), this fails and names the
-// sentence that has to change with it. Same in the other direction: the copy
-// may not claim permanence or erasure the endpoint does not do.
+// The deletion copy and the deletion endpoints must describe the same acts.
+//
+// Two member-facing actions exist now, and this guard keeps each sentence tied to
+// the code behind it:
+//   HIDE PROFILE closes the listing and keeps the record — the member can sign in
+//   again and show it again.
+//   DELETE MY ACCOUNT erases the person after a stated 30-day window — the sweep in
+//   backend/main.py (_erase_account_now) unlinks the photographs, and the profile
+//   row keeps only an opaque id.
+// If either side moves, this fails and names the sentence that has to change with
+// it. A guard that pins prose locks in a lie as easily as a truth, so each test
+// below pins a fact that is checkable against the code it names.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
 const api = fs.readFileSync(new URL("../../backend/main.py", import.meta.url), "utf8");
+const erasureModule = fs.readFileSync(new URL("../../backend/erasure.py", import.meta.url), "utf8");
+const supportKb = fs.readFileSync(new URL("../../backend/support_kb.py", import.meta.url), "utf8");
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
 const privacy = read("../src/app/(telugu)/privacy/page-client.tsx");
 const dataDeletion = read("../src/app/(telugu)/data-deletion/page-client.tsx");
+const accountPage = read("../src/app/(telugu)/me/page-client.tsx");
 
 function endpoint(name) {
   const start = api.indexOf(`def ${name}(`);
@@ -20,75 +30,92 @@ function endpoint(name) {
   return api.slice(start, next);
 }
 
+function functionBody(name) {
+  const start = api.indexOf(`def ${name}(`);
+  assert.ok(start > 0, `${name} not found in backend/main.py`);
+  const next = api.indexOf("\ndef ", start + 1);
+  return api.slice(start, next > start ? next : undefined);
+}
+
 const del = endpoint("delete_user_account");
+const sweep = functionBody("_erase_account_now");
+const restore = endpoint("restore_profile_visibility");
 
-// Every way this codebase erases a stored file.
-const ERASURE = [
-  /os\.remove\(/,
-  /\.unlink\(/,
-  /shutil\.rmtree/,
-  /delete_media/,
-  /erase_media/,
-  /purge_media/,
-  /remove_media/,
-];
-
-test("the delete endpoint keeps media, so the copy may say it is kept", () => {
-  for (const pattern of ERASURE) {
+test("hide still keeps the media, so the hide copy may say it is kept", () => {
+  // The hide path must not unlink anything: it is the action that retains data.
+  for (const pattern of [/os\.remove\(/, /\.unlink\(/, /shutil\.rmtree/, /purge_media/]) {
     assert.ok(
       !pattern.test(del),
-      `delete_user_account now erases stored files (${pattern}). The delete copy on /privacy and /data-deletion says photos and the voice intro are kept; change one side or the other before shipping.`,
+      `delete_user_account itself now erases stored files (${pattern}). Erasure belongs to the sweep; if the hide path starts deleting, the copy on /privacy and /data-deletion that says photo files are kept becomes false.`,
     );
   }
   assert.match(del, /preserved like other account records/);
 });
 
-test("a deleted profile can be shown again, so the copy may not say permanent", () => {
-  assert.match(del, /user\["hidden_from_status"\] = user\.get\("status"\)/);
-  const restore = endpoint("restore_profile_visibility");
-  assert.match(restore, /status not in \{"deleted", "married_fixed", "hidden"\}/);
-  assert.match(restore, /user\["status"\] = prior_status if prior_status in \{"active", "approved"\}/);
+test("the erasure sweep really removes the files the copy says it removes", () => {
+  assert.match(sweep, /os\.remove\(/, "the erasure sweep no longer unlinks stored files");
+  assert.match(sweep, /ERASURE\.media_files_for/, "the sweep no longer finds this member's media");
+  assert.match(erasureModule, /KEEP_FIELDS/, "the erasure module no longer decides which fields survive");
+  assert.match(erasureModule, /def blank_profile/, "the profile-blanking step is gone");
   for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
-    assert.ok(!source.includes("శాశ్వతం"), `${name} claims the deletion is permanent`);
-    assert.ok(!/permanent(?:ly)?\b/i.test(source), `${name} claims the deletion is permanent`);
+    assert.ok(
+      /photograph|photo file|ఫోటో/i.test(source),
+      `${name} no longer mentions photographs, so the member is not told what is erased`,
+    );
   }
 });
 
-test("the endpoint does not claim full erasure", () => {
-  assert.ok(!/erase all (?:profile|stored)/i.test(del.replace(/does not erase all[^"]*/g, "")));
-  assert.match(del, /does not erase all profile, payment, audit, or archive records/);
+test("a hidden profile can be shown again, an erased one cannot", () => {
+  assert.match(restore, /ERASURE\.is_erased\(user\)/, "restore no longer refuses an erased account");
+  assert.match(restore, /ERASURE\.cancel\(user\)/, "restore no longer cancels a scheduled erasure");
+  assert.match(restore, /"deleted"/, "restore no longer accepts a hidden (deleted) profile");
+  assert.match(restore, /hidden_from_status/, "restore no longer reads the recorded prior status");
 });
 
-// The copy pins FACTS, not sentences. An earlier version of this file pinned the
-// exact wording of the delete sentence, which meant the guard enforced whatever the
-// sentence said - including a sentence that told members a delete ends their sessions
-// when the account page's only control sends no intent and therefore hides. A guard
-// that pins prose locks in a lie as easily as a truth. These pin the four facts the
-// member is told, and each one is checkable against the endpoint below.
+test("the delete endpoint does not claim the record is kept", () => {
+  assert.ok(
+    !/does not erase all profile, payment, audit, or archive records/.test(del),
+    "delete_user_account still tells the member that delete keeps every record",
+  );
+  assert.match(del, /ERASURE\.begin\(user\)/, "the delete intent no longer schedules an erasure");
+});
+
+// The four facts a member is told, in both locales, on both pages. Each is
+// checkable against the endpoint named beside it.
 const FACTS = {
-  reversibleClose: {
-    en: "sign in again",
-    te: "sign in చేసి",
-    why: "close is reversible by the member",
-  },
-  eraseIsRequest: {
-    en: "erasure request",
-    te: "erasure request",
-    why: "erasure goes through a request, not a control",
-  },
-  eraseIsFinal: {
-    en: "cannot be undone",
-    te: "వెనక్కి తీసుకోలేరు",
-    why: "erasure is not reversible",
-  },
-  filesAreKept: {
+  hideKeepsFiles: {
     en: "photo files",
     te: "ఫోటో ఫైళ్లు",
-    why: "stored files are kept by close",
+    why: "a hide keeps the uploaded files (delete_user_account preserves them)",
+  },
+  hideIsReversible: {
+    en: "sign in again",
+    te: "sign in చేసి",
+    why: "a hide is reversible by the member (restore_profile_visibility)",
+  },
+  deleteIsSelfService: {
+    en: "Delete my account",
+    te: "Delete my account",
+    why: "the account page offers the erasure (me/page-client.tsx posts intent delete)",
+  },
+  deleteIsFinal: {
+    en: "cannot be undone",
+    te: "తిరిగి పొందడం సాధ్యం కాదు",
+    why: "erasure is not reversible after it runs",
+  },
+  paymentIsKept: {
+    en: "payment",
+    te: "payment",
+    why: "payment rows are kept for the statutory period",
+  },
+  graceIsStated: {
+    en: "30 days",
+    te: "30 రోజుల",
+    why: "the grace window is stated, not discovered",
   },
 };
 
-test("both pages state the same four facts in both locales", () => {
+test("both pages state the same facts in both locales", () => {
   for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
     for (const [fact, forms] of Object.entries(FACTS)) {
       assert.ok(source.includes(forms.en), `${name} (English) is missing the fact "${fact}": ${forms.why}`);
@@ -97,32 +124,49 @@ test("both pages state the same four facts in both locales", () => {
   }
 });
 
-test("no page claims the account page's control ends the session", () => {
-  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
-    assert.ok(!/ends your sessions/.test(source), `${name} says a member action ends their sessions`);
-    assert.ok(!/మీ సెషన్లు ముగుస్తాయి/.test(source), `${name} says a member action ends their sessions`);
-  }
-});
-
-test("no page points at a delete control the account page does not offer", () => {
-  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
-    assert.ok(
-      !/delete option on the account page/i.test(source),
-      `${name} points at a delete option; the account page's control sends no intent and hides`,
-    );
-    assert.ok(!/delete ఎంపిక/.test(source), `${name} points at a delete option on the account page`);
-  }
-});
-
-test("the copy's restore claim is backed by the restore endpoint", () => {
-  const restore = endpoint("restore_profile_visibility");
+test("the account page really offers the delete control the copy points at", () => {
   assert.ok(
-    /"deleted"/.test(restore),
-    'the copy tells a member they can show their profile again, but restore_profile_visibility no longer accepts status "deleted". Change the copy or the endpoint.',
+    /intent:\s*"delete"/.test(accountPage),
+    "the copy tells members to use Delete my account, but the account page posts no delete intent",
   );
   assert.ok(
-    /hidden_from_status/.test(restore),
-    "restore_profile_visibility no longer reads the recorded prior status, so the copy's \"show it again\" would not restore the prior listing.",
+    /\/api\/user\/erasure-preview/.test(accountPage),
+    "the account page does not fetch the erasure preview, so the member is not shown what is erased before confirming",
+  );
+  assert.ok(
+    /erasure-due|erasure\?\.due_at|due_at/.test(accountPage),
+    "the account page never shows the date the erasure runs",
+  );
+});
+
+test("the self-service erase the copy offers is implemented", () => {
+  assert.ok(
+    api.includes('@app.get("/api/user/erasure-preview")'),
+    "the copy offers a self-service erase, but the preview endpoint is gone",
+  );
+  assert.ok(
+    api.includes("def _erasure_cycle("),
+    "the copy offers a self-service erase, but nothing runs it on the stated date",
+  );
+  assert.match(api, /ERASURE\.start_hourly\(/, "the erasure sweep is never scheduled");
+});
+
+test("no surface still says credits are forfeited on deletion", () => {
+  const surfaces = { privacy, dataDeletion, supportKb, terms: read("../src/app/(telugu)/terms/page-client.tsx"),
+                     refund: read("../src/app/(telugu)/refund/page-client.tsx") };
+  for (const [name, source] of Object.entries(surfaces)) {
+    assert.ok(!/credits?\s+(?:are\s+)?forfeit/i.test(source), `${name} still says credits are forfeited`);
+    assert.ok(!/credits forfeit/i.test(source), `${name} still says credits forfeit`);
+    assert.ok(!/క్రెడిట్లు రద్దు/.test(source), `${name} still says credits are cancelled`);
+  }
+  // And the code really does not zero them, which is what the copy now says.
+  assert.ok(
+    !sweep.includes('credits"] = 0') && !sweep.includes("credits'] = 0"),
+    "the erasure sweep now zeroes credits; the copy says the balance is not paid out and not zeroed",
+  );
+  assert.ok(
+    /not pay(?:s|ed)? (?:them )?out/i.test(privacy + dataDeletion) || /డబ్బుగా ఇవ్వదు/.test(privacy + dataDeletion),
+    "neither page says what happens to credits",
   );
 });
 
@@ -139,11 +183,11 @@ test("no page says erasure can be undone", () => {
   }
 });
 
-test("the copy's erase claim is backed by there being no self-service erase", () => {
-  for (const source of [privacy, dataDeletion]) {
+test("the copy does not promise a fixed completion date for an emailed request", () => {
+  for (const [name, source] of [["privacy", privacy], ["data-deletion", dataDeletion]]) {
     assert.ok(
-      !/self-service erase is available|erase your data yourself/i.test(source),
-      "the copy offers a self-service erase the repository does not implement",
+      !/erasure (?:is|will be) (?:completed|done) (?:on|by) /i.test(source),
+      `${name} promises a completion date the support route does not give`,
     );
   }
 });
