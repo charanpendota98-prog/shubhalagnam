@@ -17,7 +17,19 @@ import fcntl
 import os
 from pathlib import Path
 
-_LOCK_ENV = os.environ.get("PHOTO_CHECK_LOCK", "/tmp/manavivaha-photo-check.lock")
+# PHOTO_CHECK_LOCK still wins when it is set, and "" still disables the file lock. What changed
+# is the default. It used to be a fixed path in world-writable /tmp, which meant two things: any
+# local user could pre-create that name and deny the photo check to the whole site, and a test
+# run as one user left a 0600 file the service could not open. The second was not theoretical:
+# from 2026-12-01 to 2026-12-21 the live backend ran as manavivaha while
+# /tmp/manavivaha-photo-check.lock was owned by ubuntu, so EVERY photo upload failed with
+# FACE_CHECK_UNAVAILABLE and members were told their photo was the problem. The state directory
+# is already created 0700 and owned by the service account, so the lock belongs there.
+_LOCK_ENV = os.environ.get("PHOTO_CHECK_LOCK")
+if _LOCK_ENV is None:
+    _STATE_DIR = os.environ.get("MANA_VIVAHA_STATE_DIR", "").strip()
+    _LOCK_ENV = (str(Path(_STATE_DIR) / "photo-check.lock") if _STATE_DIR
+                 else "/tmp/manavivaha-photo-check.lock")
 _LOCK_PATH = Path(_LOCK_ENV) if _LOCK_ENV else None
 
 

@@ -20,7 +20,7 @@ _MESSAGES = {
  'FACE_CHECK_IMAGE_TOO_SMALL': ('This photo is too small for the face check. Choose a larger original photo, at least 350 pixels on the shorter side.', 'ఈ ఫోటో ముఖ తనిఖీకి చాలా చిన్నది. చిన్న వైపు కనీసం 350 పిక్సెల్‌లు ఉన్న పెద్ద ఒరిజినల్ ఫోటోను ఎంచుకోండి.'),
  'FACE_CHECK_IMAGE_TOO_LARGE': ('This photo is too large for the face check. Choose a smaller copy of the same photo.', 'ఈ ఫోటో ముఖ తనిఖీకి చాలా పెద్దది. అదే ఫోటో యొక్క చిన్న కాపీని ఎంచుకోండి.'),
  'FACE_CHECK_IMAGE_INVALID': ('This file could not be read as a photo. Choose a JPEG or PNG photo and try again.', 'ఈ ఫైల్‌ను ఫోటోగా చదవలేకపోయాం. JPEG లేదా PNG ఫోటోను ఎంచుకుని మళ్లీ ప్రయత్నించండి.'),
- 'FACE_CHECK_UNAVAILABLE': ('The photo face check could not finish. Your form is still here. Try a smaller clear JPEG portrait or retry shortly. Your photo has not been approved.', 'ఫోటోలో ముఖాన్ని తనిఖీ చేయలేకపోయాం. మీ వివరాలు ఇక్కడే ఉన్నాయి. తక్కువ పరిమాణంలో ఉన్న స్పష్టమైన JPEG ఫోటోతో లేదా కొద్దిసేపటి తర్వాత ప్రయత్నించండి. మీ ఫోటో ఆమోదించబడలేదు.'),
+ 'FACE_CHECK_UNAVAILABLE': ('Our photo check could not run just now - that is a fault on our side, not a problem with your photo. Your form is still here. Please try again in a few minutes. Your photo has not been approved.', 'మా ఫోటో తనిఖీ ఇప్పుడు పూర్తి కాలేదు - ఇది మా వైపు సమస్య, మీ ఫోటోలో తప్పు లేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. మీ ఫోటో ఇంకా ఆమోదించబడలేదు.'),
 }
 
 # Reasons that describe the member's own image: something they can act on.
