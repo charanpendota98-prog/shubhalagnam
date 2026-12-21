@@ -240,6 +240,30 @@ def _exact_concept(word: str) -> Optional[str]:
     return _EXACT_SYN.get(w) or _EXACT_SYN.get(strip_suffix(w))
 
 
+# Telugu is agglutinative: a member types the root with whatever case or verbal ending
+# the sentence needs, and every new sentence is a new form. The exact-form map already
+# strips a few endings; this adds the rest of the ones members actually type, retried
+# only when the exact form misses, longest first, and never below a three-letter stem so
+# that stripping cannot collapse unrelated words onto one another.
+_TE_ENDINGS = ("నుంచి", "కంటే", "కోసం", "తోనే", "లకు", "లోని", "కి", "కు", "ను", "పై", "తో", "గా", "లు", "లో")
+
+
+def _te_concept_of(w: str) -> Optional[str]:
+    return _te_exact_concept(w) or SYNONYMS.get(fold(te_to_roman(w)))
+
+
+def _te_stem_concept(w: str) -> Optional[str]:
+    concept = _te_concept_of(w)
+    if concept:
+        return concept
+    for ending in _TE_ENDINGS:
+        if w.endswith(ending) and len(w) - len(ending) >= 3:
+            concept = _te_concept_of(w[: -len(ending)])
+            if concept:
+                return concept
+    return None
+
+
 def tokens(text: str) -> List[str]:
     """Normalized, folded, synonym-mapped, stop-word-free tokens."""
     text = unicodedata.normalize("NFKC", text or "").lower()
@@ -248,7 +272,7 @@ def tokens(text: str) -> List[str]:
     exact_map: Dict[str, str] = {}
     if has_telugu(text):
         for w in re.findall(r"[\u0c00-\u0c7f]+", text):
-            concept = _te_exact_concept(w)
+            concept = _te_stem_concept(w)
             if concept:
                 exact_map[te_to_roman(w).lower()] = concept
         text = te_to_roman(text)
