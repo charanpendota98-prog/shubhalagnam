@@ -273,6 +273,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Drop the Microsoft apt source the runner image adds
+        # ubuntu-latest moved to 26.04 "resolute", and the packages.microsoft.com
+        # feed the image adds answers 403 for that release, so any apt-get update
+        # fails and the browser install dies with exit 100 before a test runs.
+        # Nothing in this job needs that repo, so it is removed rather than worked around.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list \
+                    /etc/apt/sources.list.d/azure*.list
+          sudo apt-get update
       - name: Install Chromium for strict browser tests
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
@@ -445,6 +454,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Drop the Microsoft apt source the runner image adds
+        # ubuntu-latest moved to 26.04 "resolute", and the packages.microsoft.com
+        # feed the image adds answers 403 for that release, so any apt-get update
+        # fails and the browser install dies with exit 100 before a test runs.
+        # Nothing in this job needs that repo, so it is removed rather than worked around.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list \
+                    /etc/apt/sources.list.d/azure*.list
+          sudo apt-get update
       - name: Install Chromium for strict browser tests
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
