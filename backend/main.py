@@ -5421,6 +5421,11 @@ def save_partner_preferences(payload: dict, request: Request):
         "rasis": _pref_list("rasis"),
         "dosham": str(payload.get("dosham") or "").strip()[:60],
         "gothram_exclude": bool(payload.get("gothram_exclude")),
+        # Matching engine v4: the member's own religion rule. Absent means the
+        # engine's default, which is their own faith only. Stored here so the
+        # switch the UI adds has a place to land, and so an explicit "show me
+        # everyone" is a member decision rather than an operator flag.
+        "show_other_religions": bool(payload.get("show_other_religions")),
         "saved_at": datetime.now().isoformat(),
     }
     if _match_fit_enabled():
@@ -5555,7 +5560,8 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
             c_safe = dict(by_id[id(it["candidate"])])
             c_safe["fit"] = {"matched": fit["matched"], "checked": fit["checked"],
                              "unknown": fit["unknown"], "show_count": fit["show_count"],
-                             "percent": fit["pct"], "checks": fit["checks"]}
+                             "percent": fit["pct"], "checks": fit["checks"],
+                             "other_religion": bool(fit.get("other_religion"))}
             if it.get("unlisted"):
                 c_safe["fit"]["unlisted"] = list(fit["hidden_not_listed"])
             rows.append(c_safe)

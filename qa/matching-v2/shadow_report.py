@@ -1,5 +1,15 @@
 """Before/after: what the matching engine changes about one member's list.
 
+RUN THIS, ONCE PER MEMBER (counts and the "only in BEFORE" lines are all that
+needs to leave the server):
+
+    python3 qa/matching-v2/shadow_report.py \
+        --store /home/ubuntu/manavivaha-data/state/data_db.json --viewer <TSAP_ID>
+
+The script clears MANA_VIVAHA_MATCH_FIT_ENABLED itself, so the same command gives
+the BEFORE column (today's list) and the AFTER column (the engine) in one run.
+Read-only: it never writes the store and never calls the network.
+
 Reads a member store the way the server keeps it (``{"users": [...]}`` from
 TSAP_DB_FILE / data_db.json), picks one member, and prints the list twice:
 

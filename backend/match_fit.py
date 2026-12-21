@@ -359,19 +359,36 @@ def _check(key: str, prefs: Dict[str, Any], cand: Dict[str, Any]) -> Optional[st
 
 def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
                  viewer_religion: Any, viewer: Optional[Dict[str, Any]] = None,
-                 confirmed: Iterable[str] = (), must_have: Iterable[str] = ()) -> Dict[str, Any]:
-    """Fit of one candidate against one viewer's CONFIRMED choices."""
+                 confirmed: Iterable[str] = (), must_have: Iterable[str] = (),
+                 allow_other_religions: Optional[bool] = None) -> Dict[str, Any]:
+    """Fit of one candidate against one viewer's CONFIRMED choices.
+
+    Religion first: both sides must state it, and only the member's own faith is
+    shown unless the member has explicitly asked to see others
+    (``show_other_religions``). A cross-faith pair is marked
+    ``other_religion`` so the screen can put it in its own labelled section, and
+    only the faith-neutral choices are counted for it: one faith's fields are
+    never scored against a member of another faith.
+    """
     prefs = prefs if isinstance(prefs, dict) else {}
     candidate = candidate if isinstance(candidate, dict) else {}
+    if allow_other_religions is None:
+        # One source of truth for the member's religion rule: what they stored.
+        allow_other_religions = bool(prefs.get("show_other_religions"))
     out: Dict[str, Any] = {"eligible": False, "reason": "", "hidden_not_listed": [],
-                           "stale_community_choices": [], "checks": [],
+                           "stale_community_choices": [], "other_religion": False, "checks": [],
                            "matched": 0, "differs": 0, "unknown": 0, "checked": 0,
                            "pct": None, "show_count": False}
-    # religion first: same religion only, both sides stated
     viewer_class = MODELS.religion_class(viewer_religion)
-    if not viewer_class or viewer_class != MODELS.religion_class(candidate.get("religion")):
+    candidate_class = MODELS.religion_class(candidate.get("religion"))
+    if not viewer_class:
         out["reason"] = "religion"
         return out
+    same_faith = viewer_class == candidate_class
+    if not same_faith and not (allow_other_religions and candidate_class):
+        out["reason"] = "religion"
+        return out
+    out["other_religion"] = not same_faith
     passes, missing, reason = _gate(prefs, candidate, must_have)
     out["stale_community_choices"] = foreign_community_choices(prefs, viewer_religion)
     if not passes:
@@ -379,9 +396,12 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
         out["reason"] = reason
         return out
     out["eligible"] = True
+    # A cross-faith pair is scored on the fields both faiths share, and on
+    # nothing else: an unstated faith borrows no faith's rule.
+    scoring_faith = viewer_class if same_faith else ""
     conf = set(confirmed)
     for key in NICE_KEYS:
-        if not field_applies(key, viewer_class):
+        if not field_applies(key, scoring_faith):
             continue           # never read, never shown
         if key not in conf:
             continue           # starting values do not count
@@ -396,7 +416,7 @@ def evaluate_fit(prefs: Dict[str, Any], candidate: Dict[str, Any], *,
             out["differs"] += 1
         else:
             out["unknown"] += 1
-    out["confirmed_choices"] = _confirmed_choice_count(prefs, conf, viewer_class)
+    out["confirmed_choices"] = _confirmed_choice_count(prefs, conf, scoring_faith)
     out["show_count"] = out["confirmed_choices"] >= MIN_CONFIRMED_FOR_COUNT
     if out["checked"]:
         out["pct"] = (100 * out["matched"]) // out["checked"]
@@ -416,6 +436,7 @@ def verdict(user: Dict[str, Any], prefs: Dict[str, Any], candidate: Dict[str, An
         viewer_religion=user.get("religion"), viewer=user,
         confirmed=prefs.get("confirmed") if isinstance(prefs.get("confirmed"), list) else (),
         must_have=prefs.get("must_have") if isinstance(prefs.get("must_have"), list) else (),
+        allow_other_religions=bool(prefs.get("show_other_religions")),
     )
 
 
@@ -452,14 +473,20 @@ def rank_key(result: Dict[str, Any], candidate: Dict[str, Any]) -> Tuple:
     same profiles cannot depend on the order the store happened to hold them in."""
     joined = _s(candidate.get("created_at") or candidate.get("joined_at"))
     ident = _s(candidate.get("tsap_id"))
+    # Own faith first, always: another faith's profile never outranks one of the
+    # member's own, however well it scores. That is the section boundary the
+    # screen draws, and it is decided here so two clients cannot disagree.
+    section = 1 if result.get("other_religion") else 0
     if not result.get("show_count"):
-        return (0, _Rev(joined), _Rev(ident))
+        return (section, 0, _Rev(joined), _Rev(ident))
     # Matched count, then newest, then profile id. No percentage and no
     # completeness: a profile must not outrank another for being longer, and the
     # count already says how many of the member's own choices it met. Below the
     # count threshold nothing is ranked at all - a member who has confirmed
     # fewer than three choices sees newest first rather than a partial judgement.
-    return (-_int(result.get("matched")), _Rev(joined), _Rev(ident))
+    # Faith section first: another faith's profile never outranks one of the
+    # member's own, however well it matches.
+    return (section, -_int(result.get("matched")), _Rev(joined), _Rev(ident))
 
 
 class _Rev:
@@ -479,7 +506,8 @@ class _Rev:
 def order_candidates(prefs: Dict[str, Any], candidates: Sequence[Dict[str, Any]], *,
                      viewer_religion: Any, viewer: Optional[Dict[str, Any]] = None,
                      confirmed: Iterable[str] = (), must_have: Iterable[str] = (),
-                     best_fit: bool = False, include_hidden: bool = False) -> Dict[str, Any]:
+                     best_fit: bool = False, include_hidden: bool = False,
+                     allow_other_religions: Optional[bool] = None) -> Dict[str, Any]:
     """Eligible candidates in order, plus the hidden-because-not-listed counts.
     best_fit False (the launch default) keeps newest-first, so nothing changes
     for existing members; best_fit True applies the fit order."""
@@ -488,9 +516,12 @@ def order_candidates(prefs: Dict[str, Any], candidates: Sequence[Dict[str, Any]]
     hidden: Dict[str, int] = {}
     stale: List[str] = []
     conf = list(confirmed)
+    if allow_other_religions is None:
+        allow_other_religions = bool(prefs.get("show_other_religions"))
     for c in candidates:
         r = evaluate_fit(prefs, c, viewer_religion=viewer_religion, viewer=viewer,
-                         confirmed=conf, must_have=must_have)
+                         confirmed=conf, must_have=must_have,
+                         allow_other_religions=allow_other_religions)
         if r["stale_community_choices"] and not stale:
             stale = list(r["stale_community_choices"])
         if r["eligible"]:
