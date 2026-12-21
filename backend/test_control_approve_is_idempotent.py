@@ -110,10 +110,16 @@ class ControlApproveIsIdempotent(unittest.TestCase):
         self.assertEqual(user.get("status"), "approved")
         self.assertEqual(user.get("reject_note"), "", "the member must not still be shown the rejection")
         self.assertEqual(user.get("rejected_at"), "")
+        # Cleared for the member, kept for staff: the rejection is history, not garbage.
+        self.assertEqual(user.get("reject_note_before_approval"), NOTE,
+                         "the reason the member was once rejected must survive the approval")
+        self.assertTrue(user.get("rejected_at_before_approval"))
         view = client.get(f"/api/profile/{member}", headers={"X-Tsap-Token": H.sign_token(member)})
         self.assertEqual(view.status_code, 200, view.text[:200])
         self.assertIn(view.json().get("status"), (None, "approved"))
         self.assertFalse(view.json().get("reject_note"))
+        self.assertNotIn("reject_note_before_approval", view.json(),
+                         "staff-side history must not ride along in the member's payload")
 
     def test_a_reject_still_requires_a_reason(self):
         member = self._register("9900022203", "Synthetic No Reason")

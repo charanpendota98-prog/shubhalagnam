@@ -878,6 +878,14 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
         user["status"] = "approved"
         # An approved member must not be shown the reason they were rejected earlier: the
         # rejection is history, and the member's own page renders reject_note verbatim.
+        # History is kept, not deleted - staff still need to see why the member was once
+        # rejected - so the note and its date move to internal keys and the member-facing
+        # pair is cleared.  The member payload is built from the profile fields the page
+        # reads, not from every key on the record, so the moved note stays staff-side.
+        if user.get("reject_note"):
+            user["reject_note_before_approval"] = user.get("reject_note")
+        if user.get("rejected_at"):
+            user["rejected_at_before_approval"] = user.get("rejected_at")
         user["reject_note"] = ""
         user["rejected_at"] = ""
         try:
