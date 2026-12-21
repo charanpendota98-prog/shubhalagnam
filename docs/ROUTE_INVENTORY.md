@@ -93,6 +93,7 @@ Backend: 532 method+path registrations. Frontend: 132 page routes.
 | GET | `/api/admin/photos/{tsap_id}/content` | `admin_photo_content` | `main` |
 | GET | `/api/admin/poster` | `api_admin_poster` | `main` |
 | POST | `/api/admin/poster/gaps` | `api_admin_poster_gaps` | `main` |
+| GET | `/api/admin/profile-history/{tsap_id}` | `api_admin_profile_history` | `main` |
 | GET | `/api/admin/profiles` | `api_admin_profiles` | `main` |
 | POST | `/api/admin/profiles/{tsap_id}/activate-plan` | `api_admin_activate_plan` | `main` |
 | POST | `/api/admin/profiles/{tsap_id}/ban` | `api_admin_ban` | `main` |

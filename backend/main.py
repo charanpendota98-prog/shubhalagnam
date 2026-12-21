@@ -128,6 +128,7 @@ import auth_policy as AUTH_POLICY
 import observability as OBS  # optional scrape surface; no PII labels
 import ecosystem3 as ECOSYSTEM3
 import profile_grants as PROFILE_GRANTS  # P1-9 per-viewer grants + access log
+import profile_history as PROFILE_HISTORY  # append-only field-change trail; never quotes a contact value
 import identity_repo as IDENTITY_REPO
 import phase2_store as PHASE2
 import enterprise_sql as ESQL
@@ -3929,6 +3930,9 @@ async def register(
     physical_status: str = Form(""),
     # Optional self-declared facts; empty stays unknown (never inferred or backfilled).
     profile_for: str = Form(""),
+    # Who filled the form in. Stored so a record can always explain how its
+    # gender was arrived at; until now this answer was thrown away.
+    registrant: str = Form(""),
     diet: str = Form(""),
     body_type: str = Form(""),
     complexion: str = Form(""),
@@ -4199,6 +4203,22 @@ async def register(
         # profile_for values preserve the original registration semantics: who the
         # profile is registered for (the member themselves, or by their parents).
         profile_for = req_choice(profile_for, "profile_for", ["Self", "Parents"], required=False, default="")
+        registrant = req_choice(registrant, "registrant", ["self", "son", "daughter", "brother", "sister", "relative"], required=False, default="")
+        # A relationship answer implies the profile's gender and the form hides the
+        # Bride/Groom control while it does, so the stored value can be a fact the
+        # member never chose. Keep the answer and label the value's provenance:
+        #   derived  - the implied gender, as the relationship answer gives it
+        #   chosen   - the member picked it themselves (Myself / Relative)
+        #   mismatch - the answer implied one gender and a different one arrived, which
+        #              is the stale-value leak; recorded so it can be counted, not lost
+        #   unknown  - no answer, so the provenance cannot be stated
+        _implied_gender = {"son": "Groom", "brother": "Groom", "daughter": "Bride", "sister": "Bride"}.get(registrant, "")
+        if not _implied_gender:
+            gender_source = "chosen" if registrant else "unknown"
+        elif _implied_gender == gender:
+            gender_source = "derived"
+        else:
+            gender_source = "mismatch"
         diet = req_choice(diet, "diet", ["Vegetarian", "Non-Vegetarian"], required=False, default="")
         body_type = req_text(body_type, "body_type", 0, 60, required=False)
         complexion = req_text(complexion, "complexion", 0, 60, required=False)
@@ -4349,7 +4369,7 @@ async def register(
                 "dob_correct": False,
                 "consent_confirmed": True,
                 "consent_confirmed_at": datetime.utcnow().isoformat(),
-                "consent_version": "profile-data-v1",
+                "consent_version": "profile-data-v2",
                 "photo_consent_confirmed": True,
                 "photo_consent_confirmed_at": datetime.utcnow().isoformat(),
                 "photo_consent_version": "profile-photo-v1",
@@ -4382,6 +4402,8 @@ async def register(
                 "mother_tongue": mother_tongue,
                 "physical_status": physical_status,
                 "profile_for": profile_for,
+                "registrant": registrant,
+                "gender_source": gender_source,
                 "diet": diet,
                 "body_type": body_type,
                 "complexion": complexion,
@@ -4490,6 +4512,13 @@ async def register(
                     except OSError:
                         pass
                 raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
+            # The baseline for this profile's change trail, written only once the
+            # registration is durably stored: a row for a member who was not saved
+            # would describe something that never happened.
+            try:
+                PROFILE_HISTORY.record_registration(user, actor=tsap_id)
+            except Exception:
+                logging.getLogger("tsap").warning("profile history baseline failed for %s", tsap_id)
             if request is not None:
                 charge_success_quota(request, "register", _quota_reservation)
                 _quota_reservation = None
@@ -5099,7 +5128,6 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "can_view_number": False,          # 🔒 number eppudu direct ga ivvamu
         "can_view_number_reason": "🔒 Contact details కోసం interest పంపండి; profile owner accept చేసిన తర్వాత మాత్రమే share అవుతాయి. Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి; consent bypass చేయవు.",
         "contact_locked": True,
-        "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
                           "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
@@ -6130,7 +6158,17 @@ def _update_user_profile(payload: dict, request: Request):
 
     # Profile edits are durable state transitions.  Do not report success after
     # an in-memory-only mutation that would disappear on restart.
-    if not _persist_core_state():
+    _persist_ok = _persist_core_state()
+    if _persist_ok:
+        # Recorded after the save, so the trail never describes an edit that was
+        # rolled back. Enumeration fields are quoted; contact and free-text fields
+        # are only marked as changed.
+        try:
+            PROFILE_HISTORY.record_update(tsap_id, user_before, user, actor=tsap_id,
+                                          source="member", event="update")
+        except Exception:
+            logging.getLogger("tsap").warning("profile history row failed for %s", tsap_id)
+    if not _persist_ok:
         user.clear()
         user.update(user_before)
         _regenerate_profile_card(user)
@@ -14800,6 +14838,18 @@ def api_admin_audit(request: Request, event: str = "", limit: int = 100, since: 
     items = MAUD.read_audit(event=(event or "").strip(), limit=limit, since=(since or "").strip())
     return {"success": True, "count": len(items), "events": items,
             "message_telugu": f"🧾 {len(items)} audit records"}
+
+
+@app.get("/api/admin/profile-history/{tsap_id}")
+def api_admin_profile_history(request: Request, tsap_id: str, limit: int = 100):
+    """Who changed which field on this profile, and when.
+
+    Read-only. Enumeration fields carry their before and after values; contact and
+    free-text fields are recorded as changed and never quoted, because a phone
+    number copied into a trail outlives every reason it was written.
+    """
+    require_admin(request)
+    return {"success": True, **PROFILE_HISTORY.summary(tsap_id, limit)}
 
 
 @app.get("/api/pay/config")

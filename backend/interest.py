@@ -351,7 +351,12 @@ def safe_user(u: Optional[Dict]) -> Dict:
         "id_verified": id_verified,
         "verification_level": verification_level,
         # 🔒 CONTACT LOCK — public la kanipinchE prathi profile ki idi untundi
-        "phone_masked": mask_phone(u.get("phone", "")),
+        #
+        # No phone-derived field travels here, not even a mask. A mask is a rendering
+        # choice: four digits in the payload are four digits the caller keeps whatever the
+        # card draws, and the card's own copy promises contact is held back until the owner
+        # accepts. The number is released by contact_reveal after acceptance, which builds
+        # its own mask and is the only route to any digits.
         "contact_locked": True,
         "contact_note_telugu": "🔒 Public profile లో number చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో contact access వస్తుంది; paid credits consent‌ను bypass చేయవు.",
     }
