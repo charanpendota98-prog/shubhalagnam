@@ -190,7 +190,37 @@ _PHRASES = [(re.compile(r"\bsign[\s-]?up\b"), "signup"), (re.compile(r"\bsign[\s
             # naming deletion, so they carry the leave concept instead of a confident answer.
             (re.compile(r"\b(?:should|to|will|would|can|could|must)\s+go\b"), "povali"),
             (re.compile(r"\bgo(?:es|ing)?\s+away\b"), "povali"), (re.compile(r"\bgone\b"), "povali"),
-            (re.compile(r"\bleav(?:e|ing)\b"), "povali"), (re.compile(r"\bquit\b"), "povali")]
+            (re.compile(r"\bleav(?:e|ing)\b"), "povali"), (re.compile(r"\bquit\b"), "povali"),
+            # ---- words the romaniser or the folder loses --------------------------------
+            # "పేమెంట్" romanises to "pimimt" and never reaches the pay concept, and "ఫెయిల్" to
+            # "pil". A member who wrote them in Telugu script was answered by fuzzy match instead
+            # of by meaning: "పేమెంట్ ఫెయిల్ అయింది" reached the safety card while the same
+            # sentence in Tenglish and English reached payment_failed. The script form is
+            # replaced with the word the rest of the pipeline already knows, so the register
+            # stops changing the answer. Matched on the script form only: no English or
+            # romanised word is touched.
+            (re.compile(r"పేమెంట్స్?"), "payment"), (re.compile(r"ఫెయిల్"), "failed"),
+            # "money back" is an idiom, not a word. English reaches the refund card through
+            # "back"; Telugu reaches it only through "tirigi kavali / tirigi ivvandi", which
+            # carries no refund word at all, so the same request landed on the invoice and
+            # credits cards. The money word and the request word may each be in either script,
+            # so a member who mixes them is read the same way.
+            (re.compile(r"(?:dabbulu|dabbu|paisalu|money|rupees|rupay|rs|డబ్బు(?:లు)?)\s+"
+                        r"(?:ni\s+)?(?:tirigi|తిరిగి)\s+"
+                        r"(?:kavali|ivvandi|ivvu|ichandi|ravali|కావాలి|ఇవ్వండి|ఇవ్వు|ఇచ్చండి|రావాలి)"),
+             " money refund ")]
+
+
+# "teesi pareyandi" / "తీసి పారేయండి" (take it and throw it away) is how a member says "remove
+# this" without using the word delete. Two things happen to it above: "teesi" folds onto the
+# same skeleton as the English stop word "this" and is dropped, and "pareyandi" is out of
+# vocabulary and fuzzy-matches onto an unrelated word. The phrase reached the ranker with no
+# delete concept at all, so "naa profile teesi pareyandi" answered with nothing and
+# "నా ప్రొఫైల్ తీసి పారేయండి" answered with the age-rule card. The verb is put back in tokens()
+# below, and only when no photo is named: removing a photo is not deleting the account, and
+# those questions keep the card they already had.
+_REMOVAL_RE = re.compile(r"(?<!\w)(?:teesi|teesesi|pareyandi|pareyali|paresi|"
+                         r"తీసి|పారేయండి|పారేయాలి|పారేసి|పారెయ్యండి)(?!\w)")
 
 
 # Spellings that must be read before phonetic folding.
@@ -237,6 +267,8 @@ def tokens(text: str) -> List[str]:
     text = unicodedata.normalize("NFKC", text or "").lower()
     for rx, rep in _PHRASES:
         text = rx.sub(rep, text)
+    # Read as typed: the romaniser would turn తీసి into "tisi" and lose the match.
+    removal = bool(_REMOVAL_RE.search(text))
     exact_map: Dict[str, str] = {}
     if has_telugu(text):
         for w in re.findall(r"[\u0c00-\u0c7f]+", text):
@@ -255,6 +287,8 @@ def tokens(text: str) -> List[str]:
         if not f or f in STOP_CANON:
             continue
         out.append(SYNONYMS.get(f, f))
+    if removal and "c_delete" not in out and "c_photo" not in out:
+        out.append("c_delete")
     return out
 
 
