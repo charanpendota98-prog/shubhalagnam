@@ -300,6 +300,39 @@ def _public_photo_path(value: object) -> str:
     return parsed.path
 
 
+def member_age(u: Optional[Dict]):
+    """The member's age TODAY, derived from the date of birth.
+
+    The stored ``age`` is written at registration and on an explicit DOB edit and is
+    never recomputed, so a member who registered at 24 still reads 24 years later
+    while ``dob`` says otherwise. Every surface that shows or filters on a member's
+    age reads this instead of the stored number. A blank or unusable dob returns the
+    stored value untouched, so a record without a date behaves exactly as before.
+
+    SCOPE, and it is a decision rather than an oversight: the staff and internal
+    surfaces still read the stored number - the matchmaker rows, the control
+    directory, high-intent leads, the CSV export and the admin profile view. A stale
+    age in a staff view is an inconsistency, not a member-facing lie, and widening
+    this patch would put the flip on surfaces the live dob-vs-stored comparison does
+    not cover. Whoever widens it must re-run that comparison for the new surfaces
+    first: any record whose derived age differs from the stored one by more than a
+    year, or a derived age under 21, is a wrong dob and waits.
+    """
+    u = u if isinstance(u, dict) else {}
+    text = str(u.get("dob") or "").strip()[:10]
+    if len(text) == 10:
+        try:
+            born = datetime.strptime(text, "%Y-%m-%d").date()
+        except (ValueError, TypeError):
+            born = None
+        if born is not None:
+            today = datetime.now().date()
+            years = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+            if 0 < years < 120:
+                return years
+    return u.get("age", "—")
+
+
 def safe_user(u: Optional[Dict]) -> Dict:
     """
     Contact details teesesi (privacy first) — **numbers ivvamu**.
@@ -318,7 +351,7 @@ def safe_user(u: Optional[Dict]) -> Dict:
     public = {
         "tsap_id": u.get("tsap_id"),
         "full_name": u.get("full_name", "—"),
-        "age": u.get("age", "—"),
+        "age": member_age(u),
         "gender": u.get("gender", "—"),
         "caste": u.get("caste", "—"),
         "sub_caste": u.get("sub_caste", ""),
