@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""A ban is one answer, whichever of the two fields says it.
+
+A member could be marked banned two ways - the ``is_banned`` flag and the ``status`` string -
+and the two did not agree. The staff queue and the approve route read only the flag, so a
+record carrying ``status="banned"`` with an unset flag stayed in the pending queue and stayed
+approvable. A ban that depends on which field happens to be set is not a ban.
+
+Each field is set on its own here, and the staff actions have to refuse in both cases.
+
+Run with ``python test_ban_is_one_answer.py``.
+"""
+
+import os
+import sys
+import unittest
+
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("ENV", "test")
+os.environ["TSAP_AUTH_MODE"] = "enforce"
+os.environ.setdefault("TSAP_AUTH_SECRET", "ban-one-answer-test-secret")
+os.environ["ADMIN_KEY"] = "dev-admin-key-ban-one-answer"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from test_storage import isolate_test_stores  # noqa: E402
+
+isolate_test_stores("ban-is-one-answer")
+
+import hardening  # noqa: E402
+import main as M  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+client = TestClient(M.app, raise_server_exceptions=False)
+ADMIN = {"X-Admin-Key": hardening.ADMIN_KEY}
+
+
+def seed(tsap_id, **fields):
+    user = {
+        "tsap_id": tsap_id, "full_name": "Synthetic Ban Case", "phone": "926000" + tsap_id[-4:],
+        "gender": "Bride", "credits": 0, "is_approved": False,
+    }
+    user.update(fields)
+    M.DB_USERS.append(user)
+    return user
+
+
+def queue(status):
+    r = client.get(f"/api/admin/profiles?status={status}&limit=100", headers=ADMIN)
+    assert r.status_code == 200, r.text
+    return [row["tsap_id"] for row in r.json().get("profiles", [])]
+
+
+class BanIsOneAnswer(unittest.TestCase):
+    def setUp(self):
+        self._users = list(M.DB_USERS)
+        M.DB_USERS.clear()
+
+    def tearDown(self):
+        M.DB_USERS[:] = self._users
+
+    def test_status_alone_is_a_ban(self):
+        user = seed("TSAP-B-2026-0001", status="banned")
+        self.assertTrue(M.is_banned_member(user))
+        r = client.post("/api/admin/approve/TSAP-B-2026-0001", headers=ADMIN)
+        self.assertEqual(r.status_code, 403, r.text)
+        self.assertFalse(user.get("is_approved"))
+        # It belongs in the banned view, not the pending one, whichever field says so.
+        self.assertNotIn("TSAP-B-2026-0001", queue("pending"))
+        self.assertIn("TSAP-B-2026-0001", queue("banned"))
+
+    def test_the_flag_alone_is_a_ban(self):
+        user = seed("TSAP-B-2026-0002", is_banned=True, status="approved")
+        self.assertTrue(M.is_banned_member(user))
+        r = client.post("/api/admin/approve/TSAP-B-2026-0002", headers=ADMIN)
+        self.assertEqual(r.status_code, 403, r.text)
+        self.assertNotIn("TSAP-B-2026-0002", queue("approved"))
+        self.assertIn("TSAP-B-2026-0002", queue("banned"))
+
+    def test_a_plain_member_is_not_banned(self):
+        seed("TSAP-B-2026-0003", status="pending")
+        self.assertIn("TSAP-B-2026-0003", queue("pending"))
+        self.assertNotIn("TSAP-B-2026-0003", queue("banned"))
+
+    def test_ban_writes_both_fields_and_unban_clears_both(self):
+        user = seed("TSAP-B-2026-0004", status="approved", is_approved=True)
+        r = client.post("/api/admin/profiles/TSAP-B-2026-0004/ban", json={"reason": "synthetic"}, headers=ADMIN)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIs(user.get("is_banned"), True)
+        self.assertEqual(user.get("status"), "banned")
+        self.assertEqual(user.get("status_before_ban"), "approved")
+        r = client.post("/api/admin/profiles/TSAP-B-2026-0004/unban", headers=ADMIN)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIs(user.get("is_banned"), False)
+        self.assertEqual(user.get("status"), "approved")
+        self.assertNotIn("status_before_ban", user)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

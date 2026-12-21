@@ -330,6 +330,39 @@ def _startup_quarantine(reason: str, records: Dict) -> str:
         return ""
 
 
+# --- 🚫 A ban is one answer, whichever field says it ---
+BANNED_STATUSES = frozenset({"banned"})
+
+
+def is_banned_member(user: Dict[str, Any]) -> bool:
+    """Whether this member is banned, from either field that can say so.
+
+    A ban used to depend on which of two fields happened to be set. The is_banned flag was
+    honoured everywhere; the status string was honoured by some paths and ignored by the
+    staff queue and the approve route, so a record carrying status="banned" with an unset
+    flag stayed in the pending queue and stayed approvable. One answer, read from both.
+    """
+    if not isinstance(user, dict):
+        return False
+    if bool(user.get("is_banned")):
+        return True
+    return str(user.get("status") or "").strip().lower() in BANNED_STATUSES
+
+
+def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
+    """Write both fields together, so a ban or an unban cannot leave them disagreeing."""
+    if banned:
+        prior = str(user.get("status") or "").strip().lower()
+        if prior and prior not in BANNED_STATUSES:
+            user["status_before_ban"] = prior
+        user["is_banned"] = True
+        user["status"] = "banned"
+        return
+    user["is_banned"] = False
+    user["status"] = "approved" if user.get("is_approved") else "pending"
+    user.pop("status_before_ban", None)
+
+
 def _is_approved_profile(profile: Optional[Dict]) -> bool:
     """Fail closed for public listings, including accounts explicitly deactivated by their owner."""
     if not isinstance(profile, dict) or profile.get("is_banned") or _is_synthetic_profile(profile):
@@ -8081,6 +8114,8 @@ def admin_approve(tsap_id: str, request: Request):
     user = next((u for u in DB_USERS if u["tsap_id"] == tsap_id), None)
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
+    if is_banned_member(user):
+        raise HTTPException(403, "⛔ This profile was banned by the site team and cannot be approved. Unban it first.")
     user_before = copy.deepcopy(user)
     user["is_approved"] = True
     user["status"] = "approved"
@@ -15173,11 +15208,11 @@ def api_admin_profiles(
     items = list(DB_USERS)
 
     if status == "pending":
-        items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")]
+        items = [u for u in items if not u.get("is_approved") and not is_banned_member(u)]
     elif status == "approved":
-        items = [u for u in items if u.get("is_approved") and not u.get("is_banned")]
+        items = [u for u in items if u.get("is_approved") and not is_banned_member(u)]
     elif status == "banned":
-        items = [u for u in items if u.get("is_banned")]
+        items = [u for u in items if is_banned_member(u)]
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
@@ -15327,7 +15362,7 @@ def api_admin_ban(tsap_id: str, payload: dict, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
-    u["is_banned"] = True
+    _write_ban_fields(u, True)
     u["is_approved"] = False
     u["banned_at"] = datetime.utcnow().isoformat()
     u["banned_reason"] = str((payload or {}).get("reason", "") or "")[:200]
@@ -15343,8 +15378,8 @@ def api_admin_unban(tsap_id: str, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
-    u["is_banned"] = False
     u["is_approved"] = True
+    _write_ban_fields(u, False)
     u["unbanned_at"] = datetime.utcnow().isoformat()
     MAUD.audit("profile_unban", "admin", {"tsap_id": u["tsap_id"]})
     return {"success": True, "tsap_id": u["tsap_id"], "banned": False,
