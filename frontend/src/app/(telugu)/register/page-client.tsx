@@ -1927,7 +1927,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
           <div className="p-5 sm:p-6 space-y-5">
 
             {/* Only offer setup when the server explicitly supports it. */}
-            {passkeyStatus === "available" ? <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 my-4">
+            {passkeyStatus === "available" && <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 my-4">
               <h3 className="text-sm font-bold text-slate-800 mb-2"><KeyRound aria-hidden="true" className="mv-registration-result-icon" /> {T("పాస్‌కీ సెటప్", "Passkey Setup")}</h3>
               <p className="text-xs text-slate-600 mb-3">{T("పాస్‌వర్డ్ లేకుండా సురక్షితంగా మీ ఫోన్ వేలిముద్ర/ఫేస్ లాక్ తో లాగిన్ అవ్వడానికి పాస్‌కీ సెటప్ చేయండి.", "Set up a passkey to sign in securely with your fingerprint or face without a password.")}</p>
               <div className="flex flex-col sm:flex-row gap-2 max-w-sm">
@@ -1977,13 +1977,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 {passkeyFeedback === "confirmed" ? T("పాస్‌కీ సెటప్ పూర్తయింది. దీన్ని ఉపయోగించి లాగిన్ అవ్వవచ్చు.", "Passkey setup is confirmed. You can use it to sign in.")
                   : passkeyFeedback === "unconfirmed" ? T("పాస్‌కీ సెటప్ పూర్తయిందని నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి.", "We could not confirm passkey setup. Try again.") : ""}
               </p>
-            </div> : <p role="status" data-testid="registration-passkey-unavailable" className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-              {passkeyStatus === "checking"
-                ? T("పాస్‌కీ అందుబాటు తనిఖీ చేస్తున్నాం...", "Checking passkey availability...")
-                : passkeyStatus === "error"
-                  ? T("పాస్‌కీ అందుబాటు తనిఖీ కాలేదు. మీ పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.", "Passkey availability could not be checked. Sign in with your password.")
-                  : T("పాస్‌కీ సెటప్ ప్రస్తుతం అందుబాటులో లేదు. మీ పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.", "Passkey setup is not available right now. Sign in with your password.")}
-            </p>}
+            </div>}
 
             {result.email_verify?.required && !result.email_verify?.verified && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 my-4">

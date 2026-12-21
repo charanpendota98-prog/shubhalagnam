@@ -20,9 +20,20 @@ async function register(page:Page,mode:'off'|'on'|'error'|'malformed'){
 for(const mode of ['off','on','error','malformed'] as const)test(`registration passkey capability ${mode}`,async({page})=>{
  const writes=await register(page,mode);
  if(mode==='on'){await expect(page.getByRole('button',{name:'Register Passkey',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Register Passkey',exact:true})).toBeDisabled();}
- else{await expect(page.getByRole('button',{name:'Register Passkey',exact:true})).toHaveCount(0);await expect(page.getByTestId('registration-passkey-unavailable')).toContainText(mode==='off'?'not available right now':'could not be checked');await expect(page.getByPlaceholder('Your Password',{exact:true})).toHaveCount(0);}
+ else{
+  // The success screen used to render a strip saying passkey setup was not available (or could
+  // not be checked). It was true and it was the first thing a new member read. It is gone:
+  // when the server does not offer passkeys the screen says nothing about them at all.
+  await expect(page.getByRole('button',{name:'Register Passkey',exact:true})).toHaveCount(0);
+  await expect(page.getByTestId('registration-passkey-unavailable')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Your Password',{exact:true})).toHaveCount(0);
+  await expect(page.getByText(/not available right now|could not be checked|Checking passkey availability/i)).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Registration Successful!',exact:true})).toBeVisible();
+ }
  expect(writes()).toBe(0);
 });
 for(const width of [320,1280])test(`unsupported registration passkey pixels ${width}`,async({page})=>{
- await page.setViewportSize({width,height:900});await register(page,'off');const notice=page.getByTestId('registration-passkey-unavailable');await notice.scrollIntoViewIfNeeded();await page.screenshot({path:`artifacts/registration-passkey/unavailable-${width}.png`});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.setViewportSize({width,height:900});await register(page,'off');
+ await page.screenshot({path:`artifacts/registration-passkey/success-${width}.png`});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
