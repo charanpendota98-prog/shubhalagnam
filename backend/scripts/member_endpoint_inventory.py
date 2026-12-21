@@ -252,8 +252,20 @@ def probe(rows: list[dict]) -> None:
             u["is_active"] = True
             u["email_verified"] = True
             u["photo_status"] = "approved"
-    client.post("/api/auth/login-password", json={"phone": "9848220001", "password": "inventory-only-123"},
-                headers={"origin": "http://testserver"})
+    def login():
+        """Sign the probe in again. Called before every row, not once at the start.
+
+        One of the probed routes ends the member's session (a logout, or anything that
+        revokes the member's tokens), and the probe walks the routes in path order, so a
+        single sign-in at the top left every later owner probe anonymous. That is why the
+        owner column read 401 for whole stretches of this report while the routes
+        themselves were fine.
+        """
+        client.post("/api/auth/login-password",
+                    json={"phone": "9848220001", "password": "inventory-only-123"},
+                    headers={"origin": "http://testserver"})
+
+    login()
 
     def call(row, ident):
         path = row["path"]
@@ -271,6 +283,7 @@ def probe(rows: list[dict]) -> None:
 
     for row in rows:
         try:
+            login()
             own = call(row, owner)
             stranger = call(row, other)
         except Exception as exc:  # a probe must never break the inventory
