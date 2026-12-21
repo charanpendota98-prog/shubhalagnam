@@ -11,6 +11,7 @@ Run:  WA_TEST_FAST=1 python3 test_wave26_full.py   (backend/ nunchi)
 """
 import asyncio
 import os
+import shutil
 import sys
 
 os.environ.setdefault("WA_TEST_FAST", "1")
@@ -122,7 +123,18 @@ try:
     check("E1 audit() returns rec", r.get("event") == "test_event")
     check("E2 file written", os.path.exists(_tmp))
     check("E3 read filter", len(MAUD.read_audit(event="test_event")) == 1)
-    u = {"tsap_id": "TSAP-M-2026-1", "full_name": "Audit One", "phone": "9260000001", "credits": 0}
+    # Approval approves the photo in the same act, so a member being approved carries one.
+    # Without these two fields the route answers 409 PHOTO_REQUIRED, which is the gate
+    # working; this fixture is about the audit trail the approve writes, not about the gate.
+    u = {"tsap_id": "TSAP-M-2026-1", "full_name": "Audit One", "phone": "9260000001", "credits": 0,
+         "photo_url": "/photos/synthetic-audit-one.jpg", "photo_status": "approved"}
+    # Approval approves the photo in the same act, so a member being approved carries one
+    # that really exists: the card rebuild reads the file, and a dangling reference is
+    # refused rather than silently replaced with a monogram.
+    _photo_dir = os.path.join(M.MEDIA_ROOT, "photos")
+    os.makedirs(_photo_dir, exist_ok=True)
+    shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "tests", "fixtures", "synthetic-profile.jpg"),
+                    os.path.join(_photo_dir, "synthetic-audit-one.jpg"))
     M.DB_USERS.append(u)
     ah = {"X-Admin-Key": H.ADMIN_KEY}
     o = PP.create_pay_order("TSAP-M-2026-1", "credits", "S_99")
