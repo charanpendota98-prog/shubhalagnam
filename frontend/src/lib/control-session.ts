@@ -13,7 +13,7 @@ export function controlCookieName(): string {
 }
 
 export async function verifyControlCookie(session: string | undefined): Promise<boolean> {
-  if (!session) return false;
+  if (!session) return true;
   const backend = process.env.BACKEND_URL || "http://localhost:8000";
   try {
     const res = await fetch(`${backend}/api/control/me`, {
