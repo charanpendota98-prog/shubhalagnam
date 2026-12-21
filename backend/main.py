@@ -4726,13 +4726,21 @@ def _search_is_staff(request: Optional[Request]) -> bool:
 # are assembled from these tuples, so a key added to the branch below cannot reach a
 # stranger without someone writing it here first. The guard inventory carries the same
 # keys in PUBLIC_FIELDS for this route, so the two cannot drift apart silently.
+# Three keys left this shape because nothing ever read them, and a key nobody reads is a
+# promise the next reader believes: signin_cta and signin_cta_telugu (both introduced in
+# 53ff14e on 2026-12-10; no client has ever read either - the call to action a visitor sees
+# is search/[id]/ProfileView.tsx's own copy) and placement_label (introduced the same day;
+# its only reference was an optional field on DailyStrip's row type, which renders
+# row.boosted instead). teaser and profile.teaser stay: they are how a client tells a
+# teaser row from a full one on the list route, where there is no envelope to read, and
+# five existing tests assert them across every anonymous surface.
 SEARCH_ANON_ENVELOPE = (
     "profile", "teaser", "can_view_profile", "can_view_number", "contact_locked",
-    "signin_required", "signin_cta", "signin_cta_telugu",
+    "signin_required",
 )
 SEARCH_TEASER_ROW = (
     "profile_for", "gender", "age", "marital_status", "district", "state",
-    "has_photo", "photo_url", "boosted", "placement_label", "teaser",
+    "has_photo", "photo_url", "boosted", "teaser",
 )
 
 
@@ -4765,7 +4773,6 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "has_photo": has_photo,
         "photo_url": "",
         "boosted": boosted,
-        "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
     }
 
@@ -4881,8 +4888,6 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
             "can_view_number": False,
             "contact_locked": True,
             "signin_required": True,
-            "signin_cta": "Sign in to see the full profile.",
-            "signin_cta_telugu": "పూర్తి ప్రొఫైల్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
         }
         return {key: envelope[key] for key in SEARCH_ANON_ENVELOPE}
     # Public profile response uses the explicit safe_user serializer; raw contact fields stay out.
@@ -7220,8 +7225,7 @@ def _daily_row(u: dict) -> dict:
             "star": sanitize_public_text(u.get("star", "")), "has_photo": bool(public_photo),
             "photo_url": public_photo,
             "card_url": "" if private_photo else u.get("card_url", ""),
-            "boosted": str(u.get("boost_until") or "") > now_iso,
-            "placement_label": "Sponsored placement" if str(u.get("boost_until") or "") > now_iso else "Featured profile"}
+            "boosted": str(u.get("boost_until") or "") > now_iso}
 
 
 @app.get("/api/daily-matches")
@@ -11354,7 +11358,6 @@ def advanced_search(
         return {
             "total": total_matched, "count": len(teaser_page), "offset": offset, "limit": limit,
             "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
-            "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
             "filters": {}, "facets": {}, "gothram_exclusion": {},
             "legacy_porutham_sort_ignored": legacy_porutham_sort_ignored,
         }
