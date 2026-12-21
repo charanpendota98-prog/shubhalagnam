@@ -14975,7 +14975,13 @@ def api_admin_profiles(
     items = list(DB_USERS)
 
     if status == "pending":
-        items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")]
+        # A deleted record is not pending anything. This filter used to read only
+        # is_approved and is_banned, so a member whose status is "deleted" still appeared
+        # in the staff review queue with their photo, and approving from that queue would
+        # have published someone who asked to be removed. Found on MV1011: the store says
+        # deleted, the queue said pending.
+        items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")
+                 and str(u.get("status", "") or "").strip().lower() != "deleted"]
     elif status == "approved":
         items = [u for u in items if u.get("is_approved") and not u.get("is_banned")]
     elif status == "banned":
