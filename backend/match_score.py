@@ -277,20 +277,21 @@ def preference_side(chooser: Dict[str, Any], other: Dict[str, Any], *,
                               "chose": detail.get("chose") or [], "listed": detail.get("listed") or ""})
         if group_counted:
             groups_seen.append(group)
-    known = met + differs
-    if known:
-        value = (met + NEUTRAL * PRIOR_KNOWN) / (known + PRIOR_KNOWN)
-    else:
-        value = NEUTRAL
+    # Missing data is NEUTRAL, not free. A field the other member left blank
+    # counts as half a match in the denominator, so a profile that lists nothing
+    # cannot outrank one that lists six and meets five. (Dropping unlisted fields
+    # entirely did exactly that, and the gold set caught it on its first run.)
+    total = met + differs + unlisted
+    value = ((met + NEUTRAL * unlisted) / total) if total else NEUTRAL
     return {
         "value": value,
         "value_bp": _bp(value),
         "met": met,
         "differs": differs,
         "unlisted": unlisted,
-        "known": known,
+        "known": met + differs,
         "groups": groups_seen,
-        "status": "scored" if known else "no_confirmed_choices",
+        "status": "scored" if total else "no_confirmed_choices",
         "facts": facts if with_facts else [],
     }
 
@@ -331,13 +332,22 @@ def score_pair(viewer: Dict[str, Any], candidate: Dict[str, Any], *,
 
     viewer_side = preference_side(viewer, candidate, with_facts=with_facts)
     candidate_side = preference_side(candidate, viewer, with_facts=False)
-    # Minimum, not average: a candidate who excludes the viewer is not rescued by
-    # the viewer's own choices being met.
-    preferences_value = min(viewer_side["value"], candidate_side["value"])
+    # Minimum over the sides that actually stated something. A side with no
+    # confirmed choices is not a constraint, so it must not cap the other side -
+    # min() against a neutral 0.5 collapsed every pair to 0.5 whenever the other
+    # member had not filled the preference form, which on this site is almost
+    # everyone, and the gold set caught it on its first run. A candidate who does
+    # exclude the viewer still caps the pair, which is the point of the minimum.
+    stated = [side["value"] for side in (viewer_side, candidate_side) if side["known"]]
+    preferences_value = min(stated) if stated else NEUTRAL
 
     jathakam = (JATHAKAM.evaluate(viewer, candidate, birth_visible=birth_visible)
                 if jathakam_enabled() else JATHAKAM.disabled())
-    jathakam_value = jathakam["value"] if jathakam["applicable"] and jathakam["value"] is not None else NEUTRAL
+    # A part that does not apply is worth the part's own expectation, never the
+    # 0.5 of "neutral": the expectation over every star/rasi combination is 0.5906,
+    # so 0.5 would place every non-Hindu pair below an average Hindu one.
+    jathakam_value = (jathakam["value"] if jathakam["applicable"] and jathakam["value"] is not None
+                      else JATHAKAM.EXPECTED_VALUE)
 
     behaviour = behaviour_component(signals or (), bucket)
 

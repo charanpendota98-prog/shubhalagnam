@@ -39,6 +39,15 @@ import models as MODELS
 import porutham as PORUTHAM
 
 VERSION = "jathakam-ref-v1"
+
+# What the part awards to a pair it cannot be computed for. Not a guess and not a
+# neutral 0.5: it is the exact expectation over every star and rasi combination
+# (27 x 27 x 12 x 12 = 104,976 pairs), which is 0.5906 of the 29 computable points.
+# Using 0.5 instead put every Muslim and Christian pair about 27 basis points below
+# an average Hindu pair for no reason but their religion; this value makes an
+# inapplicable pair sit exactly at the average of what the part awards, so it
+# neither gains nor loses by not applying.
+EXPECTED_VALUE = 0.5906
 MALE = {"groom", "male", "man", "m"}
 FEMALE = {"bride", "female", "woman", "f"}
 

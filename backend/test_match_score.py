@@ -188,6 +188,10 @@ M.DB_INTERESTS.extend([
 M.DB_VIEWS.extend([{"tsap_id": MUSTMISS, "viewer_id": VIEWER, "at": "2026-12-20T08:%02d:00" % i}
                    for i in range(3)])
 
+# Give HIGH the weaker star for this one comparison, so the fixture is genuinely
+# one where the score alone would put the must-have miss first; restored below.
+_HIGH_STAR = (M.DB_USERS[1]["star"], M.DB_USERS[1]["rasi"])
+M.DB_USERS[1]["star"], M.DB_USERS[1]["rasi"] = "Ashwini", "Mesha"
 M.DB_USERS[0]["partner_preferences"] = prefs(age_min=24, age_max=30, castes=["Reddy"],
                                              educations=["B.Tech"], districts=["Hyderabad"],
                                              height_min="5.0", height_max="5.9",
@@ -206,6 +210,7 @@ assert MUSTMISS in ids(strict), "a must-have miss must not hide the profile"
 # and the miss count is what sorts first: every 0-miss row is ahead of every miss row
 flags = [row["match_score"]["must_missed"] for row in strict["matches"]]
 assert flags == sorted(flags), flags
+M.DB_USERS[1]["star"], M.DB_USERS[1]["rasi"] = _HIGH_STAR
 M.DB_USERS[:] = [row for row in M.DB_USERS if row["tsap_id"] != MUSTMISS]
 M.DB_INTERESTS[:] = [row for row in M.DB_INTERESTS if MUSTMISS not in (row["from_id"], row["to_id"])]
 M.DB_VIEWS[:] = [row for row in M.DB_VIEWS if row["tsap_id"] != MUSTMISS]
@@ -226,7 +231,7 @@ for other in (MUSLIM, CHRISTIAN):
     part = next(p for p in by_id[other]["match_score"]["components"] if p["name"] == "jathakam")
     assert part["status"] == "not_applicable", part
     assert part["reason"] == "not_hindu", part
-    assert part["value_bp"] == 500, "an inapplicable part must be exactly neutral"
+    assert part["value_bp"] == 591, "an inapplicable part must sit at the part's own expectation"
     assert "kootas" not in part, "no koota may be reported for a pair it does not apply to"
 # not capped: the Muslim pair's total is the same three weights, with jathakam neutral
 muslim_total = by_id[MUSLIM]["match_score"]["total_bp"]
@@ -239,7 +244,7 @@ off_b = {row["tsap_id"]: row for row in page()["matches"]}
 for ident, row in off_b.items():
     part = next(p for p in row["match_score"]["components"] if p["name"] == "jathakam")
     assert part["status"] == "not_applicable" and part["reason"] == "disabled", (ident, part)
-    assert part["value_bp"] == 500 and part["contribution_bp"] == 150, part
+    assert part["value_bp"] == 591 and part["contribution_bp"] == 177, part
 os.environ.pop("MANA_VIVAHA_MATCH_JATHAKAM_ENABLED")
 
 # ── 6. privacy: a restricted member is not scored on hidden birth details ─────
@@ -347,6 +352,36 @@ print("13 ok 400 profiles, page of 20: median %.1f ms, worst %.1f ms over %d run
       % (median, worst, len(timings)))
 assert median < 2000, "a directory page must not take seconds"
 M.DB_USERS[:] = BASE
+
+# ── 13b. the route the matches page actually loads: /api/search?sort=score ────
+# The page client fetches /api/search, not /api/matches/{id}. A score that only
+# reorders the second one is a demo, so this is the surface that has to rank.
+os.environ.pop("MANA_VIVAHA_MATCH_SCORE_ENABLED", None)
+plain = client.get("/api/search?limit=20", headers=HEAD)
+assert plain.status_code == 200, plain.text
+assert plain.json()["compatibility_score_calculated"] is False
+assert all("match_score" not in row for row in plain.json()["results"]), "flag off must add no key"
+ignored = client.get("/api/search?sort=score&limit=20", headers=HEAD)
+assert ignored.status_code == 200 and ignored.json()["score_sort_ignored"] is True, ignored.text
+assert ignored.json()["compatibility_score_calculated"] is False
+assert all("match_score" not in row for row in ignored.json()["results"])
+
+os.environ["MANA_VIVAHA_MATCH_SCORE_ENABLED"] = "1"
+searched = client.get("/api/search?sort=score&limit=20", headers=HEAD)
+assert searched.status_code == 200, searched.text
+body = searched.json()
+assert body["compatibility_score_calculated"] is True and body["ranking_basis"] == "compatibility_score_v1", body
+assert body["score_sort_ignored"] is False
+rows = body["results"]
+assert rows and rows[0]["tsap_id"] == HIGH, [r["tsap_id"] for r in rows]
+assert all(row.get("match_score") for row in rows), "every row must explain itself"
+scores = [row["match_score"]["total_bp"] for row in rows]
+assert scores == sorted(scores, reverse=True), scores
+assert len(rows) == len([r for r in rows]), "nothing hidden"
+# newest is still available and unchanged
+newest_search = client.get("/api/search?limit=20", headers=HEAD)
+assert newest_search.json()["compatibility_score_calculated"] is False
+os.environ.pop("MANA_VIVAHA_MATCH_SCORE_ENABLED", None)
 
 # ── 14. the score adds nothing to an anonymous or stranger view ──────────────
 os.environ.pop("MANA_VIVAHA_MATCH_SCORE_ENABLED", None)

@@ -11349,8 +11349,18 @@ def advanced_search(
     legacy_porutham_sort_ignored = sort == "porutham"
     if legacy_porutham_sort_ignored:
         sort = "new"
-    if sort not in ("new", "age", "boosted"):
-        validation_error("sort", "⚠️ sort కి valid values: new | age | boosted")
+    # Compatibility score (score-v1). This is the route the matches page actually
+    # loads, so this is where ranking by the score has to live. Off unless the
+    # operator sets the flag; a caller asking for an order this deployment cannot
+    # produce is told so in the response rather than quietly given another one,
+    # which is the same lie as a filter that removes nobody.
+    import match_score as _MS
+    score_requested = sort == "score" and _MS.score_enabled()
+    score_sort_ignored = sort == "score" and not _MS.score_enabled()
+    if score_sort_ignored:
+        sort = "new"
+    if sort not in ("new", "age", "boosted", "score"):
+        validation_error("sort", "⚠️ sort కి valid values: new | age | boosted | score")
     q = clean(q, 60, "q") if q else None
     for _f in (gender, caste, sub_caste, district, state, job, education, marital_status, children, religion, dosham, star, rasi, family_type, diet, mother_tongue, country, city, verification_level):
         if _f and len(str(_f)) > 500:
@@ -11574,7 +11584,26 @@ def advanced_search(
     viewer = _find_user(viewer_id) if viewer_id else None
 
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
-    if sort == "age":
+    score_by_id: Dict[str, dict] = {}
+    if score_requested and viewer:
+        # One pass over the pool this route already filtered. Nothing is removed:
+        # a missed preference lowers a rank, it never hides a profile. The decay
+        # clock is a day bucket, so two pages of one list cannot disagree about
+        # the order and duplicate or skip a row.
+        score_as_of = _MS.as_of_bucket()
+        signal_index = _MS.build_signal_index(viewer_id, DB_INTERESTS, DB_VIEWS)
+        scored_items = []
+        for candidate in items:
+            candidate_id = str(candidate.get("tsap_id") or "").upper()
+            birth_visible = PROFILE_GRANTS.birth_public_visible(candidate_id, viewer_id)
+            scored_items.append((_MS.score_pair(viewer, candidate, as_of=score_as_of,
+                                                signals=signal_index.get(candidate_id, ()),
+                                                birth_visible=birth_visible), candidate))
+        scored_items.sort(key=lambda item: _MS.sort_key(item[0], item[1]))
+        items = [candidate for _pair_score, candidate in scored_items]
+        score_by_id = {str(candidate.get("tsap_id") or "").upper(): pair_score
+                       for pair_score, candidate in scored_items}
+    elif sort == "age":
         items.sort(key=lambda u: int(u.get("age", 99) or 99))
     elif sort == "boosted":
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
@@ -11586,7 +11615,10 @@ def advanced_search(
     facets_payload = search_facets(items, 10) if with_facets else {}
 
     # When profession_first rerank is inactive, only serialize the paginated slice!
-    target_slice = items if (profession_first and viewer) else items[offset:offset + limit]
+    # Two rerankers cannot both own the order: when the score is the sort, the
+    # profession rerank stands down rather than reordering the scored page.
+    rerank_profession = bool(profession_first and viewer and not score_by_id)
+    target_slice = items if rerank_profession else items[offset:offset + limit]
 
     def _serialize_search_row(u: dict) -> dict:
         row = safe_user(u)
@@ -11617,10 +11649,16 @@ def advanced_search(
                 row["differences"] = []
                 row["preference_checks"] = []
             row["jathakam_status"] = "review_required"
+        # Why this profile sits where it sits: the score's parts, with the facts
+        # each one was read from. Absent - not null - when the score is off, so
+        # the flag-off row is byte-identical to the one this route shipped before.
+        pair_score = score_by_id.get(str(u.get("tsap_id") or "").upper()) if score_by_id else None
+        if pair_score is not None:
+            row["match_score"] = _MS.public_block(pair_score)
         return row
 
     serialized = [_serialize_search_row(u) for u in target_slice]
-    if profession_first and viewer:
+    if rerank_profession:
         serialized = MP.rerank_profession(viewer, serialized)
         results_page = serialized[offset:offset + limit]
     else:
@@ -11650,6 +11688,14 @@ def advanced_search(
                     "city": city, "verification_level": verification_level, "q": q,
                     "family_type": family_type, "skip_same_gothram": skip_same_gothram},
         "gothram_exclusion": gothram_exclusion,
+        # Which rule produced this order, said in the response rather than left to
+        # the reader. The page renders its Best fit / Newest control from this, so
+        # a toggle and an order cannot disagree.
+        "ranking_basis": ("compatibility_score_v1" if score_by_id else
+                          ("creation_time_descending" if sort == "new" else sort)),
+        "compatibility_score_calculated": bool(score_by_id),
+        "compatibility_score_version": "score-v1" if score_by_id else None,
+        "score_sort_ignored": score_sort_ignored,
         "results": results_page,
         "facets": facets_payload,
         "message_telugu": f"🔎 {total_matched} profiles dorikayi (filters: caste={caste or 'Any'}, district={district or 'Any'}, age={age_min}-{age_max})",
