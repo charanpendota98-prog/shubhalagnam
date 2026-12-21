@@ -4436,6 +4436,11 @@ async def register(
                 #    OTP verify ayithe matrame VERIFIED_PHONES lo untundi (bypass closed).
                 "phone_verified": (phone in VERIFIED_PHONES),
                 "is_approved": False,
+                # Registration writes the state explicitly. It used to be implied
+                # by "not approved", and the owner's own profile payload then
+                # carried no status at all - so every consumer reading status saw
+                # nothing and the pending badge #533 added was unreachable.
+                "status": "pending",
                 "review_state": review_gate.DRAFT,
                 "photo_private": bool(photo_private),
                 "privacy_mode": "private" if photo_private else "public",
