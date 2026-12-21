@@ -15664,6 +15664,22 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
 # ============================================================================
 # WAVE 35 - ADMIN OPS (profiles queue + ban + stories queue)
 # ============================================================================
+def _queue_status(user: Dict[str, Any]) -> str:
+    """The status the staff queue should read for one record.
+
+    A record with no `status` is the normal shape in this store, not an anomaly: the backfill
+    found 20 of the 21 live records that way, and the approved one was approved by the flag
+    alone. So a missing status is derived from `is_approved` instead of defaulting to
+    "pending". Defaulting would show an approved member to a moderator as awaiting review, and
+    the moderator would then re-approve or reject somebody who is already live - worse than the
+    status-blind queue this filter replaced.
+    """
+    current = str(user.get("status") or "").strip().lower()
+    if current:
+        return current
+    return "approved" if user.get("is_approved") else "pending"
+
+
 @app.get("/api/admin/profiles")
 def api_admin_profiles(
     request: Request,
@@ -15694,11 +15710,9 @@ def api_admin_profiles(
     # here was `not is_approved and not is_banned`, which is status-blind: a member who had
     # deleted their account appeared in this queue as a row a moderator could act on.
     if status == "pending":
-        items = [u for u in items if str(u.get("status", "pending")).strip().lower() == "pending"
-                 and not is_banned_member(u)]
+        items = [u for u in items if _queue_status(u) == "pending" and not is_banned_member(u)]
     elif status == "approved":
-        items = [u for u in items if str(u.get("status", "")).strip().lower() == "approved"
-                 and not is_banned_member(u)]
+        items = [u for u in items if _queue_status(u) == "approved" and not is_banned_member(u)]
     elif status == "banned":
         items = [u for u in items if is_banned_member(u)]
 

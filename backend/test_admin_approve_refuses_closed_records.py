@@ -141,6 +141,27 @@ class AdminApproveRefusesClosedRecords(unittest.TestCase):
         self.assertIn(deleted_id, self.queue_ids("all"),
                       "the record still exists and is visible when all statuses are asked for")
 
+    def test_an_approved_record_with_no_status_key_reads_as_approved(self):
+        # The live store's normal shape: 20 of the 21 records carried no status at all, and the
+        # approved one was approved by the flag alone. A missing status must not read as
+        # pending, or a moderator is shown a member who is already live as awaiting review.
+        tsap_id = self.signup(status="pending")
+        record = self.record(tsap_id)
+        record.pop("status", None)
+        record["is_approved"] = True
+        self.assertIn(tsap_id, self.queue_ids("approved"),
+                      "a record approved by the flag and carrying no status is approved")
+        self.assertNotIn(tsap_id, self.queue_ids("pending"),
+                         "it must not be offered to a moderator as awaiting review")
+
+    def test_a_record_with_no_status_and_no_approval_reads_as_pending(self):
+        tsap_id = self.signup(status="pending")
+        record = self.record(tsap_id)
+        record.pop("status", None)
+        record["is_approved"] = False
+        self.assertIn(tsap_id, self.queue_ids("pending"))
+        self.assertNotIn(tsap_id, self.queue_ids("approved"))
+
     # -- restore, pinned rather than changed ------------------------------
     def test_restore_already_refuses_a_record_that_is_not_closed(self):
         tsap_id = self.signup(status="pending")
