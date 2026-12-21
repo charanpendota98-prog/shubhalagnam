@@ -227,9 +227,14 @@ export default function CasteClient({ caste, role, district, chan, otherChan, fa
 
         <aside className="space-y-4">
           <div className="bg-navy text-white rounded-2xl p-5 card-shadow">
-            <div className="flex items-center justify-between gap-2">
-              <div className="font-bold leading-tight">{myChanLabel}</div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-white/10 text-white/80">
+            {/* The title and the status badge wrap rather than squeeze: at 1280 the badge's text
+                range ended 5.59 px past the card's right edge (card 821.33..1135.98, badge text to
+                1141.58) because the row could not reflow and the badge's own box was 139 px client
+                against 164 px scroll. Clipping the badge would have hidden the overflow and left the
+                row just as tight, and the badge is a status a visitor has to be able to read. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold leading-tight min-w-0 break-words">{myChanLabel}</div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap max-w-full bg-white/10 text-white/80">
                 {telegramListed ? (te ? "లింక్ నమోదైంది" : "LINK RECORDED") : (te ? "లింక్ నమోదు కాలేదు" : "NO LINK RECORDED")}
               </span>
             </div>
