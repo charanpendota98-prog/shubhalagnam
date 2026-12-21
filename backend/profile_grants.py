@@ -544,8 +544,9 @@ _VIEW_BUFFER: List[Dict[str, Any]] = []
 VIEW_BUFFER_LIMIT = 25
 
 
-def _row(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "") -> Dict[str, Any]:
-    return {
+def _row(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "",
+         reason: str = "") -> Dict[str, Any]:
+    row = {
         "id": uuid.uuid4().hex[:16],
         "at": _iso(),
         "event": event,
@@ -554,11 +555,19 @@ def _row(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "
         "field": field if field in LOG_FIELDS else "",
         "surface": str(surface or "")[:64],
     }
+    # Why this row exists, when the answer is not the obvious one. A denial has two
+    # causes that look identical from outside - no grant, and a block - and a log that
+    # cannot tell them apart cannot prove either. The key is absent on rows that carry
+    # no reason, so older rows keep exactly the shape they were written with.
+    if reason:
+        row["reason"] = str(reason)[:32]
+    return row
 
 
-def _log_view(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "") -> None:
+def _log_view(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "",
+              reason: str = "") -> None:
     """Queue a view row; it is written by flush_views(), or when the buffer fills."""
-    row = _row(event, owner_id, viewer_id, field, surface)
+    row = _row(event, owner_id, viewer_id, field, surface, reason)
     with _LOG_LOCK:
         _VIEW_BUFFER.append(row)
         if len(_VIEW_BUFFER) >= VIEW_BUFFER_LIMIT:
@@ -1049,6 +1058,24 @@ def card_visible_to(owner_id: str, viewer_id: str, surface: str = "og_profile") 
     return birth_public_visible(owner, viewer, surface=surface)
 
 
+def _blocked_pair(owner: str, viewer: str) -> bool:
+    """Whether either side has blocked the other. Read-only, and fails closed.
+
+    Imported lazily: the block list is the app's state, and this module must not depend
+    on the app at import time. An unreadable block list denies rather than allows - the
+    same choice the photo route makes, because a block list we cannot read is not a
+    block list that says nobody is blocked.
+    """
+    if not owner or not viewer:
+        return False
+    try:
+        import main as MAIN
+        import safety
+        return bool(safety.is_blocked(viewer, owner, MAIN.DB_BLOCKS))
+    except Exception:
+        return True
+
+
 def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
                         surface: str = "") -> Dict[str, Any]:
     """Strip birth fields a per-viewer owner has not shared with this viewer.
@@ -1060,18 +1087,32 @@ def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
     if not isinstance(payload, dict):
         return payload
     owner, viewer = _norm(owner_id), _norm(viewer_id)
-    if not owner or setting(owner, FIELD_BIRTH) != MODE_PER_VIEWER:
+    if not owner:
         return payload
     if viewer and viewer == owner:
         return payload
+    # A block is a denial everywhere, and it is decided before the grant: a member who
+    # blocked someone has withdrawn more than the access she once granted, so a live
+    # grant must not outvote the block. This runs whatever her mode is, because a block
+    # is not a privacy preference - it is a refusal to be seen or contacted by one person.
+    # The row says which of the two it was, so her log can tell "I did not grant them"
+    # from "I blocked them", which are different facts about the same refusal.
+    if viewer and _blocked_pair(owner, viewer):
+        stripped = dict(payload)
+        for key in PUBLIC_BIRTH_KEYS:
+            stripped.pop(key, None)
+        _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface, reason="blocked")
+        return stripped
+    if setting(owner, FIELD_BIRTH) != MODE_PER_VIEWER:
+        return payload
     if viewer and active_grant(owner, viewer, FIELD_BIRTH) is not None:
-        _log_view("view_allowed", owner, viewer, FIELD_ASTRO, surface)
+        _log_view("view_allowed", owner, viewer, FIELD_ASTRO, surface, reason="grant")
         return payload
     stripped = dict(payload)
     for key in PUBLIC_BIRTH_KEYS:
         stripped.pop(key, None)
     if viewer:
-        _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface)
+        _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface, reason="no_grant")
     return stripped
 
 
@@ -1131,6 +1172,11 @@ def photo_urls_for_viewer(owner_id: str, viewer_id: str, urls: Iterable[str]) ->
     values = [str(value) for value in (urls or []) if value]
     if not values:
         return []
+    if viewer and viewer != owner and _blocked_pair(owner, viewer):
+        # The route refuses a blocked viewer, so the payload must not advertise the path
+        # either: a URL in the payload that the route answers 404 for is a broken image in
+        # front of someone the member has blocked.
+        return []
     if setting(owner, FIELD_PHOTO) != MODE_PER_VIEWER:
         return values
     if viewer and (viewer == owner or active_grant(owner, viewer, FIELD_PHOTO) is not None):
@@ -1156,11 +1202,20 @@ def _media_view_allowed(owner_ids: Iterable[str], viewer_id: str, field: str,
     if not owners:
         _NO_OWNER_DENIALS["count"] += 1
         return False
-    restricted = _restricted_photo_owners(owners)
-    if not restricted:
-        return True
     viewer = _norm(viewer_id)
     if viewer and viewer in owners:
+        return True
+    # A block is a denial here too, and before the setting is consulted: a member who
+    # blocked this viewer has withdrawn more than the access she may once have granted,
+    # and a block is not a privacy preference that a public mode can override.
+    if viewer:
+        blocked_owners = [owner for owner in owners if _blocked_pair(owner, viewer)]
+        if blocked_owners:
+            for owner in blocked_owners:
+                _log_view("view_denied", owner, viewer, field, surface, reason="blocked")
+            return False
+    restricted = _restricted_photo_owners(owners)
+    if not restricted:
         return True
     if not viewer:
         return False

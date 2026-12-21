@@ -314,7 +314,16 @@ def safe_user(u: Optional[Dict]) -> Dict:
     private_photo = bool(u.get("photo_private") or u.get("privacy_mode") == "private")
     photo_values = u.get("photo_urls", []) if isinstance(u.get("photo_urls"), list) else []
     raw_photo_url = u.get("photo_url") or (photo_values[0] if photo_values else "")
-    public_photo_url = "" if private_photo else _public_photo_path(raw_photo_url)
+    # A private photo is not advertised to members in general, but a member who granted
+    # THIS viewer access from her grants page has approved that viewer more specifically
+    # than the older "private until I approve a request" switch. The page needs a path to
+    # render, and the photo route serves exactly this viewer, so the payload advertises
+    # what the route will serve and nothing more. active_grant is a read: it logs nothing.
+    _granted_photo_viewer = bool(profile_grants.current_viewer()) and (
+        profile_grants.active_grant(u.get("tsap_id"), profile_grants.current_viewer(),
+                                    profile_grants.FIELD_PHOTO) is not None)
+    public_photo_url = ("" if (private_photo and not _granted_photo_viewer)
+                        else _public_photo_path(raw_photo_url))
     public = {
         "tsap_id": u.get("tsap_id"),
         "full_name": u.get("full_name", "—"),
@@ -341,7 +350,8 @@ def safe_user(u: Optional[Dict]) -> Dict:
         "star": u.get("star", ""),
         "rasi": u.get("rasi", ""),
         "family_type": u.get("family_type", ""),
-        "photo_url": public_photo_url if u.get("photo_status") == "approved" and not private_photo else "",
+        "photo_url": (public_photo_url if u.get("photo_status") == "approved"
+                      and (not private_photo or _granted_photo_viewer) else ""),
         # Review state is account-private; public consumers get only whether an approved,
         # privacy-eligible photo is actually available.
         "has_photo": bool(public_photo_url and u.get("photo_status") == "approved"),
