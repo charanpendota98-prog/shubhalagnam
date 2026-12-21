@@ -1,8 +1,13 @@
 /* System-first font stack avoids render-blocking third-party font requests. */
 @import "tailwindcss";
-@import "./emoji-font.css";
-@import "./telugu-font.css";
+@import "./emoji-font.css" layer(base);
+@import "./telugu-font.css" layer(base);
 @config "../../tailwind.config.mjs";
+
+/* cascade-layer-wrap: the rest of this file was unlayered author CSS and therefore
+   outranked every Tailwind utility regardless of specificity. It now lives in
+   @layer base, which loses to @layer utilities, as utilities are meant to win. */
+@layer base {
 
 :root {
   --maroon: #7a0c2e;
@@ -4834,4 +4839,6 @@ html[data-lang="en"] .telugu {
 }
 html[data-lang="en"] .brand-name-telugu {
   font-family: 'Manavivaha Telugu Brand', 'Noto Serif Telugu', 'Noto Sans Telugu', 'Manavivaha Native Apple', 'Manavivaha Native Segoe', 'Manavivaha Native Noto', 'Manavivaha Emoji', serif;
+}
+
 }
