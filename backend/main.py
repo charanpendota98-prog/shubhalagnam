@@ -4918,7 +4918,10 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         disclosed = []
         if any(str(pub.get(key) or "").strip() for key in ("star", "rasi", "gothram")):
             if PROFILE_GRANTS.setting(owner_ref, PROFILE_GRANTS.FIELD_BIRTH) != PROFILE_GRANTS.MODE_PER_VIEWER:
-                disclosed.append(PROFILE_GRANTS.FIELD_BIRTH)
+                # The star, the rasi and the gothram, not the date, the time or the place.
+                # Recording this as birth_details told a member their date of birth had
+                # been opened when it had not.
+                disclosed.append(PROFILE_GRANTS.FIELD_ASTRO)
         if pub.get("photo_urls") or pub.get("photo_url"):
             if PROFILE_GRANTS.setting(owner_ref, PROFILE_GRANTS.FIELD_PHOTO) != PROFILE_GRANTS.MODE_PER_VIEWER:
                 disclosed.append(PROFILE_GRANTS.FIELD_PHOTO)

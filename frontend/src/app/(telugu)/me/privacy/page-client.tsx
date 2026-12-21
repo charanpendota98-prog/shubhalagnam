@@ -68,6 +68,12 @@ const COPY = {
     eventRevoke: "You took access back",
     eventViewAllowed: "They opened it",
     eventViewDenied: "Someone asked without access",
+    viewAstroAllowed: "They opened your star and rasi",
+    viewAstroDenied: "Someone asked for your star and rasi without access",
+    viewBirthAllowed: "They opened your birth details",
+    viewBirthDenied: "Someone asked for your birth details without access",
+    viewPhotoAllowed: "They opened your photo",
+    viewPhotoDenied: "Someone asked for your photo without access",
     eventSettingPublic: "You set a field to everyone",
     eventSettingPerViewer: "You set a field to chosen people",
     eventRecovered: "Privacy settings recovered",
@@ -121,6 +127,12 @@ const COPY = {
     eventRevoke: "మీరు అనుమతి తీసేశారు",
     eventViewAllowed: "వారు తెరిచారు",
     eventViewDenied: "అనుమతి లేకుండా ఎవరో చూడాలని ప్రయత్నించారు",
+    viewAstroAllowed: "వారు మీ నక్షత్రం మరియు రాశి తెరిచారు",
+    viewAstroDenied: "అనుమతి లేకుండా ఎవరో మీ నక్షత్రం మరియు రాశి అడిగారు",
+    viewBirthAllowed: "వారు మీ జనన వివరాలు తెరిచారు",
+    viewBirthDenied: "అనుమతి లేకుండా ఎవరో మీ జనన వివరాలు అడిగారు",
+    viewPhotoAllowed: "వారు మీ ఫోటో తెరిచారు",
+    viewPhotoDenied: "అనుమతి లేకుండా ఎవరో మీ ఫోటో అడిగారు",
     eventSettingPublic: "ఒక ఫీల్డ్‌ను అందరికీ చేశారు",
     eventSettingPerViewer: "ఒక ఫీల్డ్‌ను ఎంచుకున్న వారికి చేశారు",
     eventRecovered: "గోప్యత సెట్టింగ్‌లు పునరుద్ధరించబడ్డాయి",
@@ -296,16 +308,25 @@ export default function GrantsPageClient() {
   }
 
   const fieldLabel = (field: Field) => (field === "birth_details" ? copy.birthField : copy.photoField);
-  const eventLabel = (event?: string) => {
+  // A read row names what was disclosed, in the sentence rather than beside it: "They
+  // opened it - birth details" was read as one statement about a date of birth even
+  // when the payload carried only the star and the rasi.
+  const viewLabel = (event: string, field?: string) => {
+    const seen = event === "view_allowed";
+    if (field === "astro") return seen ? copy.viewAstroAllowed : copy.viewAstroDenied;
+    if (field === "birth_details") return seen ? copy.viewBirthAllowed : copy.viewBirthDenied;
+    if (field === "photo") return seen ? copy.viewPhotoAllowed : copy.viewPhotoDenied;
+    return seen ? copy.eventViewAllowed : copy.eventViewDenied;
+  };
+  const eventLabel = (event?: string, field?: string) => {
     switch (event) {
       case "grant":
         return copy.eventGrant;
       case "revoke":
         return copy.eventRevoke;
       case "view_allowed":
-        return copy.eventViewAllowed;
       case "view_denied":
-        return copy.eventViewDenied;
+        return viewLabel(event, field);
       case "setting_public":
         return copy.eventSettingPublic;
       case "setting_per_viewer":
@@ -488,9 +509,8 @@ export default function GrantsPageClient() {
               <ul className="mt-2 space-y-1">
                 {log.slice(0, 20).map((row) => (
                   <li key={row.id || (row.at || "") + (row.event || "")} className="text-xs text-stone-700">
-                    {eventLabel(row.event)}
+                    {eventLabel(row.event, row.field)}
                     {row.viewer_id ? <> · {row.viewer_id}</> : null}
-                    {row.field ? <> · {row.field === "photo" ? copy.photoField : copy.birthField}</> : null}
                     {row.at ? <span className="text-[color:var(--ds-ink)]"> · {row.at.replace("T", " ").slice(0, 16)}</span> : null}
                   </li>
                 ))}

@@ -196,9 +196,9 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         require_owner(request, owner_id)
         wanted = str(field or "").strip().lower()
-        if wanted and wanted not in GRANTS.FIELDS:
+        if wanted and wanted not in GRANTS.LOG_FIELDS:
             raise HTTPException(400, {"reason": "unknown_field", "field": wanted,
-                                      "known": list(GRANTS.FIELDS)})
+                                      "known": list(GRANTS.LOG_FIELDS)})
         rows = GRANTS.log_for_owner(owner_id, limit if not wanted else max(limit, GRANTS.LOG_READ_LIMIT))
         if wanted:
             rows = [row for row in rows if str(row.get("field") or "") == wanted][:limit]

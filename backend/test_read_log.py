@@ -96,7 +96,8 @@ written = view_rows()
 check("1c. the read wrote rows the owner can read back", len(written) == before + 2,
       {"before": before, "after": len(written)})
 fields = sorted({r.get("field") for r in written[before:]})
-check("1d. one row for birth details and one for the photo", fields == ["birth_details", "photo"], fields)
+check("1d. one row for the star and rasi, one for the photo",
+      fields == ["astro", "photo"], fields)
 keys_ok = all(set(r) == {"id", "at", "event", "owner_id", "viewer_id", "field", "surface"}
               for r in written[before:])
 check("1e. the rows name the viewer, the surface and a time, and no value",
@@ -155,12 +156,18 @@ check("3d. a read that disclosed nothing else is logged exactly when it was serv
       (served and logged == 2) or ((not served) and logged == 0),
       {"status": pending_view.status_code, "rows": logged})
 
-# 4. the owner can ask the two questions the log exists for
+# 4. the owner can ask the questions the log exists for. The profile surface discloses
+#    the star, the rasi and the gothram, and the log now names that astro rather than
+#    birth_details: a member asking "who saw my date of birth" must not be answered with
+#    a read that never carried it.
+resp, astro_only = log_rows(field="astro")
+check("4a. filtering by star and rasi answers who saw them",
+      resp.status_code == 200 and bool(astro_only)
+      and all(r.get("field") == "astro" for r in astro_only), len(astro_only))
+check("4b. that answer names the viewer", any(r.get("viewer_id") == VIEWER for r in astro_only), "")
 resp, birth_only = log_rows(field="birth_details")
-check("4a. filtering by birth details answers who saw my birth details",
-      resp.status_code == 200 and bool(birth_only)
-      and all(r.get("field") == "birth_details" for r in birth_only), len(birth_only))
-check("4b. that answer names the viewer", any(r.get("viewer_id") == VIEWER for r in birth_only), "")
+check("4b2. the birth-details answer is its own bucket and is empty here, because no bundle was read",
+      resp.status_code == 200 and not birth_only, len(birth_only))
 resp, photo_only = log_rows(field="photo")
 check("4c. filtering by photo answers who saw my photo",
       resp.status_code == 200 and bool(photo_only)
@@ -199,7 +206,9 @@ G.flush_views()
 
 
 def birth_rows():
-    return [r for r in log_rows()[1] if r.get("field") == "birth_details"]
+    # The profile surface discloses the star, the rasi and the gothram, and the row names
+    # that astro. birth_details is the bundle: the date, the time and the place.
+    return [r for r in log_rows()[1] if r.get("field") == "astro"]
 
 
 before = len(birth_rows())
