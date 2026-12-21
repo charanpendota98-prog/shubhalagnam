@@ -989,8 +989,8 @@ function RequiredProfilePhoto({
             <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి" : "Keep my photo private"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు. ఫోటోను ప్రైవేట్‌గా ఉంచాలంటే ఈ బాక్స్ టిక్ చేయండి; మీరు అంగీకరించిన సభ్యులకే అది కనిపిస్తుంది."
-                : "Your photo may appear on public profile and search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification. Tick this box to keep your photo private; only members you approve can see it."}
+                ? "ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు. ఫోటోను ప్రైవేట్‌గా ఉంచాలంటే ఈ బాక్స్ టిక్ చేయండి: అది పబ్లిక్ పేజీల్లో, వెతుకుడులో కనిపించదు; మీరు అంగీకరించిన సభ్యులకే, మరియు సమీక్ష, సహాయం కోసం సైట్ సిబ్బందికి మాత్రమే కనిపిస్తుంది."
+                : "Your photo may appear on public profile and search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification. Tick this box to keep your photo private: it stays off public pages and search, and is shown only to members whose photo request you approve, and to site staff for review and support."}
             </span>
           </span>
         </label>
