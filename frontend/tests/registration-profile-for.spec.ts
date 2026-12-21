@@ -11,12 +11,12 @@ import {localeHref} from "./locale-href";
 const draft={gender:'Bride',full_name:'Fictional Review',religion:'Hindu',dob:'1998-01-01',height:'5 ft 6 in (168 cm)',marital_status:'Pelli Kaledu',caste:'Kapu',education:'B.Tech / B.E.',job:'Software Engineer',work_type:'Software / IT / Tech',salary:'Not applicable',state:'TS',district:'Hyderabad',phone:'9000000001'};
 
 const cases=[
- {who:'Myself',asked:false,listed:'',want:'Self'},
- {who:'My son',asked:false,listed:'',want:'Parents'},
- {who:'My daughter',asked:false,listed:'',want:'Parents'},
- {who:'Brother',asked:true,listed:'Parents',want:'Parents'},
- {who:'Sister',asked:true,listed:'',want:''},
- {who:'Relative',asked:true,listed:'Self',want:'Self'},
+ {who:'Myself',asked:false,listed:'',want:'Self',registrant:'self'},
+ {who:'My son',asked:false,listed:'',want:'Parents',registrant:'son'},
+ {who:'My daughter',asked:false,listed:'',want:'Parents',registrant:'daughter'},
+ {who:'My brother',asked:true,listed:'Parents',want:'Parents',registrant:'brother'},
+ {who:'My sister',asked:true,listed:'',want:'',registrant:'sister'},
+ {who:'My relative',asked:true,listed:'Self',want:'Self',registrant:'relative'},
 ] as const;
 
 for(const c of cases)test(`submitted profile_for follows "${c.who}"`,async({page})=>{
@@ -42,5 +42,8 @@ for(const c of cases)test(`submitted profile_for follows "${c.who}"`,async({page
  await expect.poll(()=>raw.length).toBeGreaterThan(0);
  const value=(key:string)=>raw.split(`name="${key}"\r\n\r\n`)[1]?.split('\r\n')[0];
  expect(value('profile_for')).toBe(c.want);
+ // The answer itself travels too: without it a record cannot say how its gender was
+ // arrived at, which is how eight bride records with men's names went unexplained.
+ expect(value('registrant')).toBe(c.registrant);
  expect(otherWrites).toBe(0);
 });

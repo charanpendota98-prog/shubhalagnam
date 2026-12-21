@@ -79,8 +79,12 @@ check("1c form override voice_private=false honored",
       bool(GID) and next(u for u in main.DB_USERS if u["tsap_id"] == GID).get("voice_private") is False,
       (r.status_code, GID))
 
-# approve the bride so approval state is not what hides the intro
+# approve the bride so approval state is not what hides the intro.
+# status is stated too: /api/register now writes "pending" explicitly, and
+# _is_approved_profile reads status BEFORE the flag, so a fixture that sets only
+# is_approved is a pending member and every gated path refuses it.
 user["is_approved"] = True
+user["status"] = "approved"
 
 # ── 2. upload + private-by-default visibility ──────────────────────────────
 from voice_fixture import tone_file  # noqa: E402
@@ -173,7 +177,9 @@ main.DB_BLOCKS[:] = [b for b in main.DB_BLOCKS if not (b.get("owner") == BID and
 user["voice_private"] = True
 viewer = next(u for u in main.DB_USERS if u["tsap_id"] == VID)
 viewer["is_approved"] = True
+viewer["status"] = "approved"
 user["is_approved"] = True
+user["status"] = "approved"
 def _top_entry():
     rr = client.get(f"/api/top-matches/{VID}", params={"min_score": 0, "limit": 50},
                     headers={"X-Tsap-Token": VTOK})

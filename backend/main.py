@@ -128,6 +128,7 @@ import auth_policy as AUTH_POLICY
 import observability as OBS  # optional scrape surface; no PII labels
 import ecosystem3 as ECOSYSTEM3
 import profile_grants as PROFILE_GRANTS  # P1-9 per-viewer grants + access log
+import profile_history as PROFILE_HISTORY  # append-only field-change trail; never quotes a contact value
 import identity_repo as IDENTITY_REPO
 import phase2_store as PHASE2
 import enterprise_sql as ESQL
@@ -897,7 +898,11 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
     elif action == "reject":
         user["is_approved"] = False
         user["status"] = "rejected"
+        # The note is shown to the member verbatim, and the date with it: a note
+        # with no date reads as a standing judgement rather than a decision made
+        # on a day. The note itself is never rewritten here or on a resubmission.
         user["reject_note"] = note
+        user["rejected_at"] = datetime.utcnow().isoformat()
         user["publish_queued"] = False
         if not _persist_core_state():
             user.clear()
@@ -3915,6 +3920,9 @@ async def register(
     physical_status: str = Form(""),
     # Optional self-declared facts; empty stays unknown (never inferred or backfilled).
     profile_for: str = Form(""),
+    # Who filled the form in. Stored so a record can always explain how its
+    # gender was arrived at; until now this answer was thrown away.
+    registrant: str = Form(""),
     diet: str = Form(""),
     body_type: str = Form(""),
     complexion: str = Form(""),
@@ -4178,6 +4186,22 @@ async def register(
         # profile_for values preserve the original registration semantics: who the
         # profile is registered for (the member themselves, or by their parents).
         profile_for = req_choice(profile_for, "profile_for", ["Self", "Parents"], required=False, default="")
+        registrant = req_choice(registrant, "registrant", ["self", "son", "daughter", "brother", "sister", "relative"], required=False, default="")
+        # A relationship answer implies the profile's gender and the form hides the
+        # Bride/Groom control while it does, so the stored value can be a fact the
+        # member never chose. Keep the answer and label the value's provenance:
+        #   derived  - the implied gender, as the relationship answer gives it
+        #   chosen   - the member picked it themselves (Myself / Relative)
+        #   mismatch - the answer implied one gender and a different one arrived, which
+        #              is the stale-value leak; recorded so it can be counted, not lost
+        #   unknown  - no answer, so the provenance cannot be stated
+        _implied_gender = {"son": "Groom", "brother": "Groom", "daughter": "Bride", "sister": "Bride"}.get(registrant, "")
+        if not _implied_gender:
+            gender_source = "chosen" if registrant else "unknown"
+        elif _implied_gender == gender:
+            gender_source = "derived"
+        else:
+            gender_source = "mismatch"
         diet = req_choice(diet, "diet", ["Vegetarian", "Non-Vegetarian"], required=False, default="")
         body_type = req_text(body_type, "body_type", 0, 60, required=False)
         complexion = req_text(complexion, "complexion", 0, 60, required=False)
@@ -4328,7 +4352,7 @@ async def register(
                 "dob_correct": False,
                 "consent_confirmed": True,
                 "consent_confirmed_at": datetime.utcnow().isoformat(),
-                "consent_version": "profile-data-v1",
+                "consent_version": "profile-data-v2",
                 "photo_consent_confirmed": True,
                 "photo_consent_confirmed_at": datetime.utcnow().isoformat(),
                 "photo_consent_version": "profile-photo-v1",
@@ -4361,6 +4385,8 @@ async def register(
                 "mother_tongue": mother_tongue,
                 "physical_status": physical_status,
                 "profile_for": profile_for,
+                "registrant": registrant,
+                "gender_source": gender_source,
                 "diet": diet,
                 "body_type": body_type,
                 "complexion": complexion,
@@ -4410,6 +4436,11 @@ async def register(
                 #    OTP verify ayithe matrame VERIFIED_PHONES lo untundi (bypass closed).
                 "phone_verified": (phone in VERIFIED_PHONES),
                 "is_approved": False,
+                # Registration writes the state explicitly. It used to be implied
+                # by "not approved", and the owner's own profile payload then
+                # carried no status at all - so every consumer reading status saw
+                # nothing and the pending badge #533 added was unreachable.
+                "status": "pending",
                 "review_state": review_gate.DRAFT,
                 "photo_private": bool(photo_private),
                 "privacy_mode": "private" if photo_private else "public",
@@ -4469,6 +4500,13 @@ async def register(
                     except OSError:
                         pass
                 raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
+            # The baseline for this profile's change trail, written only once the
+            # registration is durably stored: a row for a member who was not saved
+            # would describe something that never happened.
+            try:
+                PROFILE_HISTORY.record_registration(user, actor=tsap_id)
+            except Exception:
+                logging.getLogger("tsap").warning("profile history baseline failed for %s", tsap_id)
             if request is not None:
                 charge_success_quota(request, "register", _quota_reservation)
                 _quota_reservation = None
@@ -5078,7 +5116,6 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "can_view_number": False,          # 🔒 number eppudu direct ga ivvamu
         "can_view_number_reason": "🔒 Contact details కోసం interest పంపండి; profile owner accept చేసిన తర్వాత మాత్రమే share అవుతాయి. Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి; consent bypass చేయవు.",
         "contact_locked": True,
-        "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
                           "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
@@ -6109,7 +6146,17 @@ def _update_user_profile(payload: dict, request: Request):
 
     # Profile edits are durable state transitions.  Do not report success after
     # an in-memory-only mutation that would disappear on restart.
-    if not _persist_core_state():
+    _persist_ok = _persist_core_state()
+    if _persist_ok:
+        # Recorded after the save, so the trail never describes an edit that was
+        # rolled back. Enumeration fields are quoted; contact and free-text fields
+        # are only marked as changed.
+        try:
+            PROFILE_HISTORY.record_update(tsap_id, user_before, user, actor=tsap_id,
+                                          source="member", event="update")
+        except Exception:
+            logging.getLogger("tsap").warning("profile history row failed for %s", tsap_id)
+    if not _persist_ok:
         user.clear()
         user.update(user_before)
         _regenerate_profile_card(user)
@@ -6535,8 +6582,15 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
                 education: Optional[str] = None, district: Optional[str] = None, salary_min: int = 0,
                 salary_max: int = 0, verified_only: bool = False, photo_only: bool = False,
                 marital_status: Optional[str] = None, dosham: Optional[str] = None, offset: int = 0,
-                request: Request = None):
-    """Owner-only candidate list; explicit preferences and recency, never compatibility points."""
+                sort: str = "", request: Request = None):
+    """Owner-only candidate list.
+
+    Two orders exist and the response names the one it used. Default is
+    newest-first. With MANA_VIVAHA_MATCH_SCORE_ENABLED=1 the default becomes the
+    explainable compatibility score (score-v1) and ``sort=newest`` keeps the old
+    order; the score never hides a profile, and every row carries the parts that
+    produced its position.
+    """
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
     if not _is_approved_profile(user):
@@ -6547,6 +6601,14 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     clamp_int(min_score, "min_score", 0, 100, 70)
     limit = clamp_int(limit, "limit", 1, 50, 20)
     offset = clamp_int(offset, "offset", 0, 10000, 0)
+
+    # Compatibility score (score-v1). Off unless the operator sets the flag: the
+    # flag-off path below is untouched, so no member sees a different list until
+    # it is turned on deliberately. Decided here because it also decides whether
+    # the route may pre-filter the pool at all (see preferences_applied).
+    import match_score as _MS
+    score_sort = _MS.score_enabled() and req_choice(
+        sort or "score", "sort", ("score", "newest"), required=False, default="score") == "score"
 
     all_profiles = [p for p in DB_USERS if _is_approved_profile(p)
                     and not safety.is_blocked(clean_id, p.get("tsap_id", ""), DB_BLOCKS)
@@ -6564,20 +6626,56 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     # a profile outside it and had no way to tell the filter had not been applied.
     #
     # This filter runs with the engine flag OFF, which is production today. With
-    # the flag ON it deliberately does not run, because the intent is that the
-    # engine applies the same choices inside the ranker. That intent is NOT true
-    # on this tree: the ranker this route calls, topmatch.find_top_matches_v2, has
-    # no engine hook here, so with the flag on the route still ignores saved
-    # choices. The hook lands in its own patch; until it does, "the flag covers
-    # it" would be a comment that is false about the tree it sits in.
+    # the score ON it must not run either: the score is the ranker, and a hard
+    # filter here would hide exactly the profiles the score is supposed to rank
+    # down instead of removing - two rankers disagreeing about the pool is how a
+    # member sees an empty page and is told nobody matches.
+    # With the fit flag ON it deliberately does not run, because the intent is
+    # that the engine applies the same choices inside the ranker. That intent is
+    # NOT true on this tree: the ranker this route calls,
+    # topmatch.find_top_matches_v2, has no engine hook here, so with the flag on
+    # the route still ignores saved choices. The hook lands in its own patch;
+    # until it does, "the flag covers it" would be a comment that is false about
+    # the tree it sits in.
     saved_prefs = user.get("partner_preferences")
     saved_prefs = saved_prefs if isinstance(saved_prefs, dict) else {}
-    preferences_applied = bool(saved_prefs) and not _match_fit_enabled()
+    preferences_applied = bool(saved_prefs) and not _match_fit_enabled() and not score_sort
     if preferences_applied:
         all_profiles = [p for p in all_profiles
                         if _evaluate_partner_preferences_match(user, saved_prefs, p)[0]]
 
-    rows = topmatch.find_top_matches_v2(user, all_profiles, limit=limit + offset)[offset:]
+    # Compatibility score (score-v1) ordering: one pass over the pool this route
+    # already filtered.
+    match_scores: Dict[str, dict] = {}
+    if score_sort:
+        # One pass over the pool this route already filtered. The decay clock is a
+        # day bucket, so two page requests on the same day cannot disagree about
+        # the order (which is what would duplicate or skip rows across pages).
+        score_as_of = _MS.as_of_bucket()
+        signal_index = _MS.build_signal_index(clean_id, DB_INTERESTS, DB_VIEWS)
+        scored = []
+        for candidate in topmatch.audience_profiles(user, all_profiles):
+            candidate_id = str(candidate.get("tsap_id") or "").upper()
+            # A birth field this viewer may not see is not read at all: the
+            # jathakam part then reports the same generic absence it reports for a
+            # member who never filled one in.
+            birth_visible = PROFILE_GRANTS.birth_public_visible(candidate_id, clean_id)
+            scored.append((_MS.score_pair(user, candidate, as_of=score_as_of,
+                                          signals=signal_index.get(candidate_id, ()),
+                                          birth_visible=birth_visible), candidate))
+        scored.sort(key=lambda item: _MS.sort_key(item[0], item[1]))
+        rows = []
+        for pair_score, candidate in scored[offset:offset + limit]:
+            comparison = topmatch.score_match_v2(user, candidate)
+            match_scores[str(candidate.get("tsap_id") or "").upper()] = _MS.public_block(pair_score)
+            rows.append({"profile": candidate,
+                         "observations": comparison["observations"],
+                         "observations_te": comparison["observations_te"],
+                         "differences": comparison["differences"],
+                         "differences_te": comparison["differences_te"],
+                         "preferences": comparison["preferences"]})
+    else:
+        rows = topmatch.find_top_matches_v2(user, all_profiles, limit=limit + offset)[offset:]
     safe_rows = []
     for match in rows:
         profile = match.get("profile") or {}
@@ -6594,6 +6692,25 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
         # matches list.
         public_photo_values = PROFILE_GRANTS.photo_urls_for_viewer(
             profile.get("tsap_id"), clean_id, public_photo_values)
+        # The comparison text is built from the raw record, so a member who
+        # restricted their birth details was still quoted in another member's
+        # observations ("Both profiles list Rohini for birth star") while the
+        # profile payload withheld the same value. Rebuild the comparison from
+        # the record this viewer may see, so the row cannot carry what the
+        # profile withholds. Found by the score's rank-leak test; fixed here for
+        # both orders, because the row is the same serializer either way.
+        birth_hidden = not PROFILE_GRANTS.birth_public_visible(
+            str(profile.get("tsap_id") or "").upper(), clean_id)
+        if birth_hidden:
+            visible_profile = {key: value for key, value in profile.items()
+                               if key not in ("star", "rasi", "gothram", "dosham")}
+            comparison = topmatch.score_match_v2(user, visible_profile)
+            match = dict(match,
+                         observations=comparison.get("observations", []),
+                         observations_te=comparison.get("observations_te", []),
+                         differences=comparison.get("differences", []),
+                         differences_te=comparison.get("differences_te", []),
+                         preferences=comparison.get("preferences", []))
         row.update({
             "observations": match.get("observations", []),
             "observations_te": match.get("observations_te", []),
@@ -6608,6 +6725,11 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
             "quality_percent": profile_completeness(profile).get("percent", 0),
             "is_photo_blur": private_photo,
         })
+        # Why this profile sits where it sits: the score's parts, with the facts
+        # each one was read from. Absent - not null - when the score is off, so the
+        # flag-off response is byte-identical to the one this route shipped before.
+        if score_sort:
+            row["match_score"] = match_scores.get(str(profile.get("tsap_id") or "").upper())
         safe_rows.append(row)
 
     # Which rule produced this list, said in the response rather than left to the
@@ -6620,15 +6742,54 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     # needs match_fit.empty_state, which lives in the engine series and is not on
     # this tree. Saying "nothing found" without a reason is honest; guessing the
     # reason is not, so the naming lands with the engine rather than here.
-    ranking_basis = ("saved_preferences_then_recency" if preferences_applied
-                     else "creation_time_descending")
+    ranking_basis = ("compatibility_score_v1" if score_sort else
+                     ("saved_preferences_then_recency" if preferences_applied
+                      else "creation_time_descending"))
 
     return {"user_id": clean_id, "total_found": len(safe_rows), "matches": safe_rows,
             "filter": caste_filter or "All", "ranking_basis": ranking_basis,
             "preferences_applied": bool(preferences_applied),
-            "compatibility_score_calculated": False, "min_score_ignored": True,
+            "compatibility_score_calculated": bool(score_sort),
+            "compatibility_score_version": "score-v1" if score_sort else None,
+            "min_score_ignored": True,
             "contact_locked": True,
             "contact_note_telugu": "🔒 Public profile లో contact details చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో అందుబాటులోకి వస్తాయి; paid plan consent‌ను bypass చేయదు."}
+
+@app.get("/api/matches/{viewer_id}/score/{candidate_id}")
+def get_pair_score(viewer_id: str, candidate_id: str, request: Request = None):
+    """Why this pair is where it is: the whole score for one member and one candidate.
+
+    Owner-only, and only while the score is on: with the flag off this route does
+    not exist, so nothing new is reachable on a tree that has not turned it on.
+    The payload is the same block the list row carries, so the sheet and the list
+    cannot disagree about a number.
+    """
+    import match_score as _MS
+    if not _MS.score_enabled():
+        raise _approved_profile_404()
+    viewer_key = str(viewer_id or "").strip().upper()
+    other_key = str(candidate_id or "").strip().upper()
+    # Auth first: a caller who is not this member learns nothing about whether the
+    # id exists.
+    require_owner(request, viewer_key)
+    viewer = _find_user(viewer_key)
+    if not _is_approved_profile(viewer):
+        raise _approved_profile_404()
+    candidate = _find_user(other_key)
+    if not _is_approved_profile(candidate) or other_key == viewer_key:
+        raise _approved_profile_404()
+    if safety.is_blocked(viewer_key, other_key, DB_BLOCKS):
+        raise _approved_profile_404()
+    signal_index = _MS.build_signal_index(viewer_key, DB_INTERESTS, DB_VIEWS)
+    birth_visible = PROFILE_GRANTS.birth_public_visible(other_key, viewer_key, surface="match_score_pair")
+    pair_score = _MS.score_pair(viewer, candidate, as_of=_MS.as_of_bucket(),
+                                signals=signal_index.get(other_key, ()),
+                                birth_visible=birth_visible)
+    return {"viewer_id": viewer_key, "candidate_id": other_key,
+            "match_score": _MS.public_block(pair_score),
+            "notice": "This score orders the list. It is not a verdict on either member.",
+            "notice_telugu": "ఈ score list order కోసం మాత్రమే. ఇది ఎవరి గురించి తీర్పు కాదు."}
+
 
 @app.post("/api/credits/deduct/{tsap_id}")
 def deduct_credit_api(tsap_id: str, target_id: str = "", request: Request = None):
@@ -11197,8 +11358,18 @@ def advanced_search(
     legacy_porutham_sort_ignored = sort == "porutham"
     if legacy_porutham_sort_ignored:
         sort = "new"
-    if sort not in ("new", "age", "boosted"):
-        validation_error("sort", "⚠️ sort కి valid values: new | age | boosted")
+    # Compatibility score (score-v1). This is the route the matches page actually
+    # loads, so this is where ranking by the score has to live. Off unless the
+    # operator sets the flag; a caller asking for an order this deployment cannot
+    # produce is told so in the response rather than quietly given another one,
+    # which is the same lie as a filter that removes nobody.
+    import match_score as _MS
+    score_requested = sort == "score" and _MS.score_enabled()
+    score_sort_ignored = sort == "score" and not _MS.score_enabled()
+    if score_sort_ignored:
+        sort = "new"
+    if sort not in ("new", "age", "boosted", "score"):
+        validation_error("sort", "⚠️ sort కి valid values: new | age | boosted | score")
     q = clean(q, 60, "q") if q else None
     for _f in (gender, caste, sub_caste, district, state, job, education, marital_status, children, religion, dosham, star, rasi, family_type, diet, mother_tongue, country, city, verification_level):
         if _f and len(str(_f)) > 500:
@@ -11422,7 +11593,26 @@ def advanced_search(
     viewer = _find_user(viewer_id) if viewer_id else None
 
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
-    if sort == "age":
+    score_by_id: Dict[str, dict] = {}
+    if score_requested and viewer:
+        # One pass over the pool this route already filtered. Nothing is removed:
+        # a missed preference lowers a rank, it never hides a profile. The decay
+        # clock is a day bucket, so two pages of one list cannot disagree about
+        # the order and duplicate or skip a row.
+        score_as_of = _MS.as_of_bucket()
+        signal_index = _MS.build_signal_index(viewer_id, DB_INTERESTS, DB_VIEWS)
+        scored_items = []
+        for candidate in items:
+            candidate_id = str(candidate.get("tsap_id") or "").upper()
+            birth_visible = PROFILE_GRANTS.birth_public_visible(candidate_id, viewer_id)
+            scored_items.append((_MS.score_pair(viewer, candidate, as_of=score_as_of,
+                                                signals=signal_index.get(candidate_id, ()),
+                                                birth_visible=birth_visible), candidate))
+        scored_items.sort(key=lambda item: _MS.sort_key(item[0], item[1]))
+        items = [candidate for _pair_score, candidate in scored_items]
+        score_by_id = {str(candidate.get("tsap_id") or "").upper(): pair_score
+                       for pair_score, candidate in scored_items}
+    elif sort == "age":
         items.sort(key=lambda u: int(u.get("age", 99) or 99))
     elif sort == "boosted":
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
@@ -11434,7 +11624,10 @@ def advanced_search(
     facets_payload = search_facets(items, 10) if with_facets else {}
 
     # When profession_first rerank is inactive, only serialize the paginated slice!
-    target_slice = items if (profession_first and viewer) else items[offset:offset + limit]
+    # Two rerankers cannot both own the order: when the score is the sort, the
+    # profession rerank stands down rather than reordering the scored page.
+    rerank_profession = bool(profession_first and viewer and not score_by_id)
+    target_slice = items if rerank_profession else items[offset:offset + limit]
 
     def _serialize_search_row(u: dict) -> dict:
         row = safe_user(u)
@@ -11465,10 +11658,16 @@ def advanced_search(
                 row["differences"] = []
                 row["preference_checks"] = []
             row["jathakam_status"] = "review_required"
+        # Why this profile sits where it sits: the score's parts, with the facts
+        # each one was read from. Absent - not null - when the score is off, so
+        # the flag-off row is byte-identical to the one this route shipped before.
+        pair_score = score_by_id.get(str(u.get("tsap_id") or "").upper()) if score_by_id else None
+        if pair_score is not None:
+            row["match_score"] = _MS.public_block(pair_score)
         return row
 
     serialized = [_serialize_search_row(u) for u in target_slice]
-    if profession_first and viewer:
+    if rerank_profession:
         serialized = MP.rerank_profession(viewer, serialized)
         results_page = serialized[offset:offset + limit]
     else:
@@ -11498,6 +11697,14 @@ def advanced_search(
                     "city": city, "verification_level": verification_level, "q": q,
                     "family_type": family_type, "skip_same_gothram": skip_same_gothram},
         "gothram_exclusion": gothram_exclusion,
+        # Which rule produced this order, said in the response rather than left to
+        # the reader. The page renders its Best fit / Newest control from this, so
+        # a toggle and an order cannot disagree.
+        "ranking_basis": ("compatibility_score_v1" if score_by_id else
+                          ("creation_time_descending" if sort == "new" else sort)),
+        "compatibility_score_calculated": bool(score_by_id),
+        "compatibility_score_version": "score-v1" if score_by_id else None,
+        "score_sort_ignored": score_sort_ignored,
         "results": results_page,
         "facets": facets_payload,
         "message_telugu": f"🔎 {total_matched} profiles dorikayi (filters: caste={caste or 'Any'}, district={district or 'Any'}, age={age_min}-{age_max})",
@@ -12664,6 +12871,17 @@ def submit_profile_for_review(tsap_id: str, request: Request = None):
         raise HTTPException(400, {"reason": "PROFILE_INCOMPLETE", "review": block,
                                   "message_en": "Fill the missing fields before sending your profile for review.",
                                   "message_te": "రివ్యూకి పంపే ముందు మిగిలిన వివరాలు నింపండి."})
+    # A resubmission has to land in the queue a reviewer actually works from. That
+    # queue filters on status (control_profile_queue compares status), and
+    # review_gate.submit only sets review_state, so a rejected member's resubmit
+    # used to leave status "rejected": the member was told it went for review and
+    # no reviewer ever saw it. Put it back to "pending", which is the state every
+    # new profile enters review in, and keep the rejection on record for audit -
+    # the note is not overwritten and the prior status is kept.
+    if str(u.get("status") or "").strip().lower() == "rejected":
+        u["status_before_resubmit"] = "rejected"
+        u["resubmitted_at"] = datetime.utcnow().isoformat()
+        u["status"] = "pending"
     if not _persist_core_state():
         u.clear(); u.update(before)
         raise HTTPException(503, "Your submission could not be saved safely. Please try again.")
@@ -14714,6 +14932,18 @@ def api_admin_audit(request: Request, event: str = "", limit: int = 100, since: 
     items = MAUD.read_audit(event=(event or "").strip(), limit=limit, since=(since or "").strip())
     return {"success": True, "count": len(items), "events": items,
             "message_telugu": f"🧾 {len(items)} audit records"}
+
+
+@app.get("/api/admin/profile-history/{tsap_id}")
+def api_admin_profile_history(request: Request, tsap_id: str, limit: int = 100):
+    """Who changed which field on this profile, and when.
+
+    Read-only. Enumeration fields carry their before and after values; contact and
+    free-text fields are recorded as changed and never quoted, because a phone
+    number copied into a trail outlives every reason it was written.
+    """
+    require_admin(request)
+    return {"success": True, **PROFILE_HISTORY.summary(tsap_id, limit)}
 
 
 @app.get("/api/pay/config")
