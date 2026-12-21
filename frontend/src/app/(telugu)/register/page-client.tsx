@@ -2706,12 +2706,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   maxLength={1200}
                   aria-required="true"
                   aria-invalid={errFor("about_myself") ? true : undefined}
+                  aria-describedby={errFor("about_myself") ? "reg-error-about" : undefined}
                   value={f.about_myself}
                   onChange={(e) => set("about_myself", e.target.value)}
                   placeholder={T("2-3 వాక్యాలు: మీరు ఏం చేస్తారు, కుటుంబం, మీకు నచ్చినవి.", "Two or three lines: what you do, your family, what you enjoy.")}
                   className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                 />
-                {errFor("about_myself") && <p className="text-[11px] font-bold text-rose-700">{errFor("about_myself")}</p>}
+                {errFor("about_myself") && <p id="reg-error-about" className="text-[11px] font-bold text-rose-700">{errFor("about_myself")}</p>}
               </div>
 
               <div className="space-y-1.5">
@@ -2723,12 +2724,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   maxLength={1200}
                   aria-required="true"
                   aria-invalid={errFor("expectations") ? true : undefined}
+                  aria-describedby={errFor("expectations") ? "reg-error-expectations" : undefined}
                   value={f.expectations}
                   onChange={(e) => set("expectations", e.target.value)}
                   placeholder={T("మీరు ఎలాంటి జీవిత భాగస్వామిని కోరుకుంటున్నారు.", "The kind of partner you are looking for.")}
                   className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
                 />
-                {errFor("expectations") && <p className="text-[11px] font-bold text-rose-700">{errFor("expectations")}</p>}
+                {errFor("expectations") && <p id="reg-error-expectations" className="text-[11px] font-bold text-rose-700">{errFor("expectations")}</p>}
               </div>
 
               {/* Community & sub-community follow the selected religion. */}

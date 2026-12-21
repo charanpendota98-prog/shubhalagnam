@@ -11,10 +11,35 @@
  * required/optional marker, and cannot match a different field. Both strings are copied
  * from the source above (name default at line 223, phone at line 2412), not retyped.
  */
+import type {Page} from "@playwright/test";
+
 export function registerNameField(lang: string): RegExp {
   return lang === "en" ? /^Full name/ : /^పూర్తి పేరు/;
 }
 
 export function registerPhoneField(lang: string): RegExp {
   return lang === "en" ? /^Mobile number \(10 digits\)/ : /^ఫోన్ నంబర్ \(10 అంకెలు\)/;
+}
+
+/**
+ * The five fields the review gate requires, which the quick form now asks for.
+ *
+ * Registration specs that submit the quick form have to answer them or the submit
+ * never leaves the browser: the form refuses with the gate's own list instead of
+ * posting. They are answered by id rather than by label so this does not depend on
+ * copy, and the two selects are chosen by index because their option lists are long
+ * and their order is not this helper's subject.
+ */
+export async function fillGateFields(page: Page, lang: string): Promise<void> {
+  const about = lang === "te"
+    ? "సిన్తెటిక్ పరీక్ష కోసం మాత్రమే రాసిన పరిచయం, చదవడానికి వాక్యంగా ఉండేలా తగినంత పొడవుగా."
+    : "Synthetic about text, written only for this test, long enough to read as a sentence or two.";
+  const expectations = lang === "te"
+    ? "సిన్తెటిక్ పరీక్ష కోసం మాత్రమే రాసిన అంచనాలు, భాగస్వామి ఎలా ఉండాలో వివరిస్తూ."
+    : "Synthetic expectation text, written only for this test, describing the partner being looked for.";
+  await page.locator("#quick-height").selectOption({index: 3});
+  await page.locator("#quick-marital").selectOption("Pelli Kaledu");
+  await page.locator("#quick-family-type").selectOption({index: 1});
+  await page.locator("#quick-about").fill(about);
+  await page.locator("#quick-expectations").fill(expectations);
 }
