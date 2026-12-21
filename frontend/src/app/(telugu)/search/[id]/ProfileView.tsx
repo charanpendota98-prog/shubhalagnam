@@ -36,6 +36,7 @@ import RequestTimeline from "@/components/RequestTimeline";
 import PrivatePhotoAccessCard from "@/components/PrivatePhotoAccessCard";
 
 import "./workspace.css";
+import { readStateAttrs } from "@/lib/read-state.mjs";
 
 type Row = Record<string, any>;
 
@@ -96,6 +97,9 @@ export default function ProfileView() {
   const [searchId, setSearchId] = useState(idFromUrl);
   const [data, setData] = useState<Row | null>(null);
   const [err, setErr] = useState("");
+  // A load that failed and an id that does not exist are different answers: only the
+  // first is degraded, and only the first gets the marker and the retry.
+  const [errDegraded, setErrDegraded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -256,7 +260,7 @@ export default function ProfileView() {
   const load = useCallback(async (id: string) => {
     if (!id) return;
     const generation = ++profileGeneration.current;
-    setLoading(true); setErr(""); setMsg(null);
+    setLoading(true); setErr(""); setErrDegraded(false); setMsg(null);
     setUnlocked(""); setBlocked(false); setReported(false); setSentRequestId(""); setSafetyPrompt(""); setReportCategory(""); setReportDetail(""); setDuplicateRequest(false);
     setInterestNote(""); setNeedsLogin(false); setShowUnlockModal(false); setShowProposalModal(false);
     const { ok, status, data: d, errorTelugu } = await apiGet<Row>(`/api/search/${encodeURIComponent(id)}`);
@@ -264,6 +268,7 @@ export default function ProfileView() {
     setLoading(false);
     if (!ok || !d) {
       setData(null);
+      setErrDegraded(status !== 404);
       setErr(status === 404
         ? (te ? `🔍 ఈ ప్రొఫైల్ ID దొరకలేదు: ${id} — ID సరిగా ఉందా చూసుకోండి. మీరు రిజిస్టర్ అయ్యారా?` : `🔍 Profile ID not found: ${id} — check the ID is correct (registered?)`)
         : (errorTelugu || (te ? "Profile లోడ్ కాలేదు — మళ్లీ ప్రయత్నించండి" : "Could not load this profile — please retry")));
@@ -671,8 +676,13 @@ export default function ProfileView() {
 
       {loading ? <ProfileSkeleton /> : null}
       {!loading && err ? (
-        <div className="mv-note mt-6 text-center">
+        <div className="mv-note mt-6 text-center" {...(errDegraded ? readStateAttrs("profile") : {})}>
           <h1 className="profile-error-heading font-bold text-amber-900">{err}</h1>
+          {errDegraded ? (
+            <button type="button" onClick={() => void load(searchId.trim())} className="mv-btn mv-btn--primary min-h-11 mt-3">
+              {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+            </button>
+          ) : null}
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             <Link href="/matches" className="mv-btn mv-btn--primary min-h-11">{te ? "💞 Matches చూడు" : "💞 See matches"}</Link>
             <Link href="/register" className="rounded-xl border border-[#7A0C2E] px-4 py-2 text-sm font-bold text-[#7A0C2E]">🆓 Register FREE</Link>

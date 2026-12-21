@@ -13,6 +13,7 @@ import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useLang } from "@/lib/lang";
+import { readStateAttrs } from "@/lib/read-state.mjs";
 
 type Page = { slug: string; title_en: string; title_te: string; body_en: string; body_te: string;
   photos: string[]; tags: string[]; updated_at: string };
@@ -87,7 +88,7 @@ export default function CmsPage() {
       {!p && <h1 className="mt-4 text-2xl font-bold text-maroon">{te ? "సమాచార పేజీ" : "Information Page"}</h1>}
       {loadState === "loading" && <p role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p>}
       {missing && <p role="status" className="mt-6 text-gray-600">{te ? "ఈ పేజీ దొరకలేదు." : "This page was not found."}</p>}
-      {loadState === "failed" && <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+      {loadState === "failed" && <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4" {...readStateAttrs("cms-page")}>
         <p>{te ? "పేజీని కన్ఫర్మ్ చేయలేకపోయాం. ఇది పేజీ ప్రచురించలేదని అర్థం కాదు." : "The page could not be confirmed. This does not mean it is unpublished."}</p>
         <button type="button" className="mt-2 font-bold underline" onClick={() => setAttempt(n => n + 1)}>{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button>
       </div>}

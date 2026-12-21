@@ -44,3 +44,16 @@ test("the two directory surfaces use the marker, so it cannot be dropped silentl
   const home = readFileSync(new URL("../src/components/HomeVendorsShowcase.tsx", import.meta.url), "utf8");
   assert.match(home, /readStateAttrs\("home-vendors"\)/);
 });
+
+test("the profile surfaces mark a failed read and not a real 404", () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const profile = read("../src/app/(telugu)/search/[id]/ProfileView.tsx");
+  assert.match(profile, /errDegraded \? readStateAttrs\("profile"\)/);
+  assert.match(profile, /setErrDegraded\(status !== 404\)/);
+  const vendor = read("../src/app/(telugu)/vendors/[id]/page.tsx");
+  assert.match(vendor, /errDegraded \? readStateAttrs\("vendor"\)/);
+  assert.match(vendor, /status === 404\) \{ setErrDegraded\(false\)/);
+  const cms = read("../src/app/(telugu)/p/[slug]/page.tsx");
+  assert.match(cms, /readStateAttrs\("cms-page"\)/);
+  assert.match(cms, /loadState === "failed"/);
+});
