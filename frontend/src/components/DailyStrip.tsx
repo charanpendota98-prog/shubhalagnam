@@ -7,7 +7,7 @@ import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
 import PublicProfileTeaser, { type PublicTeaser } from "@/components/PublicProfileTeaser";
 
-type Row = PublicTeaser & { boosted?: boolean; placement_label?: string };
+type Row = PublicTeaser & { boosted?: boolean };
 
 export default function DailyStrip() {
   const { lang } = useLang();

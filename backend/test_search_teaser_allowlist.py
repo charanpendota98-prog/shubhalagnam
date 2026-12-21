@@ -88,7 +88,7 @@ check("4. the row still says it is a teaser and carries no identity",
       row.get("teaser") is True and not any(k in row for k in ("full_name", "tsap_id", "caste")),
       sorted(row))
 check("5. the envelope still tells the visitor to sign in",
-      body.get("signin_required") is True and bool(body.get("signin_cta")),
+      body.get("signin_required") is True and "signin_cta" not in body,
       {k: body.get(k) for k in ("signin_required", "signin_cta")})
 
 # The failing direction: a key the row builder invents must not reach the stranger. The
