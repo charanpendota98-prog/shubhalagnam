@@ -53,7 +53,9 @@ const COPY = {
     grantHeading: "Let one person see it",
     grantMemberId: "Member ID (TSAP)",
     grantField: "What to share",
-    grantDays: "For how many days (optional)",
+    grantDays: "For how many days (30 if you leave it blank)",
+    grantEndsOn: "Access ends on",
+    grantDaysRange: "Enter between 1 and 365 days, or leave it blank for 30 days.",
     grantSubmit: "Grant access",
     grantsHeading: "Who you have let in",
     grantsEmpty: "You have not granted anyone yet.",
@@ -112,7 +114,9 @@ const COPY = {
     grantHeading: "ఒకరికి మాత్రమే అనుమతి ఇవ్వండి",
     grantMemberId: "సభ్యుల ID (TSAP)",
     grantField: "ఏమి పంచుకోవాలి",
-    grantDays: "ఎన్ని రోజులకు (ఐచ్ఛికం)",
+    grantDays: "ఎన్ని రోజులకు (ఖాళీగా వదిలితే 30 రోజులు)",
+    grantEndsOn: "అనుమతి ముగిసే తేదీ",
+    grantDaysRange: "1 నుంచి 365 రోజుల మధ్య ఇవ్వండి, లేదా ఖాళీగా వదిలితే 30 రోజులు.",
     grantSubmit: "అనుమతి ఇవ్వండి",
     grantsHeading: "మీరు అనుమతి ఇచ్చిన వారు",
     grantsEmpty: "మీరు ఇంకా ఎవరికీ అనుమతి ఇవ్వలేదు.",
@@ -176,6 +180,16 @@ export default function GrantsPageClient() {
   const [viewerId, setViewerId] = useState("");
   const [grantField, setGrantField] = useState<Field>("birth_details");
   const [grantDays, setGrantDays] = useState("");
+  // What the server will actually store, shown before she saves. A blank field is
+  // not "forever" any more: it is the 30-day default, and the end date is put on
+  // screen so the window is something she read rather than something she got.
+  const grantDaysNumber = grantDays.trim() ? Number(grantDays.trim()) : 30;
+  const grantDaysValid = !grantDays.trim() || (grantDaysNumber >= 1 && grantDaysNumber <= 365);
+  const grantEndsOn = (() => {
+    const when = new Date();
+    when.setDate(when.getDate() + (grantDaysValid ? grantDaysNumber : 30));
+    return when.toISOString().slice(0, 10);
+  })();
 
   const load = useCallback(async () => {
     if (!authenticated || !tsapId) return;
@@ -232,6 +246,10 @@ export default function GrantsPageClient() {
     const clean = viewerId.trim().toUpperCase();
     if (!/^[A-Z0-9-]{3,32}$/.test(clean)) {
       setNote(copy.invalidId);
+      return;
+    }
+    if (!grantDaysValid) {
+      setNote(copy.grantDaysRange);
       return;
     }
     setBusy("grant");
@@ -447,6 +465,12 @@ export default function GrantsPageClient() {
                   inputMode="numeric"
                   className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
                 />
+                <span
+                  className="mt-1 block text-[11px] font-normal text-[color:var(--ds-ink)]"
+                  data-testid="grant-end-date"
+                >
+                  {grantDaysValid ? `${copy.grantEndsOn} ${grantEndsOn}` : copy.grantDaysRange}
+                </span>
               </label>
               <button
                 type="submit"

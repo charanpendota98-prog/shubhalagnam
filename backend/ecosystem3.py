@@ -860,12 +860,58 @@ def _photo_signing_key() -> bytes:
     return hashlib.sha256(b"photo-access-v1:" + raw).digest()
 
 
-def create_signed_photo_token(filename: str, viewer_id: str, owner_id: str, ttl_seconds: int = 3600) -> str:
+# The grant terms, in one place, because each of them is a number a member is
+# promised rather than an implementation detail of whichever route happens to be
+# calling. A member approves one viewer for 1 to 30 days and 7 days is the
+# default. The signed link that carries the photo is good for 1 minute to 1 hour
+# and 30 minutes is the default.
+#
+# The clamps live in the module, not at the route. They used to live at the route
+# for the link only, while this function defaulted to an hour and accepted up to
+# seven days, so any caller that did not clamp minted a bearer URL seven times
+# longer than the promise. A member cannot see which caller minted a link; she can
+# only be told how long it lasts, and that has to be true of every link.
+#
+# A request below the floor gets the floor, not the default. Asking for zero days
+# and being given a week is a longer disclosure than the member asked for, and the
+# shorter of two readings is the one that cannot surprise her.
+GRANT_MIN_DAYS = 1
+GRANT_MAX_DAYS = 30
+GRANT_DEFAULT_DAYS = 7
+LINK_MIN_SECONDS = 60
+LINK_MAX_SECONDS = 3600
+LINK_DEFAULT_SECONDS = 1800
+
+
+def clamp_grant_days(days: Any) -> int:
+    """The approval window a member asked for, inside the promised bounds."""
+    if days is None or (isinstance(days, str) and not days.strip()):
+        return GRANT_DEFAULT_DAYS
+    try:
+        span = int(days)
+    except (TypeError, ValueError):
+        raise ValueError("days must be a whole number")
+    return max(GRANT_MIN_DAYS, min(span, GRANT_MAX_DAYS))
+
+
+def clamp_link_seconds(ttl_seconds: Any) -> int:
+    """How long one signed photo link stays good, inside the promised bounds."""
+    if ttl_seconds is None or (isinstance(ttl_seconds, str) and not ttl_seconds.strip()):
+        return LINK_DEFAULT_SECONDS
+    try:
+        span = int(ttl_seconds)
+    except (TypeError, ValueError):
+        raise ValueError("ttl_seconds must be a whole number")
+    return max(LINK_MIN_SECONDS, min(span, LINK_MAX_SECONDS))
+
+
+def create_signed_photo_token(filename: str, viewer_id: str, owner_id: str,
+                              ttl_seconds: Optional[int] = None) -> str:
     payload = {
         "fn": str(filename or "").strip(),
         "v": str(viewer_id or "").strip().upper(),
         "o": str(owner_id or "").strip().upper(),
-        "exp": int(time.time()) + max(60, min(int(ttl_seconds or 3600), 7 * 86400)),
+        "exp": int(time.time()) + clamp_link_seconds(ttl_seconds),
     }
     body = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii").rstrip("=")
     sig = hmac.new(_photo_signing_key(), body.encode("ascii"), hashlib.sha256).hexdigest()
@@ -959,11 +1005,18 @@ def request_photo_access(viewer_id: str, owner_id: str, note: str = "") -> Tuple
         return True, "pending", dict(rec)
 
 
-def respond_photo_access(owner_id: str, grant_id: str, decision: str, days: int = 7) -> Tuple[bool, str, Dict[str, Any]]:
+def respond_photo_access(owner_id: str, grant_id: str, decision: str,
+                         days: Optional[int] = None) -> Tuple[bool, str, Dict[str, Any]]:
     oid = str(owner_id or "").strip().upper()
     dec = str(decision or "").strip().lower()
     if dec not in ("approved", "declined", "revoked"):
         return False, "decision must be approved | declined | revoked", {}
+    span = GRANT_DEFAULT_DAYS
+    if dec == "approved":
+        try:
+            span = clamp_grant_days(days)
+        except ValueError as error:
+            return False, str(error), {}
     with _LOCK:
         state = _ensure_loaded()
         rec = next((g for g in state["photo_access_grants"] if g.get("id") == grant_id and g.get("owner_id") == oid), None)
@@ -972,7 +1025,7 @@ def respond_photo_access(owner_id: str, grant_id: str, decision: str, days: int 
         rec["status"] = dec
         rec["responded_at"] = _utc_iso()
         if dec == "approved":
-            rec["expires_at"] = _utc_iso(datetime.utcnow() + timedelta(days=max(1, min(int(days or 7), 30))))
+            rec["expires_at"] = _utc_iso(datetime.utcnow() + timedelta(days=span))
         else:
             rec["expires_at"] = ""
         if not save_state():

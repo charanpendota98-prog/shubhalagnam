@@ -28,7 +28,7 @@ Design rules this module keeps:
   4. The extra birth facts (exact date of birth, birth time, birth place, dosham)
      are never public. They need an active grant whatever the member's mode is;
      ``public`` only covers the star/rasi/gothram that approved members already see.
-  5. A grant is bounded: it can expire, it can be revoked, and it dies with the
+  5. A grant is bounded: it always expires, it can be revoked, and it dies with the
      member's visibility — a blocked, hidden or deleted owner serves nothing. The
      expiry is re-checked on every call, not only when the cache is built, because a
      time-bounded grant that outlives its window is the failure a member will assume
@@ -132,6 +132,11 @@ PUBLIC_BIRTH_KEYS = ("star", "rasi", "gothram")
 # The full birth bundle. The first three are never public under any mode.
 BIRTH_DETAIL_KEYS = ("dob", "birth_time", "birth_place", "star", "rasi", "gothram", "dosham")
 
+# How long a named grant lasts. A blank field means the default, not forever: a
+# member who never typed a number has not asked for an endless grant, and the log
+# and the grant list both show her the end date so the window is never implicit.
+GRANT_DEFAULT_DAYS = 30
+GRANT_MAX_DAYS = 365
 MAX_GRANTS = 5000
 LOG_MAX_BYTES = 8 * 1024 * 1024
 LOG_GENERATIONS = 3          # profile_grants_log.jsonl.1 .. .3 kept behind the live file
@@ -770,6 +775,13 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
     Re-granting replaces the live row instead of stacking duplicates, so revoking
     afterwards removes exactly the access the member can see in the list.
 
+    Every grant this writes ends. A member who leaves the days field blank is not
+    choosing "forever"; she is choosing nothing, and a default she never saw must
+    not be the widest one available. Blank means GRANT_DEFAULT_DAYS, an explicit
+    number is honoured up to GRANT_MAX_DAYS, and a grant that never ends is not
+    something this function can produce. Rows already stored with no expiry keep
+    theirs: this changes what a new grant is, not what an old one was.
+
     The load-mutate-save below is serialised by an in-process lock only; see the
     note in ``set_setting`` before running more than one worker.
     """
@@ -780,15 +792,16 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
         raise ValueError("A member cannot grant access to their own record")
     if field not in FIELDS:
         raise ValueError("field must be one of: %s" % ", ".join(FIELDS))
-    expires_at = ""
-    if days is not None:
+    if days is None or (isinstance(days, str) and not days.strip()):
+        span = GRANT_DEFAULT_DAYS
+    else:
         try:
             span = int(days)
         except (TypeError, ValueError):
             raise ValueError("days must be a whole number")
-        if span < 1 or span > 365:
-            raise ValueError("days must be between 1 and 365")
-        expires_at = _iso(_now() + timedelta(days=span))
+        if span < 1 or span > GRANT_MAX_DAYS:
+            raise ValueError("days must be between 1 and %d" % GRANT_MAX_DAYS)
+    expires_at = _iso(_now() + timedelta(days=span))
     record = {
         "id": uuid.uuid4().hex[:16],
         "owner_id": owner,
