@@ -5532,7 +5532,7 @@ _STATED_FIELD_LABELS = {
     "castes": ("community", "సమాజం"),
     "districts": ("district", "జిల్లా"),
     "educations": ("education", "విద్యార్హత"),
-    "marital_statuses": ("marital status", "వివాహ స్థితి"),
+    "marital_statuses": ("marital status", "వైవాహిక స్థితి"),
 }
 
 
