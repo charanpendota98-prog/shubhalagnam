@@ -1583,9 +1583,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     // than letting the member discover the wall after the account exists.
     if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
     if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి (Select marital status)", "Select marital status")});
-    if (!String(f.family_type || "").trim()) e.push({field:"family_type", message: T("కుటుంబ రకం ఎంచుకోండి (Select family type)", "Select family type")});
-    if (!String(f.about_myself || "").trim()) e.push({field:"about_myself", message: T("మీ గురించి 2-3 వాక్యాలు రాయండి (Write two or three lines about you)", "Write two or three lines about you")});
-    if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి (Say what you are looking for)", "Say what you are looking for")});
+    if (!String(f.family_type || "").trim()) e.push({field:"family_type", message: T("కుటుంబ రకం ఎంచుకోండి", "Select family type")});
+    if (!String(f.about_myself || "").trim()) e.push({field:"about_myself", message: T("మీ గురించి 2-3 వాక్యాలు రాయండి", "Write two or three lines about you")});
+    if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి", "Say what you are looking for")});
     if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region")});
     if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city")});
     if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
