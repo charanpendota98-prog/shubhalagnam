@@ -69,6 +69,14 @@ export function silentFiles(dir = BACKEND, allow = helpers(dir)) {
 test("every backend test file that declares tests can run them", () => {
   const files = readdirSync(BACKEND).filter((f) => f.startsWith("test_") && f.endsWith(".py"));
   assert.ok(files.length > 100, `only ${files.length} backend test files found under ${BACKEND} - the walk is wrong`);
+  // Say what was examined, not just that nothing was wrong. A guard that prints only
+  // "0 silent" cannot be told from one that looked at nothing.
+  const declaring = files.filter((f) => declaresTests(readFileSync(path.join(BACKEND, f), "utf8")));
+  console.log(
+    `backend pre-flight: ${declaring.length} of ${files.length} test files declare tests and were examined; ` +
+      `${files.length - declaring.length} are script-style with no declared tests to leave unrunnable; ` +
+      `0 silent (see the failure message if this changes).`,
+  );
   const silent = silentFiles();
   assert.deepEqual(
     silent,

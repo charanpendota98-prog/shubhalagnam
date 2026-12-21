@@ -72,6 +72,20 @@ test("a declared helper may print nothing", () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test("a script that hangs is named as timed out and the run continues", () => {
+  const dir = fixture();
+  writeFileSync(path.join(dir, "test_f_hangs.py"), "import time\ntime.sleep(30)\nprint('never')\n");
+  const { code, out } = run("bash", [SCRIPT, dir], {
+    env: { ...process.env, PYTHON: "python3", PER_FILE_TIMEOUT: "1" },
+  });
+  assert.notEqual(code, 0);
+  assert.match(out, /test_f_hangs\.py: timed out after 1s/, "the hang must be named, not just slow");
+  // The point of the timeout: the files behind it still run. Without this the fix
+  // would stop the run one way instead of another.
+  assert.match(out, /test_c_passes\.py/, "a script after the hang must still run");
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test("the old exit-at-first-failure shape names only one, which is why this exists", () => {
   const dir = fixture();
   const old = path.join(dir, "old-loop.sh");

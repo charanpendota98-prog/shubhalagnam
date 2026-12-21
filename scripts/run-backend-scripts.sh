@@ -17,6 +17,14 @@
 # USAGE
 #   bash scripts/run-backend-scripts.sh [directory]      (default: current directory)
 #   PYTHON=python3 bash scripts/run-backend-scripts.sh   (interpreter override)
+#   PER_FILE_TIMEOUT=300 bash scripts/run-backend-scripts.sh  (seconds per file)
+#
+# THE TIMEOUT IS A GUESS. 300 seconds per file bites only on a true hang: no current
+# file is near it as far as anyone has measured, and nobody has measured the slowest
+# one. It exists because a script that never returns stalls the job until the job
+# timeout and every file after it is never reached - so a hang used to look like a
+# truncated run rather than a failure. Deriving the number from the slowest real file
+# needs a measurement that has not been taken; until then this is a stated guess.
 #
 # `set -e` is deliberately absent: a failing file must not end the run.
 set -uo pipefail
@@ -37,10 +45,14 @@ for test_file in test_*.py; do
   echo "=== ${test_file} ==="
   output=$(mktemp)
   # Both streams: unittest writes its summary to stderr.
-  "$py" "${test_file}" >"${output}" 2>&1
+  timeout "${PER_FILE_TIMEOUT:-300}" "$py" "${test_file}" >"${output}" 2>&1
   status=$?
   cat "${output}"
-  if [ "${status}" -ne 0 ]; then
+  if [ "${status}" -eq 124 ]; then
+    # Timed out: name it and keep going, because a timeout that also ends the run
+    # hides every file behind it, which is the defect this loop exists to avoid.
+    failures+=("${test_file}: timed out after ${PER_FILE_TIMEOUT:-300}s")
+  elif [ "${status}" -ne 0 ]; then
     failures+=("${test_file}: exited ${status}")
   elif grep -Eq '^[[:space:]_=]*(Ran 0 tests?([[:space:]]|$)|no tests ran([[:space:]]|$)|collected 0 items?([[:space:]]|$))' "${output}"; then
     failures+=("${test_file}: reported zero tests")
