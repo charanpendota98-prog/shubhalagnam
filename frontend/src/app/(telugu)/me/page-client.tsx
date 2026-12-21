@@ -10,6 +10,7 @@ import "./workspace.css";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
+import { memberVisibility } from "@/lib/member-visibility";
 import TrustBadge from "@/components/TrustBadge";
 import PhotoFlow from "@/components/PhotoFlow";
 import dynamic from "next/dynamic";
@@ -142,14 +143,11 @@ export default function MePage() {
       // profile is hidden says they hid it themselves and offers an undo that cannot
       // work. Every new account lands here, so it is the first thing a member reads
       // about their own account.
-      const awaitingReview = status === "pending" || String(data.profile.profile_visibility || "") === "pending_review";
-      const hidden = ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || data.profile.is_active === false;
-      // A rejected profile is not in search: public listing requires status
-      // "approved" (backend/main.py _is_approved_profile). Without this it fell
-      // through to "visible" and the member was told they were live.
-      const rejected = status === "rejected";
-      setVisibility(rejected ? "rejected" : awaitingReview ? "pending" : hidden ? "hidden" : "visible");
-      if (rejected) {
+      // One derivation, shared with the digest line and the controls, so the
+      // badge cannot say one thing and the rest of the page another.
+      const state = memberVisibility(data.profile);
+      setVisibility(state);
+      if (state === "rejected") {
         setRejectInfo({
           note: String(data.profile.reject_note || "").trim(),
           at: String(data.profile.rejected_at || ""),
@@ -353,6 +351,7 @@ export default function MePage() {
               <span>{restoring ? (te ? "మళ్లీ చూపిస్తోంది…" : "Showing again…") : (te ? "ప్రొఫైల్ మళ్లీ చూపించు" : "Show profile again")}</span>
             </button>
           )}
+          {visibility !== "rejected" && (
           <button type="button"
             onClick={() => setShowDeleteModal(true)}
             className="pill pill--quiet min-h-11 whitespace-nowrap px-3.5 text-xs"
@@ -361,6 +360,7 @@ export default function MePage() {
             <Heart aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{te ? "ప్రొఫైల్ దాచు" : "Hide profile"}</span>
           </button>
+          )}
           <Link href="/referral" className="pill pill--on-gold min-h-11 whitespace-nowrap px-3.5 text-xs font-black">
             <Handshake aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{te ? "రెఫరల్ & ₹50" : "Referrals & ₹50"}</span>
