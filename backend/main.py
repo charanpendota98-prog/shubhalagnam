@@ -10225,6 +10225,16 @@ def admin_photos_review(payload: dict, request: Request):
                 u["has_photo"] = False
                 u["photo_reason"] = str(d.get("reason", "Photo not approved") or "Photo not approved")
                 u["photo_reason_te"] = te_reason or "ఈ ఫోటో approve కాలేదు — మీ clear original ఫోటో మళ్లీ పంపండి"
+                # A rejected photo on an approved profile sends it back to the queue. The
+                # reviewer has decided this profile is not ready to be seen; leaving it
+                # approved and faceless is a state nobody chose and no screen explains -
+                # the photograph vanishes from a live listing and the member is not told.
+                # Un-approving makes the record match the decision, and the reason above
+                # travels with it so the member has something to act on. This runs BEFORE
+                # the card rebuild below, so the card is built from the new state.
+                if u.get("is_approved"):
+                    u["is_approved"] = False
+                    u["status"] = "pending"
         else:
             previous = {key: u.get(key) for key in ("selfie_status", "selfie_verified")}
             u["selfie_status"] = decision
