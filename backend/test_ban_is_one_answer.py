@@ -100,18 +100,26 @@ class BanIsOneAnswer(unittest.TestCase):
         self.assertEqual(user.get("status"), "approved")
         self.assertIs(user.get("is_banned"), False)
 
-    def test_ban_writes_both_fields_and_unban_clears_both(self):
+    def test_ban_writes_the_status_and_does_not_invent_a_flag(self):
         user = seed("TSAP-B-2026-0004", status="approved", is_approved=True)
         r = client.post("/api/admin/profiles/TSAP-B-2026-0004/ban", json={"reason": "synthetic"}, headers=ADMIN)
         self.assertEqual(r.status_code, 200, r.text)
-        self.assertIs(user.get("is_banned"), True)
         self.assertEqual(user.get("status"), "banned")
         self.assertEqual(user.get("status_before_ban"), "approved")
+        # The status is the ban. A record that never carried the legacy flag must not grow one.
+        self.assertNotIn("is_banned", user)
         r = client.post("/api/admin/profiles/TSAP-B-2026-0004/unban", headers=ADMIN)
         self.assertEqual(r.status_code, 200, r.text)
-        self.assertIs(user.get("is_banned"), False)
         self.assertEqual(user.get("status"), "approved")
         self.assertNotIn("status_before_ban", user)
+        self.assertNotIn("is_banned", user)
+
+    def test_a_record_that_already_carries_the_legacy_flag_keeps_it_in_step(self):
+        user = seed("TSAP-B-2026-0007", status="approved", is_approved=True, is_banned=False)
+        client.post("/api/admin/profiles/TSAP-B-2026-0007/ban", json={"reason": "synthetic"}, headers=ADMIN)
+        self.assertIs(user.get("is_banned"), True, "a reader that only knows the flag must not see a stale one")
+        client.post("/api/admin/profiles/TSAP-B-2026-0007/unban", headers=ADMIN)
+        self.assertIs(user.get("is_banned"), False)
 
 
 if __name__ == "__main__":

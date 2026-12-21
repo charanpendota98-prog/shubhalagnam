@@ -335,12 +335,15 @@ BANNED_STATUSES = frozenset({"banned"})
 
 
 def is_banned_member(user: Dict[str, Any]) -> bool:
-    """Whether this member is banned, from either field that can say so.
+    """Whether this member is banned.
 
-    A ban used to depend on which of two fields happened to be set. The is_banned flag was
-    honoured everywhere; the status string was honoured by some paths and ignored by the
-    staff queue and the approve route, so a record carrying status="banned" with an unset
-    flag stayed in the pending queue and stayed approvable. One answer, read from both.
+    The status string is the ban: it is the field both stores carry (the SQLite identity
+    mirror has a status column and no is_banned column at all, so a flag-only ban could never
+    reach it) and the field every read path already understands.
+
+    ``is_banned`` is a legacy flag. No live record carries one, and nothing writes a new one;
+    it is still honoured here so a record from an older era cannot stay approvable because the
+    ban happens to sit in the field this function stopped writing.
     """
     if not isinstance(user, dict):
         return False
@@ -350,7 +353,12 @@ def is_banned_member(user: Dict[str, Any]) -> bool:
 
 
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
-    """Write both fields together, so a ban or an unban cannot leave them disagreeing.
+    """Write the ban where it lives: the status.
+
+    A new record does not get an ``is_banned`` key. Writing one would create a second home for
+    the ban on a record that never had one, which is how the two answers drifted apart in the
+    first place. A record that already carries the legacy flag has it kept in step, because a
+    reader that only knows the flag must not see a stale one.
 
     ``status_before_ban`` is a record of what the record said when it was banned, not a value
     to restore. An unban re-approves, so the status is derived from the approval being written
@@ -361,11 +369,13 @@ def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
         prior = str(user.get("status") or "").strip().lower()
         if prior and prior not in BANNED_STATUSES:
             user["status_before_ban"] = prior
-        user["is_banned"] = True
         user["status"] = "banned"
+        if "is_banned" in user:
+            user["is_banned"] = True
         return
-    user["is_banned"] = False
     user["status"] = "approved" if user.get("is_approved") else "pending"
+    if "is_banned" in user:
+        user["is_banned"] = False
     user.pop("status_before_ban", None)
 
 
