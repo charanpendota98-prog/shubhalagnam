@@ -453,9 +453,13 @@ def rank_key(result: Dict[str, Any], candidate: Dict[str, Any]) -> Tuple:
     joined = _s(candidate.get("created_at") or candidate.get("joined_at"))
     ident = _s(candidate.get("tsap_id"))
     if not result.get("show_count"):
-        return (0, 0, 0, _Rev(joined), _Rev(ident))
-    return (-result["matched"], -(result["pct"] or 0),
-            -_int(candidate.get("completeness")), _Rev(joined), _Rev(ident))
+        return (0, _Rev(joined), _Rev(ident))
+    # Matched count, then newest, then profile id. No percentage and no
+    # completeness: a profile must not outrank another for being longer, and the
+    # count already says how many of the member's own choices it met. Below the
+    # count threshold nothing is ranked at all - a member who has confirmed
+    # fewer than three choices sees newest first rather than a partial judgement.
+    return (-_int(result.get("matched")), _Rev(joined), _Rev(ident))
 
 
 class _Rev:

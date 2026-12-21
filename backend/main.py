@@ -5492,7 +5492,13 @@ def save_partner_preferences(payload: dict, request: Request):
 
 @app.get("/api/matches/partner-preferred")
 def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 50, sort: str = "", include_hidden: bool = False):
-    """Owner-only list passing explicit preference filters; no synthetic ranking score."""
+    """Owner-only list passing explicit preference filters; no synthetic ranking score.
+
+    The order is a total order a caller can reproduce: how many of the member's
+    own confirmed choices each profile met, descending; then created_at
+    descending; then profile id descending. Nothing else decides a position -
+    not a percentage, not how much of the profile was filled in, and not the
+    order the store happens to hold rows in."""
     clean_id = str(tsap_id or "").strip().upper()
     user = _find_user(clean_id)
     if not user:
