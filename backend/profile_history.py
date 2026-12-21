@@ -68,7 +68,7 @@ MARK_ONLY_FIELDS = frozenset({
     "current_city", "country", "pincode", "phone", "email", "about_myself",
     "expectations", "partner_preferences", "exp_filters", "physical_status",
     "body_type", "complexion", "blood_group", "mother_tongue", "photo_url",
-    "photo_urls", "consent_version", "photo_consent_version",
+    "photo_urls", "consent_version", "photo_consent_version", "gender_review",
 })
 
 TRACKED_FIELDS = QUOTED_FIELDS | MARK_ONLY_FIELDS
