@@ -215,14 +215,17 @@ for name in ("v-public.mp3", "v-private.mp3"):
     vp.parent.mkdir(parents=True, exist_ok=True)
     vp.write_bytes(b"ID3" + b"synthetic-audio" * 8)
 
+# 7a used to read: "an anonymous caller gets an OPTED-IN clip, as on main" (200 with the
+# bytes). That was the one surface where the delivery mechanism was decided by accident: the
+# opt-in decides who may hear, the session decides how it is delivered, and a media URL that
+# answers an anonymous caller is a URL that can be harvested at scale. Voice now follows the
+# photograph (decision, 2026-12-21): anonymous is refused, a signed-in member is served.
 voice_anon_pub = get("/voice/v-public.mp3")
-check("7a. an anonymous caller gets an OPTED-IN clip, as on main",
-      voice_anon_pub.status_code == 200 and voice_anon_pub.content[:3] == b"ID3",
-      (voice_anon_pub.status_code, voice_anon_pub.headers.get("content-type")))
-check("7a2. and it is still private, no-store",
-      voice_anon_pub.headers.get("cache-control") == "private, no-store",
-      voice_anon_pub.headers.get("cache-control"))
-voice_anon = {name: get("/voice/" + name) for name in ("v-private.mp3", "v-nope.mp3")}
+check("7a. an anonymous caller is refused an OPTED-IN clip too",
+      voice_anon_pub.status_code == 404, voice_anon_pub.status_code)
+check("7a2. and the refusal says nothing about the file",
+      b"Voice intro not found" in voice_anon_pub.content, voice_anon_pub.content[:60])
+voice_anon = {name: get("/voice/" + name) for name in ("v-private.mp3", "v-nope.mp3", "v-public.mp3")}
 for name, response in voice_anon.items():
     check("7b. anonymous refused: " + name, response.status_code == 404, response.status_code)
 voice_bodies = {name: response.content for name, response in voice_anon.items()}
