@@ -4981,6 +4981,82 @@ def _has_overlap(candidate_val: str, pref_list: list) -> bool:
     return False
 
 
+def _age_on(dob: object, when: Optional[datetime] = None) -> int:
+    """Age in whole years on a date (today by default), 0 when the date is unusable."""
+    text = str(dob or "").strip()[:10]
+    if len(text) != 10:
+        return 0
+    try:
+        born = datetime.strptime(text, "%Y-%m-%d").date()
+    except ValueError:
+        return 0
+    today = (when or datetime.now()).date()
+    years = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+    return years if 0 < years < 120 else 0
+
+
+def _default_age_band(age: int, gender: object) -> tuple:
+    """The band the registration defaults would write for this age and gender.
+
+    Kept next to the generator so the two cannot drift: this is the shape the
+    stale-band check compares against.
+    """
+    g = str(gender or "").strip().lower()
+    age = int(age or 0)
+    if age <= 0:
+        return (0, 0)
+    if g in ("groom", "male", "అబ్బాయి"):
+        return (max(18, age - 6), max(21, age - 1))
+    return (max(21, age + 1), age + 6)
+
+
+def _current_age(user: dict) -> int:
+    """The member's age TODAY, from their date of birth.
+
+    The stored ``age`` is written at registration and never recomputed, so a
+    member who registered at 24 still reads 24 years later. Anything that filters
+    on age must use this, not the stored number.
+    """
+    user = user if isinstance(user, dict) else {}
+    return _age_on(user.get("dob")) or int(user.get("age") or 0)
+
+
+def _matching_preferences(user: dict) -> dict:
+    """The member's saved preferences with the age band brought up to date.
+
+    The band is written once by the defaults and then never moves, so a member
+    who registered at 24 still filters 18-23 when they are 30 - they are shown
+    teenagers and not their own cohort. The band is recomputed here when the
+    stored one is exactly what the defaults wrote for the member's age at
+    registration; a band the member set themselves is never touched.
+    """
+    user = user if isinstance(user, dict) else {}
+    prefs = user.get("partner_preferences")
+    prefs = dict(prefs) if isinstance(prefs, dict) else {}
+    if not prefs:
+        return prefs
+    today_age = _current_age(user)
+    if not today_age:
+        return prefs
+    registered_age = _age_on(user.get("dob"), _parse_iso(user.get("created_at"))) or today_age
+    stored = (int(prefs.get("age_min") or 0), int(prefs.get("age_max") or 0))
+    if stored != _default_age_band(registered_age, user.get("gender")):
+        return prefs
+    lo, hi = _default_age_band(today_age, user.get("gender"))
+    prefs["age_min"], prefs["age_max"] = lo, hi
+    return prefs
+
+
+def _parse_iso(value: object) -> Optional[datetime]:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def _generate_default_preferences(user: dict) -> dict:
     """Generates smart partner preferences based on user gender, age, caste, and profession."""
     g = str(user.get("gender", "")).lower()
@@ -5272,6 +5348,9 @@ def get_partner_preferences(tsap_id: str, request: Request):
     if not prefs or not isinstance(prefs, dict):
         prefs = _generate_default_preferences(user)
         user["partner_preferences"] = prefs
+    # The age band is a snapshot from registration; correct it at the boundary so
+    # every caller of this route filters on the member's age today.
+    prefs = _matching_preferences(user) or prefs
 
     # Apply explicit hard filters, show factual preference checks, and use recency only.
     matching_candidates = []
@@ -5514,7 +5593,8 @@ def get_partner_preferred_matches(tsap_id: str, request: Request, limit: int = 5
     require_owner(request, clean_id)
     limit = clamp_int(limit, "limit", 1, 100, 50)
 
-    prefs = user.get("partner_preferences") or _generate_default_preferences(user)
+    prefs = _matching_preferences(user) or _generate_default_preferences(user)
+    user = dict(user, partner_preferences=prefs)
     matches = []
     passed = []
     for c in DB_USERS:
