@@ -46,8 +46,24 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+# Same shape as identity_repo.ensure_schema: the migration script is idempotent but is
+# re-parsed and re-executed on every call, which was 10ms of DDL per request - paid by a
+# search that no longer rebuilds anything. Run it once per process, and only mark it done
+# after the script and the version row both succeed.
+_SCHEMA_READY_PATH: Optional[str] = None
+
+
+def reset_schema_cache() -> None:
+    global _SCHEMA_READY_PATH
+    with _LOCK:
+        _SCHEMA_READY_PATH = None
+
+
 def ensure_enterprise_schema() -> str:
+    global _SCHEMA_READY_PATH
     db_path = IDENTITY_REPO.ensure_schema()
+    if _SCHEMA_READY_PATH == db_path:
+        return db_path
     with _LOCK:
         conn = IDENTITY_REPO._connect()
         try:
@@ -64,6 +80,7 @@ def ensure_enterprise_schema() -> str:
                 )
         finally:
             conn.close()
+        _SCHEMA_READY_PATH = db_path
     return db_path
 
 
