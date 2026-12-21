@@ -22,6 +22,7 @@
  * appearing in the served HTML.
  */
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const BUILD_ID_FILE = ".next/BUILD_ID";
@@ -32,6 +33,27 @@ function readBuildId(root: string): string | null {
   } catch {
     return null;
   }
+}
+
+
+/** Which commit is being gated, and where that answer came from - the message must say both. */
+function expectedRelease(rootDir: string): { id: string; source: string } {
+  const explicit = (process.env.RELEASE_ID || "").trim();
+  if (explicit) return { id: explicit, source: "RELEASE_ID" };
+  // In CI the commit being gated is GITHUB_SHA. The worktree HEAD is the fallback,
+  // and it is the weaker of the two: a stale checkout would name its own commit.
+  const sha = (process.env.GITHUB_SHA || "").trim();
+  if (sha) return { id: sha.slice(0, 8), source: "GITHUB_SHA" };
+  try {
+    const out = execFileSync("git", ["rev-parse", "--short=8", "HEAD"], {
+      cwd: rootDir,
+      encoding: "utf8",
+    }).trim();
+    if (out) return { id: out, source: "git rev-parse --short=8 HEAD in the worktree" };
+  } catch {
+    /* fall through */
+  }
+  return { id: "", source: "nothing" };
 }
 
 export default async function globalSetup(config: { rootDir?: string; projects?: unknown }) {
@@ -109,6 +131,52 @@ export default async function globalSetup(config: { rootDir?: string; projects?:
         "",
         "A proof taken on the wrong server is not a proof. Fix the server or the port;",
         "do not skip this by setting VISUAL_ALLOW_DEV=1 on a run you intend to cite.",
+      ].join("\n"),
+    );
+  }
+
+  // Second question, and the one the build id cannot answer: is this build the code we
+  // are gating? A stale .next from an earlier commit has a BUILD_ID file that agrees
+  // with its own server, so the check above passes cleanly while both disagree with the
+  // commit being shipped. /healthz states the release the artifact was BUILT at -
+  // next.config bakes it from RELEASE_ID or `git rev-parse --short=8 HEAD` - so it
+  // cannot be faked by the build directory agreeing with itself.
+  const expectedRel = expectedRelease(rootDir);
+  const health = await fetch(`${baseURL}/healthz`).catch(() => null);
+  if (!health || !health.ok) {
+    throw new Error(
+      `The server at ${baseURL} did not answer /healthz (${health ? health.status : "no response"}), ` +
+        `so the release it was built at cannot be checked. A gate that cannot see which build it is testing is not evidence.`,
+    );
+  }
+  const servedRelease = String((await health.json()).release ?? "");
+  if (!expectedRel.id) {
+    // In CI one of the two is always set. Locally a build can sit outside a git
+    // checkout (a copied worktree), and then there is nothing to compare against -
+    // say so out loud rather than passing quietly or blocking every local run.
+    if (process.env.GITHUB_ACTIONS) {
+      throw new Error(
+        `Cannot tell which commit is being gated: no RELEASE_ID, no GITHUB_SHA, and \`git rev-parse --short=8 HEAD\` failed under ${rootDir}.`,
+      );
+    }
+    console.warn(
+      `[global-setup] release check SKIPPED: no RELEASE_ID, no GITHUB_SHA and no git checkout under ${rootDir}. ` +
+        `This run proves which build directory is served, not which commit.`,
+    );
+    return;
+  }
+  if (servedRelease !== expectedRel.id) {
+    throw new Error(
+      [
+        "The server is a build of a DIFFERENT commit than the one being gated.",
+        `expected release: ${expectedRel.id} (from ${expectedRel.source})`,
+        `served release:   ${servedRelease || "(none: the build baked no release id)"}`,
+        `baseURL:          ${baseURL}`,
+        `build dir:        ${rootDir}`,
+        "",
+        "The BUILD_ID file and the server can agree with each other and both be stale;",
+        "the release id is baked in at build time, so it is the only one of the three",
+        "that cannot lie about which commit this artifact came from.",
       ].join("\n"),
     );
   }
