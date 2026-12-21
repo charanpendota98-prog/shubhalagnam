@@ -7,6 +7,7 @@
  * • Real-time DB sync and instant match ranking upgrade
  */
 import "./workspace.css";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ProfileReviewPanel from "@/components/ProfileReviewPanel";
@@ -2539,7 +2540,18 @@ function BoostPanel({ myId }: { myId: string }) {
       <p className="mx-auto max-w-xl text-xs leading-relaxed text-slate-600">
         {te ? "ఎంచుకున్న కాలానికి బూస్ట్ కొనండి. చెల్లింపు వెరిఫై అయ్యాక మాత్రమే పని చేస్తుంది." : "Choose a promotion duration. The boost is activated only after payment is verified."}
       </p>
-      {loading ? <p className="text-sm text-slate-500" role="status">{te ? "ప్యాక్‌లను లోడ్ చేస్తున్నాం…" : "Loading packs…"}</p> : null}
+      {/* One region for the whole read: the loading line used to unmount with
+          the spinner, so the panel announced the start and never the end. */}
+      <ListStatusAnnouncer
+        testId="status-boost-packs"
+        state={loading ? "loading" : loadError ? "error" : "ready"}
+        loading={te ? "ప్యాక్‌లను లోడ్ చేస్తున్నాం…" : "Loading packs…"}
+        loaded={
+          packs.length === 0
+            ? te ? "ప్యాక్‌లు లోడ్ అయ్యాయి. ఇప్పుడు అందుబాటులో లేవు." : "Packs loaded. None are available right now."
+            : te ? `ప్యాక్‌లు లోడ్ అయ్యాయి: ${packs.length}.` : `Packs loaded: ${packs.length}.`
+        }
+      />
       {loadError ? <p className="text-sm text-rose-700" role="alert">{te ? "ఇప్పుడు ప్యాక్‌లు లోడ్ కాలేదు." : "Promotion packs could not be loaded."}</p> : null}
       {!loading && !loadError && packs.length === 0 ? <p className="text-sm text-slate-500">{te ? "ప్యాక్‌లు అందుబాటులో లేవు." : "No packs are currently available."}</p> : null}
       {packs.length > 0 && (
