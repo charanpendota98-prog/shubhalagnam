@@ -263,8 +263,13 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
         {needsLogin && (
           <AuthGate note={te ? "Report, Block, మరియు మోడరేషన్ అప్పీల్ కోసం లాగిన్ అవసరం." : "Sign in to report, block, or submit a moderation appeal."} />
         )}
+        {/* A stable handle for the action feedback. It used to be found by a bare
+            getByRole("status") until this page grew its own status regions for the
+            block-list and reports reads; the bare query then resolved to three
+            elements and the assertion failed on strict mode before it compared any
+            text. The element did not change; the handle is new. */}
         {msg && (
-          <div role="status" aria-live="polite" className={`rounded-2xl px-4 py-3 text-[13px] border whitespace-pre-line ${msg.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900"}`}>
+          <div role="status" aria-live="polite" data-testid="safety-action-feedback" className={`rounded-2xl px-4 py-3 text-[13px] border whitespace-pre-line ${msg.ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-rose-50 border-rose-200 text-rose-900"}`}>
             {msg.text}
           </div>
         )}
