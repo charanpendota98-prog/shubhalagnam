@@ -27,7 +27,11 @@ for(const mode of ['off','on','error','malformed'] as const)test(`registration p
   await expect(page.getByRole('button',{name:'Register Passkey',exact:true})).toHaveCount(0);
   await expect(page.getByTestId('registration-passkey-unavailable')).toHaveCount(0);
   await expect(page.getByPlaceholder('Your Password',{exact:true})).toHaveCount(0);
-  await expect(page.getByText(/not available right now|could not be checked|Checking passkey availability/i)).toHaveCount(0);
+  // Asserted by handle, not by prose: every passkey surface on this screen carries a
+  // registration-passkey-* test id, so a regex over the test ids catches a strip coming
+  // back under any wording, while a pin on the sentence itself would fail every time the
+  // copy is reworded for a reason that has nothing to do with the regression.
+  await expect(page.getByTestId(/^registration-passkey-/)).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'Registration Successful!',exact:true})).toBeVisible();
  }
  expect(writes()).toBe(0);
