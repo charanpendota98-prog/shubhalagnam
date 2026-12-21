@@ -458,6 +458,7 @@ ABUSE: Dict[str, Any] = {
     # The OTP route's failure branches, counted separately so a member who
     # cannot get a code is a number on the dashboard rather than a silence.
     "otp_gate_off": 0, "otp_delivery_failed": 0, "otp_delivered_not_saved": 0,
+    "otp_delivery_unconfirmed": 0,
     "otp_cooldown": 0, "otp_hour_limit": 0,
     "otp_verify_no_code": 0, "otp_verify_expired": 0, "otp_verify_rejected": 0,
     "webhook_rejected": 0, "webhook_replay": 0, "auth_denied": 0, "admin_denied": 0,
@@ -751,6 +752,7 @@ def abuse_snapshot() -> Dict[str, Any]:
         "otp_locked": ABUSE["otp_locked"], "otp_sent": ABUSE["otp_sent"],
         "otp_gate_off": ABUSE["otp_gate_off"], "otp_delivery_failed": ABUSE["otp_delivery_failed"],
         "otp_delivered_not_saved": ABUSE["otp_delivered_not_saved"],
+        "otp_delivery_unconfirmed": ABUSE["otp_delivery_unconfirmed"],
         "otp_cooldown": ABUSE["otp_cooldown"], "otp_hour_limit": ABUSE["otp_hour_limit"],
         "otp_verify_no_code": ABUSE["otp_verify_no_code"],
         "otp_verify_expired": ABUSE["otp_verify_expired"],

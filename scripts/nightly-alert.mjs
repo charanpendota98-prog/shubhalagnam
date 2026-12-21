@@ -42,11 +42,29 @@ export function parseArgs(argv) {
   return out;
 }
 
-/** What to do, given the two job results and whether an issue is already open. */
-export function decide({ served, repo, runUrl = "", openIssue = null }) {
+/**
+ * The phone-verification line, from the app's own health payload.
+ *
+ * `fail` when the capability is on and the app says members cannot verify:
+ * either no configured channel can send, or every send in the last hour failed.
+ * `success` when the capability is off, because with it off a send cannot be
+ * attempted and there is nothing to report. `unknown` when the payload could not
+ * be read, which is itself worth a night's attention rather than silence.
+ */
+export function phoneVerificationLine(payload) {
+  const pv = payload && typeof payload === "object" ? payload.phone_verification : null;
+  if (!pv || typeof pv !== "object") return "unknown";
+  if (pv.capability !== "on") return "success";
+  if (pv.alert && pv.alert.fire) return "fail";
+  return "success";
+}
+
+/** What to do, given the job results and whether an issue is already open. */
+export function decide({ served, repo, phone = "success", runUrl = "", openIssue = null }) {
   const failed = [
     ["served", served],
     ["repo", repo],
+    ["phone-verify", phone],
   ]
     .filter(([, result]) => result !== "success")
     .map(([name, result]) => `${name}=${result}`);
@@ -68,6 +86,10 @@ export function decide({ served, repo, runUrl = "", openIssue = null }) {
     "- **repo** - `scripts/sitemap-dates.mjs --check` dates every route from the last commit",
     "  that changed the files rendering it, so it needs full history; the gate's checkout",
     "  is depth 2 and would answer with the wrong dates.",
+    "- **phone-verify** - read from `/api/admin/health` -> `phone_verification`: the capability",
+    "  is on and either no configured channel can send (including a misspelt channel name,",
+    "  which behaves exactly like configuring nothing) or every send in the last hour failed.",
+    "  A quiet hour does not fire this; an hour where every attempt failed does.",
     "",
     "The failing job's log is the detail; this issue is the pointer.",
     runUrl ? `\nRun: ${runUrl}` : "",

@@ -434,7 +434,8 @@ import cms as CMS            # 📝 WAVE 15: pages + stories + banners
 import chanmap as CHAN         # 📡 WAVE 15: channel links + import + coverage
 from interest import ADDONS, RENEWALS, is_addon, get_addon, get_renewal, plan_list_with_free, addon_list, renewal_offer, bureau_list
 from photo_validate import validate_photo, sanitize_photo  # 🌊 WAVE 17 — photo validation pipeline
-from otp_channels import send_otp as otp_channel_send, CHANNEL_TELUGU  # 🌊 WAVE 18 — free OTP
+from otp_channels import (send_otp as otp_channel_send, CHANNEL_TELUGU,  # 🌊 WAVE 18 — free OTP
+                          channel_readiness as otp_channel_readiness)
 
 from webauthn import (
     generate_registration_options,
@@ -483,6 +484,16 @@ async def _app_lifespan(_application):
         pass
     _application.state.ready = False
     OBS.set_ready(False)
+    # One line, never fatal: what the phone path could do at boot. A missing
+    # channel or a misspelt channel name used to be invisible until a member
+    # tried to verify and could not.
+    try:
+        _pv = _phone_verification_state()
+        print("[PHONE-VERIFY] capability=%s can_send=%s ready=%s unknown=%s store_writable=%s"
+              % (_pv.get("capability"), _pv.get("can_attempt_send"), _pv.get("ready"),
+                 _pv.get("unknown"), _pv.get("store_writable")))
+    except Exception as _exc:
+        print("[PHONE-VERIFY] probe failed: %r" % (_exc,), file=sys.stderr)
     await _startup_publisher()
     # Rows a mutation recorded while the primary log was failing survive in the gap
     # file; folding them here is the only moment they land without somebody opening a
@@ -11283,6 +11294,7 @@ _OTP_OUTCOMES = {
     "otp_gate_off": ("send", "refused"),
     "otp_delivery_failed": ("send", "failed"),
     "otp_delivered_not_saved": ("send", "unconfirmed"),
+    "otp_delivery_unconfirmed": ("send", "unconfirmed"),
     "otp_cooldown": ("send", "throttled"),
     "otp_hour_limit": ("send", "throttled"),
     "otp_sent_ok": ("send", "ok"),
@@ -11332,6 +11344,10 @@ def _otp_trace(event: str, phone: str, **fields: Any) -> None:
         "channel": str(fields.get("channel") or "")[:40],
         "purpose": str(fields.get("purpose") or "")[:20],
         "resend": bool(fields.get("resend")),
+        # Anything the branch wanted recorded beyond the standard shape: the age
+        # of a dropped code, the tries left, the seconds to wait.
+        "extra": {k: str(v)[:40] for k, v in fields.items()
+                  if k not in {"reason", "channel", "purpose", "resend", "member"}},
     }
     with _OTP_EVENTS_LOCK:
         _OTP_EVENTS.append(record)
@@ -11420,7 +11436,11 @@ def _otp_send_locked(payload: dict):
         # like a channel with no traffic.
         failed = delivery if isinstance(delivery, dict) else {}
         DB_OTPS.pop(phone, None)
-        _otp_trace("otp_delivery_failed", phone, purpose=purpose,
+        # A channel that answered 200 but gave us nothing we can point at later
+        # has not proved delivery. Record it as unconfirmed rather than as a
+        # healthy send, so the trace stops disagreeing with the member.
+        _otp_trace("otp_delivery_unconfirmed" if failed.get("unconfirmed") else "otp_delivery_failed",
+                   phone, purpose=purpose,
                    channel=str(failed.get("channel") or "none")[:40],
                    reason=str(failed.get("detail") or "no_delivery_result")[:80])
         raise HTTPException(503, {
@@ -11481,8 +11501,18 @@ def otp_verify(payload: dict, response: Response = None):
             # never issued, or one that a restart dropped, used to leave no
             # record at all. This is the branch every verify lands on while
             # phone OTP is off, so it is the one that must not be silent.
+            # How old the last code for this number was, so a code dropped by a
+            # restart is separable from a member typing the wrong number: one is
+            # our fault and the other is theirs.
+            _last_age = -1
+            try:
+                if rec and rec.get("sent_at"):
+                    _last_age = int((datetime.utcnow() - datetime.fromisoformat(rec["sent_at"])).total_seconds())
+            except (TypeError, ValueError):
+                _last_age = -1
             _otp_trace("otp_verify_no_code", phone,
-                       purpose=str((rec or {}).get("purpose") or "none")[:20])
+                       purpose=str((rec or {}).get("purpose") or "none")[:20],
+                       last_code_age_s=_last_age)
             raise HTTPException(400, "Request a login OTP first")
         try:
             if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
@@ -15368,6 +15398,65 @@ def api_meta_home_stats():
             "message_telugu": "✅ Homepage numbers అన్నీ live — backend నుంచి"}
 
 
+def _phone_verification_state() -> dict:
+    """Whether phone verification could work right now, without trying it.
+
+    Reads environment and the in-memory trace only: no send, no network, no
+    state change, and it never raises, because a health view that can fail is a
+    health view an operator learns to ignore.
+
+    The three questions are separate on purpose. A deployment with no channel
+    configured is a decision; a deployment with a misspelt channel name is a
+    mistake that behaves identically at runtime and is the one nobody finds.
+    """
+    state: Dict[str, Any] = {
+        "capability": "off", "can_attempt_send": False, "store_writable": None,
+        "configured": [], "recognised": [], "unknown": [], "ready": [], "not_ready": {},
+        "sends_1h": 0, "failed_1h": 0, "verifies_failed_1h": 0,
+        "last_failure": None, "alert": {"fire": False, "line": ""},
+    }
+    try:
+        caps = AUTH_POLICY.capabilities(os.environ)
+        state["capability"] = "on" if caps.get("phone_otp") else "off"
+    except Exception as exc:
+        state["capability_error"] = str(exc)[:80]
+    try:
+        state.update(otp_channel_readiness())
+    except Exception as exc:
+        state["readiness_error"] = str(exc)[:80]
+    try:
+        store_dir = os.path.dirname(os.path.abspath(DBSTORE.DB_FILE))
+        state["store_writable"] = bool(os.access(store_dir, os.W_OK))
+        state["store_dir"] = store_dir
+    except Exception as exc:
+        state["store_error"] = str(exc)[:80]
+    try:
+        cutoff = time.time() - 3600
+        with _OTP_EVENTS_LOCK:
+            rows = [dict(r) for r in _OTP_EVENTS if r.get("ts", 0) >= cutoff]
+        sends = [r for r in rows if r["kind"] == "send"]
+        state["sends_1h"] = len(sends)
+        state["failed_1h"] = len([r for r in sends if r["outcome"] != "ok"])
+        state["verifies_failed_1h"] = len([r for r in rows if r["kind"] == "verify" and r["outcome"] != "ok"])
+        bad = [r for r in sends if r["outcome"] != "ok"]
+        if bad:
+            last = sorted(bad, key=lambda r: r["ts"])[-1]
+            state["last_failure"] = {"at": datetime.utcfromtimestamp(last["ts"]).isoformat(),
+                                     "event": last.get("event"), "reason": last["reason"],
+                                     "member": last["member"]}
+    except Exception as exc:
+        state["trace_error"] = str(exc)[:80]
+    # The alert is a hard line, not a rate: a quiet hour must not fire, and an
+    # hour where every attempt failed must. Only meaningful once the capability
+    # is on, because with it off a send cannot be attempted at all.
+    if state["capability"] == "on":
+        if state["configured"] and not state["can_attempt_send"]:
+            state["alert"] = {"fire": True, "line": "phone verification is on and no configured channel can send"}
+        elif state["sends_1h"] > 0 and state["failed_1h"] >= state["sends_1h"]:
+            state["alert"] = {"fire": True, "line": "phone verification is on and every send in the last hour failed"}
+    return state
+
+
 def _operational_health_payload() -> dict:
     """Build the detailed health view for an authenticated operator only."""
     try:
@@ -15392,6 +15481,9 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # Whether a member could verify a phone right now, and what an operator
+        # would need to fix it. Never raises; see _phone_verification_state.
+        "phone_verification": _phone_verification_state(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 

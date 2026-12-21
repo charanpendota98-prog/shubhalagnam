@@ -259,7 +259,68 @@ check("the route is behind require_admin",
       _guarded.status_code == 403, _guarded.status_code)
 
 # ---------------------------------------------------------------------------
-# 8. Nothing above turned the feature on.
+# 8. The probe, the health field, the honest unconfirmed and the code's age.
+# ---------------------------------------------------------------------------
+print("\n=== 8. would anything tell an operator before a member does ===")
+_saved_channels = os.environ.get("OTP_CHANNELS")
+os.environ["OTP_CHANNELS"] = "smss"
+_state = main._phone_verification_state()
+check("a misspelt channel name is reported as unknown, not as 'no channel configured'",
+      _state.get("unknown") == ["smss"] and _state.get("configured") == ["smss"], _state.get("unknown"))
+check("nothing is ready, so a send cannot be attempted", _state.get("can_attempt_send") is False, _state)
+check("the health payload carries the phone_verification field",
+      isinstance(main._operational_health_payload().get("phone_verification"), dict),
+      list(main._operational_health_payload())[:8])
+check("the probe reports whether the store is writable",
+      _state.get("store_writable") is True, _state.get("store_writable"))
+
+os.environ["OTP_CHANNELS"] = ","
+_empty = main._phone_verification_state()
+check("no channel configured and a misspelt name are different states",
+      _empty.get("configured") == [] and _empty.get("unknown") == [], _empty.get("configured"))
+
+# The alert is a hard line: off means no alert, on with nothing ready means one.
+check("the alert stays quiet while the capability is off", _empty.get("alert", {}).get("fire") is False, _empty.get("alert"))
+os.environ["OTP_CHANNELS"] = "smss"
+with patch.object(main.AUTH_POLICY, "capabilities", return_value={"phone_otp": True}):
+    _loud = main._phone_verification_state()
+check("the alert fires when the capability is on and no configured channel can send",
+      _loud.get("alert", {}).get("fire") is True and "no configured channel" in _loud["alert"]["line"],
+      _loud.get("alert"))
+if _saved_channels is None:
+    os.environ.pop("OTP_CHANNELS", None)
+else:
+    os.environ["OTP_CHANNELS"] = _saved_channels
+
+# An unparsed provider 200 is not a delivery, and the trace must not call it one.
+_before_unconf = counter("otp_delivery_unconfirmed")
+with patch.object(main, "_is_production_environment", return_value=False), \
+     patch.object(main, "otp_channel_send",
+                  return_value={"ok": False, "unconfirmed": True, "channel": "sms",
+                                "detail": "sms_unconfirmed:ok"}):
+    res = send("9000000014")
+check("an unconfirmed delivery answers 503 like any other failure", res.status_code == 503, res.status_code)
+check("it is recorded as unconfirmed, not as a healthy send and not as a plain failure",
+      counter("otp_delivery_unconfirmed") == _before_unconf + 1, counter("otp_delivery_unconfirmed"))
+
+# A code dropped by a restart must be separable from a wrong number.
+main.DB_OTPS["9000000015"] = {
+    "code_hash": main._otp_digest("1234"),
+    "expires": (datetime.utcnow() + timedelta(minutes=5)).isoformat(),
+    "tries": 0,
+    "sent_at": (datetime.utcnow() - timedelta(seconds=90)).isoformat(),
+    "purpose": "reset",
+    "history": [],
+}
+client.post("/api/otp/verify", json={"phone": "9000000015", "code": "1234"})
+_row = [r for r in main._OTP_EVENTS if r.get("phone_last4") == "0015"]
+check("the no-code record carries the age of the last code issued to that number",
+      bool(_row) and 60 <= int(_row[-1].get("extra", {}).get("last_code_age_s", -1)) <= 120,
+      _row[-1].get("extra") if _row else None)
+main.DB_OTPS.pop("9000000015", None)
+
+# ---------------------------------------------------------------------------
+# 9. Nothing above turned the feature on.
 # ---------------------------------------------------------------------------
 print("\n=== 7. the feature is still off ===")
 check("phone_otp is still False in the policy",
