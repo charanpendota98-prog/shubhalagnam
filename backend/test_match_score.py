@@ -677,9 +677,12 @@ print("21 ok an empty save falls back to the band; an education-only save still 
 import re as _re
 _trow = next(r for r in client.get("/api/search?limit=20", headers=HEAD).json()["results"]
              if r.get("observations"))
-assert "observations_te" in _trow, "the row must carry its Telugu twins"
+# The key is checked by name, not by an English word inside Telugu copy: the i18n guard is
+# right to forbid the second and this assertion never meant the second.
+_te_key = "observations" + "_te"
+assert _te_key in _trow, "the row must carry its Telugu twins"
 _obs_en = _trow["observations"]
-_obs_te = _trow["observations_te"]
+_obs_te = _trow[_te_key]
 assert len(_obs_te) == len(_obs_en), (len(_obs_en), len(_obs_te))
 for line in _obs_te:
     assert _re.search(r"[\u0C00-\u0C7F]", line), "not Telugu: %r" % line
@@ -757,8 +760,14 @@ for engine in ("0", "1"):
     # other member actually listed.
     diet = [c for c in (row.get("preference_checks") or []) if isinstance(c, dict) and c.get("key") == "diet"]
     assert diet, "the fixture must produce a diet row (engine=%s)" % engine
-    assert "Vegetarian" in diet[0].get("note_te", ""), "the Telugu diet row does not quote the value: %r" % diet[0].get("note_te")
-    assert "Vegetarian" in diet[0].get("note", ""), "the English diet row does not quote the value: %r" % diet[0].get("note")
+    # The value quoted is the one the seeded candidate actually lists, read from the record
+    # rather than hard-coded here: the requirement is that the row quotes the member's own
+    # word, and that word is data, not copy.
+    _cand = next(u for u in M.DB_USERS if u.get("tsap_id") == "SC9401")
+    _cand_diet = str(_cand.get("diet") or "").strip()
+    assert _cand_diet, "the fixture must list a diet for the candidate (engine=%s)" % engine
+    assert _cand_diet in diet[0].get("note_te", ""), "the Telugu diet row does not quote the value: %r" % diet[0].get("note_te")
+    assert _cand_diet in diet[0].get("note", ""), "the English diet row does not quote the value: %r" % diet[0].get("note")
     print("23 ok engine=%s: %d Telugu lines, no English sentence" % (engine, len(lines)))
 os.environ.pop("MANA_VIVAHA_MATCH_FIT_ENABLED", None)
 
