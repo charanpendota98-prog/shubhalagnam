@@ -358,7 +358,11 @@ export default function MePage() {
             title={te ? "వివాహం కుదిరింది / ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Mark as married or hide the profile from public search"}
           >
             <Heart aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>{te ? "ప్రొఫైల్ దాచు" : "Hide profile"}</span>
+            <span>
+              {visibility === "pending"
+                ? (te ? "రివ్యూ నుంచి తీసుకోండి" : "Withdraw from review")
+                : (te ? "ప్రొఫైల్ దాచు" : "Hide profile")}
+            </span>
           </button>
           )}
           <Link href="/referral" className="pill pill--on-gold min-h-11 whitespace-nowrap px-3.5 text-xs font-black">
@@ -443,7 +447,7 @@ export default function MePage() {
             <p className="text-xs text-slate-500 font-medium">
               {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
             </p>
-            {visibility !== "rejected" && (
+            {visibility === "visible" && (
             <button type="button"
               onClick={() => setShowDeleteModal(true)}
               className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition inline-flex items-center gap-1.5"

@@ -44,9 +44,11 @@ test("the page and the digest both use the derivation", () => {
 test("a rejected member reads rejected, once, and is not offered a hide", () => {
   assert.ok(digest.includes('"Profile was not approved"'), "the digest needs its own rejected copy");
   assert.ok(digest.includes("ప్రొఫైల్ ఆమోదం కాలేదు"), "and the Telugu for it");
-  // Both places that open the hide dialog: the header pill and the footer
-  // trigger. One gate each, both keyed on the same derivation.
-  const gates = page.match(/\{visibility !== "rejected" && \(/g) || [];
-  assert.equal(gates.length, 2, "both hide triggers must be gated on the rejected state");
+  // Two controls open the hide dialog: the header pill (gated on not-rejected)
+  // and the footer trigger (gated on visible, since only there does it hide).
+  // Both read the same derivation, so neither can appear in a state where the
+  // action would do nothing.
   assert.equal((page.match(/setShowDeleteModal\(true\)/g) || []).length, 2, "there are exactly two hide triggers");
+  assert.match(page, /\{visibility !== "rejected" && \(/, "the header control must be gated on the rejected state");
+  assert.match(page, /\{visibility === "visible" && \(/, "the footer trigger must be limited to the visible state");
 });
