@@ -872,6 +872,16 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
     if action == "approve":
+        _photo_gate = _photo_approval_gate(user)
+        if not _photo_gate["ok"]:
+            raise HTTPException(409, {
+                "reason": _photo_gate["reason"],
+                "photo_status": _photo_gate["photo_status"],
+                "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
+                "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+            })
+        # Before the card rebuild below, so the card is built from an approved photo.
+        _approve_photo_in_the_same_act(user)
         user["is_approved"] = True
         user["status"] = "approved"
         try:
@@ -2588,6 +2598,42 @@ def _media_file(directory: str, filename: str) -> str:
 
 
 _CARD_LOCK = threading.RLock()
+
+
+# Approving a profile approves its photo in the same act.
+#
+# Every pending member has photo_status "pending", and the approval route used to set
+# only is_approved and status. The card is rebuilt during approval, so a member was
+# published with a monogram where their face belongs - a faceless profile in front of
+# their own community. A second confirmation step is the thing a reviewer clicks past,
+# which is how that happens; so the photo decision travels with the profile decision,
+# and the route refuses rather than publishing a card with no photograph.
+_PHOTO_STATUSES_THAT_BLOCK_APPROVAL = {"rejected", "quarantined", "blocked", "removed"}
+
+
+def _photo_approval_gate(user: Dict[str, Any]) -> Dict[str, Any]:
+    """Whether this member's photo may be approved in the same act, and why not."""
+    status = str(user.get("photo_status") or "").strip().lower()
+    if status in _PHOTO_STATUSES_THAT_BLOCK_APPROVAL:
+        return {"ok": False, "reason": "PHOTO_NOT_APPROVABLE", "photo_status": status}
+    if not str(user.get("photo_url") or "").strip():
+        return {"ok": False, "reason": "PHOTO_REQUIRED", "photo_status": status or "none"}
+    return {"ok": True, "reason": "", "photo_status": status}
+
+
+def _approve_photo_in_the_same_act(user: Dict[str, Any]) -> None:
+    """Set the photo approved BEFORE anything rebuilds the card.
+
+    Order is the whole point: the card is built from the profile's current moderation
+    state, so approving the photo after the rebuild produces a monogram card that is
+    then stored as if it carried the face. The same fields the photo review route sets
+    are set here, so the two paths cannot disagree about what "approved" means.
+    """
+    user["photo_status"] = "approved"
+    user["has_photo"] = True
+    user["photo_urls"] = [user.get("photo_url")] if user.get("photo_url") else []
+    user["photo_reason"] = ""
+    user["photo_reason_te"] = ""
 
 
 def _regenerate_profile_card(profile: Dict[str, Any]) -> bool:
@@ -7967,7 +8013,17 @@ def admin_approve(tsap_id: str, request: Request):
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
     _require_gender_confirmed(user)
+    _photo_gate = _photo_approval_gate(user)
+    if not _photo_gate["ok"]:
+        raise HTTPException(409, {
+            "reason": _photo_gate["reason"],
+            "photo_status": _photo_gate["photo_status"],
+            "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
+            "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+        })
     user_before = copy.deepcopy(user)
+    # Before the card rebuild below, so the card is built from an approved photo.
+    _approve_photo_in_the_same_act(user)
     user["is_approved"] = True
     user["status"] = "approved"
     if not _regenerate_profile_card(user):
