@@ -1,0 +1,13 @@
+import { chromium } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+const base = "http://127.0.0.1:3100";
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+await ctx.addCookies([{ name: "mv_lang", value: "te", url: base }]);
+const p = await ctx.newPage();
+await p.goto(base + "/", { waitUntil: "load" });
+await p.waitForTimeout(2000);
+const html = await p.evaluate(() => document.querySelector("header")?.outerHTML || "");
+writeFileSync("/tmp/header-hydrated.html", html);
+console.log("hydrated chars", html.length);
+await b.close();

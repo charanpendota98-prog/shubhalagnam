@@ -35,6 +35,18 @@ name: release-artifact
 # and the run MUST fail; it is for proving the checks, never for shipping.
 
 on:
+  # A tag is how the release gets started without a dispatch. Dispatch needs a token with
+  # actions:write, which nobody working on this repo holds, so before this trigger existed
+  # the release path could not be started at all: a tag push ran nothing, because no
+  # workflow in the repo had a tags: trigger.
+  #
+  # The tag names the commit and the workflow takes the sha from github.sha, which on a tag
+  # push IS the full 40-character commit the tag points at - so the artefact id matches what
+  # the box verifies with no lookup and no chance of a short sha. The tag name itself is for
+  # a human reading a list of tags and is never parsed here.
+  push:
+    tags:
+      - "release-*"
   workflow_dispatch:
     inputs:
       sha:
@@ -59,9 +71,10 @@ on:
 
 permissions:
   contents: write
+  actions: read   # the green-run assertion below reads this repo's own workflow runs
 
 concurrency:
-  group: release-artifact-${{ inputs.sha }}
+  group: release-artifact-${{ inputs.sha || github.sha }}
   cancel-in-progress: false
 
 env:
@@ -74,9 +87,35 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # A build that publishes an unverified sha is worse than no build, because it looks
+      # like a release. The gate is bound to branches and pull requests and does NOT run on
+      # a tag, so the tag has to point at a commit that already has a full green run. This
+      # asserts that rather than trusting it, and it runs first so a bad tag costs seconds
+      # instead of two hours.
+      - name: The commit being released already has a green quality-gates run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ inputs.sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error title=Release sha::'$SHA' is not a full 40-character commit SHA"
+            exit 1
+          fi
+          runs=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$REPO/actions/runs?head_sha=$SHA&event=push&per_page=100")
+          total=$(printf '%s' "$runs" | jq -r '.workflow_runs | length')
+          green=$(printf '%s' "$runs" | jq -r '[.workflow_runs[] | select(.name == "quality-gates" and .status == "completed" and .conclusion == "success")] | length')
+          echo "runs seen for $SHA on push: ${total:-0}; green quality-gates runs: ${green:-0}"
+          if [ "${green:-0}" -lt 1 ]; then
+            echo "::error title=Release refused::no completed, successful quality-gates run on $SHA. The gate does not run on tags, so a tag may only point at a commit that was already gated. Nothing was published."
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha }}
+          ref: ${{ inputs.sha || github.sha }}
           fetch-depth: 1
       - uses: actions/setup-python@v7
         with:
@@ -111,7 +150,7 @@ jobs:
         id: want
         run: |
           set -euo pipefail
-          SHA="${{ inputs.sha }}"
+          SHA="${{ inputs.sha || github.sha }}"
           if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "::error::sha input is not a full 40-character lowercase commit SHA: $SHA"
             exit 1
