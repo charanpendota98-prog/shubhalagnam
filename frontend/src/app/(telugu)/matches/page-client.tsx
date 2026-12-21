@@ -179,6 +179,13 @@ export default function MatchesPage() {
   const [total, setTotal] = useState<number>(0);
   const [nextOffset, setNextOffset] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
+  // The results heading carries aria-live, and it is server-rendered holding
+  // "Searching…". A live region that arrives already holding its text has
+  // nothing to change, so the loading half was never announced - only the
+  // loaded half was. Rendering it empty on the server and setting the text from
+  // this effect makes both ends real changes to the same node.
+  const [headingLive, setHeadingLive] = useState(false);
+  useEffect(() => { setHeadingLive(true); }, []);
   const [searchPending, setSearchPending] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
@@ -1745,7 +1752,7 @@ export default function MatchesPage() {
             <div className="mv-surface mv-surface__body mv-card flex flex-wrap items-center justify-between gap-3 !p-3.5 sm:!p-4">
               <div>
                 <h2 aria-live="polite" aria-atomic="true" className="text-base font-black text-slate-900 sm:text-lg">
-                  <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{loading || searchPending
+                  <Search aria-hidden="true" className="mr-1 inline h-4 w-4" />{!headingLive ? "" : loading || searchPending
                     ? (te ? "వెతుకుతున్నాము…" : "Searching…")
                     : requestError
                       ? (te ? "ప్రొఫైళ్లను లోడ్ చేయలేకపోయాం" : "Could not load profiles")
