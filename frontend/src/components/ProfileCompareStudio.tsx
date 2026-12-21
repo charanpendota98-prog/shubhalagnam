@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import "./discovery-workspace.css";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { WhatsAppIcon } from "@/components/BrandIcons";
@@ -132,6 +133,10 @@ export default function ProfileCompareStudio() {
   const [profiles, setProfiles] = useState<ProfileCard[]>([]);
   const [comparisons, setComparisons] = useState<Record<string, Comparison>>({});
   const [loading, setLoading] = useState(false);
+  // The read only starts when the member asks for it, so "not started" and
+  // "finished" are different states: without this the region could not tell
+  // them apart and the loaded message would never fire.
+  const [compared, setCompared] = useState(false);
   const [error, setError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
@@ -233,6 +238,7 @@ export default function ProfileCompareStudio() {
     }
 
     const epoch = ++requestEpoch.current;
+    setCompared(true);
     setLoading(true);
     setError("");
     setNeedsLogin(false);
@@ -356,7 +362,17 @@ export default function ProfileCompareStudio() {
               {needsLogin && <Link href="/login" className="mt-2 inline-flex min-h-10 items-center font-bold underline">{te ? "ప్రవేశించండి" : "Sign in"}</Link>}
             </div>
           )}
-          <p className="sr-only" aria-live="polite">{loading ? (te ? "లోడ్ అవుతోంది" : "Loading") : ""}</p>
+          {/* One region for the comparison read. It used to be set to "" when
+              the read ended, which announces nothing at the end: the member was
+              told "Loading" and never told what arrived. */}
+          <ListStatusAnnouncer
+            testId="status-compare"
+            state={loading ? "loading" : error ? "error" : !compared ? "idle" : "ready"}
+            loading={te ? "ప్రొఫైల్స్ పోలుస్తున్నాం." : "Comparing the profiles."}
+            loaded={activeProfiles.length === 0
+              ? (te ? "పోలిక లోడ్ అయింది. ఇచ్చిన నంబర్లకు ప్రొఫైల్స్ దొరకలేదు." : "Comparison loaded. No profiles were found for those IDs.")
+              : (te ? `పోలిక లోడ్ అయింది: ${activeProfiles.length} ప్రొఫైల్స్.` : `Comparison loaded: ${activeProfiles.length} profiles.`)}
+          />
         </section>
 
         {activeProfiles.length === 0 && !loading && !error && (
