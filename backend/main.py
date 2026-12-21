@@ -7927,6 +7927,11 @@ def admin_approve(tsap_id: str, request: Request):
     user = next((u for u in DB_USERS if u["tsap_id"] == tsap_id), None)
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
+    # A deleted or married_fixed record cannot be approved back into the site. The queue
+    # no longer offers them, but hiding a record is not the same as refusing the action:
+    # any direct call would have published it. This is the refusal.
+    if str(user.get("status", "") or "").strip().lower() in ("deleted", "married_fixed"):
+        raise HTTPException(409, "🗑️ ఈ record delete / married_fixed గా ఉంది — approve చెయ్యలేము")
     user_before = copy.deepcopy(user)
     user["is_approved"] = True
     user["status"] = "approved"
@@ -14980,8 +14985,14 @@ def api_admin_profiles(
         # in the staff review queue with their photo, and approving from that queue would
         # have published someone who asked to be removed. Found on MV1011: the store says
         # deleted, the queue said pending.
+        # deleted: a member who asked to be removed must never be offered for review.
+        # married_fixed: a person who is no longer available. The queue decides whether to
+        # offer someone as available, so a married member in it is the same mistake as a
+        # deleted one. If the store's rules later say a married_fixed record is reviewable,
+        # this is a one-line revert; until then the asymmetry decides - a record waiting is
+        # recoverable, a married person offered as a bride or groom is not.
         items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")
-                 and str(u.get("status", "") or "").strip().lower() != "deleted"]
+                 and str(u.get("status", "") or "").strip().lower() not in ("deleted", "married_fixed")]
     elif status == "approved":
         items = [u for u in items if u.get("is_approved") and not u.get("is_banned")]
     elif status == "banned":

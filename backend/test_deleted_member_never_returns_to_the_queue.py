@@ -33,14 +33,25 @@ def _seed(tsap_id, status, approved=False):
 _seed("T-DELETED", "deleted")
 _seed("T-PENDING", "pending")
 _seed("T-APPROVED", "approved", approved=True)
+_seed("T-MARRIED", "married_fixed")
 
 r = client.get("/api/admin/profiles?status=pending&limit=200", headers=admin)
 assert r.status_code == 200, r.text
 ids = [p["tsap_id"] for p in r.json().get("profiles", [])]
 assert "T-DELETED" not in ids, f"a deleted record is still offered for review: {ids}"
 assert "T-PENDING" in ids, f"a pending record went missing from the queue: {ids}"
+assert "T-MARRIED" not in ids, f"a married_fixed record is offered as available: {ids}"
 assert "T-APPROVED" not in ids, "an approved record is offered as pending"
+
+# Hiding a record from the queue is not refusing the action: a direct approve must
+# refuse a closed record too, or anything that knows the id can publish it.
+r_appr = client.post("/api/admin/approve/T-DELETED", headers=admin)
+assert r_appr.status_code == 409, f"approving a deleted record was not refused: {r_appr.status_code} {r_appr.text[:120]}"
+r_mar = client.post("/api/admin/approve/T-MARRIED", headers=admin)
+assert r_mar.status_code == 409, f"approving a married_fixed record was not refused: {r_mar.status_code}"
+r_ok = client.post("/api/admin/approve/T-PENDING", headers=admin)
+assert r_ok.status_code == 200, f"approving a pending record failed: {r_ok.status_code} {r_ok.text[:120]}"
 
 r_all = client.get("/api/admin/profiles?status=all&limit=200", headers=admin)
 assert r_all.status_code == 200
-print("deleted record absent from pending queue, pending record present: OK")
+print("deleted and married_fixed absent from the queue, and refused on approve; pending record present and approvable: OK")
