@@ -225,6 +225,38 @@ jobs:
             exit 1
           fi
           BASE_URL=http://127.0.0.1:3100 node --test scripts/robots-single-directive.test.mjs
+      # A community page that says nobody is there must not ask to be indexed, and a page
+      # that has somebody must. Both directions, in served bytes, because the sentence and
+      # the robots directive only exist together in the response. The stub gives one
+      # community a listing so the second direction has something to check; without it the
+      # guard would pass while proving only half of what it exists for.
+      - name: Community pages are indexable only when they have something
+        run: |
+          set -euo pipefail
+          # Two background processes, so the teardown has to take both: the stub backend and
+          # the server. set -m puts each in its own process group, so killing the group takes
+          # the child next-server and the stub's worker with it rather than leaving them
+          # holding ports 3101 and 8000. The trap is EXIT because set -e exits the moment the
+          # guard fails, and a background process that inherits the step's stdout can keep the
+          # step open on a passing run too.
+          set -m
+          node scripts/fixtures/caste-indexability-stub-backend.mjs &
+          STUB_PID=$!
+          BACKEND_URL=http://127.0.0.1:8000 npx next start -p 3101 &
+          SERVER_PID=$!
+          trap 'kill -- -"$STUB_PID" -"$SERVER_PID" 2>/dev/null || true' EXIT
+          # A loop that falls through silently runs the guard against a dead port and reports
+          # a community-page failure that is really a server that never started.
+          up=""
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3101/robots.txt 2>/dev/null; then up=1; break; fi
+            sleep 1
+          done
+          if [ -z "$up" ]; then
+            echo "::error title=Server did not start::next start never answered on 127.0.0.1:3101 within 40s, so the caste indexability guard did not run. This is not a guard failure."
+            exit 1
+          fi
+          BASE_URL=http://127.0.0.1:3101 npm run check:caste-indexability
 
   browser-visual:
     name: Responsive viewport checks (shard ${{ matrix.shard }} of 8)
