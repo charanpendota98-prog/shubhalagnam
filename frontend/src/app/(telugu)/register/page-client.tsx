@@ -2088,9 +2088,15 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     )}
                   </p>
                 )}
+                {/* Two different facts were welded into one sentence: who can see the profile
+                    (true for everyone) and what to do next (true only while the draft is still
+                    being filled). In the submitted state the second half told a member who had
+                    just sent their profile for review to go and send it. */}
                 <p className="text-xs leading-relaxed text-slate-700">
-                  {T("ప్రొఫైల్‌లు మా రివ్యూ, ఆమోదం తర్వాతే సభ్యులకు కనిపిస్తాయి — ఇప్పుడు మీ ప్రొఫైల్ ఎవరికీ కనిపించదు. మిగిలిన వివరాలు ఇక్కడ నింపండి; పూర్తయ్యాక రివ్యూకి పంపవచ్చు.",
-                     "Profiles appear to members only after we review and approve them, so nothing of yours is visible yet. Add the rest here; once it is complete you can send it for review.")}
+                  {T("ప్రొఫైల్‌లు మా రివ్యూ, ఆమోదం తర్వాతే సభ్యులకు కనిపిస్తాయి — ఇప్పుడు మీ ప్రొఫైల్ ఎవరికీ కనిపించదు.",
+                     "Profiles appear to members only after we review and approve them, so nothing of yours is visible yet.")}
+                  {!profileApproved && !reviewSubmitted && T(" మిగిలిన వివరాలు ఇక్కడ నింపండి; పూర్తయ్యాక రివ్యూకి పంపవచ్చు.",
+                     " Add the rest here; once it is complete you can send it for review.")}
                 </p>
                 {Array.isArray(result.review.missing) && result.review.missing.length > 0 && (
                   <div>
@@ -2104,9 +2110,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </ul>
                   </div>
                 )}
-                <Link href="/me?panel=edit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-maroon px-4 py-2 text-sm font-bold text-white">
+                {/* Nothing to finish once it is submitted or approved; the edit path is still
+                    offered by the CTA grid below, under a label that is true in that state. */}
+                {!profileApproved && !reviewSubmitted && (
+                  <Link href="/me?panel=edit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-maroon px-4 py-2 text-sm font-bold text-white">
                   {T("ప్రొఫైల్ పూర్తి చేయండి", "Finish your profile")}
-                </Link>
+                  </Link>
+                )}
               </div>
             )}
 
@@ -2235,7 +2245,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 className="py-3.5 px-4 rounded-xl gold-gradient text-maroon font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-gold hover:brightness-105 transition"
               >
                 <Pencil aria-hidden="true" className="mv-registration-result-icon" />
-                <span>{T("ప్రొఫైల్ వివరాలను పూర్తి చేయండి", "Complete your profile")}</span>
+                <span>{profileApproved || reviewSubmitted
+                  ? T("నా ప్రొఫైల్ సవరించండి", "Edit my profile")
+                  : T("ప్రొఫైల్ వివరాలను పూర్తి చేయండి", "Complete your profile")}</span>
               </Link>
 
               <Link
