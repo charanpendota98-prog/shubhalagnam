@@ -102,3 +102,74 @@ for (const lang of ["en", "te"] as Lang[]) {
     await expect(region).toHaveAttribute("data-state", "ready");
   });
 }
+
+/* ------------------------------------------------ /me: support tickets tab */
+
+const ticketPayload = {
+  success: true,
+  tickets: [
+    { ticket_id: "TICKET-1", tsap_id: OWNER, subject: "Fictional ticket", status: "open", category: "account", messages: [] },
+  ],
+};
+
+for (const lang of ["en", "te"] as Lang[]) {
+  test(`support tickets announce loading and what loaded ${lang}`, async ({ page }) => {
+    await openMe(page, lang);
+    const hold = gate();
+    let released = false;
+    await page.route("**/api/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/auth/verify") return route.fulfill({ json: { valid: true, tsap_id: OWNER } });
+      if (path.startsWith("/api/support/tickets/")) {
+        if (!released) await hold.opened;
+        return route.fulfill({ json: ticketPayload });
+      }
+      return route.fulfill({ json: { success: true, items: [], rows: [], packs: [], entries: [], tickets: [] } });
+    });
+
+    await page.goto(localeHref("/me", lang));
+    await page.locator(".account-secondary-nav summary").click();
+    await page.getByRole("button", { name: lang === "en" ? "Support" : "సపోర్ట్ టికెట్లు" }).click();
+
+    const region = page.getByTestId("status-support-tickets");
+    await expect(region).toHaveText(lang === "en" ? "Loading your tickets…" : "మీ టికెట్లు లోడ్ అవుతున్నాయి…");
+    await expect(region).toHaveAttribute("data-state", "loading");
+
+    released = true;
+    hold.release();
+    await expect(region).toHaveText(lang === "en" ? "Tickets loaded: 1." : "టికెట్లు లోడ్ అయ్యాయి: 1.");
+    await expect(region).toHaveAttribute("data-state", "ready");
+  });
+}
+
+/* ------------------------------------------------------- /me: boost packs */
+
+for (const lang of ["en", "te"] as Lang[]) {
+  test(`boost packs announce loading and what loaded ${lang}`, async ({ page }) => {
+    await openMe(page, lang);
+    const hold = gate();
+    let released = false;
+    await page.route("**/api/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/auth/verify") return route.fulfill({ json: { valid: true, tsap_id: OWNER } });
+      if (path === "/api/boost/packs") {
+        if (!released) await hold.opened;
+        return route.fulfill({ json: { packs: [{ code: "BOOST-7", label: "Fictional boost", days: 7, price: 99 }] } });
+      }
+      return route.fulfill({ json: { success: true, items: [], rows: [], entries: [], tickets: [] } });
+    });
+
+    await page.goto(localeHref("/me", lang));
+    await page.locator(".account-secondary-nav summary").click();
+    await page.getByRole("button", { name: lang === "en" ? "Boost" : "బూస్ట్" }).click();
+
+    const region = page.getByTestId("status-boost-packs");
+    await expect(region).toHaveText(lang === "en" ? "Loading packs…" : "ప్యాక్‌లను లోడ్ చేస్తున్నాం…");
+    await expect(region).toHaveAttribute("data-state", "loading");
+
+    released = true;
+    hold.release();
+    await expect(region).toHaveText(lang === "en" ? "Packs loaded: 1." : "ప్యాక్‌లు లోడ్ అయ్యాయి: 1.");
+    await expect(region).toHaveAttribute("data-state", "ready");
+  });
+}

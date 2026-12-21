@@ -7,6 +7,7 @@ import { authHeaders, readApiJson } from "@/lib/api";
 import { useLang } from "@/lib/lang";
 import { supportTicketsFrom } from "@/lib/support-tickets";
 import { bucketKindLabel, planDisplayName } from "@/lib/plan-names";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 
 export type EcosystemSection = "family" | "ledger" | "privacy" | "support";
 
@@ -605,7 +606,19 @@ export default function MemberEcosystemHub({
             {te ? "టికెట్ పంపండి" : "Submit Support Ticket"}
           </button>
 
-          {ticketRead === "loading" && <p role="status" className="text-xs text-slate-600">{te ? "మీ టికెట్లు లోడ్ అవుతున్నాయి…" : "Loading your tickets…"}</p>}
+          {/* One region for the whole read: the loading line used to unmount
+              with the spinner, so the panel announced the start and never the
+              end. */}
+          <ListStatusAnnouncer
+            testId="status-support-tickets"
+            state={ticketRead === "loading" ? "loading" : ticketRead === "error" ? "error" : "ready"}
+            loading={te ? "మీ టికెట్లు లోడ్ అవుతున్నాయి…" : "Loading your tickets…"}
+            loaded={
+              tickets.length === 0
+                ? te ? "టికెట్లు లోడ్ అయ్యాయి. ఇప్పుడు టికెట్లు లేవు." : "Tickets loaded. There are none right now."
+                : te ? `టికెట్లు లోడ్ అయ్యాయి: ${tickets.length}.` : `Tickets loaded: ${tickets.length}.`
+            }
+          />
           {ticketRead === "error" && (
             <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
               <p>{te ? "మీ టికెట్లు లోడ్ కాలేదు. ఇది ఖాళీ ఫలితం కాదు. మళ్లీ పంపే ముందు రీలోడ్ చేయండి." : "Your tickets could not be loaded. This is not an empty result. Reload before submitting again."}</p>
