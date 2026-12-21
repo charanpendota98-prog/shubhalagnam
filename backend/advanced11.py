@@ -28,9 +28,13 @@ from atomic_store import atomic_json_dump
 
 STATE_DIR = os.environ.get("MANA_VIVAHA_APP_STATE_DIR", os.path.dirname(os.path.abspath(__file__)))
 STORIES_FILE = os.path.join(STATE_DIR, "stories_state.json")
+# The high-water mark for story ids. Separate from the stories file because that file keeps
+# only the newest 2000 rows, and an id must never be reissued even after its story is gone.
+STORY_SEQ_FILE = os.path.join(STATE_DIR, "stories_seq_state.json")
 PUSH_FILE = os.path.join(STATE_DIR, "push_state.json")
 
 STORIES: List[Dict[str, Any]] = []
+STORY_SEQ: Dict[str, Any] = {"issued": 0}
 PUSH_SUBS: List[Dict[str, Any]] = []
 PUSH_QUEUE: List[Dict[str, Any]] = []
 
@@ -56,6 +60,55 @@ def _save(path: str, data: Any) -> bool:
 
 load_stories = lambda: _load(STORIES_FILE, STORIES)            # noqa: E731
 save_stories = lambda: _save(STORIES_FILE, STORIES[-2000:])    # noqa: E731
+
+
+def load_story_seq() -> None:
+    """Read the last story number issued. A missing or unreadable file means none yet."""
+    try:
+        if os.path.exists(STORY_SEQ_FILE):
+            with open(STORY_SEQ_FILE, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict):
+                STORY_SEQ["issued"] = max(0, int(data.get("issued", 0) or 0))
+    except Exception:
+        pass
+
+
+def save_story_seq() -> bool:
+    return _save(STORY_SEQ_FILE, {"issued": int(STORY_SEQ.get("issued", 0) or 0)})
+
+
+def _next_story_id() -> str:
+    """An id that has never been issued, even after its story is gone.
+
+    ``STORY-{len(STORIES) + 1}`` reissued the id of a deleted story the moment anything was
+    removed from the list, and the review queue keys on that id, so a reviewer could act on
+    a different story than the one they were shown. The number only moves forward: it is
+    raised to cover any id already in the list (so a store written before this counter
+    existed cannot hand out a used number) and it is saved before the story that uses it.
+    """
+    highest = int(STORY_SEQ.get("issued", 0) or 0)
+    for story in STORIES:
+        match = re.fullmatch(r"STORY-(\d+)", str(story.get("story_id") or ""))
+        if match:
+            highest = max(highest, int(match.group(1)))
+    STORY_SEQ["issued"] = highest + 1
+    save_story_seq()
+    return f"STORY-{highest + 1:04d}"
+
+
+def _member_exists(tsap_id: str) -> bool:
+    """Whether a member record with this id exists.
+
+    advanced11 is imported by main, so the lookup is a lazy import: at module load main is
+    not ready to answer. If this engine is used somewhere main cannot be imported, the
+    check cannot run and does not pretend to have run.
+    """
+    try:
+        import main as _main
+        return _main._find_user(tsap_id) is not None
+    except Exception:
+        return True
 
 
 def _push_state() -> Dict[str, List[Dict[str, Any]]]:
@@ -147,11 +200,13 @@ def story_summary(tsap_id: str) -> Dict[str, Any]:
 def submit_story(tsap_id: str, text: str, partner_id: str = "", couple_names: str = "",
                  photo_url: str = "", district: str = "") -> Dict[str, Any]:
     tid = req_text(tsap_id, "tsap_id", 4, 30)
+    if not _member_exists(tid):
+        validation_error("tsap_id", "⚠️ ఈ ఖాతా దొరకలేదు — మొదట నమోదు చేసుకోండి")
     body = req_text(text, "story", STORY_MIN, STORY_MAX)
     dup = next((s for s in STORIES if s.get("tsap_id") == tid and s.get("status") == "pending"), None)
     if dup:
         validation_error("story", "⚠️ మీ story already రివ్యూలో ఉంది — approve అయ్యాక కనిపిస్తుంది")
-    sid = f"STORY-{len(STORIES) + 1:04d}"
+    sid = _next_story_id()
     rec = {
         "story_id": sid, "tsap_id": tid,
         "partner_id": clean(partner_id, 30, "partner_id"),
@@ -584,4 +639,5 @@ def boost_rank_key(user: Dict[str, Any]) -> int:
 
 
 load_stories()
+load_story_seq()
 load_push()
