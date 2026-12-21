@@ -4204,7 +4204,7 @@ async def register(
                 "dob_correct": False,
                 "consent_confirmed": True,
                 "consent_confirmed_at": datetime.utcnow().isoformat(),
-                "consent_version": "profile-data-v1",
+                "consent_version": "profile-data-v2",
                 "photo_consent_confirmed": True,
                 "photo_consent_confirmed_at": datetime.utcnow().isoformat(),
                 "photo_consent_version": "profile-photo-v1",

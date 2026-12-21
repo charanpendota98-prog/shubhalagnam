@@ -306,7 +306,7 @@ const DEFAULT_FORM: Record<string, any> = {
   phone: "",
   email: "",
   password: "",
-  photo_private: true,
+  photo_private: false,
   photo_consent_confirmed: false,
   about_myself: "",
   expectations: "",
@@ -986,11 +986,11 @@ function RequiredProfilePhoto({
             className="mt-0.5 h-4 w-4 shrink-0 accent-[#7A0C2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2"
           />
           <span className="min-w-0">
-            <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి (సిఫార్సు)" : "Keep my photo private (recommended)"}</span>
+            <span className={`block text-xs font-extrabold text-slate-800 ${te ? "telugu" : ""}`}>{te ? "నా ఫోటోను ప్రైవేట్‌గా ఉంచండి" : "Keep my photo private"}</span>
             <span className={`mt-0.5 block text-[11px] leading-relaxed text-slate-600 ${te ? "telugu" : ""}`}>
               {te
-                ? "ఇది డిఫాల్ట్ ఎంపిక. టిక్ తీసేస్తే, ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు."
-                : "This is on by default. If unchecked, your photo may appear on public profile/search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification."}
+                ? "ఫోటో, ప్రొఫైల్ రివ్యూ ఆమోదం తర్వాత మీ ఫోటో పబ్లిక్ ప్రొఫైల్, వెతుకుడు పేజీల్లో కనిపించవచ్చు; ఆ పేజీ చూడగల ఎవరైనా చూడగలరు. ఫోటో పరిశీలన గుర్తింపు వెరిఫై కాదు. ఫోటోను ప్రైవేట్‌గా ఉంచాలంటే ఈ బాక్స్ టిక్ చేయండి; మీరు అంగీకరించిన సభ్యులకే అది కనిపిస్తుంది."
+                : "Your photo may appear on public profile and search pages after photo and profile review; anyone who can access the page may view it. Photo review is not identity verification. Tick this box to keep your photo private; only members you approve can see it."}
             </span>
           </span>
         </label>
