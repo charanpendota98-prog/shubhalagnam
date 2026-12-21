@@ -3564,6 +3564,14 @@ async def _viewer_scope_middleware(request: Request, call_next):
 _CORS_ORIGINS = [o.strip() for o in (os.getenv("CORS_ORIGINS") or
                 "https://manavivaha.in,https://www.manavivaha.in,http://localhost:3000,"
                 "http://127.0.0.1:3000,http://localhost:8000").split(",") if o.strip()]
+from timestamp_boundary import TimestampBoundaryMiddleware
+
+# Every timestamp that leaves this process carries a timezone (timestamp_boundary.py).
+# Added outside the JSON-touching layers so nothing downstream can emit a naive
+# instant to a browser. Internal values stay naive exactly as stored, which keeps
+# every in-process comparison comparing like with like - OTP expiry, locked_until,
+# the 30-day security notice and the recovery expiry all keep working untouched.
+app.add_middleware(TimestampBoundaryMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,
