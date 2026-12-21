@@ -52,6 +52,13 @@ def reference_find_top_matches_v2(user, profiles, limit=10):
             "differences": comparison["differences"],
             "differences_te": comparison["differences_te"],
             "preferences": comparison["preferences"],
+            # The live row carries this flag so a caller can draw the faith
+            # section. With the engine off it is always False, and the mirror
+            # asserts the flag-off algorithm - the only state the gate runs in.
+            # With the engine on the live path also ORDERS by the engine, which
+            # this reference does not model; that path is covered by
+            # tests/test_matching_v2_contract.py instead.
+            "other_religion": False,
         }))
     ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
     return [row[2] for row in ranked[:max_rows]]
