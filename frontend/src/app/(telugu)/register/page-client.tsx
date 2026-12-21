@@ -24,6 +24,7 @@ import { communityHubPath } from "@/lib/community-hub.mjs";
 import { useLang } from "@/lib/lang";
 import SceneStage from "@/components/SceneStage";
 import CompletionStep from "./CompletionStep";
+import PrefsAgeCard from "@/components/PrefsAgeCard";
 import HeroBackdrop from "@/components/HeroBackdrop";
 import { REGISTER_STEP_SCENES } from "@/lib/wedding-scenes";
 import { apiDisplayMessage, getCsrfToken, readApiJson } from "@/lib/api";
@@ -2177,26 +2178,9 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               </div>
             )}
 
-            {/* Set Partner Preferences Now Card */}
-            <div className="bg-gradient-to-r from-amber-500 to-rose-600 rounded-2xl p-4 text-white space-y-2 shadow-md">
-              <div className="flex items-center gap-2">
-                <Target aria-hidden="true" className="mv-registration-result-icon" />
-                <span className="font-black text-sm">{T("మీకు ఎలాంటి సంబంధం కావాలి?", "Set your partner preferences")}</span>
-              </div>
-              <p className="text-[11px] text-amber-100">
-                {T(
-                  "మీకు నచ్చిన సమాజాలు, వయస్సు, విద్యార్హతలు మరియు జిల్లాలను ఎంచుకోండి. ఈ ప్రాధాన్యతలు మీ వెతుకుడుకు సహాయపడతాయి; సరిపోలికలకు హామీ కాదు.",
-                  "Choose preferred communities, age range, education, and districts. These preferences guide your search; matches are not guaranteed.",
-                )}
-              </p>
-              <Link
-                href="/me"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#7A0C2E] font-black text-xs hover:bg-amber-100 transition shadow"
-              >
-                <Target aria-hidden="true" className="mv-registration-result-icon" />
-                <span>{T("నా ప్రాధాన్యతలు ఎంచుకోండి →", "Set my preferences →")}</span>
-              </Link>
-            </div>
+            {/* Set Partner Preferences Now Card. The card owns its own heading,
+                so the locale-correct title travels with the component. */}
+            <PrefsAgeCard tsap={tsap} />
 
             {/* Community hub: the groups belong to the community they just joined. */}
             <div className="rounded-2xl border border-gold/40 bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 p-4 space-y-2">

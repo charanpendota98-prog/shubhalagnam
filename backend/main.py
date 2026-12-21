@@ -5684,8 +5684,24 @@ def save_partner_preferences(payload: dict, request: Request):
     import re
     from quality import _height_cm
 
+    # The stored object, read before anything is written: a key the payload does
+    # not carry is a key this save must leave alone (see _field below).
+    _prev_prefs = user.get("partner_preferences") if isinstance(user.get("partner_preferences"), dict) else {}
+
     def preference_age(field: str, default: int) -> int:
         value = payload.get(field)
+        if field not in payload:
+            # Merge, not replace. A card that asks one question must not reset a
+            # band the member set earlier, so an absent bound keeps the stored
+            # one when it is a usable age and falls back to the default when it
+            # is not. Stored values are not re-validated here: a legacy record
+            # must not make an unrelated save fail.
+            stored = _prev_prefs.get(field)
+            try:
+                stored_age = int(stored) if stored is not None and not isinstance(stored, bool) else None
+            except (TypeError, ValueError):
+                stored_age = None
+            return stored_age if stored_age is not None and stored_age >= 18 else default
         if value is None or value == "":
             return default
         if isinstance(value, bool) or not re.fullmatch(r"[0-9]+", str(value).strip()):
@@ -5698,11 +5714,18 @@ def save_partner_preferences(payload: dict, request: Request):
     age_min, age_max = preference_age("age_min", 18), preference_age("age_max", 60)
     if age_min > age_max:
         raise HTTPException(400, "Minimum age must not exceed maximum age.")
-    heights = {field: str(payload.get(field) or "").strip() for field in ("height_min", "height_max")}
-    for field, value in heights.items():
-        if value and not re.fullmatch(r"(?:[1-9][.']\s*(?:[0-9]|1[01])\"?|[1-9][0-9]{1,2}\s*cm)", value, re.IGNORECASE):
+    heights = {}
+    for field in ("height_min", "height_max"):
+        if field in payload:
+            heights[field] = str(payload.get(field) or "").strip()
+        else:
+            kept = _prev_prefs.get(field)
+            heights[field] = kept.strip() if isinstance(kept, str) else ""
+    for field in ("height_min", "height_max"):
+        value = heights[field]
+        if field in payload and value and not re.fullmatch(r"(?:[1-9][.']\s*(?:[0-9]|1[01])\"?|[1-9][0-9]{1,2}\s*cm)", value, re.IGNORECASE):
             raise HTTPException(400, f"{field} must be feet/inches or centimeters.")
-    if all(heights.values()) and _height_cm(heights["height_min"]) > _height_cm(heights["height_max"]):
+    if ("height_min" in payload or "height_max" in payload) and all(heights.values()) and _height_cm(heights["height_min"]) > _height_cm(heights["height_max"]):
         raise HTTPException(400, "Minimum height must not exceed maximum height.")
 
     # Matching v3 (spec section 4): which choices the member has CONFIRMED and
@@ -5710,7 +5733,6 @@ def save_partner_preferences(payload: dict, request: Request):
     # route reads them yet. Absent in the payload = keep what is stored (an
     # old client that re-posts the whole form must not wipe or auto-confirm).
     import match_fit as _MF
-    _prev_prefs = user.get("partner_preferences") if isinstance(user.get("partner_preferences"), dict) else {}
     _is_hindu = str(user.get("religion") or "").strip().casefold() == "hindu"
 
     def _choice_list(field: str, allowed) -> list:
@@ -5761,29 +5783,51 @@ def save_partner_preferences(payload: dict, request: Request):
             "profiles_with_field": 0,
         })
 
+    def _field(key, default):
+        """A key the payload does not carry keeps what is stored.
+
+        Merge, not replace. The registration success page asks one question - the
+        age band - and posts only that, so a replace would wipe every other choice
+        the member had already made (and write defaults over the rest). A key the
+        payload DOES carry, including an empty list, is the member's new answer.
+        """
+        if key in payload:
+            return payload[key]
+        return _prev_prefs.get(key, default)
+
+    def _field_list(key, default):
+        value = _field(key, default)
+        return list(value) if isinstance(value, list) else list(default)
+
     prefs = {
         "age_min": age_min,
         "age_max": age_max,
         **heights,
         "confirmed": confirmed_choices,
         "must_have": must_have_choices,
-        "castes": list(payload.get("castes") or []),
-        "sub_castes": list(payload.get("sub_castes") or []),
-        "caste_no_bar": bool(payload.get("caste_no_bar")),
-        "educations": list(payload.get("educations") or []),
-        "jobs": list(payload.get("jobs") or []),
-        "min_salary": str(payload.get("min_salary") or "Any").strip(),
+        "castes": _field_list("castes", []),
+        "sub_castes": _field_list("sub_castes", []),
+        "caste_no_bar": bool(_field("caste_no_bar", False)),
+        "educations": _field_list("educations", []),
+        "jobs": _field_list("jobs", []),
+        "min_salary": str(_field("min_salary", "Any") or "Any").strip(),
         # PR5 new nice-to-have choices (never gates; counted only when confirmed)
         "mother_tongues": _pref_list("mother_tongues"),
         "family_types": _pref_list("family_types"),
-        "districts": list(payload.get("districts") or []),
+        "districts": _field_list("districts", []),
         # states is only evaluated when the member explicitly selected it; the
         # stored default is not a member choice.
-        "states": list(payload.get("states") or ["TS", "AP"]),
-        "states_explicit": bool(payload.get("states")),
-        "marital_statuses": list(payload.get("marital_statuses") or ["Never Married"]),
-        "diet": str(payload.get("diet") or "Any").strip(),
-        "notes": str(payload.get("notes") or "").strip(),
+        "states": _field_list("states", ["TS", "AP"]) or ["TS", "AP"],
+        # Explicit means the member answered the state question. A save that carries
+        # "states" answers it either way - a non-empty list is a choice, an empty list
+        # clears one - which is the rule that was here before the merge
+        # (bool(payload.get("states"))), widened so a clear can undo a stored choice.
+        # A save that carries neither keeps what was stored, like every other key.
+        "states_explicit": (bool(payload.get("states")) if "states" in payload
+                            else bool(_field("states_explicit", False))),
+        "marital_statuses": _field_list("marital_statuses", ["Never Married"]) or ["Never Married"],
+        "diet": str(_field("diet", "Any") or "Any").strip(),
+        "notes": str(_field("notes", "") or "").strip(),
         # Matching engine v4: the faith-scoped choices are stored like the rest.
         # They stay inert for a member whose faith does not have them (the engine
         # never reads another faith's field), so a client that does not send them
@@ -5792,13 +5836,19 @@ def save_partner_preferences(payload: dict, request: Request):
         "sects": _pref_list("sects"),
         "stars": _pref_list("stars"),
         "rasis": _pref_list("rasis"),
-        "dosham": str(payload.get("dosham") or "").strip()[:60],
-        "gothram_exclude": bool(payload.get("gothram_exclude")),
+        "dosham": str(_field("dosham", "") or "").strip()[:60],
+        "gothram_exclude": bool(_field("gothram_exclude", False)),
         # Matching engine v4: the member's own religion rule. Absent means the
         # engine's default, which is their own faith only. Stored here so the
         # switch the UI adds has a place to land, and so an explicit "show me
         # everyone" is a member decision rather than an operator flag.
-        "show_other_religions": bool(payload.get("show_other_religions")),
+        "show_other_religions": bool(_field("show_other_religions", False)),
+        # Whether the age band is the member's own answer. The registration card
+        # asks one question and posts the band, so a save that carries a bound
+        # confirms it; a save that does not leaves the flag as it was. The card
+        # reads this to tell a member when it is showing a band the site set for
+        # them rather than one they chose.
+        "age_confirmed": True if ("age_min" in payload or "age_max" in payload) else bool(_field("age_confirmed", False)),
         "saved_at": datetime.now().isoformat(),
     }
     if _match_fit_enabled():
