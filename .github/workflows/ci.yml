@@ -804,6 +804,13 @@ jobs:
         run: |
           node --test scripts/patch-superset.test.mjs
           node -e "import('./scripts/patch-superset.mjs').then(m=>{if(typeof m.comparePatches!=='function'){console.error('patch-superset.mjs exports no comparePatches');process.exit(1)}})"
+      - name: The scoreboard computes four numbers or says UNKNOWN
+        # Every row is computed from a named source or printed as UNKNOWN with the reason;
+        # a row that cannot be computed is never a zero.
+        run: |
+          node --test scripts/scoreboard.test.mjs
+          node -e "import('./scripts/scoreboard.mjs').then(m=>{if(typeof m.scoreboard!=='function'){console.error('scoreboard.mjs exports no scoreboard');process.exit(1)}})"
+
       - name: Emit the tree-identity gate record
         env:
           GITHUB_TOKEN: ${{ github.token }}
