@@ -263,3 +263,11 @@ the page settles") and the dropped claim (shard 1 failing on the retrying
 **Symptom.** A download filename test expected `.000` milliseconds but observed `.085` after the click.
 **Cause.** `page.clock.install({ time })` sets the clock's starting point but still lets time advance during the test.
 **Rule.** Use `setFixedTime` for exact timestamp assertions, or assert only the date/time precision the test needs.
+
+### 23. A harness that failed a correct patch
+
+**Status: Convention (not CI-enforced).**
+
+**Symptom.** A correct patch that added one `@/lib` import to `DirectorySeo.tsx` came back red from `scripts/directory-schema.test.mjs` as `Cannot find module '@/lib/names'`. It read as a broken patch, and it cost a re-cut and a gate cycle on work that was already right.
+**Cause.** The harness carried a hand-written map of every module the component imports. A new import needed a matching entry, and a missing entry surfaced as Node's own module-not-found, which names neither the harness nor the map entry that was stale.
+**Rule.** A test harness resolves imports the way the app does, from its own tsconfig `paths`, so a new import cannot break it at all, and it keeps an override table only for behaviour a test replaces on purpose. Where resolution genuinely cannot cover a specifier, the error names the specifier, names the importer, and says the harness is the cause, not the patch.
