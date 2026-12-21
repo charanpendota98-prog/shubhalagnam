@@ -142,6 +142,11 @@ def _sms_send(phone: str, text: str) -> Dict[str, Any]:
         ident = _sms_delivery_id(body)
         if ident:
             return {"ok": True, "detail": f"sms_id:{ident[:24]}"}
+        # The instinct here will be to relax this: widen what counts as success
+        # until the unconfirmed count goes away. Do not. The right move when a
+        # real send comes back unconfirmed is to log the body and teach the
+        # parser the shape the provider actually returns; relaxing the rule just
+        # moves the lie back into the trace, which is where it was found.
         return {"ok": False, "unconfirmed": True, "detail": f"sms_unconfirmed:{body[:60]}"}
     except Exception as e:
         return {"ok": False, "detail": f"sms_err:{str(e)[:60]}"}

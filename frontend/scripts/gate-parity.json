@@ -51,6 +51,7 @@
     "deploy/host/mv-restore.sh": "Restores an encrypted backup archive on the box, refusing a truncated one. It needs a real archive and the box's data layout; its refusal path was proven on the box with a truncated archive (exit 66) and a normal restore to /srv/restore-test.",
     "deploy/host/mv-restore-drill.sh": "Restores into /srv/drills and serves the restored copy on an idle port to prove it works; needs the box's store, media and a spare port.",
     "deploy/host/mv-capture-routes.sh": "Runs on the production box during a flip, not in CI: it fetches the public routes from https://manavivaha.in before Caddy moves and again after the public gate, so its only meaningful execution is a real flip. Its behaviour was exercised by hand in four states (capture, identical compare, mutated compare exits 1, missing capture exits 2).",
-    "scripts/scoreboard.mjs": "Runs in .github/workflows/daily-retro.yml, not in a merge gate: it measures and writes metrics/, and a metric that moved must not block a merge. A person reads its output in the daily pull request."
+    "scripts/scoreboard.mjs": "Runs in .github/workflows/daily-retro.yml, not in a merge gate: it measures and writes metrics/, and a metric that moved must not block a merge. A person reads its output in the daily pull request.",
+    "scripts/phone-verify-watch.mjs": "Runs on the production box, not in CI: it reads the local admin health endpoint over loopback and the admin key must not live in a repository secret, which is the whole reason it is a host script rather than a workflow step. Its decision is covered in the gate by scripts/phone-verify-watch.test.mjs, which asserts every read outcome including that a failed read is unknown rather than green."
   }
 }
