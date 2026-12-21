@@ -29,6 +29,7 @@ import subcommunity_labels as L  # noqa: E402
 
 CATALOGUE = BACKEND_DIR / "community_catalog.json"
 MAP_SOURCE = (BACKEND_DIR / "subcommunity_labels.py").read_text(encoding="utf-8")
+FRONTEND_MAP = BACKEND_DIR.parent / "frontend" / "src" / "lib" / "subcommunity-labels.ts"
 TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 
 
@@ -116,6 +117,38 @@ class SubCommunityLabelTests(unittest.TestCase):
         mapped = {s for _, s in L.ALL_VALUES}
         self.assertEqual(sorted(L.PREFERENCE_LABELS & mapped), [],
                          "a preference label is also a mapped community name")
+
+    def test_the_frontend_copy_is_the_same_map(self) -> None:
+        """The card is rendered by the frontend, so there are two copies.
+
+        Two copies is how the backend and frontend caste maps came to disagree in ten
+        places. This one cannot: the frontend file is compared to this map row by row,
+        and a row edited on one side alone fails here.
+        """
+        source = FRONTEND_MAP.read_text(encoding="utf-8")
+        start = source.index("SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {")
+        body = source[start:].split("\n};", 1)[0]
+        pairs, parent = {}, None
+        for line in body.splitlines():
+            stripped = line.strip()
+            match = re.fullmatch(r'"([^"]+)": \{', stripped)
+            if match:
+                parent = match.group(1)
+                continue
+            match = re.fullmatch(r'"([^"]+)": "([^"]*)",', stripped)
+            if parent and match:
+                pairs[(parent, match.group(1))] = match.group(2)
+        backend_pairs = {(p, s): L.telugu_for(p, s) for p, s in L.ALL_VALUES}
+        missing = sorted(set(backend_pairs) - set(pairs))
+        extra = sorted(set(pairs) - set(backend_pairs))
+        self.assertEqual(missing, [], "rows the frontend map is missing: %s" % missing)
+        self.assertEqual(extra, [], "rows only the frontend map has: %s" % extra)
+        differing = sorted(
+            (key, backend_pairs[key], pairs[key])
+            for key in backend_pairs
+            if pairs.get(key) != backend_pairs[key]
+        )
+        self.assertEqual(differing, [], "rows the two maps disagree on: %s" % differing)
 
 
 if __name__ == "__main__":
