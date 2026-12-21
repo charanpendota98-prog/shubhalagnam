@@ -96,6 +96,15 @@ class ProfileHistory(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(len(PH.read(tsap_id)), before)
 
+    def test_the_trail_is_in_the_backup_inventory(self):
+        # A history a restore erases is a history that fails at the one moment it is
+        # needed: after a bad restore. The backup already bundles every *.jsonl in the
+        # state root, so this pins that the trail lands there rather than beside it.
+        self.signup('0106')
+        import backup39
+        inventory = [os.path.basename(path) for path in backup39.state_files()]
+        self.assertIn(os.path.basename(PH.log_path()), inventory)
+
     def test_admin_endpoint_is_staff_only_and_reads_the_trail(self):
         tsap_id = self.signup('0105')
         r = self.c.get('/api/admin/profile-history/' + tsap_id)
