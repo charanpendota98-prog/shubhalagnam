@@ -318,11 +318,23 @@ check("G6b default private: anonymous voice metadata 404", r.status_code == 404,
 r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": False},
                 headers={"X-Tsap-Token": BTOK})
 check("G6c owner opts in to matches hearing the intro", r.status_code == 200 and r.json().get("success") is True, r.json())
+# G7 and G8 used to read these two requests as an ANONYMOUS caller, and assert 200 with the
+# clip's URL and 200 with its bytes. That was the defect: the opt-in decides who may hear,
+# the session decides how member media is delivered, and an anonymous caller could pull the
+# recording. Both assertions now assert the contract from both sides, which is a better test
+# than the one they replace: anonymous refused, and an entitled signed-in member served.
 r = client.get(f"/api/voice/{BID}")
-check("G7 /api/voice/{id} has_voice True", r.json().get("has_voice") is True and r.json().get("voice_url") == VURL, r.json())
+check("G7 anonymous /api/voice/{id} is refused after opt-in", r.status_code == 404, r.status_code)
+r = client.get(f"/api/voice/{BID}", headers={"X-Tsap-Token": G1TOK})
+check("G7b signed-in member gets has_voice True and the clip URL",
+      r.status_code == 200 and r.json().get("has_voice") is True and r.json().get("voice_url") == VURL,
+      r.text[:160])
 r = client.get(VURL)
-check("G8 static serve /voice/... 200 audio bytes", r.status_code == 200 and len(r.content) > 1000,
-      (r.status_code, len(r.content)))
+check("G8 anonymous static serve /voice/... is refused",
+      r.status_code == 404, (r.status_code, len(r.content)))
+r = client.get(VURL, headers={"X-Tsap-Token": G1TOK})
+check("G8b signed-in member gets the audio bytes",
+      r.status_code == 200 and len(r.content) > 1000, (r.status_code, len(r.content)))
 
 # ═══════════════════════════════════════════════════════════════════════════
 section("H. PROFILE COMPLETE BONUS")
@@ -406,10 +418,17 @@ r = client.get("/api/support/faq?limit=12")
 check("K2 FAQ lo numbers ledu", not PHONE_RE.findall(r.text))
 r = client.get("/api/boost/packs")
 check("K3 boost packs lo numbers ledu", not PHONE_RE.findall(r.text))
-r = client.get(f"/api/voice/{BID}")
 from voice_test_helpers import voice_metadata_is_private
+# K4 used to read the metadata as an anonymous caller. The property it protects - the
+# metadata names no contact field and no phone number outside the generated media path -
+# still has to hold for whoever IS entitled to read it, so it is asserted against the
+# signed-in member's answer, and the anonymous answer is asserted to carry nothing at all.
+r = client.get(f"/api/voice/{BID}", headers={"X-Tsap-Token": G1TOK})
 check("K4 voice metadata has no contact fields or phone text outside its generated media path",
       r.status_code == 200 and voice_metadata_is_private(r.json(), BID), r.text[:150])
+anon = client.get(f"/api/voice/{BID}")
+check("K4b the anonymous answer is a refusal that carries no phone text",
+      anon.status_code == 404 and not PHONE_RE.findall(anon.text), (anon.status_code, anon.text[:120]))
 
 print(f"\n{'=' * 76}\nRESULT: {PASS} pass / {FAIL} fail")
 if FAILED:
