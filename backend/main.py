@@ -330,6 +330,55 @@ def _startup_quarantine(reason: str, records: Dict) -> str:
         return ""
 
 
+# --- 🚫 A ban is one answer, whichever field says it ---
+BANNED_STATUSES = frozenset({"banned"})
+
+
+def is_banned_member(user: Dict[str, Any]) -> bool:
+    """Whether this member is banned.
+
+    The status string is the ban: it is the field both stores carry (the SQLite identity
+    mirror has a status column and no is_banned column at all, so a flag-only ban could never
+    reach it) and the field every read path already understands.
+
+    ``is_banned`` is a legacy flag. No live record carries one, and nothing writes a new one;
+    it is still honoured here so a record from an older era cannot stay approvable because the
+    ban happens to sit in the field this function stopped writing.
+    """
+    if not isinstance(user, dict):
+        return False
+    if bool(user.get("is_banned")):
+        return True
+    return str(user.get("status") or "").strip().lower() in BANNED_STATUSES
+
+
+def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
+    """Write the ban where it lives: the status.
+
+    A new record does not get an ``is_banned`` key. Writing one would create a second home for
+    the ban on a record that never had one, which is how the two answers drifted apart in the
+    first place. A record that already carries the legacy flag has it kept in step, because a
+    reader that only knows the flag must not see a stale one.
+
+    ``status_before_ban`` is a record of what the record said when it was banned, not a value
+    to restore. An unban re-approves, so the status is derived from the approval being written
+    in the same act. Restoring the stored string would resurrect whatever state the member was
+    in when they were banned, including a closed one, which is the same bug in a smaller form.
+    """
+    if banned:
+        prior = str(user.get("status") or "").strip().lower()
+        if prior and prior not in BANNED_STATUSES:
+            user["status_before_ban"] = prior
+        user["status"] = "banned"
+        if "is_banned" in user:
+            user["is_banned"] = True
+        return
+    user["status"] = "approved" if user.get("is_approved") else "pending"
+    if "is_banned" in user:
+        user["is_banned"] = False
+    user.pop("status_before_ban", None)
+
+
 def _is_approved_profile(profile: Optional[Dict]) -> bool:
     """Fail closed for public listings, including accounts explicitly deactivated by their owner."""
     if not isinstance(profile, dict) or profile.get("is_banned") or _is_synthetic_profile(profile):
@@ -8090,6 +8139,8 @@ def admin_approve(tsap_id: str, request: Request):
     user = next((u for u in DB_USERS if u["tsap_id"] == tsap_id), None)
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
+    if is_banned_member(user):
+        raise HTTPException(403, "⛔ This profile was banned by the site team and cannot be approved. Unban it first.")
     user_before = copy.deepcopy(user)
     user["is_approved"] = True
     user["status"] = "approved"
@@ -15274,11 +15325,11 @@ def api_admin_profiles(
     items = list(DB_USERS)
 
     if status == "pending":
-        items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")]
+        items = [u for u in items if not u.get("is_approved") and not is_banned_member(u)]
     elif status == "approved":
-        items = [u for u in items if u.get("is_approved") and not u.get("is_banned")]
+        items = [u for u in items if u.get("is_approved") and not is_banned_member(u)]
     elif status == "banned":
-        items = [u for u in items if u.get("is_banned")]
+        items = [u for u in items if is_banned_member(u)]
 
     # Paid vs Unpaid filter
     paid_status = (paid_status or "all").strip().lower()
@@ -15428,7 +15479,7 @@ def api_admin_ban(tsap_id: str, payload: dict, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
-    u["is_banned"] = True
+    _write_ban_fields(u, True)
     u["is_approved"] = False
     u["banned_at"] = datetime.utcnow().isoformat()
     u["banned_reason"] = str((payload or {}).get("reason", "") or "")[:200]
@@ -15444,8 +15495,17 @@ def api_admin_unban(tsap_id: str, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
-    u["is_banned"] = False
+    prior = str(u.get("status_before_ban") or "").strip().lower()
+    if prior in {"deleted", "married_fixed"}:
+        # Unban re-approves. It must not bring back a member whose record was closed before
+        # the ban, because that would undo an erasure through an unrelated staff action.
+        raise HTTPException(409, {
+            "reason": "MEMBER_CLOSED",
+            "message_en": "This member was closed (deleted or married) before the ban. Unbanning would bring a closed record back; restore the record deliberately if that is intended.",
+            "message_te": "ఈ సభ్యుడు బాన్‌కు ముందే మూసివేయబడ్డారు (తొలగించబడింది లేదా వివాహం అయింది). అన్‌బాన్ చేస్తే మూసివేసిన రికార్డు తిరిగి వస్తుంది; అది కావాలంటే రికార్డును ఉద్దేశపూర్వకంగా పునరుద్ధరించండి.",
+        })
     u["is_approved"] = True
+    _write_ban_fields(u, False)
     u["unbanned_at"] = datetime.utcnow().isoformat()
     MAUD.audit("profile_unban", "admin", {"tsap_id": u["tsap_id"]})
     return {"success": True, "tsap_id": u["tsap_id"], "banned": False,
