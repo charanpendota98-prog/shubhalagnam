@@ -998,7 +998,7 @@ export default function Dashboard() {
 
   async function profileAction(id: string, action: "approve" | "reject" | "pending") {
     if (!me) return;
-    const note = action === "reject" ? window.prompt("Enter a specific rejection reason:")?.trim() || "" : "";
+    const note = action === "reject" ? window.prompt("Write what the member will read. This note is shown to them, so be specific and be kind.\nసభ్యులు చదివే మెసేజ్ రాయండి. ఇది వారికి కనిపిస్తుంది.")?.trim() || "" : "";
     if (action === "reject" && !note) return;
     setBusyId(id);
     try {

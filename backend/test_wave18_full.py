@@ -145,6 +145,7 @@ section("C–D. TEASERS + BOT PARSE")
 approved_test_profile = main._find_user(TID)
 if approved_test_profile:
     approved_test_profile["is_approved"] = True
+    approved_test_profile["status"] = "approved"
 NTID = reg("Wave Eighteen Unapproved", "9963666611").json().get("tsap_id", "")
 t = client.get("/api/home/teasers?limit=6").json()
 # A signed-out caller gets an envelope and no members since fix/anon-member-counts
