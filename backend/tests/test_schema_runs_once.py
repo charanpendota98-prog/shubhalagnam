@@ -101,7 +101,7 @@ def test_enterprise_schema_runs_once(monkeypatch):
 def test_a_failed_first_run_is_not_remembered(monkeypatch):
     """Uncertainty runs the migration: a failure must leave the cache unset."""
     ESQL.reset_schema_cache()
-    real = ESQL._connect
+    real = ESQL.IDENTITY_REPO._connect
 
     class _Boom:
         def __init__(self, conn):
@@ -113,7 +113,7 @@ def test_a_failed_first_run_is_not_remembered(monkeypatch):
         def __getattr__(self, name):
             return getattr(self._conn, name)
 
-    monkeypatch.setattr(ESQL, "_connect", lambda: _Boom(real()))
+    monkeypatch.setattr(ESQL.IDENTITY_REPO, "_connect", lambda: _Boom(real()))
     try:
         ESQL.ensure_enterprise_schema()
     except Exception:
@@ -121,7 +121,7 @@ def test_a_failed_first_run_is_not_remembered(monkeypatch):
     else:
         raise AssertionError("the synthetic failure did not propagate")
 
-    monkeypatch.setattr(ESQL, "_connect", real)
+    monkeypatch.setattr(ESQL.IDENTITY_REPO, "_connect", real)
     assert ESQL._SCHEMA_READY_PATH is None, (
         "a failed run must not be remembered - the next call has to run the migration again"
     )
