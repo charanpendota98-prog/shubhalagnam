@@ -3660,6 +3660,10 @@ DB_POSTS = []
 DB_REFERRALS = []
 
 # Helper — unique Profile ID (random MV######; the old sequential MV1001, MV1002... was walkable)
+_MINTED_IDS = set()  # IDs this process has already handed out; see unique_tsap_id
+_MINT_LOCK = threading.Lock()  # one mint at a time, so a check-and-reserve cannot interleave
+
+
 def unique_tsap_id(caste: str = "") -> str:
     """Mint a profile ID that no member already holds: MV plus six random digits.
 
@@ -3669,15 +3673,20 @@ def unique_tsap_id(caste: str = "") -> str:
     every existing ID stays valid, so tokens, printed cards and shared links are unaffected.
 
     The collision set is every ID already stored, whatever its old format (MV####, TSAP-####, the
-    three-letter caste codes), so a new random ID cannot collide with a legacy one either.
+    three-letter caste codes), so a new random ID cannot collide with a legacy one either, plus every ID
+    this process has already handed out but not yet stored: two registrations handled in the same second
+    can both mint before either is written, and the table cannot see the other one yet.
     """
-    existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
-    for _ in range(200):
-        candidate = generate_profile_id(caste, 0)
-        if candidate.upper() not in existing:
-            return candidate
-    # 200 collisions in a 900,000-value space means the table is far past what this format can hold.
-    raise HTTPException(503, "Could not allocate a profile ID, please try again")
+    with _MINT_LOCK:
+        existing = {str(u.get("tsap_id") or "").upper() for u in DB_USERS}
+        for _ in range(200):
+            candidate = generate_profile_id(caste, 0)
+            key = candidate.upper()
+            if key not in existing and key not in _MINTED_IDS:
+                _MINTED_IDS.add(key)
+                return candidate
+        # 200 collisions in a 900,000-value space means the table is far past what this format can hold.
+        raise HTTPException(503, "Could not allocate a profile ID, please try again")
 
 
 def verify_webhook_signature(header_sig: str, secret: str, payload: str = "") -> bool:
