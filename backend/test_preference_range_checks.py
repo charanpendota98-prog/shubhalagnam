@@ -64,6 +64,10 @@ def save_prefs(tsap_id, **overrides):
     payload = {
         "tsap_id": tsap_id, "age_min": 25, "age_max": 40, "marital_statuses": ["Any"],
         "height_min": "5'0\"", "height_max": "5'10\"", "min_salary": "₹5 - 7 Lakhs / year",
+        # An explicit empty list, because saving now MERGES: a save that carries no
+        # states keeps the stored choice, so this helper's reset has to say "clear
+        # them" rather than say nothing. No assertion in this file was changed.
+        "states": [],
     }
     payload.update(overrides)
     return client.post("/api/profile/preferences", json=payload, headers=headers(tsap_id))

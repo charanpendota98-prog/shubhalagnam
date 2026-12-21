@@ -5715,7 +5715,13 @@ def save_partner_preferences(payload: dict, request: Request):
         # states is only evaluated when the member explicitly selected it; the
         # stored default is not a member choice.
         "states": _field_list("states", ["TS", "AP"]) or ["TS", "AP"],
-        "states_explicit": bool(_field("states_explicit", False)),
+        # Explicit means the member answered the state question. A save that carries
+        # "states" answers it either way - a non-empty list is a choice, an empty list
+        # clears one - which is the rule that was here before the merge
+        # (bool(payload.get("states"))), widened so a clear can undo a stored choice.
+        # A save that carries neither keeps what was stored, like every other key.
+        "states_explicit": (bool(payload.get("states")) if "states" in payload
+                            else bool(_field("states_explicit", False))),
         "marital_statuses": _field_list("marital_statuses", ["Never Married"]) or ["Never Married"],
         "diet": str(_field("diet", "Any") or "Any").strip(),
         "notes": str(_field("notes", "") or "").strip(),
