@@ -5107,7 +5107,6 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "can_view_number": False,          # 🔒 number eppudu direct ga ivvamu
         "can_view_number_reason": "🔒 Contact details కోసం interest పంపండి; profile owner accept చేసిన తర్వాత మాత్రమే share అవుతాయి. Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి; consent bypass చేయవు.",
         "contact_locked": True,
-        "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
                           "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],

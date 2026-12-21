@@ -1227,7 +1227,10 @@ export default function MatchesPage() {
               )}
               <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-[11px] text-slate-500">
                 <span><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "నంబర్:" : "Contact:"}</span>
-                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy")}</span>
+                {/* No number, not even a masked one: the response carries no phone-derived
+                    field before the owner accepts, so the card says what the site promises
+                    rather than drawing digits the payload should not have handed it. */}
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy"}</span>
               </div>
             </div>
           </div>
