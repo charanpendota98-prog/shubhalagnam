@@ -208,27 +208,41 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
 
     @router.get("/api/profile/{tsap_id}/birth-details")
     def api_birth_details(tsap_id: str, request: Request = None):
-        """The full birth bundle, only for a viewer this member granted it to."""
+        """The full birth bundle: the owner always, a viewer only with a live grant."""
         member = _member_or_404(tsap_id)
         owner_id = str(member.get("tsap_id", "")).strip().upper()
         viewer_id = _viewer_id(request)
-        is_owner = bool(viewer_id and viewer_id == owner_id)
-        if not is_owner:
-            if not viewer_id:
-                raise HTTPException(401, "Sign in to view this profile")
-            if not _is_visible(member):
-                raise HTTPException(404, "Profile not found")
-            try:
-                import safety
-                _blocked = bool(safety.is_blocked(viewer_id, owner_id, _blocks()))
-            except Exception:
-                _blocked = True          # fail closed: an unreadable block list denies
-            if _blocked:
-                # Exactly the answer an ungranted stranger gets, in status and in bytes, so
-                # the refusal cannot be used to learn that a block exists. The block itself
-                # still holds: this is a read surface, and every route that can act on the
-                # pair refuses separately.
-                raise HTTPException(403, _NOT_SHARED)
+        if viewer_id and viewer_id == owner_id:
+            # The owner always sees their own data, before any grant, visibility or block
+            # logic runs. A member is never a stranger to their own record, and the bundle
+            # is built from the member row itself rather than through the grant module, so
+            # an empty, unreadable or wrong grant store cannot lock someone out of their
+            # own birth details. This branch does not log a read: the owner looking at
+            # their own record is not a disclosure to anyone.
+            details = {key: member.get(key, "") for key in GRANTS.BIRTH_DETAIL_KEYS}
+            return {
+                "success": True,
+                "tsap_id": owner_id,
+                "birth_details": details,
+                "shared_with_viewer": False,
+                "note_en": "This is your own record.",
+                "note_telugu": "ఇది మీ సొంత రికార్డు.",
+            }
+        if not viewer_id:
+            raise HTTPException(401, "Sign in to view this profile")
+        if not _is_visible(member):
+            raise HTTPException(404, "Profile not found")
+        try:
+            import safety
+            _blocked = bool(safety.is_blocked(viewer_id, owner_id, _blocks()))
+        except Exception:
+            _blocked = True          # fail closed: an unreadable block list denies
+        if _blocked:
+            # Exactly the answer an ungranted stranger gets, in status and in bytes, so
+            # the refusal cannot be used to learn that a block exists. The block itself
+            # still holds: this is a read surface, and every route that can act on the
+            # pair refuses separately.
+            raise HTTPException(403, _NOT_SHARED)
         details = GRANTS.birth_details_for(owner_id, viewer_id, member, surface="birth_details")
         if details is None:
             raise HTTPException(403, _NOT_SHARED)
@@ -236,7 +250,7 @@ def build_profile_grants_router(ctx: Dict[str, Callable[..., Any] | Any]) -> API
             "success": True,
             "tsap_id": owner_id,
             "birth_details": details,
-            "shared_with_viewer": not is_owner,
+            "shared_with_viewer": True,
             "note_en": "Shared by the member with you. Never forwarded, sold or shown to anyone else.",
             "note_telugu": "ఈ వివరాలను సభ్యుడు మీతో మాత్రమే పంచుకున్నారు. మరెవరికీ చూపించవద్దు.",
         }
