@@ -12684,6 +12684,21 @@ def profile_quality(tsap_id: str, request: Request = None):
             "photo_tip_en": "📸 A clear photo may help identify the profile. Visibility depends on your privacy settings; results may vary."}
 
 
+@app.get("/api/profile/{tsap_id}/review")
+def get_profile_review(tsap_id: str, request: Request = None):
+    """Where this profile stands with the review gate, and what is still missing.
+
+    Read-only, and the same block the submit route refuses with, so the screen that
+    asks a returning member for the missing fields is asking with the gate's own
+    list rather than a copy of it that can drift.
+    """
+    require_owner(request, tsap_id)
+    u = _find_user(tsap_id)
+    if not u:
+        raise HTTPException(404, "Profile dorakaledu")
+    return {"success": True, "review": review_gate.state_block(u)}
+
+
 @app.post("/api/profile/{tsap_id}/submit-for-review")
 def submit_profile_for_review(tsap_id: str, request: Request = None):
     """Member submits a complete profile for staff review.
