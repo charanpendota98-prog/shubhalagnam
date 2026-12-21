@@ -350,7 +350,13 @@ def is_banned_member(user: Dict[str, Any]) -> bool:
 
 
 def _write_ban_fields(user: Dict[str, Any], banned: bool) -> None:
-    """Write both fields together, so a ban or an unban cannot leave them disagreeing."""
+    """Write both fields together, so a ban or an unban cannot leave them disagreeing.
+
+    ``status_before_ban`` is a record of what the record said when it was banned, not a value
+    to restore. An unban re-approves, so the status is derived from the approval being written
+    in the same act. Restoring the stored string would resurrect whatever state the member was
+    in when they were banned, including a closed one, which is the same bug in a smaller form.
+    """
     if banned:
         prior = str(user.get("status") or "").strip().lower()
         if prior and prior not in BANNED_STATUSES:
@@ -15378,6 +15384,15 @@ def api_admin_unban(tsap_id: str, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
+    prior = str(u.get("status_before_ban") or "").strip().lower()
+    if prior in {"deleted", "married_fixed"}:
+        # Unban re-approves. It must not bring back a member whose record was closed before
+        # the ban, because that would undo an erasure through an unrelated staff action.
+        raise HTTPException(409, {
+            "reason": "MEMBER_CLOSED",
+            "message_en": "This member was closed (deleted or married) before the ban. Unbanning would bring a closed record back; restore the record deliberately if that is intended.",
+            "message_te": "ఈ సభ్యుడు బాన్‌కు ముందే మూసివేయబడ్డారు (తొలగించబడింది లేదా వివాహం అయింది). అన్‌బాన్ చేస్తే మూసివేసిన రికార్డు తిరిగి వస్తుంది; అది కావాలంటే రికార్డును ఉద్దేశపూర్వకంగా పునరుద్ధరించండి.",
+        })
     u["is_approved"] = True
     _write_ban_fields(u, False)
     u["unbanned_at"] = datetime.utcnow().isoformat()

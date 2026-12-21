@@ -81,6 +81,25 @@ class BanIsOneAnswer(unittest.TestCase):
         self.assertIn("TSAP-B-2026-0003", queue("pending"))
         self.assertNotIn("TSAP-B-2026-0003", queue("banned"))
 
+    def test_unban_does_not_resurrect_a_member_who_was_closed_before_the_ban(self):
+        user = seed("TSAP-B-2026-0005", status="banned", is_banned=True, is_approved=False,
+                    status_before_ban="deleted")
+        r = client.post("/api/admin/profiles/TSAP-B-2026-0005/unban", headers=ADMIN)
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(r.json()["detail"]["reason"], "MEMBER_CLOSED")
+        self.assertIs(user.get("is_banned"), True, "a refused unban must not clear the ban")
+        self.assertFalse(user.get("is_approved"))
+
+    def test_unban_of_a_member_banned_while_pending_re_approves_rather_than_restoring_pending(self):
+        # status_before_ban is a record, not a restore source: unban re-approves, so a member
+        # banned while pending comes back approved rather than silently returning to a queue.
+        user = seed("TSAP-B-2026-0006", status="banned", is_banned=True, is_approved=False,
+                    status_before_ban="pending")
+        r = client.post("/api/admin/profiles/TSAP-B-2026-0006/unban", headers=ADMIN)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(user.get("status"), "approved")
+        self.assertIs(user.get("is_banned"), False)
+
     def test_ban_writes_both_fields_and_unban_clears_both(self):
         user = seed("TSAP-B-2026-0004", status="approved", is_approved=True)
         r = client.post("/api/admin/profiles/TSAP-B-2026-0004/ban", json={"reason": "synthetic"}, headers=ADMIN)
