@@ -109,6 +109,9 @@ export default function MePage() {
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
   const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending" | "rejected">("unknown");
+  // What the reviewer wrote, and when. Shown verbatim: it is their words, written
+  // for the member now that the prompt asks for that, and we do not soften it.
+  const [rejectInfo, setRejectInfo] = useState<{ note: string; at: string } | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -146,6 +149,12 @@ export default function MePage() {
       // through to "visible" and the member was told they were live.
       const rejected = status === "rejected";
       setVisibility(rejected ? "rejected" : awaitingReview ? "pending" : hidden ? "hidden" : "visible");
+      if (rejected) {
+        setRejectInfo({
+          note: String(data.profile.reject_note || "").trim(),
+          at: String(data.profile.rejected_at || ""),
+        });
+      }
       if (!tabDefaulted.current) {
         tabDefaulted.current = true;
         // Only a member who was sent here to finish the form opens on it. The marker
@@ -316,6 +325,23 @@ export default function MePage() {
                     ? (te ? "ప్రొఫైల్ కనిపించదు" : "Profile not visible")
                     : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
+          )}
+          {visibility === "rejected" && (
+            <div className="w-full rounded-2xl border border-rose-200 bg-rose-50 p-3 text-[12px] text-rose-900">
+              <div className="font-bold">
+                {te ? "మీ ప్రొఫైల్ ఎందుకు కనిపించడం లేదు" : "Why your profile is not visible"}
+              </div>
+              {rejectInfo?.note ? (
+                <p className="mt-1 whitespace-pre-wrap break-words">{rejectInfo.note}</p>
+              ) : null}
+              {rejectInfo?.at ? (
+                <p className="mt-1 text-[11px] text-rose-800/80">
+                  {new Date(rejectInfo.at).toLocaleDateString(te ? "te-IN" : "en-IN", {
+                    day: "2-digit", month: "long", year: "numeric",
+                  })}
+                </p>
+              ) : null}
+            </div>
           )}
           {visibility === "hidden" && (
             <button type="button"

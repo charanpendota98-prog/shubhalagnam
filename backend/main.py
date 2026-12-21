@@ -898,7 +898,11 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
     elif action == "reject":
         user["is_approved"] = False
         user["status"] = "rejected"
+        # The note is shown to the member verbatim, and the date with it: a note
+        # with no date reads as a standing judgement rather than a decision made
+        # on a day. The note itself is never rewritten here or on a resubmission.
         user["reject_note"] = note
+        user["rejected_at"] = datetime.utcnow().isoformat()
         user["publish_queued"] = False
         if not _persist_core_state():
             user.clear()
