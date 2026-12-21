@@ -4103,7 +4103,11 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 /* A returning member gets Login in the bar from 1024 up. Below that the one-row
    bar has no room for it beside Register, and the menu carries it first, which is
    where a phone user expects it. Measured at 1024, 1280 and 1440: the row stays
-   one line and nothing wraps. */
+   one line and nothing wraps.
+   The pill carries `hidden lg:inline-flex` itself, so the design is expressed by
+   the utilities that win the cascade. This rule stays as the floor for any
+   element that is not a utility consumer - while the file was unlayered it was
+   the rule doing the work, and it is not any more. */
 @media (max-width: 1023px) {
   .brand-header .header-login-pill { display: none; }
 }
