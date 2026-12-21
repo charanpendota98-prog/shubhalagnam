@@ -4,7 +4,7 @@ import "@/components/trust-workspace.css";
 /** PRIVACY POLICY — neat Telugu / clean English via toggle. DPDP Act 2023 (India). */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
 
@@ -23,10 +23,10 @@ export default function PrivacyPage() {
       <div className="mt-5 rounded-2xl bg-[#FFF8E1] border border-[#B8860B]/30 p-4 text-sm telugu text-[#7A0C2E]">
         {te ? (
           <><b>Short గా:</b> మీ data ని <b>అమ్మము, rent కి ఇవ్వము</b>. Photos private mode తో చూపిస్తాం.
-            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. మీ ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — మూసివేత మీ ప్రొఫైల్‌ను public search నుంచి, directories నుంచి తీస్తుంది, మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు. మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy contact కి erasure request పంపండి — support దాన్ని చేతితో చేస్తుంది, తర్వాత వెనక్కి తీసుకోలేరు.</>
+            Numbers <b>రెండు వైపులా ఒప్పుక తర్వాతే</b> share అవుతాయి. మీ ప్రొఫైల్‌ను ఎప్పుడైనా మూసివేయవచ్చు — మూసివేత మీ ప్రొఫైల్‌ను public search నుంచి, directories నుంచి తీస్తుంది, మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు. మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. డేటాను పూర్తిగా తొలగించాలంటే మీ ఖాతా పేజీలో Delete my account వాడండి — 30 రోజుల తర్వాత తొలగింపు జరుగుతుంది, ఆ తేదిని ముందే చెబుతాం; తర్వాత వెనక్కి తీసుకోలేరు. Sign in అవ్వలేకపోతే సహాయ కేంద్రంలో (/help) ticket పెట్టండి — మేము గుర్తింపు నిర్ధారించి, చట్టం ప్రకారం ప్రాసెస్ చేస్తాం.</>
         ) : (
           <><b>In short:</b> we <b>never sell or rent</b> your data. Photos show per your private mode.
-            Numbers share only <b>after mutual accept</b>. You can close your profile at any time — closing takes it out of public search and the directories, and you can sign in again and show it again. Your record, the photo files you uploaded, and your payment and audit records are kept. To have the data itself erased, send an erasure request to the privacy contact: our support does that by hand, and it cannot be undone.</>
+            Numbers share only <b>after mutual accept</b>. You can close your profile at any time — closing takes it out of public search and the directories, and you can sign in again and show it again. Your record, the photo files you uploaded, and your payment and audit records are kept. To have the data itself erased, use Delete my account on your account page: the erasure runs 30 days after you confirm, we state that date before you confirm, and it cannot be undone afterwards. If you cannot sign in, raise a ticket in the Help centre (/help) and we will verify your identity and process it under the law.</>
         )}
       </div>
 
@@ -186,7 +186,7 @@ export default function PrivacyPage() {
             <>
               <li><b>చూడటం / సరిచేయడం:</b> మీ profile ఎప్పుడైనా edit చెయ్యొచ్చు (support తో లేదా admin తో).</li>
               <li><b>మూసివేత:</b> ప్రొఫైల్ మూసివేస్తే అది వెంటనే public search నుంచి, directories నుంచి తొలగిపోతుంది, మీరు పంపిన లేదా అందుకున్న requests వెనక్కి తీసుకోబడతాయి, ఇచ్చిపుచ్చుకున్న సంప్రదింపులు ముగుస్తాయి; మీ రికార్డ్, మీరు అప్‌లోడ్ చేసిన ఫోటో ఫైళ్లు, చెల్లింపు మరియు audit రికార్డులు ఉంచబడతాయి. మళ్లీ sign in చేసి, ప్రొఫైల్‌ను తిరిగి చూపించుకోవచ్చు; ముగిసిన సంప్రదింపులు తిరిగి రావు.</li>
-              <li><b>Erasure:</b> డేటాను పూర్తిగా తొలగించాలంటే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support దాన్ని చేతితో చేస్తుంది: మొదట identity verify చేసి, చట్టం ప్రకారం process చేస్తాం; fixed completion time హామీ లేదు, మరియు తొలగించిన తర్వాత వెనక్కి తీసుకోలేరు. సభ్యుడు తనంతట erasure చేసుకునే మార్గం ఇప్పుడు లేదు.</li>
+              <li><b>Delete (erasure):</b> మీ ఖాతా పేజీలో <b>Delete my account</b> ఉంది. ఏమి తొలగించబడుతుంది, ఏమి ఉంటుంది, మరియు ఏ ఖచ్చితమైన తేది నాడు తొలగింపు జరుగుతుంది (మీరు ఒప్పుకున్న 30 రోజుల తర్వాత) అనేది ఒప్పుకునే ముందే చూపిస్తాం. ఆ తేది వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత తొలగింపు జరిగాక ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు. Sign in అవ్వలేకపోతే క్రింది privacy contact కి <b>erasure request</b> పంపండి — మా support identity verify చేసి, చట్టం ప్రకారం process చేస్తుంది.</li>
               <li><b>సమ్మతి వెనక్కి తీసుకోవడం:</b> channels/WhatsApp sharing ఆపించొచ్చు (కానీ అప్పుడు service reach తక్కువ అవుతుంది).</li>
               <li><b>మార్కెటింగ్ మెసేజ్‌లు ఆపేయడం:</b> support కి చెప్పండి — ఆపేస్తాం. ఇప్పుడు automatic keyword ఆప్షన్ లేదు.</li>
             </>
@@ -194,7 +194,7 @@ export default function PrivacyPage() {
             <>
               <li><b>View / correct:</b> you can edit your profile anytime (with support or admin help).</li>
               <li><b>Close:</b> closing your profile takes it out of public search and the directories immediately, withdraws requests you had open, and ends contacts you had accepted; your record, the photo files you uploaded, and your payment and audit records are kept. You can sign in again and show your profile again; contacts that were ended do not come back.</li>
-              <li><b>Erase:</b> to have the data itself erased, send an <b>erasure request</b> to the privacy contact below. Our support does it by hand: we verify identity first and process it under applicable law, no fixed completion time is promised, and erasure cannot be undone. There is no self-service erase.</li>
+              <li><b>Delete (erasure):</b> your account page has <b>Delete my account</b>. Before you confirm, we show you what is erased, what is kept, and the exact date the erasure runs (30 days after you confirm). Until that date you can sign in and take the account back; once the erasure has run it cannot be undone. If you cannot sign in, send an <b>erasure request</b> to the privacy contact below and our support will verify your identity and process it under applicable law.</li>
               <li><b>Consent withdraw:</b> you can stop channels/WhatsApp sharing (but service reach drops then).</li>
               <li><b>Marketing opt-out:</b> tell support and we stop the messages. There is no automatic keyword opt-out today.</li>
             </>
@@ -227,11 +227,11 @@ export default function PrivacyPage() {
       <div className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-xs text-gray-700">
         <div className="font-bold text-[#7A0C2E]">{te ? "గోప్యత / ఫిర్యాదుల సంప్రదింపు" : "Privacy / grievance contact"}</div>
         <div className="mt-2 space-y-1">
-          {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
+          <div>{te ? "సంప్రదింపు" : "Contact"}: <LocaleAnchor className="underline" href={SUPPORT_ROUTE}>{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor></div>
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp/Phone: {SITE_CONFIG.owner.contactNumber}</div> : null}
           {SITE_CONFIG.owner.location ? <div>Address: {SITE_CONFIG.owner.location}</div> : null}
           <div>{te ? "ఫిర్యాదు: అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం" : "Complaint: acknowledged within 24h, resolved within 7 days"}</div>
-          {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ deployment లో privacy/grievance contact configure కాలేదు. Public launch కు ముందు operator నిజమైన contact configure చేసి చెక్ చేయాలి." : "No privacy or grievance contact is configured for this deployment. The operator must configure and verify a real contact before public launch."}</div> : null}
+          <div role="status">{te ? "ఈ deployment లో ఇమెయిల్ సంప్రదింపు చిరునామా సెట్ కాలేదు. సహాయ కేంద్రంలో ticket పెట్టండి; public launch కు ముందు operator నిజమైన contact configure చేసి చెక్ చేయాలి." : "No email contact is configured for this deployment. Raise a ticket in the Help centre; the operator must configure and verify a real contact before public launch."}</div>
         </div>
       </div>
 

@@ -11,7 +11,6 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import {useLang} from "@/lib/lang";
 import { apiPost } from "@/lib/api";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 type ResolveOk = { ok: true; wa_link: string; phone_masked: string };
@@ -111,7 +110,7 @@ function ResolveInner() {
               {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
             </button>
             <LocaleAnchor
-              href={`mailto:${POLICY_SUPPORT_EMAIL}?subject=${encodeURIComponent("Contact QR problem")}`}
+              href={SUPPORT_ROUTE}
               className="rounded-xl border border-[#7A0C2E]/30 px-4 py-2 text-[#7A0C2E]"
             >
               {te ? "ఇమెయిల్ చేయండి" : "Email support"}
@@ -131,7 +130,7 @@ function ResolveInner() {
             </Link>
           </div>
           <p className="mt-3 text-[12px] text-slate-500 break-all">
-            {te ? "సహాయ ఇమెయిల్" : "Support email"}: {POLICY_SUPPORT_EMAIL}
+            {te ? "సహాయ కేంద్రం" : "Help centre"}: {te ? "ticket పెట్టండి" : "raise a ticket"}
           </p>
         </div>
       ) : null}
