@@ -902,7 +902,7 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
         # with no date reads as a standing judgement rather than a decision made
         # on a day. The note itself is never rewritten here or on a resubmission.
         user["reject_note"] = note
-        user["rejected_at"] = datetime.utcnow().isoformat()
+        user["rejected_at"] = datetime.now(timezone.utc).isoformat()
         user["publish_queued"] = False
         if not _persist_core_state():
             user.clear()
@@ -12880,7 +12880,7 @@ def submit_profile_for_review(tsap_id: str, request: Request = None):
     # the note is not overwritten and the prior status is kept.
     if str(u.get("status") or "").strip().lower() == "rejected":
         u["status_before_resubmit"] = "rejected"
-        u["resubmitted_at"] = datetime.utcnow().isoformat()
+        u["resubmitted_at"] = datetime.now(timezone.utc).isoformat()
         u["status"] = "pending"
     if not _persist_core_state():
         u.clear(); u.update(before)

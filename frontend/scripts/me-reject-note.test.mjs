@@ -35,7 +35,13 @@ test("the rejection keeps a note and a date on record", () => {
   const at = api.indexOf('elif action == "reject"');
   const branch = api.slice(at, at + 900);
   assert.match(branch, /user\["reject_note"\] = note/, "the note must be stored");
-  assert.match(branch, /user\["rejected_at"\] = datetime\.utcnow\(\)\.isoformat\(\)/, "the rejection date must be stored");
+  // Assert what the line must BE, not how it must read. An exact pin on the
+  // spelling went red the day the write was deliberately given a timezone, and a
+  // second exact pin would just move the same red to the next reformat. The
+  // property is: rejected_at is written from a datetime call that carries a zone.
+  const stored = branch.match(/user\["rejected_at"\]\s*=\s*([^\n]+)/);
+  assert.ok(stored, "the rejection date must be stored");
+  assert.match(stored[1], /timezone\.utc|tz\s*=|astimezone\(/, "the rejection date must carry a timezone, not a naive local value");
 });
 
 test("the member page shows the note verbatim under a label in both languages", () => {
