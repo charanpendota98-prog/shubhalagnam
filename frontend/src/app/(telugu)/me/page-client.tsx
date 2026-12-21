@@ -123,8 +123,8 @@ function NoRecoveryEmailNotice({ myId }: { myId: string }) {
       </h2>
       <p className="mt-1 text-xs font-semibold text-amber-900/80">
         {te
-          ? "పాస్‌వర్డ్ మర్చిపోతే తిరిగి లోపలికి రావడానికి ఇప్పుడు మార్గం లేదు. ఈమెయిల్ జోడించి వెరిఫై చేస్తే, రికవరీ లింక్ అక్కడికి వెళ్తుంది."
-          : "If you forget your password there is currently no way back in. Add an email and verify it, and a recovery link can reach you there."}
+          ? "ఒక ఈమెయిల్ జోడించండి — పాస్‌వర్డ్ మర్చిపోతే తిరిగి రావడానికి మేము లింక్ పంపగలం. వెరిఫై చేసిన చిరునామాకే అది వెళ్తుంది."
+          : "Add one and we can send you a way back in if you ever forget your password. Recovery goes to a verified address."}
       </p>
       <div className="mt-3">
         <AccountEmailPanel myId={myId} />
