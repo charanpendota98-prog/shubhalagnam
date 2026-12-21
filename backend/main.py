@@ -128,6 +128,7 @@ import auth_policy as AUTH_POLICY
 import observability as OBS  # optional scrape surface; no PII labels
 import ecosystem3 as ECOSYSTEM3
 import profile_grants as PROFILE_GRANTS  # P1-9 per-viewer grants + access log
+import profile_history as PROFILE_HISTORY  # append-only field-change trail; never quotes a contact value
 import identity_repo as IDENTITY_REPO
 import phase2_store as PHASE2
 import enterprise_sql as ESQL
@@ -4490,6 +4491,13 @@ async def register(
                     except OSError:
                         pass
                 raise HTTPException(503, "Registration could not be saved safely. No registration was accepted; please retry.")
+            # The baseline for this profile's change trail, written only once the
+            # registration is durably stored: a row for a member who was not saved
+            # would describe something that never happened.
+            try:
+                PROFILE_HISTORY.record_registration(user, actor=tsap_id)
+            except Exception:
+                logging.getLogger("tsap").warning("profile history baseline failed for %s", tsap_id)
             if request is not None:
                 charge_success_quota(request, "register", _quota_reservation)
                 _quota_reservation = None
@@ -6129,7 +6137,17 @@ def _update_user_profile(payload: dict, request: Request):
 
     # Profile edits are durable state transitions.  Do not report success after
     # an in-memory-only mutation that would disappear on restart.
-    if not _persist_core_state():
+    _persist_ok = _persist_core_state()
+    if _persist_ok:
+        # Recorded after the save, so the trail never describes an edit that was
+        # rolled back. Enumeration fields are quoted; contact and free-text fields
+        # are only marked as changed.
+        try:
+            PROFILE_HISTORY.record_update(tsap_id, user_before, user, actor=tsap_id,
+                                          source="member", event="update")
+        except Exception:
+            logging.getLogger("tsap").warning("profile history row failed for %s", tsap_id)
+    if not _persist_ok:
         user.clear()
         user.update(user_before)
         _regenerate_profile_card(user)
@@ -14734,6 +14752,18 @@ def api_admin_audit(request: Request, event: str = "", limit: int = 100, since: 
     items = MAUD.read_audit(event=(event or "").strip(), limit=limit, since=(since or "").strip())
     return {"success": True, "count": len(items), "events": items,
             "message_telugu": f"🧾 {len(items)} audit records"}
+
+
+@app.get("/api/admin/profile-history/{tsap_id}")
+def api_admin_profile_history(request: Request, tsap_id: str, limit: int = 100):
+    """Who changed which field on this profile, and when.
+
+    Read-only. Enumeration fields carry their before and after values; contact and
+    free-text fields are recorded as changed and never quoted, because a phone
+    number copied into a trail outlives every reason it was written.
+    """
+    require_admin(request)
+    return {"success": True, **PROFILE_HISTORY.summary(tsap_id, limit)}
 
 
 @app.get("/api/pay/config")
