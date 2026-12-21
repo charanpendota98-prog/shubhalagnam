@@ -11,6 +11,7 @@
  *  - what is verified and what is not. Phone verification is not offered in this
  *    deployment, so it is shown as unavailable rather than as a rung to climb.
  */
+import { getCsrfToken } from "@/lib/api";
 import Link from "@/components/LocaleLink";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/lib/auth";
@@ -49,6 +50,12 @@ export default function ProfileReviewPanel({ tsapId, te, onSave, verifySaved }: 
   const headers = useCallback(() => {
     const h: Record<string, string> = {};
     if (token) { h.Authorization = `Bearer ${token}`; h["X-Tsap-Token"] = token; }
+    // The member session is an HttpOnly cookie, and every member mutation needs the
+    // CSRF token that goes with it. Without this header the server refuses the
+    // submission with 403 csrf_required, so a rejected member could not resubmit
+    // from the page at all: the button appeared, was pressed, and nothing happened.
+    const csrf = getCsrfToken();
+    if (csrf) h["X-CSRF-Token"] = csrf;
     return h;
   }, [token]);
 

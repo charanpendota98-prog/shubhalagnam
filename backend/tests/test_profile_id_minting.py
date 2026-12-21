@@ -32,8 +32,12 @@ SHAPE = re.compile(r"^MV\d{6}$")
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
     before = list(main.DB_USERS)
+    reserved = set(main._MINTED_IDS)   # IDs the minter has handed out in this process
+    main._MINTED_IDS.clear()           # each test starts minting like a fresh process
     yield
     main.DB_USERS[:] = before
+    main._MINTED_IDS.clear()
+    main._MINTED_IDS.update(reserved)
 
 
 def _mint(n=200):
@@ -90,3 +94,19 @@ def test_registration_and_the_admin_path_share_one_minter():
     source = inspect.getsource(main)
     assert "seq = len(DB_USERS) + 1" not in source   # the admin path's own sequential mint is gone
     assert source.count("tsap_id = unique_tsap_id(") == 2
+
+
+def test_two_mints_in_one_process_cannot_share_an_id(monkeypatch):
+    """Two registrations handled in the same second can both mint before either is written.
+
+    The table check cannot see the other one yet, so the minter also has to remember what it has already
+    handed out in this process. Forced deterministically: the source offers the same candidate twice, then
+    a fresh one. Without the in-process check the second call hands back the duplicate.
+    """
+    handed_out = iter(["MV424242", "MV424242", "MV515151"])
+    monkeypatch.setattr(main, "generate_profile_id", lambda caste, seq: next(handed_out))
+    first = main.unique_tsap_id("")
+    second = main.unique_tsap_id("")
+    assert first == "MV424242"
+    assert second != first
+    assert second == "MV515151"

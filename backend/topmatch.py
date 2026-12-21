@@ -325,6 +325,37 @@ def score_match_v2(user: Dict[str, Any], match: Dict[str, Any], include_mutual: 
     })
 
 
+def audience_profiles(user: Dict[str, Any], profiles: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The profiles this member may be shown at all, in the order given.
+
+    Opposite gender, approved, active, not banned, not the member. This is the
+    one place the audience rule lives, so a second ranker (the compatibility
+    score) cannot drift from this one about who is even allowed on the page.
+    Blocks and the request's own search filters are the route's business and run
+    before this.
+    """
+    user = user if isinstance(user, dict) else {}
+    gender = _key(user.get("gender"))
+    if gender in {"groom", "male", "man"}:
+        opposite = {"bride", "female", "woman"}
+    elif gender in {"bride", "female", "woman"}:
+        opposite = {"groom", "male", "man"}
+    else:
+        return []
+    out: List[Dict[str, Any]] = []
+    for profile in profiles or []:
+        if not isinstance(profile, dict) or _key(profile.get("gender")) not in opposite:
+            continue
+        if profile.get("is_approved") is False or profile.get("is_banned"):
+            continue
+        if profile.get("is_active") is False or profile.get("deleted_at") or profile.get("married_fixed"):
+            continue
+        if profile.get("tsap_id") and profile.get("tsap_id") == user.get("tsap_id"):
+            continue
+        out.append(profile)
+    return out
+
+
 def find_top_matches_v2(
     user: Dict[str, Any], profiles: Iterable[Dict[str, Any]], limit: int = 10,
     min_score: Optional[int] = None,
@@ -335,13 +366,6 @@ def find_top_matches_v2(
     compatibility score or preference-count rank is produced.
     """
     user = user if isinstance(user, dict) else {}
-    gender = _key(user.get("gender"))
-    if gender in {"groom", "male", "man"}:
-        opposite = {"bride", "female", "woman"}
-    elif gender in {"bride", "female", "woman"}:
-        opposite = {"groom", "male", "man"}
-    else:
-        return []
     try:
         max_rows = max(0, min(100, int(limit)))
     except (TypeError, ValueError, OverflowError):
@@ -350,15 +374,7 @@ def find_top_matches_v2(
     # Ordering depends only on (created_at, tsap_id), never on the comparison, so rank first
     # and build the (expensive) factual comparison for the returned rows only.
     ranked: List[Tuple[str, str, Dict[str, Any]]] = []
-    for profile in profiles or []:
-        if not isinstance(profile, dict) or _key(profile.get("gender")) not in opposite:
-            continue
-        if profile.get("is_approved") is False or profile.get("is_banned"):
-            continue
-        if profile.get("is_active") is False or profile.get("deleted_at") or profile.get("married_fixed"):
-            continue
-        if profile.get("tsap_id") and profile.get("tsap_id") == user.get("tsap_id"):
-            continue
+    for profile in audience_profiles(user, profiles):
         ranked.append((_text(profile.get("created_at")), _text(profile.get("tsap_id")), profile))
     if MATCH_FIT.engine_enabled():
         # Matching v2: one decider. Religion first (the member's own faith unless

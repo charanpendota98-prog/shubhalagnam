@@ -313,6 +313,7 @@ Backend: 533 method+path registrations. Frontend: 132 page routes.
 | GET | `/api/matches/{tsap_id}` | `get_matches` | `main` |
 | GET | `/api/matches/{tsap_id}/categories` | `api_categorized_matches` | `routers.ecosystem_router` |
 | GET | `/api/matches/{viewer_id}/insights/{profile_id}` | `api_profile_insights` | `main` |
+| GET | `/api/matches/{viewer_id}/score/{candidate_id}` | `get_pair_score` | `main` |
 | GET | `/api/me/{tsap_id}/activity` | `api_member_activity` | `main` |
 | GET | `/api/me/{tsap_id}/alert-preferences` | `api_get_alert_preferences` | `routers.phase2_router` |
 | POST | `/api/me/{tsap_id}/alert-preferences` | `api_update_alert_preferences` | `routers.phase2_router` |
