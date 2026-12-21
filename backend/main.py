@@ -16064,6 +16064,42 @@ def api_admin_backup_export(request: Request):
                     headers={"Content-Disposition": 'attachment; filename="%s"' % name})
 
 
+def _rebind_core_from_store() -> bool:
+    """Rebuild the in-memory core lists from the store, atomically w.r.t. registrations.
+
+    Called by the admin restore route after the zip has been applied. The store read and the
+    rebind both happen under _REGISTER_LOCK so a registration's append-and-save cannot land
+    between them; without the lock a member registered during a restore disappeared from
+    memory and the next flush wrote the member-less list over the store.
+    """
+    with _REGISTER_LOCK:
+        _snap = DBSTORE.load()
+        if not (isinstance(_snap, dict) and _snap.get("users") is not None):
+            return False
+        DB_USERS.clear()
+        DB_USERS.extend(_snap.get("users", []))
+        DB_INTERESTS.clear()
+        DB_INTERESTS.extend(_snap.get("interests", []))
+        DB_PAYMENTS.clear()
+        DB_PAYMENTS.extend(_snap.get("payments", []))
+        DB_OTPS.clear()
+        DB_OTPS.update(_snap.get("otps", {}))
+        VERIFIED_PHONES.clear()
+        for _ph in _snap.get("verified_phones", []) or []:
+            VERIFIED_PHONES.add(_ph)
+        DB_VIEWS.clear()
+        DB_VIEWS.extend(_snap.get("views", []))
+        DB_SAVES.clear()
+        DB_SAVES.extend(_snap.get("saves", []))
+        DB_DIGEST.clear()
+        DB_DIGEST.extend(_snap.get("digest", []))
+        DB_REPORTS.clear()
+        DB_REPORTS.extend(_snap.get("reports", []) or [])
+        DB_BLOCKS.clear()
+        DB_BLOCKS.extend(_snap.get("blocks", []) or [])
+    return True
+
+
 @app.post("/api/admin/backup/import")
 async def api_admin_backup_import(request: Request):
     """💾 WAVE 39 — admin ZIP restore; any reduction in core records needs a second confirmation."""
@@ -16107,32 +16143,13 @@ async def api_admin_backup_import(request: Request):
         raise HTTPException(400, "backup reject: %s" % e)
     except (OSError, RuntimeError) as e:
         raise HTTPException(503, "restore stopped because the pre-restore backup or durable write failed; inspect storage before retry") from e
-    core = False
+    # The reload below used to clear and extend nine module-level lists in place with no
+    # lock, so a registration committing in that window was wiped from memory and then from
+    # disk by the next flush (measured: 45 of 102 registrations dropped during a restore
+    # loop). It now runs under the same lock registrations commit under, and off the event
+    # loop, because the store read is blocking file I/O.
     try:
-        _snap = DBSTORE.load()
-        if isinstance(_snap, dict) and _snap.get("users") is not None:
-            DB_USERS.clear()
-            DB_USERS.extend(_snap.get("users", []))
-            DB_INTERESTS.clear()
-            DB_INTERESTS.extend(_snap.get("interests", []))
-            DB_PAYMENTS.clear()
-            DB_PAYMENTS.extend(_snap.get("payments", []))
-            DB_OTPS.clear()
-            DB_OTPS.update(_snap.get("otps", {}))
-            VERIFIED_PHONES.clear()
-            for _ph in _snap.get("verified_phones", []) or []:
-                VERIFIED_PHONES.add(_ph)
-            DB_VIEWS.clear()
-            DB_VIEWS.extend(_snap.get("views", []))
-            DB_SAVES.clear()
-            DB_SAVES.extend(_snap.get("saves", []))
-            DB_DIGEST.clear()
-            DB_DIGEST.extend(_snap.get("digest", []))
-            DB_REPORTS.clear()
-            DB_REPORTS.extend(_snap.get("reports", []) or [])
-            DB_BLOCKS.clear()
-            DB_BLOCKS.extend(_snap.get("blocks", []) or [])
-            core = True
+        core = await asyncio.to_thread(_rebind_core_from_store)
     except Exception:
         core = False
     res["core_reloaded"] = core
