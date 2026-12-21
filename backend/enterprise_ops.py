@@ -17,6 +17,7 @@ import secrets
 import shutil
 import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
@@ -870,6 +871,80 @@ def get_slo_metrics() -> Dict[str, Any]:
         "p95_latency_ms": round(latencies[p95_idx], 2),
         "error_budget_healthy": avail >= 99.5,
     }
+
+
+# --- the public status snapshot ---------------------------------------------------
+#
+# GET /api/status used to do the whole read-and-rebuild on every anonymous view: an
+# upsert per member (sync_from_users), a full parity SELECT (reconcile), and a DELETE
+# plus re-INSERT of every approved profile inside BEGIN IMMEDIATE under the global lock
+# (rebuild_search_projection). The answer changes only when a member is approved, hidden
+# or deleted, so that was not a read - it was a write performed by the cheapest public
+# page on the site, serialised against real search and approval traffic on a single-CPU
+# box. The projection is already rebuilt by the paths that change it, so the per-request
+# rebuild was duplicate work rather than a safety net.
+#
+# The report is now a snapshot that something else maintains. The paths that rebuild the
+# projection refresh it directly, and a timer refreshes it otherwise, so a change made by
+# a path that does not refresh still appears. A status view only reads it. `checked_at`
+# inside the payload is when the figures were read, and the page shows it, so a figure
+# that is a few seconds old is never presented as a fresh one.
+_STATUS_SNAPSHOT: Dict[str, Any] = {"report": None, "refreshed_at": None}
+_STATUS_SNAPSHOT_LOCK = threading.Lock()
+_STATUS_REFRESHER: Optional[threading.Thread] = None
+# Seconds between refreshes. 0 disables the timer, which is what the tests want and what
+# a deployment that refreshes only from the write paths would set.
+STATUS_REFRESH_SECONDS = int(os.getenv("STATUS_REFRESH_SECONDS", "60") or "0")
+
+
+def refresh_public_status(*, sql_parity_ok: bool = True, indexed_profiles: int = 0) -> Dict[str, Any]:
+    """Rebuild the public report from current state and store it as the snapshot.
+
+    Reads the enterprise state and the caller's count; writes nothing but the snapshot,
+    so it is safe to call from a write path, a timer, or a test.
+    """
+    report = build_public_status_report(sql_parity_ok=sql_parity_ok, indexed_profiles=indexed_profiles)
+    with _STATUS_SNAPSHOT_LOCK:
+        _STATUS_SNAPSHOT["report"] = report
+        _STATUS_SNAPSHOT["refreshed_at"] = report.get("checked_at")
+    return dict(report)
+
+
+def read_public_status() -> Optional[Dict[str, Any]]:
+    """The stored snapshot, or None when nothing has built one yet."""
+    with _STATUS_SNAPSHOT_LOCK:
+        report = _STATUS_SNAPSHOT["report"]
+    return dict(report) if report is not None else None
+
+
+def status_snapshot_refreshed_at() -> Optional[str]:
+    with _STATUS_SNAPSHOT_LOCK:
+        return _STATUS_SNAPSHOT["refreshed_at"]
+
+
+def ensure_status_refresher(build_kwargs: Callable[[], Dict[str, Any]]) -> None:
+    """Start the one background refresher. Idempotent; a no-op when the timer is off."""
+    global _STATUS_REFRESHER
+    if STATUS_REFRESH_SECONDS <= 0:
+        return
+    with _STATUS_SNAPSHOT_LOCK:
+        if _STATUS_REFRESHER is not None and _STATUS_REFRESHER.is_alive():
+            return
+
+        def _loop() -> None:
+            while True:
+                time.sleep(STATUS_REFRESH_SECONDS)
+                try:
+                    refresh_public_status(**build_kwargs())
+                except Exception:
+                    # A failed refresh leaves the previous snapshot in place, with its own
+                    # checked_at still saying when it was taken. Silence here is deliberate:
+                    # a status page must not be the thing that takes the process down.
+                    pass
+
+        thread = threading.Thread(target=_loop, name="status-snapshot", daemon=True)
+        thread.start()
+        _STATUS_REFRESHER = thread
 
 
 def build_public_status_report(

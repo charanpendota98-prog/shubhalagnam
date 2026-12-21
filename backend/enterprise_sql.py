@@ -712,6 +712,22 @@ def rebuild_search_projection(
     return len(rows_to_insert)
 
 
+def count_search_projection() -> int:
+    """How many profiles the projection holds right now. Read only: one COUNT, no write.
+
+    This is what a status view needs, and it is the whole of what it needs from the
+    projection. Rebuilding the projection to count it (the old behaviour) was a write
+    transaction per public page view.
+    """
+    with _LOCK:
+        conn = IDENTITY_REPO._connect()
+        try:
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM search_projection").fetchone()
+            return int(row["cnt"]) if row else 0
+        finally:
+            conn.close()
+
+
 def query_indexed_search_v2(
     *,
     gender: str = "",

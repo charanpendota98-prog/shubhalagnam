@@ -3706,6 +3706,9 @@ def _persist_core_state():
                 ESQL.sync_interests_and_blocks(DB_INTERESTS, DB_BLOCKS)
                 ESQL.sync_payment_orders(DB_PAYMENTS)
                 ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+                # The public status page reads a snapshot; a rebuild is the moment its
+                # figures can change, so refresh it here rather than on a visitor's view.
+                EOPS.refresh_public_status(indexed_profiles=ESQL.count_search_projection())
             except Exception:
                 pass
         return saved
@@ -4628,6 +4631,9 @@ async def register(
                 if registration_key:
                     ESQL.record_idempotency(registration_key, phone, tsap_id, {"tsap_id": tsap_id, "status": "registered"})
                 ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+                # The public status page reads a snapshot; a rebuild is the moment its
+                # figures can change, so refresh it here rather than on a visitor's view.
+                EOPS.refresh_public_status(indexed_profiles=ESQL.count_search_projection())
             except Exception:
                 pass
     finally:
