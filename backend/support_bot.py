@@ -149,7 +149,7 @@ _SYN_RAW = {
     "c_password": "password pwd passcode pass పాస్‌వర్డ్ పాస్వర్డ్",
     "c_photo": "photo photos picture pictures pic pics image images foto ఫోటో ఫొటో",
     "c_profile": "profile profiles biodata bio account ప్రొఫైల్",
-    "c_contact": "contact number numbers phone mobile nambar nambaru సంప్రదించడానికి సంప్రదించండి sampradinchadaniki sampradinchadam నంబర్ ఫోన్",
+    "c_contact": "contact number numbers phone mobile nambar nambaru సంప్రదించడానికి సంప్రదించండి sampradinchadaniki sampradinchadam చూడగలను cudagalanu నంబర్ ఫోన్",
     "c_support": "support helpline customercare care complaint complaints grievance ఫిర్యాదు సపోర్ట్",
     "c_human": "human person agent manishi manishitho representative executive మనిషి ఏజెంట్",
     "c_delete": "delete remove erase teeseyali teeyali tholagimpu close cancel deactivate shutdown shut "
@@ -181,7 +181,7 @@ _SYN_RAW = {
     # Meeting safely is its own intent too: "meet" and "safely" are the member's
     # words for it and nothing else in the vocabulary carried them.
     "c_meet": "meet meeting met కలవాలి కలిసే కలిసేటప్పుడు కలిసినప్పుడు ముఖాముఖి",
-    "c_safe": "safe safely safety unsafe భద్రంగా సురక్షితంగా సురక్షితమా",
+    "c_safe": "safe safely safety unsafe జాగ్రత్తలు జాగ్రత్త జాగ్రత్తగా jagratalu భద్రంగా సురక్షితంగా సురక్షితమా",
 }
 SYNONYMS: Dict[str, str] = {}
 for _concept, _words in _SYN_RAW.items():
