@@ -3791,6 +3791,9 @@ async def register(
     physical_status: str = Form(""),
     # Optional self-declared facts; empty stays unknown (never inferred or backfilled).
     profile_for: str = Form(""),
+    # Who filled the form in. Stored so a record can always explain how its
+    # gender was arrived at; until now this answer was thrown away.
+    registrant: str = Form(""),
     diet: str = Form(""),
     body_type: str = Form(""),
     complexion: str = Form(""),
@@ -4054,6 +4057,22 @@ async def register(
         # profile_for values preserve the original registration semantics: who the
         # profile is registered for (the member themselves, or by their parents).
         profile_for = req_choice(profile_for, "profile_for", ["Self", "Parents"], required=False, default="")
+        registrant = req_choice(registrant, "registrant", ["self", "son", "daughter", "brother", "sister", "relative"], required=False, default="")
+        # A relationship answer implies the profile's gender and the form hides the
+        # Bride/Groom control while it does, so the stored value can be a fact the
+        # member never chose. Keep the answer and label the value's provenance:
+        #   derived  - the implied gender, as the relationship answer gives it
+        #   chosen   - the member picked it themselves (Myself / Relative)
+        #   mismatch - the answer implied one gender and a different one arrived, which
+        #              is the stale-value leak; recorded so it can be counted, not lost
+        #   unknown  - no answer, so the provenance cannot be stated
+        _implied_gender = {"son": "Groom", "brother": "Groom", "daughter": "Bride", "sister": "Bride"}.get(registrant, "")
+        if not _implied_gender:
+            gender_source = "chosen" if registrant else "unknown"
+        elif _implied_gender == gender:
+            gender_source = "derived"
+        else:
+            gender_source = "mismatch"
         diet = req_choice(diet, "diet", ["Vegetarian", "Non-Vegetarian"], required=False, default="")
         body_type = req_text(body_type, "body_type", 0, 60, required=False)
         complexion = req_text(complexion, "complexion", 0, 60, required=False)
@@ -4237,6 +4256,8 @@ async def register(
                 "mother_tongue": mother_tongue,
                 "physical_status": physical_status,
                 "profile_for": profile_for,
+                "registrant": registrant,
+                "gender_source": gender_source,
                 "diet": diet,
                 "body_type": body_type,
                 "complexion": complexion,
