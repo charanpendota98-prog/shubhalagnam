@@ -76,6 +76,7 @@ def _register(client, phone: str, name: str, gender: str, seed: int) -> str:
     data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
             "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
             "consent_confirmed": "true", "dob": "1996-05-20", "phone": phone, "full_name": name,
+            "email": f"cross-read-{phone}@example.invalid",
             "gender": gender, "about_myself": "Family oriented, working in Hyderabad, likes music and travelling with family."}
     r = client.post("/api/register", data=data,
                     files={"photo_file": ("fixture.jpg", corpus._encode(im, 90), "image/jpeg")})

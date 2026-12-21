@@ -56,6 +56,7 @@ def _register(phone: str) -> dict:
         "religion": "Hindu", "caste": "Reddy", "district": "Hyderabad", "state": "TS",
         "education": "BTech", "job": "Teacher", "salary": "40k",
         "phone": phone, "password": "MessageTruth123!",
+        "email": f"message-truth-{phone}@example.invalid",
         "consent_confirmed": "true", "photo_consent_confirmed": "true", "photo_private": "true",
     }, files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
     assert response.status_code == 200, response.text

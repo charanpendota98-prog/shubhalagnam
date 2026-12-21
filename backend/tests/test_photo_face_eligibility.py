@@ -56,7 +56,7 @@ def test_api_rejection_never_creates_profile_or_stores_photo(monkeypatch):
  import main as M
  from fastapi.testclient import TestClient
  c=TestClient(M.app);before=list(M.DB_USERS)
- data={'gender':'Bride','full_name':'Face Eligibility Fixture','dob':'1998-01-15','phone':'9911001998','password':'isolated-test-only','religion':'Hindu','caste':'Reddy','state':'TS','district':'Hyderabad','photo_private':'false','photo_consent_confirmed':'true','consent_confirmed':'true'}
+ data={'gender':'Bride','full_name':'Face Eligibility Fixture','dob':'1998-01-15','phone':'9911001998','password':'isolated-test-only','religion':'Hindu','caste':'Reddy','state':'TS','district':'Hyderabad','photo_private':'false','photo_consent_confirmed':'true','consent_confirmed':'true','email':'face-eligibility@example.invalid'}
  for reason,body,status in [('NO_FACE',noise(),422),('MULTIPLE_FACES',composite(),422)]:
   r=c.post('/api/register',data=data,files={'photo_file':('fixture.jpg',body,'image/jpeg')});assert r.status_code==status and r.json()['detail']['reason']==reason
   assert M.DB_USERS==before and not list(Path(M.PHOTO_MEDIA_DIR).glob('*'))
