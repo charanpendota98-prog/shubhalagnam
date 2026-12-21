@@ -125,8 +125,14 @@ check("shutdown writes the queued read rows", len(view_rows) >= 1,
 check("the queue is empty after shutdown", len(G._VIEW_BUFFER) == 0, len(G._VIEW_BUFFER))
 
 row = json.loads(view_rows[0]) if view_rows else {}
+# The field is astro, not birth_details: the read this script makes is GET /api/search,
+# which serves the star, the rasi and the gothram under the default public mode, and no
+# date of birth, time or place leaves the server. It used to be recorded as
+# "birth_details", which told the member their birth details had been opened when they
+# had not. The gap row written above keeps field "birth_details" because a grant really
+# is a birth-details grant; only the view row moved.
 check("the written row names the viewer, the field and the surface",
-      row.get("viewer_id") == VIEWER and row.get("field") == "birth_details"
+      row.get("viewer_id") == VIEWER and row.get("field") == "astro"
       and row.get("surface") == "profile",
       row)
 check("the written row carries no field value",

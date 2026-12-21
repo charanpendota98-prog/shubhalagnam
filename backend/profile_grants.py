@@ -112,7 +112,14 @@ from atomic_store import atomic_append_line, atomic_json_dump, atomic_write_byte
 
 FIELD_BIRTH = "birth_details"
 FIELD_PHOTO = "photo"
+# The star, rasi and gothram that approved members see under the default public mode.
+# It is not a grantable field: there is nothing to grant, because the member's mode
+# already decides it. It is a field in the *log* because it is a disclosure in its own
+# right, and recording it as "birth_details" told a member their date of birth had been
+# opened when the payload carried only the star and the rasi.
+FIELD_ASTRO = "astro"
 FIELDS = (FIELD_BIRTH, FIELD_PHOTO)
+LOG_FIELDS = (FIELD_BIRTH, FIELD_PHOTO, FIELD_ASTRO)
 
 MODE_PUBLIC = "public"
 MODE_PER_VIEWER = "per_viewer"
@@ -533,7 +540,7 @@ def _row(event: str, owner_id: str, viewer_id: str, field: str, surface: str = "
         "event": event,
         "owner_id": _norm(owner_id),
         "viewer_id": _norm(viewer_id),
-        "field": field if field in FIELDS else "",
+        "field": field if field in LOG_FIELDS else "",
         "surface": str(surface or "")[:64],
     }
 
@@ -962,10 +969,10 @@ def birth_public_visible(owner_id: str, viewer_id: str, surface: str = "") -> bo
         return False
     if active_grant(owner, viewer, FIELD_BIRTH) is not None:
         if surface:
-            _log_view("view_allowed", owner, viewer, FIELD_BIRTH, surface)
+            _log_view("view_allowed", owner, viewer, FIELD_ASTRO, surface)
         return True
     if surface:
-        _log_view("view_denied", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface)
     return False
 
 
@@ -1017,13 +1024,13 @@ def view_public_profile(owner_id: str, viewer_id: str, payload: Dict[str, Any],
     if viewer and viewer == owner:
         return payload
     if viewer and active_grant(owner, viewer, FIELD_BIRTH) is not None:
-        _log_view("view_allowed", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_allowed", owner, viewer, FIELD_ASTRO, surface)
         return payload
     stripped = dict(payload)
     for key in PUBLIC_BIRTH_KEYS:
         stripped.pop(key, None)
     if viewer:
-        _log_view("view_denied", owner, viewer, FIELD_BIRTH, surface)
+        _log_view("view_denied", owner, viewer, FIELD_ASTRO, surface)
     return stripped
 
 
@@ -1157,7 +1164,7 @@ def record_read(owner_id: str, viewer_id: str, fields: Iterable[str],
     recorded: List[str] = []
     for field in fields:
         name = str(field or "").strip().lower()
-        if name not in FIELDS:
+        if name not in LOG_FIELDS:
             continue
         _log_view("view_allowed", owner, viewer, name, surface)
         recorded.append(name)
