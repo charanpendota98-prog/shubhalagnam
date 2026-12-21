@@ -1900,6 +1900,21 @@ function EditProfilePanel({ myId }: { myId: string }) {
           />
         </div>
 
+        {/* The way back to the review gate. The five fields the gate requires are not
+            asked for by the default registration form, so a member who registered
+            quickly has to finish somewhere: this is the one-tap route to the same
+            completion step registration shows, with the gate's own missing list. */}
+        {missing.length > 0 && (
+          <div className="rounded-xl border border-maroon/25 bg-amber-50/70 p-3">
+            <p className="text-xs font-bold text-maroon">
+              {T("రివ్యూకి పంపడానికి ఇంకా కొన్ని వివరాలు కావాలి", "A few details are still needed before review")}
+            </p>
+            <Link href="/finish" className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-maroon px-4 py-2 text-xs font-black text-white">
+              {T("ప్రొఫైల్ పూర్తి చేయండి", "Finish your profile")}
+            </Link>
+          </div>
+        )}
+
         {nextSteps.length > 0 && (
           <div className="bg-white/80 rounded-xl p-3 border border-gold/20 space-y-2">
             <div className="flex items-center justify-between gap-2">
