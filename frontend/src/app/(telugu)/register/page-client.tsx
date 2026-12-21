@@ -169,9 +169,12 @@ const REGISTRANT_OPTIONS = [
   { v: "self", te: "నా కోసం", en: "Myself", gender: "" },
   { v: "son", te: "నా కుమారుడి కోసం", en: "My son", gender: "Groom" },
   { v: "daughter", te: "నా కుమార్తె కోసం", en: "My daughter", gender: "Bride" },
-  { v: "brother", te: "సోదరుడు", en: "Brother", gender: "Groom" },
-  { v: "sister", te: "సోదరి", en: "Sister", gender: "Bride" },
-  { v: "relative", te: "బంధువు", en: "Relative", gender: "" },
+  // "My brother" reads as whose profile this is, the same way "My son" does. A bare
+  // "Brother" also reads as "I am the brother filling this in", and the answer sets
+  // the profile's gender - so the wrong reading produced a bride with a man's name.
+  { v: "brother", te: "నా సోదరుడి కోసం", en: "My brother", gender: "Groom" },
+  { v: "sister", te: "నా సోదరి కోసం", en: "My sister", gender: "Bride" },
+  { v: "relative", te: "నా బంధువు కోసం", en: "My relative", gender: "" },
 ] as const;
 
 // Brother, sister and బంధువు imply no gender, so the answer that the public
@@ -256,6 +259,10 @@ function communityCopy(religion: string, te: boolean) {
 
 const DEFAULT_FORM: Record<string, any> = {
   gender: "",
+  // "derived" while a relationship answer sets the gender, "chosen" once the member
+  // picks it themselves. Kept so a stale derived value can be cleared instead of
+  // silently becoming the member's own answer.
+  gender_source: "",
   full_name: "",
   profile_for: "",
   registrant: "",
@@ -1269,7 +1276,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    */
   const setGender = (value: string) => {
     setF((prev) => {
-      const next: Record<string, unknown> = { ...prev, gender: value };
+      const next: Record<string, unknown> = { ...prev, gender: value, gender_source: "chosen" };
       if (isGroomGender(value)) {
         if (isHomemakerOccupation(prev.job)) next.job = "";
         if (isHomemakerOccupation(prev.work_type)) next.work_type = "";
@@ -1293,10 +1300,16 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       next.profile_for = value === "self" ? "Self" : value === "son" || value === "daughter" ? "Parents" : "";
       if (option?.gender) {
         next.gender = option.gender;
+        next.gender_source = "derived";
         if (isGroomGender(option.gender)) {
           if (isHomemakerOccupation(prev.job)) next.job = "";
           if (isHomemakerOccupation(prev.work_type)) next.work_type = "";
         }
+      } else if (prev.gender_source === "derived") {
+        // The answer no longer implies a gender, so the value it derived must go.
+        // Leaving it behind pressed the Bride/Groom control the member never chose.
+        next.gender = "";
+        next.gender_source = "";
       }
       return next;
     });
@@ -1703,7 +1716,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       setErrs([]);
       const fd = new FormData();
       const strings = [
-        "gender", "full_name", "profile_for", "dob", "birth_time", "height", "marital_status", "children",
+        "gender", "full_name", "profile_for", "registrant", "dob", "birth_time", "height", "marital_status", "children",
         "religion", "mother_tongue", "caste", "sub_caste", "gothram", "star", "rasi", "moola_nakshatram",
         "dosham", "work_type", "education", "education_detail", "job", "company", "salary", "experience",
         "work_location", "father_name", "father_occupation", "mother_name", "mother_occupation", "brothers",
