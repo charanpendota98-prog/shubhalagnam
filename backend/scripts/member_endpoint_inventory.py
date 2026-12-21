@@ -67,6 +67,8 @@ INLINE_GUARDED = {
     "/api/voice/{tsap_id}": "Voice intros are private: the handler serves the owner or an opted-in member and 404s otherwise.",
     "/api/referral/{tsap_id}/poster": "Thin alias: delegates to referral_poster, which calls require_owner on the same request. The probe confirms the stranger gets 401.",
     "/api/og/profile/{tsap_id}/card.png": "The member card renders name, community, education and star, so the handler requires a session and the same per-viewer grant the profile payload uses, and 404s everyone else, anonymous callers and unknown ids included. The public share path /api/og/profile/{tsap_id}.png answers the site card to anyone.",
+    "/api/profile/{tsap_id}/birth-details": "The owner always gets their own bundle, built from the member row before any grant logic runs; any other caller needs a live per-viewer grant, and an ungranted or blocked viewer gets the same 403 in the same bytes. Anonymous is 401 before anything else.",
+    "/api/verification/{tsap_id}/badges": "A member's verification badges are their own and staff's. The handler resolves the caller before it looks the member up: anyone who is not the member and not staff gets the same 404 an unknown id gets, so the refusal cannot be used to learn that a member exists.",
 }
 
 BODY_ALLOWLIST = {
@@ -117,6 +119,14 @@ PUBLIC_FIELDS = {
         # unlocking costs. No other member's wallet figure appears here, and the
         # test above asserts the payload never carries the other member's phone.
         "viewer_credits", "unlock_telugu",
+        # The signed-out shape of the same route. /api/search/{tsap_id} answers an
+        # anonymous caller with a teaser envelope and a teaser row, and the route now
+        # builds both from an explicit tuple in main.py (SEARCH_ANON_ENVELOPE,
+        # SEARCH_TEASER_ROW). These keys were reaching strangers without appearing
+        # here, so the gate could not see them; the anonymous probe below now checks
+        # this list against what a signed-out caller actually receives.
+        "teaser", "signin_required", "signin_cta", "signin_cta_telugu",
+        "profile.teaser", "profile.boosted", "profile.placement_label",
     },
 }
 
@@ -142,11 +152,30 @@ def classify(endpoint) -> list[str]:
     return [name for token, name in GUARD_TOKENS.items() if token in src]
 
 
+def _walk_routes(routes, depth: int = 0):
+    """Every route, including the ones a lazily included router carries.
+
+    FastAPI wraps an included router in an ``_IncludedRouter`` entry whose own ``path``
+    is empty, so iterating ``app.routes`` alone skips every route the modular routers
+    contribute. That is how two member-scoped routes (GET /api/verification/{id}/badges
+    and GET /api/profile/{id}/birth-details) shipped with no guard and no written
+    decision: the inventory could not see them to ask the question. The walk follows
+    ``original_router`` so the inventory and the test behind it see the routes the app
+    actually serves.
+    """
+    for route in routes:
+        inner = getattr(route, "original_router", None)
+        if inner is not None and depth < 4:
+            yield from _walk_routes(getattr(inner, "routes", []) or [], depth + 1)
+            continue
+        yield route
+
+
 def enumerate_routes() -> list[dict]:
     import main
 
     rows = []
-    for route in main.app.routes:
+    for route in _walk_routes(main.app.routes):
         path = getattr(route, "path", "") or ""
         endpoint = getattr(route, "endpoint", None)
         methods = sorted(m for m in (getattr(route, "methods", set()) or set()) if m != "HEAD")
@@ -223,8 +252,20 @@ def probe(rows: list[dict]) -> None:
             u["is_active"] = True
             u["email_verified"] = True
             u["photo_status"] = "approved"
-    client.post("/api/auth/login-password", json={"phone": "9848220001", "password": "inventory-only-123"},
-                headers={"origin": "http://testserver"})
+    def login():
+        """Sign the probe in again. Called before every row, not once at the start.
+
+        One of the probed routes ends the member's session (a logout, or anything that
+        revokes the member's tokens), and the probe walks the routes in path order, so a
+        single sign-in at the top left every later owner probe anonymous. That is why the
+        owner column read 401 for whole stretches of this report while the routes
+        themselves were fine.
+        """
+        client.post("/api/auth/login-password",
+                    json={"phone": "9848220001", "password": "inventory-only-123"},
+                    headers={"origin": "http://testserver"})
+
+    login()
 
     def call(row, ident):
         path = row["path"]
@@ -242,6 +283,7 @@ def probe(rows: list[dict]) -> None:
 
     for row in rows:
         try:
+            login()
             own = call(row, owner)
             stranger = call(row, other)
         except Exception as exc:  # a probe must never break the inventory

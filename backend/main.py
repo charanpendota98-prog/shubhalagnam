@@ -4721,6 +4721,21 @@ def _search_is_staff(request: Optional[Request]) -> bool:
         return False
 
 
+# The envelope and the row a signed-out caller gets from /api/search/{id}. A public
+# surface returns a named allowlist, not whatever the handler happens to build: both
+# are assembled from these tuples, so a key added to the branch below cannot reach a
+# stranger without someone writing it here first. The guard inventory carries the same
+# keys in PUBLIC_FIELDS for this route, so the two cannot drift apart silently.
+SEARCH_ANON_ENVELOPE = (
+    "profile", "teaser", "can_view_profile", "can_view_number", "contact_locked",
+    "signin_required", "signin_cta", "signin_cta_telugu",
+)
+SEARCH_TEASER_ROW = (
+    "profile_for", "gender", "age", "marital_status", "district", "state",
+    "has_photo", "photo_url", "boosted", "placement_label", "teaser",
+)
+
+
 def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
     """The complete field set a signed-out client may see for one profile.
 
@@ -4858,9 +4873,9 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         preference_checks = comparison.get("preferences", [])
 
     if _viewer_ident is None and not _search_is_staff(request):
-        teaser = _search_teaser(user)
-        return {
-            "profile": teaser,
+        row = _search_teaser(user)
+        envelope = {
+            "profile": {key: row.get(key) for key in SEARCH_TEASER_ROW},
             "teaser": True,
             "can_view_profile": False,
             "can_view_number": False,
@@ -4869,6 +4884,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
             "signin_cta": "Sign in to see the full profile.",
             "signin_cta_telugu": "పూర్తి ప్రొఫైల్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
         }
+        return {key: envelope[key] for key in SEARCH_ANON_ENVELOPE}
     # Public profile response uses the explicit safe_user serializer; raw contact fields stay out.
     pub = dict(safe_user(user))
     pub["is_nri"] = _is_nri(user)              # 🌊 WAVE 14 — NRI badge
