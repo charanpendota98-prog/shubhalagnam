@@ -172,7 +172,8 @@ try:
                      json={"reason": "w35-test"}, headers=H_ADMIN).json()
     check("D0 ban success", b1.get("success") and b1.get("banned"), b1)
     check("D1 ban flags (banned, approval off, at, reason)",
-          U_A.get("is_banned") and not U_A.get("is_approved")
+          main.is_banned_member(U_A) and U_A.get("status") == "banned"
+          and not U_A.get("is_approved")
           and U_A.get("banned_at") and U_A.get("banned_reason") == "w35-test")
     qb2 = client.get("/api/admin/profiles?status=banned", headers=H_ADMIN).json()
     check("D2 banned queue shows it", U_A["tsap_id"] in [x["tsap_id"] for x in qb2.get("profiles", [])])
@@ -180,7 +181,8 @@ try:
     check("D3 ban audit trail", any(U_A["tsap_id"] in str(e) for e in trail))
     ub = client.post(f"/api/admin/profiles/{U_A['tsap_id']}/unban", headers=H_ADMIN).json()
     check("D4 unban success", ub.get("success") and not ub.get("banned"), ub)
-    check("D5 unban flags (clear + approve)", not U_A.get("is_banned") and U_A.get("is_approved")
+    check("D5 unban flags (clear + approve)", not main.is_banned_member(U_A)
+          and U_A.get("status") != "banned" and U_A.get("is_approved")
           and U_A.get("unbanned_at"))
     b404 = client.post("/api/admin/profiles/TSAP-X-0000/ban", json={}, headers=H_ADMIN)
     check("D6 ban unknown -> 404", b404.status_code == 404, b404.status_code)
