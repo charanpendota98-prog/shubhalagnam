@@ -57,7 +57,8 @@ def _name(i: int) -> str:
 
 
 def _register(c, i, consent="true"):
-    data = dict(_REG, full_name=_name(i), phone=f"99110{i:05d}", consent_confirmed=consent)
+    data = dict(_REG, full_name=_name(i), phone=f"99110{i:05d}", consent_confirmed=consent,
+                email=f"quota-{i}@example.invalid")
     return c.post("/api/register", data=data, files={"photo_file": ("fixture.jpg", PORTRAIT, "image/jpeg")})
 
 
