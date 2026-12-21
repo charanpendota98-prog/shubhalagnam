@@ -4,7 +4,7 @@ import "@/components/trust-workspace.css";
 /** REFUND & CANCELLATION POLICY — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
 
@@ -90,7 +90,7 @@ export default function RefundPage() {
         <ol>
           {te ? (
             <>
-              <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
+              <li>{te ? "సహాయ కేంద్రంలో ticket" : "Ticket in the Help centre"}: <Link href={SUPPORT_ROUTE} className="font-bold underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
               <li>పంపాల్సినవి: ప్రొఫైల్ ID • చెల్లింపు తేదీ • మొత్తం • చెల్లింపు రిఫరెన్స్ / ట్రాన్సాక్షన్ ID • కారణం (ఒక వరుస)</li>
               <li>పరిశీలించి <b>2 పని దినాల్లో</b> అనుమతి లేదా తిరస్కారం తెలియజేస్తాం.</li>
               <li>మీ email అందిన <b>24 గంటల్లో</b> మేము స్పందించి, request అందిందని, ఏమైనా వివరాలు మిస్ అయ్యాయా అని చెబుతాం. Approve లేదా decline నిర్ణయం మాత్రం <b>2 working days</b> లోపు తెలియజేస్తాం.</li>
@@ -99,7 +99,7 @@ export default function RefundPage() {
             </>
           ) : (
             <>
-              <li>Email: <b>{POLICY_SUPPORT_EMAIL}</b>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
+              <li>{te ? "సహాయ కేంద్రంలో ticket" : "Ticket in the Help centre"}: <Link href={SUPPORT_ROUTE} className="font-bold underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</Link>{SITE_CONFIG.supportPhoneDisplay ? <> • WhatsApp/Phone: <b>{SITE_CONFIG.supportPhoneDisplay}</b></> : null}</li>
               <li>Send: Profile ID • payment date • amount • payment reference / transaction ID • reason (1 line)</li>
               <li>We verify and inform approve/decline within <b>2 working days</b>.</li>
               <li>Within <b>24 hours</b> of your email we reply to confirm the request arrived and to say if anything is missing; the approve or decline decision itself comes within <b>2 working days</b>.</li>
@@ -116,13 +116,13 @@ export default function RefundPage() {
             <>
               <li>Plan cancel చెయ్యాలంటే — support కి చెప్పండి. మిగిలిన credits <b>validity వరకు</b> వాడుకోవచ్చు.</li>
               <li><b>ఆటో-రిన్యూవల్ లేదు</b> — మీ ప్లాన్ దానంతట అదే రిన్యూ అవ్వదు, గుర్తుచేసే సందేశాలు మాత్రమే వస్తాయి.</li>
-              <li>Account delete చెయ్యాలంటే — /privacy లో చెప్పిన గోప్యతా విభాగంలో ప్రక్రియ ఉంది (డేటా తొలగింపు + క్రెడిట్లు రద్దు).</li>
+              <li>ఖాతా మూసేయాలంటే — మీ ఖాతా పేజీలో Hide profile లేదా Delete my account. Delete చేసినప్పుడు credits డబ్బుగా ఇవ్వబడవు; Hide చేస్తే బ్యాలెన్స్ ఖాతాతోనే ఉంటుంది, తిరిగి వచ్చినప్పుడు వాడవచ్చు.</li>
             </>
           ) : (
             <>
               <li>To cancel a plan — tell support. Remaining credits can be used till <b>validity</b>.</li>
               <li><b>No auto-renewal</b> — your plan never renews automatically; only reminder messages come.</li>
-              <li>To delete your account — process is in the privacy section of /privacy (data delete + credits forfeit).</li>
+              <li>To close your account — use Hide profile or Delete my account on your account page. Deleting does not pay out credits in cash; after a hide the balance stays on the account and can be used when you come back.</li>
             </>
           )}
         </ul>
@@ -168,11 +168,11 @@ export default function RefundPage() {
         <div className="font-bold text-[#7A0C2E]">{te ? "సంప్రదింపు (రీఫండ్‌లు & చెల్లింపులు)" : "Contact (refunds & payments)"}</div>
         <div className="mt-2 space-y-1">
           {SITE_CONFIG.owner.contactNumber ? <div>WhatsApp / Phone: <LocaleAnchor href={`tel:${SITE_CONFIG.owner.contactNumber}`} className="font-bold text-emerald-700 hover:underline">{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></div> : <div>{te ? "ఫోన్ వివరాలు అందుబాటులో లేవు" : "Phone contact is not configured"}</div>}
-          {POLICY_SUPPORT_EMAIL ? <div>Email: <LocaleAnchor href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="font-bold text-emerald-700 hover:underline">{POLICY_SUPPORT_EMAIL}</LocaleAnchor></div> : null}
+          <div>{te ? "సంప్రదింపు" : "Contact"}: <LocaleAnchor href={SUPPORT_ROUTE} className="font-bold text-emerald-700 hover:underline">{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor></div>
           <div>Website: <b>https://{SITE_CONFIG.domain}</b> • Telegram: {SITE_CONFIG.officialChannel}</div>
           {SITE_CONFIG.owner.location ? <div>Business: {SITE_CONFIG.legalName}, {SITE_CONFIG.owner.location}</div> : null}
           <div>{te ? "పని సమయాలు: సోమ–శని, ఉదయం 9 నుండి రాత్రి 8 వరకు (రీఫండ్ రిక్వెస్ట్‌లకు 24 గంటల్లో సమాధానం)" : "Working hours: Mon–Sat, 9 AM – 8 PM IST (we reply to refund requests within 24 hours)"}</div>
-          {!POLICY_SUPPORT_EMAIL ? <div role="status">{te ? "ఈ డిప్లాయ్‌మెంట్‌లో నిర్ధారిత సహాయ సంప్రదింపు చిరునామా సెట్ కాలేదు; సున్నితమైన చెల్లింపు వివరాలను ఊహించిన చిరునామాకు పంపకండి." : "No support contact is configured for this deployment; do not send sensitive payment details to guessed addresses."}</div> : null}
+          <div role="status">{te ? "ఈ డిప్లాయ్‌మెంట్‌లో ఇమెయిల్ చిరునామా సెట్ కాలేదు; సున్నితమైన చెల్లింపు వివరాలను ఊహించిన చిరునామాకు పంపకండి. సహాయ కేంద్రంలో ticket పెట్టండి." : "No email address is configured for this deployment; do not send sensitive payment details to guessed addresses. Raise a ticket in the Help centre."}</div>
         </div>
       </div>
 

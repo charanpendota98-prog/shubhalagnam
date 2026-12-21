@@ -2,7 +2,7 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * /data-rights — what a member can ask for, and where to ask.
@@ -117,8 +117,8 @@ export default function DataRightsPageClient() {
           {te ? "ఎక్కడ అడగాలి" : "Where to ask"}
         </h2>
         <p className="mt-2">
-          <Link href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="break-all font-bold text-emerald-700 underline">
-            {POLICY_SUPPORT_EMAIL}
+          <Link href={SUPPORT_ROUTE} className="font-bold text-emerald-700 underline">
+            {te ? "సహాయ కేంద్రం" : "Help centre"}
           </Link>
         </p>
         <p className="mt-2">

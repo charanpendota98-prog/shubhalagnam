@@ -1,3 +1,10 @@
-// Public support email selected by the owner on 14 November 2026.
-// A contact address does not certify receipt, monitoring or a legal appointment.
-export const POLICY_SUPPORT_EMAIL = "manavivaha@gmail.com";
+// No support mailbox is published. manavivaha@gmail.com hard-bounced on
+// 20 December 2026 (delivery status failure, recipient does not accept mail), so
+// it is not offered anywhere. The owner has not supplied a verified address yet;
+// until he does, every surface routes to the in-app Help centre, which creates a
+// real ticket. Setting this back to an address requires that address to be added
+// to VERIFIED_SUPPORT_ADDRESSES in the same change, and the copy guard fails the
+// build otherwise.
+export const POLICY_SUPPORT_EMAIL = "";
+export const SUPPORT_ROUTE = "/help";
+export const VERIFIED_SUPPORT_ADDRESSES: string[] = [];

@@ -5,7 +5,7 @@ import "@/components/trust-workspace.css";
 /** TERMS OF USE — neat Telugu / clean English via toggle. */
 import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { POLICY_SUPPORT_EMAIL, SUPPORT_ROUTE } from "@/lib/policy-facts";
 // Legal copy avoids a hard-coded channel count: CHANNEL_STATS.total is auto-generated
 // with external_status_checked=false (live links unverified), so no number is stated
 // until the channel directory is verified live.
@@ -190,15 +190,15 @@ export default function TermsPage() {
             <>
               <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
-              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>support channel</>} కి email చెయ్యవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
-              <li>మీరు account delete చెయ్యాలంటే — /privacy లో process (data delete, credits forfeit).</li>
+              <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో ticket</Link> పెట్టవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
+              <li>మీ ఖాతా పేజీలో రెండు వేరే పనులు ఉన్నాయి: <b>Hide profile</b> (ప్రొఫైల్ దాచు — రికార్డ్ ఉంటుంది, మళ్లీ చూపించుకోవచ్చు) మరియు <b>Delete my account</b> (డేటా శాశ్వతంగా తొలగింపు — 30 రోజుల తర్వాత, ఆ తేది ముందే చెబుతాం). Delete చేసినప్పుడు credits డబ్బుగా ఇవ్వబడవు; Hide లో బ్యాలెన్స్ ఖాతాతోనే ఉంటుంది, తిరిగి వచ్చినప్పుడు అలాగే ఉంటుంది. వివరాలు /data-deletion లో.</li>
             </>
           ) : (
             <>
               <li>Terms violations, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits are not refunded (in fraud cases).</li>
-              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link>, or email {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>the support channel</>}. We review it again (response times are in section 11).</li>
-              <li>To delete your account — process in /privacy (data delete, credits forfeit).</li>
+              <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link>, or <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link>. We review it again (response times are in section 11).</li>
+              <li>Your account page has two different actions: <b>Hide profile</b> (the record stays and you can show the profile again) and <b>Delete my account</b> (your data is erased, 30 days after you confirm, and we state that date before you confirm). Deleting does not pay out credits in cash; after a hide the balance stays on the account and is there when you come back. Details are on /data-deletion.</li>
             </>
           )}
         </ul>
@@ -210,13 +210,13 @@ export default function TermsPage() {
             <>
               <li>ఈ terms <b>Indian law</b> బట్టి, disputes కి <b>Hyderabad, Telangana</b> courts jurisdiction.</li>
               <li>Terms update అయితే ఈ page లో date మారుస్తాం — కొత్త features కి చిన్న additions జరుగుతాయి.</li>
-              <li>{POLICY_SUPPORT_EMAIL ? <>Dispute ఉంటే — ముందు <b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి (48 గంటల్లో అందిందని చెబుతాం, 30 రోజుల్లో పరిష్కరించడానికి ప్రయత్నిస్తాం).</> : <>Dispute ఉంటే — ముందు support channel ద్వారా చెప్పండి (48 గంటల్లో అందిందని చెబుతాం, 30 రోజుల్లో పరిష్కరించడానికి ప్రయత్నిస్తాం).</>}</li>
+              <li>Dispute ఉంటే — ముందు <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో</Link> ticket పెట్టండి (48 గంటల్లో అందిందని చెబుతాం, 30 రోజుల్లో పరిష్కరించడానికి ప్రయత్నిస్తాం).</li>
             </>
           ) : (
             <>
               <li>These terms follow <b>Indian law</b>; disputes fall under <b>Hyderabad, Telangana</b> courts&apos; jurisdiction.</li>
               <li>When terms update, we change the date on this page — small additions come with new features.</li>
-              <li>{POLICY_SUPPORT_EMAIL ? <>If you have a dispute — first email <b>{POLICY_SUPPORT_EMAIL}</b> (we acknowledge within 48 hours and try to resolve within 30 days).</> : <>If you have a dispute — first reach us through the support channel (we acknowledge within 48 hours and try to resolve within 30 days).</>}</li>
+              <li>If you have a dispute — first <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link> (we acknowledge within 48 hours and try to resolve within 30 days).</li>
             </>
           )}
         </ul>
@@ -254,13 +254,13 @@ export default function TermsPage() {
         <ul data-testid="terms-grievance-section">
           {te ? (
             <>
-              <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, {POLICY_SUPPORT_EMAIL ? <><b>{POLICY_SUPPORT_EMAIL}</b> కి email చెయ్యండి.</> : <>support channel ద్వారా చెప్పండి.</>} అన్ని ఫిర్యాదులు ఈ contact ద్వారానే వస్తాయి.</li>
+              <li>Referral, wallet, account లేదా ఈ terms గురించి ఫిర్యాదు ఉంటే, <Link href={SUPPORT_ROUTE} className="underline font-bold">సహాయ కేంద్రంలో ticket పెట్టండి</Link>. అన్ని ఫిర్యాదులు ఈ మార్గం ద్వారానే వస్తాయి.</li>
               <li>ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేస్తాం, 7 రోజుల్లో పరిష్కరిస్తాం. Referral commission నిలిపివేత లేదా reversal పై appeal చేస్తే, మీ account వివరాలతో మళ్ళీ review చేస్తాం.</li>
               <li>చెల్లింపు లేదా ప్లాన్ వివాదం అయితే §9 లో చెప్పిన గడువు వర్తిస్తుంది: 48 గంటల్లో అందిందని చెబుతాం, ఒక నెలలో పరిష్కరించడానికి ప్రయత్నిస్తాం.</li>
             </>
           ) : (
             <>
-              <li>For a complaint about referrals, your wallet, your account or these terms, {POLICY_SUPPORT_EMAIL ? <>email <b>{POLICY_SUPPORT_EMAIL}</b>.</> : <>use the support channel.</>} All grievances go through this contact.</li>
+              <li>For a complaint about referrals, your wallet, your account or these terms, <Link href={SUPPORT_ROUTE} className="underline font-bold">raise a ticket in the Help centre</Link>. All grievances go through this route.</li>
               <li>We acknowledge a complaint within 24 hours and resolve it within 7 days. If a referral commission is held or reversed you can appeal, and we will review it again with your account details.</li>
               <li>A dispute about a payment or a plan follows section 9: acknowledged within 48 hours, and we try to resolve it within one month.</li>
             </>
@@ -270,7 +270,7 @@ export default function TermsPage() {
 
       <section aria-labelledby="business-contact-heading" className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700">
         <h2 id="business-contact-heading" className="font-bold text-[#7A0C2E]">{te ? "Business contact వివరాలు" : "Business contact details"}</h2>
-        {POLICY_SUPPORT_EMAIL ? <p className="mt-3">Email: <LocaleAnchor className="underline break-all" href={`mailto:${POLICY_SUPPORT_EMAIL}`}>{POLICY_SUPPORT_EMAIL}</LocaleAnchor></p> : null}
+        <p className="mt-3">{te ? "సంప్రదింపు" : "Contact"}: <LocaleAnchor className="underline" href={SUPPORT_ROUTE}>{te ? "సహాయ కేంద్రం" : "Help centre"}</LocaleAnchor></p>
         {SITE_CONFIG.owner.name ? <p className="mt-2">{te ? "వ్యాపార సంప్రదింపు" : "Business contact"}: {SITE_CONFIG.owner.name}</p> : null}
         {SITE_CONFIG.owner.contactNumber ? <p className="mt-2"><LocaleAnchor className="underline" href={`tel:${SITE_CONFIG.owner.contactNumber}`}>{SITE_CONFIG.owner.contactNumber}</LocaleAnchor></p> : null}
         <p className="mt-3">{te ? "ఇవి సంప్రదింపు వివరాలు మాత్రమే. ఈ పేజీ డిజిటల్ సంతకం లేదా సేవా ఒప్పందం అంగీకారానికి రుజువు కాదు." : "These are contact details only. This page is not proof of a digital signature or acceptance of a service agreement."}</p>
