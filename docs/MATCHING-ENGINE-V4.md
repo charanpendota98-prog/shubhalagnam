@@ -57,11 +57,33 @@ site behaves exactly as it does today.
 - Ties between profiles created in the same second are broken by id instead of store order.
 - "N matched of M checked" now names the values behind each check.
 
+## The member's own religion rule
+
+The engine's default is the member's own faith. A member can open the list with
+`show_other_religions: true` in their saved preferences; the save route stores it.
+Absent means own faith only.
+
+- A cross-faith pair is scored only on the fields both faiths share. One faith's
+  fields are never scored against a member of another faith, even when the pair
+  is shown.
+- Another faith's profile never outranks one of the member's own, however well it
+  scores: the section boundary is decided in `rank_key`, not in the client.
+- Each cross-faith row carries `fit.other_religion: true`, so the screen can put
+  it in its own labelled section.
+- A profile that states no religion is never shown, opt-in or not.
+
+Why this shape: the alternative, an operator flag that switches the whole site,
+turns a member's own decision into a release event and empties lists for members
+who would rather see everyone. The preference is the same rule the category
+leads with, and it can ship with the UI milestone without a flag flip.
+
 ## Tests
 
-- `backend/tests/test_match_engine_v4.py` — 21 behaviour tests: multi-select, must-have
+- `backend/tests/test_match_engine_v4.py` — 26 behaviour tests: multi-select, must-have
   versus nice-to-have, faith scoping (Hindu/Muslim/Christian), stale community choices,
-  determinism under shuffling, count-first ordering, tie-breaks, reason values.
+  determinism under shuffling, count-first ordering, tie-breaks, reason values,
+  and the member's religion rule (default own faith, opt-in marks and never
+  outranks, cross-faith pairs scored only on shared fields).
 - `backend/tests/test_match_guard_coupling.py` — 15 tests pinning both eligibility paths
   on one matrix, flag off (today's verdicts) and flag on (engine decides). Verified by
   mutation: breaking either path fails it.
@@ -73,6 +95,8 @@ site behaves exactly as it does today.
   has no route to the member store (no SSH key, no dump, `/api/public/window` is off), so
   `qa/matching-v2/shadow_report.py` ran on a synthetic corpus. On the server:
   `MANA_VIVAHA_MATCH_FIT_ENABLED=1 python3 qa/matching-v2/shadow_report.py --store <TSAP_DB_FILE> --viewer <TSAP_ID>`
+- No switch for `show_other_religions` in the UI yet, so no member can set it until
+  the UI milestone. The engine's default is own faith only.
 - No sect or denomination input in the UI yet, so those fields stay blank until the UI
   milestone; the engine treats a blank as unknown, never as a mismatch.
 - Telugu copy for any new field labels.

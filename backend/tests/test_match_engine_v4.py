@@ -248,3 +248,52 @@ class TestRankingBehaviour(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMemberControlsReligion(unittest.TestCase):
+    """The member decides whether they see other faiths; the default is their own.
+
+    Every serious site in this category asks religion as a preference with the
+    default on, not as an operator flag. This is that rule in the engine: absent
+    means own faith only, an explicit true opens the list, and another faith's
+    profile never outranks one of the member's own.
+    """
+
+    def test_absent_means_own_faith_only(self):
+        r = MF.evaluate_fit(prefs(), cand(religion="Muslim", caste="Sheikh"),
+                            viewer_religion="Hindu")
+        self.assertFalse(r["eligible"])
+        self.assertEqual(r["reason"], "religion")
+
+    def test_an_explicit_opt_in_shows_another_faith_and_marks_it(self):
+        p = prefs(show_other_religions=True, castes=["Kamma", "Sheikh"])
+        r = MF.evaluate_fit(p, cand(religion="Muslim", caste="Sheikh"), viewer_religion="Hindu",
+                            confirmed=["districts"])
+        self.assertTrue(r["eligible"])
+        self.assertTrue(r["other_religion"])
+        self.assertEqual(r["checks"][0]["status"], "met")
+
+    def test_a_cross_faith_pair_is_never_scored_on_one_faiths_fields(self):
+        p = prefs(show_other_religions=True, castes=["Kamma", "Sheikh"],
+                  confirmed=["stars", "dosham", "sects", "districts"],
+                  stars=["Rohini"], dosham="No", sects=["Sunni"])
+        r = MF.evaluate_fit(p, cand(religion="Muslim", caste="Sheikh", star="Rohini",
+                                    dosham="No", sect="Sunni", district="Hyderabad"),
+                            viewer_religion="Hindu", confirmed=p["confirmed"])
+        self.assertEqual({c["key"] for c in r["checks"]}, {"districts"})
+
+    def test_own_faith_always_outranks_another_faith_however_it_scores(self):
+        p = prefs(show_other_religions=True, castes=["Kamma", "Sheikh"])
+        own = cand(tsap_id="OWN", district="Karimnagar", education="B.Sc", diet="Non-Vegetarian",
+                   created_at="2026-11-01T00:00:00", completeness=5)
+        other = cand(tsap_id="OTHER", religion="Muslim", caste="Sheikh", district="Hyderabad",
+                     education="B.Tech", diet="Vegetarian",
+                     created_at="2026-12-20T00:00:00", completeness=100)
+        ordered = MF.order_candidates(p, [other, own], viewer_religion="Hindu",
+                                      confirmed=ALL, best_fit=True)
+        self.assertEqual([i["candidate"]["tsap_id"] for i in ordered["items"]], ["OWN", "OTHER"])
+
+    def test_an_unstated_religion_is_still_never_shown(self):
+        p = prefs(show_other_religions=True)
+        r = MF.evaluate_fit(p, cand(religion=""), viewer_religion="Hindu")
+        self.assertFalse(r["eligible"])
