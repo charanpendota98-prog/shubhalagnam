@@ -385,6 +385,21 @@ PREFERENCE_LABELS: FrozenSet[str] = frozenset({
     "Yadava (Any)",
 })
 
+#: Telugu names that two catalogue values legitimately share, and only these.
+#:
+#: A shared name is normally a copy-paste defect: the map is keyed by (parent, value),
+#: so a row copied from its neighbour and left behind would name one community with
+#: another's word, and no count anywhere would change. Three pairs share a name because
+#: they ARE one name: Ediga and Idiga are two spellings of ఈడిగ, Choudary and Chowdary of
+#: చౌదరి, and "Caste No Bar" and "Intercaste" are two labels for the same idea. Naming
+#: them here is what makes the difference between a decision and an accident, and the
+#: guard fails on any sharing that is not on this list.
+SHARED_NAMES: Dict[str, Tuple[str, ...]] = {
+    "ఈడిగ": ("Ediga", "Idiga"),
+    "చౌదరి": ("Choudary", "Chowdary"),
+    "కుల పట్టింపు లేదు": ("Caste No Bar", "Intercaste"),
+}
+
 #: Rows with no acceptable Telugu source yet, as (parent, sub-community). Derived, never hand-written.
 UNSOURCED: FrozenSet[Tuple[str, str]] = frozenset(
     (parent, subcaste)

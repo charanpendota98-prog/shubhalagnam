@@ -118,6 +118,29 @@ class SubCommunityLabelTests(unittest.TestCase):
         self.assertEqual(sorted(L.PREFERENCE_LABELS & mapped), [],
                          "a preference label is also a mapped community name")
 
+    def test_no_two_communities_share_a_telugu_name_by_accident(self) -> None:
+        """One Telugu name for two communities is a silent merge.
+
+        The map is keyed by (parent, value), so a row copied from its neighbour and left
+        behind would name one community with another's word, and every count would stay
+        the same. Three pairs share a name because they are one name spelled two ways,
+        or two labels for one idea; SHARED_NAMES declares them, and anything else that
+        shares a name is a defect rather than a decision.
+
+        Composed rows are excluded because their name is branch plus parent by
+        construction, and unsourced rows because they print their own English value.
+        """
+        by_name: dict[str, set[str]] = {}
+        for parent, value in sorted(L.ALL_VALUES):
+            printed = L.telugu_for(parent, value)
+            if printed == value or value in L.COMPOSED:
+                continue
+            by_name.setdefault(printed, set()).add(value)
+
+        shared = {name: tuple(sorted(values)) for name, values in by_name.items() if len(values) > 1}
+        self.assertEqual(shared, dict(L.SHARED_NAMES),
+                         "a Telugu name is shared by communities that are not declared as one name")
+
     def test_the_frontend_copy_is_the_same_map(self) -> None:
         """The card is rendered by the frontend, so there are two copies.
 
