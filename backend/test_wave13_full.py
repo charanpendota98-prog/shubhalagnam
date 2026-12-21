@@ -132,6 +132,7 @@ check("C0 3 register", all([BID, G1, G2]), (BID, G1, G2))
 for _u in main.DB_USERS:
     if _u.get("tsap_id") in (BID, G1, G2):
         _u["is_approved"] = True
+        _u["status"] = "approved"
 g1_user = next(u for u in main.DB_USERS if u["tsap_id"] == G1)
 credits_before = int(g1_user.get("credits", 0) or 0)
 ib = client.post("/api/interest/send", json={"from_id": G1, "to_id": BID})
