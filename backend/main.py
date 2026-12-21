@@ -1276,6 +1276,15 @@ def control_story_action(story_id: str, payload: dict, request: Request):
     d = payload or {}
     action = str(d.get("action", "")).strip().lower()
     note = str(d.get("note", "")).strip()
+    story = next((x for x in A11.STORIES if x.get("story_id") == story_id), None)
+    if not story:
+        raise HTTPException(404, "⚠️ Story దొరకలేదు — ID సరి చూడండి")
+    if not story_is_actionable(story):
+        raise HTTPException(409, {
+            "reason": "story_closed",
+            "story_status": str(story.get("status", "")),
+            "message_en": "This story cannot take a decision: it already has one, or its member's record is closed.",
+        })
     try:
         updated = A11.review_story(story_id, action, note)
         CONTROL_AUTH.audit("control_story_action", item["username"], request,
@@ -6193,6 +6202,21 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     user["status"] = "deleted"
     user["is_approved"] = False
     user["is_active"] = False
+    # A deleted member's stories come down with the account. The sweep never looked at
+    # them: a story carries the member's tsap_id and their couple names, so leaving it
+    # published would keep a removed member's words on the site. Marked "removed" rather
+    # than deleted from the list, because story ids are derived from len(STORIES) and
+    # removing a row would let the next story reuse a published id.
+    _stories_removed = 0
+    for _story in A11.STORIES:
+        if str(_story.get("tsap_id", "")).strip().upper() == clean_id:
+            _story["status"] = "removed"
+            _stories_removed += 1
+    if _stories_removed:
+        try:
+            A11.save_stories()
+        except Exception:
+            pass
     user["deleted_at"] = datetime.utcnow().isoformat()
     user["deletion_reason"] = reason
     user["deletion_feedback"] = feedback
@@ -9284,6 +9308,30 @@ def is_actionable(user: Dict[str, Any]) -> bool:
     if user.get("is_banned"):
         return False
     return str(user.get("status", "") or "").strip().lower() not in CLOSED_MEMBER_STATUSES
+
+
+def _story_member(story: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tid = str(story.get("tsap_id", "") or "").strip().upper()
+    return next((u for u in DB_USERS if str(u.get("tsap_id", "")).strip().upper() == tid), None)
+
+
+def story_is_actionable(story: Dict[str, Any]) -> bool:
+    """Can a decision be written onto this story?
+
+    Two conditions, because a story has a state of its own and a member behind it.
+    1. The story must still be pending. A decision that can be silently overwritten is
+       not a decision: an approved story could be approved again and a rejected one
+       flipped, each time rewriting reviewed_at and review_note with no record that the
+       decision changed.
+    2. The member must be open - the same is_actionable() the member routes use, called
+       rather than re-derived. A story from a deleted member must never be approved, and
+       one from a married_fixed member must not enter the queue as though they were
+       available.
+    """
+    if str(story.get("status", "") or "").strip().lower() != "pending":
+        return False
+    member = _story_member(story)
+    return bool(member) and is_actionable(member)
 
 
 def _admin_guard(request: Request, write: bool = False) -> Dict[str, Any]:
@@ -13445,8 +13493,15 @@ def admin_story_action(story_id: str, payload: dict = None, request: Request = N
     """💑 Admin: story approve/reject (approve → share text ready)."""
     require_admin(request)
     d = payload or {}
-    if not next((s for s in A11.STORIES if s.get("story_id") == story_id), None):
+    story = next((s for s in A11.STORIES if s.get("story_id") == story_id), None)
+    if not story:
         raise HTTPException(404, "Story dorakaledu: %s" % story_id)
+    if not story_is_actionable(story):
+        raise HTTPException(409, {
+            "reason": "story_closed",
+            "story_status": str(story.get("status", "")),
+            "message_en": "This story cannot take a decision: it already has one, or its member's record is closed.",
+        })
     try:
         rec = A11.review_story(story_id, str(d.get("action", "")), str(d.get("note", "")))
     except RuntimeError as exc:
