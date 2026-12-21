@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import FitChoicesPanel from "@/components/FitChoicesPanel";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { apiGet } from "@/lib/api";
 import { firstName } from "@/lib/names";
 import { useLang } from "@/lib/lang";
@@ -61,13 +62,25 @@ export default function FitMatchesPanel() {
           ))}
         </div>
       </div>
+      {/* One region for the list read, above the loading/error/rows branches so
+          it survives the transition. The loading line below used to carry
+          role="status" and unmount with the spinner, so a screen reader user
+          heard "Loading…" and then nothing when the rows arrived. */}
+      <ListStatusAnnouncer
+        testId="status-fit-matches"
+        state={st.seq === 0 ? "idle" : state === "loading" ? "loading" : state === "error" ? "error" : "ready"}
+        loading={te ? "మీ ప్రాధాన్యతల జాబితా లోడ్ అవుతోంది." : "Loading your preference matches."}
+        loaded={rows.length === 0
+          ? (te ? "జాబితా లోడ్ అయింది. ఇప్పుడు సరిపోలే ప్రొఫైల్స్ లేవు." : "Preference matches loaded. There are none right now.")
+          : (te ? `జాబితా లోడ్ అయింది: ${rows.length}.` : `Preference matches loaded: ${rows.length}.`)}
+      />
       <FitChoicesPanel myId={myId} onSaved={() => void load(myId, choice)} />
       <p className="mt-1 text-[11px] text-slate-600">
         {te ? "ఇది మీరు నిర్ధారించిన ఎంపికలతో పోల్చిన లెక్క మాత్రమే, అంచనా కాదు." : "This only compares the choices you confirmed. It is not a prediction."}
       </p>
       {choice === "best_fit" && !st.fitAvailable ? <p className="mt-2 text-[12px] text-slate-700" role="status">{copy.unavailable}</p> : null}
       {hiddenLine ? <p className="mt-2 text-[12px] font-bold text-slate-800">{hiddenLine}</p> : null}
-      {state === "loading" ? <p className="mt-3 text-[12px] text-slate-600" role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p> : null}
+      {state === "loading" ? <p className="mt-3 text-[12px] text-slate-600">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p> : null}
       {state === "error" ? (
         <p className="mt-3 text-[12px] text-slate-700" role="alert">
           {te ? "లిస్ట్ లోడ్ కాలేదు." : "Could not load the list."}{" "}
