@@ -209,7 +209,57 @@ check("the member is still told how many tries are left",
 main.DB_OTPS.pop("9000000008", None)
 
 # ---------------------------------------------------------------------------
-# 7. Nothing above turned the feature on.
+# 7. The 3am question: what happened, to whom, and why.
+# ---------------------------------------------------------------------------
+print("\n=== 7. the observability route answers it ===")
+with patch.object(main, "_is_production_environment", return_value=False), \
+     patch.object(main, "otp_channel_send", return_value={"ok": True, "channel": "email"}), \
+     patch.object(main, "_persist_core_state", return_value=True):
+    send("9000000010")          # success
+with patch.object(main, "_is_production_environment", return_value=False), \
+     patch.object(main, "otp_channel_send", return_value={"ok": False, "channel": "wa", "detail": "no_channel_configured"}):
+    send("9000000011")          # delivery failure
+main.DB_OTPS["9000000012"] = {
+    "code_hash": main._otp_digest("1234"),
+    "expires": (datetime.utcnow() + timedelta(minutes=5)).isoformat(),
+    "tries": 0,
+    "sent_at": datetime.utcnow().isoformat(),
+    "purpose": "login",
+    "history": [],
+}
+client.post("/api/otp/verify", json={"phone": "9000000012", "code": "1234"})  # success
+client.post("/api/otp/verify", json={"phone": "9000000013", "code": "1234"})  # no code issued
+
+_admin = {"x-admin-key": main.TSAP_ADMIN_KEY}
+res = client.get("/api/admin/otp/observability?minutes=60", headers=_admin)
+_payload = res.json() if res.status_code == 200 else {}
+check("the observability route answers for staff", res.status_code == 200, res.status_code)
+check("sends are counted with failures separated",
+      _payload.get("sends", {}).get("total", 0) >= 2 and _payload.get("sends", {}).get("failed", 0) >= 1, _payload.get("sends"))
+check("verifies are counted with failures separated",
+      _payload.get("verifies", {}).get("total", 0) >= 2 and _payload.get("verifies", {}).get("failed", 0) >= 1, _payload.get("verifies"))
+check("the most common reason is named, with its specific cause",
+      any(r.get("event") == "otp_delivery_failed" and r.get("reason") == "no_channel_configured"
+          for r in _payload.get("top_reasons", [])), _payload.get("top_reasons"))
+_rows = _payload.get("recent", [])
+check("each record carries outcome, reason, member, timestamp and first-or-resend",
+      bool(_rows) and all(k in _rows[0] for k in ("ts", "kind", "outcome", "reason", "member", "phone_last4", "resend")),
+      _rows[0] if _rows else None)
+check("a success and a failure are distinguishable in the same trace",
+      {r["outcome"] for r in _rows} >= {"ok", "failed"}, {r["outcome"] for r in _rows})
+check("no record carries the code or the full number",
+      "code" not in (_rows[0] if _rows else {}) and all("9000000010" not in str(r) for r in _rows),
+      _rows[0] if _rows else None)
+# The guard is require_admin; in a dev-mode test it passes by design, so the
+# check is that the route actually calls it rather than that dev refuses.
+from fastapi import HTTPException as _HTTPException  # noqa: E402
+with patch.object(main, "require_admin", side_effect=_HTTPException(status_code=403, detail="staff only")):
+    _guarded = client.get("/api/admin/otp/observability")
+check("the route is behind require_admin",
+      _guarded.status_code == 403, _guarded.status_code)
+
+# ---------------------------------------------------------------------------
+# 8. Nothing above turned the feature on.
 # ---------------------------------------------------------------------------
 print("\n=== 7. the feature is still off ===")
 check("phone_otp is still False in the policy",
