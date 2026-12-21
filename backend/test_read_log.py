@@ -33,6 +33,23 @@ import profile_grants as G
 from fastapi.testclient import TestClient
 from PIL import Image
 
+# THE FLUSH CONTRACT THESE WINDOWS REST ON, and it is a side effect rather than a design.
+# GET /api/profile/{id}/grants/log flushes the buffered rows before it answers. Four of the
+# five measured windows below (2, 3a, 3d, 6) open with that GET and close with another, and
+# they are correct today only because of it: a read that writes rows leaves them buffered
+# until something flushes, so a window that did not open with a flush would count the
+# previous read's rows as its own.
+#
+# Measured rather than assumed: a read, then a GET with no explicit flush, then an explicit
+# flush, took the row count 0, then 2, then 2. The GET is what flushed it.
+#
+# 3b is the one window that does not rest on the GET, because it had exactly this bug: the
+# plain read's rows landed inside the blocked window and would have read as a disclosure
+# that never happened. It calls G.flush_views() before its window instead.
+#
+# If the log endpoint ever stops flushing on read, those four windows break silently. They
+# still pass; they just stop measuring what they say they measure.
+
 OWNER, VIEWER, OTHER, PENDING = "SYNRL1", "SYNRL2", "SYNRL3", "SYNRL4"
 
 
