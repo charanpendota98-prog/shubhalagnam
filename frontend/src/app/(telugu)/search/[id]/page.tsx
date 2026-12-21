@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CHANNEL_STATS } from "@/lib/channels";
 import { serializeJsonLd } from "@/lib/safe-json-ld";
+import { serverReadNoStore } from "@/lib/server-read.mjs";
 import ProfileView from "./ProfileView";
 
 /**
@@ -34,7 +35,11 @@ async function siteBase(): Promise<string> {
 
 async function fetchProfile(id: string) {
   try {
-    const r = await fetch(`${BACKEND}/api/search/${encodeURIComponent(id)}`, { cache: "no-store" });
+    /* No cache on purpose: a profile can be deleted or withdrawn between renders, and this
+       is what its share link's title, description and OG image are built from. The read
+       carries the render deadline (lib/server-read.mjs), so a backend that accepts the
+       connection and never answers costs this page its profile metadata, not its render. */
+    const r = await serverReadNoStore(`${BACKEND}/api/search/${encodeURIComponent(id)}`);
     if (!r.ok) return null;
     const d = await readApiJson(r);
     return (d && (d.profile || d)) as Record<string, any> | null;
@@ -57,7 +62,7 @@ const PROFILE_NOT_FOUND = /profile[^.]*not found/i;
 
 export async function profileState(id: string): Promise<"found" | "missing" | "unknown"> {
   try {
-    const r = await fetch(`${BACKEND}/api/search/${encodeURIComponent(id)}`, { cache: "no-store" });
+    const r = await serverReadNoStore(`${BACKEND}/api/search/${encodeURIComponent(id)}`);
     if (r.status === 404) {
       const body = await r.text();
       let detail = "";

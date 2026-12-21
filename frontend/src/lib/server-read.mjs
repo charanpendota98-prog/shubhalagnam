@@ -10,9 +10,15 @@
  *
  * The deadline is not a parameter and cannot be switched off. Every call gets it, so a
  * new call site cannot arrive without one by forgetting an option - which is how the
- * reads this replaces were written. The cache dial is a parameter, because it is a
- * different decision: 300s is the site's five-minute staleness for public copy, and the
- * portal routes keep the 60s they already had. Only the deadline is fixed.
+ * reads this replaces were written. The cache dial is the caller's, because it is a
+ * different decision: 300s is the site's five-minute staleness for public copy, the
+ * portal routes keep the 60s they already had, and the profile reads below must not be
+ * cached at all. Only the deadline is fixed.
+ *
+ * Two shapes, one deadline. serverRead caches on a revalidate dial; serverReadNoStore
+ * caches nothing, for a read whose answer has to be this render's answer (a profile that
+ * may have just been deleted). Splitting them keeps the difference visible at the call
+ * site instead of hiding it in a boolean, and both take the same constant.
  *
  * 800ms is the number for this class: every one of these reads is a loopback call to a
  * small JSON endpoint on the same box that answers in single-digit milliseconds, so
@@ -35,6 +41,15 @@ export function serverRead(url, { revalidate = SERVER_READ_REVALIDATE_S, headers
   return fetch(url, {
     ...(headers ? { headers } : {}),
     next: { revalidate },
+    signal: AbortSignal.timeout(SERVER_READ_DEADLINE_MS),
+  });
+}
+
+/** The same deadline, with no cache: for a read whose answer must be this render's. */
+export function serverReadNoStore(url, { headers } = {}) {
+  return fetch(url, {
+    ...(headers ? { headers } : {}),
+    cache: "no-store",
     signal: AbortSignal.timeout(SERVER_READ_DEADLINE_MS),
   });
 }
