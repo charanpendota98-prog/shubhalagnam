@@ -14923,6 +14923,31 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
 # ============================================================================
 # WAVE 35 - ADMIN OPS (profiles queue + ban + stories queue)
 # ============================================================================
+@app.get("/api/admin/members-without-email")
+def api_admin_members_without_email(request: Request):
+    """Who cannot recover a forgotten password, as a count and a list of ids.
+
+    Email is required at registration since it became the only free recovery channel,
+    but every member who registered before that has none, and nothing in the admin
+    surface could see them: /api/admin/profiles returns 29 fields per member and email
+    is not one of them, so the size of the problem could only be read from the store
+    itself. This is that read, and it is deliberately narrow - ids and dates, no names,
+    no contact details, and nothing that sends anything to anyone.
+    """
+    require_admin(request, staff_ok=True)
+    rows = []
+    for u in DB_USERS:
+        if str(u.get("email", "") or "").strip():
+            continue
+        rows.append({
+            "tsap_id": str(u.get("tsap_id", "")),
+            "created_at": str(u.get("created_at", "") or u.get("registered_at", "") or ""),
+            "has_verified_email": bool(u.get("email_verified")),
+        })
+    rows.sort(key=lambda r: r["created_at"])
+    return {"success": True, "count": len(rows), "total_members": len(DB_USERS), "members": rows}
+
+
 @app.get("/api/admin/profiles")
 def api_admin_profiles(
     request: Request,
