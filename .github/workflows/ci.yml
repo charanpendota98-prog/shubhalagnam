@@ -273,6 +273,40 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Drop apt sources this job does not need and cannot rely on
+        # WHY THIS EXISTS. On 664 (head f01bc0f5) viewport shard 4 died before it ran a
+        # test, with "E: Failed to fetch
+        # https://packages.microsoft.com/ubuntu/26.04/prod/dists/resolute/InRelease 403
+        # Forbidden", then "Failed to install browsers", "Installation process exited
+        # with code: 100". The step below calls `apt-get update` through
+        # `playwright install --with-deps`, so one unreachable third-party source takes
+        # the whole browser suite down - on every shard and in this axe job, on every run.
+        #
+        # The durable fix is not to wait for that feed to behave: neither job needs a
+        # Microsoft package, so any source pointing at it is removed before apt is
+        # touched. The backend job already pins apt to the Ubuntu archive for the same
+        # class of failure (its ffmpeg install, 2026-12-11); this is the same idea one
+        # layer up, because Playwright's own --with-deps is what runs apt here.
+        #
+        # Pinning the runner image would also work and would go stale. Removing the
+        # source keeps the image current and makes the job independent of a feed it does
+        # not use.
+        run: |
+          set -euo pipefail
+          removed=0
+          for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+            [ -f "$f" ] || continue
+            if grep -qi 'packages\.microsoft\.com' "$f"; then
+              echo "removing $f (packages.microsoft.com is not needed by this job)"
+              sudo rm -f "$f"
+              removed=$((removed + 1))
+            fi
+          done
+          echo "removed ${removed} apt source file(s) pointing at packages.microsoft.com"
+          # Prove the remaining sources are readable here, rather than discovering it
+          # inside Playwright's install where the error is buried in
+          # "Installation process exited with code: 100".
+          sudo apt-get update -o Acquire::Retries=3
       - name: Install Chromium for strict browser tests
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
@@ -445,6 +479,40 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Drop apt sources this job does not need and cannot rely on
+        # WHY THIS EXISTS. On 664 (head f01bc0f5) viewport shard 4 died before it ran a
+        # test, with "E: Failed to fetch
+        # https://packages.microsoft.com/ubuntu/26.04/prod/dists/resolute/InRelease 403
+        # Forbidden", then "Failed to install browsers", "Installation process exited
+        # with code: 100". The step below calls `apt-get update` through
+        # `playwright install --with-deps`, so one unreachable third-party source takes
+        # the whole browser suite down - on every shard and in this axe job, on every run.
+        #
+        # The durable fix is not to wait for that feed to behave: neither job needs a
+        # Microsoft package, so any source pointing at it is removed before apt is
+        # touched. The backend job already pins apt to the Ubuntu archive for the same
+        # class of failure (its ffmpeg install, 2026-12-11); this is the same idea one
+        # layer up, because Playwright's own --with-deps is what runs apt here.
+        #
+        # Pinning the runner image would also work and would go stale. Removing the
+        # source keeps the image current and makes the job independent of a feed it does
+        # not use.
+        run: |
+          set -euo pipefail
+          removed=0
+          for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+            [ -f "$f" ] || continue
+            if grep -qi 'packages\.microsoft\.com' "$f"; then
+              echo "removing $f (packages.microsoft.com is not needed by this job)"
+              sudo rm -f "$f"
+              removed=$((removed + 1))
+            fi
+          done
+          echo "removed ${removed} apt source file(s) pointing at packages.microsoft.com"
+          # Prove the remaining sources are readable here, rather than discovering it
+          # inside Playwright's install where the error is buried in
+          # "Installation process exited with code: 100".
+          sudo apt-get update -o Acquire::Retries=3
       - name: Install Chromium for strict browser tests
         run: npx playwright install --with-deps chromium
       - name: Build and verify delayed server pricing snapshots
