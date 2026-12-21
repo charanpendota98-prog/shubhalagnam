@@ -149,7 +149,7 @@ _SYN_RAW = {
     "c_password": "password pwd passcode pass పాస్‌వర్డ్ పాస్వర్డ్",
     "c_photo": "photo photos picture pictures pic pics image images foto ఫోటో ఫొటో",
     "c_profile": "profile profiles biodata bio account ప్రొఫైల్",
-    "c_contact": "contact number numbers phone mobile nambar nambaru నంబర్ ఫోన్",
+    "c_contact": "contact number numbers phone mobile nambar nambaru సంప్రదించడానికి సంప్రదించండి sampradinchadaniki sampradinchadam నంబర్ ఫోన్",
     "c_support": "support helpline customercare care complaint complaints grievance ఫిర్యాదు సపోర్ట్",
     "c_human": "human person agent manishi manishitho representative executive మనిషి ఏజెంట్",
     "c_delete": "delete remove erase teeseyali teeyali tholagimpu close cancel deactivate shutdown shut "
@@ -162,7 +162,7 @@ _SYN_RAW = {
     "c_plan": "plan plans package packages subscription ప్లాన్",
     "c_credit": "credit credits request requests interest ఇంటరెస్ట్ క్రెడిట్",
     "c_free": "free ucitam uchitam ఉచితం ఉచిత",
-    "c_verify": "verify verified verification verifying genuine authentic real nijamaina nijamena నిజమైన",
+    "c_verify": "verify verified verification verifying genuine authentic real nijamaina nijamena verifai viripai వెరిఫై నిజమైన",
     "c_forgot": "forgot forget forgotten marchipoyanu marchipoya marchipoyam marchipoyaanu మర్చిపోయాను",
     "c_edit": "edit update change modify marchali marchu marchukovacha మార్చాలి",
     "c_invoice": "invoice receipt bill gst gstin రసీదు బిల్లు",
@@ -174,6 +174,14 @@ _SYN_RAW = {
     "c_greet": "hi hello hai hey namaste namaskaram hola హాయ్ నమస్తే",
     "c_qr": "qr barcode క్యూఆర్",
     "c_leave": "povali poovali vellali velali పోవాలి వెళ్లాలి",
+    # What a thing costs is its own intent. While these words sat inside c_pay, a
+    # price question read as a payment question and "what does it cost to contact
+    # someone" answered with the contact card instead of the plan card.
+    "c_price": "cost costs price prices charge charges fee fees rate rates kharchu ఖర్చు ధర రేటు ఛార్జ్",
+    # Meeting safely is its own intent too: "meet" and "safely" are the member's
+    # words for it and nothing else in the vocabulary carried them.
+    "c_meet": "meet meeting met కలవాలి కలిసే కలిసేటప్పుడు కలిసినప్పుడు ముఖాముఖి",
+    "c_safe": "safe safely safety unsafe భద్రంగా సురక్షితంగా సురక్షితమా",
 }
 SYNONYMS: Dict[str, str] = {}
 for _concept, _words in _SYN_RAW.items():
@@ -366,12 +374,19 @@ def _precedence(scored: List[Tuple[float, str]], qset: set, ix: Dict) -> List[Tu
         scored = keep + below
     return scored
 
+# A card that only makes sense when the member names its subject: the bureau plan
+# card was answering "is there a separate plan for second marriage" because it
+# shares the words "plan" and "marriage" with the question.
+_REQUIRE_ANY_EXTRA: Dict[str, List[str]] = {
+    "bureau": ["bureau", "bureaus", "buro", "బ్యూరో"],
+    "vendors": ["vendor", "vendors", "business", "shop", "listing", "catering", "photographer", "advertise", "వెండర్"],
+}
 
 _REQUIRE_CACHE: Dict[str, set] = {}
 
 
 def _topic_ok(cid: str, qset) -> bool:
-    need = KB.REQUIRE_ANY.get(cid)
+    need = KB.REQUIRE_ANY.get(cid) or _REQUIRE_ANY_EXTRA.get(cid)
     if not need:
         return True
     if cid not in _REQUIRE_CACHE:
@@ -379,30 +394,60 @@ def _topic_ok(cid: str, qset) -> bool:
     return bool(qset & _REQUIRE_CACHE[cid])
 
 
+def _grounded(cid: str, qset: set, matched: Dict[str, int], qlen: int, dice: float) -> bool:
+    """One shared word is not a match.
+
+    A card may answer only when the member's words reached it on a concept
+    (c_*) or on at least two of their own words. A single shared word is a
+    coincidence of vocabulary, and answering it is how "what is a Pelli
+    Choopulu" came back with the hide-profile card.
+    """
+    if matched.get(cid, 0) >= 2:
+        return True
+    tf = get_index()["tfs"][cid]
+    if any(t in tf for t in qset if t.startswith("c_")):
+        return True
+    # A single shared word can answer only when it is the whole question ("refund").
+    # In a longer question one shared word is a coincidence of vocabulary, and that
+    # is how "what is a Pelli Choopulu" came back with the hide-profile card.
+    # A close phrasing match ("how do i hide my profile") is its own evidence even
+    # when only one word is shared; a loose one is not.
+    return qlen <= 1 or dice >= 0.6
+
+
 def search(query: str, top_n: int = 3) -> Dict:
     ix = get_index()
     q_raw = tokens(query)
     q: List[str] = []
+    exact: set = set()
     oov = 0
     for t in q_raw:
         f = _fix_token(t, ix)
         if f is None:
             oov += 1
         else:
+            if t in ix["idf"]:
+                exact.add(f)
             q.append(f)
     if not q:
         return {"ranked": [], "coverage": 0.0, "oov": oov, "tokens": q_raw}
     qset = set(q)
-    total_mass = sum(ix["idf"][t] for t in qset) + oov * OOV_PENALTY * ix["max_idf"]
+    # A word the bot only reached by guessing a misspelling is not a word the
+    # member used, so it does not count against the card either.
+    total_mass = sum(ix["idf"][t] for t in (exact or qset)) + oov * OOV_PENALTY * ix["max_idf"]
     scored: List[Tuple[float, str]] = []
     dice: Dict[str, float] = {}
+    matched: Dict[str, int] = {}
     for cid, tf in ix["tfs"].items():
         dl = ix["len"][cid]
         s = 0.0
+        hit = 0
         for t in q:
             f = tf.get(t, 0)
             if f:
+                hit += 1
                 s += ix["idf"][t] * (f * (_K1 + 1)) / (f + _K1 * (1 - _B + _B * dl / ix["avgdl"]))
+        matched[cid] = hit
         # Phrase similarity: best Dice overlap with any question variant of the card.
         best = 0.0
         for v in ix["variants"][cid]:
@@ -412,7 +457,9 @@ def search(query: str, top_n: int = 3) -> Dict:
         dice[cid] = best
         scored.append((s + DICE_WEIGHT * best if s > 0 else 0.0, cid))
     # A card that answers one narrow question must not win on a different question that shares a word with it.
-    scored = [(s, cid) for s, cid in scored if _topic_ok(cid, qset)]
+    kept = [(s, cid) for s, cid in scored if _topic_ok(cid, qset) and _grounded(cid, qset, matched, len(q_raw), dice[cid])]
+    filtered = len([1 for s, cid in scored if s > 0]) - len([1 for s, cid in kept if s > 0])
+    scored = kept
     scored.sort(reverse=True)
     scored = _precedence(scored, qset, ix)
     ranked = [(cid, s) for s, cid in scored[:top_n] if s > 0]
@@ -422,7 +469,7 @@ def search(query: str, top_n: int = 3) -> Dict:
         return sum(ix["idf"][t] for t in qset if t in tf) / total_mass if total_mass else 0.0
 
     cov = coverage(ranked[0][0]) if ranked else 0.0
-    return {"ranked": ranked, "coverage": cov, "oov": oov, "tokens": q_raw,
+    return {"ranked": ranked, "coverage": cov, "oov": oov, "tokens": q_raw, "filtered": filtered,
             "dice": dice.get(ranked[0][0], 0.0) if ranked else 0.0}
 
 
@@ -752,7 +799,7 @@ def answer(message: str) -> Dict:
     handoff = wants_handoff(red)
     if level == "low":
         # No overlap with the KB at all is off-topic; some overlap but weak is "unsure".
-        kind = "off_topic" if not res["ranked"] else "unsure"
+        kind = "off_topic" if not res["ranked"] and not res.get("filtered") else "unsure"
         text = _refusal(kind)
         cards: List[Dict] = []
         if kind == "unsure":
