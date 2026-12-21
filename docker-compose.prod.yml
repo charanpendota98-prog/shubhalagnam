@@ -10,6 +10,13 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       target: prod
+    # KEEP --workers AT 1. The one-time codes behind /api/otp/verify live in
+    # DB_OTPS, which is a dict in this process and is not shared or persisted for
+    # that purpose: a code issued by one worker cannot be verified by another, so
+    # raising this number silently breaks every phone verification. If workers
+    # are ever raised, the store has to move first; until then the
+    # otp_verify_no_code counter in the abuse snapshot is how the breakage shows
+    # up instead of being invisible.
     command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--log-config", "/app/logging_privacy.json"]
     init: true
     restart: unless-stopped
