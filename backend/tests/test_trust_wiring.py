@@ -72,7 +72,9 @@ REG = {
 
 
 def _register(client, phone: str, name: str, photo: bytes, email: str = "", extra=None):
-    data = dict(REG, phone=phone, full_name=name, **({"email": email} if email else {}))
+    # The route requires an address; a test that is about the address passes its own and this
+    # only supplies the one the fixture would otherwise be missing.
+    data = dict(REG, phone=phone, full_name=name, **({"email": email or f"trust-wiring-{phone}@example.invalid"}))
     data.update(extra or {})
     return client.post("/api/register", data=data,
                        files={"photo_file": ("fixture.jpg", photo, "image/jpeg")})
