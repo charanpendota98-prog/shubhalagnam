@@ -3708,6 +3708,7 @@ html[data-lang="te"] .wedding-note h2{font-family:inherit;line-height:1.55;font-
 .wedding-editorial__edition{display:flex;gap:18px;align-items:center;color:#d9c3a1;font-size:10px;letter-spacing:.22em;margin-bottom:42px;}
 .wedding-editorial__edition span:first-child{color:#bfa585;}
 .wedding-editorial .wedding-eyebrow{color:#e2c49a;font-size:10px;letter-spacing:.18em;}
+.wedding-editorial__brand-eyebrow{display:none;}
 .wedding-editorial h1{font-size:clamp(44px,4.8vw,72px);color:#fff8ee;margin:22px 0 25px;line-height:1.08;letter-spacing:-.055em;}
 .wedding-editorial h1 span{color:#e1bd82;}
 .wedding-editorial__lead{color:#e2d6d6;font-size:14px;max-width:385px;line-height:1.9;}
@@ -3832,6 +3833,7 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
  .wedding-editorial{padding:0 16px 24px;background:#24171d;}
  .wedding-editorial__intro{order:1;padding:24px 0 18px;}
  .wedding-editorial__edition,.wedding-editorial__intro>.wedding-eyebrow,.wedding-editorial__lead,.wedding-editorial__principles,.wedding-editorial__terms{display:none;}
+ .wedding-editorial__brand-eyebrow{display:block;margin:0 0 10px;color:#e2c49a;font-size:10px;font-weight:750;letter-spacing:.18em;line-height:1.7;text-transform:uppercase;}
  .wedding-editorial h1{font-size:34px;line-height:1.15;margin:0 0 14px;}
  html[data-lang="te"] .wedding-editorial h1{font-size:27px;line-height:1.5;margin:0 0 12px;}
  .wedding-editorial__actions{margin:0;gap:12px;}
