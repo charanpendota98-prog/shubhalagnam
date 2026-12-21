@@ -1,5 +1,6 @@
 "use client";
 import "@/components/trust-workspace.css";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import SceneStage from "@/components/SceneStage";
 
 /**
@@ -385,8 +386,20 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
           <div className="bg-white rounded-[1.5rem] border border-gold/25 p-5">
             <div data-testid="safety-block-list">
             <div className="font-bold text-maroon text-[15px]"><Ban className="inline-block h-4 w-4 shrink-0 align-text-bottom mr-1" aria-hidden="true" focusable="false" />{te ? "మీ బ్లాక్ జాబితా" : "Your block list"}{myId && blockReadState === "ready" ? ` (${blocks.length})` : ""}</div>
+            {/* One region for the block-list read, above the loading/error/rows
+                branches so it survives the transition. The loading line below
+                used to be a role="status" that unmounted when the list arrived,
+                so a screen reader user heard the start and never the end. */}
+            <ListStatusAnnouncer
+              testId="status-safety-blocks"
+              state={!myId ? "idle" : blockReadState}
+              loading={te ? "మీ బ్లాక్ జాబితా లోడ్ అవుతోంది." : "Loading your block list."}
+              loaded={blocks.length === 0
+                ? (te ? "బ్లాక్ జాబితా లోడ్ అయింది. ఎవరూ బ్లాక్ చేయలేదు." : "Block list loaded. Nobody is blocked.")
+                : (te ? `బ్లాక్ జాబితా లోడ్ అయింది: ${blocks.length}.` : `Block list loaded: ${blocks.length}.`)}
+            />
             {!myId ? <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ బ్లాక్ జాబితా చూడటానికి లాగిన్ అవ్వండి." : "Sign in to view your block list."}</div> : <>
-              {blockReadState === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "బ్లాక్ జాబితా లోడ్ అవుతోంది…" : "Loading your block list…"}</div>}
+              {blockReadState === "loading" && <div className="text-[12px] text-gray-600 mt-2">{te ? "బ్లాక్ జాబితా లోడ్ అవుతోంది…" : "Loading your block list…"}</div>}
               {blockReadState === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ బ్లాక్ జాబితా లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your block list could not be loaded. Please retry."}{blocks.length > 0 && <div>{te ? "ఇది ఇంతకు ముందు లోడ్ అయిన list. ప్రస్తుత స్టేటస్ కోసం మళ్లీ ప్రయత్నించండి." : "Showing the last loaded list. Retry to confirm its current state."}</div>}</div>}
               {blockReadState === "ready" && blocks.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఎవరూ block చెయ్యలేదు" : "Nobody blocked"} <ThumbsUp className="inline-block h-3 w-3 align-text-bottom" aria-hidden="true" focusable="false" /></div>}
               <button type="button" onClick={() => void loadBlocks(myId)} disabled={blockReadState === "loading" || blockBusy} className="mt-2 px-3 py-2 rounded-xl border border-gold/40 text-maroon font-bold text-[12px] disabled:opacity-50">{blockReadState === "error" ? (te ? "Block list మళ్లీ ప్రయత్నించండి" : "Retry block list") : (te ? "Block list మళ్లీ లోడ్ చెయ్యి" : "Refresh block list")}</button>
@@ -409,6 +422,16 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
             <Flag className="inline-block h-4 w-4 align-text-bottom mr-1" aria-hidden="true" focusable="false" />
             {te ? "మీ ఫిర్యాదులు" : "Your reports"}
             {myId && myReports.owner === myId && myReports.state === "ready" ? ` (${myReports.items.length})` : ""}
+          {/* Same shape for the reports read: one region, mounted with the
+              panel, carrying both ends. */}
+          <ListStatusAnnouncer
+            testId="status-safety-reports"
+            state={!myId || myReports.owner !== myId ? "idle" : myReports.state}
+            loading={te ? "మీ ఫిర్యాదులు లోడ్ అవుతున్నాయి." : "Loading your reports."}
+            loaded={myReports.items.length === 0
+              ? (te ? "ఫిర్యాదులు లోడ్ అయ్యాయి. ఇంకా ఫిర్యాదులు లేవు." : "Your reports loaded. You have not sent any yet.")
+              : (te ? `ఫిర్యాదులు లోడ్ అయ్యాయి: ${myReports.items.length}.` : `Your reports loaded: ${myReports.items.length}.`)}
+          />
           </div>
           {!myId ? (
             <div className="text-[12px] text-gray-500 mt-2">{te ? "మీ ఫిర్యాదుల స్థితి చూడటానికి లాగిన్ అవ్వండి." : "Sign in to see what happened to your reports."}</div>
@@ -417,7 +440,7 @@ export default function SafetyPage({ initialTips = [], initialCategories = [] }:
               <p className="mt-1 text-[12px] text-gray-600">
                 {te ? "మీరు పంపిన ఫిర్యాదుల స్థితి మాత్రమే ఇక్కడ కనిపిస్తుంది. సిబ్బంది లోపలి నోట్స్ కనిపించవు." : "Status of the reports you sent. Staff notes stay internal."}
               </p>
-              {myReports.owner === myId && myReports.state === "loading" && <div role="status" className="text-[12px] text-gray-600 mt-2">{te ? "ఫిర్యాదులు లోడ్ అవుతున్నాయి…" : "Loading your reports…"}</div>}
+              {myReports.owner === myId && myReports.state === "loading" && <div className="text-[12px] text-gray-600 mt-2">{te ? "ఫిర్యాదులు లోడ్ అవుతున్నాయి…" : "Loading your reports…"}</div>}
               {myReports.owner === myId && myReports.state === "error" && <div role="alert" className="text-[12px] text-rose-800 mt-2">{te ? "మీ ఫిర్యాదులు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Your reports could not be loaded. Please retry."}</div>}
               {myReports.owner === myId && myReports.state === "ready" && myReports.items.length === 0 && <div className="text-[12px] text-gray-500 mt-2">{te ? "ఇంకా ఫిర్యాదులు లేవు." : "No reports yet."}</div>}
               <div className="mt-2 space-y-2">
