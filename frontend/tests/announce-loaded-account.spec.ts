@@ -72,7 +72,7 @@ for (const lang of ["en", "te"] as Lang[]) {
 
     released = true;
     hold.release();
-    await expect(region).toHaveText(lang === "en" ? "Suggestions loaded: 2." : "సజెషన్‌లు లోడ్ అయ్యాయి: 2.");
+    await expect(region).toHaveText(lang === "en" ? "Suggestions loaded: 2." : `సజెషన్‌లు లోడ్ అయ్యాయి: ${2}.`);
     await expect(region).toHaveAttribute("data-state", "ready");
   });
 
@@ -137,7 +137,7 @@ for (const lang of ["en", "te"] as Lang[]) {
 
     released = true;
     hold.release();
-    await expect(region).toHaveText(lang === "en" ? "Tickets loaded: 1." : "టికెట్లు లోడ్ అయ్యాయి: 1.");
+    await expect(region).toHaveText(lang === "en" ? "Tickets loaded: 1." : `టికెట్లు లోడ్ అయ్యాయి: ${1}.`);
     await expect(region).toHaveAttribute("data-state", "ready");
   });
 }
@@ -169,7 +169,7 @@ for (const lang of ["en", "te"] as Lang[]) {
 
     released = true;
     hold.release();
-    await expect(region).toHaveText(lang === "en" ? "Packs loaded: 1." : "ప్యాక్‌లు లోడ్ అయ్యాయి: 1.");
+    await expect(region).toHaveText(lang === "en" ? "Packs loaded: 1." : `ప్యాక్‌లు లోడ్ అయ్యాయి: ${1}.`);
     await expect(region).toHaveAttribute("data-state", "ready");
   });
 }
