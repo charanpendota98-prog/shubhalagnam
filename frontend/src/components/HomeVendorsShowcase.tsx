@@ -16,6 +16,7 @@ import { Button, PillScroller } from "@/components/ui";
 import { CardSkeletonList } from "@/components/Skeletons";
 import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { IndianRupee, Lightbulb, MapPin, Megaphone, Store } from "lucide-react";
+import { readStateAttrs } from "@/lib/read-state.mjs";
 
 type Vendor = {
   id: string;
@@ -75,6 +76,10 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
   // read succeeds, so the prerendered bytes are the same whether the backend answered at build
   // time or not. That is the whole point: no store-derived state in the static HTML.
   const [loading, setLoading] = useState(initialEmpty !== true);
+  // The server could not read the directory (null): the marker goes into the served HTML so a
+  // check can tell a degraded first paint from a real empty one. It clears if the browser fetch
+  // recovers the listings, because at that point the page is no longer degraded.
+  const [serverDegraded, setServerDegraded] = useState(initialEmpty === null);
   const [activeCat, setActiveCat] = useState<string>("all");
 
   useEffect(() => {
@@ -84,7 +89,10 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
         const response = await fetch("/api/vendors?limit=12", { signal: controller.signal, cache: "no-store" });
         if (!response.ok) return;
         const data = await readApiJson(response);
-        if (!controller.signal.aborted && data?.success && Array.isArray(data.vendors)) setVendors(data.vendors);
+        if (!controller.signal.aborted && data?.success && Array.isArray(data.vendors)) {
+          setVendors(data.vendors);
+          setServerDegraded(false);
+        }
       } catch {
         // API/offline: keep the empty state; never fabricate vendor cards.
       } finally {
@@ -100,7 +108,7 @@ export default function HomeVendorsShowcase({ initialEmpty = true }: { initialEm
     : vendors.filter((v) => v.category === activeCat)).slice(0, 3);
 
   return (
-    <section className="max-w-7xl mx-auto px-4 py-4">
+    <section className="max-w-7xl mx-auto px-4 py-4" {...(serverDegraded ? readStateAttrs("home-vendors") : {})}>
       <div className="rounded-3xl border border-gold/40 bg-gradient-to-b from-white via-[#FFFDF8] to-[#FFF9EE] p-5 sm:p-7 shadow-sm">
         
         {/* Header */}
