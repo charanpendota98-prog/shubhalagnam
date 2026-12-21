@@ -14819,6 +14819,11 @@ def _gender_review_block(user: dict) -> str:
     if state == "member_confirmed":
         confirmed = str(review.get("confirmed_gender") or "")
         return "" if confirmed and confirmed == str(user.get("gender") or "") else "member_says_other"
+    if state == "staff_recorded":
+        # A staff-recorded answer is a different claim from the member's own, but it
+        # is still the member's answer, so it settles the row the same way.
+        recorded = str(review.get("recorded_gender") or "")
+        return "" if recorded and recorded == str(user.get("gender") or "") else "member_said_other"
     if str(user.get("gender_source") or "") == "mismatch":
         return "mismatch"
     return ""
@@ -14925,6 +14930,75 @@ def api_profile_gender_confirm(payload: dict, request: Request):
             "blocked": _gender_review_block(user)}
 
 
+GENDER_CONFIRMATION_CHANNELS = ("phone", "in_person", "whatsapp", "email", "other")
+
+
+@app.post("/api/admin/profile/{tsap_id}/gender-confirmation")
+def api_admin_gender_confirmation(payload: dict, request: Request, tsap_id: str):
+    """Staff record what the member told them. Not the same claim as the member's own.
+
+    Most members cannot sign in yet, so their answer arrives by phone or in person.
+    The record says exactly that - who was told what, on what day, by which member of
+    staff - and never that the member confirmed something on the site, because they
+    did not. It does not write the gender either: it settles or blocks the row the
+    same way the member's own confirmation does, and a change still goes through the
+    correction route with a trail.
+    """
+    role = require_admin(request)
+    actor = _control_actor(request, role)
+    d = payload or {}
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    value = _normalise_gender_word(d.get("gender"))
+    channel = str(d.get("channel") or "").strip().lower()
+    if channel not in GENDER_CONFIRMATION_CHANNELS:
+        raise HTTPException(400, {
+            "reason": "CHANNEL_REQUIRED",
+            "message_en": "Say how the answer reached us: " + ", ".join(GENDER_CONFIRMATION_CHANNELS) + ".",
+            "channels": list(GENDER_CONFIRMATION_CHANNELS),
+        })
+    said_on = str(d.get("said_on") or "").strip()
+    if not said_on:
+        raise HTTPException(400, {
+            "reason": "DATE_REQUIRED",
+            "message_en": "Say when the member said it. A recorded answer without a date cannot be checked later.",
+        })
+    try:
+        said_date = datetime.strptime(said_on, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        raise HTTPException(400, {
+            "reason": "DATE_INVALID",
+            "message_en": "The date must be written as YYYY-MM-DD.",
+        })
+
+    snapshot = copy.deepcopy(user)
+    review = _gender_review(user)
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    review.update({"state": "staff_recorded", "recorded_gender": value, "recorded_by": actor,
+                   "recorded_at": now_iso, "channel": channel, "said_on": said_date,
+                   "note": str(d.get("note") or "").strip()[:200]})
+    user["gender_review"] = review
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "The recorded answer could not be saved safely. Nothing was changed.")
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
+                                      event="gender_recorded_by_staff", fields=["gender_review"])
+    except Exception:
+        logging.getLogger("tsap").warning("gender staff-recording trail row failed for %s", clean_id)
+
+    sentence = (f"Staff recorded: the member said {value} on {said_date} "
+                f"({channel}), recorded by {actor}.")
+    return {"success": True, "tsap_id": clean_id, "record_gender": user.get("gender"),
+            "recorded_gender": value, "channel": channel, "said_on": said_date,
+            "matches_record": value == str(user.get("gender") or ""),
+            "blocked": _gender_review_block(user), "actor": actor, "recorded_as": sentence}
+
+
 @app.post("/api/admin/profile/{tsap_id}/correction")
 def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
     """Staff-only correction of a field a member cannot change themselves.
@@ -14975,7 +15049,7 @@ def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
     # anything else leaves the hold in place rather than assuming it is settled.
     if field == "gender":
         review = _gender_review(user)
-        if str(review.get("confirmed_gender") or "") == value:
+        if str(review.get("confirmed_gender") or review.get("recorded_gender") or "") == value:
             review.update({"state": "cleared", "cleared_by": actor,
                            "cleared_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat()})
             user["gender_review"] = review

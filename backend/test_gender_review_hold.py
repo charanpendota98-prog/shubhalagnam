@@ -128,6 +128,62 @@ class GenderReviewHold(unittest.TestCase):
         r = self.c.post('/api/profile/gender-confirm', json={'tsap_id': tsap_id, 'gender': 'Bride'})
         self.assertIn(r.status_code, (401, 403), r.text)
 
+    def test_a_staff_recorded_answer_settles_the_row_and_says_so(self):
+        tsap_id = self.signup()
+        self.c.post('/api/admin/profile/%s/gender-hold' % tsap_id, headers=ADMIN, json={'reason': 'reviewer read'})
+        self.assertEqual(self.approve(tsap_id).status_code, 409)
+        r = self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id, headers=ADMIN,
+                        json={'gender': 'Bride', 'channel': 'phone', 'said_on': '2026-12-21'})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertTrue(body['matches_record'])
+        self.assertEqual(body['blocked'], '')
+        # The sentence says staff recorded it, never that the member confirmed on the site.
+        self.assertTrue(body['recorded_as'].startswith('Staff recorded: the member said Bride on 2026-12-21'))
+        self.assertNotIn('confirmed', body['recorded_as'].lower())
+        self.assertEqual(self.approve(tsap_id).status_code, 200)
+
+    def test_a_staff_recorded_answer_that_differs_blocks_until_corrected(self):
+        tsap_id = self.signup()
+        r = self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id, headers=ADMIN,
+                        json={'gender': 'Groom', 'channel': 'in_person', 'said_on': '2026-12-20'})
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertFalse(r.json()['matches_record'])
+        self.assertEqual(r.json()['blocked'], 'member_said_other')
+        self.assertEqual(self.record(tsap_id)['gender'], 'Bride')
+        self.assertEqual(self.approve(tsap_id).status_code, 409)
+        corrected = self.c.post('/api/admin/profile/%s/correction' % tsap_id, headers=ADMIN,
+                                json={'field': 'gender', 'value': 'Groom'})
+        self.assertEqual(corrected.status_code, 200, corrected.text)
+        self.assertEqual(self.approve(tsap_id).status_code, 200)
+
+    def test_a_recorded_answer_needs_a_channel_and_a_date(self):
+        tsap_id = self.signup()
+        r = self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id, headers=ADMIN,
+                        json={'gender': 'Bride', 'said_on': '2026-12-21'})
+        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.json()['detail']['reason'], 'CHANNEL_REQUIRED')
+        r = self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id, headers=ADMIN,
+                        json={'gender': 'Bride', 'channel': 'phone'})
+        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.json()['detail']['reason'], 'DATE_REQUIRED')
+        r = self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id, headers=ADMIN,
+                        json={'gender': 'Bride', 'channel': 'phone', 'said_on': '21-12-2026'})
+        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.json()['detail']['reason'], 'DATE_INVALID')
+
+    def test_a_recorded_answer_is_staff_only_and_trails_its_own_event(self):
+        tsap_id = self.signup()
+        r = self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id,
+                        json={'gender': 'Bride', 'channel': 'phone', 'said_on': '2026-12-21'})
+        self.assertIn(r.status_code, (401, 403), r.text)
+        self.c.post('/api/admin/profile/%s/gender-confirmation' % tsap_id, headers=ADMIN,
+                    json={'gender': 'Bride', 'channel': 'phone', 'said_on': '2026-12-21'})
+        row = next(row for row in PH.read(tsap_id) if row['event'] == 'gender_recorded_by_staff')
+        self.assertEqual(row['source'], 'admin')
+        self.assertTrue(row['actor'].startswith('control:'))
+        self.assertNotIn('to', row)
+
     def test_the_hold_and_the_confirmation_are_in_the_trail(self):
         tsap_id = self.signup()
         self.c.post('/api/admin/profile/%s/gender-hold' % tsap_id, headers=ADMIN, json={'reason': 'trail check'})
