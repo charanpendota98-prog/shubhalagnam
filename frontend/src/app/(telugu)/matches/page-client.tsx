@@ -22,7 +22,6 @@ import { WhatsAppIcon } from "@/components/BrandIcons";
 import {
   CASTES,
   CASTE_SUBCASTES,
-  COMMUNITIES_BY_RELIGION,
   CASTE_TELUGU,
   DISTRICTS_BY_STATE,
   DISTRICT_TELUGU,
@@ -50,8 +49,6 @@ import {
 } from "@/lib/telugu-data";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { DEFAULT_MATCH_FILTERS, parseMatchFilters } from "@/lib/match-filter-query.mjs";
-import { salaryAmountLabel, salaryCeilingLabel, salaryFloorLabel } from "@/lib/salary-labels.mjs";
-import { englishBracket } from "@/lib/language-bracket.mjs";
 import { REASON_DISCLAIMER, matchReasons, relaxSuggestions, widenedAgeLabel } from "@/lib/match-reasons.mjs";
 import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mjs";
 import ProfileRail from "@/components/ProfileRail";
@@ -105,10 +102,26 @@ function recordedCheckBadge(profile: Row, te: boolean) {
   return null;
 }
 const MATCH_PAGE_SIZE = 24;
-// The ceilings the maximum select offers. The wording comes from
-// salaryCeilingLabel so the chip and the option cannot drift apart.
-const SALARY_CEILING_VALUES = [0, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000] as const;
+const SALARY_CEILING_FILTERS = [
+  { value: 0, en: "Any", te: "ఏదైనా" },
+  { value: 500_000, en: "Up to ₹5 Lakhs", te: "₹5 లక్షల వరకు" },
+  { value: 1_000_000, en: "Up to ₹10 Lakhs", te: "₹10 లక్షల వరకు" },
+  { value: 2_000_000, en: "Up to ₹20 Lakhs", te: "₹20 లక్షల వరకు" },
+  { value: 5_000_000, en: "Up to ₹50 Lakhs", te: "₹50 లక్షల వరకు" },
+  { value: 10_000_000, en: "Up to ₹1 Crore", te: "₹1 కోటి వరకు" },
+] as const;
 
+function salaryAmountLabel(amount: number, te: boolean): string {
+  if (amount <= 0) return te ? "ఏదైనా" : "Any";
+  const lakhs = amount / 100_000;
+  if (lakhs >= 100) {
+    const crores = lakhs / 100;
+    const formatted = Number.isInteger(crores) ? String(crores) : crores.toFixed(1);
+    return `₹${formatted}${te ? " కోట్లు" : "Cr"}`;
+  }
+  const formatted = Number.isInteger(lakhs) ? String(lakhs) : lakhs.toFixed(1);
+  return `₹${formatted}${te ? " లక్షలు" : "L"}`;
+}
 
 const SORTS = [
   { v: "new", l: "Recently added", lTe: "ఇటీవల జోడించినవి" },
@@ -118,13 +131,6 @@ const SORTS = [
 
 const DEFAULT_FILTERS: Row = DEFAULT_MATCH_FILTERS;
 
-// The language rule for list values, so a future patch cannot invent a third
-// behaviour (WT-02):
-//   Telugu page  - a value shows its Telugu name, and carries the English name
-//                  in brackets ONLY when it has no Telugu name at all.
-//   English page - English alone. A value must never repeat itself in brackets,
-//                  and Telugu appears there only as the brand and as the
-//                  language switcher's own label.
 const ALL_DISTRICTS_COMBINED = sortUniqueOptions([
   ...TS_DISTRICTS,
   ...AP_DISTRICTS,
@@ -174,15 +180,9 @@ export default function MatchesPage() {
   };
 
   const [filters, setFilters] = useState<Row>(DEFAULT_FILTERS);
-  // Religion first. Star, rasi and dosham are Hindu-only fields, so they are not
-  // offered at all unless the religion filter is Hindu, and changing the religion
-  // away from Hindu clears them instead of leaving a stale value the results would
-  // quietly filter on (FLT-05).
-  const hinduSelected = String(filters.religion || "").trim() === "Hindu";
   const [ageAdjusted, setAgeAdjusted] = useState(false);
   const [personalFilterNote, setPersonalFilterNote] = useState("");
   const [heightAdjusted, setHeightAdjusted] = useState(false);
-  const [salaryAdjusted, setSalaryAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
   const [rows, setRows] = useState<Row[]>([]);
   const [signinRequired, setSigninRequired] = useState(false);
@@ -193,9 +193,6 @@ export default function MatchesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
   const [requestError, setRequestError] = useState<boolean>(false);
-  // STA-03: what actually failed. 0 means the request never got an answer
-  // (timeout or dropped connection); anything else is the server's own status.
-  const [requestErrorStatus, setRequestErrorStatus] = useState<number>(0);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedLoaded, setSavedLoaded] = useState(false);
@@ -432,15 +429,9 @@ export default function MatchesPage() {
       if (key === "salary_min" || key === "salary_max") {
         const min = Number(next.salary_min || 0);
         const max = Number(next.salary_max || 0);
-        // Minimum above maximum is corrected to the value just chosen, the way age
-        // and height already are. It used to clear the other bound instead, which
-        // silently widened the search to "any salary" and dropped the member's own
-        // maximum off the form with no explanation (FLT-03).
-        const adjusted = min > 0 && max > 0 && min > max;
-        setSalaryAdjusted(adjusted);
-        if (adjusted) {
-          next.salary_min = value;
-          next.salary_max = value;
+        if (min > 0 && max > 0 && min > max) {
+          if (key === "salary_min") next.salary_max = 0;
+          else next.salary_min = 0;
         }
       } else {
         const minIndex = HEIGHTS.indexOf(String(next.height_min || ""));
@@ -500,25 +491,11 @@ export default function MatchesPage() {
   }, [availableSubcastes, filters.sub_caste]);
 
   // Filtered Castes & Districts in Search List
-  // Religion first: the community list follows the religion filter. Showing Muslim
-  // and Christian community names to a Hindu family, or Hindu caste names to a
-  // Muslim family, is the rule the matching engine already enforces (FLT-04).
-  const communityPool = useMemo(
-    () => (filters.religion ? (COMMUNITIES_BY_RELIGION[filters.religion] || CASTES) : CASTES),
-    [filters.religion],
-  );
-  // The quick chips are a shortcut into the same list, so a chip the current
-  // religion does not carry is not offered at all.
-  const quickCastes = useMemo(
-    () => ["Reddy", "Kamma", "Kapu", "Brahmin", "Arya Vysya", "Padmashali", "Velama", "Yadav", "Goud"].filter((c) => communityPool.includes(c)),
-    [communityPool],
-  );
-
   const filteredCastesList = useMemo(() => {
-    if (!casteSearch) return communityPool;
+    if (!casteSearch) return CASTES;
     const q = casteSearch.trim().toLowerCase();
-    return communityPool.filter((c) => c.toLowerCase().includes(q) || (CASTE_TELUGU[c] || "").toLowerCase().includes(q));
-  }, [casteSearch, communityPool]);
+    return CASTES.filter((c) => c.toLowerCase().includes(q) || (CASTE_TELUGU[c] || "").toLowerCase().includes(q));
+  }, [casteSearch]);
 
   const filteredDistrictsList = useMemo(() => {
     const base = filters.state ? DISTRICTS_BY_STATE[filters.state] || ALL_DISTRICTS_COMBINED : ALL_DISTRICTS_COMBINED;
@@ -689,14 +666,14 @@ export default function MatchesPage() {
     if (filters.salary_min > 0) {
       chips.push({
         key: "salary_min",
-        label: salaryFloorLabel(Number(filters.salary_min), te),
+        label: `${salaryAmountLabel(Number(filters.salary_min), te)}+`,
         clear: () => setF("salary_min", 0),
       });
     }
     if (filters.salary_max > 0) {
       chips.push({
         key: "salary_max",
-        label: salaryCeilingLabel(Number(filters.salary_max), te),
+        label: `${te ? "వరకు" : "Up to"} ${salaryAmountLabel(Number(filters.salary_max), te)}`,
         clear: () => setF("salary_max", 0),
       });
     }
@@ -780,7 +757,6 @@ export default function MatchesPage() {
       setLoadingMore(false);
       setLoadMoreError(false);
       setRequestError(false);
-      setRequestErrorStatus(0);
       setPersonalFilterNote("");
       setRows([]);
       setTotal(0);
@@ -799,10 +775,7 @@ export default function MatchesPage() {
       q.set("offset", String(offset));
 
       const r = await fetch(`/api/search?${q.toString()}`, { headers: authHeaders(), signal: controller.signal });
-      if (!r.ok) {
-        if (curId === reqId.current) setRequestErrorStatus(r.status);
-        throw new Error("Failed to fetch matches");
-      }
+      if (!r.ok) throw new Error("Failed to fetch matches");
       const raw = await readApiJson(r);
       // Signed-out visitors get a teaser envelope. It has no member fields, so it
       // cannot go through the strict page parser; the page asks them to sign in.
@@ -835,7 +808,6 @@ export default function MatchesPage() {
           setTotal(0);
           setNextOffset(0);
           setRequestError(true);
-          setRequestErrorStatus((status) => status || 0);
         }
       }
     } finally {
@@ -871,11 +843,6 @@ export default function MatchesPage() {
     setSearchPending(true);
     setLoadingMore(false);
     setLoadMoreError(false);
-    // STA-02 decision, recorded so it is not re-opened: this page has no Search
-    // button. Changing a filter starts the search itself, and progress is reported
-    // by the live heading, the skeleton cards and aria-busy on the results column,
-    // while every filter control stays usable. A button would add a tap for a
-    // search the member has already asked for by changing a filter.
     const t = setTimeout(() => { void fetchMatches(0, false); }, 300);
     return () => {
       clearTimeout(t);
@@ -884,28 +851,6 @@ export default function MatchesPage() {
       matchesAbortRef.current = null;
     };
   }, [fetchMatches, sessionReady, sessionAuthenticated]);
-
-  const changeReligion = (value: string) => {
-    setFilters((previous) => {
-      const next: Row = { ...previous, religion: value };
-      if (value !== "Hindu") {
-        next.star = "";
-        next.rasi = "";
-        next.dosham = "";
-      }
-      // A community from another religion must not survive the switch: it would
-      // filter on a value the new list does not contain and quietly return nothing.
-      const pool = value ? (COMMUNITIES_BY_RELIGION[value] || CASTES) : CASTES;
-      const selected = String(previous.caste || "").split(",").map((item) => item.trim()).filter(Boolean);
-      const kept = selected.filter((item) => pool.includes(item));
-      if (kept.length !== selected.length) {
-        next.caste = kept.join(",");
-        next.sub_caste = "";
-      }
-      return next;
-    });
-    if (value !== "Hindu" && mobileFilterTab === "astro") setMobileFilterTab("basic");
-  };
 
   const clearAllFilters = () => {
     setAgeAdjusted(false);
@@ -1236,25 +1181,16 @@ export default function MatchesPage() {
     const children = displayProfileValue(row.children);
     const star = displayProfileValue(row.star);
     const rasi = displayProfileValue(row.rasi);
-    // Star and rasi are Hindu-only fields. A row that states another religion is
-    // not allowed to show them; a row that states no religion keeps today's
-    // behaviour, because the payload cannot prove either way (FLT-05).
-    const rowReligion = String(row.religion || "").trim().toLowerCase();
-    const showHinduFields = !rowReligion || rowReligion === "hindu";
-    // MOB-02: no card text below 12px. The check badge over the photo is icon
-    // only, and its label is printed at full size beside the contact row, where
-    // a phone reader can actually read it (a title tooltip never opens on touch).
-    const check = row.is_verified ? recordedCheckBadge(row, te) : null;
 
     return (
       <div key={row.tsap_id || row.id} className="matches-profile-card mv-surface mv-surface__body mv-card relative flex flex-col justify-between overflow-hidden !p-0">
         {/* 🏛️ TOP-RIGHT BADGES: state (Telangana/Andhra Pradesh) neatga + 2nd Marriage (only if applicable) */}
         <div className="matches-profile-badges flex flex-wrap items-center gap-2 px-4 pt-4">
-          {row.state && <span className="text-xs font-black px-2 py-0.5 rounded-full bg-navy/90 text-white shadow-sm backdrop-blur-sm whitespace-nowrap">
+          {row.state && <span className="text-[9.5px] font-black px-2 py-0.5 rounded-full bg-navy/90 text-white shadow-sm backdrop-blur-sm whitespace-nowrap">
             <Landmark aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" />{stateLabel(row.state, te)}
           </span>}
           {isSecondMarriage(row.marital_status) && (
-            <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-sm whitespace-nowrap">
+            <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-sm whitespace-nowrap">
               <><Gem aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "2వ వివాహం" : "2nd Marriage"}</>
             </span>
           )}
@@ -1268,14 +1204,14 @@ export default function MatchesPage() {
               ) : (
                 <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-2xl bg-amber-50/80 border border-gold/40 flex flex-col items-center justify-center text-3xl shadow-inner text-maroon">
                   <UserRound aria-hidden="true" className="h-7 w-7" />
-                  <span className="mt-1 px-1 text-center text-xs font-bold leading-tight text-slate-500">{te ? "ఫోటో కనిపించదు" : "Photo not shown"}</span>
+                  <span className="mt-1 px-1 text-center text-[10px] font-bold text-slate-500">{te ? "ఫోటో కనిపించదు" : "Photo not shown"}</span>
                 </div>
               )}
-              {check && (
-                <span aria-label={check.label} className="absolute -bottom-1.5 left-1 rounded-full bg-slate-900/90 px-1.5 py-1 text-white shadow" title={check.title}>
-                  {check.icon}
+              {row.is_verified && (() => { const check = recordedCheckBadge(row, te); return check ? (
+                <span aria-label={check.label} className="absolute -bottom-1.5 left-1 max-w-[calc(100%-0.5rem)] truncate rounded-full bg-slate-900/90 px-1.5 py-0.5 text-[8px] font-bold text-white shadow" title={check.title}>
+                  {check.icon} {check.label}
                 </span>
-              )}
+              ) : null; })()}
             </div>
 
             {/* Meta & Badges */}
@@ -1287,7 +1223,7 @@ export default function MatchesPage() {
               <div className="flex items-center justify-between gap-1">
                 <Link href={`/search/${row.tsap_id}`} className="min-w-0 flex-1 break-words font-extrabold text-sm sm:text-base text-navy hover:text-maroon flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span className="break-words">{firstName(row.full_name) || row.tsap_id}</span>
-                  <span className="break-all font-mono text-xs font-semibold text-slate-600">({row.tsap_id})</span>
+                  <span className="break-all font-mono text-[10px] font-semibold text-slate-600">({row.tsap_id})</span>
                 </Link>
 
                 <button
@@ -1331,10 +1267,10 @@ export default function MatchesPage() {
                       <li key={reason.id} className="max-w-full">
                         <span
                           title={te ? reason.te : reason.en}
-                          className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-maroon ring-1 ring-gold/40"
+                          className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-maroon ring-1 ring-gold/40"
                         >
                           <span aria-hidden="true">{reason.icon}</span>
-                          <span className="break-words">{te ? reason.te : reason.en}</span>
+                          <span className="truncate">{te ? reason.te : reason.en}</span>
                         </span>
                       </li>
                     ))}
@@ -1346,11 +1282,11 @@ export default function MatchesPage() {
                   / Pelli Kaledu / Never Married ki idi ఎప్పుడూ కనిపించదు) */}
               {isSecondMarriage(row.marital_status) && (
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
                     {te ? secondMarriageLabel(row.marital_status, true) : secondMarriageLabel(maritalStatus, false)}
                   </span>
                   {children && children !== "None" && (
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                    <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
                       <Baby aria-hidden="true" className="mr-1 inline h-3 w-3" />{children}
                     </span>
                   )}
@@ -1364,7 +1300,7 @@ export default function MatchesPage() {
               )}
 
               {(district || row.state || salary) && (
-                <p className="break-words text-xs leading-relaxed text-slate-500">
+                <p className="break-words text-[11.5px] leading-relaxed text-slate-500">
                   {[
                     district ? <span key="d" className="inline-flex items-center gap-1"><MapPin aria-hidden="true" className="h-3 w-3" />{district}</span> : null,
                     row.state ? <span key="s">{stateFullName(row.state, te)}</span> : null,
@@ -1372,14 +1308,9 @@ export default function MatchesPage() {
                   ].filter(Boolean).reduce<React.ReactNode[]>((acc, node, i) => (i === 0 ? [node] : [...acc, <span key={`sep-${i}`} aria-hidden="true"> • </span>, node]), [])}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-xs text-slate-500">
+              <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-[11px] text-slate-500">
                 <span><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "నంబర్:" : "Contact:"}</span>
                 <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy")}</span>
-                {check && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-sans font-bold text-slate-700" title={check.title}>
-                    {check.icon}{check.label}
-                  </span>
-                )}
               </div>
             </div>
           </div>
@@ -1387,21 +1318,21 @@ export default function MatchesPage() {
           {/* Optional profile details: factual only, never a compatibility percentage */}
           <div className="border-t border-slate-100 pt-2 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              {showHinduFields && star && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{star}</span>}
-              {showHinduFields && rasi && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{rasi}</span>}
+              {star && <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900"><Star aria-hidden="true" className="mr-1 inline h-3 w-3" />{star}</span>}
+              {rasi && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-700">{rasi}</span>}
             </div>
             {Array.isArray(row.observations) && row.observations.length > 0 ? (
               <div className="mt-2">
-                <p className="text-xs font-bold text-slate-500">{te ? "రెండు profiles లో ఎంటర్ చేసిన వివరాలు (స్వతంత్రంగా కన్ఫర్మ్ చేయండి)" : "Details listed by both profiles (verify independently)"}</p>
-                <ul className="mt-1 space-y-1 text-xs leading-5 text-slate-600">
+                <p className="text-[10px] font-bold text-slate-500">{te ? "రెండు profiles లో ఎంటర్ చేసిన వివరాలు (స్వతంత్రంగా కన్ఫర్మ్ చేయండి)" : "Details listed by both profiles (verify independently)"}</p>
+                <ul className="mt-1 space-y-1 text-[11px] leading-5 text-slate-600">
                   {row.observations.slice(0, 3).map((item: string, i: number) => <li key={i}>• {te ? ((Array.isArray(row.observations_te) && row.observations_te[i]) || item) : apiDisplayMessage({ message_en: item }, false, "This detail is not available in English.")}</li>)}
                 </ul>
               </div>
             ) : null}
             {Array.isArray(row.preference_checks) && row.preference_checks.length > 0 ? (
               <div className="mt-2 rounded-lg bg-slate-50 p-2">
-                <p className="text-xs font-bold text-slate-500">{te ? "మీరు సేవ్ చేసిన preference checks (compatibility verdict కాదు)" : "Your saved preference checks (not a compatibility verdict)"}</p>
-                <ul className="mt-1 space-y-1 text-xs leading-5 text-slate-600">
+                <p className="text-[10px] font-bold text-slate-500">{te ? "మీరు సేవ్ చేసిన preference checks (compatibility verdict కాదు)" : "Your saved preference checks (not a compatibility verdict)"}</p>
+                <ul className="mt-1 space-y-1 text-[11px] leading-5 text-slate-600">
                   {row.preference_checks.slice(0, 2).map((item: any, i: number) => <li key={`${item.key}-${i}`}>• {te ? (item.note_te || item.note) : apiDisplayMessage({ message_en: item.note_en, message: item.note }, false, "Saved preference details are not available in English.")}</li>)}
                 </ul>
               </div>
@@ -1476,14 +1407,14 @@ export default function MatchesPage() {
       <h3 className="text-base font-black text-slate-900">{te ? "పూర్తి ప్రొఫైల్స్ సభ్యులకే" : "Full profiles are for signed-in members"}</h3>
       <p className="text-xs text-slate-600">
         {te
-          ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు చూడాలంటే లాగిన్ అవ్వండి. రిజిస్టర్ ఉచితం, మొదటి 3 రిక్వెస్ట్‌లు కూడా ఉచితం."
-          : "Sign in to see name, caste, education, occupation and family details. Registering is free, and so are your first three interest requests."}
+          ? "పేరు, కులం, విద్య, ఉద్యోగం, కుటుంబ వివరాలు సభ్యులకే కనిపిస్తాయి. ఉచిత రిజిస్టర్ చేసుకోండి — మొదటి 3 రిక్వెస్ట్‌లు ఉచితం."
+          : "Name, caste, education, occupation and family details are shown to signed-in members. Register free, including your first three interest requests."}
       </p>
       {/* A wall with no reason loses the visitor: say what signing in actually opens. */}
       <ul className="mx-auto max-w-sm space-y-1.5 text-left text-xs font-semibold text-slate-700">
-        <li className="flex items-start gap-1.5"><span aria-hidden="true">✓</span><span>{te ? "మీ ఫిల్టర్లకు సరిపోయే సభ్యుల ప్రొఫైల్స్‌ను చూడవచ్చు." : "See the profiles that match your filters."}</span></li>
-        <li className="flex items-start gap-1.5"><span aria-hidden="true">✓</span><span>{te ? "మీ వెతుకుడును సేవ్ చేసుకోవచ్చు, తర్వాత ఒక్క నొక్కుతో మళ్లీ తెరవవచ్చు." : "Save a search and open it again later."}</span></li>
-        <li className="flex items-start gap-1.5"><span aria-hidden="true">✓</span><span>{te ? "మీరు ఇప్పటికే చూసిన ప్రొఫైల్స్‌ను దాచవచ్చు." : "Hide the profiles you have already seen."}</span></li>
+        <li className="flex items-start gap-1.5"><span aria-hidden="true">✓</span><span>{te ? "సరిపోలే ప్రొఫైల్స్ చూడటం: మీ ఫిల్టర్లకు సరిపోయే సభ్యుల ప్రొఫైల్స్." : "See the profiles that match your filters."}</span></li>
+        <li className="flex items-start gap-1.5"><span aria-hidden="true">✓</span><span>{te ? "మీ వెతుకుడును సేవ్ చేయడం: తర్వాత మళ్లీ ఒక్క నొక్కుతో తెరవండి." : "Save a search and open it again later."}</span></li>
+        <li className="flex items-start gap-1.5"><span aria-hidden="true">✓</span><span>{te ? "మీరు ఇప్పటికే చూసిన ప్రొఫైల్స్‌ను దాచడం." : "Hide the profiles you have already seen."}</span></li>
       </ul>
       <div className="flex flex-wrap justify-center gap-2">
         <Link href={`/login?next=${encodeURIComponent(returnHref)}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white">
@@ -1591,7 +1522,7 @@ export default function MatchesPage() {
               <select
                 id="desktop-religion-filter"
                 value={filters.religion || ""}
-                onChange={(e) => changeReligion(e.target.value)}
+                onChange={(e) => setF("religion", e.target.value)}
                 className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"
               >
                 <option value="">{te ? "అన్ని మతాలు" : "All religions"}</option>
@@ -1611,8 +1542,8 @@ export default function MatchesPage() {
               </div>
 
               {/* Caste Quick Filters */}
-              {quickCastes.length > 0 && <div className="flex flex-wrap gap-1">
-                {quickCastes.map((c) => {
+              <div className="flex flex-wrap gap-1">
+                {["Reddy", "Kamma", "Kapu", "Brahmin", "Arya Vysya", "Padmashali", "Velama", "Yadav", "Goud"].map((c) => {
                   const on = isMultiSelected("caste", c);
                   return (
                     <button
@@ -1627,7 +1558,7 @@ export default function MatchesPage() {
                     </button>
                   );
                 })}
-              </div>}
+              </div>
 
               <input aria-label={te ? "కులం వెతకండి..." : "Search communities..."}
                 type="text"
@@ -1651,7 +1582,7 @@ export default function MatchesPage() {
                         <input type="checkbox" checked={checked} onChange={() => toggleMulti("caste", c)} className="accent-[#7A0C2E] rounded" />
                         <span className="font-bold text-maroon telugu">{te ? (CASTE_TELUGU[c] || c) : c}</span>
                       </div>
-                      {englishBracket(te ? (CASTE_TELUGU[c] || c) : c, c, te, Boolean(CASTE_TELUGU[c])) && <span className="text-[11px] text-slate-500 font-medium">{englishBracket(te ? (CASTE_TELUGU[c] || c) : c, c, te, Boolean(CASTE_TELUGU[c]))}</span>}
+                      {te && <span className="text-[11px] text-slate-500 font-medium">({c})</span>}
                     </label>
                   );
                 })}
@@ -1736,7 +1667,7 @@ export default function MatchesPage() {
                         <input type="checkbox" checked={checked} onChange={() => toggleMulti("district", d)} className="accent-[#7A0C2E] rounded" />
                         <span className="font-bold text-slate-800 telugu">{te ? (DISTRICT_TELUGU[d] || d) : d}</span>
                       </div>
-                      {englishBracket(te ? (DISTRICT_TELUGU[d] || d) : d, d, te, Boolean(DISTRICT_TELUGU[d])) && <span className="text-[11px] text-slate-500 font-medium">{englishBracket(te ? (DISTRICT_TELUGU[d] || d) : d, d, te, Boolean(DISTRICT_TELUGU[d]))}</span>}
+                      {te && <span className="text-[11px] text-slate-500 font-medium">({d})</span>}
                     </label>
                   );
                 })}
@@ -1779,13 +1710,13 @@ export default function MatchesPage() {
                   <span>{te ? "మినిమమ్ వార్షిక ఇన్‌కమ్" : "Minimum annual income"}</span>
                   <select value={String(filters.salary_min || 0)} onChange={(e) => setRangeFilter("salary_min", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
                     <option value="0">{te ? "ఏదైనా" : "Any"}</option>
-                    {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>{salaryFloorLabel(Math.round(salary.minLakhs * 100_000), te)}</option>)}
+                    {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>{te ? salary.te : salary.en}</option>)}
                   </select>
                 </label>
                 <label className="block space-y-1 text-[11px] font-bold text-slate-700">
                   <span>{te ? "మాక్స్ వార్షిక ఇన్‌కమ్" : "Maximum annual income"}</span>
                   <select value={String(filters.salary_max || 0)} onChange={(e) => setRangeFilter("salary_max", Number(e.target.value))} className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs">
-                    {SALARY_CEILING_VALUES.map((value) => <option key={value} value={value}>{salaryCeilingLabel(value, te)}</option>)}
+                    {SALARY_CEILING_FILTERS.map((option) => <option key={option.value} value={option.value}>{te ? option.te : option.en}</option>)}
                   </select>
                 </label>
               </div>
@@ -1804,12 +1735,10 @@ export default function MatchesPage() {
                     {HEIGHTS.map((height) => <option key={height} value={height}>{heightLabel(height)}</option>)}
                   </select>
                 </label>
-                {salaryAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 col-span-2">{te ? "కనిష్ఠ జీతం గరిష్ఠ జీతాన్ని మించకూడదు. రెండు పరిమితులను ఎంచుకున్న విలువకు మార్చాం." : "Minimum salary cannot exceed maximum salary. Both limits have been set to the value you chose."}</p>}
                 {heightAdjusted && <p role="status" className="text-xs leading-relaxed text-amber-900 col-span-2">{te ? "కనిష్ఠ ఎత్తు Max Heightను మించకూడదు. రెండు పరిమితులను సమానంగా మార్చాం." : "Minimum height cannot exceed maximum height. Both limits have been set to the selected height."}</p>}
               </div>
             </div>
 
-            {hinduSelected && (
             <div className="border-t border-slate-100 pt-3 space-y-3">
               <h3 className="text-xs font-black text-slate-800"><Moon aria-hidden="true" className="mr-1 inline h-4 w-4" />{te ? "జ్యోతిష్య వివరాలు (ఐచ్ఛికం)" : "Astrology details (optional)"}</h3>
               <label className="block space-y-1 text-xs font-bold text-slate-700">
@@ -1838,7 +1767,6 @@ export default function MatchesPage() {
                 {te ? "ఇవి సభ్యులు ఇచ్చిన వివరాలు మాత్రమే; అనుకూలత స్కోరు లేదా ఫలిత సజెషన్ కాదు. తెలియని వివరాలను 'లేదు'గా పరిగణించము." : "Member-provided details only; not a compatibility score or prediction. Unknown details are not treated as 'none'."}
               </p>
             </div>
-            )}
 
             {/* Age Range Slider */}
             <div className="border-t border-slate-100 pt-3 space-y-1.5">
@@ -1949,7 +1877,7 @@ export default function MatchesPage() {
           )}
 
           {/* ================= RIGHT COLUMN: MATCHES LIST (8 cols) ================= */}
-          <div aria-busy={loading || searchPending} className={showFilterUI ? "lg:col-span-8 space-y-4" : "lg:col-span-12 space-y-4"}>
+          <div className={showFilterUI ? "lg:col-span-8 space-y-4" : "lg:col-span-12 space-y-4"}>
             {/* Header / Summary Bar */}
             <div className="mv-surface mv-surface__body mv-card flex flex-wrap items-center justify-between gap-3 !p-3.5 sm:!p-4">
               <div>
@@ -2090,20 +2018,8 @@ export default function MatchesPage() {
             ) : requestError ? (
               <div role="alert" className="mv-surface mv-surface__body space-y-3 text-center">
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
-                {/* A region heading, not a second telling of the failure: the page
-                    heading above already says the search did not load. */}
-                <h3 className="text-base font-black text-slate-900">{te ? "వెతుకుడు ఫలితాలు" : "Search results"}</h3>
-                <p className="text-xs text-slate-600">
-                  {requestErrorStatus >= 400
-                    ? (te ? "ఈసారి సర్వర్ సమాధానం ఇవ్వలేదు. మళ్లీ ప్రయత్నిస్తే సాధారణంగా సరిపోతుంది." : "The server did not answer this time. Trying again usually works.")
-                    : (te ? "సమాధానం రాలేదు. కనెక్షన్ తెగిపోయి ఉండవచ్చు." : "No answer came back. The connection may have dropped.")}
-                </p>
-                <p className="text-xs text-slate-600">{te ? "మీరు పెట్టిన ఫిల్టర్లు అలాగే ఉన్నాయి. మళ్లీ ప్రయత్నించండి." : "Your filters are still set. Try again."}</p>
-                {requestErrorStatus >= 400 && (
-                  <p className="text-[11px] text-slate-500">
-                    {te ? `సహాయానికి ఈ రిఫరెన్స్ చెప్పండి: ${requestErrorStatus}` : `Quote this reference to support: ${requestErrorStatus}`}
-                  </p>
-                )}
+                <h3 className="text-base font-black text-slate-900">{te ? "సంబంధాలను లోడ్ చేయడంలో సమస్య" : "We couldn't load profiles"}</h3>
+                <p className="text-xs text-slate-600">{te ? "మీ కనెక్షన్‌ను చెక్ చేసి మళ్లీ ప్రయత్నించండి." : "Check your connection and try again."}</p>
                 <button type="button" onClick={() => void fetchMatches()} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
                   {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
                 </button>
@@ -2112,30 +2028,9 @@ export default function MatchesPage() {
               <div className="mv-surface mv-surface__body space-y-4 text-center sm:!p-8">
                 <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
                 <h3 className="text-base font-black text-slate-900">{te ? "మీ ఫిల్టర్లకు సరిపోయే ప్రొఫైల్స్ ఇప్పుడు లేవు" : "No profiles match your filters yet"}</h3>
-                {activeChips.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                      {te ? `మీరు వాడిన ఫిల్టర్లు (${activeChips.length})` : `Filters you applied (${activeChips.length})`}
-                    </p>
-                    <ul className="flex flex-wrap justify-center gap-1.5">
-                      {activeChips.map((chip) => (
-                        <li key={chip.key} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700">{chip.label}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-600">
-                    {te ? "మీరు ఏ ఫిల్టర్ పెట్టలేదు, కాబట్టి ఇది పూర్తి జాబితా: ఇంకా ప్రొఫైల్స్ ఏవీ జాబితాలో లేవు." : "You have no filters set, so this is the whole list: no profiles are listed yet."}
-                  </p>
-                )}
-                <p className="text-xs leading-relaxed text-slate-600">
-                  {te ? "మన వివాహ కొత్తది, జాబితా ఇంకా చిన్నది. ప్రొఫైల్స్ రివ్యూ తర్వాతే జాబితాలో కనిపిస్తాయి." : "Mana Vivaha is new, so the list is still small. Profiles appear in the list after review."}
+                <p className="text-xs text-slate-600">
+                  {te ? "కింది వాటిలో ఒక ఫిల్టర్‌ను సడలించి మళ్లీ ప్రయత్నించండి." : "Relax one filter below and try again."}
                 </p>
-                {activeChips.length > 0 && (
-                  <p className="text-xs text-slate-600">
-                    {te ? "కింది వాటిలో ఒక ఫిల్టర్‌ను సడలించి మళ్లీ ప్రయత్నించండి." : "Relax one filter below and try again."}
-                  </p>
-                )}
                 {(() => {
                   const suggestions = relaxSuggestions(filters, { limit: 3 });
                   if (suggestions.length === 0) return null;
@@ -2148,7 +2043,7 @@ export default function MatchesPage() {
                             key={suggestion.id}
                             type="button"
                             onClick={() => applyFilterPatch(suggestion.patch)}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5f0a24]"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-gold/50 bg-amber-50 px-3.5 py-2 text-xs font-bold text-maroon transition hover:bg-amber-100"
                           >
                             <span aria-hidden="true">{suggestion.icon}</span>
                             <span>{te ? suggestion.te : suggestion.en}</span>
@@ -2159,11 +2054,9 @@ export default function MatchesPage() {
                     </div>
                   );
                 })()}
-                {activeChips.length > 0 && (
-                  <button type="button" onClick={clearAllFilters} className="text-xs font-semibold text-slate-600 underline underline-offset-2 transition hover:text-slate-900">
-                    {te ? "అన్ని ఫిల్టర్లను రీసెట్ చేయండి" : "Reset all filters"}
-                  </button>
-                )}
+                <button type="button" onClick={clearAllFilters} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
+                  {te ? "అన్ని ఫిల్టర్లను రీసెట్ చేయండి" : "Reset all filters"}
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2519,8 +2412,7 @@ export default function MatchesPage() {
                 { k: "caste", l: te ? "కులం" : "Community" },
                 { k: "location", l: te ? "స్థలం" : "Place" },
                 { k: "career", l: te ? "ఉద్యోగం" : "Career" },
-                // Hindu-only tab: a Muslim or Christian search must not offer it (FLT-05).
-                ...(hinduSelected ? [{ k: "astro", l: te ? "జ్యోతిషం" : "Astrology" }] : []),
+                { k: "astro", l: te ? "జ్యోతిషం" : "Astrology" },
               ].map((t) => (
                 <button type="button"
                   key={t.k}
@@ -2683,7 +2575,7 @@ export default function MatchesPage() {
                     <span className="block text-xs font-bold text-slate-800">{te ? "మతం" : "Religion"}</span>
                     <select
                       value={filters.religion || ""}
-                      onChange={(e) => changeReligion(e.target.value)}
+                      onChange={(e) => setF("religion", e.target.value)}
                       className="min-h-11 w-full bg-white border border-slate-200 rounded-xl px-3 text-sm"
                     >
                       <option value="">{te ? "అన్ని మతాలు" : "All religions"}</option>
@@ -2706,7 +2598,7 @@ export default function MatchesPage() {
                             <input type="checkbox" checked={checked} onChange={() => toggleMulti("caste", c)} className="accent-[#7A0C2E] rounded" />
                             <span className="font-bold text-slate-800">{te ? (CASTE_TELUGU[c] || c) : c}</span>
                           </div>
-                          {englishBracket(te ? (CASTE_TELUGU[c] || c) : c, c, te, Boolean(CASTE_TELUGU[c])) && <span className="text-slate-500 text-[11px]">{englishBracket(te ? (CASTE_TELUGU[c] || c) : c, c, te, Boolean(CASTE_TELUGU[c]))}</span>}
+                          <span className="text-slate-500 text-[11px]">({c})</span>
                         </label>
                       );
                     })}
@@ -2765,7 +2657,7 @@ export default function MatchesPage() {
                             <input type="checkbox" checked={checked} onChange={() => toggleMulti("district", d)} className="accent-[#7A0C2E] rounded" />
                             <span className="font-bold text-slate-800">{te ? (DISTRICT_TELUGU[d] || d) : d}</span>
                           </div>
-                          {englishBracket(te ? (DISTRICT_TELUGU[d] || d) : d, d, te, Boolean(DISTRICT_TELUGU[d])) && <span className="text-slate-500 text-[11px]">{englishBracket(te ? (DISTRICT_TELUGU[d] || d) : d, d, te, Boolean(DISTRICT_TELUGU[d]))}</span>}
+                          <span className="text-slate-500 text-[11px]">({d})</span>
                         </label>
                       );
                     })}
@@ -2831,7 +2723,7 @@ export default function MatchesPage() {
                         <option value="0">{te ? "ఏదైనా" : "Any"}</option>
                         {SALARIES_DETAILED.filter((salary) => salary.minLakhs > 0).map((salary) => (
                           <option key={salary.id} value={String(Math.round(salary.minLakhs * 100_000))}>
-                            {salaryFloorLabel(Math.round(salary.minLakhs * 100_000), te)}
+                            {te ? salary.te : salary.en}
                           </option>
                         ))}
                       </select>
@@ -2843,8 +2735,8 @@ export default function MatchesPage() {
                         onChange={(e) => setRangeFilter("salary_max", Number(e.target.value))}
                         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium"
                       >
-                        {SALARY_CEILING_VALUES.map((value) => (
-                          <option key={value} value={value}>{salaryCeilingLabel(value, te)}</option>
+                        {SALARY_CEILING_FILTERS.map((option) => (
+                          <option key={option.value} value={option.value}>{te ? option.te : option.en}</option>
                         ))}
                       </select>
                     </label>
@@ -2852,7 +2744,7 @@ export default function MatchesPage() {
                 </div>
               )}
 
-              {hinduSelected && mobileFilterTab === "astro" && (
+              {mobileFilterTab === "astro" && (
                 <div className="space-y-3">
                   <label className="block space-y-1 text-xs font-bold text-slate-800">
                     <span>{te ? "రాశి" : "Rasi"}</span>

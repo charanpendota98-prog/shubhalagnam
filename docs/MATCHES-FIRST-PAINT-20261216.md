@@ -59,25 +59,3 @@ fails the build if the sidebar loses its `showFilterUI` guard, if the search run
 before the session resolves, if either first-frame state or its CSS rule goes, if
 the gate stops naming its three unlocks, or if login starts honouring an
 off-site `next`.
-
-## FLT-05: Hindu-only fields, second patch
-
-Star, rasi and dosham were offered to every visitor: the desktop panel had an
-"Astrology details" block and the mobile sheet had an Astrology tab, neither of
-them looking at the religion filter. A search for Muslim or Christian still got
-the full Hindu astrology panel. That is the religion-first rule broken on the
-page that matters most.
-
-- Filters: the astrology block and the mobile Astrology tab render only when the
-  religion filter is Hindu, and changing the religion away from Hindu clears any
-  star, rasi or dosham already chosen and returns the sheet to the Basics tab.
-- Result cards and the profile page: a row or profile that states another
-  religion no longer shows the nakshatra/rasi, gothram or dosham rows, not even
-  empty. A payload that states no religion keeps today's behaviour, because the
-  data cannot prove either way; that is the open end of this item and it needs
-  the row payload to carry religion (or the engine's guarantee) before the rule
-  can be enforced on data rather than on the stated field.
-- Checked at 390 and 1440 with `?religion=Muslim`: no Astrology tab, no rasi or
-  nakshatra text, no dosham text. With `?religion=Hindu` both are back, so the
-  fix does not over-correct.
-- Guard: frontend/scripts/hindu-only-astrology.test.mjs (5 blocks).
