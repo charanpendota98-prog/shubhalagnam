@@ -29,7 +29,7 @@ type Grant = {
   revoked_at?: string;
   active?: boolean;
 };
-type LogRow = { id?: string; at?: string; event?: string; viewer_id?: string; field?: string };
+type LogRow = { id?: string; at?: string; event?: string; viewer_id?: string; field?: string; surface?: string };
 
 const COPY = {
   en: {
@@ -41,6 +41,8 @@ const COPY = {
       "Approved members can see your star, rasi and gothram. Your exact date of birth, birth time, birth place and dosham are never shown to anyone unless you grant that person.",
     photoDefault:
       "Your photo follows the setting you already chose: public, or private until you approve a request.",
+    mediaPromise:
+      "Your photo and your voice note are visible to members who are signed in, not to the public web.",
     photoStillFound:
       "If you keep your photo to chosen people, your profile still appears in lists with a card that shows your details instead of your photo. Tightening your photo does not remove you from the site.",
     neverHeading: "Never shared with anyone",
@@ -53,7 +55,9 @@ const COPY = {
     grantHeading: "Let one person see it",
     grantMemberId: "Member ID (TSAP)",
     grantField: "What to share",
-    grantDays: "For how many days (optional)",
+    grantDays: "For how many days (30 if you leave it blank)",
+    grantEndsOn: "Access ends on",
+    grantDaysRange: "Enter between 1 and 365 days, or leave it blank for 30 days.",
     grantSubmit: "Grant access",
     grantsHeading: "Who you have let in",
     grantsEmpty: "You have not granted anyone yet.",
@@ -73,6 +77,11 @@ const COPY = {
     viewBirthAllowed: "They opened your birth details",
     viewBirthDenied: "Someone asked for your birth details without access",
     viewPhotoAllowed: "They opened your photo",
+    viewPhotoLinkAllowed: "They opened your photo through a link you shared",
+    viewPhotoPublicAllowed: "They opened your photo, which every signed-in member can see",
+    viewVoiceAllowed: "They listened to your voice note",
+    viewVoiceDenied: "Someone asked to hear your voice note without access",
+    voiceFollowsMedia: "Your voice note follows the same choice: if you keep your photo to chosen people, only they can hear it.",
     viewPhotoDenied: "Someone asked for your photo without access",
     eventSettingPublic: "You set a field to everyone",
     eventSettingPerViewer: "You set a field to chosen people",
@@ -100,6 +109,8 @@ const COPY = {
       "ఆమోదించబడిన సభ్యులు మీ నక్షత్రం, రాశి, గోత్రం చూడగలరు. మీ పుట్టిన తేదీ, పుట్టిన సమయం, పుట్టిన స్థలం, దోషం మీరు అనుమతి ఇచ్చిన వ్యక్తికి తప్ప ఎవరికీ కనిపించవు.",
     photoDefault:
       "మీ ఫోటో మీరు ఇప్పటికే ఎంచుకున్న సెట్టింగ్‌ను అనుసరిస్తుంది: అందరికీ కనిపించేలా, లేదా మీరు అనుమతించే వరకు ప్రైవేట్‌గా.",
+    mediaPromise:
+      "మీ ఫోటో మరియు మీ వాయిస్ పరిచయం లాగిన్ అయిన సభ్యులకు మాత్రమే కనిపిస్తాయి, పబ్లిక్ వెబ్‌కు కాదు.",
     photoStillFound:
       "మీరు ఫోటోను ఎంచుకున్న వారికి మాత్రమే పరిమితం చేసినా, మీ ప్రొఫైల్ జాబితాల్లో ఫోటోకు బదులు మీ వివరాలతో కనిపిస్తుంది. ఫోటో పరిమితి మిమ్మల్ని సైట్ నుంచి తొలగించదు.",
     neverHeading: "ఎవరికీ చూపించనివి",
@@ -112,7 +123,9 @@ const COPY = {
     grantHeading: "ఒకరికి మాత్రమే అనుమతి ఇవ్వండి",
     grantMemberId: "సభ్యుల ID (TSAP)",
     grantField: "ఏమి పంచుకోవాలి",
-    grantDays: "ఎన్ని రోజులకు (ఐచ్ఛికం)",
+    grantDays: "ఎన్ని రోజులకు (ఖాళీగా వదిలితే 30 రోజులు)",
+    grantEndsOn: "అనుమతి ముగిసే తేదీ",
+    grantDaysRange: "1 నుంచి 365 రోజుల మధ్య ఇవ్వండి, లేదా ఖాళీగా వదిలితే 30 రోజులు.",
     grantSubmit: "అనుమతి ఇవ్వండి",
     grantsHeading: "మీరు అనుమతి ఇచ్చిన వారు",
     grantsEmpty: "మీరు ఇంకా ఎవరికీ అనుమతి ఇవ్వలేదు.",
@@ -132,6 +145,11 @@ const COPY = {
     viewBirthAllowed: "వారు మీ జనన వివరాలు తెరిచారు",
     viewBirthDenied: "అనుమతి లేకుండా ఎవరో మీ జనన వివరాలు అడిగారు",
     viewPhotoAllowed: "వారు మీ ఫోటో తెరిచారు",
+    viewPhotoLinkAllowed: "మీరు పంచుకున్న లింక్ ద్వారా వారు మీ ఫోటో తెరిచారు",
+    viewPhotoPublicAllowed: "మీ ఫోటో లాగిన్ అయిన ప్రతి సభ్యుడికి కనిపిస్తుంది; వారు దాన్ని తెరిచారు",
+    viewVoiceAllowed: "వారు మీ వాయిస్ పరిచయం విన్నారు",
+    viewVoiceDenied: "అనుమతి లేకుండా ఎవరో మీ వాయిస్ పరిచయం వినాలని అడిగారు",
+    voiceFollowsMedia: "మీ వాయిస్ పరిచయం కూడా ఇదే ఎంపికను అనుసరిస్తుంది: మీ ఫోటోను ఎంచుకున్న వారికి మాత్రమే పరిమితం చేస్తే, వారు మాత్రమే దాన్ని వినగలరు.",
     viewPhotoDenied: "అనుమతి లేకుండా ఎవరో మీ ఫోటో అడిగారు",
     eventSettingPublic: "ఒక ఫీల్డ్‌ను అందరికీ చేశారు",
     eventSettingPerViewer: "ఒక ఫీల్డ్‌ను ఎంచుకున్న వారికి చేశారు",
@@ -176,6 +194,16 @@ export default function GrantsPageClient() {
   const [viewerId, setViewerId] = useState("");
   const [grantField, setGrantField] = useState<Field>("birth_details");
   const [grantDays, setGrantDays] = useState("");
+  // What the server will actually store, shown before she saves. A blank field is
+  // not "forever" any more: it is the 30-day default, and the end date is put on
+  // screen so the window is something she read rather than something she got.
+  const grantDaysNumber = grantDays.trim() ? Number(grantDays.trim()) : 30;
+  const grantDaysValid = !grantDays.trim() || (grantDaysNumber >= 1 && grantDaysNumber <= 365);
+  const grantEndsOn = (() => {
+    const when = new Date();
+    when.setDate(when.getDate() + (grantDaysValid ? grantDaysNumber : 30));
+    return when.toISOString().slice(0, 10);
+  })();
 
   const load = useCallback(async () => {
     if (!authenticated || !tsapId) return;
@@ -232,6 +260,10 @@ export default function GrantsPageClient() {
     const clean = viewerId.trim().toUpperCase();
     if (!/^[A-Z0-9-]{3,32}$/.test(clean)) {
       setNote(copy.invalidId);
+      return;
+    }
+    if (!grantDaysValid) {
+      setNote(copy.grantDaysRange);
       return;
     }
     setBusy("grant");
@@ -311,14 +343,22 @@ export default function GrantsPageClient() {
   // A read row names what was disclosed, in the sentence rather than beside it: "They
   // opened it - birth details" was read as one statement about a date of birth even
   // when the payload carried only the star and the rasi.
-  const viewLabel = (event: string, field?: string) => {
+  const viewLabel = (event: string, field?: string, surface?: string) => {
     const seen = event === "view_allowed";
+    // A read through a signed link is the one photo read with no session behind it.
+    // "They opened your photo" would read like the profile read it is not, so the
+    // sentence says how it was reached.
+    if (surface === "signed_link" && field === "photo" && seen) return copy.viewPhotoLinkAllowed;
+    // A photo the member keeps public is opened by ordinary browsing, not by anyone she
+    // approved. The sentence says so, so it cannot be mistaken for the link row above.
+    if (surface === "photo_public" && field === "photo" && seen) return copy.viewPhotoPublicAllowed;
     if (field === "astro") return seen ? copy.viewAstroAllowed : copy.viewAstroDenied;
     if (field === "birth_details") return seen ? copy.viewBirthAllowed : copy.viewBirthDenied;
     if (field === "photo") return seen ? copy.viewPhotoAllowed : copy.viewPhotoDenied;
+    if (field === "voice") return seen ? copy.viewVoiceAllowed : copy.viewVoiceDenied;
     return seen ? copy.eventViewAllowed : copy.eventViewDenied;
   };
-  const eventLabel = (event?: string, field?: string) => {
+  const eventLabel = (event?: string, field?: string, surface?: string) => {
     switch (event) {
       case "grant":
         return copy.eventGrant;
@@ -326,7 +366,7 @@ export default function GrantsPageClient() {
         return copy.eventRevoke;
       case "view_allowed":
       case "view_denied":
-        return viewLabel(event, field);
+        return viewLabel(event, field, surface);
       case "setting_public":
         return copy.eventSettingPublic;
       case "setting_per_viewer":
@@ -348,6 +388,8 @@ export default function GrantsPageClient() {
           {copy.defaultHeading}
         </h2>
         <p className="mt-2 text-sm text-stone-700">{copy.defaultBody}</p>
+        <p className="mt-1 text-sm text-stone-700">{copy.mediaPromise}</p>
+        <p className="mt-1 text-sm text-stone-700">{copy.voiceFollowsMedia}</p>
         <p className="mt-1 text-sm text-stone-700">{copy.photoDefault}</p>
         <p className="mt-1 text-sm text-stone-700">{copy.photoStillFound}</p>
       </section>
@@ -447,6 +489,12 @@ export default function GrantsPageClient() {
                   inputMode="numeric"
                   className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
                 />
+                <span
+                  className="mt-1 block text-[11px] font-normal text-[color:var(--ds-ink)]"
+                  data-testid="grant-end-date"
+                >
+                  {grantDaysValid ? `${copy.grantEndsOn} ${grantEndsOn}` : copy.grantDaysRange}
+                </span>
               </label>
               <button
                 type="submit"
@@ -509,7 +557,7 @@ export default function GrantsPageClient() {
               <ul className="mt-2 space-y-1">
                 {log.slice(0, 20).map((row) => (
                   <li key={row.id || (row.at || "") + (row.event || "")} className="text-xs text-stone-700">
-                    {eventLabel(row.event, row.field)}
+                    {eventLabel(row.event, row.field, row.surface)}
                     {row.viewer_id ? <> · {row.viewer_id}</> : null}
                     {row.at ? <span className="text-[color:var(--ds-ink)]"> · {row.at.replace("T", " ").slice(0, 16)}</span> : null}
                   </li>
