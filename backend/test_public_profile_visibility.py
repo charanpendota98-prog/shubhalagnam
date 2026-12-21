@@ -90,8 +90,17 @@ class PublicProfileVisibilityTests(unittest.TestCase):
         self.profile["is_active"] = False
         self.profile["is_approved"] = False
         self.profile["status"] = "deleted"
+        # A deactivated profile is unreachable for a stranger, and the route says so
+        # the same way it says it for every other id: 200 with a sign-in notice and no
+        # profile in it, identical to the answer for an id that never existed. This
+        # used to require a 404, which also told a stranger that the id had once been
+        # a real member; the uniform answer carries no such distinction.
         public_after_hide = self.client.get(f"/api/search/{self.profile_id}")
-        self.assertEqual(public_after_hide.status_code, 404)
+        self.assertEqual(public_after_hide.status_code, 200)
+        self.assertNotIn("profile", public_after_hide.json())
+        self.assertEqual(public_after_hide.text, self.client.get("/api/search/TSAP-F-NEVER-EXISTED").text)
+        for marker in (self.profile_id, "photo_url", "/photos/", "90000", "@example.invalid"):
+            self.assertNotIn(marker, public_after_hide.text)
         listing = self.client.get("/api/search?limit=100", headers={"X-Tsap-Token": main.sign_token(self.profile_id)})
         self.assertEqual(listing.status_code, 200)
         self.assertNotIn(self.profile_id, {row["tsap_id"] for row in listing.json()["results"]})

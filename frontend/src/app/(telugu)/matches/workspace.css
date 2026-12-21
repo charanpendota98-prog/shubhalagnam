@@ -66,3 +66,22 @@
 .mv-matches-workspace .matches-hero h1 { color: #fff6ea; text-shadow: 0 2px 18px rgba(0,0,0,.5); }
 .mv-matches-workspace .matches-hero p:last-of-type { font-size: 16px; line-height: 1.7; color: #f1e1d2; }
 @media (max-width:767px) { .mv-matches-workspace .matches-hero > .hero-bd .hero-bd__glow { display: none; } }
+
+/* First frame before the session probe answers. Both states are rendered and
+   exactly one is shown: the loading skeleton for a browser that carries a
+   session hint, the sign-in card for one that does not. The class comes from
+   the inline hint script in page.tsx, which runs while the document is still
+   parsing, so neither audience sees a frame of the other's state. */
+.mv-member-hint .mv-gate-first-frame { display: none !important; }
+html:not(.mv-member-hint) .mv-pending-first-frame { display: none !important; }
+
+/* MT-08 count line. The server renders the count in both languages, because it
+   does not know which one the reader chose, and exactly one is shown: the html
+   element's data-lang attribute is set server-side by the locale shell, so the
+   right line is visible in the first painted frame and nothing swaps. display is
+   used rather than visibility or opacity so the hidden twin is out of the
+   accessibility tree as well as off the screen. */
+.mv-count-line__en { display: none; }
+.mv-count-line__te { display: inline; }
+html[data-lang="en"] .mv-count-line__en { display: inline; }
+html[data-lang="en"] .mv-count-line__te { display: none; }

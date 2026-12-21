@@ -28,7 +28,12 @@ ok,_,_=safety.block_user(A,B,'synthetic block regression',M.DB_BLOCKS);assert ok
 check('Blocked recipient guest signed token denied','GET','/photos/'+fn+'?access_token='+token,404)
 M.DB_BLOCKS.clear()
 a.update(status='deleted',is_active=False,is_approved=False);assert M._persist_core_state()
-check('Hidden profile guest denied','GET','/api/search/'+A,404)
+# A hidden profile is unreachable for a stranger. The route answers every id the
+# same way now - 200 with a sign-in notice and no profile - so the assertion is that
+# the body carries no member data and no media reference of any kind, which is what
+# the 404 used to stand for. Media grants and signed tokens below still 404: those
+# are the media routes, and they are unchanged.
+r=check('Hidden profile guest still gets no profile','GET','/api/search/'+A,200);raw=r.text;rows[-1]['no_media_reference']=all(x not in raw for x in ('photo','/photos/','access_token','media'));rows[-1]['pass'] &= rows[-1]['no_media_reference'];rows[-1]['no_member_data']=all(x not in raw for x in (a['phone'],a['email'],a['full_name'],A,'about_myself'));rows[-1]['pass'] &= rows[-1]['no_member_data']
 check('Hidden profile peer photo grant denied','GET','/photos/'+fn,404,hb)
 check('Hidden profile guest signed token denied','GET','/photos/'+fn+'?access_token='+token,404)
 print(json.dumps({'count':len(rows),'pass':sum(x['pass'] for x in rows),'fail':[(x['case'],x['actual']) for x in rows if not x['pass']]},indent=2))

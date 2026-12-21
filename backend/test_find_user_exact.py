@@ -71,11 +71,18 @@ for label, q in [("digit suffix", "0001"), ("MV-prefixed digits", "MV0001"), ("f
 # --- public route: GET /api/search/{id} ------------------------------------
 check("search: exact id is 200", client.get("/api/search/MVFIND0001").status_code == 200)
 check("search: id with other case is 200", client.get("/api/search/mvfind0001").status_code == 200)
+# A fragment must never resolve to a person, and since the profile route answers
+# every id the same way the assertion is about what comes back rather than a status:
+# the same sign-in notice for a phone, a fragment, a letter and a nonexistent id,
+# with no profile in it. This used to require a 404; the route now answers 200 with
+# nothing in it, which is the stronger promise (no distinction to read at all).
+_reference_body = client.get("/api/search/TSAP-F-NOT-A-PROFILE").text
 for label, q in [("phone", "9876543210"), ("phone fragment", "987654"), ("digit suffix", "0001"),
                  ("name fragment", "RAVI"), ("single letter", "R")]:
     r = client.get(f"/api/search/{q}")
-    check(f"search: {label} is 404", r.status_code == 404)
-    check(f"search: {label} leaks no profile", "MVFIND0001" not in r.text and "Ravi" not in r.text)
+    check(f"search: {label} answers like any other id", r.status_code == 200 and r.text == _reference_body)
+    check(f"search: {label} leaks no profile",
+          "profile" not in r.json() and "MVFIND0001" not in r.text and "Ravi" not in r.text)
 
 # --- staff lookup -------------------------------------------------------------
 check("admin lookup: exact id", (main._admin_find_user("MVFIND0002") or {}).get("tsap_id") == "MVFIND0002")

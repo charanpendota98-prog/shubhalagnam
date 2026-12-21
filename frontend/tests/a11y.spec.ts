@@ -89,6 +89,11 @@ for (const lang of ["en", "te"]) {
   test(`mobile match share name contains its visible label ${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript((language) => localStorage.setItem("tsap_lang", language), lang);
+    // It used to read the share button's name off a card built from a stubbed
+    // search response alone; the page now renders results only once the session
+    // probe has answered that a member is signed in, so the fixture answers the
+    // probe as a member instead of leaving the page on its gate.
+    await page.route("**/api/auth/verify", (route) => route.fulfill({ json: { valid: true, tsap_id: "SYN-A11Y" } }));
     await page.route("**/api/search?*", (route) => route.fulfill({ json: {
       success: true, total: 1, next_offset: null,
       results: [{ tsap_id: "SYN-A11Y", full_name: "Fictional accessibility profile", gender: "Bride", age: 28, caste: "Kapu", district: "Hyderabad", state: "TS", photo_private: true, photo_url: "" }],
