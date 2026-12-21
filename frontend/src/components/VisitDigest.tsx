@@ -12,6 +12,7 @@
  * point is a timestamp this browser stored on the previous visit, so a first
  * visit on a device says so plainly instead of pretending everything is new.
  */
+import { memberVisibility } from "@/lib/member-visibility";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { ArrowRight, CreditCard, Heart, MessageSquareReply, UserRoundCheck } from "lucide-react";
@@ -57,7 +58,7 @@ type Digest = {
   replies: number;
   acceptedReplies: number;
   credits: number;
-  profileState: "listed" | "hidden" | "pending" | "unknown";
+  profileState: "listed" | "hidden" | "pending" | "rejected" | "unknown";
 };
 
 export default function VisitDigest({ myId }: { myId: string }) {
@@ -89,14 +90,18 @@ export default function VisitDigest({ myId }: { myId: string }) {
       const sentItems: Row[] = Array.isArray(sent.data?.sent) ? sent.data.sent : [];
       const answered = sentItems.filter((item) => ["accepted", "declined"].includes(String(item.status)));
 
-      const status = String(profile.ok ? profile.data?.profile?.status || "" : "").toLowerCase();
-      const active = profile.ok ? profile.data?.profile?.is_active !== false : true;
+      // Same derivation the badge uses, so the two never disagree. Folding
+      // "rejected" into "pending" here told a rejected member their profile was
+      // in review, contradicting the badge above it.
+      const state = memberVisibility(profile.ok ? profile.data?.profile : null);
       const profileState: Digest["profileState"] = !profile.ok
         ? "unknown"
-        : ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || !active
+        : state === "hidden"
         ? "hidden"
-        : ["pending", "rejected"].includes(status) || profile.data?.profile?.is_approved === false
+        : state === "pending"
         ? "pending"
+        : state === "rejected"
+        ? "rejected"
         : "listed";
 
       setDigest({
@@ -150,6 +155,8 @@ export default function VisitDigest({ myId }: { myId: string }) {
     ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile is hidden")
     : digest.profileState === "pending"
     ? (te ? "ప్రొఫైల్ రివ్యూలో ఉంది" : "Profile is in review")
+    : digest.profileState === "rejected"
+    ? (te ? "ప్రొఫైల్ ఆమోదం కాలేదు" : "Profile was not approved")
     : (te ? "ప్రొఫైల్ స్టేటస్ తెలియలేదు" : "Profile state unknown");
 
   const tiles = [
