@@ -2065,10 +2065,22 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       : T("ఇంకా రివ్యూకి పంపలేదు", "Not submitted yet")}
                 </span>
                 <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
-                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ OTP వెరిఫై కాలేదు", "Phone not OTP verified")}
+                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ వెరిఫికేషన్ ఇంకా అందుబాటులో లేదు", "Phone verification is not available yet")}
                 </span>
               </div>
             </div>
+
+            {/* The unverified badge used to state a fact about the member with no
+                route to change it - a negative phone-verification label next to no
+                control, on a deployment where phone OTP is off by policy and no
+                member can ever complete it. A sentence is honest; a disabled
+                button is not. */}
+            {!phoneVerified && (
+              <p className="text-xs leading-relaxed text-slate-700" data-testid="phone-verification-unavailable">
+                {T("రికవరీకి ఈమెయిల్ వెరిఫై చేయడం ముఖ్యం — అది ఇప్పుడే పనిచేస్తుంది.",
+                   "Email is the one that matters for recovery, and it works today.")}
+              </p>
+            )}
 
             {/* AFT-02: "Review pending" said nothing about what it is waiting for.
                 No duration is stated on purpose - review is done by hand, and a
