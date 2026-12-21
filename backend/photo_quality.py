@@ -25,8 +25,8 @@ _MSG = {
                  'ఈ ఫోటోలో ముఖం బ్లర్‌గా ఉంది. మీ ముఖం స్పష్టంగా, ఫోకస్‌లో ఉన్న ఫోటోను ఎంచుకోండి.'),
  'FACE_TOO_SMALL': ('Your face is too small in this photo. Choose a closer portrait where your face fills more of the frame.',
                     'ఈ ఫోటోలో మీ ముఖం చాలా చిన్నగా ఉంది. ముఖం ఎక్కువగా కనిపించే దగ్గరి ఫోటోను ఎంచుకోండి.'),
- 'FACE_CHECK_UNAVAILABLE': ('The photo quality check could not finish. Your form is still here. Retry shortly. Your photo has not been approved.',
-                            'ఫోటో నాణ్యత తనిఖీ పూర్తికాలేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి. కొద్దిసేపటి తర్వాత ప్రయత్నించండి. మీ ఫోటో ఆమోదించబడలేదు.'),
+ 'FACE_CHECK_UNAVAILABLE': ('Our photo check could not run just now - that is a fault on our side, not a problem with your photo. Your form is still here. Please try again in a few minutes. Your photo has not been approved.',
+                            'మా ఫోటో తనిఖీ ఇప్పుడు పూర్తి కాలేదు - ఇది మా వైపు సమస్య, మీ ఫోటోలో తప్పు లేదు. మీ వివరాలు ఇక్కడే ఉన్నాయి. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. మీ ఫోటో ఇంకా ఆమోదించబడలేదు.'),
 }
 
 
