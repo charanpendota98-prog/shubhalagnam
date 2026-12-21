@@ -195,6 +195,42 @@ jobs:
       - run: npm run build
         env:
           BACKEND_URL: http://127.0.0.1:8000
+      # /api/support-bot/ticket-form is meant to be a plain HTML form under /api/, which
+      # robots.txt disallows. That is the whole reason a crawler cannot index it, and it is
+      # one line in robots.ts away from being untrue - at which point the form becomes a
+      # thin duplicate of /contact and nothing in the repo would say so. The guard fetches
+      # robots.txt, the sitemap and the route from a started server: a 404 passes, a 200
+      # with no robots cover fails, and a sitemap entry fails in either case.
+      # The stub is the backend, not the site: it answers 404 for the form, which is what
+      # CI can honestly show today, since the route itself is not on main yet. The shapes
+      # that must FAIL are proven by the guard's own test, which serves them from the same
+      # stub in its uncovered, noindex and listed modes.
+      - name: The support form cannot be indexed
+        run: |
+          set -euo pipefail
+          # Two background processes, so the teardown takes both: the stub backend and the
+          # server. set -m puts each in its own process group so killing the group takes the
+          # child next-server and the stub with it, instead of leaving them holding ports
+          # 3102 and 8000. The trap is EXIT because set -e exits the moment the guard fails,
+          # and a background process holding the step's stdout can keep a passing run open too.
+          set -m
+          PORT=8000 MODE=absent node scripts/fixtures/support-form-stub.mjs &
+          STUB_PID=$!
+          BACKEND_URL=http://127.0.0.1:8000 npx next start -p 3102 &
+          SERVER_PID=$!
+          trap 'kill -- -"$STUB_PID" -"$SERVER_PID" 2>/dev/null || true' EXIT
+          # A loop that falls through silently runs the guard against a dead port and reports
+          # a support-form failure that is really a server that never started.
+          up=""
+          for _ in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3102/robots.txt 2>/dev/null; then up=1; break; fi
+            sleep 1
+          done
+          if [ -z "$up" ]; then
+            echo "::error title=Server did not start::next start never answered on 127.0.0.1:3102 within 40s, so the support-form guard did not run. This is not a guard failure."
+            exit 1
+          fi
+          BASE_URL=http://127.0.0.1:3102 npm run check:support-form
 
   browser-visual:
     name: Responsive viewport checks (shard ${{ matrix.shard }} of 8)
