@@ -9,7 +9,7 @@
  * on — their approved photo. Name, community, education, occupation, salary and
  * contact are member data and are never part of this payload.
  */
-import { BadgeCheck, Cake, Lock, MapPin } from "lucide-react";
+import { BadgeCheck, Cake, Lock, MapPin, Mic } from "lucide-react";
 import { apiDisplayMessage } from "@/lib/api";
 
 export type PublicTeaser = {
@@ -21,6 +21,7 @@ export type PublicTeaser = {
   state?: string;
   has_photo?: boolean;
   photo_url?: string;
+  has_voice?: boolean;
   selfie_verified?: boolean;
   id_verified?: boolean;
   teaser?: boolean;
@@ -96,6 +97,15 @@ export default function PublicProfileTeaser({
         </p>
         {marital && (
           <p className={`text-[11px] leading-snug text-slate-600 ${te ? "telugu" : ""}`}>{marital}</p>
+        )}
+        {row.has_voice && (
+          // The member recorded a voice note and left it open to members. A visitor cannot
+          // play it - member media is served to signed-in members only - so this states the
+          // opt-in instead of rendering a control whose request would be refused.
+          <p className={`flex items-center gap-1 text-[11px] leading-snug text-slate-600 ${te ? "telugu" : ""}`}>
+            <Mic aria-hidden="true" className="h-3 w-3 shrink-0" />
+            {te ? "వాయిస్ పరిచయం ఉంది — లాగిన్ అయ్యాక వినవచ్చు" : "Voice intro available — sign in to hear it"}
+          </p>
         )}
         {(district || state) && (
           <p className={`flex items-center gap-1 text-[11px] leading-snug text-slate-500 ${te ? "telugu" : ""}`}>

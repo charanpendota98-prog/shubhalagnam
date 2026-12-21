@@ -2593,7 +2593,7 @@ function VoicePanel({ myId }: { myId: string }) {
         setVoicePrivate(!voicePrivate);
         setMsg({ ok: true, text: !voicePrivate
           ? (te ? "వాయిస్ ఇప్పుడు PRIVATE - మీరు + staff మాత్రమే వినగలరు." : "Voice intro is now PRIVATE - only you and authorized staff can hear it.")
-          : (te ? "ఇప్పుడు approved matches మీ వాయిస్ వినగలరు." : "Approved matches can now hear your voice intro.") });
+          : (te ? "ఇప్పుడు లాగిన్ అయిన సభ్యులు మీ వాయిస్ పరిచయం వినగలరు (మీ ఫోటో ఎంపికను బట్టి ఎంచుకున్న వారు మాత్రమే)." : "Signed-in members can now hear your voice intro - only the people you chose, if your photo is set to chosen people.") });
       } else {
         setMsg({ ok: false, text: apiDisplayMessage(d, te, te ? "సెట్టింగ్ మార్చలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The setting could not be changed. Please try again.") });
       }
@@ -2650,7 +2650,13 @@ function VoicePanel({ myId }: { myId: string }) {
           <div className="text-xs font-bold text-slate-700">{te ? "ఎవరు వినగలరు?" : "Who can hear it?"}</div>
           <p className="mt-1 text-[11px] text-slate-500">{voicePrivate
             ? (te ? "PRIVATE (default): మీరు + staff మాత్రమే వినగలరు." : "PRIVATE (default): only you and authorized staff can hear it.")
-            : (te ? "Approved matches వినగలరు." : "Approved matches can hear it.")}</p>
+            : (te ? "లాగిన్ అయిన సభ్యులు వినగలరు." : "Signed-in members can hear it.")}</p>
+          {/* One media decision, not one per file type: the voice note follows the photo
+              setting, and the member is told that here, beside the toggle, rather than
+              discovering it when a match she did not choose hears her. */}
+          <p className="mt-1 text-[11px] text-slate-500">{te
+            ? "మీ వాయిస్ పరిచయం మీ ఫోటో ఎంపికను అనుసరిస్తుంది: మీ ఫోటోను ఎంచుకున్న వారికి మాత్రమే పరిమితం చేస్తే, వారు మాత్రమే దీన్ని వినగలరు."
+            : "Your voice note follows your photo setting: if you keep your photo to chosen people, only they can hear it."}</p>
           <button type="button" onClick={toggleVoicePrivacy} disabled={toggling}
             className="mt-2 w-full rounded-lg bg-[#7A0C2E] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
             {toggling ? (te ? "మారుతోంది…" : "Updating…") : voicePrivate
