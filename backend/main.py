@@ -8236,6 +8236,13 @@ def referral_fraud_check(tsap_id: str, request: Request = None):
 
 
 
+# A closed profile is a decision its owner already made: deleted, or married and off the
+# market. Approving one brings the member, and their photographs, back without them asking.
+# The control path guards this by refusing any non-pending record for moderation staff; the
+# admin path had no guard at all, so the same click here resurrected a deleted member.
+_CLOSED_MEMBER_STATUSES = frozenset({"deleted", "married_fixed"})
+
+
 @app.post("/api/admin/approve/{tsap_id}")
 def admin_approve(tsap_id: str, request: Request):
     """Admin approval; publication is queued separately and delivery is not implied."""
@@ -8245,6 +8252,17 @@ def admin_approve(tsap_id: str, request: Request):
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
     if is_banned_member(user):
         raise HTTPException(403, "⛔ This profile was banned by the site team and cannot be approved. Unban it first.")
+    if str(user.get("status") or "").strip().lower() in _CLOSED_MEMBER_STATUSES:
+        # First, before the photo gate: a closed profile is refused whatever its photo
+        # state is, and refused before anything is written. A guard that raised after
+        # is_approved was set would leave the member approved and the response saying it
+        # failed.
+        raise HTTPException(409, {
+            "reason": "PROFILE_CLOSED",
+            "message_en": ("This profile was closed by its owner (deleted or married) and cannot be "
+                           "approved. Showing it again is the member's own decision, from their own account."),
+            "message_te": ("ఈ ప్రొఫైల్ మూసివేయబడింది (డిలీట్ లేదా వివాహం) — దీనిని ఆమోదించలేము. తిరిగి చూపించాలా అనేది సభ్యుడి నిర్ణయం."),
+        })
     _require_gender_confirmed(user)
     _photo_gate = _photo_approval_gate(user)
     if not _photo_gate["ok"]:
@@ -15646,6 +15664,22 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
 # ============================================================================
 # WAVE 35 - ADMIN OPS (profiles queue + ban + stories queue)
 # ============================================================================
+def _queue_status(user: Dict[str, Any]) -> str:
+    """The status the staff queue should read for one record.
+
+    A record with no `status` is the normal shape in this store, not an anomaly: the backfill
+    found 20 of the 21 live records that way, and the approved one was approved by the flag
+    alone. So a missing status is derived from `is_approved` instead of defaulting to
+    "pending". Defaulting would show an approved member to a moderator as awaiting review, and
+    the moderator would then re-approve or reject somebody who is already live - worse than the
+    status-blind queue this filter replaced.
+    """
+    current = str(user.get("status") or "").strip().lower()
+    if current:
+        return current
+    return "approved" if user.get("is_approved") else "pending"
+
+
 @app.get("/api/admin/profiles")
 def api_admin_profiles(
     request: Request,
@@ -15672,10 +15706,13 @@ def api_admin_profiles(
     offset = clamp_int(offset, "offset", 0, 100000, 0)
     items = list(DB_USERS)
 
+    # Filter on the record's status, the way the control console queue does. The old test
+    # here was `not is_approved and not is_banned`, which is status-blind: a member who had
+    # deleted their account appeared in this queue as a row a moderator could act on.
     if status == "pending":
-        items = [u for u in items if not u.get("is_approved") and not is_banned_member(u)]
+        items = [u for u in items if _queue_status(u) == "pending" and not is_banned_member(u)]
     elif status == "approved":
-        items = [u for u in items if u.get("is_approved") and not is_banned_member(u)]
+        items = [u for u in items if _queue_status(u) == "approved" and not is_banned_member(u)]
     elif status == "banned":
         items = [u for u in items if is_banned_member(u)]
 
