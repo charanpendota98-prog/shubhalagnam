@@ -30,16 +30,12 @@ test("the badge has a rejected state read from the status", () => {
     /useState<"unknown" \| "visible" \| "hidden" \| "pending" \| "rejected">/,
     "the visibility state machine has no rejected state, so a rejected profile can only be drawn as visible or hidden",
   );
-  assert.match(
-    page,
-    /const rejected = status === "rejected";/,
-    "rejected must be read from the profile status",
-  );
-  assert.match(
-    page,
-    /setVisibility\(rejected \? "rejected"/,
-    "the rejected status must map to the rejected badge, before the hidden and visible fallbacks",
-  );
+  // The state comes from the shared derivation now (src/lib/member-visibility.ts),
+  // which orders rejected before pending and hidden; this guard keeps the page
+  // using it rather than growing its own rule again.
+  assert.match(page, /memberVisibility\(data\.profile\)/, "the page must read the state from the shared derivation");
+  const lib = fs.readFileSync(path.join(root, "src/lib/member-visibility.ts"), "utf8");
+  assert.match(lib, /if \(status === "rejected"\) return "rejected";/, "the derivation must map rejected to its own state");
 });
 
 test("the rejected badge says the fact, in both languages", () => {

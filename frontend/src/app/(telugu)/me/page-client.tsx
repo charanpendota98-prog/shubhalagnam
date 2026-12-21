@@ -443,6 +443,7 @@ export default function MePage() {
             <p className="text-xs text-slate-500 font-medium">
               {te ? "మీకు వివాహం నిశ్చయమైందా లేదా ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచాలనుకుంటున్నారా?" : "Are you getting married, or would you like to hide your profile from public search?"}
             </p>
+            {visibility !== "rejected" && (
             <button type="button"
               onClick={() => setShowDeleteModal(true)}
               className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition inline-flex items-center gap-1.5"
@@ -451,6 +452,7 @@ export default function MePage() {
               <span>•</span>
               <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}</span>
             </button>
+            )}
           </div>
         </>
       ) : (
