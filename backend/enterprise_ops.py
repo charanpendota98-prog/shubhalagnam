@@ -889,7 +889,7 @@ def get_slo_metrics() -> Dict[str, Any]:
 # a path that does not refresh still appears. A status view only reads it. `checked_at`
 # inside the payload is when the figures were read, and the page shows it, so a figure
 # that is a few seconds old is never presented as a fresh one.
-_STATUS_SNAPSHOT: Dict[str, Any] = {"report": None, "refreshed_at": None}
+_STATUS_SNAPSHOT: Dict[str, Any] = {"report": None, "refreshed_at": None, "version": 0}
 _STATUS_SNAPSHOT_LOCK = threading.Lock()
 _STATUS_REFRESHER: Optional[threading.Thread] = None
 # Seconds between refreshes. 0 disables the timer, which is what the tests want and what
@@ -907,6 +907,11 @@ def refresh_public_status(*, sql_parity_ok: bool = True, indexed_profiles: int =
     with _STATUS_SNAPSHOT_LOCK:
         _STATUS_SNAPSHOT["report"] = report
         _STATUS_SNAPSHOT["refreshed_at"] = report.get("checked_at")
+        # Monotonic, and the only thing a test may compare. checked_at is a wall-clock
+        # string with second granularity: two refreshes inside the same second produce
+        # the same string, so an assertion on it cannot tell a refresh from a no-op and
+        # fails on a fast machine. A version is the fact that a refresh happened.
+        _STATUS_SNAPSHOT["version"] = int(_STATUS_SNAPSHOT["version"]) + 1
     return dict(report)
 
 
@@ -920,6 +925,12 @@ def read_public_status() -> Optional[Dict[str, Any]]:
 def status_snapshot_refreshed_at() -> Optional[str]:
     with _STATUS_SNAPSHOT_LOCK:
         return _STATUS_SNAPSHOT["refreshed_at"]
+
+
+def status_snapshot_version() -> int:
+    """How many times the snapshot has been refreshed. Monotonic; never a clock."""
+    with _STATUS_SNAPSHOT_LOCK:
+        return int(_STATUS_SNAPSHOT["version"])
 
 
 def ensure_status_refresher(build_kwargs: Callable[[], Dict[str, Any]]) -> None:

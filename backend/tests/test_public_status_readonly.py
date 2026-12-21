@@ -109,14 +109,22 @@ def test_the_write_paths_refresh_the_snapshot():
     client = TestClient(main.app)
     _approved("PSTATUS3", "9000000103")
     main._persist_core_state()
-    before = client.get("/api/status").json()
+    before_report = client.get("/api/status").json()
+    before_version = EOPS.status_snapshot_version()
 
     _approved("PSTATUS4", "9000000104")
     main._persist_core_state()          # rebuilds the projection and refreshes the snapshot
 
-    after = client.get("/api/status").json()
-    assert after["checked_at"] != before["checked_at"], "the snapshot was not refreshed by the write path"
-    assert after["components"]["search_v2_projection"] != before["components"]["search_v2_projection"], (
+    after_report = client.get("/api/status").json()
+    # The version, not checked_at: checked_at is a wall-clock string with second
+    # granularity, so two refreshes inside the same second are indistinguishable in it
+    # and an assertion on it passes or fails with how fast the machine is. The version
+    # is the fact that a refresh happened.
+    assert EOPS.status_snapshot_version() > before_version, (
+        "the snapshot was not refreshed by the write path: an approval that rebuilds the "
+        "projection must refresh the published figures at once, without waiting for the timer"
+    )
+    assert after_report["components"]["search_v2_projection"] != before_report["components"]["search_v2_projection"], (
         "a member approved through the write path must change the published count without "
         "waiting for the timer"
     )
