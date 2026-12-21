@@ -28,7 +28,7 @@ Design rules this module keeps:
   4. The extra birth facts (exact date of birth, birth time, birth place, dosham)
      are never public. They need an active grant whatever the member's mode is;
      ``public`` only covers the star/rasi/gothram that approved members already see.
-  5. A grant is bounded: it can expire, it can be revoked, and it dies with the
+  5. A grant is bounded: it always expires, it can be revoked, and it dies with the
      member's visibility — a blocked, hidden or deleted owner serves nothing. The
      expiry is re-checked on every call, not only when the cache is built, because a
      time-bounded grant that outlives its window is the failure a member will assume
@@ -118,8 +118,14 @@ FIELD_PHOTO = "photo"
 # right, and recording it as "birth_details" told a member their date of birth had been
 # opened when the payload carried only the star and the rasi.
 FIELD_ASTRO = "astro"
+# The voice note is not a grantable field either, and for the same reason as the star:
+# there is no separate decision to make. A member makes ONE decision about her media,
+# and her voice follows it. It is a field in the *log* because it is a disclosure in its
+# own right - "who heard my voice note" is a question the member can now ask, and it is
+# not answered by a row that says "photo".
+FIELD_VOICE = "voice"
 FIELDS = (FIELD_BIRTH, FIELD_PHOTO)
-LOG_FIELDS = (FIELD_BIRTH, FIELD_PHOTO, FIELD_ASTRO)
+LOG_FIELDS = (FIELD_BIRTH, FIELD_PHOTO, FIELD_ASTRO, FIELD_VOICE)
 
 MODE_PUBLIC = "public"
 MODE_PER_VIEWER = "per_viewer"
@@ -132,6 +138,11 @@ PUBLIC_BIRTH_KEYS = ("star", "rasi", "gothram")
 # The full birth bundle. The first three are never public under any mode.
 BIRTH_DETAIL_KEYS = ("dob", "birth_time", "birth_place", "star", "rasi", "gothram", "dosham")
 
+# How long a named grant lasts. A blank field means the default, not forever: a
+# member who never typed a number has not asked for an endless grant, and the log
+# and the grant list both show her the end date so the window is never implicit.
+GRANT_DEFAULT_DAYS = 30
+GRANT_MAX_DAYS = 365
 MAX_GRANTS = 5000
 LOG_MAX_BYTES = 8 * 1024 * 1024
 LOG_GENERATIONS = 3          # profile_grants_log.jsonl.1 .. .3 kept behind the live file
@@ -153,10 +164,10 @@ _VIEWER: contextvars.ContextVar[str] = contextvars.ContextVar("profile_grants_vi
 
 _ID_RE = re.compile(r"^[A-Za-z0-9-]{3,32}$")
 _AUDIT_FAILURES = {"count": 0, "warned": False, "gaps": 0, "last_gap_at": ""}
-# A photo request whose file resolves to no member owner has nobody whose setting could
+# A media request whose file resolves to no member owner has nobody whose setting could
 # allow it. That is a data problem rather than a permission, so the gate denies it and
 # counts it here; audit_health() publishes the count as profile_grants.no_owner_denials
-# so an operator sees a photo file that has lost its owner instead of it reading as public.
+# so an operator sees a media file that has lost its owner instead of it reading as public.
 _NO_OWNER_DENIALS = {"count": 0}
 
 
@@ -620,12 +631,34 @@ def _log_event(event: str, owner_id: str, viewer_id: str, field: str, surface: s
     return False
 
 
+def grants_without_expiry() -> Optional[int]:
+    """How many live grants still have no end date, or None if the store is unreadable.
+
+    A grant created before a blank days field meant GRANT_DEFAULT_DAYS was stored with
+    no expiry, and it keeps it: nothing rewrites an old row, so those members' access
+    is neither shortened nor extended by the change. The number is published because
+    closing them is a migration somebody has to decide to run, and that decision needs
+    a count rather than an estimate. Revoked and expired rows are not counted - they
+    grant nothing - and a store we cannot read reports None rather than zero, because
+    an unreadable store is not an empty one.
+    """
+    try:
+        with _LOCK:
+            state = _load()
+        return sum(1 for row in (state.get("grants") or [])
+                   if isinstance(row, dict) and not row.get("revoked_at")
+                   and not str(row.get("expires_at") or "").strip())
+    except Exception:
+        return None
+
+
 def audit_health() -> Dict[str, Any]:
     """How the audit trail itself is doing, so a member can see a degraded log."""
     flush_views()
     return {"audit_failures": int(_AUDIT_FAILURES["count"]),
             "audit_gaps": int(_AUDIT_FAILURES["gaps"]),
             "no_owner_denials": int(_NO_OWNER_DENIALS["count"]),
+            "grants_without_expiry": grants_without_expiry(),
             "last_gap_at": _AUDIT_FAILURES["last_gap_at"],
             "store_status": store_status(),
             "log_generations": LOG_GENERATIONS,
@@ -770,6 +803,13 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
     Re-granting replaces the live row instead of stacking duplicates, so revoking
     afterwards removes exactly the access the member can see in the list.
 
+    Every grant this writes ends. A member who leaves the days field blank is not
+    choosing "forever"; she is choosing nothing, and a default she never saw must
+    not be the widest one available. Blank means GRANT_DEFAULT_DAYS, an explicit
+    number is honoured up to GRANT_MAX_DAYS, and a grant that never ends is not
+    something this function can produce. Rows already stored with no expiry keep
+    theirs: this changes what a new grant is, not what an old one was.
+
     The load-mutate-save below is serialised by an in-process lock only; see the
     note in ``set_setting`` before running more than one worker.
     """
@@ -780,15 +820,16 @@ def grant(owner_id: str, viewer_id: str, field: str, days: Optional[int] = None,
         raise ValueError("A member cannot grant access to their own record")
     if field not in FIELDS:
         raise ValueError("field must be one of: %s" % ", ".join(FIELDS))
-    expires_at = ""
-    if days is not None:
+    if days is None or (isinstance(days, str) and not days.strip()):
+        span = GRANT_DEFAULT_DAYS
+    else:
         try:
             span = int(days)
         except (TypeError, ValueError):
             raise ValueError("days must be a whole number")
-        if span < 1 or span > 365:
-            raise ValueError("days must be between 1 and 365")
-        expires_at = _iso(_now() + timedelta(days=span))
+        if span < 1 or span > GRANT_MAX_DAYS:
+            raise ValueError("days must be between 1 and %d" % GRANT_MAX_DAYS)
+    expires_at = _iso(_now() + timedelta(days=span))
     record = {
         "id": uuid.uuid4().hex[:16],
         "owner_id": owner,
@@ -1097,16 +1138,19 @@ def photo_urls_for_viewer(owner_id: str, viewer_id: str, urls: Iterable[str]) ->
     return []
 
 
-def photo_view_allowed(owner_ids: Iterable[str], viewer_id: str,
-                       surface: str = "photo") -> bool:
-    """Extra per-viewer gate for photos, on top of the existing photo rules.
+def _media_view_allowed(owner_ids: Iterable[str], viewer_id: str, field: str,
+                        surface: str) -> bool:
+    """The one media decision, applied to whichever field is being served.
 
-    Only owners who set photo mode to per_viewer are restricted here; every other
-    photo keeps today's behaviour, so this can only remove access, never add it.
+    Only owners who set their photo mode to per_viewer are restricted here; every other
+    member keeps today's behaviour, so this can only remove access, never add it. The
+    setting consulted is always FIELD_PHOTO, for the photo and for the voice note alike:
+    a member makes one decision about her media, and a second knob is a knob some members
+    never touch, whose default is the widest one on the site.
 
-    An empty owner list is denied. With no owner there is no setting that could allow
-    the file, so "nobody owns this" has to read as "nobody may be shown it"; the denial
-    is counted because it means a photo file has lost its owner.
+    An empty owner list is denied. With no owner there is no setting that could allow the
+    file, so "nobody owns this" has to read as "nobody may be shown it"; the denial is
+    counted because it means a media file has lost its owner.
     """
     owners = [_norm(o) for o in owner_ids if _norm(o)]
     if not owners:
@@ -1122,11 +1166,31 @@ def photo_view_allowed(owner_ids: Iterable[str], viewer_id: str,
         return False
     if not photo_access_granted(owners, viewer):
         for owner in restricted:
-            _log_view("view_denied", owner, viewer, FIELD_PHOTO, surface)
+            _log_view("view_denied", owner, viewer, field, surface)
         return False
     for owner in restricted:
-        _log_view("view_allowed", owner, viewer, FIELD_PHOTO, surface)
+        _log_view("view_allowed", owner, viewer, field, surface)
     return True
+
+
+def photo_view_allowed(owner_ids: Iterable[str], viewer_id: str,
+                       surface: str = "photo") -> bool:
+    """Extra per-viewer gate for photos, on top of the existing photo rules."""
+    return _media_view_allowed(owner_ids, viewer_id, FIELD_PHOTO, surface)
+
+
+def voice_view_allowed(owner_ids: Iterable[str], viewer_id: str,
+                       surface: str = "voice") -> bool:
+    """Whether this viewer may hear a member's voice note.
+
+    One decision per member, not one per file type: a member who keeps her photo to
+    chosen viewers keeps her voice note to the same viewers, and the row this writes
+    names the voice field so "who heard my voice note" has an answer.
+
+    The voice opt-in (voice_private) still decides whether the note is offered at all.
+    This decides who may hear it once it is.
+    """
+    return _media_view_allowed(owner_ids, viewer_id, FIELD_VOICE, surface)
 
 
 def card_view_allowed(owner_id: str, viewer_id: str, surface: str = "card") -> bool:
