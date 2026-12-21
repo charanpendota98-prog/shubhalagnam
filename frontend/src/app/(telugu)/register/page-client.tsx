@@ -1578,6 +1578,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     if (!f.caste) e.push({field:"caste", message: T(`${community.noun} ఎంచుకోండి (Select caste / community)`, "Select caste / community")});
     if (f.caste === "Other / self-described" && !String(f.caste_custom || "").trim()) e.push({field:"caste_custom", message: T(`మీ ${community.noun} పేరు నమోదు చేయండి`, "Enter your community name")});
     if (f.sub_caste === "Other / self-described" && !String(f.sub_caste_custom || "").trim()) e.push({field:"sub_caste_custom", message: T("మీ ఉపకులం / ఉపసమాజం పేరు నమోదు చేయండి", "Enter your subgroup name")});
+    // The review gate requires these five, so the quick form asks for them here rather
+    // than letting the member discover the wall after the account exists.
+    if (!f.height) e.push({field:"height", message: T("ఎత్తు ఎంచుకోండి (Select your height)", "Select your height")});
+    if (!f.marital_status) e.push({field:"marital_status", message: T("వైవాహిక స్థితి ఎంచుకోండి (Select marital status)", "Select marital status")});
+    if (!String(f.family_type || "").trim()) e.push({field:"family_type", message: T("కుటుంబ రకం ఎంచుకోండి (Select family type)", "Select family type")});
+    if (!String(f.about_myself || "").trim()) e.push({field:"about_myself", message: T("మీ గురించి 2-3 వాక్యాలు రాయండి (Write two or three lines about you)", "Write two or three lines about you")});
+    if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి (Say what you are looking for)", "Say what you are looking for")});
     if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region")});
     if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city")});
     if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
@@ -2522,7 +2529,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     <span>{T("ఉచిత త్వరిత నమోదు", "Free quick registration")}</span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {T("ఇప్పుడు తప్పనిసరి వివరాలు మాత్రమే: ఎవరి కోసం, పేరు, పుట్టిన తేదీ, మతం & సమాజం, ప్రాంతం, ఫోన్, పాస్‌వర్డ్, ఫోటో. మిగతా వివరాలను తర్వాత పూర్తి చేయవచ్చు.", "Only the required details now: who it is for, name, date of birth, religion and community, location, phone, password and photo. You can add the rest later.")}
+                    {T("ఇవి మాత్రమే: ఎవరి కోసం, పేరు, పుట్టిన తేదీ, ఎత్తు, వైవాహిక స్థితి, కుటుంబ రకం, మతం & సమాజం, ప్రాంతం, మీ గురించి, మీరు ఏం కోరుకుంటున్నారు, ఫోన్, పాస్‌వర్డ్, ఫోటో. ఇవి లేకుండా ప్రొఫైల్ రివ్యూకి పంపలేము; మిగతా వివరాలు తర్వాత జోడించవచ్చు.", "Just these: who it is for, name, date of birth, height, marital status, family type, religion and community, location, about you, what you are looking for, phone, password and photo. The profile cannot go for review without them; everything else can be added later.")}
                   </p>
                 </div>
 
@@ -2626,6 +2633,102 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 onChange={(v) => set("dob", v)}
                 minAge={f.gender === "Groom" ? 21 : 18}
               />
+
+              {/* The five fields the review gate requires that the quick form used to
+                  skip. Leaving them out did not make registration shorter in the end: it
+                  produced a draft the gate refuses, and the member met the wall later
+                  instead of here. Marital status is the one that matters most - a blank
+                  one matches no marital filter, so the member is invisible in search. */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="quick-height" className="text-xs font-bold text-slate-800">{T("ఎత్తు", "Height")} <span className="text-rose-600 font-black">*</span></label>
+                  <select
+                    name="quick-height"
+                    id="quick-height"
+                    aria-required="true"
+                    aria-invalid={errFor("height") ? true : undefined}
+                    aria-describedby={errFor("height") ? "reg-error-height" : undefined}
+                    value={f.height}
+                    onChange={(e) => set("height", e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                  >
+                    <option value="">{T("ఎత్తు ఎంచుకోండి", "Select your height")}</option>
+                    {HEIGHTS.map((h) => <option key={h} value={h}>{heightLabel(h)}</option>)}
+                  </select>
+                  {errFor("height") && <p id="reg-error-height" className="text-[11px] font-bold text-rose-700">{errFor("height")}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="quick-marital" className="text-xs font-bold text-slate-800">{T("వైవాహిక స్థితి", "Marital status")} <span className="text-rose-600 font-black">*</span></label>
+                  <select
+                    name="quick-marital"
+                    id="quick-marital"
+                    aria-required="true"
+                    aria-invalid={errFor("marital_status") ? true : undefined}
+                    aria-describedby={errFor("marital_status") ? "reg-error-marital" : undefined}
+                    value={f.marital_status}
+                    onChange={(e) => set("marital_status", e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                  >
+                    <option value="">{T("వైవాహిక స్థితి ఎంచుకోండి", "Select marital status")}</option>
+                    {MARITAL_STATUS_FILTER_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{te ? option.te : option.en}</option>
+                    ))}
+                  </select>
+                  {errFor("marital_status") && <p id="reg-error-marital" className="text-[11px] font-bold text-rose-700">{errFor("marital_status")}</p>}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="quick-family-type" className="text-xs font-bold text-slate-800">{T("కుటుంబ రకం", "Family type")} <span className="text-rose-600 font-black">*</span></label>
+                <select
+                  name="quick-family-type"
+                  id="quick-family-type"
+                  aria-required="true"
+                  aria-invalid={errFor("family_type") ? true : undefined}
+                  aria-describedby={errFor("family_type") ? "reg-error-family-type" : undefined}
+                  value={f.family_type}
+                  onChange={(e) => set("family_type", e.target.value)}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                >
+                  <option value="">{T("కుటుంబ రకం ఎంచుకోండి", "Select family type")}</option>
+                  {FAMILY_TYPES.map((value) => <option key={value} value={value}>{value === "Joint" ? T("ఉమ్మడి కుటుంబం", "Joint family") : T("చిన్న కుటుంబం", "Nuclear family")}</option>)}
+                </select>
+                {errFor("family_type") && <p id="reg-error-family-type" className="text-[11px] font-bold text-rose-700">{errFor("family_type")}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="quick-about" className="text-xs font-bold text-slate-800">{T("మీ గురించి", "About you")} <span className="text-rose-600 font-black">*</span></label>
+                <textarea
+                  name="quick-about"
+                  id="quick-about"
+                  rows={3}
+                  maxLength={1200}
+                  aria-required="true"
+                  aria-invalid={errFor("about_myself") ? true : undefined}
+                  value={f.about_myself}
+                  onChange={(e) => set("about_myself", e.target.value)}
+                  placeholder={T("2-3 వాక్యాలు: మీరు ఏం చేస్తారు, కుటుంబం, మీకు నచ్చినవి.", "Two or three lines: what you do, your family, what you enjoy.")}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                />
+                {errFor("about_myself") && <p className="text-[11px] font-bold text-rose-700">{errFor("about_myself")}</p>}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="quick-expectations" className="text-xs font-bold text-slate-800">{T("మీరు ఏం కోరుకుంటున్నారు", "What you are looking for")} <span className="text-rose-600 font-black">*</span></label>
+                <textarea
+                  name="quick-expectations"
+                  id="quick-expectations"
+                  rows={3}
+                  maxLength={1200}
+                  aria-required="true"
+                  aria-invalid={errFor("expectations") ? true : undefined}
+                  value={f.expectations}
+                  onChange={(e) => set("expectations", e.target.value)}
+                  placeholder={T("మీరు ఎలాంటి జీవిత భాగస్వామిని కోరుకుంటున్నారు.", "The kind of partner you are looking for.")}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+                />
+                {errFor("expectations") && <p className="text-[11px] font-bold text-rose-700">{errFor("expectations")}</p>}
+              </div>
 
               {/* Community & sub-community follow the selected religion. */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
