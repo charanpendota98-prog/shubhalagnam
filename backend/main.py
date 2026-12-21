@@ -606,6 +606,10 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "photo_status": str(user.get("photo_status", "none")),
                      "duplicate_of": _dup_of,
                      "duplicate_matched": _dup_fields,
+                     # Why this row may not be approved yet, or "" when it may. A
+                     # reviewer sees the disagreement in the queue instead of
+                     # discovering it when the approval is refused.
+                     "gender_review": _gender_review_block(user),
                      "created_at": user.get("created_at", "")})
     matched = len(rows)
     pages = max(1, (matched + size - 1) // size)
@@ -909,10 +913,24 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(409, "Only pending profiles can be changed by moderation staff")
     if action == "reject" and not note:
         raise HTTPException(400, "A rejection reason is required")
+    if action == "approve":
+        # A row whose gender disagrees with what the member submitted, or that a
+        # reviewer flagged, is not approved on a guess. The member confirms first.
+        _require_gender_confirmed(user)
 
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
     if action == "approve":
+        _photo_gate = _photo_approval_gate(user)
+        if not _photo_gate["ok"]:
+            raise HTTPException(409, {
+                "reason": _photo_gate["reason"],
+                "photo_status": _photo_gate["photo_status"],
+                "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
+                "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+            })
+        # Before the card rebuild below, so the card is built from an approved photo.
+        _approve_photo_in_the_same_act(user)
         user["is_approved"] = True
         user["status"] = "approved"
         try:
@@ -2633,6 +2651,42 @@ def _media_file(directory: str, filename: str) -> str:
 
 
 _CARD_LOCK = threading.RLock()
+
+
+# Approving a profile approves its photo in the same act.
+#
+# Every pending member has photo_status "pending", and the approval route used to set
+# only is_approved and status. The card is rebuilt during approval, so a member was
+# published with a monogram where their face belongs - a faceless profile in front of
+# their own community. A second confirmation step is the thing a reviewer clicks past,
+# which is how that happens; so the photo decision travels with the profile decision,
+# and the route refuses rather than publishing a card with no photograph.
+_PHOTO_STATUSES_THAT_BLOCK_APPROVAL = {"rejected", "quarantined", "blocked", "removed"}
+
+
+def _photo_approval_gate(user: Dict[str, Any]) -> Dict[str, Any]:
+    """Whether this member's photo may be approved in the same act, and why not."""
+    status = str(user.get("photo_status") or "").strip().lower()
+    if status in _PHOTO_STATUSES_THAT_BLOCK_APPROVAL:
+        return {"ok": False, "reason": "PHOTO_NOT_APPROVABLE", "photo_status": status}
+    if not str(user.get("photo_url") or "").strip():
+        return {"ok": False, "reason": "PHOTO_REQUIRED", "photo_status": status or "none"}
+    return {"ok": True, "reason": "", "photo_status": status}
+
+
+def _approve_photo_in_the_same_act(user: Dict[str, Any]) -> None:
+    """Set the photo approved BEFORE anything rebuilds the card.
+
+    Order is the whole point: the card is built from the profile's current moderation
+    state, so approving the photo after the rebuild produces a monogram card that is
+    then stored as if it carried the face. The same fields the photo review route sets
+    are set here, so the two paths cannot disagree about what "approved" means.
+    """
+    user["photo_status"] = "approved"
+    user["has_photo"] = True
+    user["photo_urls"] = [user.get("photo_url")] if user.get("photo_url") else []
+    user["photo_reason"] = ""
+    user["photo_reason_te"] = ""
 
 
 def _regenerate_profile_card(profile: Dict[str, Any]) -> bool:
@@ -8141,7 +8195,18 @@ def admin_approve(tsap_id: str, request: Request):
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
     if is_banned_member(user):
         raise HTTPException(403, "⛔ This profile was banned by the site team and cannot be approved. Unban it first.")
+    _require_gender_confirmed(user)
+    _photo_gate = _photo_approval_gate(user)
+    if not _photo_gate["ok"]:
+        raise HTTPException(409, {
+            "reason": _photo_gate["reason"],
+            "photo_status": _photo_gate["photo_status"],
+            "message_en": "This profile cannot be approved without its photo: approve the photo, or ask the member for one that passes.",
+            "message_te": "ఫోటో లేకుండా ఈ ప్రొఫైల్‌ను ఆమోదించలేము. ఫోటో ఆమోదించండి లేదా సభ్యుడిని మంచి ఫోటో అడగండి.",
+        })
     user_before = copy.deepcopy(user)
+    # Before the card rebuild below, so the card is built from an approved photo.
+    _approve_photo_in_the_same_act(user)
     user["is_approved"] = True
     user["status"] = "approved"
     if not _regenerate_profile_card(user):
@@ -10353,6 +10418,16 @@ def admin_photos_review(payload: dict, request: Request):
                 u["has_photo"] = False
                 u["photo_reason"] = str(d.get("reason", "Photo not approved") or "Photo not approved")
                 u["photo_reason_te"] = te_reason or "ఈ ఫోటో approve కాలేదు — మీ clear original ఫోటో మళ్లీ పంపండి"
+                # A rejected photo on an approved profile sends it back to the queue. The
+                # reviewer has decided this profile is not ready to be seen; leaving it
+                # approved and faceless is a state nobody chose and no screen explains -
+                # the photograph vanishes from a live listing and the member is not told.
+                # Un-approving makes the record match the decision, and the reason above
+                # travels with it so the member has something to act on. This runs BEFORE
+                # the card rebuild below, so the card is built from the new state.
+                if u.get("is_approved"):
+                    u["is_approved"] = False
+                    u["status"] = "pending"
         else:
             previous = {key: u.get(key) for key in ("selfie_status", "selfie_verified")}
             u["selfie_status"] = decision
@@ -15030,6 +15105,216 @@ def _normalise_gender_word(value: str) -> str:
     })
 
 
+# ------------------------------------------------------------------ gender review
+# A gender that disagrees with what the member themselves submitted, or with what a
+# reviewer reads from the record, is not corrected by writing over it: a name and a
+# photo are evidence, not proof, and flipping the field from a photograph is the
+# same class of error as the bug that produced the disagreement. Instead the row is
+# held at review time and cannot be approved until the member confirms, so nothing
+# is rewritten in either direction and no profile is approved on a guess.
+GENDER_REVIEW_STATES = ("held", "member_confirmed", "cleared")
+
+
+def _gender_review(user: dict) -> dict:
+    review = (user or {}).get("gender_review")
+    return dict(review) if isinstance(review, dict) else {}
+
+
+def _gender_review_block(user: dict) -> str:
+    """Why this row may not be approved yet, or "" when it may.
+
+    "mismatch" is the automatic case: the registration's relationship answer implied
+    the other gender, so the stored value is one the member never chose.
+    """
+    review = _gender_review(user)
+    state = str(review.get("state") or "")
+    if state == "cleared":
+        return ""
+    if state == "held":
+        return "held"
+    if state == "member_confirmed":
+        confirmed = str(review.get("confirmed_gender") or "")
+        return "" if confirmed and confirmed == str(user.get("gender") or "") else "member_says_other"
+    if state == "staff_recorded":
+        # A staff-recorded answer is a different claim from the member's own, but it
+        # is still the member's answer, so it settles the row the same way.
+        recorded = str(review.get("recorded_gender") or "")
+        return "" if recorded and recorded == str(user.get("gender") or "") else "member_said_other"
+    if str(user.get("gender_source") or "") == "mismatch":
+        return "mismatch"
+    return ""
+
+
+def _require_gender_confirmed(user: dict) -> None:
+    reason = _gender_review_block(user)
+    if not reason:
+        return
+    raise HTTPException(409, {
+        "reason": "GENDER_CONFIRMATION_REQUIRED",
+        "blocked_by": reason,
+        "message_en": "This profile's gender is waiting for the member to confirm it. Nothing has been changed; the row cannot be approved until they do.",
+        "message_te": "ఈ ప్రొఫైల్ లింగం సభ్యుడు ధృవీకరించే వరకు ఆమోదం చేయలేరు.",
+    })
+
+
+def _control_actor(request: Request, fallback: str = "admin") -> str:
+    item = CONTROL_AUTH.session(request) or {}
+    return "control:" + str(item.get("username") or fallback)
+
+
+@app.post("/api/admin/profile/{tsap_id}/gender-hold")
+def api_admin_gender_hold(payload: dict, request: Request, tsap_id: str):
+    """Hold a pending row for the member's own confirmation, or release a hold.
+
+    Staff do not decide the gender here. They flag the disagreement, and the row
+    waits: the correction route stays the only way a stored gender changes, and it
+    changes it to what the member confirmed, not to what a reviewer guessed.
+    """
+    role = require_admin(request)
+    actor = _control_actor(request, role)
+    d = payload or {}
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    release = bool(d.get("release"))
+    reason = str(d.get("reason") or "").strip()[:200]
+    if not release and not reason:
+        raise HTTPException(400, "A hold needs a reason: what does the gender disagree with?")
+
+    snapshot = copy.deepcopy(user)
+    review = _gender_review(user)
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    if release:
+        review.update({"state": "cleared", "cleared_by": actor, "cleared_at": now_iso})
+        event = "gender_review_cleared"
+    else:
+        review.update({"state": "held", "reason": reason, "held_by": actor, "held_at": now_iso})
+        event = "gender_review_held"
+    user["gender_review"] = review
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "The review flag could not be saved safely. Nothing was changed.")
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
+                                      event=event, fields=["gender_review"])
+    except Exception:
+        logging.getLogger("tsap").warning("gender review trail row failed for %s", clean_id)
+
+    return {"success": True, "tsap_id": clean_id, "state": review.get("state"),
+            "blocked": _gender_review_block(user), "actor": actor}
+
+
+@app.post("/api/profile/gender-confirm")
+def api_profile_gender_confirm(payload: dict, request: Request):
+    """The member states their own gender. The record is not rewritten here.
+
+    A confirmation that matches the stored value clears the row for approval. A
+    confirmation that differs is recorded and leaves the row blocked, so the change
+    goes through the admin correction route with a trail - the member's answer is
+    the authority for the correction, and the correction is the thing that writes.
+    """
+    d = payload or {}
+    clean_id = str(d.get("tsap_id") or d.get("id") or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    require_owner(request, clean_id)
+    value = _normalise_gender_word(d.get("gender"))
+
+    snapshot = copy.deepcopy(user)
+    review = _gender_review(user)
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    review.update({"state": "member_confirmed", "confirmed_gender": value,
+                   "confirmed_by": "member:" + clean_id, "confirmed_at": now_iso})
+    user["gender_review"] = review
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "Your confirmation could not be saved. Please try again.")
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=clean_id, source="member",
+                                      event="gender_confirmed", fields=["gender_review"])
+    except Exception:
+        logging.getLogger("tsap").warning("gender confirmation trail row failed for %s", clean_id)
+
+    return {"success": True, "tsap_id": clean_id, "record_gender": user.get("gender"),
+            "confirmed_gender": value, "matches_record": value == str(user.get("gender") or ""),
+            "blocked": _gender_review_block(user)}
+
+
+GENDER_CONFIRMATION_CHANNELS = ("phone", "in_person", "whatsapp", "email", "other")
+
+
+@app.post("/api/admin/profile/{tsap_id}/gender-confirmation")
+def api_admin_gender_confirmation(payload: dict, request: Request, tsap_id: str):
+    """Staff record what the member told them. Not the same claim as the member's own.
+
+    Most members cannot sign in yet, so their answer arrives by phone or in person.
+    The record says exactly that - who was told what, on what day, by which member of
+    staff - and never that the member confirmed something on the site, because they
+    did not. It does not write the gender either: it settles or blocks the row the
+    same way the member's own confirmation does, and a change still goes through the
+    correction route with a trail.
+    """
+    role = require_admin(request)
+    actor = _control_actor(request, role)
+    d = payload or {}
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    value = _normalise_gender_word(d.get("gender"))
+    channel = str(d.get("channel") or "").strip().lower()
+    if channel not in GENDER_CONFIRMATION_CHANNELS:
+        raise HTTPException(400, {
+            "reason": "CHANNEL_REQUIRED",
+            "message_en": "Say how the answer reached us: " + ", ".join(GENDER_CONFIRMATION_CHANNELS) + ".",
+            "channels": list(GENDER_CONFIRMATION_CHANNELS),
+        })
+    said_on = str(d.get("said_on") or "").strip()
+    if not said_on:
+        raise HTTPException(400, {
+            "reason": "DATE_REQUIRED",
+            "message_en": "Say when the member said it. A recorded answer without a date cannot be checked later.",
+        })
+    try:
+        said_date = datetime.strptime(said_on, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        raise HTTPException(400, {
+            "reason": "DATE_INVALID",
+            "message_en": "The date must be written as YYYY-MM-DD.",
+        })
+
+    snapshot = copy.deepcopy(user)
+    review = _gender_review(user)
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    review.update({"state": "staff_recorded", "recorded_gender": value, "recorded_by": actor,
+                   "recorded_at": now_iso, "channel": channel, "said_on": said_date,
+                   "note": str(d.get("note") or "").strip()[:200]})
+    user["gender_review"] = review
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "The recorded answer could not be saved safely. Nothing was changed.")
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
+                                      event="gender_recorded_by_staff", fields=["gender_review"])
+    except Exception:
+        logging.getLogger("tsap").warning("gender staff-recording trail row failed for %s", clean_id)
+
+    sentence = (f"Staff recorded: the member said {value} on {said_date} "
+                f"({channel}), recorded by {actor}.")
+    return {"success": True, "tsap_id": clean_id, "record_gender": user.get("gender"),
+            "recorded_gender": value, "channel": channel, "said_on": said_date,
+            "matches_record": value == str(user.get("gender") or ""),
+            "blocked": _gender_review_block(user), "actor": actor, "recorded_as": sentence}
+
+
 @app.post("/api/admin/profile/{tsap_id}/correction")
 def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
     """Staff-only correction of a field a member cannot change themselves.
@@ -15075,6 +15360,19 @@ def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
         user.clear()
         user.update(snapshot)
         raise HTTPException(503, "The correction could not be saved safely. Nothing was changed.")
+
+    # A correction that lands on the gender the member confirmed resolves the row;
+    # anything else leaves the hold in place rather than assuming it is settled.
+    if field == "gender":
+        review = _gender_review(user)
+        if str(review.get("confirmed_gender") or review.get("recorded_gender") or "") == value:
+            review.update({"state": "cleared", "cleared_by": actor,
+                           "cleared_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat()})
+            user["gender_review"] = review
+            if not _persist_core_state():
+                user.clear()
+                user.update(snapshot)
+                raise HTTPException(503, "The correction could not be saved safely. Nothing was changed.")
 
     try:
         PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
