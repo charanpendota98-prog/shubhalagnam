@@ -39,7 +39,7 @@ from contextlib import asynccontextmanager
 import os, random, json, re, hashlib, hmac, urllib.parse, time, secrets, copy
 import threading
 from concurrent.futures import ThreadPoolExecutor as _ThreadPoolExecutor
-from collections import defaultdict
+from collections import defaultdict, deque, Counter
 from datetime import datetime, timedelta, timezone
 
 MEDIA_ROOT = os.path.realpath(os.getenv("MANA_VIVAHA_MEDIA_DIR", "/tmp"))
@@ -11266,6 +11266,39 @@ def _otp_digest(code: str) -> str:
     return hmac.new(_OTP_HASH_KEY, str(code).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+# One record per send and per verify attempt, newest last. Bounded so a busy
+# hour cannot grow the process, and deliberately not the code: this is a record
+# of what happened, not a copy of the secret.
+_OTP_EVENTS: "deque[Dict[str, Any]]" = deque(maxlen=500)
+_OTP_EVENTS_LOCK = threading.Lock()
+
+# event -> (kind, outcome). The outcome is what a person sorting the trace at
+# 3am groups on; the event name is the reason.
+_OTP_OUTCOMES = {
+    "otp_gate_off": ("send", "refused"),
+    "otp_delivery_failed": ("send", "failed"),
+    "otp_delivered_not_saved": ("send", "unconfirmed"),
+    "otp_cooldown": ("send", "throttled"),
+    "otp_hour_limit": ("send", "throttled"),
+    "otp_sent_ok": ("send", "ok"),
+    "otp_verify_no_code": ("verify", "failed"),
+    "otp_verify_expired": ("verify", "failed"),
+    "otp_verify_rejected": ("verify", "failed"),
+    "otp_verify_ok": ("verify", "ok"),
+}
+
+
+def _otp_member_for(phone: str) -> str:
+    """The member id behind a number, or empty. The number itself stays here."""
+    try:
+        for u in DB_USERS:
+            if str(u.get("phone") or "") == str(phone):
+                return str(u.get("tsap_id") or "")
+    except Exception:
+        pass
+    return ""
+
+
 def _otp_trace(event: str, phone: str, **fields: Any) -> None:
     """Record one OTP-path outcome where an operator will actually see it.
 
@@ -11282,7 +11315,23 @@ def _otp_trace(event: str, phone: str, **fields: Any) -> None:
     masked = "XXXXXX" + str(phone or "")[-4:]
     abuse_log(event, masked, dict(fields))
     abuse_count(event)
-    detail = " ".join(f"{k}={v}" for k, v in fields.items())
+    kind, outcome = _OTP_OUTCOMES.get(event, ("send", "unknown"))
+    record = {
+        "ts": time.time(),
+        "kind": kind,
+        "event": event,
+        "outcome": outcome,
+        "reason": str(fields.get("reason") or event)[:60],
+        "member": str(fields.get("member") or _otp_member_for(phone) or "unknown")[:40],
+        "phone_last4": masked[-4:],
+        "channel": str(fields.get("channel") or "")[:40],
+        "purpose": str(fields.get("purpose") or "")[:20],
+        "resend": bool(fields.get("resend")),
+    }
+    with _OTP_EVENTS_LOCK:
+        _OTP_EVENTS.append(record)
+    detail = " ".join(f"{k}={v}" for k, v in fields.items() if k != "member")
+    detail = f"outcome={outcome} member={record['member']} " + detail
     # flush: under pm2 and uvicorn stdout is a pipe, so an unflushed print can
     # sit in an 8 KB buffer for hours. A trace that arrives after the incident
     # is over is not a trace.
@@ -11389,8 +11438,11 @@ def _otp_send_locked(payload: dict):
         })
     # The dashboard has carried an otp_sent counter that nothing ever
     # incremented, so a working send and a broken one both read as zero. Count
-    # the successes next to the failures so the ratio is computable.
+    # the successes next to the failures so the ratio is computable, and record
+    # the attempt like every failure branch does.
     abuse_count("otp_sent")
+    _otp_trace("otp_sent_ok", phone, purpose=purpose, channel=channel_name,
+               resend=bool(history))
     return {
         "success": True,
         "phone": f"XXXXXX{phone[-4:]}",
@@ -11490,6 +11542,7 @@ def otp_verify(payload: dict, response: Response = None):
             raise HTTPException(503, "Phone verification could not be saved safely. Please try again.")
 
         tsap_id = (u or {}).get("tsap_id", "")
+        _otp_trace("otp_verify_ok", phone, member=tsap_id, purpose="login")
         auth_token = sign_token(tsap_id) if tsap_id else ""
         _set_member_session_cookie(response, auth_token)
         return {
@@ -13509,6 +13562,59 @@ def admin_abuse(request: Request = None):
     snap["consent_events"] = len(CONSENT_LEDGER)
     snap["message_telugu"] = "ఈ numbers periguthunte attack/spam — rate limit tight చెయ్యండి (TSAP_RATE_LIMIT)"
     return snap
+
+
+@app.get("/api/admin/otp/observability")
+def admin_otp_observability(request: Request = None, minutes: int = 60):
+    """What happened to phone verification in the last N minutes.
+
+    Every send and every verify attempt appends one record, so "I never got the
+    code" can be answered with facts instead of a guess: was a code issued, for
+    which member, through which channel, and how did it end. Counts and member
+    ids only - the code and the full number are never recorded.
+
+    In memory since this process started, bounded at 500 attempts. The durable
+    copy is one [OTP] line per attempt in the process log, which survives a
+    restart; this route is the fast answer while the process is up.
+    """
+    require_admin(request)
+    try:
+        minutes = max(1, min(int(minutes or 60), 1440))
+    except (TypeError, ValueError):
+        minutes = 60
+    cutoff = time.time() - minutes * 60
+    with _OTP_EVENTS_LOCK:
+        rows = [dict(r) for r in _OTP_EVENTS if r.get("ts", 0) >= cutoff]
+    sends = [r for r in rows if r["kind"] == "send"]
+    verifies = [r for r in rows if r["kind"] == "verify"]
+
+    def tally(items):
+        out: Dict[str, int] = {}
+        for r in items:
+            out[r["outcome"]] = out.get(r["outcome"], 0) + 1
+        return out
+
+    failed = [r for r in rows if r["outcome"] != "ok"]
+    # Grouped by event and by the specific cause, because "delivery failed" is
+    # the class and "no_channel_configured" is the thing someone fixes.
+    grouped = Counter((r.get("event", ""), r["reason"]) for r in failed)
+    top_reasons = [{"event": ev, "reason": rsn, "count": n}
+                   for (ev, rsn), n in grouped.most_common(5)]
+    return {
+        "window_minutes": minutes,
+        "since_process_start": True,
+        "records_kept": len(_OTP_EVENTS),
+        "sends": {"total": len(sends), "by_outcome": tally(sends),
+                  "first_send": len([r for r in sends if not r["resend"]]),
+                  "resend": len([r for r in sends if r["resend"]]),
+                  "failed": len([r for r in sends if r["outcome"] != "ok"])},
+        "verifies": {"total": len(verifies), "by_outcome": tally(verifies),
+                     "failed": len([r for r in verifies if r["outcome"] != "ok"])},
+        "top_reasons": top_reasons,
+        "recent": sorted(rows, key=lambda r: r["ts"], reverse=True)[:20],
+        "notes": ["No code and no full number is stored here; phone_last4 only.",
+                  "In memory since process start, 500 attempts. The [OTP] lines in the process log are the durable copy."],
+    }
 
 
 @app.get("/api/trust/board")
