@@ -187,7 +187,10 @@ export default function ProfileView() {
   // "private" would silently drop every voice note members are meant to hear.
   // An extra refused request is noise; a missing note is a broken feature.
   const voicePrivate = data?.profile?.voice_private ?? data?.voice_private;
-  const voiceShared = voicePrivate !== true;
+  // A signed-out visitor gets the teaser, and member media is served to signed-in members
+  // only: asking would buy a refused request for every anonymous page view. The teaser
+  // carries the opt-in state instead (profile.has_voice), which the card renders.
+  const voiceShared = voicePrivate !== true && !data?.signin_required;
   useEffect(() => {
     const id = loadedProfileId;
     if (!id) return;
