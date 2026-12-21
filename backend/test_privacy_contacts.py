@@ -147,6 +147,12 @@ check("10-digit phone is masked", mask_phone("9848012345") == "98" + "•" * 6 +
 check("spaces/dashes normalize before masking", mask_phone("98480-12345") == mask_phone("9848012345"))
 check("short/empty values fail closed", mask_phone("12").startswith("🔒") and mask_phone("").startswith("🔒"))
 check("public serializer has no structured contact fields", not (CONTACT_KEYS & set(masked)))
+# A mask is a rendering choice, not protection: four digits in the payload are four digits
+# the caller keeps whatever the card draws. No phone-derived field travels before acceptance;
+# contact_reveal builds its own mask after the owner accepts (test_contact_reveal 14b).
+check("public serializer carries no phone-derived field at all",
+      not ({"phone_masked", "phone", "phone_last4", "phone_encrypted"} & set(masked))
+      and mask_phone("9848012345") not in str(masked))
 check("public serializer masks phone/email accidentally embedded in text",
       "9876543210" not in str(masked) and "private@example.test" not in str(masked)
       and "[contact hidden]" in masked.get("company", ""))
@@ -235,9 +241,10 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     groom_profile = groom_data.get("profile", {})
     check("direct-ID search returns current public member shape", search_response.status_code == 200
           and groom_profile.get("tsap_id") == GROOM_ID)
-    check("direct-ID profile has contact lock and masked phone",
+    check("direct-ID profile locks contact and carries no phone-derived field",
           groom_data.get("contact_locked") is True and groom_profile.get("contact_locked") is True
-          and "•" in groom_profile.get("phone_masked", ""))
+          and not any(k in groom_data for k in ("phone_masked", "phone", "phone_last4"))
+          and not any(k in groom_profile for k in ("phone_masked", "phone", "phone_last4")))
     check("direct-ID profile strips embedded phone/email text",
           GROOM_PHONE not in str(groom_data) and "private@example.test" not in str(groom_data)
           and "[contact hidden]" in groom_profile.get("about_myself", ""),
@@ -274,8 +281,8 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     listed_ids = {row.get("tsap_id") for row in search_list.get("results", [])}
     check("public search list contains only active approved real profiles",
           listed_ids == {BRIDE_ID, GROOM_ID}, listed_ids)
-    check("public search rows have locked contacts and no raw contact fields",
-          all(row.get("contact_locked") is True and "phone_masked" in row
+    check("public search rows have locked contacts and no phone-derived field",
+          all(row.get("contact_locked") is True and "phone_masked" not in row
               and not leaks(row) for row in search_list.get("results", [])))
     check("public search omits private photo and private moderation state",
           (lambda row: row.get("photo_url") == "" and row.get("photo_urls", []) == []
@@ -503,8 +510,9 @@ check("registration explains FREE vs paid using current policy", "clarity" in re
       and any(p in register_page for p in FREE_INCLUDED)
       and any(p in register_page for p in FREE_EXCLUDED)
       and any(p in register_page for p in CONTACT_PLACE))
-check("matches UI renders masked contact and a request-credit action",
-      "phone_masked" in matches_page and "Contact:" in matches_page
+check("matches UI renders the locked contact state and a request-credit action",
+      "phone_masked" not in matches_page and "Hidden for privacy" in matches_page
+      and "Contact:" in matches_page
       and "setUnlockTarget(row)" in matches_page and 'price: 99' in quick_unlock and 'credits: 5' in quick_unlock)
 check("pricing explains owner acceptance and notification uncertainty",
       "Owner acceptance grants contact access" in pricing_page
