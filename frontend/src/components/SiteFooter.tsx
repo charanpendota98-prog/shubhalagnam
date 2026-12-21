@@ -1,5 +1,6 @@
 "use client";
 import { footerChannelLabels } from "@/lib/channel-status";
+import { vendorNavItems } from "@/lib/vendors-empty.mjs";
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
@@ -18,7 +19,7 @@ import {
    price changes, so it is read from the same public packages payload the vendor
    page uses. Cached per session; a failed read shows the link without a price
    rather than a guess. */
-export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: number | null }) {
+export default function SiteFooter({ shareKitPrice = null, vendorsListed = false }: { shareKitPrice?: number | null; vendorsListed?: boolean }) {
   const { lang } = useLang();
   const te = lang === "te";
   // A signed-in member is not a prospective registrant; their footer entry
@@ -65,13 +66,16 @@ export default function SiteFooter({ shareKitPrice = null }: { shareKitPrice?: n
         { href: "/events", teL: "పరిచయ వేదికలు, పెళ్లి సేవల ప్యాకేజీలు", enL: "Community Events & Bundles" },
         { href: "/about", teL: "మా గురించి", enL: "About Mana Vivaha" },
         { href: "/channels", teL: "రిజిస్టర్ అయిన ఛానళ్ల వివరాలు", enL: "Channels we list" },
-        { href: "/vendors", teL: "పెళ్లి సేవల వ్యాపారులు (18 రకాలు)", enL: "Wedding Vendors (18 categories)" },
         { href: "/vendors/register",
           teL: shareKitPrice ? `వ్యాపారులకు ఒకరోజు ప్రచార కిట్ — ₹${shareKitPrice}` : "వ్యాపారులకు ప్రచార కిట్",
           enL: shareKitPrice ? `Vendor one-day promo kit — ₹${shareKitPrice}` : "Vendor promo kits" },
       ],
     },
   ];
+  /* The directory link is a promotion, so it appears only when the API has confirmed a
+     live listing. It is filtered here rather than left as a "(18 categories)" label that
+     advertises stock the page does not have. */
+  cols.forEach((col) => { col.links = vendorNavItems(col.links, vendorsListed) as typeof col.links; });
 
   return (
     <footer className="mt-10 navy-gradient text-white no-print">

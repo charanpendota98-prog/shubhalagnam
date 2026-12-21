@@ -95,6 +95,10 @@ export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEm
   const filteredVendors = (activeCat === "all"
     ? vendors
     : vendors.filter((v) => v.category === activeCat)).slice(0, 3);
+  /* Confirmed zero, nothing loading: the section keeps its honest sentence and the vendor
+     offer, but stops rendering the eighteen-category rail and both links into a directory
+     that has no listings. */
+  const directoryEmpty = !loading && vendors.length === 0;
 
   return (
     <section className="max-w-7xl mx-auto px-4 py-4">
@@ -103,10 +107,10 @@ export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEm
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gold/20 pb-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black uppercase bg-amber-100 text-maroon border border-amber-300">
+            {!directoryEmpty && <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black uppercase bg-amber-100 text-maroon border border-amber-300">
               <Store className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{te ? "పెళ్లి సేవల డైరెక్టరీ" : "WEDDING SERVICES DIRECTORY"}</span>
-            </div>
+            </div>}
             <h2 className="text-xl sm:text-2xl font-black text-[#7A0C2E] mt-1.5">
               {te ? "మీ శుభకార్యానికి పెళ్లి సేవలు" : "Wedding Services & Vendors"}
             </h2>
@@ -129,19 +133,19 @@ export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEm
             >
               <Megaphone className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{te ? "ప్రచార options చూడండి" : "Explore promotion options"}
             </Link>
-            <Link
+            {!directoryEmpty && <Link
               href="/vendors"
               className="inline-flex min-h-10 items-center justify-center px-4 py-2 rounded-xl border border-maroon/30 hover:bg-maroon-soft text-maroon text-xs font-bold transition whitespace-nowrap"
             >
               {te ? "అన్ని సేవలు →" : "View All →"}
-            </Link>
+            </Link>}
           </div>
         </div>
 
         {/* Category Filters — one-line pills on a horizontally scrollable rail.
             The rail (PillScroller) keeps every chip at its natural width and
             shows an edge fade on whichever side still has more categories. */}
-        <PillScroller
+        {!directoryEmpty && <PillScroller
           label={te ? "వెండర్ category filters" : "Vendor category filters"}
           className="py-3"
           fadeFrom="var(--ds-surface-sunken)"
@@ -158,7 +162,7 @@ export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEm
               <span>{te ? c.label_te : c.label_en}</span>
             </button>
           ))}
-        </PillScroller>
+        </PillScroller>}
 
         {/* Vendors Grid */}
         {loading ? <CardSkeletonList n={3} />
@@ -180,14 +184,14 @@ export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEm
               <p className="ds-empty__text">
                 {vendors.length === 0
                   ? (te
-                    ? "వెండర్లు పంపిన జాబితాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. మొత్తం డైరెక్టరీని చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
-                    : "Only vendor-submitted listings appear here. View the whole directory, or add your own business.")
+                    ? "వెండర్లు పంపిన జాబితాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. మొదటి జాబితా వచ్చే వరకు ఈ భాగం ఖాళీగా ఉంటుంది."
+                    : "Only vendor-submitted listings appear here. Until the first one arrives, this section stays empty.")
                   : (te
                     ? "ఈ విభాగంలో ఇంకా జాబితా లేదు. అన్ని విభాగాలు చూడండి లేదా మీ వ్యాపారాన్ని యాడ్ చేయండి."
                     : "Nothing is listed in this category yet. See every category, or add your own business.")}
               </p>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
-                <Button href="/vendors" variant="outline">{te ? "అన్ని సేవలు చూడండి" : "View all services"}</Button>
+                {!directoryEmpty && <Button href="/vendors" variant="outline">{te ? "అన్ని సేవలు చూడండి" : "View all services"}</Button>}
                 <Button href="/vendors/register" variant="secondary">{te ? "మీ వ్యాపారాన్ని చేర్చండి" : "Add your business"}</Button>
               </div>
             </div>

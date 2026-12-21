@@ -21,3 +21,25 @@ export async function loadVendorsEmpty(base = process.env.BACKEND_URL || "http:/
     return null;
   }
 }
+
+/**
+ * Whether the site may promote the directory in the nav and footer.
+ *
+ * Only a CONFIRMED listing turns it on: the API answered and returned at least one
+ * vendor. A failed read (null) keeps the link off, because "we could not check" is
+ * not evidence that there is something to send a couple to. The link comes back by
+ * itself on the first live listing, with no manual flag to remember.
+ */
+export function vendorsDirectoryLinkable(empty) {
+  return empty === false;
+}
+
+/**
+ * Drop the directory entry from a menu or footer list unless a listing is live.
+ *
+ * Kept as a pure function so both directions are exercised by a test rather than
+ * asserted from source: the same list, with `listed` true, must still carry the entry.
+ */
+export function vendorNavItems(items, listed) {
+  return listed ? items : items.filter((item) => item.href !== "/vendors");
+}
