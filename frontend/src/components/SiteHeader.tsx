@@ -495,6 +495,9 @@ export default function SiteHeader() {
               stay visible beside the brand instead of being hidden. */}
           <div className="header-pills flex items-center gap-1.5 sm:gap-2 min-w-0">
           {ready && tsapId && sessionOk ? (
+            /* The chip shows the TSAP id today. If it ever shows a name, read the note in
+               src/lib/auth.ts first: safe_user's "—" is a key-missing fallback, so an empty
+               string is a real possibility and `|| "—"` is the check that covers both. */
             <span data-session-chip className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 rounded-full">
               <Link href="/me" className="tap-pad relative inline-flex items-center gap-1.5 hover:underline">
                 <UserCircle2 className="w-[15px] h-[15px]" strokeWidth={2.25} aria-hidden="true" />
