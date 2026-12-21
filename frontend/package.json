@@ -30,7 +30,7 @@
     "test:saved-search": "node scripts/saved-search-summary.test.mjs",
     "test:compare": "node scripts/compare-insights.test.mjs",
     "test:ops": "node scripts/ops-insights.test.mjs",
-    "test:community": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/community-catalog.test.mjs",
+    "test:community": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/community-catalog.test.mjs && node --test scripts/subcommunity-labels.test.mjs",
     "test:hub": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/community-hub.test.mjs",
     "test:faq": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/community-faq.test.mjs",
     "test:stories": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/story-cards.test.mjs",
