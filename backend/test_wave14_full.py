@@ -225,6 +225,7 @@ check("E0 5 register", all([GID, B1, B2, B3, NRI]), (GID, B1, B2, B3, NRI))
 for _u in main.DB_USERS:
     if _u.get("tsap_id") in (GID, B1, B2, B3, NRI):
         _u["is_approved"] = True
+        _u["status"] = "approved"
 
 ib = client.post("/api/interest/send", json={"from_id": GID, "to_id": B1})
 check("E1 a member can send interest regardless of age ordering",
