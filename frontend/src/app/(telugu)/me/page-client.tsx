@@ -128,6 +128,15 @@ export default function MePage() {
     congratulations: boolean;
     message: string;
   } | null>(null);
+  // Erasure (DPDP). Separate state from the hide flow on purpose: the two actions
+  // must never share a confirmation, a checkbox or a success message.
+  const [showEraseModal, setShowEraseModal] = useState(false);
+  const [erasurePreview, setErasurePreview] = useState<any>(null);
+  const [erasureLoading, setErasureLoading] = useState(false);
+  const [erasureBusy, setErasureBusy] = useState(false);
+  const [erasureError, setErasureError] = useState<string | null>(null);
+  const [erasureDone, setErasureDone] = useState<{ due_at: string; message: string } | null>(null);
+  const [confirmEraseCheck, setConfirmEraseCheck] = useState(false);
 
   useEffect(() => {
     if (!myId) return;
@@ -214,6 +223,67 @@ export default function MePage() {
       alert(te ? "నెట్‌వర్క్ సమస్య ఏర్పడింది. ప్లీజ్ మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again.");
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const openEraseModal = async () => {
+    if (!myId) return;
+    setShowEraseModal(true);
+    setErasureError(null);
+    setErasureDone(null);
+    setConfirmEraseCheck(false);
+    setErasureLoading(true);
+    try {
+      const res = await fetch(`/api/user/erasure-preview?tsap_id=${encodeURIComponent(myId)}`, {
+        headers: authHeaders(),
+      });
+      const data = await readApiJson(res);
+      if (res.ok && data.success) {
+        setErasurePreview(data);
+      } else {
+        setErasureError(apiDisplayMessage(data, te, te
+          ? "తొలగింపు వివరాలు తెచ్చుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి."
+          : "The deletion details could not be loaded. Please try again."));
+      }
+    } catch {
+      setErasureError(te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem. Please try again.");
+    } finally {
+      setErasureLoading(false);
+    }
+  };
+
+  const handleEraseAccount = async () => {
+    if (!myId || !confirmEraseCheck) return;
+    setErasureBusy(true);
+    setErasureError(null);
+    try {
+      const res = await fetch("/api/user/delete-account", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ tsap_id: myId, intent: "delete", reason: deleteReason }),
+      });
+      const data = await readApiJson(res);
+      if (res.ok && data.success) {
+        const due = String(data?.erasure?.due_at || "");
+        setErasureDone({
+          due_at: due,
+          message: apiDisplayMessage(data, te, te
+            ? "ఖాతా మూసివేయబడింది. తొలగింపు తేది పైన ఉంది."
+            : "The account is closed. The erasure date is above."),
+        });
+        setVisibility("hidden");
+        localStorage.removeItem("tsap_id");
+        localStorage.removeItem("tsap_token");
+        localStorage.removeItem("tsap_last_id");
+      } else {
+        setErasureError(apiDisplayMessage(data, te, te
+          ? "తొలగింపు మొదలు పెట్టలేకపోయాం. ఏమీ మార్చలేదు."
+          : "The deletion could not be started. Nothing was changed."));
+      }
+    } catch {
+      setErasureError(te ? "నెట్‌వర్క్ సమస్య. మళ్లీ ప్రయత్నించండి." : "Network problem. Please try again.");
+    } finally {
+      setErasureBusy(false);
     }
   };
 
@@ -417,6 +487,26 @@ export default function MePage() {
               <span>•</span>
               <span className="inline-flex items-center gap-1"><EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" />{te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}</span>
             </button>
+
+            {/* Erasure is a different act with a different outcome. It gets its own
+                control, its own words and its own confirmation, never the hide
+                modal: a member who means "hide" must not erase, and the reverse. */}
+            <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-left">
+              <p className="text-xs font-bold text-rose-900">
+                {te ? "మీ ఖాతా, మీ డేటా శాశ్వతంగా తొలగించాలా?" : "Want your account and data erased for good?"}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                {te
+                  ? "Delete my account మీ పేరు, ఫోన్, ఇమెయిల్, పాస్‌వర్డ్, ప్రొఫైల్ వివరాలు, ఫోటోలు, registration draft, verification పత్రాలు, మరియు interest notes తొలగిస్తుంది. మీరు ఒప్పుకున్న 30 రోజుల తర్వాత — ఆ ఖచ్చితమైన తేదిని ముందే చూపిస్తాం. అప్పటి వరకు sign in చేసి తిరిగి పొందవచ్చు."
+                  : "Delete my account erases your name, phone, email, password, profile details, photographs, the registration draft, verification documents and your interest notes. It runs 30 days after you confirm, and we show you that exact date first. Until then you can sign in and take the account back."}
+              </p>
+              <button type="button"
+                onClick={() => { void openEraseModal(); }}
+                className="mt-3 min-h-11 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-extrabold text-rose-800 hover:bg-rose-100"
+              >
+                {te ? "Delete my account" : "Delete my account"}
+              </button>
+            </div>
           </div>
         </>
       ) : (
@@ -633,6 +723,143 @@ export default function MePage() {
                     className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
                   >
                     {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>, document.body
+      )}
+
+      {/* DELETE MY ACCOUNT — erasure, with what is erased, what is kept and the
+          exact date on screen before the member can confirm. */}
+      {showEraseModal && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[120] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="erase-title" className="max-h-[90dvh] overflow-y-auto bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-rose-300 space-y-4">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 id="erase-title" className="font-black text-rose-800 text-base">
+                  {te ? "Delete my account" : "Delete my account"}
+                </h3>
+                <p className="text-xs text-slate-500 font-mono">ID: {myId}</p>
+              </div>
+              <button type="button"
+                aria-label={te ? "క్లోజ్ చేయండి" : "Close"}
+                onClick={() => setShowEraseModal(false)}
+                className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold"
+              >✕</button>
+            </div>
+
+            {erasureDone ? (
+              <div className="space-y-3">
+                <p className="text-sm font-bold text-rose-900">
+                  {te ? "మీ ఖాతా మూసివేయబడింది." : "Your account is closed."}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-700">
+                  {te
+                    ? `మీ డేటా ${erasureDone.due_at ? erasureDone.due_at.slice(0, 10) : ""} (UTC) నాడు శాశ్వతంగా తొలగించబడుతుంది. అప్పటి వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు.`
+                    : `Your data is erased permanently on ${erasureDone.due_at ? erasureDone.due_at.slice(0, 10) : "the date shown"} (UTC). Until then you can sign in and take the account back.`}
+                </p>
+                <p className="text-[11px] leading-relaxed text-slate-600">{erasureDone.message}</p>
+                <Link href="/" className="inline-block px-5 py-2.5 rounded-2xl maroon-gradient text-white font-extrabold text-xs shadow-md">
+                  {te ? "హోమ్‌పేజీకి వెళ్లండి" : "Go home"}
+                </Link>
+              </div>
+            ) : erasureLoading ? (
+              <p className="text-xs text-slate-600">{te ? "వివరాలు తెస్తోంది…" : "Loading the details…"}</p>
+            ) : (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+                    <p className="text-[10px] font-black uppercase tracking-wide text-rose-800">
+                      {te ? "తొలగించబడుతుంది" : "Erased"}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-slate-800">
+                      {(erasurePreview?.erased || []).map((row: any, i: number) => (
+                        <li key={`e${i}`}>{te ? row.te : row.en}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+                    <p className="text-[10px] font-black uppercase tracking-wide text-stone-700">
+                      {te ? "ఉంటుంది" : "Kept"}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-slate-800">
+                      {(erasurePreview?.kept || []).map((row: any, i: number) => (
+                        <li key={`k${i}`}>{te ? row.te : row.en}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
+                  <p className="text-xs font-bold text-amber-900">
+                    {te ? "తొలగింపు తేది" : "Erasure date"}:{" "}
+                    {erasurePreview?.due_at ? String(erasurePreview.due_at).slice(0, 10) : "—"} (UTC)
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                    {te ? erasurePreview?.note_te : erasurePreview?.note_en}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                    {te
+                      ? `క్రెడిట్లు: ${erasurePreview?.credits ?? 0}. తొలగింపు డబ్బు రూపంలో ఇవ్వదు; ఖాతా తొలగించాక ఆ బ్యాలెన్స్ వాడలేరు.`
+                      : `Credits: ${erasurePreview?.credits ?? 0}. Deleting does not pay them out in cash, and the balance cannot be used once the account is erased.`}
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="erase-reason" className="text-[11px] font-bold text-slate-600 block mb-1">
+                    {te ? "కారణం (తప్పనిసరి)" : "Reason (required)"}
+                  </label>
+                  <select
+                    id="erase-reason"
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium focus:border-rose-600 focus:outline-none"
+                  >
+                    <option value="privacy_other">{te ? "వ్యక్తిగత గోప్యత లేదా ఇతర కారణాలు" : "Privacy or another reason"}</option>
+                    <option value="pausing_search">{te ? "ప్రస్తుతానికి అన్వేషణ ఆపాము" : "I am pausing my search"}</option>
+                    <option value="married_elsewhere">{te ? "బయట వివాహం కుదిరింది" : "I found a match elsewhere"}</option>
+                    <option value="married_via_manavivaha">{te ? "మన వివాహ ద్వారా వివాహం కుదిరింది" : "I found my match through Mana Vivaha"}</option>
+                  </select>
+                </div>
+
+                <div className="bg-rose-50/70 p-3 rounded-2xl border border-rose-200 text-xs text-rose-950 flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="confirmErase"
+                    checked={confirmEraseCheck}
+                    onChange={(e) => setConfirmEraseCheck(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-rose-700 cursor-pointer"
+                  />
+                  <label htmlFor="confirmErase" className="cursor-pointer font-medium leading-relaxed">
+                    {te
+                      ? `${erasurePreview?.due_at ? String(erasurePreview.due_at).slice(0, 10) : "ఈ"} నాడు నా డేటా శాశ్వతంగా తొలగించబడుతుందని, తర్వాత తిరిగి పొందలేనని అర్థమైంది.`
+                      : `I understand my data is erased permanently on ${erasurePreview?.due_at ? String(erasurePreview.due_at).slice(0, 10) : "the date shown"} and cannot be brought back after that.`}
+                  </label>
+                </div>
+
+                {erasureError && (
+                  <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                    {erasureError}
+                  </p>
+                )}
+
+                <div className="flex gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowEraseModal(false)}
+                    className="flex-1 py-2.5 rounded-2xl border border-slate-300 font-bold text-xs text-slate-600 hover:bg-slate-100 transition"
+                  >
+                    {te ? "వద్దు, ఉంచండి" : "Keep my account"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!confirmEraseCheck || erasureBusy || !erasurePreview}
+                    onClick={() => { void handleEraseAccount(); }}
+                    className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
+                  >
+                    {erasureBusy ? (te ? "తొలగిస్తోంది…" : "Deleting…") : (te ? "Delete my account" : "Delete my account")}
                   </button>
                 </div>
               </>

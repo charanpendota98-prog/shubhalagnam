@@ -1839,3 +1839,64 @@ def build_member_data_export(
         "moderation_appeals": list_member_appeals(tid),
         "blocked_profiles": my_blocks,
     }
+
+
+def erase_member_records(tsap_id: str) -> Dict[str, int]:
+    """Remove this member's identity from the ecosystem store (DPDP erasure).
+
+    Deleted: verification records (the document type and the redacted summary the
+    member submitted), photo access grants, family invitations and collaborator
+    rows (they carry the names of the member's relatives), and family activity
+    lines that print the member's name.
+
+    Kept, with the person taken out: support tickets, because a complaint the
+    member raised is a grievance record the site has to be able to answer, with
+    `member_name` blanked; moderation appeals, which are safety records, with the
+    member's own name fields blanked. Credit buckets and credit events stay: they
+    are the money ledger, keyed by the opaque account id.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    counts: Dict[str, int] = {}
+    if not tid:
+        return counts
+    with _LOCK:
+        state = _ensure_loaded()
+        before = json.loads(json.dumps(state, default=str))
+
+        def _drop(key: str, predicate) -> None:
+            rows = state.get(key)
+            if not isinstance(rows, list):
+                return
+            kept = [r for r in rows if not (isinstance(r, dict) and predicate(r))]
+            counts[key] = len(rows) - len(kept)
+            state[key] = kept
+
+        _drop("verification_records", lambda r: str(r.get("tsap_id") or "").upper() == tid)
+        _drop("photo_access_grants", lambda r: str(r.get("tsap_id") or r.get("owner_id") or "").upper() == tid
+              or str(r.get("viewer_id") or "").upper() == tid)
+        _drop("family_invites", lambda r: str(r.get("owner_tsap_id") or "").upper() == tid)
+        _drop("family_collaborators", lambda r: str(r.get("owner_tsap_id") or "").upper() == tid)
+        _drop("family_suggestions", lambda r: str(r.get("owner_tsap_id") or "").upper() == tid)
+        _drop("family_activity", lambda r: str(r.get("owner_tsap_id") or "").upper() == tid)
+
+        blanked = 0
+        for key, fields in (("support_tickets", ("member_name",)),
+                            ("moderation_appeals", ("member_name", "full_name", "name"))):
+            for row in state.get(key) or []:
+                if not isinstance(row, dict) or str(row.get("tsap_id") or "").upper() != tid:
+                    continue
+                for field in fields:
+                    if row.get(field):
+                        row[field] = ""
+                        blanked += 1
+        counts["names_blanked"] = blanked
+
+        try:
+            saved = save_state()
+        except Exception:
+            saved = False
+        if not saved:
+            state.clear()
+            state.update(before)
+            return {"error": "not_saved"}
+    return counts
