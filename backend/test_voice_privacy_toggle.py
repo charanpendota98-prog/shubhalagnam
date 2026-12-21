@@ -120,12 +120,31 @@ for bad in ("false", 0, 1):
 # ── 4. opt-in restores matches-can-hear ────────────────────────────────────
 r = client.post("/api/profile/update", json={"tsap_id": BID, "voice_private": False}, headers=HDR)
 check("4a opt-in 200", r.status_code == 200 and r.json().get("success") is True, r.text[:120])
+# 4b and 4c used to read: an anonymous caller gets 200 from the metadata route and 200 for
+# the media bytes once the member opts in ("anonymous metadata 200 after opt-in",
+# "anonymous media 200 after opt-in"). That was the delivery axis left undecided: the opt-in
+# decides WHO may hear, the session decides HOW it is delivered, and a media URL that answers
+# an anonymous caller is a URL that can be harvested at scale. Both are 404 for an anonymous
+# caller now (decision, 2026-12-21); a signed-in member still gets 200, which 4d/4e pin.
+# A signed-in member with no relation to the owner: the population the member's opt-in
+# publishes to now that delivery is session-only.
+_r = client.post("/api/register", data=dict(BASE, phone=_PH(), full_name="Voice Privacy Listener",
+                                            gender="Groom", gothram="Koundinya"))
+VIEWER_HDR = {"X-Tsap-Token": _r.json().get("auth_token", "")} if _r.status_code == 200 else {}
+check("4a0 the signed-in listener registered", bool(VIEWER_HDR.get("X-Tsap-Token")), _r.text[:120])
+
 r = client.get(f"/api/voice/{BID}")
-check("4b anonymous metadata 200 after opt-in",
+check("4b anonymous metadata 404 after opt-in (session required)",
+      r.status_code == 404, r.status_code)
+r = client.get(VURL)
+check("4c anonymous media 404 after opt-in (session required)", r.status_code == 404, r.status_code)
+r = client.get(f"/api/voice/{BID}", headers=VIEWER_HDR)
+check("4d signed-in member metadata 200 after opt-in",
       r.status_code == 200 and r.json().get("has_voice") is True and "voice_private" not in r.json(),
       r.text[:160])
-r = client.get(VURL)
-check("4c anonymous media 200 after opt-in", r.status_code == 200, r.status_code)
+r = client.get(VURL, headers=VIEWER_HDR)
+check("4e signed-in member media 200 after opt-in", r.status_code == 200 and len(r.content) > 1000,
+      (r.status_code, len(r.content)))
 
 # ── 5. blocked viewer still fails closed when public ──────────────────────
 r = client.post("/api/register", data=dict(BASE, phone=_PH(), full_name="Voice Privacy Blocker",

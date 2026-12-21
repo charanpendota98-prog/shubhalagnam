@@ -2946,26 +2946,27 @@ def guarded_voice_intro(filename: str, request: Request):
     owner_ids = {str(u.get("tsap_id", "")).strip().upper() for u in owners}
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
     is_owner = bool(viewer_id and viewer_id in owner_ids)
-    # AN OPTED-IN VOICE INTRO IS PUBLIC ON PURPOSE, and this route does not require a session.
-    # An earlier cut of this series copied the photograph's session rule here, on the argument
-    # that a recording is at least as identifying as a picture. That argument is about
-    # sensitivity, and the decision about publication is the member's: the opt-in (voice_private
-    # false) is the consent that makes the clip theirs to publish, and main served it to an
-    # anonymous caller for exactly that reason. A grants refactor is not the place to withdraw a
-    # member-facing capability, and doing it silently would have made a member's opted-in clip
-    # 404 for every logged-out listener while the metadata still said has_voice true.
-    # What still holds: a clip the member has NOT opted in to is refused, with the same 404 a
-    # hidden clip gets (below), and a block still refuses even when the URL is already known.
-    # A block must hold even when the clip URL is already known to the viewer.
+    # A MEMBER'S VOICE NOTE IS SERVED TO SIGNED-IN MEMBERS, AND TO NOBODY ELSE.
+    # This reverses the rule this route carried until now, which served an opted-in clip to
+    # an anonymous caller on the argument that the opt-in is the member's consent to publish.
+    # The opt-in decides WHETHER there is something to hear; it does not decide that the
+    # whole public web may hear it. A media URL that answers an anonymous caller is a URL
+    # that can be harvested at scale, and on a matrimony site the member's voice is exactly
+    # the asset a scraper wants. Cherry's standing decision is that member data must not
+    # leak, and a published recording is member data.
+    # What still holds: a clip the member has NOT opted in to is refused with the same 404 a
+    # missing one gets, and a block refuses even when the URL is already known.
+    staff_view = admin_role(request) in ("owner", "staff")
+    if not viewer_id and not staff_view:
+        # The same 404 as a private or missing clip: an anonymous caller cannot tell a member
+        # with a recording from one without, and cannot fetch the bytes either way.
+        raise HTTPException(404, "Voice intro not found")
     if viewer_id and not is_owner and any(
             safety.is_blocked(viewer_id, oid, DB_BLOCKS) for oid in owner_ids if oid):
         raise HTTPException(404, "Voice intro not found")
-    if not has_public_voice and not is_owner:
-        try:
-            require_admin(request, staff_ok=True)
-        except HTTPException:
-            # A uniform 404 avoids confirming whether a hidden/deactivated recording exists.
-            raise HTTPException(404, "Voice intro not found")
+    if not has_public_voice and not is_owner and not staff_view:
+        # A uniform 404 avoids confirming whether a hidden/deactivated recording exists.
+        raise HTTPException(404, "Voice intro not found")
     path = _media_file(VOICE_MEDIA_DIR, filename)
     # Never cacheable by shared caches: a member can flip the clip to private at any time.
     cache = "private, no-store"
@@ -13479,10 +13480,14 @@ def voice_get(tsap_id: str, request: Request):
     target_id = str(u.get("tsap_id", "")).strip().upper()
     is_owner = bool(viewer_id and viewer_id == target_id)
     if not is_owner:
-        if (_voice_is_private(u) or not _is_approved_profile(u)
+        if (not viewer_id or _voice_is_private(u) or not _is_approved_profile(u)
                 or not str(u.get("voice_url", "") or "").strip()
-                or (viewer_id and safety.is_blocked(viewer_id, target_id, DB_BLOCKS))):
-            # Uniform 404: do not confirm whether a hidden/private/deactivated recording exists.
+                or safety.is_blocked(viewer_id, target_id, DB_BLOCKS)):
+            # Uniform 404: do not confirm whether a hidden/private/deactivated recording
+            # exists, and do not hand an anonymous caller even the metadata. A member's
+            # voice note is served to signed-in members, never to the public web (see
+            # /voice/{filename}); the metadata route answers the same 404 as a missing clip
+            # so it cannot be used to learn that one exists.
             raise HTTPException(404, "Voice intro dorakaledu")
     url = str(u.get("voice_url", "") or "")
     return {"success": True, "tsap_id": tsap_id, "voice_url": url, "has_voice": bool(url),
