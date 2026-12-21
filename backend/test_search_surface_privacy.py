@@ -53,10 +53,13 @@ MEMBER = {
 # verification badge is worth something to a member choosing a match and nothing
 # to a stranger, who has no use for it and no right to it. Members keep both on
 # the signed-in row.
+# placement_label came off this row on 2026-12-21: it was "Sponsored placement" or
+# "Featured profile", a second copy of the `boosted` boolean that no client ever read
+# (its only reference was an optional field on DailyStrip's row type). The boolean is the
+# fact and it is still here, so the disclosure the comment above describes is unchanged.
 TEASER_ALLOWED = {
     "profile_for", "gender", "age", "marital_status", "district", "state",
-    "has_photo", "photo_url", "boosted",
-    "placement_label", "teaser",
+    "has_photo", "photo_url", "boosted", "teaser",
 }
 FORBIDDEN = (
     "full_name", "tsap_id", "caste", "sub_caste", "education", "job", "company",

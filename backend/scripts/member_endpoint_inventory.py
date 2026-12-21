@@ -125,8 +125,8 @@ PUBLIC_FIELDS = {
         # SEARCH_TEASER_ROW). These keys were reaching strangers without appearing
         # here, so the gate could not see them; the anonymous probe below now checks
         # this list against what a signed-out caller actually receives.
-        "teaser", "signin_required", "signin_cta", "signin_cta_telugu",
-        "profile.teaser", "profile.boosted", "profile.placement_label",
+        "teaser", "signin_required",
+        "profile.teaser", "profile.boosted",
     },
 }
 
