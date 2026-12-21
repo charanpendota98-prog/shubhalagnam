@@ -171,6 +171,15 @@ const ROUTE_COPY: Record<string, LocalizedCopy> = {
     te: { title: "వివాహ సేవల డైరెక్టరీ", description: "కేటరింగ్, ఫోటోగ్రఫీ, ఫంక్షన్ హాల్, డెకరేషన్, పండిత్, జ్యుయలరీ సహా 18 వివాహ సేవల విభాగాలు — తెలంగాణ మరియు ఆంధ్రప్రదేశ్." },
     en: { title: "Wedding Services Directory", description: "Browse 18 wedding service categories across Telangana and Andhra Pradesh: catering, photography, halls, decor, pandit, jewellery and more." },
   },
+  /* /vendors while the directory has nothing in it. The eighteen-category line is a
+     coverage claim, and the page now says in its own words that nothing is listed yet;
+     the head - meta description and the CollectionPage description built from this same
+     entry - must not contradict the body. The route picks between this and "/vendors" by
+     the live count, so the eighteen-category copy returns on its own when a listing is. */
+  "/vendors/empty": {
+    te: { title: "మీ వివాహ సేవల వ్యాపారాన్ని జాబితా చేయండి", description: "కేటరింగ్, ఫోటోగ్రఫీ, ఫంక్షన్ హాల్, డెకరేషన్, పండిత్, జ్యుయలరీ — వివాహ సేవల వ్యాపారాల కోసం వేదిక. ఇంకా లిస్టింగ్‌లు లేవు; మీ వ్యాపారాన్ని సమర్పించండి." },
+    en: { title: "List Your Wedding Business", description: "A place for wedding businesses to be listed - catering, photography, halls, decor, pandit, jewellery. No listings yet; submit yours for review." },
+  },
   "/vendors/campaign": {
     te: { title: "వెండర్ ప్రకటన ప్రచారం", description: "వెండర్ ప్రచారం ప్రచార ఎంపికలను రివ్యూ చేయండి." },
     en: { title: "Vendor Advertising Campaign", description: "Review advertising campaign options for wedding-service vendors." },

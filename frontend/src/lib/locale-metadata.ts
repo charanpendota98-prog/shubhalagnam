@@ -16,9 +16,12 @@ const DEFAULT_OG_IMAGE = {
   alt: "Mana Vivaha (మన వివాహ) — Telugu Matrimony",
 };
 
-export function translateMetadata(original:Metadata,path:string,lang:RouteLocale):Metadata {
+/* copyOverride lets a route whose copy depends on live data (the vendor directory has
+   listings or it does not) supply the copy it looked up instead of the static entry for
+   its path. Everything else about the metadata is unchanged. */
+export function translateMetadata(original:Metadata,path:string,lang:RouteLocale,copyOverride?:{title:string;description:string}):Metadata {
  if(path.includes("[")) return original;
- const copy=getLocalizedPageMetadata(path,lang);const canonical=localeHref(path,lang);
+ const copy=copyOverride??getLocalizedPageMetadata(path,lang);const canonical=localeHref(path,lang);
  const title=copy?.title;const description=copy?.description;
  return {
   ...original,
