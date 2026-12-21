@@ -52,6 +52,25 @@ static)
   for n in "$NEW_F_NAME" "$NEW_B_NAME"; do
     [ -n "$(app_field "$n" 'a["name"]')" ] && fail "app $n is already in pm2; a flip must not adopt an existing entry"
   done
+  # The front's node is pinned per process, in the eco, not in the shell. An eco that omits
+  # `interpreter` or names bare `node` starts the front on whatever PATH resolves to - node 20
+  # on this box - while the build, the artefact and healthz all look correct. That failure has
+  # no red light anywhere else, so it fails closed here.
+  NF_INTERP=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['apps'][0].get('interpreter',''))" "$NF_ECO" 2>/dev/null)
+  [ -n "$NF_INTERP" ] || fail "new front eco names no interpreter; the front would start on PATH node, which is not the runtime main declares"
+  case "$NF_INTERP" in
+    /*) ;;
+    *) fail "new front eco interpreter '$NF_INTERP' is not an absolute path" ;;
+  esac
+  [ -x "$NF_INTERP" ] || fail "new front eco interpreter '$NF_INTERP' does not exist or is not executable"
+  NF_NODE_V=$("$NF_INTERP" -v 2>/dev/null | sed 's/^v//')
+  [ -n "$NF_NODE_V" ] || fail "could not read a version from $NF_INTERP"
+  python3 -c 'import sys
+def t(v): return tuple(int(x) for x in v.split(".")[:3])
+raise SystemExit(0 if t(sys.argv[1]) >= (22,12,0) else 1)' "$NF_NODE_V" \
+    || fail "front interpreter $NF_INTERP reports node $NF_NODE_V, older than the 22.12.0 main requires"
+  note "new front interpreter $NF_INTERP is node $NF_NODE_V"
+
   # The current colour's record must agree with the release it serves. Four facts.
   for app in "$CUR_F" "$CUR_B"; do
     [ -n "$app" ] || continue
