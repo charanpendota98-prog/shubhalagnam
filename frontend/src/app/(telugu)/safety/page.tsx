@@ -1,5 +1,6 @@
 import Safety from "./page-client";
 import { localeMetadata } from "@/lib/locale-metadata";
+import { serverRead } from "@/lib/server-read.mjs";
 
 /**
  * The six safety tips are static strings the backend already holds, so they belong in the
@@ -12,7 +13,9 @@ import { localeMetadata } from "@/lib/locale-metadata";
  * Server-rendered here with the same five-minute revalidate the caste pages use: the strings
  * change when a deploy changes them, not per request. If the backend cannot be reached the
  * page still renders and the client fetch below still fills the box, so a store or API blip
- * degrades to the old behaviour instead of to an empty page.
+ * degrades to the old behaviour instead of to an empty page. A backend that never answers is
+ * that same blip on a deadline (lib/server-read.mjs): the tips are absent from the first
+ * bytes and the client fills them, rather than the render waiting on the socket.
  */
 export const metadata = localeMetadata("/safety", "te");
 
@@ -25,8 +28,7 @@ const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
    One read serves both, and an unreachable backend degrades to the client fetch as before. */
 async function loadSafetyContent() {
   try {
-    const response = await fetch(`${BACKEND}/api/safety/tips`, {
-      next: { revalidate: 300 },
+    const response = await serverRead(`${BACKEND}/api/safety/tips`, {
       headers: { accept: "application/json" },
     });
     if (!response.ok) return { tips: [], categories: [] };
