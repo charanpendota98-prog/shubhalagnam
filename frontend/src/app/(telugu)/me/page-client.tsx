@@ -108,7 +108,7 @@ export default function MePage() {
   const tabDefaulted = useRef(false);
   // Public-search state of this account, so "Hide profile" is not the only
   // visible fact and a member can undo it from the same page.
-  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending">("unknown");
+  const [visibility, setVisibility] = useState<"unknown" | "visible" | "hidden" | "pending" | "rejected">("unknown");
   const [restoring, setRestoring] = useState(false);
   const [visibilityMsg, setVisibilityMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -141,7 +141,11 @@ export default function MePage() {
       // about their own account.
       const awaitingReview = status === "pending" || String(data.profile.profile_visibility || "") === "pending_review";
       const hidden = ["deleted", "married_fixed", "hidden", "inactive"].includes(status) || data.profile.is_active === false;
-      setVisibility(awaitingReview ? "pending" : hidden ? "hidden" : "visible");
+      // A rejected profile is not in search: public listing requires status
+      // "approved" (backend/main.py _is_approved_profile). Without this it fell
+      // through to "visible" and the member was told they were live.
+      const rejected = status === "rejected";
+      setVisibility(rejected ? "rejected" : awaitingReview ? "pending" : hidden ? "hidden" : "visible");
       if (!tabDefaulted.current) {
         tabDefaulted.current = true;
         // Only a member who was sent here to finish the form opens on it. The marker
@@ -298,15 +302,19 @@ export default function MePage() {
                   ? "border-amber-300 bg-amber-50 text-amber-900"
                   : visibility === "pending"
                     ? "border-sky-300 bg-sky-50 text-sky-900"
-                    : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                    : visibility === "rejected"
+                      ? "border-rose-300 bg-rose-50 text-rose-900"
+                      : "border-emerald-300 bg-emerald-50 text-emerald-900"
               }`}
             >
-              {visibility === "hidden" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
+              {visibility === "hidden" || visibility === "rejected" ? <EyeOff aria-hidden="true" className="h-4 w-4 shrink-0" /> : visibility === "pending" ? <Orbit aria-hidden="true" className="h-4 w-4 shrink-0" /> : <Eye aria-hidden="true" className="h-4 w-4 shrink-0" />}
               {visibility === "hidden"
                 ? (te ? "ప్రొఫైల్ దాచబడింది" : "Profile hidden from search")
                 : visibility === "pending"
                   ? (te ? "ప్రొఫైల్ ఆమోదం కోసం వేచి ఉంది" : "Profile is waiting for approval")
-                  : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
+                  : visibility === "rejected"
+                    ? (te ? "ప్రొఫైల్ కనిపించదు" : "Profile not visible")
+                    : (te ? "ప్రొఫైల్ వెతుకుడులో కనిపిస్తోంది" : "Profile visible in search")}
             </span>
           )}
           {visibility === "hidden" && (
