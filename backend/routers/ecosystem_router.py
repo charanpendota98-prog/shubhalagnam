@@ -230,11 +230,17 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         d = payload or {}
         oid = clean(d.get("owner_id", ""), 40, "owner_id").upper()
         require_owner(request, oid)
+        # The window is clamped in one place (ecosystem3.clamp_grant_days) so the
+        # number the member is shown and the number stored cannot drift apart.
+        try:
+            days = ECOSYSTEM3.clamp_grant_days(d.get("days"))
+        except ValueError as error:
+            raise HTTPException(400, str(error))
         ok, msg, rec = ECOSYSTEM3.respond_photo_access(
             oid,
             grant_id=clean(d.get("grant_id", ""), 40, "grant_id"),
             decision=str(d.get("decision", "")),
-            days=int(d.get("days", 7) or 7),
+            days=days,
         )
         if not ok:
             raise HTTPException(400, msg)
@@ -264,7 +270,10 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         fn = media_filename(owner.get("photo_url"), "/photos/")
         if not fn:
             raise HTTPException(404, "Photo not found")
-        ttl = max(60, min(3600, int(d.get("ttl_seconds", 1800) or 1800)))
+        try:
+            ttl = ECOSYSTEM3.clamp_link_seconds(d.get("ttl_seconds"))
+        except ValueError as error:
+            raise HTTPException(400, str(error))
         tok = ECOSYSTEM3.create_signed_photo_token(fn, vid, oid, ttl_seconds=ttl)
         return {"success": True, "signed_url": f"/photos/{fn}?access_token={tok}", "expires_in_seconds": ttl}
 
