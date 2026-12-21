@@ -57,6 +57,9 @@ export default defineConfig({
   retries: 0,
   reporter: [["line"]],
   outputDir: "./artifacts/playwright-out",
+  // Prove which server answered before any spec runs: a proof taken on the wrong
+  // server is not a proof. See tests/global-setup.ts.
+  globalSetup: "./tests/global-setup.ts",
   use: {
     baseURL,
     trace: "off",
@@ -81,8 +84,35 @@ export default defineConfig({
           controlVerifier,
           {
             // Bind to the same loopback host as baseURL so Next.js accepts dev assets.
+            // The gate must start the server production starts. This build sets
+            // output: "standalone", and Next 16 says plainly that `next start` does not
+            // work in that configuration (dist/server/next.js: it warns and calls
+            // createServer anyway, which is why the shards ran at all). Production runs
+            // .next/standalone/server.js under pm2, so the gate runs the same file.
+            //
+            // The copy is the half that makes this a change rather than a one-liner: a
+            // standalone tree has no public/ and no .next/static/, so without them every
+            // visual spec would fail for the wrong reason. It is done here, in the same
+            // shell that starts the server, so the two cannot drift.
+            //
+            // What was measured before this landed, and what was not:
+            //   compared - 16 routes served from both modes (status, content-type,
+            //   length, sha256): 14 byte-identical; /p/<id> and /org/<id> differ only
+            //   in RSC flight module numbering, stable within a mode across three
+            //   fetches each. That is the same renumbering that made the route
+            //   capture/compare in #621 fail every flip, so a byte-comparison guard
+            //   over an RSC page is unreliable and this is not one.
+            //   compared - 4 of the 28 server-asserting specs (entity-404,
+            //   profile-not-found-status, metadata-head-placement,
+            //   robots-single-directive) in both modes: 22 expected, 9 unexpected,
+            //   identical failed sets each; the 9 are harness-environmental, not
+            //   mode-related.
+            //   NOT measured - the other 24 server-asserting specs and the ~173
+            //   client-interaction specs. Accepted risk: if the standalone server
+            //   breaks one, CI goes red visibly on the change, which is cheaper than
+            //   pre-empting it, and a red here is fixable rather than silent.
             command: productionServer
-              ? `npm run start -- --hostname 127.0.0.1 --port ${PORT}`
+              ? `sh -c 'rm -rf .next/standalone/public .next/standalone/.next/static && cp -r public .next/standalone/ && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/ && PORT=${PORT} HOSTNAME=127.0.0.1 node .next/standalone/server.js'`
               : `npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
             url: baseURL,
             reuseExistingServer: process.env.VISUAL_REUSE_SERVER === "1",
