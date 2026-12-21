@@ -13843,12 +13843,37 @@ def _otp_refuse_if_spent(rec: Dict[str, Any], client: str, purpose: str, phone: 
         })
 
 
+def _otp_trace(event: str, phone: str, **fields: Any) -> None:
+    """Record one OTP-path outcome where an operator will actually see it.
+
+    Every branch of this route used to answer the caller and leave nothing
+    behind. A refused gate, a failed delivery, a failed save and both throttles
+    were invisible: the only record that a member could not get a code was the
+    member. This writes one row to the abuse ledger, one counter for the admin
+    dashboard, and one line to the process log, so a hundred per cent failure
+    rate shows up as a number instead of as silence.
+
+    The code is never passed in, and the phone is reduced to its last four
+    digits before it reaches either sink.
+    """
+    masked = "XXXXXX" + str(phone or "")[-4:]
+    abuse_log(event, masked, dict(fields))
+    abuse_count(event)
+    detail = " ".join(f"{k}={v}" for k, v in fields.items())
+    # flush: under pm2 and uvicorn stdout is a pipe, so an unflushed print can
+    # sit in an 8 KB buffer for hours. A trace that arrives after the incident
+    # is over is not a trace.
+    print(f"[OTP] {event} phone={masked} {detail}".rstrip(), flush=True)
+
+
 @app.post("/api/otp/send")
 def otp_send(payload: dict, request: Request = None):
     if _is_production_environment() and not AUTH_POLICY.capabilities(os.environ)["phone_otp"]:
         # A refusal that writes nothing down is indistinguishable from nobody trying, so the
         # gate names the client and the purpose before it answers. The condition itself is not
         # touched: this only records that it fired.
+        _otp_trace("otp_gate_off", str((payload or {}).get("phone", "")),
+                   reason="phone_otp_capability_off", production=True)
         abuse_log("otp_gate_off", "otp_send", {
             "client": _otp_client_key(request),
             "purpose": str((payload or {}).get("purpose", "login")),
@@ -13888,6 +13913,7 @@ def _otp_send_locked(payload: dict, request=None):
             age = (now - datetime.fromisoformat(last_sent)).total_seconds()
             if age < _OTP_CLIENT_COOLDOWN:
                 retry_after = max(1, int(_OTP_CLIENT_COOLDOWN - age))
+                _otp_trace("otp_cooldown", phone, retry_after=retry_after, purpose=purpose)
                 return JSONResponse(status_code=429, content={
                     "success": False,
                     "retry_after": retry_after,
@@ -13902,6 +13928,7 @@ def _otp_send_locked(payload: dict, request=None):
                if isinstance(stamp, str) and stamp > cutoff]
     if len(history) >= _OTP_PHONE_HOURLY:
         abuse_log("otp_hour_limit", phone[-4:], {"client": client, "purpose": purpose})
+        _otp_trace("otp_hour_limit", phone, purpose=purpose, sent_last_hour=len(history))
         try:
             oldest = datetime.fromisoformat(min(history))
             retry_after = max(1, int((oldest + timedelta(hours=1) - now).total_seconds()))
@@ -13943,6 +13970,9 @@ def _otp_send_locked(payload: dict, request=None):
         # the hourly budget counts this attempt too, and deleting it made the rate limit fail open
         # to anyone who could make a delivery fail. The cooldown does not start (no stamp above),
         # and the stored code cannot verify because `delivered` stays False.
+        _otp_trace("otp_delivery_failed", phone, purpose=purpose,
+                   channel=str((delivery or {}).get("channel") or "none")[:40],
+                   reason=str((delivery or {}).get("detail") or "no_delivery_result")[:80])
         DB_OTPS[phone]["delivery_failed_at"] = sent_at
         _persist_core_state()
         abuse_log("otp_delivery_failed", phone[-4:], {"client": client, "purpose": purpose})
@@ -13954,7 +13984,8 @@ def _otp_send_locked(payload: dict, request=None):
     DB_OTPS[phone]["delivered_at"] = sent_at
     sends_by_client[client] = (sends_by_client.get(client, []) + [sent_at])[-5:]
     DB_OTPS[phone]["sends_by_client"] = sends_by_client
-    DB_OTPS[phone]["channel"] = str(delivery.get("channel", "configured"))[:40]
+    channel_name = str(delivery.get("channel", "configured"))[:40]
+    DB_OTPS[phone]["channel"] = channel_name
     # Do not return 200 for an OTP that would disappear on restart. The code itself is stored
     # as a digest, and the delivery response never includes it.
     if not _persist_core_state():
@@ -13973,7 +14004,7 @@ def _otp_send_locked(payload: dict, request=None):
         "success": True,
         "phone": f"XXXXXX{phone[-4:]}",
         "expires_in_min": 10,
-        "channel": DB_OTPS[phone]["channel"],
+        "channel": channel_name,
         "purpose": purpose,
         "message_telugu": f"📱 OTP పంపించాం (+91 XXXXXX{phone[-4:]}). 10 నిమిషాల్లో నమోదు చేయండి.",
     }
@@ -13992,10 +14023,17 @@ def otp_verify(payload: dict, response: Response = None, request: Request = None
     with _OTP_VERIFY_LOCK:
         rec = DB_OTPS.get(phone)
         if not rec or rec.get("purpose") != "login":
+            # The same silence as the send side: a member who types a code we
+            # never issued, or one that a restart dropped, used to leave no
+            # record at all. This is the branch every verify lands on while
+            # phone OTP is off, so it is the one that must not be silent.
+            _otp_trace("otp_verify_no_code", phone,
+                       purpose=str((rec or {}).get("purpose") or "none")[:20])
             raise HTTPException(400, "Request a login OTP first")
         try:
             if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
                 DB_OTPS.pop(phone, None)
+                _otp_trace("otp_verify_expired", phone)
                 raise HTTPException(400, "OTP expire అయ్యింది — మళ్లీ పంపండి")
         except HTTPException:
             raise
@@ -14020,6 +14058,7 @@ def otp_verify(payload: dict, response: Response = None, request: Request = None
                 DB_OTPS[phone] = previous_otp
                 raise HTTPException(503, "OTP attempt could not be saved safely. Please try again.")
             abuse_log("otp_bad_code", phone[-4:], {"client": client, "purpose": "login"})
+            _otp_trace("otp_verify_rejected", phone, tries_left=max(0, 5 - rec["tries"]))
             return JSONResponse(status_code=400, content={
                 "success": False,
                 "error": "invalid_otp",
