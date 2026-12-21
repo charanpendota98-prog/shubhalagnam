@@ -11261,6 +11261,11 @@ def reset_email(payload: dict, response: Response, request: Request):
 
 _OTP_HASH_KEY = os.getenv("TSAP_AUTH_SECRET", "").encode("utf-8") or secrets.token_bytes(32)
 
+# The hourly cap. The member-facing sentence states this number, so it reads the
+# constant rather than repeating a literal: change the cap and the copy follows.
+_OTP_HOUR_CAP = 5
+_OTP_VERIFY_TRIES = 5
+
 
 def _otp_digest(code: str) -> str:
     return hmac.new(_OTP_HASH_KEY, str(code).encode("utf-8"), hashlib.sha256).hexdigest()
@@ -11380,7 +11385,8 @@ def _otp_send_locked(payload: dict):
                 return JSONResponse(status_code=429, content={
                     "success": False,
                     "retry_after": retry_after,
-                    "message_telugu": f"{retry_after} sec తర్వాత మళ్లీ ప్రయత్నించండి",
+                    "message_telugu": f"{retry_after} sec ఆగి మళ్లీ కోరండి.",
+                    "message_en": f"Wait {retry_after} seconds, then request a new code.",
                 })
         except (TypeError, ValueError):
             pass
@@ -11388,11 +11394,12 @@ def _otp_send_locked(payload: dict):
     cutoff = (now - timedelta(hours=1)).isoformat()
     history = [stamp for stamp in previous.get("history", [])
                if isinstance(stamp, str) and stamp > cutoff]
-    if len(history) >= 5:
+    if len(history) >= _OTP_HOUR_CAP:
         _otp_trace("otp_hour_limit", phone, purpose=purpose, sent_last_hour=len(history))
         return JSONResponse(status_code=429, content={
             "success": False,
-            "message_telugu": "⚠️ గంటలో 5 OTP పరిమితి చేరుకుంది; తర్వాత మళ్లీ ప్రయత్నించండి",
+            "message_telugu": f"గంటలో {_OTP_HOUR_CAP} కోడ్లు మాత్రమే. కొద్దిసేపటి తర్వాత మళ్లీ కోరండి.",
+            "message_en": f"Five codes an hour. Request again a little later.",
         })
 
     code = str(secrets.randbelow(9000) + 1000)
@@ -11416,7 +11423,11 @@ def _otp_send_locked(payload: dict):
         _otp_trace("otp_delivery_failed", phone, purpose=purpose,
                    channel=str(failed.get("channel") or "none")[:40],
                    reason=str(failed.get("detail") or "no_delivery_result")[:80])
-        raise HTTPException(503, "OTP delivery is temporarily unavailable; please try again later")
+        raise HTTPException(503, {
+            "success": False,
+            "message_telugu": "ఇప్పుడు కోడ్ పంపలేకపోయాం. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+            "message_en": "We could not send the code just now. Try again in a little while.",
+        })
 
     channel_name = str(delivery.get("channel", "configured"))[:40]
     DB_OTPS[phone]["channel"] = channel_name
@@ -11433,7 +11444,7 @@ def _otp_send_locked(payload: dict):
         raise HTTPException(503, {
             "success": False,
             "delivery_state": "unconfirmed",
-            "message_telugu": "OTP పంపాం కానీ సేవ్ చేయలేకపోయాం — ఆ కోడ్ ఇప్పుడు పనిచేయదు. ఒక నిమిషం తర్వాత మళ్లీ కోరండి.",
+            "message_telugu": "OTP పంపాం కానీ సేవ్ చేయలేకపోయాం. ఆ కోడ్ ఇప్పుడు పనిచేయదు. ఒక నిమిషం తర్వాత మళ్లీ కోరండి.",
             "message_en": "A code may have been sent, but it could not be saved, so it cannot be used. Request a new one in a minute.",
         })
     # The dashboard has carried an otp_sent counter that nothing ever
@@ -11477,7 +11488,11 @@ def otp_verify(payload: dict, response: Response = None):
             if datetime.fromisoformat(rec["expires"]) < datetime.utcnow():
                 DB_OTPS.pop(phone, None)
                 _otp_trace("otp_verify_expired", phone)
-                raise HTTPException(400, "OTP expire అయ్యింది — మళ్లీ పంపండి")
+                raise HTTPException(400, {
+                    "success": False,
+                    "message_telugu": "ఈ OTP గడువు ముగిసింది. కొత్త కోడ్ కోరండి.",
+                    "message_en": "That code has expired. Request a new one.",
+                })
         except HTTPException:
             raise
         except (KeyError, TypeError, ValueError):
@@ -11486,7 +11501,7 @@ def otp_verify(payload: dict, response: Response = None):
 
         previous_otp = copy.deepcopy(rec)
         rec["tries"] = int(rec.get("tries", 0)) + 1
-        if rec["tries"] > 5:
+        if rec["tries"] > _OTP_VERIFY_TRIES:
             DB_OTPS.pop(phone, None)
             if not _persist_core_state():
                 DB_OTPS[phone] = previous_otp
@@ -11501,12 +11516,23 @@ def otp_verify(payload: dict, response: Response = None):
             if not _persist_core_state():
                 DB_OTPS[phone] = previous_otp
                 raise HTTPException(503, "OTP attempt could not be saved safely. Please try again.")
-            _otp_trace("otp_verify_rejected", phone, tries_left=max(0, 5 - rec["tries"]))
+            tries_left = max(0, _OTP_VERIFY_TRIES - rec["tries"])
+            _otp_trace("otp_verify_rejected", phone, tries_left=tries_left)
+            # `error` stays for callers that branch on it; the member reads the
+            # sentence. The sentence carries the count because "0 tries left"
+            # is a warning, not a number to interpret.
+            if tries_left > 0:
+                te = f"OTP తప్పు. ఇంకా {tries_left} ప్రయత్నాలు ఉన్నాయి."
+                en = f"That code is not right. {tries_left} tries left."
+            else:
+                te = "OTP తప్పు. ఇది చివరి ప్రయత్నం, తర్వాత కొత్త కోడ్ కోరాలి."
+                en = "That code is not right. This is your last try, then request a new code."
             return JSONResponse(status_code=400, content={
                 "success": False,
                 "error": "invalid_otp",
-                "message_telugu": "❌ OTP తప్పు లేదా invalid — సరైన OTP నమోదు చేయండి",
-                "tries_left": max(0, 5 - rec["tries"]),
+                "message_telugu": te,
+                "message_en": en,
+                "tries_left": tries_left,
             })
 
         was_verified = phone in VERIFIED_PHONES
@@ -11539,7 +11565,11 @@ def otp_verify(payload: dict, response: Response = None):
                     u.pop("phone_verified", None)
                 else:
                     u["phone_verified"] = previous_phone_verified
-            raise HTTPException(503, "Phone verification could not be saved safely. Please try again.")
+            raise HTTPException(503, {
+                "success": False,
+                "message_telugu": "ఫోన్ వెరిఫికేషన్ సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి.",
+                "message_en": "Phone verification could not be saved safely. Please try again.",
+            })
 
         tsap_id = (u or {}).get("tsap_id", "")
         _otp_trace("otp_verify_ok", phone, member=tsap_id, purpose="login")
