@@ -52,6 +52,17 @@ assert r_mar.status_code == 409, f"approving a married_fixed record was not refu
 r_ok = client.post("/api/admin/approve/T-PENDING", headers=admin)
 assert r_ok.status_code == 200, f"approving a pending record failed: {r_ok.status_code} {r_ok.text[:120]}"
 
+# The predicate, as a table. A sixth status has to be decided here rather than
+# silently included by a filter somewhere else.
+from main import is_actionable as _actionable
+table = {
+    "pending": True, "approved": True, "rejected": True, "submitted": True,
+    "deleted": False, "married_fixed": False, "": True,
+}
+for status, expected in table.items():
+    assert _actionable({"status": status}) is expected, f"is_actionable({status!r}) should be {expected}"
+assert _actionable({"status": "pending", "is_banned": True}) is False, "a banned record is actionable"
+
 r_all = client.get("/api/admin/profiles?status=all&limit=200", headers=admin)
 assert r_all.status_code == 200
-print("deleted and married_fixed absent from the queue, and refused on approve; pending record present and approvable: OK")
+print("is_actionable table holds; closed records absent from the queue and refused on approve; pending record present and approvable: OK")

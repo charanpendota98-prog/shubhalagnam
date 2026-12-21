@@ -859,6 +859,11 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(409, "Only pending profiles can be changed by moderation staff")
     if action == "reject" and not note:
         raise HTTPException(400, "A rejection reason is required")
+    # The staff branch above requires status "pending". The owner branch had no status
+    # check at all, so an owner action could approve or reject a deleted record - the
+    # mirror of the approve hole. Closed records refuse every action, for every role.
+    if not is_actionable(user):
+        raise HTTPException(409, "🗑️ ఈ record delete / married_fixed గా ఉంది — మార్చలేము")
 
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
@@ -7930,7 +7935,7 @@ def admin_approve(tsap_id: str, request: Request):
     # A deleted or married_fixed record cannot be approved back into the site. The queue
     # no longer offers them, but hiding a record is not the same as refusing the action:
     # any direct call would have published it. This is the refusal.
-    if str(user.get("status", "") or "").strip().lower() in ("deleted", "married_fixed"):
+    if not is_actionable(user):
         raise HTTPException(409, "🗑️ ఈ record delete / married_fixed గా ఉంది — approve చెయ్యలేము")
     user_before = copy.deepcopy(user)
     user["is_approved"] = True
@@ -9265,6 +9270,20 @@ def _wa_owner(request: Request, write: bool = False) -> Dict[str, Any]:
         return session
     require_admin(request)
     return {"role": "owner", "username": "api-admin", "sid": "api_key_session"}
+
+
+# Statuses in which a member record is closed: it must not be offered for review and no
+# decision may be written onto it. One predicate, called by every admin list and every
+# admin action route, because two independent re-derivations of this condition is how one
+# of them came to read is_approved and is_banned while the other read nothing at all.
+CLOSED_MEMBER_STATUSES = frozenset({"deleted", "married_fixed"})
+
+
+def is_actionable(user: Dict[str, Any]) -> bool:
+    """Can a staff list offer this record, or a staff action write to it?"""
+    if user.get("is_banned"):
+        return False
+    return str(user.get("status", "") or "").strip().lower() not in CLOSED_MEMBER_STATUSES
 
 
 def _admin_guard(request: Request, write: bool = False) -> Dict[str, Any]:
@@ -14991,8 +15010,7 @@ def api_admin_profiles(
         # deleted one. If the store's rules later say a married_fixed record is reviewable,
         # this is a one-line revert; until then the asymmetry decides - a record waiting is
         # recoverable, a married person offered as a bride or groom is not.
-        items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")
-                 and str(u.get("status", "") or "").strip().lower() not in ("deleted", "married_fixed")]
+        items = [u for u in items if not u.get("is_approved") and is_actionable(u)]
     elif status == "approved":
         items = [u for u in items if u.get("is_approved") and not u.get("is_banned")]
     elif status == "banned":
