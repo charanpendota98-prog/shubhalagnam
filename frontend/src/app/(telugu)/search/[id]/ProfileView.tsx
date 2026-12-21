@@ -684,7 +684,7 @@ export default function ProfileView() {
           <SceneStage
             className="mv-stage--profile"
             eyebrow={myTsapId && profile.tsap_id === myTsapId ? `${te ? "ప్రొఫైల్" : "PROFILE"} · ${profile.tsap_id || ""}` : te ? "ప్రొఫైల్" : "PROFILE"}
-            title={<span className={te ? "telugu" : ""}>{myTsapId && profile.tsap_id === myTsapId ? (profile.full_name || (te ? "ప్రొఫైల్" : "Profile")) : firstName(profile.full_name)}</span>}
+            title={<span className={te ? "telugu" : ""}>{profile.full_name || (te ? "ప్రొఫైల్" : "Profile")}</span>}
             facts={heroFacts.length ? <>{heroFacts.map((fact) => <li key={fact}>{fact}</li>)}</> : null}
             actions={
               <button type="button" onClick={() => void sendInterest()} disabled={sending || Boolean(sentRequestId) || duplicateRequest || !shortlistSessionReady || loading}
