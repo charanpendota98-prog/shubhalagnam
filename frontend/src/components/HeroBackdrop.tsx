@@ -38,10 +38,29 @@ export default function HeroBackdrop({
     if (nav.connection?.saveData) return;
     // A slow link gets the still: the clip is 97 KB (phones) to 175 KB (desktop), and the poster
     // already shows the same frame. Save-Data and reduced motion take the same path.
-    if (nav.connection?.effectiveType && ["slow-2g", "2g", "3g"].includes(nav.connection.effectiveType)) return;
+    //
+    // 3g is NOT slow enough to lose the clip, and it used to bail here. The effect was that a
+    // visitor whose browser rates its connection 3g - which is a large share of the audience this
+    // site is for - saw a photograph and had no sign a clip existed. The gate was written when
+    // the clip was the heaviest thing on the page; it is now 175 KB desktop / 97 KB phone behind
+    // a poster that has already painted and is eager, so the condition no longer describes this
+    // file. The measured "5 seconds to play" figure was taken on a Slow 3G throttle, which is a
+    // worse condition than Chrome's 3g bucket.
+    if (nav.connection?.effectiveType && ["slow-2g", "2g"].includes(nav.connection.effectiveType)) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const phone = window.matchMedia?.("(max-width: 767px)").matches;
-    setClip(phone ? motion.tall : motion.wide);
+    const chosen = phone ? motion.tall : motion.wide;
+    // Ask for the clip only once the page has finished loading. The poster is the LCP element and
+    // it is still arriving on a slow connection; the clip is 97-175 KB and, requested earlier, it
+    // competed with that poster for the same bandwidth. Measured on a 400 kbps / 400 ms throttle:
+    // requesting at mount put LCP 452 ms later than requesting after load, on the same page and
+    // the same poster. Nothing is lost by waiting - the poster is what the visitor sees either way.
+    const start = () => setClip(chosen);
+    if (document.readyState === "complete") start();
+    else {
+      window.addEventListener("load", start, { once: true });
+      return () => window.removeEventListener("load", start);
+    }
   }, [scene]);
 
   useEffect(() => {
