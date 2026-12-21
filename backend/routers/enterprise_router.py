@@ -275,8 +275,14 @@ def build_enterprise_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRout
         limit: int = 24,
         request: Request = None,
     ):
+        # No rebuild here. The projection is maintained by the paths that change what it
+        # holds - _persist_core_state, which every mutation funnels through, rebuilds it,
+        # and the admin rebuild route is the manual override - so rebuilding it on every
+        # search was a DELETE plus re-INSERT of every approved profile inside BEGIN
+        # IMMEDIATE under the global lock, on the one path that has to stay cheap: two
+        # members searching at once serialised against each other, and a search competed
+        # with an approval. test_search_route_is_a_read.py fails if a write comes back.
         st = get_state()
-        ESQL.rebuild_search_projection(st["users"], ECOSYSTEM3.parse_salary_bounds_inr)
         ident = token_from_request(request)
         viewer_id = str(ident.get("tsap_id") or "") if ident else ""
         if viewer_id:
