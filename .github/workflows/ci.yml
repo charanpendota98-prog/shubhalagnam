@@ -804,6 +804,14 @@ jobs:
         run: |
           node --test scripts/patch-superset.test.mjs
           node -e "import('./scripts/patch-superset.mjs').then(m=>{if(typeof m.comparePatches!=='function'){console.error('patch-superset.mjs exports no comparePatches');process.exit(1)}})"
+      - name: A report that quotes a run carries the tree it ran on
+        # A report that cannot be checked is refused; a report about an older tree is a
+        # warning; a report that claims the present about an older tree is refused. Three
+        # severities, because one would be wrong in two of the three cases.
+        run: |
+          node --test scripts/report-freshness.test.mjs
+          node -e "import('./scripts/report-freshness.mjs').then(m=>{if(typeof m.checkReport!=='function'){console.error('report-freshness.mjs exports no checkReport');process.exit(1)}})"
+
       - name: Emit the tree-identity gate record
         env:
           GITHUB_TOKEN: ${{ github.token }}
