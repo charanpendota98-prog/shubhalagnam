@@ -2065,7 +2065,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       : T("ఇంకా రివ్యూకి పంపలేదు", "Not submitted yet")}
                 </span>
                 <span className={`px-3 py-1.5 text-xs font-bold rounded-full border ${phoneVerified ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-700 border-slate-200"}`}>
-                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ వెరిఫికేషన్ ఇంకా అందుబాటులో లేదు", "Phone verification is not available yet")}
+                  {phoneVerified ? T("ఫోన్ OTP వెరిఫై అయింది", "Phone OTP verified") : T("ఫోన్ వెరిఫికేషన్ అందుబాటులో లేదు", "Phone verification not available")}
                 </span>
               </div>
             </div>
@@ -2077,8 +2077,8 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 button is not. */}
             {!phoneVerified && (
               <p className="text-xs leading-relaxed text-slate-700" data-testid="phone-verification-unavailable">
-                {T("రికవరీకి ఈమెయిల్ వెరిఫై చేయడం ముఖ్యం — అది ఇప్పుడే పనిచేస్తుంది.",
-                   "Email is the one that matters for recovery, and it works today.")}
+                {T("ఫోన్ వెరిఫికేషన్ ఇంకా అందుబాటులో లేదు. ఇప్పుడు ఈమెయిల్ వెరిఫై చేయవచ్చు. పాస్‌వర్డ్ రికవరీకి అది చాలు.",
+                   "Phone verification is not available yet. You can verify your email today, and that is enough for password recovery.")}
               </p>
             )}
 
