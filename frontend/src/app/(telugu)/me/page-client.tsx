@@ -92,6 +92,47 @@ const TABS: [Tab, string, string][] = [
 const TAB_ICONS = { preferences: Target, edit: Pencil, family: Users, ledger: CreditCard, privacy: LockKeyhole, devices: KeyRound, support: Ticket, streak: Flame, unlocks: ClipboardList, boost: Zap, voice: Mic, jathakam: Orbit, share: Share2, alerts: Bell };
 function AccountTabLabel({ tab, children }: { tab: Tab; children: React.ReactNode }) { const Icon = TAB_ICONS[tab]; return <span className="flex items-center gap-2"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{children}</span></span>; }
 
+/**
+ * The one thing a member without an email cannot do for themselves.
+ *
+ * Login is phone plus password, the forgot-password OTP route is off while phone OTP is
+ * unavailable, and the email recovery route needs a verified address. So an account with
+ * no email has no way back in if the password is forgotten. This is a line and a field,
+ * not a modal and not a blocker: the member can ignore it, and the panel below it is the
+ * same one the privacy tab uses, so there is one implementation of adding an email.
+ */
+function NoRecoveryEmailNotice({ myId }: { myId: string }) {
+  const { lang } = useLang();
+  const te = lang === "te";
+  const [missing, setMissing] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    void apiGet<Row>(`/api/profile/${encodeURIComponent(myId)}`).then(({ ok, data }) => {
+      if (!active) return;
+      if (!ok) { setMissing(null); return; }
+      const row = ((data as Row).profile as Row) || (data as Row);
+      setMissing(!String(row.email || "").trim());
+    });
+    return () => { active = false; };
+  }, [myId]);
+  if (missing !== true) return null;
+  return (
+    <section className="mt-4 rounded-2xl border border-amber-300 bg-amber-50/70 p-4" aria-labelledby="no-recovery-email-heading">
+      <h2 id="no-recovery-email-heading" className="text-sm font-black text-amber-900">
+        {te ? "మీ ఖాతాకు ఈమెయిల్ లేదు" : "This account has no email"}
+      </h2>
+      <p className="mt-1 text-xs font-semibold text-amber-900/80">
+        {te
+          ? "పాస్‌వర్డ్ మర్చిపోతే తిరిగి లోపలికి రావడానికి ఇప్పుడు మార్గం లేదు. ఈమెయిల్ జోడించి వెరిఫై చేస్తే, రికవరీ లింక్ అక్కడికి వెళ్తుంది."
+          : "If you forget your password there is currently no way back in. Add an email and verify it, and a recovery link can reach you there."}
+      </p>
+      <div className="mt-3">
+        <AccountEmailPanel myId={myId} />
+      </div>
+    </section>
+  );
+}
+
 export default function MePage() {
   // A stored profile ID is a convenience, not a session: only a verified one
   // may be presented as this visitor's account.
@@ -347,6 +388,7 @@ export default function MePage() {
             <VisitDigest myId={myId} />
           </div>
           <ReferralHighlightStrip myId={myId} />
+          {tab !== "privacy" && <NoRecoveryEmailNotice key={`${myId}:recovery-email`} myId={myId} />}
           <section className="account-sections" aria-label={te ? "ఖాతా విభాగాలు" : "Account sections"}>
             <nav className="account-primary-nav" aria-label={te ? "ముఖ్యమైన ఖాతా ఎంపికలు" : "Main account controls"}>
               {TABS.filter(([v]) => ["preferences", "edit", "family", "ledger", "privacy", "devices", "support"].includes(v)).map(([v, en, t]) => (

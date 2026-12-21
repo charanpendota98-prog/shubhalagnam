@@ -1588,6 +1588,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     if (!String(f.expectations || "").trim()) e.push({field:"expectations", message: T("మీరు ఏం కోరుకుంటున్నారో రాయండి", "Say what you are looking for")});
     if (!f.state) e.push({field:"state", message: T("రాష్ట్రం / ప్రాంతం ఎంచుకోండి (Select state / region)", "Select state / region")});
     if (!f.district) e.push({field:"district", message: T("జిల్లా / నగరం ఎంచుకోండి (Select district / city)", "Select district / city")});
+    // Email is the only free recovery channel: phone OTP is off in production and the
+    // email route needs a verified address, so a member without one has no way back in.
+    if (!String(f.email || "").trim()) e.push({field:"email", message: T("పాస్‌వర్డ్ మర్చిపోతే తిరిగి రావడానికి ఈమెయిల్ కావాలి", "Add your email so you can get back in if you forget your password")});
+    else if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(String(f.email).trim())) e.push({field:"email", message: T("ఈమెయిల్ సరిగా లేదు", "That email address does not look right")});
     if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
     if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
     if (!photoFile) e.push({field:"photo", message: T("కొనసాగించే ముందు స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "Add a clear profile photo before continuing")});
@@ -1635,6 +1639,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       if (!f.district) e.push({field:"district", message: T("జిల్లా / దేశం ఎంచుకోండి (Select district / location)", "Select district / location")});
       if (!/^\d{10}$/.test(String(f.phone))) e.push({field:"phone", message: T("10 అంకెల ఫోన్ నంబర్ ఇవ్వండి (Enter 10-digit mobile number)", "Enter a 10-digit mobile number")});
       if (String(f.password || "").length < 8) e.push({field:"password", message: T("పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి", "Password must contain at least 8 characters")});
+      // Email is the only free recovery channel: phone OTP is off in production and the
+      // email route needs a verified address, so a member without one has no way back in.
+      if (!String(f.email || "").trim()) e.push({field:"email", message: T("పాస్‌వర్డ్ మర్చిపోతే తిరిగి రావడానికి ఈమెయిల్ కావాలి", "Add your email so you can get back in if you forget your password")});
+      else if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(String(f.email).trim())) e.push({field:"email", message: T("ఈమెయిల్ సరిగా లేదు", "That email address does not look right")});
     }
     if (s === 5) {
       if (!photoFile) e.push({field:"photo", message: T("నమోదుకు ముందు తప్పనిసరిగా స్పష్టమైన ప్రొఫైల్ ఫోటోను జోడించండి", "A clear profile photo is required before registration")});
@@ -2891,10 +2899,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 <TextField
                   label={te ? "ఈమెయిల్" : "Email"}
                   value={f.email || ""}
+                  error={errFor("email")}
                   onChange={(v) => set("email", v.trim().toLowerCase())}
                   type="email"
+                  required
                   placeholder="your.email@example.com"
-                  hint={te ? "ఇది ఐచ్ఛికం. వెరిఫై చేస్తేనే పాస్‌వర్డ్ రికవరీ పనిచేస్తుంది. ఈమెయిల్ ఇవ్వకపోతే, పాస్‌వర్డ్ మర్చిపోతే ఆటోమేటిక్ రికవరీ ఉండదు." : "Optional. Verify it for recovery. Without verified email, a forgotten password has no automatic recovery while phone OTP is unavailable."}
+                  hint={te ? "పాస్‌వర్డ్ మర్చిపోతే తిరిగి లోపలికి రావడానికి ఇది కావాలి. వెరిఫై చేసిన ఈమెయిల్‌కే రికవరీ లింక్ వెళ్తుంది." : "We need this so you can get back in if you forget your password. Recovery goes to a verified address."}
                 />
                 <TextField
                   label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}
@@ -3573,10 +3583,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       <TextField
                         label={te ? "ఈమెయిల్" : "Email"}
                         value={f.email || ""}
+                        error={errFor("email")}
                         onChange={(v) => set("email", v.trim().toLowerCase())}
                         type="email"
+                        required
                         placeholder="your.email@example.com"
-                        hint={te ? "వెరిఫై చేసిన ఈమెయిల్ మాత్రమే పాస్‌వర్డ్ రికవరీకి ఉపయోగపడుతుంది." : "Only a verified email can be used for password recovery. Keep your password safe if you skip email."}
+                        hint={te ? "పాస్‌వర్డ్ మర్చిపోతే తిరిగి లోపలికి రావడానికి ఇది కావాలి. వెరిఫై చేసిన ఈమెయిల్‌కే రికవరీ లింక్ వెళ్తుంది." : "We need this so you can get back in if you forget your password. Recovery goes to a verified address."}
                       />
                       <TextField
                         label={te ? "ఫోన్ నంబర్ (10 అంకెలు)" : "Mobile number (10 digits)"}

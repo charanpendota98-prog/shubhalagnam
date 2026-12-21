@@ -4097,7 +4097,14 @@ async def register(
         email = (email or "").strip().lower()
         if email and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", email):
             raise HTTPException(400, "📧 Email address సరిగా లేదు — మళ్లీ చూసుకోండి")
-        if os.getenv("REG_EMAIL_REQUIRED", "").strip() == "1" and not email:
+        if not email:
+            # Required, not optional. Email is the only free recovery channel the site
+            # has: login is phone plus password, the forgot-password OTP route raises 503
+            # while phone OTP is unavailable, and the email recovery route needs a
+            # verified address. A member who registers without one has no way back in if
+            # they forget the password. This used to depend on REG_EMAIL_REQUIRED=1,
+            # which nothing set; a lockout that hinges on a deployment variable being
+            # right is a lockout waiting to happen, so the default is now required.
             raise HTTPException(400, "📧 Password recovery కోసం email అవసరం — మీ email ఇవ్వండి")
         if email:
             # Verified email already bound elsewhere → refuse pre-binding squatting.
