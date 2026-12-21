@@ -557,6 +557,10 @@ def control_profile_queue(request: Request, status: str = "pending", limit: int 
                      "photo_status": str(user.get("photo_status", "none")),
                      "duplicate_of": _dup_of,
                      "duplicate_matched": _dup_fields,
+                     # Why this row may not be approved yet, or "" when it may. A
+                     # reviewer sees the disagreement in the queue instead of
+                     # discovering it when the approval is refused.
+                     "gender_review": _gender_review_block(user),
                      "created_at": user.get("created_at", "")})
     matched = len(rows)
     pages = max(1, (matched + size - 1) // size)
@@ -860,6 +864,10 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(409, "Only pending profiles can be changed by moderation staff")
     if action == "reject" and not note:
         raise HTTPException(400, "A rejection reason is required")
+    if action == "approve":
+        # A row whose gender disagrees with what the member submitted, or that a
+        # reviewer flagged, is not approved on a guess. The member confirms first.
+        _require_gender_confirmed(user)
 
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
@@ -7958,6 +7966,7 @@ def admin_approve(tsap_id: str, request: Request):
     user = next((u for u in DB_USERS if u["tsap_id"] == tsap_id), None)
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
+    _require_gender_confirmed(user)
     user_before = copy.deepcopy(user)
     user["is_approved"] = True
     user["status"] = "approved"
@@ -14780,6 +14789,142 @@ def _normalise_gender_word(value: str) -> str:
     })
 
 
+# ------------------------------------------------------------------ gender review
+# A gender that disagrees with what the member themselves submitted, or with what a
+# reviewer reads from the record, is not corrected by writing over it: a name and a
+# photo are evidence, not proof, and flipping the field from a photograph is the
+# same class of error as the bug that produced the disagreement. Instead the row is
+# held at review time and cannot be approved until the member confirms, so nothing
+# is rewritten in either direction and no profile is approved on a guess.
+GENDER_REVIEW_STATES = ("held", "member_confirmed", "cleared")
+
+
+def _gender_review(user: dict) -> dict:
+    review = (user or {}).get("gender_review")
+    return dict(review) if isinstance(review, dict) else {}
+
+
+def _gender_review_block(user: dict) -> str:
+    """Why this row may not be approved yet, or "" when it may.
+
+    "mismatch" is the automatic case: the registration's relationship answer implied
+    the other gender, so the stored value is one the member never chose.
+    """
+    review = _gender_review(user)
+    state = str(review.get("state") or "")
+    if state == "cleared":
+        return ""
+    if state == "held":
+        return "held"
+    if state == "member_confirmed":
+        confirmed = str(review.get("confirmed_gender") or "")
+        return "" if confirmed and confirmed == str(user.get("gender") or "") else "member_says_other"
+    if str(user.get("gender_source") or "") == "mismatch":
+        return "mismatch"
+    return ""
+
+
+def _require_gender_confirmed(user: dict) -> None:
+    reason = _gender_review_block(user)
+    if not reason:
+        return
+    raise HTTPException(409, {
+        "reason": "GENDER_CONFIRMATION_REQUIRED",
+        "blocked_by": reason,
+        "message_en": "This profile's gender is waiting for the member to confirm it. Nothing has been changed; the row cannot be approved until they do.",
+        "message_te": "ఈ ప్రొఫైల్ లింగం సభ్యుడు ధృవీకరించే వరకు ఆమోదం చేయలేరు.",
+    })
+
+
+def _control_actor(request: Request, fallback: str = "admin") -> str:
+    item = CONTROL_AUTH.session(request) or {}
+    return "control:" + str(item.get("username") or fallback)
+
+
+@app.post("/api/admin/profile/{tsap_id}/gender-hold")
+def api_admin_gender_hold(payload: dict, request: Request, tsap_id: str):
+    """Hold a pending row for the member's own confirmation, or release a hold.
+
+    Staff do not decide the gender here. They flag the disagreement, and the row
+    waits: the correction route stays the only way a stored gender changes, and it
+    changes it to what the member confirmed, not to what a reviewer guessed.
+    """
+    role = require_admin(request)
+    actor = _control_actor(request, role)
+    d = payload or {}
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    release = bool(d.get("release"))
+    reason = str(d.get("reason") or "").strip()[:200]
+    if not release and not reason:
+        raise HTTPException(400, "A hold needs a reason: what does the gender disagree with?")
+
+    snapshot = copy.deepcopy(user)
+    review = _gender_review(user)
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    if release:
+        review.update({"state": "cleared", "cleared_by": actor, "cleared_at": now_iso})
+        event = "gender_review_cleared"
+    else:
+        review.update({"state": "held", "reason": reason, "held_by": actor, "held_at": now_iso})
+        event = "gender_review_held"
+    user["gender_review"] = review
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "The review flag could not be saved safely. Nothing was changed.")
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
+                                      event=event, fields=["gender_review"])
+    except Exception:
+        logging.getLogger("tsap").warning("gender review trail row failed for %s", clean_id)
+
+    return {"success": True, "tsap_id": clean_id, "state": review.get("state"),
+            "blocked": _gender_review_block(user), "actor": actor}
+
+
+@app.post("/api/profile/gender-confirm")
+def api_profile_gender_confirm(payload: dict, request: Request):
+    """The member states their own gender. The record is not rewritten here.
+
+    A confirmation that matches the stored value clears the row for approval. A
+    confirmation that differs is recorded and leaves the row blocked, so the change
+    goes through the admin correction route with a trail - the member's answer is
+    the authority for the correction, and the correction is the thing that writes.
+    """
+    d = payload or {}
+    clean_id = str(d.get("tsap_id") or d.get("id") or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+    require_owner(request, clean_id)
+    value = _normalise_gender_word(d.get("gender"))
+
+    snapshot = copy.deepcopy(user)
+    review = _gender_review(user)
+    now_iso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    review.update({"state": "member_confirmed", "confirmed_gender": value,
+                   "confirmed_by": "member:" + clean_id, "confirmed_at": now_iso})
+    user["gender_review"] = review
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "Your confirmation could not be saved. Please try again.")
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=clean_id, source="member",
+                                      event="gender_confirmed", fields=["gender_review"])
+    except Exception:
+        logging.getLogger("tsap").warning("gender confirmation trail row failed for %s", clean_id)
+
+    return {"success": True, "tsap_id": clean_id, "record_gender": user.get("gender"),
+            "confirmed_gender": value, "matches_record": value == str(user.get("gender") or ""),
+            "blocked": _gender_review_block(user)}
+
+
 @app.post("/api/admin/profile/{tsap_id}/correction")
 def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
     """Staff-only correction of a field a member cannot change themselves.
@@ -14825,6 +14970,19 @@ def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
         user.clear()
         user.update(snapshot)
         raise HTTPException(503, "The correction could not be saved safely. Nothing was changed.")
+
+    # A correction that lands on the gender the member confirmed resolves the row;
+    # anything else leaves the hold in place rather than assuming it is settled.
+    if field == "gender":
+        review = _gender_review(user)
+        if str(review.get("confirmed_gender") or "") == value:
+            review.update({"state": "cleared", "cleared_by": actor,
+                           "cleared_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat()})
+            user["gender_review"] = review
+            if not _persist_core_state():
+                user.clear()
+                user.update(snapshot)
+                raise HTTPException(503, "The correction could not be saved safely. Nothing was changed.")
 
     try:
         PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
