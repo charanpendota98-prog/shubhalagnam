@@ -503,6 +503,27 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
             p for p in st["users"]
             if is_approved_profile(p) and not safety.is_blocked(tid, str(p.get("tsap_id", "")), st["blocks"])
         ]
+        # The panel sits directly above the result list, so it must count the same set the
+        # list counts. It used to take every approved member, which is how a screen could
+        # say "No matching profiles found" with two profile cards under it. The pool is
+        # now the list's pool: the member's own stated choices when they have made any,
+        # and the same plausibility band the list uses when they have not.
+        import main as _M
+        stated = _M._stated_preferences(u)
+        if stated:
+            eligible = [p for p in eligible if _M._evaluate_partner_preferences_match(u, stated, p)[0]]
+        else:
+            # match_score is imported INSIDE main's functions (main.py:6545, 6719, 11319),
+            # so it is never bound as an attribute of the main module: `_M._MS` raises
+            # AttributeError and this endpoint answered 500 instead of an empty panel.
+            # Import it here, where it resolves, and keep the failure visible if it cannot.
+            import match_score as _MS
+            if _MS.score_enabled():
+                eligible, _band_info = _MS.apply_band(eligible, _MS.plausibility_band(u))
+        if not eligible:
+            # Impossible by construction rather than by a condition someone remembers:
+            # an empty set yields empty buckets, and the panel renders nothing.
+            return {"success": True, "tsap_id": tid, "categories": {}}
         my_saved = [s for s in st["saved_searches"] if str(s.get("tsap_id", "")).upper() == tid]
         raw = topmatch.categorize_matches_v3(u, eligible, saved_searches=my_saved, per_category_limit=per_category)
         for cat in raw.get("categories", {}).values():

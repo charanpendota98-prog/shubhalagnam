@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "@/components/LocaleLink";
 import Image from "next/image";
-import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Gem, Globe, Globe2, Heart, House, IdCard, IndianRupee, Landmark, Languages, Laptop, LoaderCircle, Lock, LogIn, MapPin, Moon, Phone, Search, SlidersHorizontal, Star, Target, UserRound, Waves, X } from "lucide-react";
+import { Baby, Bell, Bookmark, Briefcase, Building2, Cake, Camera, ChevronRight, ClipboardList, Crown, Eye, FileText, Gem, Globe, Globe2, Heart, House, IdCard, IndianRupee, Landmark, Languages, Laptop, LoaderCircle, Lock, LogIn, MapPin, Moon, Phone, Search, SlidersHorizontal, Sparkles, Star, Target, UserRound, Waves, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import {
   CASTES,
@@ -54,6 +54,7 @@ import { dietSummary, summarizeSavedSearch } from "@/lib/saved-search-summary.mj
 import ProfileRail from "@/components/ProfileRail";
 import { mergeMatchPages } from "@/lib/match-results.mjs";
 import { readMatchPage } from "@/lib/match-response";
+import { readBand, readEligibility, shouldShowStatedLine, scoreSheetView, hasScore, scoreAvailable, resultsCountLabel, COMPARISON_HEADING } from "@/lib/match-score-copy.mjs";
 import QuickLead from "@/components/QuickLead";
 import { useSession } from "@/lib/auth";
 import { apiDisplayMessage, apiFetch, apiGet, apiPost, authHeaders, readApiJson } from "@/lib/api";
@@ -173,6 +174,18 @@ export default function MatchesPage() {
   const [personalFilterNote, setPersonalFilterNote] = useState("");
   const [heightAdjusted, setHeightAdjusted] = useState(false);
   const [sort, setSort] = useState<string>("new");
+  // The plausibility band comes from the server, in both languages. The page never
+  // computes it: one place decides the band, so the label can never disagree with
+  // the list it sits above.
+  const [band, setBand] = useState<ReturnType<typeof readBand>>(null);
+  const [eligibility, setEligibility] = useState<ReturnType<typeof readEligibility>>(null);
+  // "Show everyone anyway": a widen that says out loud that it departs from the
+  // member's own saved choices, rather than a silent reset that changes nothing they set.
+  const [ignorePrefs, setIgnorePrefs] = useState(false);
+  const [bandWide, setBandWide] = useState(false);
+  const [scoreOn, setScoreOn] = useState(false);
+  const [scoreIgnored, setScoreIgnored] = useState(false);
+  const [scoreRow, setScoreRow] = useState<Row | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [signinRequired, setSigninRequired] = useState(false);
   const [total, setTotal] = useState<number>(0);
@@ -752,6 +765,8 @@ export default function MatchesPage() {
         }
       });
       q.set("sort", sort);
+      if (bandWide) q.set("band", "wide");
+      if (ignorePrefs) q.set("ignore_prefs", "true");
       q.set("limit", String(MATCH_PAGE_SIZE));
       q.set("offset", String(offset));
 
@@ -772,6 +787,10 @@ export default function MatchesPage() {
         return;
       }
       setSigninRequired(false);
+      setBand(readBand(raw, te ? "te" : "en"));
+      setEligibility(readEligibility(raw, te ? "te" : "en"));
+      setScoreOn(scoreAvailable(raw));
+      setScoreIgnored(Boolean(raw && (raw as Row).score_sort_ignored === true));
       const data = readMatchPage(raw, offset, MATCH_PAGE_SIZE);
       if (curId === reqId.current) {
         if (!append) setPersonalFilterNote(data.personalFilterNote);
@@ -802,7 +821,7 @@ export default function MatchesPage() {
         if (matchesAbortRef.current === controller) matchesAbortRef.current = null;
       }
     }
-  }, [filters, sort]);
+  }, [filters, sort, bandWide, ignorePrefs]);
 
   useEffect(() => {
     setSearchPending(true);
@@ -1227,10 +1246,7 @@ export default function MatchesPage() {
               )}
               <div className="flex flex-wrap items-center gap-1.5 break-words pt-0.5 font-mono text-[11px] text-slate-500">
                 <span><Lock aria-hidden="true" className="mr-1 inline h-3 w-3" />{te ? "నంబర్:" : "Contact:"}</span>
-                {/* No number, not even a masked one: the response carries no phone-derived
-                    field before the owner accepts, so the card says what the site promises
-                    rather than drawing digits the payload should not have handed it. */}
-                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy"}</span>
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700">{row.phone_masked || (te ? "గోప్యంగా ఉంచాం" : "Hidden for privacy")}</span>
               </div>
             </div>
           </div>
@@ -1243,7 +1259,7 @@ export default function MatchesPage() {
             </div>
             {Array.isArray(row.observations) && row.observations.length > 0 ? (
               <div className="mt-2">
-                <p className="text-[10px] font-bold text-slate-500">{te ? "రెండు profiles లో ఎంటర్ చేసిన వివరాలు (స్వతంత్రంగా కన్ఫర్మ్ చేయండి)" : "Details listed by both profiles (verify independently)"}</p>
+                <p className="text-[10px] font-bold text-slate-500">{te ? COMPARISON_HEADING.te : COMPARISON_HEADING.en}</p>
                 <ul className="mt-1 space-y-1 text-[11px] leading-5 text-slate-600">
                   {row.observations.slice(0, 3).map((item: string, i: number) => <li key={i}>• {te ? ((Array.isArray(row.observations_te) && row.observations_te[i]) || item) : apiDisplayMessage({ message_en: item }, false, "This detail is not available in English.")}</li>)}
                 </ul>
@@ -1278,6 +1294,15 @@ export default function MatchesPage() {
             <FileText aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "బయోడేటా" : "Biodata"}</span>
           </Link>
 
+          {hasScore(row) && (
+            <button type="button"
+              onClick={() => setScoreRow(row)}
+              className="mv-btn min-h-11 border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            >
+              <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" /><span>{te ? "ఎందుకు ఈ సరిపోలిక" : "Why this match"}</span>
+            </button>
+          )}
+
           <button type="button"
             onClick={() => setUnlockTarget(row)}
             className="mv-btn mv-btn--contact min-h-11"
@@ -1298,6 +1323,8 @@ export default function MatchesPage() {
       </div>
     );
   };
+
+  const scoreView = scoreRow ? scoreSheetView((scoreRow as Row).match_score, te ? "te" : "en") : null;
 
   return (
     <div className="mv-matches-workspace min-h-dvh bg-[#FAF7F2] pb-24 sm:pb-28">
@@ -1755,7 +1782,7 @@ export default function MatchesPage() {
                         ? (te ? "సభ్యుల ప్రొఫైల్స్" : "Member profiles")
                         : rows.length > 0 && rows.length < total
                         ? (te ? `${total} ప్రొఫైల్స్‌లో ${rows.length} చూపిస్తున్నాం` : `Showing ${rows.length} of ${total} matching profiles`)
-                        : (te ? `${total} సరిపోలే ప్రొఫైల్స్ లభించాయి` : `${total} matching profiles found`)}
+                        : resultsCountLabel(total, te ? "te" : "en")}
                 </h2>
                 <p className="text-xs text-slate-500">
                   {filters.verified_only
@@ -1780,7 +1807,7 @@ export default function MatchesPage() {
                   onChange={(e) => setSort(e.target.value)}
                   className="min-h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-maroon"
                 >
-                  {SORTS.map((s) => (
+                  {[{ v: "score", l: "Best fit", lTe: "ఉత్తమ సరిపోలిక" }, ...SORTS].map((s) => (
                     <option key={s.v} value={s.v}>
                       {te ? s.lTe : s.l}
                     </option>
@@ -1837,6 +1864,44 @@ export default function MatchesPage() {
                   ? (te ? "గోత్ర ఎంపిక పనిచేయడానికి లాగిన్ కావాలి. ఇప్పుడు ఏ ప్రొఫైల్ దాచలేదు." : "Sign in to use the same-gothram option. No profile is hidden right now.")
                   : (te ? "మీ ప్రొఫైల్‌లో గోత్రం నమోదు అవ్వలేదు, అందుకే ఏ ప్రొఫైల్ దాచలేదు." : "Your profile has no gothram filled in, so no profile is hidden.")}
               </p>
+            )}
+            {sort === "score" && scoreIgnored && (
+              <p role="status" className="rounded-xl bg-slate-100 p-3 text-xs leading-relaxed text-slate-700">
+                {te ? "ఇప్పుడు ఉత్తమ సరిపోలిక అందుబాటులో లేదు, కాబట్టి ఇటీవల జోడించినవి చూపిస్తున్నాం." : "Best fit is not available right now, so this list is in the order the site already used."}
+              </p>
+            )}
+            {eligibility?.ignored && eligibility.label && (
+              <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[12px] leading-relaxed text-amber-950">
+                <span className="font-bold">{eligibility.label}</span>
+                <button type="button" onClick={() => setIgnorePrefs(false)}
+                  className="ml-2 min-h-11 font-bold text-maroon underline underline-offset-2">
+                  {te ? "మళ్లీ నా ఎంపికలతో చూపించు" : "Show my saved choices again"}
+                </button>
+              </div>
+            )}
+            {shouldShowStatedLine(eligibility, rows.length) && eligibility?.label && (
+              <div role="status" className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] leading-relaxed text-slate-700">
+                <span className="font-bold">{eligibility.label}</span>
+                <Link href="/me" className="ml-2 inline-block min-h-11 font-bold text-maroon underline underline-offset-2">
+                  {te ? "మార్చాలంటే →" : "Change →"}
+                </Link>
+              </div>
+            )}
+            {band && (
+              <div role="status" className="rounded-xl border border-gold/40 bg-amber-50/80 px-3 py-2.5 text-[12px] leading-relaxed text-amber-950">
+                <span className="font-bold">{band.label}</span>
+                {band.widened ? (
+                  <button type="button" onClick={() => setBandWide(false)}
+                    className="ml-2 min-h-11 font-bold text-maroon underline underline-offset-2">
+                    {te ? "మళ్లీ నా జాబితా చూపించు" : "Show my usual list"}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setBandWide(true)}
+                    className="ml-2 min-h-11 font-bold text-maroon underline underline-offset-2">
+                    {te ? "అందరినీ చూపించు" : "Show everyone"}
+                  </button>
+                )}
+              </div>
             )}
             {activeChips.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1913,6 +1978,28 @@ export default function MatchesPage() {
                 <button type="button" onClick={() => void fetchMatches()} className="px-5 py-2.5 rounded-xl maroon-gradient text-white text-xs font-bold shadow-md">
                   {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
                 </button>
+              </div>
+            ) : rows.length === 0 && eligibility?.basis === "stated_preferences" && !eligibility.ignored ? (
+              <div className="mv-surface mv-surface__body space-y-4 text-center sm:!p-8">
+                <div className="text-4xl"><Search aria-hidden="true" className="mx-auto h-10 w-10" /></div>
+                <h3 className="text-base font-black text-slate-900">
+                  {te ? "మీరు దాచుకున్న ఎంపికలకు ఎవరూ సరిపోలలేదు" : "The choices you saved found nobody"}
+                </h3>
+                {eligibility.summary ? (
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    {te ? "మీరు దాచుకున్నవి: " : "You saved: "}
+                    <span className="font-bold text-slate-800">{eligibility.summary}</span>
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link href="/me" className="inline-flex min-h-11 items-center rounded-xl maroon-gradient px-4 py-2.5 text-xs font-bold text-white shadow-md">
+                    {te ? "నా ఎంపికలు మార్చండి" : "Change my saved choices"}
+                  </Link>
+                  <button type="button" onClick={() => setIgnorePrefs(true)}
+                    className="inline-flex min-h-11 items-center rounded-xl border border-gold/50 bg-amber-50 px-4 py-2.5 text-xs font-bold text-maroon hover:bg-amber-100">
+                    {te ? "అయినా అందరినీ చూపించు (నా ఎంపికలను పక్కన పెట్టి)" : "Show everyone anyway (ignoring my choices)"}
+                  </button>
+                </div>
               </div>
             ) : rows.length === 0 ? (
               <div className="mv-surface mv-surface__body space-y-4 text-center sm:!p-8">
@@ -2808,6 +2895,66 @@ export default function MatchesPage() {
           }}
           onClose={() => setProposalTarget(null)}
         />
+      )}
+
+      {/* "Why this match" - the score explained in the member's own language. Every
+          line is a fact one of the two members entered, or something the two of them
+          did on the site. No percentage, no verdict, and a part that did not apply
+          says so once without saying why. */}
+      {scoreRow && scoreView && createPortal(
+        <div
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/40 sm:items-center sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={scoreView.title}
+          onClick={() => setScoreRow(null)}
+        >
+          <div
+            className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-base font-black text-maroon">{scoreView.title}</h3>
+                <p className="truncate text-xs text-slate-500">{firstName(scoreRow.full_name)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScoreRow(null)}
+                aria-label={te ? "మూసివేయండి" : "Close"}
+                className="min-h-11 min-w-11 shrink-0 rounded-full text-xl font-bold text-slate-500 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            {scoreView.groups.length > 0 && (
+              <dl className="mt-3 divide-y divide-slate-100">
+                {scoreView.groups.map((group) => (
+                  <div key={group.key} className="flex items-start justify-between gap-3 py-2 text-[12px]">
+                    <dt className="font-bold text-slate-700">{group.label}</dt>
+                    <dd className="text-right text-slate-600">
+                      <span className="mr-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{group.status}</span>
+                      {String(group.text).replace(String(group.label) + ": ", "")}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {scoreView.lines.length > 0 && (
+              <ul className="mt-3 space-y-1.5 text-[12px] leading-5 text-slate-700">
+                {scoreView.lines.map((line, index) => (
+                  <li key={index} className="flex gap-1.5"><span aria-hidden="true">•</span><span>{line}</span></li>
+                ))}
+              </ul>
+            )}
+
+            <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">{scoreView.note}</p>
+            <p className="mt-2 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">{scoreView.notConsidered}</p>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

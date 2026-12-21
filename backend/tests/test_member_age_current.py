@@ -1,0 +1,75 @@
+"""A card and a filter must show the member's age today, not the age at registration.
+
+The stored ``age`` is written at registration and on an explicit DOB edit and is
+never recomputed, so a member who registered at 24 still reads 24 years later while
+``dob`` says otherwise. Both the card and the age filters read that stored number,
+so they agreed with each other and drifted from the truth together.
+
+The fixture is a member whose stored age is deliberately stale by six years.
+Expectations are built from the date of birth, never from the function under test.
+"""
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("TSAP_AUTH_MODE", "enforce")
+os.environ.setdefault("TSAP_AUTH_SECRET", "pytest-member-age-" + "s" * 40)
+os.environ.setdefault("ADMIN_KEY", "pytest-member-age-" + "a" * 40)
+
+BACKEND = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND))
+
+import interest  # noqa: E402
+import main as M  # noqa: E402
+
+TODAY = date.today()
+REAL_AGE = 30
+STALE_AGE = 24
+
+
+def _dob_for_age(age):
+    return date(TODAY.year - age, TODAY.month, TODAY.day).isoformat()
+
+
+def stale_member(**kw):
+    base = {"tsap_id": "STALE01", "full_name": "Stale Member", "gender": "Groom",
+            "religion": "Hindu", "caste": "Kamma", "district": "Hyderabad", "state": "TS",
+            "marital_status": "Never Married", "height": "5.6", "education": "B.Tech",
+            "job": "Engineer", "salary": "8L", "is_approved": True, "is_active": True,
+            "dob": _dob_for_age(REAL_AGE), "age": STALE_AGE}
+    base.update(kw)
+    return base
+
+
+def test_member_age_derives_from_dob():
+    assert interest.member_age(stale_member()) == REAL_AGE, "the reader still returns the stored age"
+
+
+def test_member_age_falls_back_to_the_stored_value():
+    assert interest.member_age({"age": STALE_AGE}) == STALE_AGE, "a record with no dob lost its age"
+    assert interest.member_age({"dob": "", "age": STALE_AGE}) == STALE_AGE
+    assert interest.member_age({"dob": "not-a-date", "age": STALE_AGE}) == STALE_AGE
+
+
+def test_member_age_is_blank_when_neither_is_set():
+    assert interest.member_age({}) == "\u2014", "a record with no age at all must stay blank"
+
+
+def test_card_row_carries_todays_age():
+    row = interest.safe_user(stale_member())
+    assert row["age"] == REAL_AGE, "the card shows %r, not today's age %r" % (row["age"], REAL_AGE)
+
+
+def test_filter_reads_todays_age():
+    age_num = M._member_age_num
+    assert age_num(stale_member()) == REAL_AGE, "the filter still reads the stored age"
+    assert 29 <= age_num(stale_member()) <= 31, "a band around today's age must admit the member"
+    assert age_num({"dob": _dob_for_age(REAL_AGE), "age": STALE_AGE}) == REAL_AGE
+
+
+def test_filter_keeps_blank_as_unknown():
+    age_num = M._member_age_num
+    assert age_num({"dob": "", "age": STALE_AGE}) == STALE_AGE, "a record with no dob changed"
+    assert age_num({"age": ""}) == 0, "a blank age must still read as unknown, not as today"

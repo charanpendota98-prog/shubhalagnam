@@ -1831,7 +1831,7 @@ def control_matchmaker(
     filtered = []
     for c in kept:
         try:
-            _age = int(c.get("age", 0) or 0)
+            _age = int(interest_rules.member_age(c) or 0)
         except Exception:
             _age = 0
         if age_min and _age and _age < age_min:
@@ -5315,6 +5315,20 @@ def _current_age(user: dict) -> int:
     return _age_on(user.get("dob")) or int(user.get("age") or 0)
 
 
+def _member_age_num(user: dict) -> int:
+    """A member's age TODAY as a filter number, or 0 when it is unknown.
+
+    The stored ``age`` is written at registration and on an explicit DOB edit and is
+    never recomputed, so a member who registered at 24 still filters as 24 years
+    later while ``dob`` says otherwise. Filters read this instead. A record with no
+    usable dob returns its stored value, and 0 means unknown rather than young.
+    """
+    try:
+        return int(interest_rules.member_age(user) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _matching_preferences(user: dict) -> dict:
     """The member's saved preferences with the age band brought up to date.
 
@@ -5462,6 +5476,103 @@ def _must_have_that_matches_nobody(user: dict, must_have) -> str:
         if _candidates_with_field(user, field) == 0:
             return str(key)
     return ""
+
+
+def _stated_preferences(user: dict) -> dict:
+    """The member's OWN choices, or {} when they have not made any.
+
+    A stored preferences dict only counts as stated when it carries a "confirmed"
+    list: the save route always writes one (main.py:5490) and
+    _generate_default_preferences (main.py:5076-5124) never does. That makes the
+    key a structural discriminator rather than a guess - a dict without it is a
+    default the old preferences GET used to write into the member's record, and
+    applying it as a hard filter would filter on something nobody chose.
+    """
+    user = user if isinstance(user, dict) else {}
+    prefs = user.get("partner_preferences")
+    if not isinstance(prefs, dict) or not prefs:
+        return {}
+    # KEY PRESENCE, not a non-empty list. The save route always writes "confirmed"
+    # (main.py:5490) and the generator never writes the key at all, so presence is the
+    # structural discriminator. Requiring it to be non-empty silently discarded the
+    # most likely choice on this site: age, community and marital status are gated
+    # fields (match_fit.py:92-94, gate=True), so they can never appear in NICE_KEYS and
+    # a member who chose only a community saved castes with confirmed: [].
+    if not isinstance(prefs.get("confirmed"), list):
+        return {}
+    # ...and at least one actual choice: a member can save without picking anything,
+    # and telling them "the choices you saved" when they saved none is untrue.
+    if not _has_any_stated_choice(prefs):
+        return {}
+    return prefs
+
+
+_STATED_CHOICE_FIELDS = ("age_min", "age_max", "castes", "districts", "educations",
+                         "marital_statuses", "height_min", "height_max")
+
+
+def _has_any_stated_choice(prefs: dict) -> bool:
+    """Did the member actually choose anything the system can act on?"""
+    prefs = prefs if isinstance(prefs, dict) else {}
+    for key in _STATED_CHOICE_FIELDS:
+        value = prefs.get(key)
+        if isinstance(value, (list, tuple, set)):
+            if any(str(v).strip() for v in value):
+                return True
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            if value:
+                return True
+        elif isinstance(value, str) and value.strip():
+            return True
+    return False
+
+
+_STATED_FIELD_LABELS = {
+    "age": ("age", "వయస్సు"),
+    "castes": ("community", "సమాజం"),
+    "districts": ("district", "జిల్లా"),
+    "educations": ("education", "విద్యార్హత"),
+    "marital_statuses": ("marital status", "వివాహ స్థితి"),
+}
+
+
+def _stated_filter_summary(prefs: dict) -> dict:
+    """What the member's own saved choices asked for, in plain words, both languages.
+
+    A filter that returns nobody must be able to say WHAT it filtered on: the member
+    has to be able to look at the list and recognise their own choices, or the empty
+    page is a dead end with a "reset" button that resets nothing they set.
+    """
+    prefs = prefs if isinstance(prefs, dict) else {}
+    fields: Dict[str, Any] = {}
+    en: List[str] = []
+    te: List[str] = []
+    if prefs.get("age_min") or prefs.get("age_max"):
+        lo = prefs.get("age_min") or "18"
+        hi = prefs.get("age_max") or "70"
+        fields["age"] = "%s-%s" % (lo, hi)
+        en.append("age %s-%s" % (lo, hi))
+        te.append("వయస్సు %s-%s" % (lo, hi))
+    for key in ("castes", "districts", "educations", "marital_statuses"):
+        values = prefs.get(key)
+        if not isinstance(values, (list, tuple, set)):
+            continue
+        clean = [str(v).strip() for v in values if str(v).strip()]
+        if not clean:
+            continue
+        label_en, label_te = _STATED_FIELD_LABELS.get(key, (key, key))
+        fields[key] = clean
+        en.append("%s %s" % (label_en, ", ".join(clean)))
+        te.append("%s %s" % (label_te, ", ".join(clean)))
+    return {"fields": fields, "summary_en": ", ".join(en), "summary_te": ", ".join(te)}
+
+
+def _stated_filter_owns_eligibility(prefs: dict) -> bool:
+    """True when the member stated the two things the band exists to guess: an age
+    range or a community. Their own choice then decides eligibility, and the band
+    stands down - one source per case, never two bands beside each other."""
+    prefs = prefs if isinstance(prefs, dict) else {}
+    return bool(prefs.get("age_min") or prefs.get("age_max") or prefs.get("castes"))
 
 
 def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
@@ -5640,8 +5751,13 @@ def get_partner_preferences(tsap_id: str, request: Request):
 
     prefs = user.get("partner_preferences")
     if not prefs or not isinstance(prefs, dict):
+        # A GET must not write. These defaults exist so the page has something to
+        # show a member who has chosen nothing; persisting them made a generated
+        # band indistinguishable from a choice (the generator carries no
+        # "confirmed" key, the save route always writes one), so nothing
+        # downstream could tell the two apart and the refresh rule would refuse to
+        # move a band the member never set.
         prefs = _generate_default_preferences(user)
-        user["partner_preferences"] = prefs
     # The age band is a snapshot from registration; correct it at the boundary so
     # every caller of this route filters on the member's age today.
     prefs = _matching_preferences(user) or prefs
@@ -5867,9 +5983,11 @@ def save_partner_preferences(payload: dict, request: Request):
     user["exp_filters"] = {
         "ageMin": prefs["age_min"],
         "ageMax": prefs["age_max"],
-        # Display summary only. Matching v2 reads partner_preferences directly;
-        # this copy used to truncate to the first two values, which made a member
-        # who chose three communities read as a member who chose none of them.
+        # Display summary only. The comparisons on the card read partner_preferences
+        # directly (topmatch._saved_choice_prefs); this mirror is kept for members who
+        # predate it and is read only when they have no partner_preferences at all.
+        # Nothing may compare against these joined strings: a member who chose two
+        # communities read as "differs" against a candidate in either one.
         "job": ", ".join(prefs["jobs"]),
         "location": ", ".join(prefs["districts"]),
         "caste": "no bar" if prefs["caste_no_bar"] else ", ".join(prefs["castes"]),
@@ -6744,7 +6862,7 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
                 education: Optional[str] = None, district: Optional[str] = None, salary_min: int = 0,
                 salary_max: int = 0, verified_only: bool = False, photo_only: bool = False,
                 marital_status: Optional[str] = None, dosham: Optional[str] = None, offset: int = 0,
-                sort: str = "", request: Request = None):
+                sort: str = "", band: str = "", request: Request = None):
     """Owner-only candidate list.
 
     Two orders exist and the response names the one it used. Default is
@@ -6801,7 +6919,12 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     # the tree it sits in.
     saved_prefs = user.get("partner_preferences")
     saved_prefs = saved_prefs if isinstance(saved_prefs, dict) else {}
-    preferences_applied = bool(saved_prefs) and not _match_fit_enabled() and not score_sort
+    # A filter and a score compose: the filter decides who is eligible, the score
+    # decides the order of the eligible. This used to stand down whenever the score
+    # (or the fit flag) owned the order, which meant the scored list was also an
+    # unfiltered one - the member's own choices stopped applying at the moment the
+    # site started ranking for them.
+    preferences_applied = bool(saved_prefs)
     if preferences_applied:
         all_profiles = [p for p in all_profiles
                         if _evaluate_partner_preferences_match(user, saved_prefs, p)[0]]
@@ -6809,6 +6932,15 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
     # Compatibility score (score-v1) ordering: one pass over the pool this route
     # already filtered.
     match_scores: Dict[str, dict] = {}
+    plausibility = None
+    band_info: Dict[str, Any] = {}
+    band_widened = str(band or "").strip().lower() == "wide"
+    if score_sort:
+        plausibility = _MS.plausibility_band(user)
+        band_info = {"admitted": len(all_profiles), "fail_open": 0, "auto_widened": None,
+                     "floor": _MS.band_floor(), "considered": len(all_profiles)}
+        if not band_widened:
+            all_profiles, band_info = _MS.apply_band(all_profiles, plausibility)
     if score_sort:
         # One pass over the pool this route already filtered. The decay clock is a
         # day bucket, so two page requests on the same day cannot disagree about
@@ -6913,6 +7045,8 @@ def get_matches(tsap_id: str, min_score: int = 70, limit: int = 20, caste_filter
             "preferences_applied": bool(preferences_applied),
             "compatibility_score_calculated": bool(score_sort),
             "compatibility_score_version": "score-v1" if score_sort else None,
+            "plausibility_band": (_MS.band_response(plausibility, band_info, band_widened)
+                                  if plausibility else None),
             "min_score_ignored": True,
             "contact_locked": True,
             "contact_note_telugu": "🔒 Public profile లో contact details చూపించము. Profile owner accept చేసిన తర్వాత accepted-request account views లో అందుబాటులోకి వస్తాయి; paid plan consent‌ను bypass చేయదు."}
@@ -7661,7 +7795,7 @@ def _daily_row(u: dict) -> dict:
     now_iso = datetime.utcnow().isoformat()
     return {"tsap_id": sanitize_public_text(u.get("tsap_id", "")),
             "full_name": sanitize_public_text(u.get("full_name", "")),
-            "gender": sanitize_public_text(u.get("gender", "")), "age": u.get("age"),
+            "gender": sanitize_public_text(u.get("gender", "")), "age": interest_rules.member_age(u),
             "caste": sanitize_public_text(u.get("caste", "")),
             "district": sanitize_public_text(u.get("district", "")),
             "state": sanitize_public_text(u.get("state", "")),
@@ -11525,6 +11659,7 @@ def advanced_search(
     country: Optional[str] = None, city: Optional[str] = None,
     verification_level: Optional[str] = None, q: Optional[str] = None,
     sort: str = "new", viewer_id: Optional[str] = None, limit: int = 30, offset: int = 0,
+    band: str = "", ignore_prefs: bool = False,
     nri_only: bool = False, profession_first: bool = False,
     salary_max: int = 0, height_min: str = "", height_max: str = "", dosham: Optional[str] = None,
     star: Optional[str] = None, rasi: Optional[str] = None, min_completeness: int = 0, exclude_viewed: bool = False,
@@ -11578,7 +11713,12 @@ def advanced_search(
 
     items = [u for u in DB_USERS if _is_approved_profile(u)]
     if viewer_id:
-        items = [u for u in items if not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
+        # Nobody is a match for themselves. This list started from every approved
+        # member and removed blocked profiles, but never removed the viewer - so a
+        # signed-in member could find their own card in their matches.
+        items = [u for u in items
+                 if str(u.get("tsap_id", "")).strip().upper() != viewer_id
+                 and not safety.is_blocked(viewer_id, u.get("tsap_id", ""), DB_BLOCKS)]
     else:
         items = [u for u in items if not u.get("is_banned")]
     if gender:
@@ -11737,7 +11877,20 @@ def advanced_search(
                  and any(spotlight._profile_photo_url(value) for value in (
                      (u.get("photo_urls") if isinstance(u.get("photo_urls"), list) else []) + [u.get("photo_url")]
                  ))]
-    items = [u for u in items if age_min <= int(u.get("age", 0) or 0) <= age_max]
+    # A member who never listed an age used to be dropped by this line: `int(0)` is
+    # outside 18-70, so they vanished from every search while still appearing in the
+    # category cards - visible in one surface, structurally invisible in the other.
+    # An unlisted age is not evidence of being outside the range, so the filter fails
+    # open on it, exactly as the plausibility band does. The card shows age as unknown.
+    def _age_in_range(u: dict) -> bool:
+        # Age TODAY, from the date of birth; 0 means unknown, and an unknown age is
+        # admitted rather than hidden (a missing field is neutral, never a loss).
+        age_now = _member_age_num(u)
+        if not age_now:
+            return True
+        return age_min <= age_now <= age_max
+
+    items = [u for u in items if _age_in_range(u)]
     if salary_max:
         def _sal_within_max(u):
             lo_inr, hi_inr = ECOSYSTEM3.parse_salary_bounds_inr(u.get("salary", ""))
@@ -11787,6 +11940,33 @@ def advanced_search(
 
     viewer = _find_user(viewer_id) if viewer_id else None
 
+    # Eligibility, in the order the decisions were made.
+    #
+    # 1. A member's STATED choices are a hard filter on this route, whatever the sort
+    #    is. Until now /api/search had no reference to partner_preferences at all, so
+    #    the page every member actually loads ignored everything they had told it.
+    #    Stated means a stored dict with a "confirmed" list (see _stated_preferences):
+    #    a generated default is never applied as if the member had chosen it.
+    # 2. A member who stated nothing gets the plausibility band instead - age and
+    #    place from their own record, visible, labelled, widenable. Never both: the
+    #    member's own choice wins and the band stands down.
+    plausibility = None
+    band_info: Dict[str, Any] = {}
+    band_widened = str(band or "").strip().lower() == "wide"
+    stated = _stated_preferences(viewer) if viewer else {}
+    stated_owns = _stated_filter_owns_eligibility(stated)
+    stated_applied = False
+    stated_summary = _stated_filter_summary(stated) if stated else None
+    if viewer and stated and not ignore_prefs:
+        items = [u for u in items if _evaluate_partner_preferences_match(viewer, stated, u)[0]]
+        stated_applied = True
+    if score_requested and viewer and not stated_owns:
+        plausibility = _MS.plausibility_band(viewer)
+        band_info = {"admitted": len(items), "fail_open": 0, "auto_widened": None,
+                     "floor": _MS.band_floor(), "considered": len(items)}
+        if not band_widened:
+            items, band_info = _MS.apply_band(items, plausibility)
+
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
     score_by_id: Dict[str, dict] = {}
     if score_requested and viewer:
@@ -11808,7 +11988,7 @@ def advanced_search(
         score_by_id = {str(candidate.get("tsap_id") or "").upper(): pair_score
                        for pair_score, candidate in scored_items}
     elif sort == "age":
-        items.sort(key=lambda u: int(u.get("age", 99) or 99))
+        items.sort(key=lambda u: _member_age_num(u) or 99)
     elif sort == "boosted":
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
         items.sort(key=lambda u: not A11.is_boosted(u))
@@ -11846,11 +12026,18 @@ def advanced_search(
             try:
                 comparison = topmatch.score_match_v2(viewer, u)
                 row["observations"] = comparison.get("observations", [])
+                # The Telugu twins travel with the English ones or the page has nothing
+                # to render in Telugu: it fell back to English sentences under a Telugu
+                # heading, which is the one thing a member reading Telugu must not get.
+                row["observations_te"] = comparison.get("observations_te", [])
                 row["differences"] = comparison.get("differences", [])
+                row["differences_te"] = comparison.get("differences_te", [])
                 row["preference_checks"] = comparison.get("preferences", [])
             except Exception:
                 row["observations"] = []
+                row["observations_te"] = []
                 row["differences"] = []
+                row["differences_te"] = []
                 row["preference_checks"] = []
             row["jathakam_status"] = "review_required"
         # Why this profile sits where it sits: the score's parts, with the facts
@@ -11900,6 +12087,23 @@ def advanced_search(
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
         "score_sort_ignored": score_sort_ignored,
+        "plausibility_band": (_MS.band_response(plausibility, band_info, band_widened)
+                              if plausibility else None),
+        # Which eligibility rule produced this list. The page says it above the list
+        # so a member can always tell why the list is what it is, and what to change.
+        "stated_preferences_applied": stated_applied,
+        "eligibility_basis": ("stated_preferences" if stated_applied
+                              else ("plausibility_band" if plausibility else "none")),
+        "stated_filter_label_en": ("Showing people who match the choices you saved."
+                                   if stated_applied else None),
+        "stated_filter_label_te": ("మీరు దాచుకున్న ఎంపికలకు సరిపోయే ప్రొఫైల్స్ చూపిస్తున్నాం."
+                                   if stated_applied else None),
+        "stated_filter": (stated_summary if stated_applied else None),
+        "stated_filter_ignored": bool(ignore_prefs and stated_owns),
+        "stated_filter_ignored_label_en": ("Showing everyone, ignoring the choices you saved."
+                                           if (ignore_prefs and stated_owns) else None),
+        "stated_filter_ignored_label_te": ("మీరు దాచుకున్న ఎంపికలను పక్కన పెట్టి అందరినీ చూపిస్తున్నాం."
+                                           if (ignore_prefs and stated_owns) else None),
         "results": results_page,
         "facets": facets_payload,
         "message_telugu": f"🔎 {total_matched} profiles dorikayi (filters: caste={caste or 'Any'}, district={district or 'Any'}, age={age_min}-{age_max})",
@@ -12458,7 +12662,7 @@ def api_top_matches(tsap_id: str, limit: int = 10, min_score: int = 65, include_
         prof = r.pop("profile")
         r["tsap_id"] = prof.get("tsap_id")
         r["full_name"] = prof.get("full_name")
-        r["age"] = prof.get("age")
+        r["age"] = interest_rules.member_age(prof)
         r["caste"] = prof.get("caste")
         r["district"] = prof.get("district")
         r["state"] = prof.get("state")
@@ -14444,7 +14648,7 @@ def api_match_send(buyer_id: str, request: Request, limit: int = 20, min_score: 
 
     def _f19_ok(c):
         try:
-            _age = int(c.get("age", 0) or 0)
+            _age = int(interest_rules.member_age(c) or 0)
         except Exception:
             _age = 0
         if age_min and _age and _age < age_min:
@@ -14493,7 +14697,7 @@ def api_match_send(buyer_id: str, request: Request, limit: int = 20, min_score: 
         r.update({"tsap_id": prof.get("tsap_id"),
                   "full_name": prof.get("full_name"),
                   "contact_access": "owner_acceptance_required",
-                  "age": prof.get("age"), "gender": prof.get("gender"), "caste": prof.get("caste"),
+                  "age": interest_rules.member_age(prof), "gender": prof.get("gender"), "caste": prof.get("caste"),
                   "sub_caste": prof.get("sub_caste", ""), "district": prof.get("district"),
                   "state": prof.get("state"), "education": prof.get("education"),
                   "job": prof.get("job"), "salary": prof.get("salary", ""),
@@ -16316,7 +16520,8 @@ def api_bot_matches(tsap_id: str, limit: int = 3, request: Request = None):
         name_parts = full_name.split()
         nm = name_parts[0] if name_parts else str(prof.get("tsap_id") or "Profile")
         job = _prof_label(prof)
-        details = [f"{prof['age']}y" for _ in [0] if prof.get("age")]
+        _bot_age = interest_rules.member_age(prof)
+        details = [f"{_bot_age}y" for _ in [0] if _bot_age]
         details.extend(str(prof[key]) for key in ("caste", "district") if prof.get(key))
         if _is_nri(prof):
             details.append("NRI (from listed location)")
@@ -16326,7 +16531,7 @@ def api_bot_matches(tsap_id: str, limit: int = 3, request: Request = None):
         if r.get("observations"):
             lines.append("   Shared listed details: " + "; ".join(r["observations"][:2]))
         lines.append(f"   /view {prof.get('tsap_id', '')}")
-        cards.append({"tsap_id": prof.get("tsap_id"), "name": nm, "age": prof.get("age"),
+        cards.append({"tsap_id": prof.get("tsap_id"), "name": nm, "age": _bot_age,
                       "caste": prof.get("caste"), "district": prof.get("district"),
                       "profession": job, "is_nri": _is_nri(prof),
                       "observations": r.get("observations", []), "phone_hidden": True})

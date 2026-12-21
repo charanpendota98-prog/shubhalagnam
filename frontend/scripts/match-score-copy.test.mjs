@@ -10,6 +10,10 @@ import {
   SCORE_COPY,
   groupLabel,
   hasScore,
+  readEligibility,
+  shouldShowStatedLine,
+  resultsCountLabel,
+  COMPARISON_HEADING,
   kootaLabel,
   scoreAvailable,
   scoreSheetView,
@@ -161,4 +165,67 @@ test("group and koota labels are named, never a raw key", () => {
   assert.equal(kootaLabel("nadi", "en"), "Nadi");
   assert.equal(kootaLabel("nonsense", "en"), "Other");
   assert.equal(kootaLabel("nadi", "te"), "నాడి");
+});
+
+test("the eligibility line names what filtered the list, and the way out", () => {
+  const stated = {
+    eligibility_basis: "stated_preferences",
+    stated_preferences_applied: true,
+    stated_filter_label_en: "Showing people who match the choices you saved.",
+    stated_filter_label_te: "మీరు దాచుకున్న ఎంపికలకు సరిపోయే ప్రొఫైల్స్ చూపిస్తున్నాం.",
+    stated_filter: { summary_en: "community Reddy", summary_te: "సమాజం Reddy", fields: { castes: ["Reddy"] } },
+  };
+  const view = readEligibility(stated, "en");
+  assert.equal(view.basis, "stated_preferences");
+  assert.equal(view.action, "preferences");
+  assert.equal(view.ignored, false);
+  assert.equal(view.summary, "community Reddy");
+  assert.match(view.label, /choices you saved/);
+  const te = readEligibility(stated, "te");
+  assert.match(te.summary, /[\u0C00-\u0C7F]/);
+  const ignored = readEligibility({
+    eligibility_basis: "plausibility_band",
+    stated_filter_ignored: true,
+    stated_filter_ignored_label_en: "Showing everyone, ignoring the choices you saved.",
+    stated_filter_ignored_label_te: "మీరు దాచుకున్న ఎంపికలను పక్కన పెట్టి అందరినీ చూపిస్తున్నాం.",
+  }, "en");
+  assert.equal(ignored.ignored, true);
+  assert.match(ignored.label, /ignoring the choices you saved/);
+  const bandOnly = readEligibility({ eligibility_basis: "plausibility_band" }, "en");
+  assert.equal(bandOnly.label, "");
+  assert.equal(bandOnly.action, "widen");
+  assert.equal(readEligibility(null, "en"), null);
+});
+
+test("the stated line never renders above an empty list that explains itself", () => {
+  const stated = { basis: "stated_preferences", label: "Showing people who match the choices you saved.",
+                   ignored: false, summary: "community NoSuchCommunity" };
+  // with results, the line is true and renders
+  assert.equal(shouldShowStatedLine(stated, 3), true);
+  // empty list: the empty block names the choices and offers both controls, so the line
+  // above it would contradict the sentence directly below it
+  assert.equal(shouldShowStatedLine(stated, 0), false);
+  // an ignored-choices line is a different line and is handled by its own block
+  assert.equal(shouldShowStatedLine({ ...stated, ignored: true }, 3), false);
+  // nothing stated, nothing to say
+  assert.equal(shouldShowStatedLine({ basis: "plausibility_band", label: "", ignored: false }, 3), false);
+  assert.equal(shouldShowStatedLine(null, 3), false);
+});
+
+test("the result count agrees with itself at 0, 1 and many, in both languages", () => {
+  assert.equal(resultsCountLabel(0, "en"), "No matching profiles found");
+  assert.equal(resultsCountLabel(1, "en"), "1 matching profile found");
+  assert.equal(resultsCountLabel(13, "en"), "13 matching profiles found");
+  for (const n of [0, 1, 13]) assert.doesNotMatch(resultsCountLabel(n, "en"), /1 matching profiles/);
+  const te = [resultsCountLabel(0, "te"), resultsCountLabel(1, "te"), resultsCountLabel(13, "te")];
+  for (const line of te) assert.match(line, /[\u0C00-\u0C7F]/);
+  assert.equal(new Set(te).size, 3, "the three Telugu forms must not collapse into one string");
+  assert.doesNotMatch(te.join(" "), /profiles found/i);
+});
+
+test("the comparison heading on the Telugu page is Telugu, not Telugu with an English noun", () => {
+  assert.doesNotMatch(COMPARISON_HEADING.te, /[A-Za-z]/,
+    "the Telugu heading must not carry a Latin word such as 'profiles'");
+  assert.match(COMPARISON_HEADING.te, /[\u0C00-\u0C7F]/);
+  assert.match(COMPARISON_HEADING.en, /profiles/);
 });
