@@ -860,6 +860,11 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
             raise HTTPException(409, "Only pending profiles can be changed by moderation staff")
     if action == "reject" and not note:
         raise HTTPException(400, "A rejection reason is required")
+    # The staff branch above requires status "pending". The owner branch had no status
+    # check at all, so an owner action could approve or reject a deleted record - the
+    # mirror of the approve hole. Closed records refuse every action, for every role.
+    if not is_actionable(user):
+        raise HTTPException(409, "🗑️ ఈ record delete / married_fixed గా ఉంది — మార్చలేము")
 
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
@@ -1276,6 +1281,19 @@ def control_story_action(story_id: str, payload: dict, request: Request):
     d = payload or {}
     action = str(d.get("action", "")).strip().lower()
     note = str(d.get("note", "")).strip()
+    story = next((x for x in A11.STORIES if x.get("story_id") == story_id), None)
+    if not story:
+        raise HTTPException(404, "⚠️ Story దొరకలేదు — ID సరి చూడండి")
+    # Bad input is bad input whatever state the story is in, so the action is checked before
+    # the state: a bogus action on a closed story is a 400, not a 409 that hides the typo.
+    if action not in ("approve", "reject"):
+        raise HTTPException(400, "⚠️ action approve / reject మాత్రమే")
+    if not story_is_actionable(story):
+        raise HTTPException(409, {
+            "reason": "story_closed",
+            "story_status": str(story.get("status", "")),
+            "message_en": "This story cannot take a decision: it already has one, or its member's record is closed.",
+        })
     try:
         updated = A11.review_story(story_id, action, note)
         CONTROL_AUTH.audit("control_story_action", item["username"], request,
@@ -4105,7 +4123,14 @@ async def register(
         email = (email or "").strip().lower()
         if email and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", email):
             raise HTTPException(400, "📧 Email address సరిగా లేదు — మళ్లీ చూసుకోండి")
-        if os.getenv("REG_EMAIL_REQUIRED", "").strip() == "1" and not email:
+        if not email:
+            # Required, not optional. Email is the only free recovery channel the site
+            # has: login is phone plus password, the forgot-password OTP route raises 503
+            # while phone OTP is unavailable, and the email recovery route needs a
+            # verified address. A member who registers without one has no way back in if
+            # they forget the password. This used to depend on REG_EMAIL_REQUIRED=1,
+            # which nothing set; a lockout that hinges on a deployment variable being
+            # right is a lockout waiting to happen, so the default is now required.
             raise HTTPException(400, "📧 Password recovery కోసం email అవసరం — మీ email ఇవ్వండి")
         if email:
             # Verified email already bound elsewhere → refuse pre-binding squatting.
@@ -6228,6 +6253,21 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     user["status"] = "deleted"
     user["is_approved"] = False
     user["is_active"] = False
+    # A deleted member's stories come down with the account. The sweep never looked at
+    # them: a story carries the member's tsap_id and their couple names, so leaving it
+    # published would keep a removed member's words on the site. Marked "removed" rather
+    # than deleted from the list, because story ids are derived from len(STORIES) and
+    # removing a row would let the next story reuse a published id.
+    _stories_removed = 0
+    for _story in A11.STORIES:
+        if str(_story.get("tsap_id", "")).strip().upper() == clean_id:
+            _story["status"] = "removed"
+            _stories_removed += 1
+    if _stories_removed:
+        try:
+            A11.save_stories()
+        except Exception:
+            pass
     user["deleted_at"] = datetime.utcnow().isoformat()
     user["deletion_reason"] = reason
     user["deletion_feedback"] = feedback
@@ -8081,6 +8121,11 @@ def admin_approve(tsap_id: str, request: Request):
     user = next((u for u in DB_USERS if u["tsap_id"] == tsap_id), None)
     if not user:
         raise HTTPException(404, "⚠️ Dorakaledu — ID check చెయ్యండి")
+    # A deleted or married_fixed record cannot be approved back into the site. The queue
+    # no longer offers them, but hiding a record is not the same as refusing the action:
+    # any direct call would have published it. This is the refusal.
+    if not is_actionable(user):
+        raise HTTPException(409, "🗑️ ఈ record delete / married_fixed గా ఉంది — approve చెయ్యలేము")
     user_before = copy.deepcopy(user)
     user["is_approved"] = True
     user["status"] = "approved"
@@ -9414,6 +9459,44 @@ def _wa_owner(request: Request, write: bool = False) -> Dict[str, Any]:
         return session
     require_admin(request)
     return {"role": "owner", "username": "api-admin", "sid": "api_key_session"}
+
+
+# Statuses in which a member record is closed: it must not be offered for review and no
+# decision may be written onto it. One predicate, called by every admin list and every
+# admin action route, because two independent re-derivations of this condition is how one
+# of them came to read is_approved and is_banned while the other read nothing at all.
+CLOSED_MEMBER_STATUSES = frozenset({"deleted", "married_fixed"})
+
+
+def is_actionable(user: Dict[str, Any]) -> bool:
+    """Can a staff list offer this record, or a staff action write to it?"""
+    if user.get("is_banned"):
+        return False
+    return str(user.get("status", "") or "").strip().lower() not in CLOSED_MEMBER_STATUSES
+
+
+def _story_member(story: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tid = str(story.get("tsap_id", "") or "").strip().upper()
+    return next((u for u in DB_USERS if str(u.get("tsap_id", "")).strip().upper() == tid), None)
+
+
+def story_is_actionable(story: Dict[str, Any]) -> bool:
+    """Can a decision be written onto this story?
+
+    Two conditions, because a story has a state of its own and a member behind it.
+    1. The story must still be pending. A decision that can be silently overwritten is
+       not a decision: an approved story could be approved again and a rejected one
+       flipped, each time rewriting reviewed_at and review_note with no record that the
+       decision changed.
+    2. The member must be open - the same is_actionable() the member routes use, called
+       rather than re-derived. A story from a deleted member must never be approved, and
+       one from a married_fixed member must not enter the queue as though they were
+       available.
+    """
+    if str(story.get("status", "") or "").strip().lower() != "pending":
+        return False
+    member = _story_member(story)
+    return bool(member) and is_actionable(member)
 
 
 def _admin_guard(request: Request, write: bool = False) -> Dict[str, Any]:
@@ -13632,8 +13715,20 @@ def admin_story_action(story_id: str, payload: dict = None, request: Request = N
     """💑 Admin: story approve/reject (approve → share text ready)."""
     require_admin(request)
     d = payload or {}
-    if not next((s for s in A11.STORIES if s.get("story_id") == story_id), None):
+    story = next((s for s in A11.STORIES if s.get("story_id") == story_id), None)
+    if not story:
         raise HTTPException(404, "Story dorakaledu: %s" % story_id)
+    action = str(d.get("action", "")).strip().lower()
+    # Bad input is bad input whatever state the story is in, so the action is checked before
+    # the state: a bogus action on a closed story is a 400, not a 409 that hides the typo.
+    if action not in ("approve", "reject"):
+        raise HTTPException(400, "⚠️ action approve / reject మాత్రమే")
+    if not story_is_actionable(story):
+        raise HTTPException(409, {
+            "reason": "story_closed",
+            "story_status": str(story.get("status", "")),
+            "message_en": "This story cannot take a decision: it already has one, or its member's record is closed.",
+        })
     try:
         rec = A11.review_story(story_id, str(d.get("action", "")), str(d.get("note", "")))
     except RuntimeError as exc:
@@ -15146,6 +15241,31 @@ def api_admin_pay_refund(order_id: str, payload: dict, request: Request):
 # ============================================================================
 # WAVE 35 - ADMIN OPS (profiles queue + ban + stories queue)
 # ============================================================================
+@app.get("/api/admin/members-without-email")
+def api_admin_members_without_email(request: Request):
+    """Who cannot recover a forgotten password, as a count and a list of ids.
+
+    Email is required at registration since it became the only free recovery channel,
+    but every member who registered before that has none, and nothing in the admin
+    surface could see them: /api/admin/profiles returns 29 fields per member and email
+    is not one of them, so the size of the problem could only be read from the store
+    itself. This is that read, and it is deliberately narrow - ids and dates, no names,
+    no contact details, and nothing that sends anything to anyone.
+    """
+    require_admin(request, staff_ok=True)
+    rows = []
+    for u in DB_USERS:
+        if str(u.get("email", "") or "").strip():
+            continue
+        rows.append({
+            "tsap_id": str(u.get("tsap_id", "")),
+            "created_at": str(u.get("created_at", "") or u.get("registered_at", "") or ""),
+            "has_verified_email": bool(u.get("email_verified")),
+        })
+    rows.sort(key=lambda r: r["created_at"])
+    return {"success": True, "count": len(rows), "total_members": len(DB_USERS), "members": rows}
+
+
 @app.get("/api/admin/profiles")
 def api_admin_profiles(
     request: Request,
@@ -15173,7 +15293,18 @@ def api_admin_profiles(
     items = list(DB_USERS)
 
     if status == "pending":
-        items = [u for u in items if not u.get("is_approved") and not u.get("is_banned")]
+        # A deleted record is not pending anything. This filter used to read only
+        # is_approved and is_banned, so a member whose status is "deleted" still appeared
+        # in the staff review queue with their photo, and approving from that queue would
+        # have published someone who asked to be removed. Found on MV1011: the store says
+        # deleted, the queue said pending.
+        # deleted: a member who asked to be removed must never be offered for review.
+        # married_fixed: a person who is no longer available. The queue decides whether to
+        # offer someone as available, so a married member in it is the same mistake as a
+        # deleted one. If the store's rules later say a married_fixed record is reviewable,
+        # this is a one-line revert; until then the asymmetry decides - a record waiting is
+        # recoverable, a married person offered as a bride or groom is not.
+        items = [u for u in items if not u.get("is_approved") and is_actionable(u)]
     elif status == "approved":
         items = [u for u in items if u.get("is_approved") and not u.get("is_banned")]
     elif status == "banned":

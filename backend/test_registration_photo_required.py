@@ -62,13 +62,12 @@ def upload(phone: str, *, filename: str = "profile.png", data: bytes = TEST_PROF
         payload["photo_url"] = photo_url
     return client.post(
         "/api/register",
-        data=payload,
-        files={"photo_file": (filename, data, "image/png")},
-    )
+        data={**payload, "email": "suite-registration@example.invalid"},
+        files={"photo_file": (filename, data, "image/png")})
 
 
 def test_registration_requires_a_photo_file():
-    response = client.post("/api/register", data=form("9911001001"))
+    response = client.post("/api/register", data={**form("9911001001"), "email": "suite-registration@example.invalid"})
     assert response.status_code == 400
     assert response.json()["detail"]["reason"] == "PHOTO_REQUIRED"
     assert not any(u.get("phone") == "9911001001" for u in main.DB_USERS)
@@ -79,9 +78,8 @@ def test_registration_requires_photo_permission_consent():
     payload["photo_consent_confirmed"] = "false"
     response = client.post(
         "/api/register",
-        data=payload,
-        files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")},
-    )
+        data={**payload, "email": "suite-registration@example.invalid"},
+        files={"photo_file": ("profile.jpg", TEST_PROFILE_PHOTO, "image/jpeg")})
     assert response.status_code == 400
     assert response.json()["detail"]["reason"] == "PHOTO_CONSENT_REQUIRED"
     assert not any(u.get("phone") == "9911001005" for u in main.DB_USERS)
@@ -164,9 +162,8 @@ def test_registration_strips_embedded_image_metadata_before_storage():
     payload["full_name"] = "Metadata Policy Member"
     response = client.post(
         "/api/register",
-        data=payload,
-        files={"photo_file": ("profile.jpg", original_bytes, "image/jpeg")},
-    )
+        data={**payload, "email": "suite-registration@example.invalid"},
+        files={"photo_file": ("profile.jpg", original_bytes, "image/jpeg")})
     assert response.status_code == 200, response.text[:240]
     profile = main._find_user(response.json()["tsap_id"])
     stored = Path(main.PHOTO_MEDIA_DIR) / profile["photo_url"].rsplit("/", 1)[-1]

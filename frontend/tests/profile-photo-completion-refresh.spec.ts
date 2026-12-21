@@ -178,7 +178,7 @@ for(const lang of ['en','te'])for(const mode of ['groom400','persist503','privac
 for(const lang of ['en','te'])for(const mode of ['groom','malformed','network'])test(`save failure moves focus and viewport from bottom ${lang} ${mode}`,async({page})=>{
  await page.setViewportSize({width:320,height:950});await overlap(page,lang);await release(page,'read1',valid);
  const button=page.getByRole('button',{name:/^Save changes$|^మార్పులను సేవ్ చేయండి$/});await button.click();
- const before=await page.locator('form button[type="submit"]').boundingBox();expect(before).not.toBeNull();expect(before!.y).toBeGreaterThan(0);expect(before!.y).toBeLessThan(950);
+ const before=await page.locator('form:has(#me-full_name) button[type="submit"]').boundingBox();expect(before).not.toBeNull();expect(before!.y).toBeGreaterThan(0);expect(before!.y).toBeLessThan(950);
  if(mode==='network')await page.evaluate(()=>(window as any).rejectSave());
  else await release(page,'save',mode==='groom'?backendErrors.groom400:{success:false},mode==='groom'?400:200);
  const feedback=page.getByRole('alert').filter({hasText:lang==='en'?/Your edits are kept/:/మీ వివరాలు ఇక్కడే ఉన్నాయి/});

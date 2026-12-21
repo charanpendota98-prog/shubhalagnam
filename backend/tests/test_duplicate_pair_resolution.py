@@ -66,6 +66,7 @@ def _register(env, phone: str, name: str, seed: int, dob: str = "1988-02-02"):
     data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
             "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
             "consent_confirmed": "true", "dob": dob, "phone": phone, "full_name": name,
+            "email": f"dup-pair-{phone}@example.invalid",
             "gender": "Bride",
             "about_myself": "Family oriented, working in Hyderabad, likes music and travelling."}
     r = env["client"].post("/api/register", data=data,

@@ -91,6 +91,7 @@ def env():
         data = {"password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy", "state": "TS",
                 "district": "Hyderabad", "photo_private": "false", "photo_consent_confirmed": "true",
                 "consent_confirmed": "true", "dob": "1996-05-20", "phone": phone, "full_name": name,
+                "email": f"endpoint-guard-{phone}@example.invalid",
                 "gender": gender,
                 "about_myself": "Family oriented, working in Hyderabad, likes music and travelling."}
         r = client.post("/api/register", data=data,

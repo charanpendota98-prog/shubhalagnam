@@ -124,9 +124,9 @@ BG_SAME = dict(BB, gender="Groom", age="29", dob="1997-01-01", phone=_PH(), full
                gothram="Koundinya", height="5'9\"", star="Mrigasira", rasi="Vrishabha")
 BG_DIFF = dict(BB, gender="Groom", age="30", dob="1996-01-01", phone=_PH(), full_name="Wave Groom Kumar",
                gothram="Koundinya", height="5'10\"", star="Ardra", rasi="Mithuna")
-b = client.post("/api/register", data=BB).json()
-g1 = client.post("/api/register", data=BG_SAME).json()
-g2 = client.post("/api/register", data=BG_DIFF).json()
+b = client.post("/api/register", data={**BB, "email": "suite-registration@example.invalid"}).json()
+g1 = client.post("/api/register", data={**BG_SAME, "email": "suite-registration@example.invalid"}).json()
+g2 = client.post("/api/register", data={**BG_DIFF, "email": "suite-registration@example.invalid"}).json()
 BID, G1, G2 = b.get("tsap_id", ""), g1.get("tsap_id", ""), g2.get("tsap_id", "")
 check("C0 3 register", all([BID, G1, G2]), (BID, G1, G2))
 for _u in main.DB_USERS:

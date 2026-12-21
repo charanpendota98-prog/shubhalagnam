@@ -36,6 +36,7 @@ _REG = {
     "full_name": "Quality Gate Fixture",
     "dob": "1998-01-15",
     "password": "isolated-test-only",
+    "email": "quality-gate-fixture@example.invalid",
     "religion": "Hindu",
     "caste": "Reddy",
     "state": "TS",

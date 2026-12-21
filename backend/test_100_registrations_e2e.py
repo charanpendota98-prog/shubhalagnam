@@ -188,7 +188,7 @@ def run_e2e_stress_test():
         }
 
         registration_client = registration_clients[idx // 12]
-        res = registration_client.post("/api/register", data=payload)
+        res = registration_client.post("/api/register", data={**payload, "email": "suite-registration@example.invalid"})
         if res.status_code != 200:
             print(f"❌ Registration failed for test fixture #{idx+1}: {res.status_code} - {res.text}")
             continue

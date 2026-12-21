@@ -52,6 +52,7 @@ def _form(phone: str, name: str, **extra):
         "gender": "Bride", "full_name": name, "dob": "1998-01-15",
         "password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy",
         "state": "TS", "district": "Hyderabad", "phone": phone,
+        "email": f"contact-details-{phone}@example.invalid",
         "photo_private": "true", "photo_consent_confirmed": "true",
         "consent_confirmed": "true",
     }

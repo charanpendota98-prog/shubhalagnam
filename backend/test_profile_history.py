@@ -38,6 +38,8 @@ class ProfileHistory(unittest.TestCase):
             'phone': '900005' + phone_suffix, 'job': 'Teacher', 'education': 'BEd', 'salary': '40k',
             'password': 'SyntheticSignup123!', 'dob': '1999-06-15', 'religion': 'Hindu',
             'consent_confirmed': 'true', 'photo_consent_confirmed': 'true', 'registrant': 'self',
+            # The register route requires an address now, so a synthetic signup carries one.
+            'email': 'synthetic.history.' + phone_suffix + '@example.invalid',
         }
         r = self.c.post('/api/register', data=payload, files={'photo_file': ('profile.jpg', TEST_PROFILE_PHOTO, 'image/jpeg')})
         self.assertEqual(r.status_code, 200, r.text)

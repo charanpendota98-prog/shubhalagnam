@@ -107,13 +107,13 @@ user_a = {
     "photo_private": "false",
 }
 
-res_a = client.post("/api/register", data=user_a)
+res_a = client.post("/api/register", data={**user_a, "email": "suite-registration@example.invalid"})
 check("Register user A (fresh) -> 200", res_a.status_code == 200, res_a.text)
 uid_a = res_a.json().get("tsap_id")
 
 # Try to register user B with SAME phone
 user_b_same_phone = dict(user_a, full_name="Different Name", phone="9848012345")
-res_dup_phone = client.post("/api/register", data=user_b_same_phone)
+res_dup_phone = client.post("/api/register", data={**user_b_same_phone, "email": "suite-registration@example.invalid"})
 check("Duplicate phone -> 409 Rejected", res_dup_phone.status_code == 409)
 
 # Try to register user C with DIFFERENT phone but SAME identity (Name + DOB + Father + Caste).
@@ -121,7 +121,7 @@ check("Duplicate phone -> 409 Rejected", res_dup_phone.status_code == 409)
 # different people, and a member who cannot register is worse than a duplicate a
 # human can see. Both profiles are marked and the signup is allowed.
 user_c_same_person = dict(user_a, phone="9848099999", full_name="Sita Lakshmi Devi")
-res_dup_person = client.post("/api/register", data=user_c_same_person)
+res_dup_person = client.post("/api/register", data={**user_c_same_person, "email": "suite-registration@example.invalid"})
 check("Duplicate composite identity (Name+DOB+Father) -> 200, flagged not refused",
       res_dup_person.status_code == 200, res_dup_person.text[:200])
 _dup_tid = (res_dup_person.json() or {}).get("tsap_id")

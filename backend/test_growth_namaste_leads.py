@@ -202,13 +202,13 @@ def test_api_endpoints_and_register_namaste():
         after = len(main.growth.DB_VISITORS)
         check("middleware visit tracking records actual requests", after >= before + 2, "%d → %d" % (before, after))
 
-        resp = c.post("/api/register", data={
+        resp = c.post("/api/register", data={**{
             "gender": "Groom", "full_name": "Namaste Groom Test", "dob": "1996-04-15", "height": "5'10\"",
             "marital_status": "Pelli Kaledu", "religion": "Hindu", "caste": "Reddy", "gothram": "Vasishta", "star": "Mrigasira",
             "rasi": "Dhanu", "education": "MBA", "job": "Business", "salary": "12L", "district": "Nalgonda",
             "state": "TS", "phone": PH, "password": "test-pass-123",
             "consent_confirmed": True, "dob_correct": True, "phone_verified": True,
-        })
+        }, "email": "suite-registration@example.invalid"})
         reg = resp.json()
         registration_ok = resp.status_code == 200 and bool(reg.get("tsap_id")) and bool(reg.get("auth_token"))
         check("POST /api/register succeeds with a profile ID and owner token", registration_ok, str(reg)[:180])

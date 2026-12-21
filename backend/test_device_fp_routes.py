@@ -58,7 +58,7 @@ def check(name, cond, extra=None):
 
 
 # 1. Register with device headers: stored on the profile, never echoed.
-r = client.post("/api/register", data={
+r = client.post("/api/register", data={**{
     "gender": "male", "dob": "1992-02-02", "marital_status": "Pelli Kaledu",
     "caste": "Reddy", "religion": "Hindu", "education": "BTech",
     "job": "Software", "state": "TS", "district": "Hyderabad",
@@ -66,7 +66,7 @@ r = client.post("/api/register", data={
     "password": "registration-password",
     "consent_confirmed": "true", "photo_consent_confirmed": "true",
     "photo_private": "false", "registration_key": "route-leak-key-0001",
-}, headers=UA)
+}, "email": "suite-registration@example.invalid"}, headers=UA)
 check("register accepted", r.status_code in (200, 201), (r.status_code, r.text[:200]))
 check("register response carries no device_hash", "device_hash" not in r.text)
 user = M.DB_USERS[-1]

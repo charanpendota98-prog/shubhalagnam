@@ -65,15 +65,15 @@ BASE = {"gender": "Bride", "age": "25", "dob": "2001-04-03", "password": "VoiceP
 print("\n🎙️ VOICE PRIVACY TOGGLE — private-by-default")
 
 # ── 1. registration default ────────────────────────────────────────────────
-r = client.post("/api/register", data=BASE)
+r = client.post("/api/register", data={**BASE, "email": "suite-registration@example.invalid"})
 check("1a register 200", r.status_code == 200, r.text[:120])
 BID, BTOK = r.json().get("tsap_id", ""), r.json().get("auth_token", "")
 HDR = {"X-Tsap-Token": BTOK}
 user = next(u for u in main.DB_USERS if u["tsap_id"] == BID)
 check("1b voice_private defaults True", user.get("voice_private") is True, user.get("voice_private"))
 
-r = client.post("/api/register", data=dict(BASE, phone=_PH(), full_name="Voice Privacy Open",
-                                           gender="Groom", gothram="Koundinya", voice_private="false"))
+r = client.post("/api/register", data={**dict(BASE, phone=_PH(), full_name="Voice Privacy Open",
+                                           gender="Groom", gothram="Koundinya", voice_private="false"), "email": "suite-registration@example.invalid"})
 GID = r.json().get("tsap_id", "") if r.status_code == 200 else ""
 check("1c form override voice_private=false honored",
       bool(GID) and next(u for u in main.DB_USERS if u["tsap_id"] == GID).get("voice_private") is False,
@@ -132,8 +132,8 @@ check("4a opt-in 200", r.status_code == 200 and r.json().get("success") is True,
 # caller now (decision, 2026-12-21); a signed-in member still gets 200, which 4d/4e pin.
 # A signed-in member with no relation to the owner: the population the member's opt-in
 # publishes to now that delivery is session-only.
-_r = client.post("/api/register", data=dict(BASE, phone=_PH(), full_name="Voice Privacy Listener",
-                                            gender="Groom", gothram="Koundinya"))
+_r = client.post("/api/register", data={**dict(BASE, phone=_PH(), full_name="Voice Privacy Listener",
+                                            gender="Groom", gothram="Koundinya"), "email": "suite-registration@example.invalid"})
 VIEWER_HDR = {"X-Tsap-Token": _r.json().get("auth_token", "")} if _r.status_code == 200 else {}
 check("4a0 the signed-in listener registered", bool(VIEWER_HDR.get("X-Tsap-Token")), _r.text[:120])
 
@@ -151,8 +151,8 @@ check("4e signed-in member media 200 after opt-in", r.status_code == 200 and len
       (r.status_code, len(r.content)))
 
 # ── 5. blocked viewer still fails closed when public ──────────────────────
-r = client.post("/api/register", data=dict(BASE, phone=_PH(), full_name="Voice Privacy Blocker",
-                                           gender="Groom", gothram="Kasyapa"))
+r = client.post("/api/register", data={**dict(BASE, phone=_PH(), full_name="Voice Privacy Blocker",
+                                           gender="Groom", gothram="Kasyapa"), "email": "suite-registration@example.invalid"})
 VID, VTOK = r.json().get("tsap_id", ""), r.json().get("auth_token", "")
 main.DB_BLOCKS.append({"owner": BID, "blocked": VID, "at": "2026-12-02T00:00:00"})
 r = client.get(f"/api/voice/{BID}", headers={"X-Tsap-Token": VTOK})

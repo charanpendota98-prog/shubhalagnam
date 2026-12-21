@@ -88,6 +88,7 @@ _REG = {
     "password": "isolated-test-only", "religion": "Hindu", "caste": "Reddy",
     "state": "TS", "district": "Hyderabad", "photo_private": "false",
     "photo_consent_confirmed": "true", "consent_confirmed": "true",
+    "email": "dup-wiring-fixture@example.invalid",
 }
 
 

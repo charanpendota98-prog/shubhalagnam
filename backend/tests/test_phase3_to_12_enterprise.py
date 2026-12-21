@@ -370,6 +370,7 @@ def test_phase3_registration_idempotency_key_header():
         "salary": "₹16 LPA",
         "height": "5'5\"",
         "marital_status": "Pelli Kaledu",
+        "email": "idempotency-probe@example.invalid",
     }
     idem_hdr = {"Idempotency-Key": "idem_reg_retry_2026_11_13_0001"}
 

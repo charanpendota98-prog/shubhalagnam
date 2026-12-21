@@ -12,7 +12,7 @@ with TestClient(M.app,raise_server_exceptions=False) as c:
  for r in removed:
   assert MP.castes_for(r)['castes']==[]
   before_count=len(M.DB_USERS)
-  rejected=c.post('/api/register',data={'gender':'Bride','full_name':'Synthetic Unsupported','dob':'1998-01-01','religion':r,'caste':'Legacy Community','state':'TS','district':'Hyderabad','phone':'9000012333','password':'synthetic-only','consent_confirmed':'true','photo_consent_confirmed':'true'})
+  rejected=c.post('/api/register',data={'gender':'Bride','full_name':'Synthetic Unsupported','dob':'1998-01-01','religion':r,'caste':'Legacy Community','state':'TS','district':'Hyderabad','phone':'9000012333','password':'synthetic-only','email':'synthetic.unsupported@example.invalid','consent_confirmed':'true','photo_consent_confirmed':'true'})
   assert rejected.status_code==400,(r,rejected.status_code,rejected.text[:160]);assert 'religion' in rejected.text.lower();assert len(M.DB_USERS)==before_count
   for endpoint,field in [('castes','castes'),('subcastes','subcastes')]:
    meta=c.get('/api/meta/'+endpoint,params={'religion':r}).json();assert meta[field]==[] and meta['allow_custom'] is False and meta['supported'] is False

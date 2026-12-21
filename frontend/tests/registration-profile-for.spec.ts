@@ -7,7 +7,7 @@ import {localeHref} from "./locale-href";
  * బంధువు keep the answer the member picks (or empty when they leave it unset).
  * The assertion reads the real multipart body, not the DOM.
  */
-const draft={gender:'Bride',full_name:'Fictional Review',religion:'Hindu',dob:'1998-01-01',height:'5 ft 6 in (168 cm)',marital_status:'Pelli Kaledu',caste:'Kapu',education:'B.Tech / B.E.',job:'Software Engineer',work_type:'Software / IT / Tech',salary:'Not applicable',state:'TS',district:'Hyderabad',phone:'9000000001'};
+const draft={gender:'Bride',full_name:'Fictional Review',religion:'Hindu',dob:'1998-01-01',height:'5 ft 6 in (168 cm)',marital_status:'Pelli Kaledu',caste:'Kapu',education:'B.Tech / B.E.',job:'Software Engineer',work_type:'Software / IT / Tech',salary:'Not applicable',state:'TS',district:'Hyderabad',phone:'9000000001',email:'synthetic.profilefor@example.invalid',family_type:'Nuclear',about_myself:'Fictional about text written for the profile-for draft test, long enough to read as prose.',expectations:'Fictional expectation text written for the profile-for draft test, describing a partner.'};
 
 const cases=[
  {who:'Myself',asked:false,listed:'',want:'Self',registrant:'self'},
