@@ -230,17 +230,11 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         d = payload or {}
         oid = clean(d.get("owner_id", ""), 40, "owner_id").upper()
         require_owner(request, oid)
-        # The window is clamped in one place (ecosystem3.clamp_grant_days) so the
-        # number the member is shown and the number stored cannot drift apart.
-        try:
-            days = ECOSYSTEM3.clamp_grant_days(d.get("days"))
-        except ValueError as error:
-            raise HTTPException(400, str(error))
         ok, msg, rec = ECOSYSTEM3.respond_photo_access(
             oid,
             grant_id=clean(d.get("grant_id", ""), 40, "grant_id"),
             decision=str(d.get("decision", "")),
-            days=days,
+            days=int(d.get("days", 7) or 7),
         )
         if not ok:
             raise HTTPException(400, msg)
@@ -270,10 +264,7 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         fn = media_filename(owner.get("photo_url"), "/photos/")
         if not fn:
             raise HTTPException(404, "Photo not found")
-        try:
-            ttl = ECOSYSTEM3.clamp_link_seconds(d.get("ttl_seconds"))
-        except ValueError as error:
-            raise HTTPException(400, str(error))
+        ttl = max(60, min(3600, int(d.get("ttl_seconds", 1800) or 1800)))
         tok = ECOSYSTEM3.create_signed_photo_token(fn, vid, oid, ttl_seconds=ttl)
         return {"success": True, "signed_url": f"/photos/{fn}?access_token={tok}", "expires_in_seconds": ttl}
 
@@ -503,6 +494,27 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
             p for p in st["users"]
             if is_approved_profile(p) and not safety.is_blocked(tid, str(p.get("tsap_id", "")), st["blocks"])
         ]
+        # The panel sits directly above the result list, so it must count the same set the
+        # list counts. It used to take every approved member, which is how a screen could
+        # say "No matching profiles found" with two profile cards under it. The pool is
+        # now the list's pool: the member's own stated choices when they have made any,
+        # and the same plausibility band the list uses when they have not.
+        import main as _M
+        stated = _M._stated_preferences(u)
+        if stated:
+            eligible = [p for p in eligible if _M._evaluate_partner_preferences_match(u, stated, p)[0]]
+        else:
+            # match_score is imported INSIDE main's functions (main.py:6545, 6719, 11319),
+            # so it is never bound as an attribute of the main module: `_M._MS` raises
+            # AttributeError and this endpoint answered 500 instead of an empty panel.
+            # Import it here, where it resolves, and keep the failure visible if it cannot.
+            import match_score as _MS
+            if _MS.score_enabled():
+                eligible, _band_info = _MS.apply_band(eligible, _MS.plausibility_band(u))
+        if not eligible:
+            # Impossible by construction rather than by a condition someone remembers:
+            # an empty set yields empty buckets, and the panel renders nothing.
+            return {"success": True, "tsap_id": tid, "categories": {}}
         my_saved = [s for s in st["saved_searches"] if str(s.get("tsap_id", "")).upper() == tid]
         raw = topmatch.categorize_matches_v3(u, eligible, saved_searches=my_saved, per_category_limit=per_category)
         for cat in raw.get("categories", {}).values():

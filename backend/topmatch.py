@@ -51,10 +51,60 @@ def _age(value: Any) -> Optional[int]:
         return None
 
 
+def _saved_choice_prefs(user: Dict[str, Any]) -> Dict[str, Any]:
+    """The member's saved choices, in the shape the comparisons below read.
+
+    `partner_preferences` is the source. `exp_filters` is a DISPLAY SUMMARY the save
+    route writes alongside it (main.py:5650-5659 joins the chosen values into one
+    string), so comparing against it made a member who chose two communities read as
+    "differs" against a candidate in either one - the card stated something false about
+    another person to the person deciding whether to contact them. It is read here only
+    for members who have no `partner_preferences` at all, because registration still
+    writes `exp_filters` alone (main.py:4300) and those members would otherwise lose
+    their card rows entirely. Retiring it needs a backfill; that is its own item.
+    """
+    user = user if isinstance(user, dict) else {}
+    saved = user.get("partner_preferences")
+    if isinstance(saved, dict) and saved:
+        def _values(key):
+            raw = saved.get(key)
+            if isinstance(raw, (list, tuple, set)):
+                return [str(v).strip() for v in raw if str(v).strip()]
+            text = _text(raw)
+            return [text] if text else []
+        return {
+            "source": "partner_preferences",
+            "ageMin": saved.get("age_min"), "ageMax": saved.get("age_max"),
+            "castes": _values("castes"), "jobs": _values("jobs"),
+            "districts": _values("districts"), "educations": _values("educations"),
+            "diet": saved.get("diet"), "minSalary": saved.get("min_salary"),
+            # The default TS/AP state is not a member choice, so it earns no row:
+            # only an explicit selection does (main.py writes states_explicit).
+            "states": _values("states") if saved.get("states_explicit") else [],
+            "heightMin": saved.get("height_min"), "heightMax": saved.get("height_max"),
+        }
+    legacy = user.get("exp_filters")
+    out = dict(legacy) if isinstance(legacy, dict) else {}
+    out["source"] = "exp_filters"
+    return out
+
+
+def _wanted_keys(prefs: Dict[str, Any], plural: str, singular: str) -> List[str]:
+    """Every value the member chose for one field, as comparison keys."""
+    keys: List[str] = []
+    values = prefs.get(plural)
+    if isinstance(values, (list, tuple, set)):
+        keys.extend(_key(v) for v in values if _key(v))
+    single = _key(prefs.get(singular))
+    if single:
+        # A legacy display summary may hold several values joined into one string.
+        keys.extend(part for part in (_key(piece) for piece in str(prefs.get(singular)).split(",")) if part)
+    return list(dict.fromkeys(k for k in keys if k))
+
+
 def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> List[Dict[str, str]]:
     """Evaluate only explicit, non-empty saved preferences against supplied data."""
-    raw = user.get("exp_filters")
-    prefs = raw if isinstance(raw, dict) else {}
+    prefs = _saved_choice_prefs(user)
     rows: List[Dict[str, str]] = []
 
     lo_raw = prefs.get("ageMin", prefs.get("age_min", user.get("exp_age_min")))
@@ -78,6 +128,7 @@ def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> 
 
     requested_caste = _text(prefs.get("caste", user.get("exp_caste")))
     norm_caste = _key(requested_caste)
+    wanted_castes = _wanted_keys(prefs, "castes", "caste")
     candidate_caste = _key(candidate.get("caste"))
     own_caste = _key(user.get("caste"))
     if norm_caste in {"same", "same caste", "same community"}:
@@ -90,33 +141,47 @@ def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> 
                 "note_te": "అభ్యర్థి కులం సేవ్ చేసిన అదే-కులం ప్రాధాన్యతకు సరిపోతుంది." if met
                         else "అభ్యర్థి కులం సేవ్ చేసిన అదే-కులం ప్రాధాన్యత నుండి భిన్నంగా ఉంది.",
             })
-    elif norm_caste and norm_caste not in {"any", "no bar", "no preference"} and candidate_caste:
-        met = candidate_caste == norm_caste
+    elif (wanted_castes or norm_caste) and candidate_caste:
+        choices = [c for c in wanted_castes if c not in {"any", "no bar", "no preference"}]
+        met = bool(choices) and any(candidate_caste == choice or choice in candidate_caste for choice in choices)
         rows.append({
             "key": "caste", "label": "Community preference", "status": "met" if met else "not_met",
             "note": "Candidate community matches the saved preference." if met
                     else "Candidate community differs from the saved preference.",
+            "note_te": "అభ్యర్థి సమాజం సేవ్ చేసిన ప్రాధాన్యతకు సరిపోతుంది." if met
+                    else "అభ్యర్థి సమాజం సేవ్ చేసిన ప్రాధాన్యత నుండి భిన్నంగా ఉంది.",
         })
 
-    requested_job = _key(prefs.get("job", user.get("exp_job")))
+    wanted_jobs = _wanted_keys(prefs, "jobs", "job")
+    if not wanted_jobs:
+        requested_job = _key(prefs.get("job", user.get("exp_job")))
+        wanted_jobs = [requested_job] if requested_job else []
     candidate_job = _key(candidate.get("job"))
-    if requested_job and candidate_job:
-        met = requested_job in candidate_job
+    if wanted_jobs and candidate_job:
+        met = any(choice in candidate_job for choice in wanted_jobs)
         rows.append({
             "key": "job", "label": "Profession preference", "status": "met" if met else "not_met",
             "note": "Candidate profession matches the saved preference." if met
                     else "Candidate profession differs from the saved preference.",
+            "note_te": "అభ్యర్థి వృత్తి సేవ్ చేసిన ప్రాధాన్యతకు సరిపోతుంది." if met
+                    else "అభ్యర్థి వృత్తి సేవ్ చేసిన ప్రాధాన్యత నుండి భిన్నంగా ఉంది.",
         })
 
-    requested_location = _key(prefs.get("location", user.get("exp_location")))
+    wanted_locations = _wanted_keys(prefs, "districts", "location")
+    if not wanted_locations:
+        requested_location = _key(prefs.get("location", user.get("exp_location")))
+        wanted_locations = [requested_location] if requested_location else []
     candidate_locations = [_key(candidate.get(k)) for k in ("district", "state", "work_location", "current_city")]
     candidate_locations = [value for value in candidate_locations if value]
-    if requested_location and candidate_locations:
-        met = any(requested_location in value or value in requested_location for value in candidate_locations)
+    if wanted_locations and candidate_locations:
+        met = any(choice in value or value in choice
+                  for choice in wanted_locations for value in candidate_locations)
         rows.append({
             "key": "location", "label": "Location preference", "status": "met" if met else "not_met",
             "note": "Candidate's listed location matches the saved preference." if met
                     else "Candidate's listed location differs from the saved preference.",
+            "note_te": "అభ్యర్థి ప్రాంతం సేవ్ చేసిన ప్రాధాన్యతకు సరిపోతుంది." if met
+                    else "అభ్యర్థి ప్రాంతం సేవ్ చేసిన ప్రాధాన్యత నుండి భిన్నంగా ఉంది.",
         })
 
     requested_diet = _key(prefs.get("diet"))
@@ -127,12 +192,15 @@ def _preference_comparisons(user: Dict[str, Any], candidate: Dict[str, Any]) -> 
         rows.append({
             "key": "diet", "label": "Diet preference",
             "status": "unknown" if verdict == "unknown" else ("met" if met else "not_met"),
-            "note": ("Candidate's listed diet matches the saved preference." if met
-                     else "Candidate's listed diet differs from the saved preference.")
+            # The value travels in every branch. A comparison card that paraphrases what
+            # the other member said defeats the card: every other row here quotes the
+            # value, and diet was the only one that described it instead.
+            "note": (f"Candidate lists {candidate_diet_raw}; it matches the saved diet preference." if met
+                     else f"Candidate lists {candidate_diet_raw}; it differs from the saved diet preference.")
                     if verdict != "unknown"
                     else f"Candidate lists {candidate_diet_raw}; it cannot be compared definitely with the saved preference.",
-            "note_te": ("అభ్యర్థి ఆహారపు అలవాటు సేవ్ చేసిన ప్రాధాన్యతకు సరిపోతుంది." if met
-                        else "అభ్యర్థి ఆహారపు అలవాటు సేవ్ చేసిన ప్రాధాన్యత నుండి భిన్నంగా ఉంది.")
+            "note_te": (f"అభ్యర్థి ఆహారపు అలవాటు {candidate_diet_raw}; ఇది మీరు సేవ్ చేసిన ప్రాధాన్యతకు సరిపోతుంది." if met
+                        else f"అభ్యర్థి ఆహారపు అలవాటు {candidate_diet_raw}; ఇది మీరు సేవ్ చేసిన ప్రాధాన్యత నుండి భిన్నంగా ఉంది.")
                     if verdict != "unknown"
                     else f"అభ్యర్థి ఆహారపు అలవాటు {candidate_diet_raw}; దానిని సేవ్ చేసిన ప్రాధాన్యతతో ఖచ్చితంగా పోల్చలేము.",
         })

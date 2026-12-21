@@ -41,6 +41,7 @@ export const SCORE_COPY = {
     declined: "రిక్వెస్ట్ అంగీకరించబడలేదు",
     mustMissed: (n) => `${n} ముఖ్యమైన ఎంపిక సరిపోలేదు`,
     note: "ఇక్కడ ఉన్నవన్నీ మీరు లేదా వారు ఇచ్చిన వివరాలే. సైట్ ఏదీ నిర్ధారించలేదు.",
+    notConsidered: "ఫోటోలు, కుటుంబ వివరాలు, ఆదాయం, లేదా మీరు ఇద్దరూ ఇవ్వని వివరాలను ఇది చూడదు. ఇది జాబితా క్రమం కోసం మాత్రమే, అంచనా కాదు.",
     statusMet: "సరిపోయింది",
     statusDiffers: "తేడా ఉంది",
     statusUnknown: "ఇవ్వలేదు",
@@ -65,6 +66,7 @@ export const SCORE_COPY = {
     declined: "A request was not accepted",
     mustMissed: (n) => `${n} of your must-haves is not met`,
     note: "Every line here is what you or they entered. The site has not checked it.",
+    notConsidered: "It does not look at photos, family details, income, or anything either of you has not filled in. It orders this list; it is not a prediction.",
     statusMet: "Matches",
     statusDiffers: "Differs",
     statusUnknown: "Not listed",
@@ -125,7 +127,7 @@ function valueText(v) {
  */
 export function scoreSheetView(matchScore, lang = "te") {
   const c = copyFor(lang);
-  const empty = { title: c.title, groups: [], lines: [], note: "" };
+  const empty = { title: c.title, groups: [], lines: [], note: "", notConsidered: c.notConsidered };
   if (!isObj(matchScore) || !Array.isArray(matchScore.components)) return empty;
   const parts = Object.create(null);
   for (const part of matchScore.components) {
@@ -197,8 +199,112 @@ export function scoreSheetView(matchScore, lang = "te") {
     if (said.length) lines.push(`${c.behaviour}: ${said.join(", ")}`);
   }
 
-  return { title: c.title, groups, lines, note: c.note };
+  return { title: c.title, groups, lines, note: c.note, notConsidered: c.notConsidered };
 }
+
+/**
+ * The plausibility band as the page shows it.
+ *
+ * The server decides the band and both languages; the page only picks one. When
+ * the server sent no band (score off, or an anonymous teaser) this returns null and
+ * the page renders nothing - never an invented default.
+ */
+export function readBand(response, lang = "te") {
+  const b = isObj(response) ? response.plausibility_band : null;
+  if (!isObj(b)) return null;
+  const english = String(lang).toLowerCase().startsWith("en");
+  const label = english ? b.label_en : (b.label_te || b.label_en);
+  if (!label) return null;
+  return {
+    label: String(label),
+    labelShort: String((english ? b.label_en : (b.label_te_short || b.label_te)) || label),
+    widened: b.widened === true,
+    autoWidened: typeof b.auto_widened === "string" ? b.auto_widened : "",
+    failOpen: int(b.fail_open),
+    ageMin: b.age_min == null ? null : int(b.age_min),
+    ageMax: b.age_max == null ? null : int(b.age_max),
+    geo: typeof b.geo === "string" ? b.geo : "",
+    widenParam: typeof b.widen_param === "string" && b.widen_param ? b.widen_param : "band=wide",
+  };
+}
+
+/**
+ * Which eligibility rule produced this list, and what the member can do about it.
+ *
+ * The server decides; the page only says it. "stated_preferences" means the member's
+ * own saved choices filtered the list (so the link goes to where those are edited);
+ * "plausibility_band" means the band did (the band line owns that wording).
+ */
+export function readEligibility(response, lang = "te") {
+  const r = isObj(response) ? response : null;
+  if (!r) return null;
+  const basis = typeof r.eligibility_basis === "string" ? r.eligibility_basis : "none";
+  const english = String(lang).toLowerCase().startsWith("en");
+  if (r.stated_filter_ignored === true) {
+    const ignored = english
+      ? r.stated_filter_ignored_label_en
+      : (r.stated_filter_ignored_label_te || r.stated_filter_ignored_label_en);
+    return { basis, label: String(ignored || ""), action: "preferences", ignored: true,
+             summary: "", summaryTe: "" };
+  }
+  if (basis === "stated_preferences") {
+    const label = english
+      ? r.stated_filter_label_en
+      : (r.stated_filter_label_te || r.stated_filter_label_en);
+    const f = isObj(r.stated_filter) ? r.stated_filter : {};
+    return {
+      basis,
+      label: String(label || ""),
+      action: "preferences",
+      ignored: false,
+      summary: String((english ? f.summary_en : (f.summary_te || f.summary_en)) || ""),
+      fields: isObj(f.fields) ? f.fields : {},
+    };
+  }
+  return { basis, label: "", action: basis === "plausibility_band" ? "widen" : null, ignored: false };
+}
+
+/**
+ * Should the "choices you saved" line render above the list?
+ *
+ * Not when the list is empty and the empty block is rendering: that block already
+ * names the saved choices and offers both controls, and a line above it claiming the
+ * list shows matches would contradict the sentence directly below it. The member read
+ * top to bottom gets "showing people who match the choices you saved" and then "the
+ * choices you saved found nobody" - two opposite claims about the same screen.
+ */
+export function shouldShowStatedLine(eligibility, rowCount) {
+  if (!isObj(eligibility)) return false;
+  if (eligibility.ignored) return false;
+  if (eligibility.basis !== "stated_preferences") return false;
+  if (!eligibility.label) return false;
+  return Number(rowCount) > 0;
+}
+
+/**
+ * The result count above the list, agreeing with itself in both languages.
+ *
+ * English needs three forms (none / one / many); Telugu needs the same three ideas,
+ * and its plural is not the English one plus an s. The count is a fact the page states
+ * about the member's own screen, so it has to be right at 0, at 1 and at many.
+ */
+export function resultsCountLabel(count, lang = "te") {
+  const n = Number(count) || 0;
+  if (String(lang).toLowerCase().startsWith("en")) {
+    if (n === 0) return "No matching profiles found";
+    if (n === 1) return "1 matching profile found";
+    return `${n} matching profiles found`;
+  }
+  if (n === 0) return "సరిపోలే ప్రొఫైల్స్ ఏవీ లభించలేదు";
+  if (n === 1) return "1 సరిపోలే ప్రొఫైల్ లభించింది";
+  return `${n} సరిపోలే ప్రొఫైల్స్ లభించాయి`;
+}
+
+/** The heading over the two-profile comparison card. Everyday Telugu, no English noun. */
+export const COMPARISON_HEADING = {
+  en: "Details both profiles entered (verify independently)",
+  te: "ఇద్దరూ ఇచ్చిన వివరాలు (స్వతంత్రంగా నిర్ధారించుకోండి)",
+};
 
 /** Does this row carry a score block at all? The page renders the control from this. */
 export function hasScore(row) {
