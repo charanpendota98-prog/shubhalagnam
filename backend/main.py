@@ -2807,6 +2807,30 @@ def guarded_profile_photo(filename: str, request: Request):
     return FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
 
 
+def _record_card_read(owner_id: str, viewer_id: str) -> None:
+    """Record a card read that public mode allowed, the way the profile surface does.
+
+    birth_public_visible only writes a row for a decision it had to make, so a member in
+    the default public mode had their star, gothram and rasi rendered on a card with no
+    row at all, while the profile surface wrote an astro row for the same disclosure. A
+    member asking "who saw my star and rasi" was answered with the profile reads and
+    nothing about the card. This is the missing half: the card writes the same row.
+
+    Only the public case needs it. A per-viewer member's card read already goes through
+    birth_public_visible, which writes the allowed or denied row itself, so calling this
+    there would record the same read twice.
+
+    What this does NOT do: it does not stop the disclosure. Public mode means a signed-in
+    member can fetch the card as a PNG and save it. This makes that visible to the member,
+    which is what the log is for; it is not a control, and it must not be read as one.
+    """
+    if not viewer_id:
+        return
+    if PROFILE_GRANTS.setting(owner_id, PROFILE_GRANTS.FIELD_BIRTH) == PROFILE_GRANTS.MODE_PER_VIEWER:
+        return
+    PROFILE_GRANTS.record_read(owner_id, viewer_id, [PROFILE_GRANTS.FIELD_ASTRO], surface="card")
+
+
 @app.get("/cards/{filename}")
 def guarded_profile_card(filename: str, request: Request):
     """Serve a card only for an active public profile, its owner, or authorized staff."""
@@ -2859,9 +2883,15 @@ def guarded_profile_card(filename: str, request: Request):
                 variant = os.path.join(CARD_MEDIA_DIR, f"{tsap_id}-nophoto.png")
                 if not os.path.exists(variant):
                     raise HTTPException(404, "Card not found")
+                if not is_owner:
+                    _record_card_read(tsap_id, viewer_id)
                 return FileResponse(variant, media_type="image/png",
                                     headers={"Cache-Control": "private, no-store",
                                              "X-Content-Type-Options": "nosniff"})
+    if not is_owner and not staff_view:
+        # The card is served with the member's star, gothram and rasi on it. A public-mode
+        # read writes its row here; a per-viewer read already wrote its own.
+        _record_card_read(tsap_id, viewer_id)
     path = _media_file(CARD_MEDIA_DIR, filename)
     cache = "private, no-store"
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": cache,
