@@ -43,6 +43,19 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 client = TestClient(main.app, raise_server_exceptions=False)
 
+# A story belongs to a member, and the control routes decide about it through that member:
+# a story whose member record is gone or closed cannot be approved or rejected, by design
+# (erasure). This fixture used to submit stories for an id that was never in the store,
+# which is a state the product refuses, so the member behind these stories exists and is open.
+main.DB_USERS.append({
+    "tsap_id": "TSAP-2-2026-000999",
+    "full_name": "Synthetic Story Teller",
+    "phone": "926000000999",
+    "gender": "Bride",
+    "status": "approved",
+    "is_approved": True,
+})
+
 PASSED: list[str] = []
 FAILED: list[str] = []
 
