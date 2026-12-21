@@ -2740,14 +2740,20 @@ def guarded_profile_photo(filename: str, request: Request):
 
     # Allow expiring signed photo-access token or approved private-photo grant when viewer is not blocked.
     has_signed_or_granted_access = False
+    signed_link_claims = None
     if (not selfie_owners and not has_public_photo_reference and not is_owner
             and owners and all(_is_approved_profile(owner) and owner.get("photo_status") == "approved"
                                for owner in owners)):
         access_token = (request.query_params.get("access_token") or "").strip()
         try:
             import ecosystem3 as ECOSYSTEM3
-            if access_token and ECOSYSTEM3.verify_signed_photo_token(access_token, filename, viewer_id, owner_ids):
+            claims = (ECOSYSTEM3.signed_photo_token_access(access_token, filename, viewer_id, owner_ids)
+                      if access_token else None)
+            if claims:
                 has_signed_or_granted_access = True
+                # Kept so the read can be recorded against the viewer the link was
+                # minted for: a bearer read carries no session to attribute it to.
+                signed_link_claims = claims
             elif viewer_id and any(ECOSYSTEM3.has_photo_access(viewer_id, oid) for oid in owner_ids if oid):
                 has_signed_or_granted_access = True
             elif viewer_id and PROFILE_GRANTS.photo_access_granted(owner_ids, viewer_id):
@@ -2800,11 +2806,115 @@ def guarded_profile_photo(filename: str, request: Request):
             raise HTTPException(404, "Photo not found")
 
     path = _media_file(PHOTO_MEDIA_DIR, filename)
+    if not is_owner:
+        # The file is about to be served to someone who is not the member. Record it
+        # before the bytes leave, so a read that happens is a read she can see.
+        _record_photo_read(owner_ids, viewer_id, signed_link_claims)
     # A member photograph is never publicly cacheable, whatever its approval state: the
     # member's own browser may keep it and nothing between the member and the server may.
     # Only standalone CMS media, which no member owns, keeps the public cache.
     cache = "private, no-store" if owners else PUBLIC_PHOTO_CACHE_CONTROL
-    return FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
+    headers = {"Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
+    if owners:
+        # A signed link is meant for the person it was minted for, not for a crawler
+        # that finds it in a forwarded message or a referrer log. no-store already
+        # keeps it out of caches; this keeps the URL out of an index.
+        headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+    return FileResponse(path, headers=headers)
+
+
+def _record_photo_read(owner_ids, viewer_id: str, signed_link_claims=None) -> None:
+    """Record one photo read, naming who read it and how they got in.
+
+    A member's photo reaches someone who is not her in three ways, and until now only
+    one of them wrote a row:
+
+      * she keeps it to chosen viewers: photo_view_allowed writes the row on the way
+        in, so this adds nothing there. One read, one row.
+      * she approved one viewer's request and that viewer opened the link: there is no
+        session, so nothing else would ever record it. Surface "signed_link".
+      * she keeps it public: any signed-in member can open the file, and that wrote no
+        row at all. It is the read most likely to happen, so its absence made the log
+        least honest exactly where the member has the most viewers. Surface
+        "photo_public", a different surface from the two above so the sentence she
+        reads can say which one it was.
+
+    One row per read. Two opens in the same minute by the same viewer are two rows:
+    the member's question is "when did they look", and a count cannot answer it.
+
+    What this is not: it does not stop the disclosure, and it must not be read as a
+    control. The member chose public mode; this makes the read visible to her.
+    """
+    owners = [str(owner or "").strip().upper() for owner in (owner_ids or [])]
+    owners = [owner for owner in owners if owner]
+    if not owners:
+        return
+    if signed_link_claims:
+        owner = str(signed_link_claims.get("owner_id") or "").strip().upper()
+        viewer = str(signed_link_claims.get("viewer_id") or "").strip().upper()
+        surface = "signed_link"
+        owners = [owner] if owner else []
+    else:
+        viewer = str(viewer_id or "").strip().upper()
+        surface = "photo_public"
+    if not viewer or viewer in owners:
+        return
+    for owner in owners:
+        # A member in per-viewer mode already had this read recorded by
+        # photo_view_allowed; a second row here would record one read twice.
+        if PROFILE_GRANTS.setting(owner, PROFILE_GRANTS.FIELD_PHOTO) == PROFILE_GRANTS.MODE_PER_VIEWER:
+            continue
+        PROFILE_GRANTS.record_read(owner, viewer, [PROFILE_GRANTS.FIELD_PHOTO], surface=surface)
+
+
+def _record_voice_read(owner_ids, viewer_id: str) -> None:
+    """Record one listen to a member's voice note, the way a photo read is recorded.
+
+    "Who heard my voice note" is the same question as "who saw my photo", and until now
+    the log could not answer it at all: a voice read wrote no row on any surface. The row
+    keeps the same seven keys and the same rule that no field value enters it; the field
+    is "voice" so it cannot be read as a photo row.
+
+    A member in per-viewer mode is skipped: voice_view_allowed already wrote that read's
+    row on the way in, and a second row here would record one read twice. What this adds
+    is the public-mode listen, which wrote no row at all.
+
+    What this is not: it does not stop the disclosure. The member opted in to her voice
+    note being heard; this makes the listen visible to her.
+    """
+    owners = [str(owner or "").strip().upper() for owner in (owner_ids or [])]
+    owners = [owner for owner in owners if owner]
+    viewer = str(viewer_id or "").strip().upper()
+    if not owners or not viewer or viewer in owners:
+        return
+    for owner in owners:
+        if PROFILE_GRANTS.setting(owner, PROFILE_GRANTS.FIELD_PHOTO) == PROFILE_GRANTS.MODE_PER_VIEWER:
+            continue
+        PROFILE_GRANTS.record_read(owner, viewer, [PROFILE_GRANTS.FIELD_VOICE], surface="voice")
+
+
+def _record_card_read(owner_id: str, viewer_id: str) -> None:
+    """Record a card read that public mode allowed, the way the profile surface does.
+
+    birth_public_visible only writes a row for a decision it had to make, so a member in
+    the default public mode had their star, gothram and rasi rendered on a card with no
+    row at all, while the profile surface wrote an astro row for the same disclosure. A
+    member asking "who saw my star and rasi" was answered with the profile reads and
+    nothing about the card. This is the missing half: the card writes the same row.
+
+    Only the public case needs it. A per-viewer member's card read already goes through
+    birth_public_visible, which writes the allowed or denied row itself, so calling this
+    there would record the same read twice.
+
+    What this does NOT do: it does not stop the disclosure. Public mode means a signed-in
+    member can fetch the card as a PNG and save it. This makes that visible to the member,
+    which is what the log is for; it is not a control, and it must not be read as one.
+    """
+    if not viewer_id:
+        return
+    if PROFILE_GRANTS.setting(owner_id, PROFILE_GRANTS.FIELD_BIRTH) == PROFILE_GRANTS.MODE_PER_VIEWER:
+        return
+    PROFILE_GRANTS.record_read(owner_id, viewer_id, [PROFILE_GRANTS.FIELD_ASTRO], surface="card")
 
 
 @app.get("/cards/{filename}")
@@ -2946,30 +3056,44 @@ def guarded_voice_intro(filename: str, request: Request):
     owner_ids = {str(u.get("tsap_id", "")).strip().upper() for u in owners}
     viewer_id = str(identity.get("tsap_id", "")).strip().upper() if identity else ""
     is_owner = bool(viewer_id and viewer_id in owner_ids)
-    # AN OPTED-IN VOICE INTRO IS PUBLIC ON PURPOSE, and this route does not require a session.
-    # An earlier cut of this series copied the photograph's session rule here, on the argument
-    # that a recording is at least as identifying as a picture. That argument is about
-    # sensitivity, and the decision about publication is the member's: the opt-in (voice_private
-    # false) is the consent that makes the clip theirs to publish, and main served it to an
-    # anonymous caller for exactly that reason. A grants refactor is not the place to withdraw a
-    # member-facing capability, and doing it silently would have made a member's opted-in clip
-    # 404 for every logged-out listener while the metadata still said has_voice true.
-    # What still holds: a clip the member has NOT opted in to is refused, with the same 404 a
-    # hidden clip gets (below), and a block still refuses even when the URL is already known.
-    # A block must hold even when the clip URL is already known to the viewer.
+    # A MEMBER'S VOICE NOTE IS SERVED TO SIGNED-IN MEMBERS, AND TO NOBODY ELSE.
+    # This reverses the rule this route carried until now, which served an opted-in clip to
+    # an anonymous caller on the argument that the opt-in is the member's consent to publish.
+    # The opt-in decides WHETHER there is something to hear; it does not decide that the
+    # whole public web may hear it. A media URL that answers an anonymous caller is a URL
+    # that can be harvested at scale, and on a matrimony site the member's voice is exactly
+    # the asset a scraper wants. Cherry's standing decision is that member data must not
+    # leak, and a published recording is member data.
+    # What still holds: a clip the member has NOT opted in to is refused with the same 404 a
+    # missing one gets, and a block refuses even when the URL is already known.
+    staff_view = admin_role(request) in ("owner", "staff")
+    if not viewer_id and not staff_view:
+        # The same 404 as a private or missing clip: an anonymous caller cannot tell a member
+        # with a recording from one without, and cannot fetch the bytes either way.
+        raise HTTPException(404, "Voice intro not found")
     if viewer_id and not is_owner and any(
             safety.is_blocked(viewer_id, oid, DB_BLOCKS) for oid in owner_ids if oid):
         raise HTTPException(404, "Voice intro not found")
-    if not has_public_voice and not is_owner:
-        try:
-            require_admin(request, staff_ok=True)
-        except HTTPException:
-            # A uniform 404 avoids confirming whether a hidden/deactivated recording exists.
+    if not has_public_voice and not is_owner and not staff_view:
+        # A uniform 404 avoids confirming whether a hidden/deactivated recording exists.
+        raise HTTPException(404, "Voice intro not found")
+    # P1-9: the member makes ONE decision about her media. A member who keeps her photo
+    # to chosen viewers keeps her voice note to the same viewers, so the same gate runs
+    # here and writes its row against the voice field. The gate consults the photo
+    # setting on purpose: a second knob would be a knob some members never touch, and
+    # its default would be the widest one on the site.
+    if not is_owner and not staff_view:
+        if not PROFILE_GRANTS.voice_view_allowed(owner_ids, viewer_id, surface="voice"):
             raise HTTPException(404, "Voice intro not found")
     path = _media_file(VOICE_MEDIA_DIR, filename)
+    if not is_owner and not staff_view:
+        _record_voice_read(owner_ids, viewer_id)
     # Never cacheable by shared caches: a member can flip the clip to private at any time.
-    cache = "private, no-store"
-    return FileResponse(path, headers={"Cache-Control": cache, "X-Content-Type-Options": "nosniff"})
+    # No member's recording is indexable either: a URL that leaks into a referrer log
+    # should not become a search result.
+    return FileResponse(path, headers={"Cache-Control": "private, no-store",
+                                       "X-Content-Type-Options": "nosniff",
+                                       "X-Robots-Tag": "noindex, nofollow, noarchive"})
 
 
 async def _startup_publisher():
@@ -4732,7 +4856,7 @@ SEARCH_ANON_ENVELOPE = (
 )
 SEARCH_TEASER_ROW = (
     "profile_for", "gender", "age", "marital_status", "district", "state",
-    "has_photo", "photo_url", "boosted", "placement_label", "teaser",
+    "has_photo", "photo_url", "has_voice", "boosted", "placement_label", "teaser",
 )
 
 
@@ -4765,6 +4889,11 @@ def _public_teaser(record: Dict[str, Any]) -> Dict[str, Any]:
         "has_photo": has_photo,
         "photo_url": "",
         "boosted": boosted,
+        # The voice note's opt-in state, not its URL: an anonymous visitor is told whether
+        # there is something to hear once they sign in, so the page can say so instead of
+        # rendering a control whose request is refused. Same shape as has_photo.
+        "has_voice": (bool(str(record.get("voice_url") or "").strip())
+                      and not bool(record.get("voice_private", True))),
         "placement_label": "Sponsored placement" if boosted else "Featured profile",
         "teaser": True,
     }
@@ -4949,7 +5078,6 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         "can_view_number": False,          # 🔒 number eppudu direct ga ivvamu
         "can_view_number_reason": "🔒 Contact details కోసం interest పంపండి; profile owner accept చేసిన తర్వాత మాత్రమే share అవుతాయి. Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి; consent bypass చేయవు.",
         "contact_locked": True,
-        "phone_masked": pub.get("phone_masked", ""),
         "unlock_telugu": ["1️⃣ Interest పంపండి (మొదటి 3 requests FREE)",
                           "2️⃣ Paid plans అదనపు ఆసక్తి రిక్వెస్ట్లు ఇస్తాయి — ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు",
                           "3️⃣ Profile owner accept చేసిన తర్వాత contact details accepted-request account views లో అందుబాటులోకి వస్తాయి"],
@@ -13479,10 +13607,15 @@ def voice_get(tsap_id: str, request: Request):
     target_id = str(u.get("tsap_id", "")).strip().upper()
     is_owner = bool(viewer_id and viewer_id == target_id)
     if not is_owner:
-        if (_voice_is_private(u) or not _is_approved_profile(u)
+        if (not viewer_id or _voice_is_private(u) or not _is_approved_profile(u)
                 or not str(u.get("voice_url", "") or "").strip()
-                or (viewer_id and safety.is_blocked(viewer_id, target_id, DB_BLOCKS))):
-            # Uniform 404: do not confirm whether a hidden/private/deactivated recording exists.
+                or safety.is_blocked(viewer_id, target_id, DB_BLOCKS)
+                or not PROFILE_GRANTS.voice_view_allowed([target_id], viewer_id, surface="voice")):
+            # Uniform 404: do not confirm whether a hidden/private/deactivated recording
+            # exists, and do not hand an anonymous caller even the metadata. A member's
+            # voice note is served to signed-in members, never to the public web (see
+            # /voice/{filename}); the metadata route answers the same 404 as a missing clip
+            # so it cannot be used to learn that one exists.
             raise HTTPException(404, "Voice intro dorakaledu")
     url = str(u.get("voice_url", "") or "")
     return {"success": True, "tsap_id": tsap_id, "voice_url": url, "has_voice": bool(url),
