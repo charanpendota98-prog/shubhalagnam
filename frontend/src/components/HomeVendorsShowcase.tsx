@@ -14,6 +14,7 @@ import { WhatsAppIcon } from "@/components/BrandIcons";
 import { safeWhatsAppPhoneLink } from "@/lib/wa";
 import { Button, PillScroller } from "@/components/ui";
 import { CardSkeletonList } from "@/components/Skeletons";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { IndianRupee, Lightbulb, MapPin, Megaphone, Store } from "lucide-react";
 
 type Vendor = {
@@ -160,13 +161,27 @@ export default function HomeVendorsShowcase({ initialEmpty = null }: { initialEm
           ))}
         </PillScroller>
 
+        {/* One region for the directory read. It carries both ends, and the
+            empty case is a loaded message rather than a status that mounts
+            already holding text - a region born with text is not announced. The
+            skeleton list is aria-hidden and aria-busy now, so it is not a second
+            live region announcing the same load. */}
+        <ListStatusAnnouncer
+          testId="status-home-vendors"
+          state={loading ? "loading" : "ready"}
+          loading={te ? "వెండర్లు లోడ్ అవుతున్నాయి." : "Loading vendors."}
+          loaded={filteredVendors.length === 0
+            ? (te ? "వెండర్లు లోడ్ అయ్యాయి. ఈ ఎంపికకు ఇంకా జాబితా ఏదీ లేదు." : "Vendors loaded. No listings in this filter yet.")
+            : (te ? `వెండర్లు లోడ్ అయ్యాయి: ${filteredVendors.length}.` : `Vendors loaded: ${filteredVendors.length}.`)}
+        />
+
         {/* Vendors Grid */}
-        {loading ? <CardSkeletonList n={3} />
+        {loading ? <CardSkeletonList n={3} announce={false} />
           : filteredVendors.length === 0 ? (
             /* Honest empty state: nothing is listed for this filter yet, and we
                say exactly that instead of inventing vendor cards. The artwork
                is drawn here, not a stock photo. */
-            <div className="mv-empty mt-2" role="status">
+            <div className="mv-empty mt-2">
               <svg className="mv-empty__art" width="74" height="74" viewBox="0 0 96 96" fill="none" aria-hidden="true">
                 <path d="M16 40h64l-6-14H22l-6 14Z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
                 <path d="M20 40v34h56V40" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
