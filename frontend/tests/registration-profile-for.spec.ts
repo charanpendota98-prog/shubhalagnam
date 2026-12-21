@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {fillGateFields} from "./helpers/register-fields";
 import {localeHref} from "./locale-href";
 
 /**
@@ -33,7 +34,7 @@ for(const c of cases)test(`submitted profile_for follows "${c.who}"`,async({page
  const listed=page.locator('#profile-listed-by');
  if(c.asked){await expect(listed).toBeVisible();await expect(listed).toHaveValue('');if(c.listed)await listed.selectOption(c.listed);}
  else await expect(listed).toHaveCount(0);
- await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');
+ await page.getByLabel('Password (minimum 8 characters)',{exact:true}).fill('synthetic-test-only');await fillGateFields(page,'en');
  await page.getByLabel('Choose a photo from your gallery',{exact:true}).setInputFiles('tests/fixtures/synthetic-profile.jpg');
  await page.getByRole('checkbox',{name:/I have permission to upload this photo/}).check();
  await page.locator('#registration-consent').check();
