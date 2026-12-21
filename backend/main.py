@@ -14943,6 +14943,88 @@ def api_admin_audit(request: Request, event: str = "", limit: int = 100, since: 
             "message_telugu": f"🧾 {len(items)} audit records"}
 
 
+# Fields staff may correct on a member's record, and members may not. Gender is
+# here because it decides who is shown to whom: a member flipping it themselves is
+# an abuse vector, so a member asks and an admin makes the change, with a trail.
+ADMIN_CORRECTABLE_FIELDS = {"gender"}
+
+# The same normalisation the register form's value goes through. Kept beside the
+# admin correction rather than shared, because the registration path is live and
+# this route must never change what registration accepts.
+_GENDER_WORDS = {
+    "Bride": ("bride", "female", "f", "అమ్మాయి", "వధువు", "woman", "girl"),
+    "Groom": ("groom", "male", "m", "అబ్బాయి", "వరుడు", "man", "boy"),
+}
+
+
+def _normalise_gender_word(value: str) -> str:
+    clean = str(value or "").strip().lower()
+    for canonical, words in _GENDER_WORDS.items():
+        if clean in words or canonical.lower() in clean:
+            return canonical
+    raise HTTPException(400, {
+        "reason": "GENDER_VALUE_INVALID",
+        "message_en": "Gender must be Bride or Groom.",
+        "message_te": "వధువు లేదా వరుడు ఎంచుకోండి.",
+    })
+
+
+@app.post("/api/admin/profile/{tsap_id}/correction")
+def api_admin_profile_correction(payload: dict, request: Request, tsap_id: str):
+    """Staff-only correction of a field a member cannot change themselves.
+
+    Every correction writes an admin_correction row through the same trail the
+    member's own edits use, naming the actor, so a record can always say who changed
+    it and when. Partner preferences are derived from gender, so they are
+    regenerated - but only where the member never set them: a member's own numbers
+    are theirs and a correction must leave them exactly as they were.
+    """
+    role = require_admin(request)
+    session_item = CONTROL_AUTH.session(request) or {}
+    actor = "control:" + str(session_item.get("username") or role)
+
+    field = str((payload or {}).get("field") or "").strip()
+    if field not in ADMIN_CORRECTABLE_FIELDS:
+        raise HTTPException(400, {
+            "reason": "FIELD_NOT_CORRECTABLE",
+            "message_en": "That field cannot be corrected here.",
+            "message_te": "ఈ ఫీల్డ్ ఇక్కడ సరిచేయలేరు.",
+            "correctable": sorted(ADMIN_CORRECTABLE_FIELDS),
+        })
+
+    clean_id = str(tsap_id or "").strip().upper()
+    user = _find_user(clean_id)
+    if not user:
+        raise HTTPException(404, f"Profile {clean_id} not found")
+
+    value = _normalise_gender_word((payload or {}).get("value"))
+    before_value = str(user.get(field) or "")
+    if before_value == value:
+        return {"success": True, "changed": False, "tsap_id": clean_id, "field": field,
+                "from": before_value, "to": value, "preferences": "unchanged"}
+
+    snapshot = copy.deepcopy(user)
+    user[field] = value
+    preferences = "kept_member_choice"
+    if not str((user.get("partner_preferences") or {}).get("saved_at") or "").strip():
+        user["partner_preferences"] = _generate_default_preferences(user)
+        preferences = "regenerated"
+
+    if not _persist_core_state():
+        user.clear()
+        user.update(snapshot)
+        raise HTTPException(503, "The correction could not be saved safely. Nothing was changed.")
+
+    try:
+        PROFILE_HISTORY.record_update(clean_id, snapshot, user, actor=actor, source="admin",
+                                      event="admin_correction", fields=[field, "partner_preferences"])
+    except Exception:
+        logging.getLogger("tsap").warning("admin correction trail row failed for %s", clean_id)
+
+    return {"success": True, "changed": True, "tsap_id": clean_id, "field": field,
+            "from": before_value, "to": value, "preferences": preferences, "actor": actor}
+
+
 @app.get("/api/admin/profile-history/{tsap_id}")
 def api_admin_profile_history(request: Request, tsap_id: str, limit: int = 100):
     """Who changed which field on this profile, and when.
