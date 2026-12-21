@@ -39,7 +39,10 @@ for (const lang of ['en', 'te'] as const) {
 
       await pill.click();
       await expect(page).toHaveURL(/\/login/);
-      await expect(page.getByLabel(/phone/i).first()).toBeVisible();
+      // The field's id, not its label: the label is "Mobile Number (10 digits)" in
+      // English and carries no Latin word at all in Telugu, so /phone/i matches
+      // neither and the assertion failed on a correct page.
+      await expect(page.locator('#login-phone')).toBeVisible();
     });
   }
 
@@ -63,7 +66,10 @@ for (const lang of ['en', 'te'] as const) {
       await expect(login, `drawer login link at ${width}`).toBeVisible();
       await login.click();
       await expect(page).toHaveURL(/\/login/);
-      await expect(page.getByLabel(/phone/i).first()).toBeVisible();
+      // The field's id, not its label: the label is "Mobile Number (10 digits)" in
+      // English and carries no Latin word at all in Telugu, so /phone/i matches
+      // neither and the assertion failed on a correct page.
+      await expect(page.locator('#login-phone')).toBeVisible();
     });
   }
 }
