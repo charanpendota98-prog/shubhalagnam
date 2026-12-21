@@ -34,8 +34,13 @@ export default function WeddingPhotoHero() {
             <span>MANA VIVAHA</span>
           </div>
           <p className="wedding-eyebrow">
-            MANA VIVAHA <span aria-hidden="true"> / </span> {te ? "తెలుగు హృదయాల కోసం" : "FOR TELUGU HEARTS"}
+            {te ? "మన వివాహ" : "MANA VIVAHA"} <span aria-hidden="true"> / </span> {te ? "తెలుగు హృదయాల కోసం" : "FOR TELUGU HEARTS"}
           </p>
+          {/* Phones: the name, and nothing else, above the H1. The phone composition hides the
+              eyebrow above (it carries a tagline, and the phone keeps decoration after the task),
+              which left the name nowhere above the fold on either home page. A visitor who has
+              never seen the mark should know whose site this is before the hero copy works. */}
+          <p className="wedding-editorial__brand-eyebrow">{te ? "మన వివాహ" : "Mana Vivaha"}</p>
           <h1>
             {te ? "పెళ్లి సంబంధాలు." : "Marriage alliances."}
             <br />

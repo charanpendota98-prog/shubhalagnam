@@ -9,6 +9,23 @@ import { apiGet, apiPost, clearAuth, getToken, getTsapId, setToken } from "./api
 
 export type Session = { tsapId: string; token: string; authenticated: boolean; ready: boolean };
 
+/*
+ * Names from the API, and the trap in the fallback.
+ *
+ * /api/auth/verify returns `user` built by safe_user, and safe_user writes the name as
+ * `u.get("full_name", "—")`. That default fires only when the KEY IS MISSING, not when the
+ * value is empty: a record with full_name "" arrives as "" and every consumer that reads
+ * `user.full_name || "—"` gets an empty string to render, not a dash. The two cases are
+ * different in the data and identical-looking in the code, so check both:
+ *
+ *   const name = typeof user?.full_name === "string" ? user.full_name.trim() : "";
+ *   const shown = name || "—";
+ *
+ * Do not assume the dash means "no name": it means "no key". Twenty pending members on the
+ * production store carry a name today, so this is about future records and about any path
+ * that writes a user without the key.
+ */
+
 type SessionProbeResult = { valid?: boolean; tsap_id?: string } | null;
 
 // One shared in-flight probe per page. The header, the page and React's
