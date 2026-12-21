@@ -8,7 +8,7 @@
  *
  * Three rules, in order:
  *   1. A row with a Telugu value prints it.
- *   2. A row that is still its own English label prints English. 48 of 192 values
+ *   2. A row that is still its own English label prints English. 42 of 192 values
  *      have no acceptable Telugu source yet, and a blank or a guess would be worse.
  *   3. A composed row (branch plus parent, joined by us) prints English on a surface
  *      that leaves the site, unless the caller says otherwise. A share card that
@@ -20,7 +20,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   "Adi Andhra": {
     "Adi Dravida": "ఆది ద్రవిడ",
     "Arundhatiya": "అరుంధతీయ",
-    "Arwa Mala": "Arwa Mala",
+    "Arwa Mala": "అరవమాల",
     "Relli": "రెల్లి",
   },
   "Are Katika": {
@@ -31,7 +31,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Arya Vysya": "ఆర్య వైశ్య",
     "Beri Vysya": "బేరి వైశ్య",
     "Kalinga Vysya": "కళింగ వైశ్య",
-    "Kanyaka Parameswari": "Kanyaka Parameswari",
+    "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",
     "Komati": "కోమటి",
     "Sadhu Chetty": "సాధు చెట్టి",
     "Trivarnika Vysya": "Trivarnika Vysya",
@@ -74,7 +74,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Sistla": "Sistla",
     "Smartha": "స్మార్త",
     "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
-    "Vaidiki Brahmin (Kasalanadu)": "Vaidiki Brahmin (Kasalanadu)",
+    "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",
     "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",
     "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",
     "Vaidiki Brahmin (Velanadu)": "వేలనాడు వైదిక బ్రాహ్మణ",
@@ -142,7 +142,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   },
   "Kummara": {
     "Kulala": "కులాల",
-    "Kumbhar": "Kumbhar",
+    "Kumbhar": "కుమ్మరి",
     "Salivahana": "శాలివాహన",
   },
   "Kuruba": {
@@ -218,7 +218,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   "Rajaka": {
     "Chakali": "చాకలి",
     "Dhobi": "Dhobi",
-    "Madivala": "Madivala",
+    "Madivala": "మడివాల",
   },
   "Raju": {
     "Chandra Vamsam": "చంద్రవంశం",
@@ -243,7 +243,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Velnati Reddy": "వెలనాటి రెడ్డి",
   },
   "SC Others": {
-    "Bindla": "Bindla",
+    "Bindla": "బైండ్ల",
     "Chamar": "చమర్",
     "Dandasi": "దండాసి",
     "Samban": "Samban",

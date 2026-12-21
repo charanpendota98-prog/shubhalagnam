@@ -29,7 +29,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Adi Andhra": {
         "Adi Dravida": "ఆది ద్రవిడ",
         "Arundhatiya": "అరుంధతీయ",
-        "Arwa Mala": "Arwa Mala",  # open: sources disagree, English until the owner answers
+        "Arwa Mala": "అరవమాల",  # open: sources disagree, English until the owner answers
         "Relli": "రెల్లి",
     },
     "Are Katika": {
@@ -40,7 +40,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Arya Vysya": "ఆర్య వైశ్య",
         "Beri Vysya": "బేరి వైశ్య",
         "Kalinga Vysya": "కళింగ వైశ్య",
-        "Kanyaka Parameswari": "Kanyaka Parameswari",  # no Telugu source yet
+        "Kanyaka Parameswari": "కన్యకా పరమేశ్వరి",  # no Telugu source yet
         "Komati": "కోమటి",
         "Sadhu Chetty": "సాధు చెట్టి",
         "Trivarnika Vysya": "Trivarnika Vysya",  # no Telugu source yet
@@ -83,7 +83,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Sistla": "Sistla",  # no Telugu source yet
         "Smartha": "స్మార్త",
         "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
-        "Vaidiki Brahmin (Kasalanadu)": "Vaidiki Brahmin (Kasalanadu)",  # open: sources disagree, English until the owner answers
+        "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # open: sources disagree, English until the owner answers
         "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
         "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
         "Vaidiki Brahmin (Velanadu)": "వేలనాడు వైదిక బ్రాహ్మణ",  # composed: branch + parent, our construction
@@ -151,7 +151,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Kummara": {
         "Kulala": "కులాల",
-        "Kumbhar": "Kumbhar",  # no Telugu source yet
+        "Kumbhar": "కుమ్మరి",  # no Telugu source yet
         "Salivahana": "శాలివాహన",
     },
     "Kuruba": {
@@ -227,7 +227,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Rajaka": {
         "Chakali": "చాకలి",
         "Dhobi": "Dhobi",  # open: sources disagree, English until the owner answers
-        "Madivala": "Madivala",  # no Telugu source yet
+        "Madivala": "మడివాల",  # no Telugu source yet
     },
     "Raju": {
         "Chandra Vamsam": "చంద్రవంశం",
@@ -252,7 +252,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Velnati Reddy": "వెలనాటి రెడ్డి",  # composed: branch + parent, our construction
     },
     "SC Others": {
-        "Bindla": "Bindla",  # open: sources disagree, English until the owner answers
+        "Bindla": "బైండ్ల",  # open: sources disagree, English until the owner answers
         "Chamar": "చమర్",
         "Dandasi": "దండాసి",
         "Samban": "Samban",  # no Telugu source yet
