@@ -13,6 +13,7 @@ import Link from "@/components/LocaleLink";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useLang } from "@/lib/lang";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 
 type Page = { slug: string; title_en: string; title_te: string; body_en: string; body_te: string;
   photos: string[]; tags: string[]; updated_at: string };
@@ -85,7 +86,15 @@ export default function CmsPage() {
     <div className="mv-editorial-workspace max-w-3xl mx-auto px-4 py-8">
       <Link href="/" className="text-xs font-bold text-[#7A0C2E]">← {te ? "హోమ్" : "Home"}</Link>
       {!p && <h1 className="mt-4 text-2xl font-bold text-maroon">{te ? "సమాచార పేజీ" : "Information Page"}</h1>}
-      {loadState === "loading" && <p role="status">{te ? "లోడ్ అవుతోంది…" : "Loading…"}</p>}
+      {/* One region for the whole read. The loading line used to be a
+          role="status" that unmounted with the spinner, so the page said
+          "Loading…" and then nothing at all - on a shared profile link over a
+          slow connection that is indistinguishable from a page that failed. */}
+      <ListStatusAnnouncer
+        state={loadState === "loading" ? (missing ? "error" : "loading") : loadState === "failed" || missing ? "error" : p ? "ready" : "idle"}
+        loading={te ? "ఈ పేజీ లోడ్ అవుతోంది." : "Loading this page."}
+        loaded={te ? `పేజీ లోడ్ అయింది: ${displayTitle}.` : `Page loaded: ${displayTitle}.`}
+      />
       {missing && <p role="status" className="mt-6 text-gray-600">{te ? "ఈ పేజీ దొరకలేదు." : "This page was not found."}</p>}
       {loadState === "failed" && <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
         <p>{te ? "పేజీని కన్ఫర్మ్ చేయలేకపోయాం. ఇది పేజీ ప్రచురించలేదని అర్థం కాదు." : "The page could not be confirmed. This does not mean it is unpublished."}</p>

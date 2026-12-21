@@ -318,3 +318,54 @@ for (const lang of ["en", "te"] as Lang[]) {
     expect(region).toContain('role="status"');
   });
 }
+
+/* ------------------------------------------- the public CMS page, worst case */
+
+/**
+ * /p/[slug] is the page reached from a shared link. It used to say "Loading…"
+ * in a role="status" that unmounted with the spinner, so a screen reader user
+ * heard the start and then nothing - on a slow connection indistinguishable
+ * from a page that failed.
+ *
+ * Proved here on the page itself, not only on the component: the component
+ * passing does not prove the page uses it correctly.
+ */
+for (const lang of ["en", "te"] as Lang[]) {
+  test(`public page announces loading and what loaded ${lang}`, async ({ page }) => {
+    await page.addInitScript((l: string) => localStorage.setItem("tsap_lang", l), lang);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let released = false;
+    await page.route("**/api/**", (route) => route.fulfill({ json: { success: true, pages: [] } }));
+    await page.route("**/api/cms/pages/**", async (route) => {
+      if (!released) await gate;
+      return route.fulfill({
+        json: {
+          success: true,
+          page: {
+            slug: "fictional-page",
+            title_en: "Fictional page",
+            title_te: "ఫిక్షనల్ పేజీ",
+            body_en: "Body text for the fictional page.",
+            body_te: "ఫిక్షనల్ పేజీ విషయం.",
+            photos: [],
+            tags: [],
+            updated_at: "2026-12-01",
+          },
+        },
+      });
+    });
+
+    await page.goto(localeHref("/p/fictional-page", lang));
+    const region = page.getByTestId("list-status");
+    await expect(region).toHaveText(lang === "en" ? "Loading this page." : "ఈ పేజీ లోడ్ అవుతోంది.");
+    await expect(region).toHaveAttribute("data-state", "loading");
+
+    released = true;
+    release();
+    const title = lang === "en" ? "Fictional page" : "ఫిక్షనల్ పేజీ";
+    await expect(region).toHaveText(lang === "en" ? `Page loaded: ${title}.` : `పేజీ లోడ్ అయింది: ${title}.`);
+    await expect(region).toHaveAttribute("data-state", "ready");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
+  });
+}
