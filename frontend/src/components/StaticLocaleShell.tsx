@@ -137,11 +137,13 @@ export const viewport: Viewport = {
 };
 
 export default function SiteShell({
-  children, initialLang = "te", shareKitPrice = null,
+  children, initialLang = "te", shareKitPrice = null, vendorsListed = false,
 }: Readonly<{
   children: React.ReactNode; initialLang?: "te" | "en";
   /** Resolved on the server in the layout so the price is in the served HTML. */
   shareKitPrice?: number | null;
+  /** True only when the directory API confirmed at least one live listing. */
+  vendorsListed?: boolean;
 }>) {
   return (
     <html lang={initialLang === "en" ? "en-IN" : "te-IN"} data-lang={initialLang}>
@@ -153,10 +155,10 @@ export default function SiteShell({
         <LangProvider initialLang={initialLang}>
           <LocaleAnchor href="#main-content" className="skip-link">{initialLang === "te" ? "ప్రధాన విషయానికి వెళ్లండి" : "Skip to main content"}</LocaleAnchor>
           <SiteAmbience />
-          <SiteHeader />
+          <SiteHeader vendorsListed={vendorsListed} />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
-          <SiteFooter shareKitPrice={shareKitPrice} />
+          <SiteFooter shareKitPrice={shareKitPrice} vendorsListed={vendorsListed} />
           <SupportBot />
           <StickyCTA />
           <PWA />

@@ -3,6 +3,7 @@ import Link from "@/components/LocaleLink";
 
 import { useEffect, useRef, useState } from "react";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { vendorNavItems } from "@/lib/vendors-empty.mjs";
 import { useSession, logout } from "@/lib/auth";
 import { apiGet } from "@/lib/api";
 import { Duo, useDuo } from "@/lib/duo";
@@ -119,12 +120,17 @@ const NAV_DESKTOP_MORE: NavItem[] = [
 /* 🔒 Admin (/admin, /growth, /admin/photos) is DELIBERATELY not linked anywhere in public UI
    (anti-scam) — team opens it by direct URL + X-Admin-Key only. */
 
-export default function SiteHeader() {
+export default function SiteHeader({ vendorsListed = false }: { vendorsListed?: boolean } = {}) {
   const duo = useDuo();
   const pathname = baseLocalePath(useBasePathname() || "/");
   const router = useLocaleRouter();
   const { lang } = useLang();
   const te = lang === "te";
+  /* The directory is a vendor-acquisition page until the first listing is live, so it
+     is not offered to members in the menu until the API confirms one. The entry
+     returns by itself on that first listing; there is no flag to remember. */
+  const desktopMoreItems = vendorNavItems(NAV_DESKTOP_MORE, vendorsListed) as NavItem[];
+  const mobileMoreItems = vendorNavItems(NAV_MOBILE_MORE, vendorsListed) as NavItem[];
   const [studiosOpen, setStudiosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -462,7 +468,7 @@ export default function SiteHeader() {
               inert={!moreOpen}
               className={`absolute right-0 top-full mt-1.5 w-64 max-h-[min(75vh,36rem)] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gold/30 p-2 transition-all duration-200 z-50 ${moreOpen ? "visible opacity-100 translate-y-0" : "invisible pointer-events-none opacity-0 translate-y-2"}`}
             >
-              {NAV_DESKTOP_MORE.map((item) => (
+              {desktopMoreItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -588,7 +594,7 @@ export default function SiteHeader() {
                     <ChevronDown className="h-4 w-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
                   </summary>
                   <div className="space-y-1 px-1 pb-1">
-                    {NAV_MOBILE_MORE.map(menuLink)}
+                    {mobileMoreItems.map(menuLink)}
                   </div>
                 </details>
                 <div className="flex justify-center pt-3">

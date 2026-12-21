@@ -25,6 +25,12 @@ type Cat = { key: string; en: string; te: string; icon: string; count?: number }
 type Vendor = any;
 const EMPTY_VENDOR_LIST: Vendor[] = [];
 
+/* One sentence for a directory that has no listings yet. It says what the page is and
+   what it is waiting for, instead of counting eighteen empty categories at a couple
+   who came looking for a photographer. The vendor offer below it is unchanged. */
+const NO_LISTINGS_LEAD_TE = "ఇది మన వివాహ వెండర్ జాబితా. ఇంకా ఒక్క వ్యాపారం నమోదు కాలేదు — మొదటి జాబితా ఇక్కడ కనిపించిన రోజు ఈ పేజీ డైరెక్టరీ అవుతుంది.";
+const NO_LISTINGS_LEAD_EN = "This is the Mana Vivaha vendor list. No business is listed yet; the day the first listing appears here, this page becomes the directory.";
+
 type InitialDirectory = {
   directory?: any | null;
   packages?: any | null;
@@ -94,6 +100,12 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
     ? item.te || item.en
     : englishText(item.en, item.key.replace(/_/g, " "));
 
+  /* A confirmed zero, with no filter applied, is the only state that counts as "this
+     directory has no listings". A filtered zero, a failed read, or an unknown read is a
+     different message and keeps the normal page. */
+  const directoryEmpty = !loading && !listError && !cat && !district && !q.trim()
+    && typeof data?.total === "number" && data.total === 0 && vendors.length === 0;
+
   const copy = (t: string, k: string) => {
     navigator.clipboard?.writeText(t);
     setCopied(k);
@@ -110,9 +122,11 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
                 <Store aria-hidden="true" className="mr-2 inline h-6 w-6 text-gold" /><Duo en="Wedding Vendors" te="పెళ్లి వెండర్లు" /> — <span className="text-gold">{duo("everything for your wedding, one place", "పెళ్లికి కావాల్సినవన్నీ ఒకేచోట")}</span>
               </>}
           lead={<>{typeof promoKitPrice === "number" && typeof listingStart === "number" ? <>
-                {te
-                  ? "విందు భోజనం • ఫోటోగ్రఫీ • వీడియోగ్రఫీ • అలంకరణలు • కళ్యాణ మండపం • టెంట్ హౌస్ • పండిత్ • జ్యువెలరీ • పెళ్లి దుస్తులు • మేకప్ • మెహందీ • డీజే/బ్యాండ్ • ఆహ్వానాలు • కార్లు • ప్లానర్స్ • కేక్ • బహుమతులు • హనీమూన్ — 18 వర్గాలు."
-                  : "Catering • Photography • Videography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Bridal Wear • Makeup • Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories."}
+                {directoryEmpty
+                  ? (te ? NO_LISTINGS_LEAD_TE : NO_LISTINGS_LEAD_EN)
+                  : (te
+                    ? "విందు భోజనం • ఫోటోగ్రఫీ • వీడియోగ్రఫీ • అలంకరణలు • కళ్యాణ మండపం • టెంట్ హౌస్ • పండిత్ • జ్యువెలరీ • పెళ్లి దుస్తులు • మేకప్ • మెహందీ • డీజే/బ్యాండ్ • ఆహ్వానాలు • కార్లు • ప్లానర్స్ • కేక్ • బహుమతులు • హనీమూన్ — 18 వర్గాలు."
+                    : "Catering • Photography • Videography • Decorations • Function Hall • Tent House • Pandit • Jewellery • Bridal Wear • Makeup • Mehendi • DJ/Band • Invitations • Cars • Planners • Cake • Gifts • Honeymoon — 18 categories.")}
                 <br />
                 {te ? <><b>ప్రమోషన్ కిట్ మరియు జాబితా ప్యాకేజీలు వేర్వేరు.</b> {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} ఒక రోజు పరిధి ఉన్న ప్రైవేట్ షేర్ కిట్ (అనుమతి తర్వాత 1 రోజు యాక్సెస్; జాబితా కాదు); డైరెక్టరీ జాబితా ప్యాకేజీ {typeof listingStart === "number" ? `₹${listingStart}` : listingStart} నుంచి. బయటి పోస్టింగ్ లేదా ఎంతమంది చూస్తారనే హామీ లేదు.</> : <><b>Promotion kits and listing packages are different.</b> The {typeof promoKitPrice === "number" ? `₹${promoKitPrice}` : promoKitPrice} one-day private share-ready kit includes access for one day after approval and is not a directory listing; directory-listing packages start at {typeof listingStart === "number" ? `₹${listingStart}` : listingStart}. External posting or reach is not guaranteed.</>}
               </> : <>{te ? "ప్యాకేజీ ధరలను నిర్ధారించలేకపోయాం. తాజా ధరలు, నిబంధనలు వచ్చిన తర్వాతే ఎంపిక చేసుకోండి. బయటి పోస్టింగ్ లేదా ఎంతమంది చూస్తారనే హామీ లేదు." : "Package prices could not be confirmed. Wait for current prices and terms before choosing. External posting and reach are not guaranteed."}</>}</>}
@@ -122,8 +136,8 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
               <LocaleAnchor href="#packages" className="rounded-full bg-white/10 border border-white/25 px-4 py-2 text-xs font-bold">
                 {te ? "ప్రకటన ప్యాకేజీలు" : "Ad packages"}
               </LocaleAnchor></>}
-          footer={<div className="flex flex-wrap gap-2 text-[11px]"><span className="mv-stage__chip">{cats.length ? (te ? `${cats.length} విభాగాలు` : `${cats.length} ${cats.length === 1 ? "category" : "categories"}`) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
-            <span className="mv-stage__chip">{typeof data?.total === "number" ? (te ? `${data.total} వెండర్లు నమోదు` : `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed`) : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span>
+          footer={<div className="flex flex-wrap gap-2 text-[11px]">{!directoryEmpty && <><span className="mv-stage__chip">{cats.length ? (te ? `${cats.length} విభాగాలు` : `${cats.length} ${cats.length === 1 ? "category" : "categories"}`) : (te ? "కన్ఫర్మ్ అవ్వలేదు" : "Unconfirmed")}</span>
+            <span className="mv-stage__chip">{typeof data?.total === "number" ? (te ? `${data.total} వెండర్లు నమోదు` : `${data.total} ${data.total === 1 ? "vendor" : "vendors"} listed`) : (te ? "వెండర్ల సంఖ్య కన్ఫర్మ్ అవ్వలేదు" : "Vendor count unconfirmed")}</span></>}
             <span className="mv-stage__chip">{te ? "చెల్లింపు‌తో చేసే జాబితా రివ్యూ, ఐడీ వెరిఫికేషన్ కాదు" : "Payment/listing review is not identity verification"}</span>
             <span className="mv-stage__chip">{te ? "రిక్వెస్ట్‌లు డాష్‌బోర్డ్‌లో నమోదవుతాయి" : "Enquiries are recorded in the dashboard"}</span></div>}
           className="mv-stage--plainfoot"
@@ -131,8 +145,9 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
       </section>
 
       <div className="max-w-7xl mx-auto px-4">
-        {/* FILTERS */}
-        <section className="mt-6 bg-white rounded-3xl border border-gold/30 card-shadow p-4">
+        {/* FILTERS — a rail of eighteen categories with nothing behind it is a directory
+            advertising stock it does not have, so it waits for the first listing. */}
+        {!directoryEmpty && <section className="mt-6 bg-white rounded-3xl border border-gold/30 card-shadow p-4">
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-pressed={!cat} onClick={() => setCat("")}
               className={`px-3 py-1.5 rounded-full text-[12px] font-bold border ${!cat ? "maroon-gradient text-white border-transparent" : "border-maroon/20 text-maroon"}`}>
@@ -161,18 +176,18 @@ export default function VendorsPage({ initial }: { initial?: InitialDirectory })
               ))}
             </div>
           )}
-        </section>
+        </section>}
 
         {packageState !== "ready" && <p role={packageState === "failed" ? "alert" : "status"} className="mt-4 rounded-xl border border-amber-300 bg-white p-4">{te ? "Package ధరలు ఇంకా కన్ఫర్మ్ అవ్వలేదు. పాత ధరగా అనుకోవద్దు." : "Package prices are not yet confirmed. Do not rely on a previous price."}</p>}
         {listError && <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-white p-4"><p>{te ? "Vendors కన్ఫర్మ్ చేయలేకపోయాం. ఇది ఖాళీ లిస్ట్ కాదు." : "Vendors could not be confirmed. This is not an empty result."}</p><button type="button" onClick={() => setAttempt(n => n + 1)} className="font-bold underline">{te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}</button></div>}
         {/* DIRECTORY */}
         <section className="mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {!directoryEmpty && <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-maroon text-lg min-w-0">
               {cat ? <><VendorCategoryIcon slug={cat} className="mr-1.5 inline h-5 w-5 align-[-0.2em]" />{cats.find((c) => c.key === cat) ? categoryName(cats.find((c) => c.key === cat)!) : cat.replace(/_/g, " ")}</> : te ? "అన్ని వెండర్లు" : "All vendors"}{listError ? (te ? " · కన్ఫర్మ్ అవ్వలేదు" : " · Unconfirmed") : ""}
             </h2>
             {loading && <span className="text-[11px] text-gray-500 shrink-0"><LoaderCircle aria-hidden="true" className="mr-1 inline h-3 w-3 animate-spin" />{duo("loading…", "లోడ్ అవుతోంది…")}</span>}
-          </div>
+          </div>}
 
           {!loading && !listError && vendors.length === 0 && (
             <div className="mt-4 bg-white rounded-3xl border border-gold/30 p-6 text-center">
