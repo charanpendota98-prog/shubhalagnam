@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChartNoAxesColumnIncreasing } from "lucide-react";
 import { apiGet } from "@/lib/api";
+import ListStatusAnnouncer from "@/components/ListStatusAnnouncer";
 import { useLang } from "@/lib/lang";
 
 type Side = { total: number; pending: number; accepted: number; declined?: number; expired?: number };
@@ -83,28 +84,32 @@ export default function MemberActivity({ tsapId }: { tsapId: string }) {
   }, [load]);
 
   if (!tsapId) return null;
-  if (read !== "ready" || !data) return (
-    <section className="px-4" aria-label={te ? "మీ కార్యకలాపాలు" : "Your activity"}>
-      <div className="mv-surface mv-surface__body space-y-3">
-        <h2 className="mv-surface__title mv-surface__title--ink"><ChartNoAxesColumnIncreasing aria-hidden="true" className="inline-block h-[1em] w-[1em]" /> {te ? "మీ కార్యకలాపాలు" : "Your activity"}</h2>
-        {read === "loading" ? <p role="status" className="text-sm text-slate-600">{te ? "మీ కార్యకలాపాల వివరాలు తెస్తున్నాం…" : "Loading your activity…"}</p> : <>
-          <p role="alert" className="text-sm text-rose-700">{te ? "మీ కార్యకలాపాల వివరాలు రాలేదు. ఇవి సున్నా అని కాదు." : "Your activity could not be loaded. This does not mean there is no activity."}</p>
-          <button type="button" className="min-h-11 rounded-xl border border-maroon/30 px-3 py-2 text-sm font-bold text-maroon" onClick={() => void load()}>{te ? "కార్యకలాపాల వివరాలు మళ్లీ తెప్పించండి" : "Retry activity"}</button>
-        </>}
-      </div>
-    </section>
-  );
-
-  const sent = data.sent || {};
-  const received = data.received || {};
-
+  const sent = (data?.sent || {}) as Side;
+  const received = (data?.received || {}) as Side;
+  // One return on purpose: the live region must survive the loading-to-ready
+  // transition. With two returns it remounted, and a live region that is
+  // replaced announces nothing however correct its text is.
   return (
     <section className="px-4" aria-label={te ? "మీ కార్యకలాపాలు" : "Your activity"}>
       <div className="mv-surface mv-surface__body">
-        <h2 className="mv-surface__title mv-surface__title--ink">
-          <ChartNoAxesColumnIncreasing aria-hidden="true" className="inline-block h-[1em] w-[1em]" /> {te ? "మీ కార్యకలాపాలు" : "Your activity"}
-        </h2>
-
+        <h2 className="mv-surface__title mv-surface__title--ink"><ChartNoAxesColumnIncreasing aria-hidden="true" className="inline-block h-[1em] w-[1em]" /> {te ? "మీ కార్యకలాపాలు" : "Your activity"}</h2>
+        <ListStatusAnnouncer
+          testId="status-member-activity"
+          state={read === "loading" ? "loading" : read === "error" ? "error" : "ready"}
+          loading={te ? "మీ కార్యకలాపాల వివరాలు తెస్తున్నాం…" : "Loading your activity…"}
+          loaded={
+            data
+              ? te ? `కార్యకలాపాలు లోడ్ అయ్యాయి: ${data.responded} సమాధానాలు.` : `Activity loaded: ${data.responded} responses.`
+              : ""
+          }
+        />
+        {read !== "ready" || !data ? (
+          <div className="space-y-3">
+            <p role="alert" className="text-sm text-rose-700">{te ? "మీ కార్యకలాపాల వివరాలు రాలేదు. ఇవి సున్నా అని కాదు." : "Your activity could not be loaded. This does not mean there is no activity."}</p>
+            <button type="button" className="min-h-11 rounded-xl border border-maroon/30 px-3 py-2 text-sm font-bold text-maroon" onClick={() => void load()}>{te ? "కార్యకలాపాల వివరాలు మళ్లీ తెప్పించండి" : "Retry activity"}</button>
+          </div>
+        ) : (
+          <>
         <p className="mt-1 text-[11px] text-slate-600">
           {te ? "మీరు పంపినవి" : "Sent"} {sent.total || 0} · {te ? "అందినవి" : "Received"} {received.total || 0}
         </p>
@@ -158,6 +163,8 @@ export default function MemberActivity({ tsapId }: { tsapId: string }) {
         <p className="mt-3 rounded-xl bg-[#fffaf3] p-3 text-[11px] leading-relaxed text-slate-600">
           {te ? data.note_te : data.note_en}
         </p>
+          </>
+        )}
       </div>
     </section>
   );
