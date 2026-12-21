@@ -13,8 +13,8 @@
 {"id":"PAY-006","lang":"te","message":"పేమెంట్ ఫెయిల్ అయింది","expect_type":"card","expect_card":"payment_failed"}
 {"id":"PAY-007","lang":"te","message":"నా పేమెంట్ ఫెయిల్","expect_type":"card","expect_card":"payment_failed"}
 {"id":"PAY-008","lang":"tenglish","message":"payment fail aindi","expect_type":"card","expect_card":"payment_failed"}
-{"id":"PAY-009","lang":"te","message":"నా డబ్బులు తిరిగి కావాలి","expect_type":"did_you_mean","expect_card":"refund_policy"}
-{"id":"PAY-010","lang":"tenglish","message":"naa dabbulu tirigi kavali","expect_type":"did_you_mean","expect_card":"refund_policy"}
+{"id":"PAY-009","lang":"te","message":"నా డబ్బులు తిరిగి కావాలి","expect_type":"card","expect_card":"refund_policy"}
+{"id":"PAY-010","lang":"tenglish","message":"naa dabbulu tirigi kavali","expect_type":"card","expect_card":"refund_policy"}
 {"id":"ACC-001","lang":"en","message":"how do I delete my account","expect_type":"card","expect_card":"account_delete"}
 {"id":"ACC-002","lang":"te","message":"ఖాతా తొలగించాలంటే ఏం చేయాలి","expect_type":"card","expect_card":"account_delete"}
 {"id":"ACC-003","lang":"te","message":"నా ఖాతా డిలీట్ చేయాలి","expect_type":"card","expect_card":"account_delete"}

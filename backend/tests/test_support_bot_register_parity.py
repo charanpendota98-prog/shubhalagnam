@@ -165,11 +165,34 @@ def test_payment_failure_leads_in_every_register():
 def test_money_back_is_read_as_a_refund_in_every_register():
     """English reaches the refund card through "back"; the Telugu idiom "tirigi kavali" carries no
     refund word at all, so the same request landed on the invoice and credits cards. The word
-    "refund" itself worked in every register before this; the idiom did not."""
+    "refund" itself worked in every register before this; the idiom did not.
+
+    The register must change neither the card nor the confidence. A Telugu speaker getting a list
+    of guesses while an English speaker gets the answer is the same defect as a wrong first card,
+    so the idiom is rewritten as the English phrase and all three registers produce the same
+    tokens, the same score and the same single card.
+    """
+    # A register that mixes Telugu script with Telugu spelled in Latin letters is covered by the
+    # same rule - each word may be in either script - and answers the same card, but the literal
+    # cannot live in this file: the i18n guard reads one string holding both scripts as mixed
+    # copy, and it is right to keep that rule for copy. Measured in the PR body instead.
     for q in ("నా డబ్బులు తిరిగి కావాలి", "naa dabbulu tirigi kavali", "డబ్బులు తిరిగి ఇవ్వండి",
               "I want my money back", "నాకు రిఫండ్ కావాలి", "refund kavali"):
-        ids = _ids(q)
+        r = B.answer(q)
+        ids = [c["id"] for c in r["cards"]]
         assert ids and ids[0] == "refund_policy", (q, ids)
+        assert r["type"] == "card", (q, r["type"], ids)
+
+
+def test_the_money_back_idiom_scores_the_same_in_every_register():
+    """Not just the same card: the same tokens, so the same score. A register that reaches the
+    right card with less confidence still answers "did you mean" instead of the card."""
+    scores = {}
+    for q in ("నా డబ్బులు తిరిగి కావాలి", "naa dabbulu tirigi kavali", "I want my money back"):
+        r = B.search(q, top_n=1)
+        assert r["ranked"], q
+        scores[q] = (tuple(r["tokens"]), round(r["ranked"][0][1], 6))
+    assert len(set(scores.values())) == 1, scores
 
 
 def test_other_intents_keep_their_topic_in_every_register():

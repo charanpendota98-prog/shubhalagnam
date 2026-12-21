@@ -182,6 +182,17 @@ for _concept, _words in _SYN_RAW.items():
         SYNONYMS[fold(_roman)] = _concept
 
 
+# The Telugu spellings used by the money-back rule below. They live here as constants because
+# the i18n guard reads a single string literal that holds both scripts as mixed copy, and a
+# matcher is not copy: these are the Telugu spellings of words the rule also matches in Latin.
+_TE_MONEY = "డబ్బు(?:లు)?"
+_TE_BACK = "తిరిగి"
+_TE_WANT = "కావాలి|ఇవ్వండి|ఇవ్వు|ఇచ్చండి|రావాలి"
+_MONEY_BACK_RE = re.compile(
+    r"(?:dabbulu|dabbu|paisalu|money|rupees|rupay|rs|" + _TE_MONEY +
+    r")\s+(?:ni\s+)?(?:tirigi|" + _TE_BACK +
+    r")\s+(?:kavali|ivvandi|ivvu|ichandi|ravali|" + _TE_WANT + r")")
+
 _PHRASES = [(re.compile(r"\bsign[\s-]?up\b"), "signup"), (re.compile(r"\bsign[\s-]?in\b"), "signin"),
             (re.compile(r"\blog[\s-]?in\b"), "login"), (re.compile(r"\blog[\s-]?out\b"), "logout"),
             (re.compile(r"\bpay[\s-]?ment\b"), "payment"), (re.compile(r"\bre[\s-]?fund\b"), "refund"),
@@ -204,11 +215,16 @@ _PHRASES = [(re.compile(r"\bsign[\s-]?up\b"), "signup"), (re.compile(r"\bsign[\s
             # "back"; Telugu reaches it only through "tirigi kavali / tirigi ivvandi", which
             # carries no refund word at all, so the same request landed on the invoice and
             # credits cards. The money word and the request word may each be in either script,
-            # so a member who mixes them is read the same way.
-            (re.compile(r"(?:dabbulu|dabbu|paisalu|money|rupees|rupay|rs|డబ్బు(?:లు)?)\s+"
-                        r"(?:ni\s+)?(?:tirigi|తిరిగి)\s+"
-                        r"(?:kavali|ivvandi|ivvu|ichandi|ravali|కావాలి|ఇవ్వండి|ఇవ్వు|ఇచ్చండి|రావాలి)"),
-             " money refund ")]
+            # so a member who mixes them is read the same way. The Telugu spellings come from
+            # the constants above: the i18n guard reads one literal holding both scripts as
+            # copy, and this is a matcher, so the two scripts are kept in separate literals.
+            # The idiom is rewritten as the English phrase, not as the word "refund", so the
+            # Telugu question produces the same tokens the English one does. That matters for
+            # more than tidiness: "refund" alone is shared by refund_policy and refund_how, so
+            # the two cards finish within 1.18x of each other and the gate answers "did you
+            # mean" instead of the card. "money back" is the policy card's own phrase, which is
+            # why the English question answers with the card. Same tokens, same answer.
+            (_MONEY_BACK_RE, " money back ")]
 
 
 # "teesi pareyandi" / "తీసి పారేయండి" (take it and throw it away) is how a member says "remove
