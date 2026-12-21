@@ -2765,6 +2765,15 @@ def guarded_profile_photo(filename: str, request: Request):
                 # P1-9: the member's own per-viewer grant counts exactly like an
                 # approved photo-access request; nothing else about this route changes.
                 has_signed_or_granted_access = True
+            elif viewer_id and any(
+                    PROFILE_GRANTS.active_grant(oid, viewer_id, PROFILE_GRANTS.FIELD_PHOTO) is not None
+                    for oid in owner_ids if oid):
+                # A live per-viewer grant is her approval of this viewer, whatever her
+                # photo_private switch says. That switch is the older "private until I
+                # approve a request" setting; a member who granted a viewer from the
+                # grants page has approved that viewer more specifically, and the page
+                # has to be able to render what the route will serve.
+                has_signed_or_granted_access = True
         except Exception:
             has_signed_or_granted_access = False
 
@@ -2814,7 +2823,7 @@ def guarded_profile_photo(filename: str, request: Request):
     if not is_owner:
         # The file is about to be served to someone who is not the member. Record it
         # before the bytes leave, so a read that happens is a read she can see.
-        _record_photo_read(owner_ids, viewer_id, signed_link_claims)
+        _record_photo_read(owner_ids, viewer_id, signed_link_claims, private_photo=is_private)
     # A member photograph is never publicly cacheable, whatever its approval state: the
     # member's own browser may keep it and nothing between the member and the server may.
     # Only standalone CMS media, which no member owns, keeps the public cache.
@@ -2828,7 +2837,8 @@ def guarded_profile_photo(filename: str, request: Request):
     return FileResponse(path, headers=headers)
 
 
-def _record_photo_read(owner_ids, viewer_id: str, signed_link_claims=None) -> None:
+def _record_photo_read(owner_ids, viewer_id: str, signed_link_claims=None,
+                       private_photo: bool = False) -> None:
     """Record one photo read, naming who read it and how they got in.
 
     A member's photo reaches someone who is not her in three ways, and until now only
@@ -2861,7 +2871,13 @@ def _record_photo_read(owner_ids, viewer_id: str, signed_link_claims=None) -> No
         owners = [owner] if owner else []
     else:
         viewer = str(viewer_id or "").strip().upper()
-        surface = "photo_public"
+        # The surface says how the viewer got in, because the sentence the member reads
+        # is built from it: "every signed-in member can see it" is true of a public
+        # photo and false of one she granted to this viewer alone.
+        granted = bool(private_photo) and bool(viewer) and any(
+            PROFILE_GRANTS.active_grant(owner, viewer, PROFILE_GRANTS.FIELD_PHOTO) is not None
+            for owner in owners)
+        surface = "photo" if granted else "photo_public"
     if not viewer or viewer in owners:
         return
     for owner in owners:
@@ -5061,12 +5077,19 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
     pub["about_myself"] = sanitize_public_text(user.get("about_myself", ""))
     pub["family_details"] = sanitize_public_text(user.get("family_details", ""))
     private_photo = bool(user.get("photo_private") or user.get("privacy_mode") == "private")
+    # A member who granted THIS viewer her photo from her grants page has approved that
+    # viewer, whatever her older "private until I approve a request" switch says. Without
+    # this, a granted viewer was served the bytes by /photos and shown a blurred card by
+    # the page: the grant worked and looked like it had not.
+    _granted_photo_viewer = bool(authenticated_id) and (
+        PROFILE_GRANTS.active_grant(user.get("tsap_id"), authenticated_id,
+                                    PROFILE_GRANTS.FIELD_PHOTO) is not None)
     raw_photo_values = user.get("photo_urls", []) if isinstance(user.get("photo_urls"), list) else []
     approved_photos = [spotlight._profile_photo_url(value) for value in raw_photo_values]
     approved_photos = [value for value in approved_photos if value]
     primary_photo = spotlight._profile_photo_url(user.get("photo_url"))
     public_photos = (approved_photos or ([primary_photo] if primary_photo else [])) \
-        if user.get("photo_status") == "approved" and not private_photo else []
+        if user.get("photo_status") == "approved" and (not private_photo or _granted_photo_viewer) else []
     visible_photos = public_photos if not is_owner else [
         value for value in [primary_photo, *approved_photos] if value
     ]
@@ -5084,7 +5107,7 @@ def search_profile(tsap_id: str, viewer_id: Optional[str] = None, request: Reque
         pub["voice_private"] = _voice_is_private(user)
     # Privacy flag lives at both levels so any consumer reads the same value:
     # the search response root and the profile object itself.
-    pub["is_photo_blur"] = bool(private_photo and not is_owner)
+    pub["is_photo_blur"] = bool(private_photo and not is_owner and not _granted_photo_viewer)
     pub["selfie_verified"] = bool(user.get("selfie_verified", False))
     pub["id_verified"] = bool(user.get("id_verified", False))
     pub["id_verification_method"] = user.get("id_verification_method", "") if pub["id_verified"] else ""
