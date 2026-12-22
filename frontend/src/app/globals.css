@@ -4011,8 +4011,10 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
   .brand-header .brand-name-telugu { display: none; }
   /* With the wordmark gone the logo is the whole brand, so the link must keep
      the logo's width: the actions group does not shrink, and without this the
-     flex row squeezes the brand link to zero and the logo stops being tappable. */
-  .brand-header .header-home { flex: 0 0 auto; min-width: 40px; }
+     flex row squeezes the brand link to zero and the logo stops being tappable.
+     44px, not 40: at 40x44 the brand was the only tappable in the header under
+     44 in both dimensions, and it is the way home from every page. */
+  .brand-header .header-home { flex: 0 0 auto; min-width: 44px; }
 }
 /* At 320-519 one row cannot hold the brand, the compact language toggle, the
    login and register pills and the menu button: measured in Telugu the actions
