@@ -49,6 +49,21 @@ export function unquote(lit) {
   return body.replace(/\\(["'`\\])/g, "$1").replace(/\\n/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/** Extract Telugu-side literals with source positions from the pair forms scanSource understands. */
+export function extractTeluguSlots(text) {
+  const slots = [];
+  for (const shape of PAIR_SHAPES) {
+    shape.re.lastIndex = 0;
+    let m;
+    while ((m = shape.re.exec(text))) {
+      const a = unquote(m[1]);
+      const b = unquote(m[2]);
+      slots.push({ text: shape.order === "te-en" ? a : b, index: m.index, shape: shape.name });
+    }
+  }
+  return slots;
+}
+
 export function englishRatio(text) {
   const words = (text.match(LATIN_WORD) || []).map((w) => w.toLowerCase());
   const teWords = text.split(/\s+/).filter((w) => TELUGU.test(w)).length;

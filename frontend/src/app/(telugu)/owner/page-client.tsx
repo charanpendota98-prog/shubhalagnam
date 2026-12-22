@@ -181,8 +181,8 @@ export default function OwnerPage() {
     <div className="mx-auto max-w-4xl px-4 py-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-rose-200 pb-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[#7A0C2E]"><Crown aria-hidden="true" className="h-6 w-6 shrink-0 text-[#B8860B]" />{te ? "Owner Control & Business Hub" : "Owner Control & Business Hub"}</h1>
-          <p className="text-[11px] text-slate-500">{te ? "Official Owner Management Console — Mana Vivaha" : "Official Owner Management Console — Mana Vivaha"}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[#7A0C2E]"><Crown aria-hidden="true" className="h-6 w-6 shrink-0 text-[#B8860B]" />{te ? "Owner Control & వ్యాపార కేంద్రం" : "Owner Control & Business Hub"}</h1>
+          <p className="text-[11px] text-slate-500">{te ? "మన వివాహ అధికారిక Owner Management Console" : "Official Owner Management Console — Mana Vivaha"}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold ${d ? "bg-emerald-50 text-emerald-800 border-emerald-300" : "bg-amber-50 text-amber-900 border-amber-300"}`}>
@@ -218,7 +218,7 @@ export default function OwnerPage() {
       {!sessionUser && (
         <div className="mt-4 flex flex-wrap gap-2">
           <input value={key} onChange={(e) => setKey(e.target.value)} type="password" autoComplete="off"
-            placeholder={te ? "One-time emergency admin key (memory only)" : "One-time emergency admin key (memory only)"} aria-label="Admin key"
+            placeholder={te ? "ఒకసారి మాత్రమే ఉపయోగించే అత్యవసర admin key (memoryలో మాత్రమే)" : "One-time emergency admin key (memory only)"} aria-label="Admin key"
             className="min-w-0 flex-1 rounded-2xl border px-3 py-2 font-mono text-sm" />
           <button type="button" onClick={() => void load(key)} disabled={busy || !key}
             className="rounded-2xl bg-[#7A0C2E] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">
