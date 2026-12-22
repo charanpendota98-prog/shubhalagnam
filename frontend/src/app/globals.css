@@ -3861,10 +3861,29 @@ html[data-lang="te"] .wedding-editorial-theme .route-frame[data-route="channels"
 /* The search card holds its settled desktop height from first paint. Its markup arrives in the
    document stream after the hero has painted, and without a reserved height the section grows when
    it lands (card 187 -> 455, section 922 -> 1190 at 1280), which moves the hero image and scores
-   ~0.94 CLS on a slow connection. 455 is the rendered height at every width from 1024 up; below
-   768 the card is taller (501 at 768, 790 at 767, 853 at 480-600, 914 at 390), so this reserves
-   nothing that is not already there. */
+   ~0.94 CLS on a slow connection.
+
+   The reserve is the card's NATURAL height at each width, not the tallest it ever gets. Measured on
+   the live tree dd05420d, unmodified, seven widths:
+     1024 -> 455   1280 -> 455   1300 -> 455   1320 -> 455
+     1322 -> 417   1366 -> 417   1440 -> 417   1920 -> 417
+   The card loses 38px between 1320 and 1322, so a flat 455 is 38px too tall above 1322 and leaves an
+   empty band inside the card's bottom padding on exactly the laptop widths people use. This version
+   reserves 455 only in the band where the card is 455, and 417 above it, so it is a no-op at rest at
+   every width measured while still holding the space before the markup lands.
+
+   Correction to the number this block shipped with: the earlier claim that the card is 455 at 1339
+   and 1440 was measured on builds that already carried the reserve, so 455 there was the reserve
+   reading itself rather than the card's natural height.
+
+   Below 1024 there is no rule. The mobile card is taller (501 at 768, 790 at 767, 853 at 480-600,
+   914 at 390 by the earlier measurement) and 390 is fixed and confirmed by another lane. */
+@media (min-width:1024px) and (max-width:1321px){
 .home-search-card{min-height:455px;}
+}
+@media (min-width:1322px){
+.home-search-card{min-height:417px;}
+}
 .wedding-editorial__search>.home-search-card>div:first-child{display:flex;}
 .home-search-card__heading{display:flex;gap:12px;align-items:center;}
 .home-search-card__heading>span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #d8c39f;border-radius:14px;background:#f5ecd9;color:#6d1631;flex-shrink:0;}
