@@ -865,6 +865,9 @@ function RequiredProfilePhoto({
   consentError,
   onChoose,
   onRetake,
+  onRetry,
+  retryBusy,
+  canRetry,
   onPrivacyChange,
   onPhotoConsentChange,
 }: {
@@ -880,6 +883,14 @@ function RequiredProfilePhoto({
   onChoose: (file?: File) => void;
   /** Called before the picker opens from a server rejection, so the reason clears. */
   onRetake: () => void;
+  /**
+   * Send the same form again. Offered only when the refusal was the check itself failing
+   * rather than the photo: then another photo is the one thing that cannot help, and the
+   * action the message asks for is a retry that did not exist anywhere in the panel.
+   */
+  onRetry: () => void;
+  retryBusy: boolean;
+  canRetry: boolean;
   onPrivacyChange: (isPrivate: boolean) => void;
   onPhotoConsentChange: (confirmed: boolean) => void;
 }) {
@@ -977,6 +988,20 @@ function RequiredProfilePhoto({
       {error ? (
         <div className="mx-4 mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 sm:mx-5">
           <p className={`text-xs font-semibold leading-relaxed text-rose-800 ${te ? "telugu" : ""}`} role="alert">{error}</p>
+          {/* When the check itself could not run, the retry comes first: it is what the
+              sentence above asks for, and it is the only control that can succeed. The
+              photo picker stays underneath for the member whose photo really is the
+              problem - demoted, not deleted. */}
+          {canRetry ? (
+            <button type="button" onClick={onRetry} disabled={preparing || retryBusy}
+              data-testid="register-face-retry"
+              className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-[#5E0824] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 sm:w-auto">
+              <Rocket aria-hidden="true" className="h-4 w-4" />
+              {retryBusy
+                ? (te ? "మళ్లీ ప్రయత్నిస్తోంది…" : "Trying again…")
+                : (te ? "ఇప్పుడే మళ్లీ ప్రయత్నించండి" : "Try again now")}
+            </button>
+          ) : null}
           <button type="button" onClick={() => { onRetake(); galleryRef.current?.click(); }} disabled={preparing || submitting}
             className="mt-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#7A0C2E]/30 bg-white px-3 py-1.5 text-[11px] font-black text-[#7A0C2E] hover:bg-rose-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
             <Camera aria-hidden="true" className="h-3.5 w-3.5" />{te ? "మరో ఫోటో ఎంచుకోండి" : "Choose another photo"}
@@ -1157,6 +1182,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   // A photo the server rejected, shown on the photo card rather than only in the
   // page banner. Cleared the moment a new photo is chosen.
   const [photoServerError, setPhotoServerError] = useState("");
+  /**
+   * Why the server refused the photo, not only what it said.
+   *
+   * A photo the member can fix (blurry, two faces, a screenshot) and a check that could
+   * not run at all look the same in the message, and they need opposite controls: the
+   * first wants another photo, the second wants the same form sent again. Measured on a
+   * 503 FACE_CHECK_UNAVAILABLE, the panel offered only "choose another photo" under a
+   * sentence saying the photo was not the problem - a member doing the obvious thing
+   * replaced a photo that was fine and got the same failure.
+   */
+  const [photoServerReason, setPhotoServerReason] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [refLocked, setRefLocked] = useState("");
   const [passkeyPw, setPasskeyPw] = useState("");
@@ -1383,6 +1419,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     if (!file) return;
     setPhotoPreparing(true);
     setPhotoServerError("");
+    setPhotoServerReason("");
     setPhotoErrorCode(null);
     setPhotoSelected(false);
     setPhotoFile(null);
@@ -1886,6 +1923,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             ? String(detail.message_telugu || detail.te || detail.message_en || "")
             : String(detail.message_en || detail.en || detail.message_telugu || "");
           setPhotoServerError(photoMessage || registrationFailureMessage(d, te));
+          setPhotoServerReason(reason);
           setErrs([]);
           setStep(5);
           window.requestAnimationFrame(() => {
@@ -3104,7 +3142,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 photoConsent={!!f.photo_consent_confirmed}
                 consentError={errFor("photo_consent")}
                 onChoose={selectProfilePhoto}
-                onRetake={() => setPhotoServerError("")}
+                onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
+                onRetry={() => { void executeSubmit(regMode === "quick"); }}
+                retryBusy={busy}
+                canRetry={photoServerReason === "FACE_CHECK_UNAVAILABLE"}
                 onPrivacyChange={(isPrivate) => set("photo_private", isPrivate)}
                 onPhotoConsentChange={(confirmed) => set("photo_consent_confirmed", confirmed)}
               />
@@ -3722,7 +3763,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       photoConsent={!!f.photo_consent_confirmed}
                       consentError={errFor("photo_consent")}
                       onChoose={selectProfilePhoto}
-                      onRetake={() => setPhotoServerError("")}
+                      onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
+                      onRetry={() => { void executeSubmit(false); }}
+                      retryBusy={busy}
+                      canRetry={photoServerReason === "FACE_CHECK_UNAVAILABLE"}
                       onPrivacyChange={(isPrivate) => set("photo_private", isPrivate)}
                       onPhotoConsentChange={(confirmed) => set("photo_consent_confirmed", confirmed)}
                     />
