@@ -779,8 +779,12 @@ def clean(value: Any, max_len: int = 200, field: str = "", allow_newlines: bool 
     s = _TAG_RE.sub("", s)
     if _SCRIPT_RE.search(s):
         s = _SCRIPT_RE.sub("", s)
+        # The event keeps its shape, never the text. This path runs on member notes,
+        # public complaints and profile references, so a stored sample would copy
+        # someone's own words into a second store the complaint record never agreed
+        # to. Length is enough to tell a stray token from a pasted document.
         ABUSE["events"].append({"at": datetime.utcnow().isoformat(), "kind": "sanitize_xss",
-                                "where": field or "input", "data": {"sample": s[:40]}})
+                                "where": field or "input", "data": {"chars": len(original)}})
     s = s.replace("\r\n", "\n").replace("\r", "\n")
     if not allow_newlines:
         s = s.replace("\n", " ")

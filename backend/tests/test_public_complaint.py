@@ -239,3 +239,60 @@ def test_review_closure_save_failure_leaves_ticket_open(client, monkeypatch):
     assert r.status_code == 503, r.text
     monkeypatch.setattr(E, "_LOADED_PATH", None)
     assert [t["ticket_id"] for t in E.list_admin_tickets("open")] == [made["reference"]]
+
+
+def test_a_quoted_script_token_keeps_the_complaint_but_not_a_telemetry_sample(client, monkeypatch):
+    """Someone quoting page source is a normal complaint, not a leak.
+
+    The sanitizer still strips the token and still records that it fired, because
+    staff need to see that a message arrived with markup in it. What it must not
+    do is keep the words around that token: the complaint record is where a
+    person's complaint lives, and the abuse counters are not.
+    """
+    sent = []
+    monkeypatch.setattr(email_channel, "send_email", lambda *args: sent.append(args))
+    marker = "ZZSYNTHTELEMETRY"
+    body = _complaint(
+        subject="The complaint form page is broken",
+        message=("%s The page source I copied showed onclick= and the form would not send." % marker),
+        profile_reference="REF-%s" % marker,
+    )
+    before = len(hardening.ABUSE["events"])
+    r = client.post("/api/complaints", json=body)
+    assert r.status_code == 200, r.text
+    made = r.json()
+    assert marker in made["copy"]["message"]
+
+    ticket = [t for t in E.list_admin_tickets("all") if t["ticket_id"] == made["reference"]][0]
+    stored = ticket["messages"][0]["text"]
+    assert marker in stored
+    assert "onclick=" not in stored
+    assert ticket["profile_reference"] == "REF-%s" % marker
+
+    events = list(hardening.ABUSE["events"])[before:]
+    assert any(e.get("kind") == "sanitize_xss" for e in events), "the sanitizer event must still be recorded"
+    assert "message" in {e.get("where") for e in events if e.get("kind") == "sanitize_xss"}
+    rendered = repr(events)
+    assert marker not in rendered
+    assert "onclick=" not in rendered
+
+    snap = client.get("/api/admin/abuse", headers=ADMIN)
+    assert snap.status_code == 200, snap.text
+    assert marker not in snap.text and "onclick=" not in snap.text
+    assert sent == []
+
+
+def test_the_sanitizer_telemetry_keeps_no_input_text_at_all():
+    """Every field that goes through clean() shares this path, so the guard is here.
+
+    Verification notes, rejection reasons and public complaints all pass through
+    it; one stored sample would be enough to put private prose in an admin view.
+    """
+    before = len(hardening.ABUSE["events"])
+    out = hardening.clean("A private sentence mentioning onload= in passing.", 200, "verification_note")
+    assert "onload=" not in out and out.startswith("A private sentence")
+    events = list(hardening.ABUSE["events"])[before:]
+    assert events, "the event itself must survive the change"
+    for event in events:
+        assert set((event.get("data") or {})) == {"chars"}
+    assert "A private sentence" not in repr(events)
