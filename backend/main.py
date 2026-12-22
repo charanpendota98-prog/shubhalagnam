@@ -4630,6 +4630,8 @@ async def register(
         if _face_box:
             _staff_hints["photo_subject_region"] = "face_box"
         if not photo_verdict["ok"]:
+            photo_reject_log.record(photo_verdict["reason"], photo_verdict["checks"],
+                                    surface="register", photo_bytes=photo_data)
             raise HTTPException(422, {
                 "reason": photo_verdict["reason"],
                 "message_en": photo_verdict["en"],
@@ -4640,10 +4642,10 @@ async def register(
             })
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
-            photo_reject_log.log_reject(text_verdict["reason"],
-                                        {**photo_verdict.get("checks", {}), **text_verdict.get("checks", {}),
-                                         "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
-                                        stage="text")
+            photo_reject_log.record(text_verdict["reason"],
+                                    {**photo_verdict.get("checks", {}), **text_verdict.get("checks", {}),
+                                     "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
+                                    surface="register", photo_bytes=photo_data)
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
                 "message_en": text_verdict["en"],
@@ -4658,10 +4660,10 @@ async def register(
         # is unchanged: photo quality, then text, then face.
         face_verdict = _face_verdict_early or await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"]:
-            photo_reject_log.log_reject(face_verdict["reason"],
-                                        {**photo_verdict.get("checks", {}), **face_verdict.get("checks", {}),
-                                         "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
-                                        stage="face")
+            photo_reject_log.record(face_verdict["reason"],
+                                    {**photo_verdict.get("checks", {}), **face_verdict.get("checks", {}),
+                                     "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
+                                    surface="register", photo_bytes=photo_data)
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
@@ -4679,6 +4681,9 @@ async def register(
         try:
             photo_data = sanitize_photo(photo_data, photo_verdict["checks"]["format"])
             photo_verdict["checks"]["sanitized_bytes"] = len(photo_data)
+            # The denominator: an accepted photo is what turns a refusal into a rate.
+            photo_reject_log.record(photo_verdict["reason"], photo_verdict["checks"],
+                                    surface="register", outcome="accepted", photo_bytes=photo_data)
         except ValueError:
             raise HTTPException(422, {
                 "reason": "PHOTO_SANITIZE_FAILED",
@@ -11172,7 +11177,8 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     verdict = validate_photo(data, file.filename or "")
     if not verdict["ok"]:
         # A refused upload is never stored, so this row is the only record it happened.
-        photo_reject_log.log_reject(verdict["reason"], verdict.get("checks"))
+        photo_reject_log.record(verdict["reason"], verdict.get("checks"), surface="replace",
+                                member_id=_tid, photo_bytes=data)
         raise HTTPException(422, {"reason": verdict["reason"], "en": verdict["en"],
                                   "te": verdict["te"],
                                   "message_telugu": f"📸 {verdict['te']}",
@@ -11181,9 +11187,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     if _tid:
         text_verdict = await run_in_threadpool(check_photo_text, data)
         if not text_verdict["ok"]:
-            photo_reject_log.log_reject(text_verdict["reason"],
-                                        {**verdict.get("checks", {}), **text_verdict.get("checks", {})},
-                                        stage="text")
+            photo_reject_log.record(text_verdict["reason"],
+                                    {**verdict.get("checks", {}), **text_verdict.get("checks", {})},
+                                    surface="replace", member_id=_tid, photo_bytes=data)
             raise HTTPException(422, {
                 "reason": text_verdict["reason"], "en": text_verdict["en"], "te": text_verdict["te"],
                 "message_en": text_verdict["en"],
@@ -11193,9 +11199,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
         verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, data)
         if not face_verdict["ok"]:
-            photo_reject_log.log_reject(face_verdict["reason"],
-                                        {**verdict.get("checks", {}), **face_verdict.get("checks", {})},
-                                        stage="face")
+            photo_reject_log.record(face_verdict["reason"],
+                                    {**verdict.get("checks", {}), **face_verdict.get("checks", {})},
+                                    surface="replace", member_id=_tid, photo_bytes=data)
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "en": face_verdict["en"], "te": face_verdict["te"],
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
@@ -11211,6 +11217,8 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     try:
         data = sanitize_photo(data, verdict["checks"]["format"])
         verdict["checks"]["sanitized_bytes"] = len(data)
+        photo_reject_log.record(verdict["reason"], verdict["checks"], surface="replace",
+                                member_id=_tid, outcome="accepted", photo_bytes=data)
     except ValueError:
         raise HTTPException(422, {
             "reason": "PHOTO_SANITIZE_FAILED",
@@ -11308,6 +11316,8 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
     try:
         data = sanitize_photo(data, verdict["checks"]["format"])
         verdict["checks"]["sanitized_bytes"] = len(data)
+        photo_reject_log.record(verdict["reason"], verdict["checks"], surface="selfie",
+                                member_id=u.get("tsap_id"), outcome="accepted", photo_bytes=data)
     except ValueError:
         raise HTTPException(422, {
             "reason": "PHOTO_SANITIZE_FAILED",
