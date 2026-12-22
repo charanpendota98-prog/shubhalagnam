@@ -5566,10 +5566,37 @@ def _must_have_that_matches_nobody(user: dict, must_have) -> str:
 
 
 def _evaluate_partner_preferences_match(user: dict, prefs: dict, candidate: dict) -> tuple:
-    """Apply explicit hard filters and return factual preference checks, never a score."""
+    """Apply explicit hard filters and return factual preference checks, never a score.
+
+    What the boolean means, because the name says something else: it is
+    ELIGIBILITY, not fit. A candidate outside a selected community, district or
+    salary band can still come back True with that check marked "not_met" in the
+    list, so a caller that needs "meets what the member asked for" must read the
+    checks and not the flag. This was learned the hard way in /api/search, where
+    a filter built on the flag kept exactly the profiles the member excluded.
+
+    The prefs keys are the stored schema, not the search filter names: castes,
+    sub_castes, districts, states, marital_statuses, min_salary, height_min,
+    height_max, diet, caste_no_bar, age_min, age_max. A prefs dict written with
+    "caste" or "district" is silently ignored here, which is why the search
+    fixture has to use the names the save route writes.
+    """
     user = user if isinstance(user, dict) else {}
     prefs = prefs if isinstance(prefs, dict) else {}
     candidate = candidate if isinstance(candidate, dict) else {}
+    # A preferences dict this function cannot read fails OPEN: an unrecognised key is
+    # skipped, no check is emitted for it, and the candidate comes back eligible as if
+    # the member had never set it. Singular "caste"/"district" instead of the stored
+    # "castes"/"districts" hid a member's community choices from every caller this way.
+    # One log line names what was not understood, so the next occurrence is findable
+    # from the log instead of from a fixture that happened to disagree.
+    _SINGULAR_ALIASES = {"caste": "castes", "sub_caste": "sub_castes", "district": "districts",
+                         "state": "states", "marital_status": "marital_statuses"}
+    _unreadable = sorted(k for k in prefs if k in _SINGULAR_ALIASES and not prefs.get(_SINGULAR_ALIASES[k]))
+    if _unreadable:
+        logging.getLogger("tsap").warning(
+            "partner preferences carry keys this evaluator does not read, so those selections are ignored: %s",
+            ", ".join(f"{k} (expected {_SINGULAR_ALIASES[k]})" for k in _unreadable))
     gender = str(user.get("gender", "")).strip().lower()
     opposite = {"groom", "male", "man"} if gender in {"bride", "female", "woman"} else {"bride", "female", "woman"}
     if str(candidate.get("gender", "")).strip().lower() not in opposite:
@@ -12081,6 +12108,7 @@ def advanced_search(
     salary_max: int = 0, height_min: str = "", height_max: str = "", dosham: Optional[str] = None,
     star: Optional[str] = None, rasi: Optional[str] = None, min_completeness: int = 0, exclude_viewed: bool = False,
     exclude_interested: bool = False, with_facets: bool = False,
+    include_outside_prefs: bool = False,
     family_type: Optional[str] = None, diet: Optional[str] = None, skip_same_gothram: bool = False,
     request: Request = None,
 ):
@@ -12339,6 +12367,45 @@ def advanced_search(
 
     viewer = _find_user(viewer_id) if viewer_id else None
 
+    # Saved partner preferences decide who is in this list, not only its order.
+    # A member who fills in caste, age and district and then sees a list that
+    # ignores all three has been told the form did nothing. Two guards keep this
+    # from becoming an empty page with no explanation: the explicit
+    # include_outside_prefs toggle (the page renders it as "Include matches
+    # outside my preferences"), and a fallback that keeps the unfiltered list and
+    # states the reason when nothing inside the preferences survives the filters
+    # already applied above. It stands down when the compatibility score is the
+    # ranker, for the same reason the other hard filter does: two rankers
+    # disagreeing about the pool is how a member is told nobody matches.
+    saved_prefs = (viewer or {}).get("partner_preferences") if viewer else None
+    saved_prefs = saved_prefs if isinstance(saved_prefs, dict) else {}
+    prefs_met: Dict[str, int] = {}
+    preferences = {"saved": bool(saved_prefs), "applied": False,
+                   "include_outside_requested": bool(include_outside_prefs), "reason": ""}
+    if not saved_prefs:
+        preferences["reason"] = "sign_in_required" if not viewer else "no_saved_preferences"
+    elif include_outside_prefs:
+        preferences["reason"] = "include_outside_requested"
+    elif not score_requested:
+        inside_prefs = []
+        for _candidate in items:
+            _ok, _checks = _evaluate_partner_preferences_match(viewer, saved_prefs, _candidate)
+            # `_ok` is eligibility, not "meets what the member asked for": a profile
+            # outside a stated caste still comes back eligible with that check marked
+            # not_met. Inside the preferences means every stated check is met, so the
+            # checks are read here rather than trusted to the eligibility flag.
+            _checks = [_chk for _chk in _checks if isinstance(_chk, dict)]
+            _missed = [_chk for _chk in _checks if _chk.get("status") == "not_met"]
+            if _ok and not _missed:
+                inside_prefs.append(_candidate)
+                prefs_met[str(_candidate.get("tsap_id") or "").strip().upper()] = sum(
+                    1 for _chk in _checks if _chk.get("status") == "met")
+        if inside_prefs:
+            items = inside_prefs
+            preferences["applied"] = True
+        else:
+            preferences["reason"] = "no_profile_inside_saved_preferences"
+
     # Sort raw matched profiles BEFORE expensive serialization/comparison (MV-018)
     score_by_id: Dict[str, dict] = {}
     if score_requested and viewer:
@@ -12366,6 +12433,12 @@ def advanced_search(
         items.sort(key=lambda u: not A11.is_boosted(u))
     else:
         items.sort(key=lambda u: str(u.get("created_at", "")), reverse=True)
+
+    if preferences["applied"]:
+        # Preferences are the primary key and the chosen sort breaks ties: sort()
+        # is stable, so this reorders only across preference-fit groups and never
+        # scrambles the order inside one.
+        items.sort(key=lambda u: -prefs_met.get(str(u.get("tsap_id") or "").strip().upper(), 0))
 
     total_matched = len(items)
     facets_payload = search_facets(items, 10) if with_facets else {}
@@ -12431,6 +12504,7 @@ def advanced_search(
             "sort": sort, "results": teaser_page, "teaser": True, "signin_required": True,
             "signin_cta_telugu": "పూర్తి ప్రొఫైల్స్ చూడాలంటే లాగిన్ చేయండి — నమోదు ఉచితం.",
             "filters": {}, "facets": {}, "gothram_exclusion": {},
+            "preferences": preferences,
             "legacy_porutham_sort_ignored": legacy_porutham_sort_ignored,
         }
     return {
@@ -12444,10 +12518,12 @@ def advanced_search(
                     "city": city, "verification_level": verification_level, "q": q,
                     "family_type": family_type, "skip_same_gothram": skip_same_gothram},
         "gothram_exclusion": gothram_exclusion,
+        "preferences": preferences,
         # Which rule produced this order, said in the response rather than left to
         # the reader. The page renders its Best fit / Newest control from this, so
         # a toggle and an order cannot disagree.
-        "ranking_basis": ("compatibility_score_v1" if score_by_id else
+        "ranking_basis": ("preferences_then_" if preferences["applied"] else "") +
+                         ("compatibility_score_v1" if score_by_id else
                           ("creation_time_descending" if sort == "new" else sort)),
         "compatibility_score_calculated": bool(score_by_id),
         "compatibility_score_version": "score-v1" if score_by_id else None,
