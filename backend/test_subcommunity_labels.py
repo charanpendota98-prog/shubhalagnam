@@ -15,6 +15,7 @@ Run: python backend/test_subcommunity_labels.py
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -31,6 +32,28 @@ CATALOGUE = BACKEND_DIR / "community_catalog.json"
 MAP_SOURCE = (BACKEND_DIR / "subcommunity_labels.py").read_text(encoding="utf-8")
 FRONTEND_MAP = BACKEND_DIR.parent / "frontend" / "src" / "lib" / "subcommunity-labels.ts"
 TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+#: The register, as signed off. The map is data and a name may change, but only by
+#: someone editing the values below in the same commit, which is the deliberate edit
+#: this guard asks for. A name edited in place, in one copy or in both, fails here.
+NAMES_FINGERPRINT = "547c9cbbaab8ec5b91d6a51efe705c746f5e1aa8839c08926e6cdfeafebd79b6"
+MAP_ROWS = 192
+NAMED_ROWS = 161
+ENGLISH_ROWS = (
+    "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
+    "Gopala", "Hatagar", "Hattikankana", "Illuvellani Kamma", "Kabbili", "Koitur",
+    "Lingadhari Balija", "Madiga Dasari", "Mala Ayawaru", "Muria", "Namdev Darji",
+    "Pandava Kalinga", "Penta Telaga", "Raju Balija", "Sadar", "Sadhu Balija",
+    "Samban", "Sarindla", "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya",
+    "Unnikankana", "Vaniyan", "Vanniyar Raju",
+)
+
+
+def names_fingerprint() -> str:
+    """One hash over every (parent, value, printed name) in the map, order-independent."""
+    rows = sorted((parent, value, L.telugu_for(parent, value)) for parent, value in L.ALL_VALUES)
+    return hashlib.sha256("\n".join("\t".join(row) for row in rows).encode("utf-8")).hexdigest()
+
 
 
 def catalogue_pairs():
@@ -173,6 +196,35 @@ class SubCommunityLabelTests(unittest.TestCase):
         )
         self.assertEqual(differing, [], "rows the two maps disagree on: %s" % differing)
 
+    def test_the_counts_are_the_ones_the_register_records(self) -> None:
+        """The count is the guard the row-by-row checks cannot be.
+
+        Set equality against the catalogue catches a row added or removed on one side
+        only. A row removed from both the map and the catalogue passes that check and
+        quietly shrinks what the site offers, so the register pins the numbers the names
+        were signed off at, and the list of rows that still print English, which is the
+        gap a member sees on the card. Filling one in is a deliberate edit here too.
+        """
+        self.assertEqual(len(L.ALL_VALUES), MAP_ROWS,
+                         "the map no longer carries the number of rows it was signed off with")
+        named = [(p, s) for p, s in L.ALL_VALUES if L.telugu_for(p, s) != s]
+        english = sorted(s for p, s in L.ALL_VALUES if L.telugu_for(p, s) == s)
+        self.assertEqual(len(named), NAMED_ROWS, "the number of rows printing Telugu changed")
+        self.assertEqual(len(english), len(ENGLISH_ROWS), "the number of rows printing English changed")
+        self.assertEqual(english, list(ENGLISH_ROWS),
+                         "the set of rows still printing English changed")
+
+    def test_a_name_cannot_change_without_editing_this_test(self) -> None:
+        """A changed name is a public statement about people's identity.
+
+        Every other check here compares the map to something that moves with it: the
+        catalogue, the frontend copy, the row count. A name edited in place satisfies all
+        of them, and a wrong community name is invisible on the card. This pins the whole
+        map to one hash, so a name can only change in a commit that also updates
+        NAMES_FINGERPRINT, where the change is in the diff for someone to read.
+        """
+        self.assertEqual(names_fingerprint(), NAMES_FINGERPRINT,
+                         "a sub-community name changed; if that was deliberate, update NAMES_FINGERPRINT")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
