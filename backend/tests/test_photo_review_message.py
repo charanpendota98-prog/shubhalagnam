@@ -1,12 +1,14 @@
 """The photo review response says what actually happens.
 
-Rejecting a photo stores the reason and shows it to the member on their own photo
-status screen. Nothing is sent to them at that moment: no email, WhatsApp, SMS or
-digest path touches a photo rejection. The endpoint used to answer "user కి reason
-వెళ్లింది" - the reason went to the user - which was not true, and staff reading it
-would believe the member had been told.
+Rejecting a photo stores the reason for the member's own photo screen and, when the
+account carries an email address, emails that reason to the member (the send itself
+is pinned in tests/test_photo_reject_mail.py). The endpoint used to answer "user కి
+reason వెళ్లింది" - the reason went to the user - which was not true, and staff
+reading it would believe the member had been told.
 
-This pins the honest wording, so the claim cannot drift back into a lie.
+The member below has no address on file, so the honest answer is that nothing was
+sent and why. This pins that wording, so the claim cannot drift back into a lie in
+either direction: not "sent" when it was not, and not silence when it was.
 """
 from __future__ import annotations
 
@@ -63,10 +65,10 @@ def _registered_member() -> dict:
 
 def test_rejection_response_does_not_claim_a_notification_was_sent():
     member = _registered_member()
-    queue = CLIENT.get("/api/admin/photos/pending", headers={"x-admin-key": os.environ["ADMIN_KEY"]})
+    queue = CLIENT.get("/api/admin/photos/pending", headers={"x-admin-key": H.ADMIN_KEY})
     assert queue.status_code == 200, queue.text
     row = next(item for item in queue.json()["queue"] if item["tsap_id"] == member["tsap_id"])
-    response = CLIENT.post("/api/admin/photos/review", headers={"x-admin-key": os.environ["ADMIN_KEY"]},
+    response = CLIENT.post("/api/admin/photos/review", headers={"x-admin-key": H.ADMIN_KEY},
                            json={"tsap_id": member["tsap_id"], "kind": "photo", "decision": "rejected",
                                  "revision": row["revision"], "reason": "Photo is blurry",
                                  "reason_te": "ఫోటో మసకగా ఉంది"})
@@ -74,9 +76,11 @@ def test_rejection_response_does_not_claim_a_notification_was_sent():
     body = response.json()
     message = body["message_telugu"]
     assert "వెళ్లింది" not in message, "the response must not claim the reason was sent to the member"
-    assert "నోటిఫికేషన్ పంపబడదు" in message, "it must say plainly that no notification is sent"
+    assert "మెయిల్ లేదు" in message, "it must say plainly that this account has no email address"
+    assert "ఏమీ పంపలేదు" in message, "it must say plainly that nothing was sent"
     assert "సేవ్" in message, "it must say where the reason actually goes"
-    assert "sent" not in body["message_en"].lower() or "no notification is sent" in body["message_en"].lower()
+    assert "no email address" in body["message_en"].lower(), "the English answer must say it too"
+    assert body["email"] == "no_address", "and the machine-readable field must agree"
     # The reason is stored for the member's own screen, which is what the message promises.
     stored = next(u for u in M.DB_USERS if u["tsap_id"] == member["tsap_id"])
     assert stored["photo_status"] == "rejected"
