@@ -172,6 +172,17 @@ live site (2026-12-19: load 13.05, swap 2,412MB, `/en/pricing` served "no plans"
 
 ## 3. Restore the data
 
+**If this box is already serving, stop the backend before you restore and start it again after.**
+The backend keeps the store in memory and writes that memory back on shutdown, unconditionally, so
+a restore into a data root that a live backend is holding is undone by that backend's own exit
+seconds later: the files are right, then they are not, and nothing logs an error. Stop it, restore,
+then start it. `ops/restore/test-restore-ordering.sh` proves the difference and fails if the order
+is put back the wrong way.
+
+On a cold box nothing is running and this costs you nothing. It matters on a second restore, on a
+box you are rebuilding over a deployment that is still up, or any time you restore without
+following section 7 from the beginning.
+
 ```sh
 # the key comes from the vault item named above, written to a mode-0600 file, never typed
 ./ops/restore/mv-restore.sh \
