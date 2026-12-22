@@ -36,9 +36,18 @@ FRAME_DARK = 28         # band mean kinda + center paina → frame undi
 
 REASONS = {
     "OK": ("Photo looks clear ✅", "ఫోటో స్పష్టంగా ఉంది ✅ — సిబ్బంది ఆమోదానికి వెళింది"),
-    "BAD_FORMAT": ("Not a valid photo file", "ఇది సరైన ఫోటో ఫైల్ కాదు — JPG/PNG/WebP పెట్టండి"),
+    # The corrupt case keeps its own words: an unreadable file is damaged, and saying so
+    # is the one thing that message must not lose when the small-file message stops
+    # borrowing them.
+    "BAD_FORMAT": ("This file could not be read — it may be damaged or corrupt. Send a JPG, PNG or WebP photo from your gallery.",
+                   "ఈ ఫైల్ తెరవలేకపోయాం — పాడై ఉండవచ్చు. మీ గ్యాలరీ నుంచి JPG/PNG/WebP ఫోటో పంపండి."),
     "TOO_BIG": ("Photo larger than 5 MB", "ఫోటో 5MB కన్నా పెద్దది — చిన్న ఫోటో పంపండి"),
-    "TOO_SMALL_FILE": ("Photo file is empty/corrupt", "ఫోటో ఖాళీగా లేదా పాడై ఉంది — మళ్లీ పంపండి"),
+    # A file under 4 KB is not empty and not corrupt: it is a small image. Saying it was
+    # damaged told the member something untrue about their own photo and gave them
+    # nothing to do about it, which is the same defect as calling a WhatsApp-compressed
+    # photo blurry.
+    "TOO_SMALL_FILE": ("This photo file is too small to show well. Send the original, or a larger copy of the same photo — the smallest we can accept is 4 KB.",
+                       "ఈ ఫోటో ఫైల్ చాలా చిన్నది — సరిగా కనిపించదు. అసలు ఫోటోను లేదా ఇదే ఫోటో పెద్ద కాపీని పంపండి — కనీసం 4 KB ఉండాలి."),
     # The English line said only "Image resolution too low" while the Telugu one
     # named the minimum; a member reading English was told the photo was wrong
     # without being told what would be right.
@@ -109,8 +118,6 @@ def sanitize_photo(data: bytes, image_format: str) -> bytes:
 
 def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> dict:
     checks: dict = {"bytes": len(data or b"")}
-    if not data or len(data) < MIN_BYTES:
-        return _fail("TOO_SMALL_FILE", checks)
     if len(data) > MAX_BYTES:
         return _fail("TOO_BIG", checks)
     try:
@@ -131,6 +138,15 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
         return _fail("BAD_FORMAT", checks)
     if min(w, h) < (300 if selfie else MIN_SIDE):
         return _fail("LOW_RES", checks)
+    # The byte floor is reported AFTER the resolution floor, and the order is the
+    # point: a file under MIN_BYTES is almost always also under MIN_SIDE, and "the
+    # picture is too small, send one at least 350 pixels on the shorter side" tells
+    # the member what to change. The byte message is left for the case it actually
+    # describes - a file that is small in bytes but large enough in pixels - where
+    # "send the original or a larger copy" is the useful instruction. Decoding a
+    # sub-4KB payload costs nothing, so nothing is protected by refusing it earlier.
+    if len(data) < MIN_BYTES:
+        return _fail("TOO_SMALL_FILE", checks)
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]
