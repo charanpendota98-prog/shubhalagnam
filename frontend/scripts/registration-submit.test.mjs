@@ -46,3 +46,21 @@ test("queued autosave cannot recreate a completed registration draft", () => {
  assert.match(source,/if \([^)]*registrationCompleteRef\.current[^)]*\) return/);
  assert.ok(source.indexOf("registrationCompleteRef.current = true") < source.indexOf("setResult(confirmation)"));
 });
+
+test("a submit the pre-hydration guard cancels is answered, not swallowed", () => {
+  const guard = fs.readFileSync(
+    path.join(process.cwd(), "src/app/(telugu)/register/page.tsx"),
+    "utf8",
+  );
+  // The guard must still cancel the native GET, and must now say why.
+  assert.match(guard, /e\.preventDefault\(\)/);
+  assert.match(guard, /mv-register-not-ready/);
+  assert.match(guard, /hint\("tapped"\)/);
+  assert.match(guard, /__mvRegisterTapped=true/);
+  // Both sentences ship in the first response, so the answer needs no React and no timer.
+  assert.match(source, /data-hint="waiting"/);
+  assert.match(source, /data-hint="tapped"/);
+  // Invisible until it is worth showing, and held long enough to be read after hydration.
+  assert.match(source, /hidden=\{ready && !held\}/);
+  assert.match(source, /const \[hintHeld, setHintHeld\] = useState\(false\)/);
+});

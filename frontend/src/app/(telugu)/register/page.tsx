@@ -20,15 +20,74 @@ export const metadata: Metadata = translateMetadata({
  * The flag is set by an effect in the client component, not by a timer, so "ready"
  * means the handlers are actually attached.
  *
- * If hydration never happens the guard stays on and Enter keeps doing nothing, which
+ * If hydration never happens the guard stays on and the form keeps doing nothing, which
  * is the safe direction. A client-side navigation to /register never runs this script
  * and sets the flag on mount, so the guard cannot outlive a page it does not own.
+ *
+ * "Nothing" was the defect. Measured on a 4x-CPU phone profile, the gold CTA swallowed
+ * taps in silence from first paint until hydration landed, and a second tap fell into
+ * the same hole: no POST, no navigation, no message, page text identical. A control that
+ * answers nothing reads as a broken site, so the guard now ANSWERS the tap it cancels -
+ * it reveals the hint the page already ships beside the button, which says the form is
+ * still being prepared and to tap again in a moment. That hint is plain markup in the
+ * first response, so it also works when the client chunks never arrive at all.
+ *
+ * It is deliberately not a native submit with a real action: the registration POST is
+ * multipart with a photo the browser has to re-encode on a canvas (prepareProfilePhoto),
+ * a client-side idempotency key and a JSON result screen, and the page's contract is one
+ * submit path with no navigation. A native action would fire on exactly this early tap
+ * and reload the page over everything typed - the failure this guard exists to prevent.
  */
-const PRE_HYDRATION_SUBMIT_GUARD = `(function(){window.__mvRegisterFormReady=false;document.addEventListener("submit",function(e){if(!window.__mvRegisterFormReady){e.preventDefault();e.stopPropagation();}},true);})();`;
+const PRE_HYDRATION_SUBMIT_GUARD = `(function(){
+window.__mvRegisterFormReady=false;
+function hint(state){
+  var host=document.getElementById("mv-register-not-ready");
+  if(!host)return;
+  host.hidden=false;
+  var waiting=host.querySelector('[data-hint="waiting"]');
+  var tapped=host.querySelector('[data-hint="tapped"]');
+  if(waiting)waiting.hidden=state!=="waiting";
+  if(tapped)tapped.hidden=state!=="tapped";
+}
+document.addEventListener("submit",function(e){
+  if(window.__mvRegisterFormReady)return;
+  e.preventDefault();
+  e.stopPropagation();
+  window.__mvRegisterTapped=true;
+  hint("tapped");
+},true);
+})();`;
+
+/**
+ * WHEN THE HINT IS ALLOWED TO BE SEEN.
+ *
+ * The hint beside the CTA has to be invisible on a fast load and readable on a slow one,
+ * and it has to get there without React, a timer or a second request - because the window
+ * it describes is the one before any of those exist.
+ *
+ * So it is CSS: the "still preparing" line holds at opacity 0 for 350ms and then fades in,
+ * forwards. A load that is ready inside that window never paints it at all; a slow phone
+ * paints it at 350ms, which is comfortably before the 4x time-to-interactive measured on
+ * this page (1323ms at 390) and comfortably after a fast load has finished. It is here in
+ * the first response rather than in a stylesheet so a page whose CSS chunk fails still
+ * tells the member what is happening.
+ *
+ * The second line is the answer to a tap the guard had to cancel, and it is deliberately
+ * NOT animated: it is plain opacity 1 the moment the guard reveals it. An animation on a
+ * line whose whole job is to answer a tap is a way to answer with nothing - measured
+ * here, a `forwards` fade on a span that starts life `hidden` sometimes never ran, and
+ * the sentence sat on the page at opacity 0. If the delayed line above ever fails to
+ * animate, the member loses a reassurance and still gets the answer; if this one failed,
+ * the tap would be silent again, which is the defect.
+ */
+const NOT_READY_HINT_STYLE = `#mv-register-not-ready [data-hint="waiting"]{opacity:0;animation:mv-hint-in .3s ease-out .35s forwards}
+@keyframes mv-hint-in{to{opacity:1}}
+@media (prefers-reduced-motion: reduce){#mv-register-not-ready [data-hint="waiting"]{animation:none;opacity:1}}`;
 
 export default function RegisterPage() {
   return (
     <>
+      <style dangerouslySetInnerHTML={{__html: NOT_READY_HINT_STYLE}} />
       <script dangerouslySetInnerHTML={{__html: PRE_HYDRATION_SUBMIT_GUARD}} />
       <RegisterPageClient />
     </>
