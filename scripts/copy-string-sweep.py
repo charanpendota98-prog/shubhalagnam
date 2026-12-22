@@ -134,13 +134,54 @@ def fragments(text: str) -> list[str]:
     return [part.strip() for part in CLAUSE_SPLIT.split(text) if len(part.strip()) >= MIN_STRING]
 
 
+# A run of text between two quotes is not automatically copy: the same regex also
+# matches the code BETWEEN two literals on one line, so `querySelector("h2")?.textContent
+# || ""` yielded the "string" `)?.textContent || ` and every spec containing that idiom
+# was reported as pinning a removed sentence. Real copy does not carry code operators,
+# so a candidate that does is dropped here rather than at the reporting end.
+# A run of text between two quotes is not automatically copy. Two bugs came from
+# pairing quotes with a single regex over a raw line: it matched the CODE between two
+# literals (`querySelector("h2")?.textContent || ""` yielded `)?.textContent || `, so
+# seven specs were reported as pinning a sentence they never mention), and where a line
+# carried another quoted attribute first, the pairing shifted and a real Telugu sentence
+# was not extracted at all - a false negative, which is the worse of the two.
+# This scans a line left to right, honouring backslash escapes, so the first quote opens
+# and the next closes. A candidate that still reads like code is dropped.
+CODE_SHAPED = re.compile(r"\|\||\?\?|\?\.|=>|&&|===|!==|==|!=")
+
+
+def _quoted_on_line(line: str) -> list[str]:
+    out: list[str] = []
+    current: list[str] | None = None
+    escaped = False
+    for ch in line:
+        if current is None:
+            if ch == '"':
+                current = []
+            continue
+        if escaped:
+            current.append(ch)
+            escaped = False
+            continue
+        if ch == "\\":
+            escaped = True
+            continue
+        if ch == '"':
+            out.append("".join(current))
+            current = None
+            continue
+        current.append(ch)
+    return out
+
+
 def quoted_strings(lines: list[str]) -> set[str]:
     found = set()
     for line in lines:
-        for match in re.finditer(r'"([^"\\]{%d,})"' % MIN_STRING, line):
-            found.add(match.group(1))
+        for text in _quoted_on_line(line):
+            if len(text) < MIN_STRING or "\\" in text or CODE_SHAPED.search(text):
+                continue
+            found.add(text)
     return found
-
 
 
 COMMENT_PREFIXES = ("//", "#", "*", "/*", "*/", "--", "<!--")
