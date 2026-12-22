@@ -74,11 +74,12 @@ Check the live pair before you start, because the numbers change per release:
 A bare Ubuntu 22.04 has none of this. Measured on 2026-12-22 from an empty rootfs:
 
 ```sh
-apt-get update && apt-get install -y curl git ca-certificates ffmpeg
+apt-get update && apt-get install -y curl git ca-certificates openssl python3 ffmpeg \
+  software-properties-common
 add-apt-repository -y ppa:deadsnakes/ppa && apt-get update
 apt-get install -y python3.11 python3.11-venv          # not in 22.04 without the PPA
-curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz \
-  | tar -xJ -C /opt
+curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz \
+  | tar -xz -C /opt
 ln -sf /opt/node-v22.24.0-linux-x64/bin/node /usr/local/bin/node
 # caddy v2.11.4: the static binary from the caddy GitHub release, into /usr/local/bin
 ```
@@ -86,8 +87,25 @@ ln -sf /opt/node-v22.24.0-linux-x64/bin/node /usr/local/bin/node
 **`ca-certificates` is the one that bites.** Without it every https step below fails with a
 certificate error that reads like a network problem, and you will spend the next hour on DNS.
 Install it first. `python3.11` is not in 22.04 at all, so the venv step in section 4 needs the
-PPA above; node is needed for the front, caddy for the proxy, ffmpeg for the media the archive
-contains.
+PPA above, and the PPA needs `add-apt-repository`, which is in `software-properties-common` and
+not in a base image; node is needed for the front, caddy for the proxy, ffmpeg for the media the
+archive contains.
+
+**`openssl` and `python3` are for the restore, not the app.** `ops/restore/mv-restore.sh` calls
+`openssl` seven times and `python3` once to check the extracted content. Neither is in a base
+image, and installing `python3.11` does not provide the name `python3`. Miss them and the restore
+dies at the first decrypt with `openssl: command not found`, or later with `python3: not found`,
+which reads like a broken archive rather than a missing package.
+
+What a base image does have, checked against `ubuntu-base-22.04.5-base-amd64.tar.gz`
+(sha256 `242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a`): `bash`, `tar`,
+`sha256sum`, `awk`, `sed`, `grep`, `mktemp`, `dpkg` and `apt-get`. It has no `curl`, no `git`, no
+`openssl`, no `python3`, no certificate bundle, no `add-apt-repository`, no `node`, no `caddy`,
+no `ffmpeg`, no `xz` and no init. The `xz` matters: the node tarball also ships as `.tar.xz`, and
+`tar -xJ` on a base image fails with `xz: Cannot exec: No such file or directory`, so the line
+above takes the `.tar.gz` instead. A cloud image differs: it carries `python3` and `openssl` for
+cloud-init and does carry a certificate bundle. Check rather than assume, with `command -v` for
+each.
 
 ## 1. Choose a durable root, never /tmp
 
