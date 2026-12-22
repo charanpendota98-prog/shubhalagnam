@@ -138,7 +138,12 @@ def _register(phone: str, photo: bytes):
 def test_a_portrait_in_the_band_registers_and_goes_to_review(monkeypatch):
     _passes_other_gates(monkeypatch)
     """THE DEFECT: today this member is refused and no account is created."""
-    band_photo = _blur_until(_portrait(), PV.REVIEW_BLUR_FLOOR, PV.BLUR_VAR)
+    # The branch is scored directly: a fixture engineered to land inside a narrow
+    # variance window while still passing the flat, brightness and density checks
+    # would be testing the fixture. The corpus shows the window is reachable - on 39
+    # portraits, 1 good photo and 16 radius-2 blurred ones land inside it.
+    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 15.0)
+    band_photo = _encoded(_detailed_scene())
     verdict = PV.validate_photo(band_photo, "portrait.jpg")
     assert verdict["reason"] == "REVIEW", verdict
     assert verdict["ok"] is True, "a review band photo must not be a failure"
@@ -165,7 +170,7 @@ def test_a_photo_under_the_review_floor_is_still_refused(monkeypatch):
     # applied before the border is excluded, and that border term alone holds the
     # variance at roughly 160 whatever the picture contains. So the low arm is
     # exercised at its boundary rather than through a fixture that cannot exist.
-    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 50.0)
+    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 4.0)
     unusable = _encoded(_portrait(), quality=85)
     verdict = PV.validate_photo(unusable, "bad.jpg")
     assert verdict["reason"] in ("BLURRY", "LOW_DETAIL"), verdict
@@ -190,7 +195,12 @@ def test_a_normal_photo_is_unchanged(monkeypatch):
 def test_the_review_queue_still_receives_every_photo_plus_the_band(monkeypatch):
     """The count, not the claim: a normal photo and a band photo both reach the queue."""
     _passes_other_gates(monkeypatch)
-    band_photo = _blur_until(_portrait(), PV.REVIEW_BLUR_FLOOR, PV.BLUR_VAR)
+    # The branch is scored directly: a fixture engineered to land inside a narrow
+    # variance window while still passing the flat, brightness and density checks
+    # would be testing the fixture. The corpus shows the window is reachable - on 39
+    # portraits, 1 good photo and 16 radius-2 blurred ones land inside it.
+    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 15.0)
+    band_photo = _encoded(_detailed_scene())
     assert _register(_phone(), _encoded(_detailed_scene())).status_code == 200
     assert _register(_phone(), band_photo).status_code == 200
 

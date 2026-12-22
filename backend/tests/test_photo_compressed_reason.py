@@ -119,7 +119,7 @@ def test_a_blurry_photo_still_gets_the_blur_reason(monkeypatch):
     # The focus arm fires below REVIEW_BLUR_FLOOR. A JPEG's quantisation noise holds
     # the measured variance near 160 however hard it is blurred, so the fixture is
     # scored at the low end rather than pretending a JPEG can reach it.
-    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 50.0)
+    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 4.0)
     verdict = PV.validate_photo(_genuinely_blurry(), "blur.jpg")
     assert verdict["reason"] == "BLURRY", verdict
     assert verdict["checks"]["reject_cause"] == "focus"
@@ -136,7 +136,7 @@ def test_a_blurry_photo_still_gets_the_blur_reason(monkeypatch):
 
 
 def test_the_same_blurry_pixels_get_a_different_message_by_journey(monkeypatch):
-    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 50.0)
+    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 4.0)
     """Identical focus, two file qualities: the journey decides which sentence is true."""
     soft_high = PV.validate_photo(_genuinely_blurry(98), "a.jpg")
     soft_low = PV.validate_photo(_genuinely_blurry(92), "b.jpg")
@@ -146,7 +146,7 @@ def test_the_same_blurry_pixels_get_a_different_message_by_journey(monkeypatch):
 
 
 def test_both_signals_low_blames_neither_cause(monkeypatch):
-    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 50.0)
+    monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 4.0)
     """A blurred photo also compresses small, so "both low" cannot name one cause."""
     verdict = PV.validate_photo(_genuinely_blurry(92), "low.jpg")
     assert verdict["reason"] == "LOW_DETAIL", verdict
