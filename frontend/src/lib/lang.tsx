@@ -270,14 +270,9 @@ export function LangProvider({ children, initialLang = "te" }: { children: React
 
   const setLang = useCallback((next: Lang) => {
     const base = baseLocalePath(window.location.pathname.split(/[?#]/)[0]);
-    if(next === "en" && !hasEnglishRoute(base)) return;
-    remember(next);
-    /* Navigate only when the address can change and there is nothing to lose. A
-       pristine page navigates, so the English address is shareable and the language
-       is in the URL. A page with typed input repaints in place, so a half-filled form
-       is never thrown away - and its address is rewritten to match what it now shows,
-       because an address that says Telugu while the page reads English is the defect
-       this switch used to cause. */
+    /* No early return for a page with no English twin: a visitor on a 404 has to
+       be able to switch. The 404 panel renders both languages and shows the one
+       html[data-lang] names, so the repaint below changes the message too. */
     const twin = hasEnglishRoute(base);
     /* An upload in flight is held: a navigation aborts the request and the member has to
        pick the file again. The page marks itself busy for the duration rather than the
@@ -333,7 +328,14 @@ export function T({ te, en, className = "" }: { te: string; en: string; classNam
 export function LangToggle({ compact = false }: { compact?: boolean }) {
   const { lang, setLang } = useLang();
   const path=usePathname() || "/";
-  if(!hasEnglishRoute(path)) return null;
+  /* The toggle renders on every page, including the ones with no English twin.
+     It used to return null there, which meant the 404 - the page a lost visitor
+     lands on - carried no language control at all while every other page did,
+     in both locales: measured in the served bytes, 2 header buttons against 6.
+     On a page with no twin the unselected button carries no address, so the
+     pre-hydration listener and setLang both fall through to an in-place repaint
+     instead of a navigation, which is what a page that has no twin needs. */
+  const twin = hasEnglishRoute(path);
   return (
     <div
       className={`lang-toggle ${compact ? "lang-toggle--compact" : ""}`}

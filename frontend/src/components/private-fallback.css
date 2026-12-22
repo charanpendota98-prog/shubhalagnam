@@ -6,3 +6,9 @@
 .mv-private-fallback a{display:inline-flex;align-items:center;justify-content:center}
 .mv-private-fallback :is(button,a,input,textarea):focus-visible{outline:3px solid #a66b13;outline-offset:3px}
 @media(max-width:639px){.mv-private-fallback dl{grid-template-columns:minmax(0,1fr)}}
+
+/* The 404 panel carries both languages; the document's data-lang picks one, so a
+   language switch repaints the panel without a navigation and without a second
+   render of the page. */
+html[data-lang="te"] .mv-i18n-en{display:none}
+html[data-lang="en"] .mv-i18n-te{display:none}
