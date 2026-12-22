@@ -10,6 +10,7 @@ Builds directly on `identity_repo.py` (`MANA_VIVAHA_IDENTITY_DB`) to deliver:
 from __future__ import annotations
 
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -93,6 +94,7 @@ def get_idempotent_registration(idem_key: str, raw_phone: str) -> Optional[Dict[
     if not key or not norm_phone:
         return None
     phone_hash = hashlib.sha256(norm_phone.encode("utf-8")).hexdigest()
+    phone_hmac = IDENTITY_REPO.phone_hmac(norm_phone)
     ensure_enterprise_schema()
     now_iso = _utc_iso()
     with _LOCK:
@@ -100,7 +102,7 @@ def get_idempotent_registration(idem_key: str, raw_phone: str) -> Optional[Dict[
         try:
             row = conn.execute(
                 """
-                SELECT phone_hash, response_json, expires_at
+                SELECT phone_hash, phone_hmac, response_json, expires_at
                 FROM registration_idempotency
                 WHERE idem_key = ?
                 """,
@@ -108,7 +110,14 @@ def get_idempotent_registration(idem_key: str, raw_phone: str) -> Optional[Dict[
             ).fetchone()
             if not row or str(row["expires_at"]) <= now_iso:
                 return None
-            if row["phone_hash"] != phone_hash:
+            # A row written after the switch carries the keyed digest; a row written
+            # before it carries only the legacy unkeyed SHA-256. Compare whichever the
+            # row has, so in-flight retries keep working across the deploy.
+            stored = str(row["phone_hmac"] or "")
+            if stored:
+                if not hmac.compare_digest(stored, phone_hmac):
+                    return {"conflict": True}
+            elif row["phone_hash"] != phone_hash:
                 return {"conflict": True}
             return json.loads(row["response_json"])
         finally:
@@ -128,19 +137,23 @@ def record_idempotent_registration(
     if not key or not norm_phone or not tid:
         return
     phone_hash = hashlib.sha256(norm_phone.encode("utf-8")).hexdigest()
+    phone_hmac = IDENTITY_REPO.phone_hmac(norm_phone)
     ensure_enterprise_schema()
     now_dt = _utc_now()
     exp_dt = now_dt + timedelta(seconds=max(300, int(ttl_seconds)))
     with _LOCK:
         conn = IDENTITY_REPO._connect()
         try:
+            # Dual write for one TTL: phone_hmac is what future reads use, phone_hash is
+            # the legacy unkeyed digest and is dropped once every row that could still
+            # carry one has expired (24 h). See migrations/004_phone_hash_privacy.py.
             conn.execute(
                 """
-                INSERT INTO registration_idempotency (idem_key, phone_hash, tsap_id, response_json, created_at, expires_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO registration_idempotency (idem_key, phone_hash, phone_hmac, tsap_id, response_json, created_at, expires_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(idem_key) DO NOTHING
                 """,
-                (key, phone_hash, tid, json.dumps(response_payload, ensure_ascii=True), now_dt.isoformat(), exp_dt.isoformat()),
+                (key, phone_hash, phone_hmac, tid, json.dumps(response_payload, ensure_ascii=True), now_dt.isoformat(), exp_dt.isoformat()),
             )
         finally:
             conn.close()

@@ -6,11 +6,17 @@ Provides:
      (ready for PostgreSQL parity in staging/production).
   2. Shadow-write & dual-read reconciliation against the JSON core database without
      ever silently dropping or overwriting source JSON records.
-  3. Per-device session registry (`member_sessions`) and hashed OTP challenge ledger.
+  3. Per-device session registry (`member_sessions`) and an OTP challenge ledger that
+     stores no phone digest at all: a bare SHA-256 of a phone number is reversible by
+     enumeration, and nothing ever read the column it used to live in. The ledger is
+     therefore unable to answer "which number did this challenge belong to". Nothing
+     asks that today (verification runs off the in-memory DB_OTPS); a future
+     database-backed verify must use `phone_hmac()` below, never a bare digest.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -45,6 +51,41 @@ def normalize_phone(raw: Any) -> str:
     if len(digits) == 12 and digits.startswith("91"):
         digits = digits[2:]
     return digits if len(digits) >= 10 else ""
+
+
+PHONE_HASH_CONTEXT = b"manavivaha.phone-hash.v1"
+
+
+def phone_hmac_key() -> bytes:
+    """The key for a keyed phone digest.
+
+    A keyed digest keeps equality lookups working (same number, same value) while
+    making the value useless to anyone who only has the database: without the key
+    there is nothing to enumerate against. PHONE_HASH_KEY is the intended source;
+    when it is unset the key is derived from the application secret, which is
+    already required in production. Rotation is cheap here because the only table
+    that stores the value has a 24 h TTL (registration_idempotency).
+
+    NO DEDICATED KEY EXISTS TODAY. Production runs on the derived key until
+    PHONE_HASH_KEY is set, and the derivation is one-way and labelled
+    (PHONE_HASH_CONTEXT), so a future dedicated key is a clean switch rather than a
+    silent change of value.
+    """
+    explicit = str(os.getenv("PHONE_HASH_KEY", "") or "").strip()
+    if explicit:
+        return explicit.encode("utf-8")
+    base = (str(os.getenv("TSAP_AUTH_SECRET", "") or "").strip()
+            or str(os.getenv("JWT_SECRET", "") or "").strip()
+            or "manavivaha-local-dev-only")
+    return hmac.new(base.encode("utf-8"), PHONE_HASH_CONTEXT, hashlib.sha256).digest()
+
+
+def phone_hmac(raw_phone: Any) -> str:
+    """HMAC-SHA256 of the normalised phone, or "" when the number does not normalise."""
+    norm = normalize_phone(raw_phone)
+    if not norm:
+        return ""
+    return hmac.new(phone_hmac_key(), norm.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def member_identity_checksum(user: Dict[str, Any], token_ver: int = 0) -> str:
@@ -487,18 +528,23 @@ def record_otp_challenge(raw_phone: str, purpose: str = "login", ttl_seconds: in
         return ""
     ensure_schema()
     cid = f"OTP-{secrets.token_hex(6).upper()}"
-    phone_hash = hashlib.sha256(norm.encode("utf-8")).hexdigest()
     now_dt = datetime.now(timezone.utc).replace(microsecond=0)
     exp_dt = now_dt + timedelta(seconds=max(60, int(ttl_seconds)))
+    # Retention: the challenge itself lives 10 minutes by default and nothing reads this
+    # table, so a row is pruned 15 minutes after it expires. That bounds the ledger at
+    # roughly the last half hour of traffic instead of every OTP ever issued, and it is
+    # done on the write path so no scheduler has to exist.
+    prune_before = (now_dt - timedelta(minutes=15)).isoformat()
     with _LOCK:
         conn = _connect()
         try:
+            conn.execute("DELETE FROM otp_challenges WHERE expires_at < ?", (prune_before,))
             conn.execute(
                 """
-                INSERT INTO otp_challenges (challenge_id, phone_hash, purpose, attempts, created_at, expires_at, consumed_at)
-                VALUES (?, ?, ?, 0, ?, ?, NULL)
+                INSERT INTO otp_challenges (challenge_id, purpose, attempts, created_at, expires_at, consumed_at)
+                VALUES (?, ?, 0, ?, ?, NULL)
                 """,
-                (cid, phone_hash, str(purpose or "login")[:32], now_dt.isoformat(), exp_dt.isoformat()),
+                (cid, str(purpose or "login")[:32], now_dt.isoformat(), exp_dt.isoformat()),
             )
         finally:
             conn.close()

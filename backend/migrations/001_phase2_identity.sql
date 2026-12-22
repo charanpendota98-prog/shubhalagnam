@@ -50,7 +50,6 @@ CREATE INDEX IF NOT EXISTS idx_member_sessions_tsap_id
 
 CREATE TABLE IF NOT EXISTS otp_challenges (
     challenge_id   TEXT PRIMARY KEY,
-    phone_hash     TEXT NOT NULL,
     purpose        TEXT NOT NULL DEFAULT 'login',
     attempts       INTEGER NOT NULL DEFAULT 0,
     created_at     TEXT NOT NULL,
@@ -58,5 +57,9 @@ CREATE TABLE IF NOT EXISTS otp_challenges (
     consumed_at    TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_otp_challenges_phone_hash
-    ON otp_challenges (phone_hash, created_at);
+-- No phone digest is stored here. A bare SHA-256 of a phone number is reversible by
+-- enumeration over the ~4 billion possible Indian mobiles, and nothing ever read this
+-- column: the table's only statement is the INSERT in identity_repo.record_otp_challenge.
+-- Existing databases drop it in migrations/004_phone_hash_privacy.py.
+CREATE INDEX IF NOT EXISTS idx_otp_challenges_expires
+    ON otp_challenges (expires_at);

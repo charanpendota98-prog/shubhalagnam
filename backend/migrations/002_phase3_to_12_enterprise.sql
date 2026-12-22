@@ -7,6 +7,11 @@
 CREATE TABLE IF NOT EXISTS registration_idempotency (
     idem_key       TEXT PRIMARY KEY,
     phone_hash     TEXT NOT NULL,
+    -- Keyed digest of the normalised phone (HMAC-SHA256 under PHONE_HASH_KEY).
+    -- phone_hash above is the legacy unkeyed SHA-256, kept only for the dual-write
+    -- window: it is dropped once every row written before the switch has expired
+    -- (the table's TTL is 24 h). See migrations/004_phone_hash_privacy.py.
+    phone_hmac     TEXT,
     tsap_id        TEXT NOT NULL,
     response_json  TEXT NOT NULL,
     created_at     TEXT NOT NULL,
