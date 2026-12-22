@@ -57,6 +57,26 @@ The front and the API listen on loopback only; Caddy is the only thing on a publ
 Check the live pair before you start, because the numbers change per release:
 `ss -ltnH | grep -E ':(30[0-9][0-9]|80[0-9][0-9]) '`.
 
+## 0. What the machine needs before anything else
+
+A bare Ubuntu 22.04 has none of this. Measured on 2026-12-22 from an empty rootfs:
+
+```sh
+apt-get update && apt-get install -y curl git ca-certificates ffmpeg
+add-apt-repository -y ppa:deadsnakes/ppa && apt-get update
+apt-get install -y python3.11 python3.11-venv          # not in 22.04 without the PPA
+curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz \
+  | tar -xJ -C /opt
+ln -sf /opt/node-v22.24.0-linux-x64/bin/node /usr/local/bin/node
+# caddy v2.11.4: the static binary from the caddy GitHub release, into /usr/local/bin
+```
+
+**`ca-certificates` is the one that bites.** Without it every https step below fails with a
+certificate error that reads like a network problem, and you will spend the next hour on DNS.
+Install it first. `python3.11` is not in 22.04 at all, so the venv step in section 4 needs the
+PPA above; node is needed for the front, caddy for the proxy, ffmpeg for the media the archive
+contains.
+
 ## 1. Choose a durable root, never /tmp
 
 The backend refuses to start on ephemeral storage, correctly:
@@ -164,12 +184,21 @@ grep -c "manavivaha-data" run-api.env     # must be 0
 
 ## 6. The Caddy config is in the archive too
 
-`restored/env/Caddyfile` is the config that was serving when the backup was taken. Copy it, then
-change the upstream ports to the pair you are about to start. Validate before reloading:
+`restored/env/Caddyfile` is the config that was serving when the backup was taken. **It carries
+the ports of the release that was running then, not the ones you are about to start.** In the
+2026-12-22 archive that was `8036` for the backend and `3036` for the front, while the live box
+was on `8029` and `3039`. Read the ports out of the file and change every one of them: the
+`handle /api/*` block, the `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and `/openapi.json`
+handlers, and the catch-all at the bottom. A sed against the ports you happen to remember
+changes nothing at all.
 
 ```sh
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
+
+`Valid configuration` means the syntax parses. It does not mean anything is listening on the
+upstreams: on 2026-12-22 a config with every `/api` handler pointed at a dead port validated
+cleanly, and would have served 502s to everyone.
 
 Do not hand-write one from `Caddyfile.example`: the live config has separate handlers for
 `/api/*`, `/photos`, `/cards`, `/voice`, `/docs`, `/metrics` and `/openapi.json` pointing at the
@@ -185,13 +214,34 @@ set -a; . "$R/run-api.env"; set +a
   --app-dir "$R/release-$S8/backend" --host 127.0.0.1 --port 8401 --no-access-log
 ```
 
+**The `cd` is load-bearing, not tidiness.** The release ships a flat `backend/` directory:
+`main.py`, `ads.py` and the rest sit at its top, so `backend.main` only resolves when the working
+directory is the release root, which is its parent. `--app-dir` on its own is not enough, and the
+failure is `ModuleNotFoundError: No module named 'backend'`. The live box works because pm2's
+`cwd` is the release directory, and nothing else in this repository says so. Run those four
+lines as one block, starting from the `cd`.
+
 A good boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` line, and
 `Application startup complete`. Then:
 
 ```sh
-PORT=3401 BACKEND_URL=http://127.0.0.1:8401 NODE_ENV=production HOSTNAME=127.0.0.1 \
-  node "$R/release-$S8/server.js"
+PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 node "$R/release-$S8/server.js"
 ```
+
+**The front does not read `BACKEND_URL`, and this is the failure that looks like success.** The
+Next standalone build bakes the API proxy into the build: `.next/routes-manifest.json` carries a
+hard-coded upstream such as `http://127.0.0.1:8018/api`, and `server.js` reads only `PORT`,
+`HOSTNAME`, `NODE_ENV`, `KEEP_ALIVE_TIMEOUT` and `__NEXT_PRIVATE_STANDALONE_CONFIG`. Start the
+front with any backend address you like and it will ignore you.
+
+What that looks like on a rebuilt box: every page renders 200, every `/api` call through the
+front's port answers 500, and the front log holds one line,
+`Error: connect ECONNREFUSED 127.0.0.1:8018`. Nothing on the page says anything is wrong. If you
+see that, do not debug the backend: it is healthy.
+
+Production never uses that baked proxy, because Caddy sends `/api/*` straight to the backend
+(section 6). Prove login and search against the backend port directly, or through Caddy, and
+never through the front's port.
 
 Prove all five. A page that renders is not proof.
 
@@ -201,7 +251,7 @@ Prove all five. A page that renders is not proof.
 | home page | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/` | 200, about 200KB |
 | front reaches the backend | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/castes/kapu-bride` | 200, about 130KB |
 | backend alive | `curl -s localhost:8401/api/health` | `"service":"manavivaha-api"` |
-| member session | login with a member phone and password | `success:true` and `mv_member_session` set |
+| member session | login with a member phone and password **on the backend port, not the front's** | `success:true` and `mv_member_session` set |
 
 **You cannot log in as an existing member.** Passwords are PBKDF2 hashes and are not recoverable,
 which is correct, but it means "log in and check" is not a check a restorer can perform. To prove
@@ -245,11 +295,15 @@ and compare it with the `members:` line the restore printed.
 
 ## What this runbook has NOT proved
 
-- **A bare operating system.** The 2026-12-22 rebuild borrowed node 22.24.0, python3.11, caddy
-  and ffmpeg from the box. `deploy/oci/cloud-init.yaml` is supposed to install host dependencies
-  on a fresh instance, and it has not been run for a rebuild. Treat the OS layer as unmeasured.
+- **A bare kernel.** On 2026-12-22 the whole path was run again inside an Ubuntu 22.04 base rootfs
+  with nothing installed: packages, python3.11, node, caddy, ffmpeg, artefact, restore, venv, env,
+  backend, front. It served 200 pages, logged a member in and returned one search result, so the
+  OS layer is measured for a rootfs. What is still unmeasured is a real instance: cloud-init,
+  `deploy/oci/cloud-init.yaml`, a kernel boot, and systemd or pm2 as the supervisor. The processes
+  in that run were started directly.
 - **Caddy in front, and TLS.** The rebuild served the front and backend directly on scratch
-  ports. The real routing and the certificate were not part of it.
+  ports. The real routing and the certificate were not part of it, and the Caddyfile was
+  validated but never loaded.
 - **Provisioning time for the instance itself.** The 10m17s starts with a directory on a working
   machine. A cold OCI instance adds its own boot, DNS and certificate time on top.
 
