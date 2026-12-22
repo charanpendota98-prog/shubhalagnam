@@ -13,8 +13,9 @@ import {
   Sparkles, ChevronDown, ScrollText, Scale, Coffee, IdCard, MapPin,
   CalendarDays, BookOpen, Store, ShieldCheck, BadgeCheck, UserCircle2,
   UserPlus, Landmark, ClipboardList, LogOut, Smartphone,
+  HeaderIconSprite,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/header-icons";
 
 type NavItem = { href: string; en: string; te: string; xl?: boolean };
 
@@ -309,6 +310,7 @@ export default function SiteHeader() {
         scrolled ? "is-scrolled border-gold/35 shadow-[0_8px_26px_rgba(74,12,34,.1)]" : "border-gold/20"
       }`}
     >
+      <HeaderIconSprite />
       <div className="header-row max-w-[1440px] mx-auto px-3 sm:px-4 h-16 lg:h-14 flex items-center justify-between gap-2">
         {/* One clean wordmark: the selected language controls every visible label. */}
         <Link href="/" className="flex items-center gap-2.5 min-w-0 flex-1 focus-brand rounded-xl header-home">
