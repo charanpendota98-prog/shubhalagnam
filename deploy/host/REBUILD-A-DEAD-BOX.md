@@ -15,6 +15,12 @@ to `/api/health` in 25 seconds, front to its first 200 in about 12. Almost all o
 is the network: the live box pulled 376MB of wheels over minutes, this machine in seconds. Two
 minutes of the ten is the work; the rest is download.
 
+A second bare run that day, on a machine with the packages and wheels already cached, measured
+**about 2 minutes 3 seconds** across its steps - pip's 60 packages in 10.2 seconds, the Next build
+at 49.2 seconds as its largest single step. Those figures come from that run's own report rather
+than from a stopwatch in this document, and the spread between the three totals is cache and
+network, not work. Plan for ten minutes and be pleased with two.
+
 ## BEFORE YOU START: how old is the newest backup?
 
 **A rebuild restores to the age of the newest archive that is off the box.** Check it first and
