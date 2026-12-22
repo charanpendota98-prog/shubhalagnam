@@ -156,8 +156,11 @@ export default function SiteShell({
           <SiteHeader />
           <main id="main-content" className="flex-1" tabIndex={-1}><RouteFrame>{children}</RouteFrame></main>
           <SupportWidget />
-          <SiteFooter shareKitPrice={shareKitPrice} />
+          {/* The help launcher renders above the footer, where SupportBot's own
+              comment says it lives: a help control below a footer is the last
+              thing on a page rather than a thing on the page. */}
           <SupportBot />
+          <SiteFooter shareKitPrice={shareKitPrice} />
           <StickyCTA />
           <PWA />
           <BackToTop />

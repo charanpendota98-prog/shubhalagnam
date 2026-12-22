@@ -62,7 +62,10 @@ async function post(path: string, body: Record<string, unknown>) {
 export default function SupportBot() {
   const { lang } = useLang();
   const te = lang === "te";
-  const [enabled, setEnabled] = useState(false);
+  // The launcher is part of the page and does not depend on this. The config is
+  // read when the panel opens, so a failed or slow read costs a member a message
+  // inside the panel instead of costing them the button.
+  const [configState, setConfigState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -78,20 +81,7 @@ export default function SupportBot() {
   const launcherRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const wasOpen = useRef(false);
-
-  useEffect(() => {
-    let alive = true;
-    const t = window.setTimeout(() => {
-      fetch("/api/support-bot/config")
-        .then((r) => (r.ok ? r.json() : { enabled: false }))
-        .then((j) => alive && setEnabled(Boolean(j && j.enabled)))
-        .catch(() => undefined);
-    }, 1500);
-    return () => {
-      alive = false;
-      window.clearTimeout(t);
-    };
-  }, []);
+  const configLoaded = useRef(false);
 
   useEffect(() => {
     // showTicket belongs here: opening the ticket form on a short panel left the label, the hint and
@@ -104,6 +94,21 @@ export default function SupportBot() {
     else if (wasOpen.current) launcherRef.current?.focus();
     wasOpen.current = open;
   }, [open]);
+
+  const loadConfig = useCallback(() => {
+    setConfigState("loading");
+    fetch("/api/support-bot/config")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => setConfigState(j && j.enabled ? "ready" : "unavailable"))
+      .catch(() => setConfigState("unavailable"));
+  }, []);
+
+  const openPanel = useCallback(() => {
+    setOpen(true);
+    if (configLoaded.current) return;
+    configLoaded.current = true;
+    loadConfig();
+  }, [loadConfig]);
 
   const send = useCallback(
     async (text: string) => {
@@ -124,7 +129,7 @@ export default function SupportBot() {
             ? te ? "చాలా messages పంపారు. ఒక నిమిషం ఆగండి." : "Too many messages. Please wait a minute."
             : te ? "ఇప్పుడు సమాధానం ఇవ్వలేకపోతున్నాను. manavivaha@gmail.com కి రాయండి." : "I cannot answer right now. Please email manavivaha@gmail.com.",
         );
-        if (r.status === 404) setEnabled(false);
+        if (r.status === 404) setConfigState("unavailable");
         return;
       }
       const j = r.json as { message_id: string; type: string; cards: Card[]; text?: Bi; handoff: boolean; lang: string; masked?: string; stale_note?: Bi | null };
@@ -196,42 +201,49 @@ export default function SupportBot() {
   // textarea on /lagna-patrika and over the advance-money warning on /porutham.
   // Nothing that opens help may cover the page it is helping with.
   //
-  // Whether the bot is on is only known after a config round trip, so the slot
-  // is in the first paint either way and the button fills it when the answer
-  // arrives. Before this, the whole block mounted late and pushed the footer
-  // down by its own height (136px on phones, 80px from 1024) on every page.
-  // The reserved slot also keeps the footer clear of the fixed bottom nav when
-  // the bot is off, which the launcher's own bottom padding used to do only
-  // when the bot was on.
-  if (!open || !enabled) return (
+  // The launcher used to be rendered only when a config fetch had already answered
+  // enabled:true, with an invisible placeholder holding its place until then. That
+  // made the help button a function of one network round trip: absent for as long as
+  // the fetch took, and absent for good if it failed. Measured on live dd05420d with
+  // /api/support-bot/config aborted and separately returning 500, the button never
+  // appeared at 3s, 5s or 7s, and the slot sat there empty at 136px.
+  //
+  // It is now part of the page. The config is read when the panel opens, so a failed
+  // read is a sentence inside the panel a member is already looking at. The slot stays
+  // as an empty spacer because it keeps the footer clear of the fixed bottom nav; what
+  // it no longer does is reserve a button that may never come.
+  return (
+    <>
     <div
       className="no-print mx-auto w-full max-w-6xl px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-6"
       data-support-bot-slot
-      {...(enabled ? { "data-support-bot": "" } : {})}
+      aria-hidden="true"
+    />
+    {/* The button sits in the page's own gutter, not stretched across it: as a
+        flex item of the shell's column it took the full 390px width, a full-bleed
+        pill where the design has a 112px one at x=16. */}
+    <div className="no-print mx-auto w-full max-w-6xl px-4">
+    <button
+      type="button"
+      ref={launcherRef}
+      onClick={openPanel}
+      aria-label={te ? "సహాయం chat తెరవండి" : "Open help chat"}
+      data-support-bot
+      data-testid="support-launcher"
+      style={{backgroundColor:"#7a1f3d",color:"#fff"}}
+      className="focus-brand inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
+      hidden={open}
     >
-      {enabled ? (
-      <button
-        type="button"
-        ref={launcherRef}
-        onClick={() => setOpen(true)}
-        aria-label={te ? "హెల్ప్ chat తెరవండి" : "Open help chat"}
-        style={{backgroundColor:"#7a1f3d",color:"#fff",bottom:"calc(var(--bottom-nav-h, 0px) + 1rem)",right:"1rem"}}
-        className="focus-brand fixed z-[65] inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold shadow-sm"
-      >
-        <span aria-hidden="true">?</span>
-        {title}
-      </button>
-      ) : (
-        <span aria-hidden="true" className="focus-brand invisible inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-2 text-sm font-bold">?</span>
-      )}
+      <span aria-hidden="true">?</span>
+      {title}
+    </button>
     </div>
-  );
-
-  return (
+    {open && (
     <div className="no-print fixed inset-0 z-[80] flex items-end justify-center bg-black/25 p-3" data-support-bot>
       {(
         <section
           role="dialog"
+          data-testid="support-panel"
           aria-label={te ? "హెల్ప్ chat" : "Help chat"}
           className="flex h-[min(32rem,calc(100dvh-8rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[#7a1f3d]/20 bg-white shadow-2xl"
           onKeyDown={(e) => {
@@ -245,7 +257,26 @@ export default function SupportBot() {
             </button>
           </header>
           <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm" aria-live="polite">
-            {msgs.length === 0 && (
+            {configState !== "ready" && (
+              <p className="rounded-xl border border-[#7a1f3d]/20 bg-[#7a1f3d]/5 px-3 py-2 text-[#7a1f3d]" role="status" data-testid="support-bot-status">
+                {configState === "loading"
+                  ? te ? "సహాయం లోడ్ అవుతోంది…" : "Loading help…"
+                  : te
+                    ? "Help chat లోడ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి."
+                    : "Help chat could not load. Check your connection and try again."}
+              </p>
+            )}
+            {configState === "unavailable" && (
+              <button
+                type="button"
+                onClick={loadConfig}
+                data-testid="support-retry"
+                className="focus-brand min-h-11 rounded-full bg-[#7a1f3d] px-4 py-2 text-sm font-bold text-white"
+              >
+                {te ? "మళ్లీ ప్రయత్నించండి" : "Try again"}
+              </button>
+            )}
+            {configState === "ready" && msgs.length === 0 && (
               <div>
                 <p className="mb-2 text-gray-700">
                   {te ? "నేను AI కాదు. అఫీషియల్ help సమాచారం నుంచి మాత్రమే సమాధానం ఇస్తాను. Password, OTP, card వివరాలు టైప్ చేయకండి." : "I am not an AI model. I answer only from approved help information. Do not type passwords, OTPs or card details."}
@@ -369,5 +400,7 @@ export default function SupportBot() {
         </section>
       )}
     </div>
+    )}
+    </>
   );
 }
