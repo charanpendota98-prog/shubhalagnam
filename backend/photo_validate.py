@@ -31,6 +31,7 @@ FLAT_STD = 11           # kinda = FLAT (single-color / blank / fake)
 BLUR_VAR = 250.0        # Laplacian variance (480px) kinda = BLURRY (sharp≈460+, blur≈230)
 JPEG_DENSITY = 45.0     # JPEG bytes-per-kilo-pixel kinda = mush/heavy-blur (sharp≈150+, heavy-blur<35)
 GLARE_PCT = 12.0        # % pixels >= 250 paina = GLARE (flash / screen reflection)
+SUBJECT_FRAC = 0.60     # central share of the frame treated as the subject when no face box is given
 FRAME_BAND = 0.045      # top+bottom dark band >= 4.5% height each = PHOTO_OF_PHOTO frame
 FRAME_DARK = 28         # band mean kinda + center paina → frame undi
 
@@ -64,6 +65,34 @@ def _fail(reason, checks):
 def _pass(checks):
     en, te = REASONS["OK"]
     return {"ok": True, "reason": "OK", "en": en, "te": te, "checks": checks}
+
+
+def _subject_crop(gray: Image.Image, face_box=None) -> Image.Image:
+    """The part of the frame that holds the person, for checks about the person.
+
+    A whole-frame statistic cannot tell a plain background from a blank upload:
+    a sharp portrait against a whitewashed wall has almost no variance anywhere
+    outside the subject, so FLAT used to refuse exactly the studio photographs
+    this site wants. The subject region keeps a blank upload blank (it is blank
+    everywhere) while letting the person supply the contrast.
+    """
+    w, h = gray.size
+    if face_box:
+        try:
+            x, y, bw, bh = (int(v) for v in face_box)
+            grow = 0.5  # same 1.5x expansion the face-region checks use
+            x0 = max(0, int(x - bw * grow / 2))
+            y0 = max(0, int(y - bh * grow / 2))
+            x1 = min(w, int(x + bw * (1 + grow / 2)))
+            y1 = min(h, int(y + bh * (1 + grow / 2)))
+            if x1 - x0 >= 8 and y1 - y0 >= 8:
+                return gray.crop((x0, y0, x1, y1))
+        except (TypeError, ValueError):
+            pass
+    side_w, side_h = int(w * SUBJECT_FRAC), int(h * SUBJECT_FRAC)
+    x0 = (w - side_w) // 2
+    y0 = (h - side_h) // 2
+    return gray.crop((x0, y0, x0 + side_w, y0 + side_h))
 
 
 def _laplacian_var(gray: Image.Image) -> float:
@@ -107,7 +136,8 @@ def sanitize_photo(data: bytes, image_format: str) -> bytes:
         raise ValueError("image could not be sanitized") from exc
 
 
-def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> dict:
+def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False,
+                   face_box=None) -> dict:
     checks: dict = {"bytes": len(data or b"")}
     if not data or len(data) < MIN_BYTES:
         return _fail("TOO_SMALL_FILE", checks)
@@ -134,12 +164,15 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]
-    checks.update({"brightness": round(mean, 1), "contrast_std": round(std, 1)})
+    subject_std = ImageStat.Stat(_subject_crop(gray, face_box)).stddev[0]
+    checks.update({"brightness": round(mean, 1), "contrast_std": round(std, 1),
+                   "subject_contrast_std": round(subject_std, 1)})
     if mean < DARK_MEAN:
         return _fail("TOO_DARK", checks)
     if mean > BRIGHT_MEAN:
         return _fail("TOO_BRIGHT", checks)
-    if std < FLAT_STD:
+    # Measured on the subject, not the frame: a plain background is not a blank photo.
+    if subject_std < FLAT_STD:
         return _fail("FLAT", checks)
     # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
     # photo-of-photo re-captures are often soft; report the TRUE reason first.
