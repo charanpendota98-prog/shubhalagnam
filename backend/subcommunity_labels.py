@@ -6,7 +6,13 @@ This module answers one question for each of them: what does the card print.
 A value that maps to its own English text has no acceptable Telugu source yet, and
 the card shows the gap instead of a guess. Those rows are deliberate. UNSOURCED is
 derived from the map rather than written by hand, so filling one in removes it from
-the set by itself.
+the set by itself, and each such row carries a comment saying why it is still English.
+
+The register rule, applied to every name below: the everyday spoken Telugu name a
+Telugu speaker would use for the community, not the Sanskritised form a list may
+prefer, and not a transliteration of the English spelling through a script
+converter. Where no source carries such a name, the row stays in English and says
+so. A blank is a visible gap; a wrong name is an invisible claim about who people are.
 
 COMPOSED names the rows that are branch plus parent, joined by us. The source
 attests the branch word on its own (పాకనాటి, వేలనాడు) and the card needs a single
