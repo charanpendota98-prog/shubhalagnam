@@ -5357,6 +5357,11 @@ async def register(
         duplicate_phone=bool(user.get("duplicate_phone")),
         quality=profile_completeness(user),
         review=review_gate.state_block(user),
+        # The ambiguity band: the account exists, the photo is in the human queue,
+        # and the member is told it is being checked rather than refused. Nothing
+        # else changes - a photo outside the band returns None here.
+        photo_review=({"flagged": True, "message_en": photo_verdict["en"], "message_te": photo_verdict["te"]}
+                      if photo_verdict.get("reason") == "REVIEW" else None),
         message_plan_telugu=("మొదటి 3 ఆసక్తి రిక్వెస్ట్లు FREE · Public search లో contact details చూపించము; profile owner accept చేసిన తర్వాత accepted-request account flows లో అందుబాటులో ఉంటాయి · Paid plan ధరలు /pricing లో; చెల్లింపు ఇంకా తెరవలేదు"),
         card_url=user.get("card_url", card_url),
         credits=user.get("credits", 3),
