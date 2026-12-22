@@ -113,7 +113,7 @@ export function parseMatchFilters(search) {
       // Only the two real values are accepted (any casing). Anything else is
       // ignored so a URL can never be silently labelled as the opposite gender.
       const g = values[0].trim().toLowerCase();
-      filters.gender = g === "bride" || g === "female" ? "Bride" : g === "groom" || g === "male" ? "Groom" : "";
+      filters.gender = g === "any" || g === "all" ? "any" : g === "bride" || g === "female" ? "Bride" : g === "groom" || g === "male" ? "Groom" : "";
       continue;
     }
 
