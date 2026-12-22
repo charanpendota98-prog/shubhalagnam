@@ -119,12 +119,12 @@ import erasure_ledger as ERASURE_LEDGER  # 🧾 erased ids that survive a restor
 from hardening import (
     auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip, member_credential_presented,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
-    sign_token, verify_token, token_from_request, is_admin, is_automation, clean, req_text,
+    sign_token, verify_token, token_from_request, closed_identity, is_admin, is_automation, clean, req_text,
     require_vendor, vendor_token, admin_role, revoke_all_tokens, token_version,
     req_phone, req_int, req_choice, req_bool, req_bool_strict, validation_error, seen as idem_seen, abuse_count, clamp_int,
     ADMIN_KEY as TSAP_ADMIN_KEY, NAME_RE, PHONE_RE, dev_mode,
     TOKEN_VERSIONS_PATH, TOKEN_TTL_SECONDS, MEMBER_COOKIE_SESSIONS, MEMBER_SESSION_COOKIE, PRODUCTION,
-    MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid,
+    MEMBER_CSRF_COOKIE, member_cookie_is_used, member_csrf_valid, CLOSED_SCOPE,
     SEARCH_READ_LIMITS,
 )
 import production_gates as PRODUCTION_GATES
@@ -4399,6 +4399,24 @@ async def register(
                 "en": "Confirm that you have permission to upload this photo.",
                 "te": "ఈ ఫోటోను అప్‌లోడ్ చేయడానికి మీకు అనుమతి ఉందని నిర్ధారించండి.",
             })
+        # \U0001f9fe A closed account still holds its number for the stated window, so a
+        # fresh profile cannot take it. Refused before the photo and the consent are
+        # asked for, because walking a member through a registration that cannot
+        # complete is a worse answer than telling them the way back now. The same
+        # check runs again inside the registration lock, where it is the
+        # authoritative one and closes the race with a simultaneous close.
+        _held_phone_number = "".join(ch for ch in str(phone or "") if ch.isdigit())
+        _held_phone = _closed_account_window(next(
+            (u for u in DB_USERS
+             if str(u.get("phone") or "") == _held_phone_number and not u.get("seed_source")), None))
+        if _held_phone:
+            abuse_log("register_phone_held_closed", _held_phone_number[:3] + "****")
+            raise HTTPException(409, {
+                "error": "phone_held_by_closed_account",
+                "due_at": _held_phone["due_at"],
+                "message_en": _held_phone["register_refused_en"],
+                "message_telugu": _held_phone["register_refused_te"],
+            })
         if photo_file is None:
             raise HTTPException(400, {
                 "reason": "PHOTO_REQUIRED",
@@ -4675,6 +4693,21 @@ async def register(
                 # tabs share one key but submit different forms.
                 raise HTTPException(409, "This registration retry key is already bound to another profile. Start a new registration.")
             _dup_phone = _existing_phone_user is not None
+            # A closed account still holds its number for the stated window, so a
+            # fresh profile cannot take it before the member was told it is free.
+            # This runs before the duplicate-phone exemption below, which lets a
+            # deleted row stop blocking the number - that exemption is what made
+            # "register again this afternoon" possible while the old row still held
+            # the same phone, the same name and the photographs.
+            _closed_holder = _closed_account_window(_existing_phone_user) if _existing_phone_user else None
+            if _closed_holder:
+                abuse_log("register_phone_held_closed", phone[:3] + "****")
+                raise HTTPException(409, {
+                    "error": "phone_held_by_closed_account",
+                    "due_at": _closed_holder["due_at"],
+                    "message_en": _closed_holder["register_refused_en"],
+                    "message_telugu": _closed_holder["register_refused_te"],
+                })
             if _dup_phone:
                 # A browser retry after a lost response carries the same opaque key.
                 # Recover the already-created account instead of returning a false
@@ -6700,6 +6733,84 @@ ERASURE_NOTICE = {
 }
 
 
+def _closed_account_window(user: Optional[dict]) -> Optional[dict]:
+    """What a closed account still is, and what it may do, during the stated window.
+
+    A member who confirms deletion is told an exact date, and told that until then
+    the account can be taken back. That sentence is only true if the account still
+    exists, so the row keeps its phone and its record until the erasure runs, and
+    holding the phone is what stops a second profile from taking the number first.
+
+    Returns None unless this row is closed and not yet erased.
+    """
+    if not isinstance(user, dict):
+        return None
+    if str(user.get("status") or "").strip().lower() != "deleted":
+        return None
+    if ERASURE.is_erased(user):
+        return None
+    due = str(user.get("erasure_due_at") or "").strip()
+    if not due:
+        return None
+    return {
+        "due_at": due,
+        "requested_at": user.get("erasure_requested_at"),
+        "grace_days": ERASURE.grace_days(),
+        "phone_held": True,
+        "message_en": (
+            "Your account is closed. Your data is erased on the date below (your local time) "
+            "unless you restore the account before then. Until that date this phone number stays "
+            "with the closed account, so it cannot start a new profile; after the erasure runs, "
+            "the number is free and you can register again."
+        ),
+        "message_te": (
+            "\u0c2e\u0c40 \u0c16\u0c3e\u0c24\u0c3e \u0c2e\u0c42\u0c38\u0c3f\u0c35\u0c47\u0c2f\u0c2c\u0c21\u0c3f\u0c02\u0c26\u0c3f. "
+            "\u0c2e\u0c40\u0c30\u0c41 \u0c05\u0c2a\u0c4d\u0c2a\u0c1f\u0c3f \u0c32\u0c4b\u0c2a\u0c41 \u0c24\u0c3f\u0c30\u0c3f\u0c17\u0c3f \u0c2a\u0c4a\u0c02\u0c26\u0c15\u0c2a\u0c4b\u0c24\u0c47 "
+            "\u0c15\u0c3f\u0c02\u0c26 \u0c09\u0c28\u0c4d\u0c28 \u0c24\u0c47\u0c26\u0c3f \u0c28\u0c3e\u0c21\u0c41 (\u0c2e\u0c40 \u0c38\u0c2e\u0c2f\u0c02 \u0c2a\u0c4d\u0c30\u0c15\u0c3e\u0c30\u0c02) "
+            "\u0c2e\u0c40 \u0c21\u0c47\u0c1f\u0c3e \u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c1a\u0c2c\u0c21\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f. "
+            "\u0c06 \u0c24\u0c47\u0c26\u0c3f \u0c35\u0c30\u0c15\u0c41 \u0c08 \u0c2b\u0c4b\u0c28\u0c4d \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c16\u0c3e\u0c24\u0c3e\u0c24\u0c4b\u0c28\u0c47 "
+            "\u0c09\u0c02\u0c1f\u0c41\u0c02\u0c26\u0c3f, \u0c15\u0c3e\u0c2c\u0c1f\u0c4d\u0c1f\u0c3f \u0c26\u0c3e\u0c28\u0c3f\u0c24\u0c4b \u0c15\u0c4a\u0c24\u0c4d\u0c24 "
+            "\u0c2a\u0c4d\u0c30\u0c4a\u0c2b\u0c48\u0c32\u0c4d \u0c2e\u0c4a\u0c26\u0c32\u0c41\u0c2a\u0c46\u0c1f\u0c4d\u0c1f\u0c32\u0c47\u0c30\u0c41. "
+            "\u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c2a\u0c41 \u0c1c\u0c30\u0c3f\u0c17\u0c3e\u0c15 \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c35\u0c3f\u0c21\u0c41\u0c26\u0c32 "
+            "\u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f, \u0c2e\u0c33\u0c4d\u0c32\u0c40 register \u0c1a\u0c47\u0c38\u0c41\u0c15\u0c4b\u0c35\u0c1a\u0c4d\u0c1a\u0c41."
+        ),
+        "register_refused_en": (
+            "This number belongs to an account you closed. It is erased on the date you were told "
+            "then. Until that date, sign in with your password and press Restore account; after it, "
+            "the number is free and you can register a new profile."
+        ),
+        "register_refused_te": (
+            "\u0c08 \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c2e\u0c40\u0c30\u0c41 \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c16\u0c3e\u0c24\u0c3e\u0c15\u0c41 \u0c1a\u0c46\u0c02\u0c26\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f. "
+            "\u0c05\u0c2a\u0c4d\u0c2a\u0c41\u0c21\u0c41 \u0c2e\u0c40\u0c15\u0c41 \u0c1a\u0c46\u0c2a\u0c4d\u0c2a\u0c3f\u0c28 \u0c24\u0c47\u0c26\u0c3f \u0c28\u0c3e\u0c21\u0c41 \u0c05\u0c26\u0c3f "
+            "\u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c1a\u0c2c\u0c21\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f. \u0c06 \u0c24\u0c47\u0c26\u0c3f \u0c35\u0c30\u0c15\u0c41 "
+            "\u0c2a\u0c3e\u0c38\u0c4d\u200c\u0c35\u0c30\u0c4d\u0c21\u0c4d\u200c\u0c24\u0c4b sign in \u0c05\u0c2f\u0c4d\u0c2f\u0c3f Restore account "
+            "\u0c28\u0c4a\u0c15\u0c4d\u0c15\u0c02\u0c21\u0c3f; \u0c06 \u0c24\u0c30\u0c4d\u0c35\u0c3e\u0c24 \u0c28\u0c02\u0c2c\u0c30\u0c4d \u0c35\u0c3f\u0c21\u0c41\u0c26\u0c32 "
+            "\u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f, \u0c15\u0c4a\u0c24\u0c4d\u0c24 \u0c2a\u0c4d\u0c30\u0c4a\u0c2b\u0c48\u0c32\u0c4d register \u0c1a\u0c47\u0c38\u0c41\u0c15\u0c4b\u0c35\u0c1a\u0c4d\u0c1a\u0c41."
+        ),
+    }
+
+
+@app.get("/api/user/closed-state")
+def closed_account_state(request: Request):
+    """The closed screen's only data source: the date, and the way back.
+
+    Reads the closed credential and nothing else, so an ordinary session cannot
+    reach it and a closed credential cannot reach anything but this and restore.
+    """
+    ident = closed_identity(request)
+    if not ident:
+        raise HTTPException(401, "This screen is only for an account that was closed.")
+    tid = str(ident.get("tsap_id") or "").strip().upper()
+    window = _closed_account_window(_find_user(tid))
+    if not window:
+        raise HTTPException(409, {
+            "error": "not_closed",
+            "message_en": "This account is not in a closed window. Sign in again to continue.",
+            "message_telugu": "\u0c08 \u0c16\u0c3e\u0c24\u0c3e \u0c2e\u0c42\u0c38\u0c3f\u0c28 \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f\u0c32\u0c4b \u0c32\u0c47\u0c26\u0c41. \u0c15\u0c4a\u0c28\u0c38\u0c3e\u0c17\u0c21\u0c3e\u0c28\u0c3f\u0c15\u0c3f \u0c2e\u0c33\u0c4d\u0c32\u0c40 sign in \u0c05\u0c35\u0c4d\u0c35\u0c02\u0c21\u0c3f.",
+        })
+    return {"closed": True, "tsap_id": tid, **window}
+
+
 @app.get("/api/user/erasure-preview")
 def erasure_preview(request: Request, tsap_id: Optional[str] = None):
     """The words and the exact date a DELETE MY ACCOUNT will use, before it is confirmed."""
@@ -7002,7 +7113,8 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
 
 @app.post("/api/profile/{tsap_id}/restore")
 @app.post("/api/user/restore-visibility")
-def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optional[str] = None):
+def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optional[str] = None,
+                              response: Response = None):
     """Member-initiated undo of "Hide profile".
 
     Owner token required, so one member can never re-publish another member's
@@ -7016,7 +7128,20 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     user = _find_user(clean_id)
     if not user:
         raise HTTPException(404, f"Profile ID '{clean_id}' not found")
-    actor_kind, actor_id = _lifecycle_actor(request, clean_id)
+    # A closed account's credential opens exactly this route, for exactly its own
+    # record. The promise made when the account was closed was "sign in and take
+    # the account back", and this is the taking back; every other route still
+    # treats that credential as nobody, because token_from_request refuses it.
+    _closed_ident = closed_identity(request)
+    _closed_self = bool(
+        _closed_ident
+        and str(_closed_ident.get("tsap_id") or "").strip().upper() == clean_id
+        and _closed_account_window(user)
+    )
+    if _closed_self:
+        actor_kind, actor_id = "member", clean_id
+    else:
+        actor_kind, actor_id = _lifecycle_actor(request, clean_id)
     if EOPS.has_active_legal_hold(clean_id):
         raise HTTPException(423, "This profile has an active legal/dispute hold; changes are paused until the investigation concludes.")
     if ERASURE.is_erased(user):
@@ -7149,7 +7274,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     if erasure_cancelled:
         message_en += " The scheduled erasure of this account is cancelled; your data stays with the account."
         message_te += " ఖాతా తొలగింపు షెడ్యూల్ రద్దు అయింది; మీ డేటా ఖాతాతోనే ఉంటుంది."
-    return {
+    _restored = {
         "success": True,
         "tsap_id": clean_id,
         "profile_visibility": "visible" if restores_to_listing else "pending_review",
@@ -7161,6 +7286,15 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         "message_en": message_en,
         "message_telugu": message_te,
     }
+    if _closed_self:
+        # Came back through the closed screen: hand over a live session in the same
+        # response, so taking the account back finishes in one action instead of
+        # asking the member to sign in twice.
+        _live_token = sign_token(clean_id)
+        _set_member_session_cookie(response, _live_token)
+        _restored["auth_token"] = _browser_auth_token(_live_token)
+        _restored["session_restored"] = True
+    return _restored
 
 
 @app.get("/api/matches/smart-alerts")
@@ -11625,6 +11759,20 @@ async def auth_login_password(payload: dict, request: Request, response: Respons
             raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. {PW_FAIL_LIMIT} సార్లు తప్పు అయ్యాయి — ఈ నంబర్‌కి ఇక్కడ 15 నిమిషాలు ఆగాలి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
         raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {remaining}). పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
     _pw_clear(phone, client)
+    # A closed account keeps the way back and nothing else. The credential below is
+    # scoped so it opens no member route at all - not the profile, not search, not
+    # contacts - and the closed screen is the only place that reads it. No profile
+    # is returned here on purpose: the member is inside a closed account, and its
+    # details are not a session's to show.
+    _closed = _closed_account_window(u)
+    if _closed:
+        _closed_token = sign_token(u["tsap_id"], scope=CLOSED_SCOPE)
+        _set_member_session_cookie(response, _closed_token)
+        return {"success": True, "tsap_id": u["tsap_id"],
+                "auth_token": _browser_auth_token(_closed_token),
+                "has_account": True, "closed_only": True, "account_closed": _closed,
+                "message_telugu": _closed["message_te"], "message_en": _closed["message_en"],
+                "profile": None}
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
     return {"success": True, "tsap_id": u["tsap_id"], "auth_token": _browser_auth_token(auth_token),
