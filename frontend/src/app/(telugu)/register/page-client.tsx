@@ -1593,6 +1593,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     setPhotoErrorCode(null);
   };
 
+  /**
+   * The one place a draft is serialised, so the debounce and the teardown flush below
+   * cannot drift. Password and both consent flags are stripped here and nowhere else:
+   * the flush must not widen what is stored, only when it is stored.
+   */
+  const draftRecord = useCallback((data: Record<string, any>, stepNumber: number, now: string) => ({
+    data: { ...data, password: "", consent_confirmed: false, photo_consent_confirmed: false },
+    step: stepNumber,
+    savedAt: now,
+  }), []);
+
   useEffect(() => {
     // Do not overwrite an existing draft while its owner decides whether to resume it,
     // and not while the resumed form and step are still on their way into state.
@@ -1603,15 +1614,61 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       if (registrationCompleteRef.current || draftFoundRef.current || resumeGuardRef.current) return;
       try {
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-        const draftData = { ...f, password: "", consent_confirmed: false, photo_consent_confirmed: false };
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: draftData, step, savedAt: now }));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftRecord(f, step, now)));
         setSavedAt(now);
       } catch {
         /* ignore */
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [f, step, result, draftFound]);
+  }, [f, step, result, draftFound, draftRecord]);
+
+  /**
+   * THE LAST 700MS OF TYPING USED TO DIE WITH THE PAGE.
+   *
+   * The debounce above is the right shape while the member is typing and the wrong shape
+   * when the page is torn down: close the tab, take a call, let the phone reclaim a
+   * backgrounded browser, and the quiet period never elapses - so the last edit never
+   * reaches storage. The same window bites the other way: clear a field and reload inside
+   * it and the OLD value is what Resume offers back, because the clear was never written.
+   *
+   * So the same record is written once more when the document is going away: pagehide for
+   * a close, reload or navigation, and visibilitychange when the page is hidden, which is
+   * the only teardown signal a phone reliably gives before it reclaims a background tab.
+   *
+   * Deliberately not beforeunload: that is the one of these that can raise a dialog, and a
+   * confirm() on a registration form is worse than the draft it would save.
+   *
+   * The guards are the debounce's guards, evaluated at flush time: nothing is written over
+   * a draft its owner is still deciding about, over a resumed form still landing, or after
+   * the registration has already succeeded. The payload is the debounce's payload - same
+   * keys, same stripped password and consent - so this changes when a draft is written,
+   * never what is written.
+   */
+  // The newest committed form, readable from a teardown that fires before the effect
+  // below has had a chance to re-register with this render's closure.
+  const draftLiveRef = useRef({ f, step });
+  draftLiveRef.current = { f, step };
+
+  useEffect(() => {
+    const flush = () => {
+      if (registrationCompleteRef.current || draftFoundRef.current || resumeGuardRef.current || result) return;
+      try {
+        const live = draftLiveRef.current;
+        const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftRecord(live.f, live.step, now)));
+      } catch {
+        /* a browser with storage closed is already handled by the debounce's fallback */
+      }
+    };
+    const onHidden = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [f, step, result, draftRecord]);
 
   useEffect(() => {
     // Runs after the commit that carries the resumed draft, so autosave may take over again
