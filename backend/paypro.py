@@ -16,6 +16,7 @@ from atomic_store import atomic_json_dump
 
 
 import hashlib
+import logging
 import secrets
 import copy
 import hmac
@@ -891,6 +892,36 @@ def _receipt_from_core_record(row: Dict) -> Dict:
             "detail": "Recovered from the core payment record after an interrupted checkout."}
 
 
+def _repair_ledger_from_core(po: Dict, core_row: Dict) -> bool:
+    """Bring the checkout ledger up to what the core history already recorded.
+
+    Best effort by design: the member's duplicate answer must never depend on
+    this write. The core record is the truth; the ledger is the copy that fell
+    behind when the process died between the two writes. A failure is logged
+    loudly because it leaves an order that answers not_paid to an admin refund
+    and shows as unpaid in finance, while the member holds the plan.
+    """
+    receipt = _receipt_from_core_record(core_row)
+    payment_id = str(receipt.get("payment_id") or "")
+    previous_order = copy.deepcopy(po)
+    previous_receipt = copy.deepcopy(RECEIPTS.get(payment_id))
+    po["status"] = "paid"
+    po["payment_id"] = payment_id
+    po["paid_at"] = receipt.get("paid_at") or po.get("paid_at") or _now()
+    po["receipt"] = receipt
+    _remember_payment_receipt(payment_id, receipt)
+    if _persist():
+        return True
+    po.clear()
+    po.update(previous_order)
+    _restore_payment_receipt(payment_id, previous_receipt)
+    logging.getLogger("tsap").error(
+        "ledger repair failed: core payment history says %s is paid on order %s, "
+        "but the checkout ledger could not be written; the order still reads %s",
+        payment_id, previous_order.get("id", ""), previous_order.get("status", ""))
+    return False
+
+
 def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str,
                            signature: str) -> Dict:
     po = get_pay_order(pay_order_id)
@@ -925,6 +956,7 @@ def _verify_payment_locked(pay_order_id: str, rzp_order_id: str, payment_id: str
             return {"success": False, "reason": "payment_already_used",
                     "message_telugu": "🚫 ఈ provider payment ఇప్పటికే మరో order కు జత అయింది."}
         if core_order_id == str(po.get("id", "")):
+            _repair_ledger_from_core(po, core_payment)
             return {"success": True, "duplicate": True, "receipt": _receipt_from_core_record(core_payment),
                     "message_telugu": "✅ ఈ payment already use అయ్యింది — మళ్లీ credit ఇవ్వము 🙂"}
     if pay_config()["mode"] != "razorpay":
@@ -1102,6 +1134,7 @@ def handle_razorpay_webhook(event: Dict) -> Dict:
                     return {"ok": False, "reason": "payment_already_used",
                             "message_telugu": "🚫 ఈ provider payment ఇప్పటికే మరో order కు జత అయింది."}
                 if core_order_id == str(po.get("id", "")):
+                    _repair_ledger_from_core(po, core_payment)
                     return {"ok": True, "duplicate": True,
                             "receipt": _receipt_from_core_record(core_payment)}
             if name == "payment.authorized":
