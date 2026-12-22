@@ -242,18 +242,25 @@ export default function MePage() {
       <h1 className="mb-4 text-[28px] font-bold leading-[1.6] text-[#65132e]">
         {te ? "మీ ఖాతా" : "Your account"}
       </h1>
-      {/* A heading and nothing under it is not a page. This branch is what a
-          crawler and a visitor with JavaScript off receive, and it used to be
-          the heading alone: no prompt, no explanation, a blank card under a
-          title. AuthGate carries no member data, so rendering it here keeps the
-          bytes free of every member control while still telling the person
-          arriving without a session what to do. */}
-      <AuthGate
-        title={te ? "మీ ప్రొఫైల్ చూడటానికి లాగిన్ అవ్వండి" : "Login to view your profile"}
-        note={te
-          ? "మీ ప్రొఫైల్ వివరాలు చూడటానికి లేదా ఎడిట్ చేయడానికి ఫోన్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి — ఈ లాగిన్‌కు SMS/WhatsApp OTP ఉపయోగించబడదు."
-          : "Sign in with your phone number and password to view or edit your profile. This login does not use SMS/WhatsApp OTP."}
-      />
+      {/* A heading and nothing under it is not a page, so this branch keeps one
+          line under the heading - but it says what is actually true. This branch
+          runs while the session is UNRESOLVED, and until it was written this way
+          it rendered the same "Login to view your profile" card as the branch
+          below, which is the branch for a member we know is signed out. A member
+          with a cookie session therefore read "Login to view your profile" for as
+          long as the probe took. A crawler and a visitor with JavaScript off get
+          the same two lines, and the sign-in link is a plain link, so it works
+          without JavaScript - which the AuthGate form in the old branch did not.
+          No member control is in these bytes. */}
+      <p role="status" className="mb-2 text-sm text-gray-700">
+        {te ? "మీ ఖాతా వివరాలు చెక్ అవుతున్నాయి…" : "Checking your account…"}
+      </p>
+      <p className="text-sm text-gray-600">
+        {te ? "ఇది కొన్ని క్షణాలు పడుతుంది. " : "This takes a moment. "}
+        <Link href="/login" className="font-semibold text-[#7A0C2E] underline">
+          {te ? "లాగిన్ అవ్వండి" : "Sign in"}
+        </Link>
+      </p>
     </div>
   );
 
