@@ -41,6 +41,29 @@ export const HUB_ALIASES = Object.freeze({
   // Balija name, even though it reads like one. It pointed at kapu, disagreeing with the
   // catalogue and with the backend resolver.
   settibalija: "goud",
+  // Eight key-mapping pairs were researched on 22 December 2026 against the AP and
+  // Telangana lists, and the owner ruled on them. The rule is the state list: two names
+  // in one entry are one community, two entries are two communities, and a description
+  // or a varna word is not a community name at all.
+  //
+  // ONE COMMUNITY, so the parent reaches its channel by name and not only through the
+  // channel's own title: AP entry 6 carries గాండ్ల, తెలికుల, దేవతిలకుల; AP entry 31 carries
+  // ఉప్పర, సాగర and the Telangana list says ఉప్పర లేదా సగర; the Telugu బెస్త article names
+  // గంగపుత్ర as another name for the same people.
+  gandla: "gandla_telikula",
+  uppara: "uppara_sagara",
+  bestha: "bestha_gangaputra",
+  // TWO COMMUNITIES, so no alias is added: the AP list names వాల్మీకి and బోయ separately
+  // (Boya), carries జంగం and లింగాయత separately (Jangam), and the AP ST list carries కోయ
+  // and గోండు separately (Koya). Those three channels still reach the parent through
+  // their own titles, which is navigation; it is not a statement that the names are one
+  // community, and the next person should not read the absence of an alias as an
+  // oversight.
+  //
+  // TWO PAIRS WERE DROPPED WITHOUT A RULING because neither names a community: "Weavers"
+  // in padmashali_weavers is a description, and "Kshatriya" in raju_kshatriya is a varna
+  // word. The padmashali and raju aliases above stand untouched, because they route a
+  // member to their channel and deleting them would only cost that member a page.
   // Communities the registry covers inside a combined "other" channel — they
   // reach that channel's page rather than losing their group link entirely.
   srisayana: "others_bc",

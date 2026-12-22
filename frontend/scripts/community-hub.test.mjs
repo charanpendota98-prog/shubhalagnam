@@ -244,6 +244,24 @@ check("aliases never map a community onto an unrelated one", () => {
   assert(!("goud" in HUB_ALIASES) || HUB_ALIASES.goud === "goud", "goud must not be aliased away");
 });
 
+check("the ruled pairs route the way the state lists say they should", () => {
+  // Researched 22 December 2026; the rule is the state list, and the ruling is recorded
+  // next to HUB_ALIASES. A pair the list carries as one entry gets an alias, so the
+  // parent reaches its channel even if the channel title changes. A pair the list
+  // carries as two entries gets none, and this is the line that stops the next person
+  // adding one for tidiness.
+  eq(HUB_ALIASES.gandla, "gandla_telikula", "AP entry 6 carries గాండ్ల, తెలికుల together");
+  eq(HUB_ALIASES.uppara, "uppara_sagara", "AP entry 31 carries ఉప్పర, సాగర together");
+  eq(HUB_ALIASES.bestha, "bestha_gangaputra", "the బెస్త article names గంగపుత్ర as another name");
+  for (const separate of ["boya", "jangam", "koya"]) {
+    assert(!(separate in HUB_ALIASES), `${separate} is a separate entry in the state list and must not be aliased`);
+  }
+  // Dropped as pairs because neither is a community name, not because the alias was
+  // wrong: these two still route a member to their channel and must keep doing so.
+  eq(HUB_ALIASES.padmashali, "padmashali_weavers", "Weavers is a description, and the alias still routes");
+  eq(HUB_ALIASES.raju, "raju_kshatriya", "Kshatriya is a varna word, and the alias still routes");
+});
+
 console.log(`\n# tests ${passed + failed}\n# pass ${passed}\n# fail ${failed}`);
 // A guard that ran nothing has proved nothing, and "0 tests, 0 failures" used to
 // exit 0 - a green line for a file whose assertions had stopped running. That is a

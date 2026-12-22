@@ -244,7 +244,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Gudati Reddy": "గుడాటి రెడ్డి",  # composed: branch + parent, our construction
         "Konda Reddy": "కొండ రెడ్డి",
         "Motati Reddy": "మోటాటి",  # Auchithyam prints both మొటాటి and మోటాటి; greatreddys only మోటాటి
-        "Neravati Reddy": "Neravati Reddy",  # open: sources disagree, English until the owner answers
+        "Neravati Reddy": "నెరవాటి",  # named-author rule: Auchithyam's form; greatreddys writes నేరేడు, which is also a village
         "Pakanati Reddy": "పాకనాటి రెడ్డి",  # composed: branch + parent, our construction
         "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # composed: branch + parent, our construction
         "Pokanati Reddy": "పోకనాటి రెడ్డి",  # composed: branch + parent, our construction
@@ -322,11 +322,13 @@ COMPOSED: FrozenSet[str] = frozenset({
     "Vaidiki Brahmin (Telaganya)",
     "Vaidiki Brahmin (Velanadu)",
     "Vaidiki Brahmin (Venginadu)",
-    "Chitteti Reddy",
-    "Deshathi Reddy",
+    # Chitteti, Deshathi, Motati and Neravati were composed when this set was written and
+    # are not any more: their values are the branch word on its own (చిట్టెపు, దేసట్టి,
+    # మోటాటి, నెరవాటి), each attested in a source, so there is nothing of ours in the
+    # string and no reason to hold it back from a share card. They came out rather than
+    # stayed in because the category stopped being true of them, not because the risk
+    # changed. The Reddy rows still here are the ones where we joined the branch to రెడ్డి.
     "Gudati Reddy",
-    "Motati Reddy",
-    "Neravati Reddy",
     "Pakanati Reddy",
     "Pedakanti Reddy",
     "Pokanati Reddy",

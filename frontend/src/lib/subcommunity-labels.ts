@@ -8,7 +8,7 @@
  *
  * Three rules, in order:
  *   1. A row with a Telugu value prints it.
- *   2. A row that is still its own English label prints English. 32 of 192 values
+ *   2. A row that is still its own English label prints English. 31 of 192 values
  *      have no acceptable Telugu source yet, and a blank or a guess would be worse.
  *   3. A composed row (branch plus parent, joined by us) prints English on a surface
  *      that leaves the site, unless the caller says otherwise. A share card that
@@ -235,7 +235,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
     "Gudati Reddy": "గుడాటి రెడ్డి",
     "Konda Reddy": "కొండ రెడ్డి",
     "Motati Reddy": "మోటాటి",
-    "Neravati Reddy": "Neravati Reddy",
+    "Neravati Reddy": "నెరవాటి",
     "Pakanati Reddy": "పాకనాటి రెడ్డి",
     "Pedakanti Reddy": "పెడకంటి రెడ్డి",
     "Pokanati Reddy": "పోకనాటి రెడ్డి",
@@ -313,11 +313,12 @@ export const COMPOSED: ReadonlySet<string> = new Set([
   "Vaidiki Brahmin (Telaganya)",
   "Vaidiki Brahmin (Velanadu)",
   "Vaidiki Brahmin (Venginadu)",
-  "Chitteti Reddy",
-  "Deshathi Reddy",
+  // Chitteti, Deshathi, Motati and Neravati were composed when this set was written and
+  // are not any more: their values are the branch word on its own, each attested in a
+  // source, so nothing of ours is in the string. They came out because the category
+  // stopped being true of them, not because the risk changed. What is left here is where
+  // we joined the branch to రెడ్డి.
   "Gudati Reddy",
-  "Motati Reddy",
-  "Neravati Reddy",
   "Pakanati Reddy",
   "Pedakanti Reddy",
   "Pokanati Reddy",

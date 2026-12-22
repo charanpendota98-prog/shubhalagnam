@@ -1241,7 +1241,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Brides). Sub-castes: Uppara • Sagara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Brides). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#UpparaSagara",
       "#Bride",
@@ -1260,7 +1260,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Grooms). Sub-castes: Uppara • Sagara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
+    "desc": "ఉప్పర • సాగర — Uppara • Sagara (Grooms). Sub-castes: Uppara • Sagara • Chetti Uppara • Uppara (Sagara). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#UpparaSagara",
       "#Groom",
@@ -1279,7 +1279,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Brides). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#BesthaGangaputra",
       "#Bride",
@@ -1298,7 +1298,7 @@ export const ALL_CHANNELS: Channel[] = [
     "link": "",
     "deepLink": "",
     "whatsappLink": "",
-    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
+    "desc": "బెస్త • గంగపుత్ర — Bestha • Gangaputra (Grooms). Sub-castes: Bestha • Bestalu • Gangaputra • Gangavar • Gundla • Jalari (Bestha). Profiles are member-submitted; details are not independently verified.",
     "hashtags": [
       "#BesthaGangaputra",
       "#Groom",

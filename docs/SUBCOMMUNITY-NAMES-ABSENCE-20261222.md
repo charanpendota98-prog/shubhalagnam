@@ -1,0 +1,49 @@
+# Sub-community names with no Telugu source: the record of absence
+
+22 December 2026. This note exists so no future lane runs these searches again. It covers the 31 rows that print English and are not waiting on a person.
+
+One English row is not in this list: **Dhobi** is with Cherry, and it prints English until he answers. **Neravati** was decided on the tiebreak below.
+
+**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is 31 and not 0, and it is the first thing to read before filling anything in quickly.
+
+## What was searched, for every one of the 30
+
+- Telangana BC Welfare list, Telugu
+- Andhra Pradesh BC list, Telugu
+- Andhra Pradesh Scheduled Castes list, Telugu
+- Andhra Pradesh Scheduled Tribes list, Telugu
+- the Telugu Wikipedia article for each name's parent community (బలిజ, కమ్మ, రెడ్డి, కురుబ, లంబాడి, గొల్ల, మాల, మాదిగ, ముదిరాజ్, విశ్వబ్రాహ్మణ, తెలగ, కాపు, ఉప్పర, దేవాంగ, మేరు, బ్రాహ్మణ and the rest)
+- Telugu news, searched in Telugu script rather than in English
+- a Telugu research monthly and community-association sites, where one existed for the community (the register's S10, S11 and S29 are of this kind)
+
+The register these seven kinds come from is the S1 to S34 list in the sourced table delivered with this work, which is the record of what the previous lane and this one actually opened, not a summary of it. Every source kind in that register appears above; nothing was searched that is not on this list.
+
+None of them prints these words as a community name. Where a hit existed it was one of the excluded kinds below.
+
+## The 31
+
+Neravati Reddy, Trivarnika Vysya, Lingadhari Balija, Raju Balija, Sadhu Balija, Kabbili, Sistla, Hatagar, Vaniyan, Muria, Silavanth, Pandava Kalinga, Gampa Kamma, Godachati Kamma, Illuvellani Kamma, Koitur, Hattikankana, Unnikankana, Sadar, Madiga Dasari, Mala Ayawaru, Sarindla, Namdev Darji, Shimpi, Bant, Dhanujaya, Vanniyar Raju, Ganjam Reddy, Samban, Penta Telaga, Gopala.
+
+## What evidence would change the answer
+
+Not another search. These, specifically:
+
+1. **The G.O. itself, not Wikipedia's transcription of it.** The four state lists above are Telugu Wikipedia pages reproducing the government list. An amended G.O., or a list that enumerates sub-groups where the page gives only the parent, is a new fact rather than a new search.
+2. **The 2024 Telangana Caste Survey's group list published in Telugu.** The visualisations of it keep the census's English group labels. If the state publishes the Telugu enumeration, names like Mala Ayawaru and Sarindla may appear in it as the state writes them.
+3. **A community association publishing its own sub-division names in Telugu**, not in English and not machine-translated. The three Balija and three Kamma rows are the likeliest: both communities have sangams with websites. The test is whether the Telugu reads as written or as rendered, which is how kammasangham.in was excluded.
+4. **A Telugu newspaper feature on that specific community**, a profile piece or a sangam meeting report. That is exactly how కురువ was sourced on 22 December: Andhra Jyothy, 8 June 2026, which names కురువ and కురుబ as two social groups. Local-page reporting names small communities in Telugu where no list does.
+5. **For the ten whose name belongs to another language** (Hatagar, Vaniyan, Koitur, Muria, Silavanth, Sadar, Namdev Darji, Shimpi, Vanniyar Raju, Bant): a decision to accept a Kannada, Tamil or Gondi source for a Telugu site. Until that decision is taken, a Telugu spelling for these is our transliteration, and the rule forbids it.
+
+## What does not count, and was already tried
+
+A machine translation of an English article; a script converter run over the English spelling; a blog with no named author; a name built from the English spelling; an English colonial ethnography (Thurston) that gives the word but not in Telugu. Those are the sources that exist for most of the 30, and they are why the rows are empty.
+
+## The tiebreak, when no state list carries the name
+
+**Where no state list carries the name, the named-author source wins.** The state lists are the first authority wherever they have anything to say: two names in one entry are one community, two entries are two communities. When they say nothing about a name, the source with a named author and an editorial standard decides it, ahead of a community association site. That is the rule that decided Chitteti (చిట్టెపు), Deshathi (దేసట్టి), Motati (మోటాటి) and Neravati (నెరవాటి): the Telugu research monthly ఔచిత్యమ్ in each case, against the community site greatreddys. It is written down here so the next six are not decided by whoever happens to be on shift.
+
+## The rule for the next lane
+
+Fill a row only from evidence of kinds 1 to 4 above. If the only hit is one of the excluded kinds, leave the row printing English and add what you checked to this note. Do not move the count for its own sake: every row here is one a member will read as their own name.
+
+The sourced table and the register behind it are `sourced-table.md`, delivered with this work; the code that prints the labels is `backend/subcommunity_labels.py` and `frontend/src/lib/subcommunity-labels.ts`, and the parity test between them is what keeps the two honest.
