@@ -29,7 +29,10 @@
   .mv-home-workspace .mv-advanced-search [role="group"] button { min-width: 0; }
 }
 @media (max-width: 480px) {
-  .mv-home-workspace .home-search-card__range:has(select[aria-label="Min Height"]) > div { grid-template-columns: 1fr; }
+  /* Keyed on the block itself, not on a localized aria-label: the old selector matched the
+     English label only, so the height block was one column in English and two in Telugu on a
+     phone. The class is the same in both languages and does not move when copy changes. */
+  .mv-home-workspace .home-search-card__range--height > div { grid-template-columns: 1fr; }
 }
 
 /* Cinematic dark bands (staging): how-it-works + pricing. Full-bleed wine night with gold glow,
