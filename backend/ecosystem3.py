@@ -856,7 +856,31 @@ def resolve_appeal_durable(appeal_id: str, outcome: str, reviewer: str, note: st
 # 4. PHOTO ACCESS REQUESTS & SIGNED EXPIRING PHOTO TOKENS
 # ============================================================================
 def _photo_signing_key() -> bytes:
-    raw = (os.getenv("TSAP_AUTH_SECRET") or os.getenv("JWT_SECRET") or "mana-vivaha-photo-guard").encode("utf-8")
+    """The key that signs a photo link, or a refusal when this process has no secret.
+
+    There used to be a literal fallback here - "mana-vivaha-photo-guard" - taken when both
+    TSAP_AUTH_SECRET and JWT_SECRET were unset. That literal is printed in a public repository,
+    so the key derived from it is a key everyone can read: whoever could read the repository
+    could mint a photo grant and open a member's photograph. Photo access is the control that
+    stops one member seeing another member's pictures, so a key in the source is not a weak key,
+    it is no key.
+
+    It was never reached in production, and that is worth keeping in view, because the reason was
+    not local: hardening.py refuses to start a production process without a secret. That guard
+    lives in another module and depends on APP_ENV being spelled correctly when it is imported. A
+    process with APP_ENV unset and no secret boots clean, serves healthy, and would have signed
+    with the public key, with no error and no log.
+
+    So the refusal is here, on the signing path, and it deliberately does not consult PRODUCTION:
+    the environment flag is exactly the thing that is wrong in the case that matters. A process
+    that never signs a photo link never reaches this function, so nothing that does not sign is
+    refused at startup.
+    """
+    raw = (os.getenv("TSAP_AUTH_SECRET") or os.getenv("JWT_SECRET") or "").encode("utf-8")
+    if not raw:
+        raise RuntimeError(
+            "photo-access signing requires TSAP_AUTH_SECRET or JWT_SECRET; refusing to sign "
+            "with a key derived from a value printed in the public repository")
     return hashlib.sha256(b"photo-access-v1:" + raw).digest()
 
 
