@@ -105,7 +105,12 @@ r = reg("W Sixteen No Children", "Groom", "9951099995", "Widower", "None")
 WID = r.json().get("tsap_id", "")
 # Signed-out listings are teasers without identity (0083/0090); these checks read
 # tsap_id, so they search as a member.
-AUTH16 = {"X-Tsap-Token": main.sign_token(DID)}
+# The searches below must run as somebody OTHER than the profile they assert on.
+# AUTH16 was DID - the same divorced father the children=2 check then looked for in the
+# results - so "the filter works" was proved by finding himself. Main did not exclude the
+# viewer from search then; this branch does, correctly, and every check below returned [].
+# WID is a widower, so DID is a candidate rather than the viewer.
+AUTH16 = {"X-Tsap-Token": main.sign_token(WID)}
 w = next((u for u in main.DB_USERS if u.get("tsap_id") == WID), {})
 check("B5 explicit no-children selection stored", w.get("children") == "None", w.get("children"))
 
