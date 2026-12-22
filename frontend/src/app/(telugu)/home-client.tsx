@@ -143,7 +143,7 @@ const TEXT = {
   },
 };
 
-export default function Home({ initialVendorsEmpty = null }: { initialVendorsEmpty?: boolean | null } = {}) {
+export default function Home({ initialVendorsEmpty = true }: { initialVendorsEmpty?: boolean | null } = {}) {
   const { lang } = useLang();
   const L = TEXT[lang as Lang];
   const te = lang === "te";

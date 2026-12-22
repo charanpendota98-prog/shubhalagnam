@@ -24,6 +24,16 @@ import { serverRead } from "@/lib/server-read.mjs";
  * the same deadline as the Telugu route (lib/server-read.mjs), so this page renders bounded
  * too and the client fills the tips.
  */
+/* Rendered on demand, not at build time.
+   ------------------------------------------------------------------
+   The six tips and the seven report categories come from the backend on every request. That
+   keeps ONE source of truth, keeps them in the first HTML for a no-JS visitor and a crawler,
+   and leaves the build nothing to bake: this route has no entry in the prerender manifest, so
+   a slow or failed backend cannot change a byte of the release artefact. The cost is a server
+   render per request on a low-traffic trust page, which is cheaper than the alternative - a
+   repo copy of the text with a guard that only notices drift after a mismatch has shipped. */
+export const dynamic = "force-dynamic";
+
 export const metadata = localeMetadata("/safety", "en");
 
 const BACKEND = process.env.BACKEND_URL || "http://localhost:8000";
