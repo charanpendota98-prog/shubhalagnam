@@ -557,3 +557,99 @@ Each rule retires when the instrument stops being able to lie in that way: a fet
 **Enforced by:** attention, plus the bot's shape. A test could assert that `support_bot` imports no store and no network module, and that no card in `support_kb` contains a first-person past-tense action claim; neither test exists, and the second one is the one worth writing first.
 
 **Status, 2026-12-21. MERGED:** not applicable, no code change. **LIVE:** not applicable.
+
+## 41. An unreadable legal-hold store must stay unreadable to every writer
+
+**Rule.** Distinguish a valid empty list from missing, unreadable or invalid data. Pause destructive work when hold state is unknown. An unrelated enterprise-settings write must also reject unknown hold state without replacing it. Never initialise a missing production store to get a sweep moving. Review every writer and the worker topology before release.
+
+**Evidence, 2026-12-22.** The strict retention branch stopped its sweep on bad or missing state but left other enterprise writers on the permissive loader. A separate local write-guard candidate then rejected unrelated settings writes and hold changes against bad state without creating or modifying store bytes. A valid-state case kept the hold active through a settings change and released it afterwards.
+
+**Enforcement.** Existing automatic coverage: eight focused cases passed on the staged sweep branch; 13 focused hold/retention cases passed on the local write-guard candidate, including same-process coordination. Full CI and coordination across the deployed worker topology remain unverified. These results do not establish production coverage.
+
+## 42. Preview coverage does not prove deletion or preservation
+
+**Rule.** Count preview, destructive execution and retry as separate test paths. In an isolated store, give the real sweep an eligible record it should remove and a held record it should keep. Assert persisted records and media outcomes, not the preview count. Keep the media test separate from the legal-hold tests so either failure can be attributed correctly.
+
+**Evidence, 2026-12-22.** The hold and media changes were tested in separate patches. The earlier media patch is frozen because safety and retry coverage remain incomplete; it was kept out of the strict hold branch.
+
+**Enforcement.** Existing automatic coverage: the strict hold tests cover hold and sweep behaviour; the frozen media patch's `test_retention_removes_media.py` covered a narrow delete-and-preserve case only. The latter is historical evidence, not a release candidate or proof of safe retry. Require separate safety and retry regressions before reconsidering media cleanup.
+
+## 43. Prove a fixture reaches the filter before interpreting the result
+
+**Rule.** Assert the fixture meets current eligibility and can be found before changing the field under test. Feed the evaluator the actual field names and types it reads. For each filter credited in a report, show both a qualifying control and an otherwise comparable excluded control with that filter active. An absent result from an ineligible fixture says nothing about the target behaviour.
+
+**Evidence, 2026-12-22.** The shortlist test in [PR #748](https://github.com/charanpendota98-prog/shubhalagnam/pull/748) used a fixture that never qualified. In a separate matching report the fixture export supplied a date of birth but omitted the stored numeric age read by the evaluator, so the count did not measure age filtering.
+
+**Enforcement.** Existing branch coverage: the corrected shortlist suite reported nine passes. Matching report input-shape and filter-activation checks need an automatic preflight; do not count the corrected shortlist fixture as coverage for that report.
+
+## 44. Check the current refs before waiting, and prove the tree before merging
+
+**Rule.** Before calling a failure a `main` failure, compare the checked-out SHA with fetched remote `main` and reproduce under the workflow's environment and process model; a claim about live additionally needs the deployed build ID. Before waiting for required checks, read the current remote PR head, base, mergeability and run for that head. Refresh a pending mergeability calculation; a conflicting head without a run needs conflict resolution, not more waiting. Before merging, compute the prospective merge tree from the current refs and compare it to the tree the required jobs tested. If it differs, gate the new tree before merging. Check the resulting tree again after the merge.
+
+**Evidence, 2026-12-22.** A matching typecheck failure was withdrawn after the revision turned out to exist only locally. The photo harness's apparent `main` failures did not reproduce with the workflow's environment and per-file isolation. [PR #748](https://github.com/charanpendota98-prog/shubhalagnam/pull/748) had a conflicting head with no matching run. [PR #765](https://github.com/charanpendota98-prog/shubhalagnam/pull/765) recorded a prospective tree equal to the 16-job gated tree, then confirmed the same tree after merge.
+
+**Enforcement.** Existing automatic evidence: `scripts/gate-record.mjs` binds the gate record to a tested tree. Checking current refs, mergeability, live identity and equality with the actual merge candidate is a release review step; the record alone does not do it. This is the merge-side check missing from rule 36.
+
+## 45. A guard earns a green by failing for the intended reason
+
+**Rule.** Make a guard exercise a known-good case and a negative case that reaches the exact condition the guard is meant to catch. Assert the intended failure reason or offending item. When the guard iterates over a collection, prove that it collected the intended subjects; unspecified empty input must not pass. If an input is deliberately blocked or altered to prove the negative, verify the alteration took effect.
+
+**Evidence, 2026-12-22.** Two release-wrapper negative cases appeared to pass because the fixture was missing a prerequisite, not because the intended port check worked. A font comparison likewise measured the same font twice when its block did not take effect. [PR #753](https://github.com/charanpendota98-prog/shubhalagnam/pull/753) updated the comparator's self-test to exercise and name the difference the old test never checked.
+
+**Enforcement.** Existing case-specific automation: the release-wrapper and comparator self-tests were reported run on their candidate trees. Review new guards for this pattern; those tests do not enforce it across the suite. This adds non-vacuity and failure-reason checks to rule 37.
+
+## 46. Assert deployment properties on the built output
+
+**Rule.** Label build inputs, isolated diagnostics and deployed runtime config separately. A runner-local backend can be intentional at build time; its address must not survive as an unintended runtime rewrite. Check the built routing manifest and served artifact. Where reproducibility matters, compare outputs with the backend unavailable and with successful reads returning different data. A build that merely starts without the backend is insufficient proof.
+
+**Evidence, 2026-12-22.** The release investigation found build-time fetches and a distinct wrong rewrite in shipped output. [PR #749](https://github.com/charanpendota98-prog/shubhalagnam/pull/749) reported identical prerender output across three isolated builds with the backend down and two different data states. Its dynamic routes were outside that byte comparison.
+
+**Enforcement.** Existing automatic checks: `release-artifact.yml` checks for loading placeholders in the HTML, and PR #715 reported a postbuild rewrite-manifest check that failed against the affected artifact and passed on the corrected build. The rewrite check was not found in the current `main` frontend build wiring. The three-build comparison in PR #749 is separate branch evidence for reproducible output.
+
+## 47. Replace the installed watchdog, not a script with the same name
+
+**Rule.** Before preparing a replacement, verify the effective service command, exact installed file and its content identity. Compare checks one by one against that version, including backup, freshness and alert coverage. Ship no replacement that drops checks unintentionally. Verify installer wiring separately; adding a script to the repo does not install it.
+
+**Evidence, 2026-12-22.** The 88-line watchdog candidate was held because it was not the installed watchdog and would drop checks. [PR #756](https://github.com/charanpendota98-prog/shubhalagnam/pull/756) also records divergence among installed, repo and candidate backup scripts.
+
+**Enforcement.** Manual installation and coverage comparison. The staged shell-pattern test is neither an installed-script identity check nor proof that all existing checks survive; it also reported failures in other scripts.
+
+## 48. A screenshot is evidence for review, not an automatic visual gate
+
+**Rule.** Name the property being checked and whether the job compares it or merely captures an artifact. For layout or load claims, record the build IDs, environment, routes, viewport, locale, capture state and sample counts. Report the observed change separately from its cause. A whole-page height change or total byte change cannot attribute a saving to one component without comparable component or network evidence.
+
+**Evidence, 2026-12-22.** `frontend/tests/visual.spec.ts` captures images at eight widths and asserts narrower properties; it does not compare those screenshots. First-paint reports corrected both a measured byte total and attribution of a 44px page-height difference. The before/after screenshots also differed in support-widget state, limiting the comparison.
+
+**Enforcement.** Existing automatic checks for the properties the spec actually asserts, such as overflow and touch target size. Review captured images manually. An automatic visual or performance claim needs its own stable, scoped assertion and tolerance. This does not replace the existing measurement protocol.
+
+## 49. Generate derived files from the prospective merge content
+
+**Rule.** After resolving changes against current `main`, regenerate or verify generated docs against the staged prospective merge tree before pushing it for CI. Record which tree the generator read. `git write-tree` reads the index; unstaged changes are not in that tree. Never reuse a prior gate after regeneration changes the tree.
+
+**Evidence, 2026-12-22.** PR #681's route inventory became stale when `main`'s registrations entered the merge. The inventory had to be regenerated after the push. A separate patch check initially read the pre-apply tree because the changes had not been staged.
+
+**Enforcement.** Existing automatic stale-inventory check: `test_route_inventory.py` reported a stale document on a later branch. Checking the prospective tree before starting CI is an operational step.
+
+## 50. Restore success means every declared invariant was checked
+
+**Rule.** Keep restore comments and success messages aligned with the properties the code actually verifies. Verify declared inventory from the restored data; distinguish a missing required input from a legitimate legacy manifest that declares no such count. A note is not a passed assertion.
+
+**Evidence, 2026-12-22.** The morning restore review found that the collection-count claim was broader than the checks. Current `ops/restore/mv-restore.sh` now compares collection counts it can read and refuses when the required store is missing for declared counts. Read the actual assertions when assessing remaining cases; the comment is not coverage by itself.
+
+**Enforcement.** Existing runtime assertions for the conditions above. Keep focused, offline restore cases for missing required data and declared-count disagreements; this documentation patch does not certify a full restore regression suite or a live restore.
+
+## 51. A patch is handed off only when the receiver can identify and apply it
+
+**Rule.** Deliver the patch file and record its checksum and base. The receiver confirms possession, matches by checksum if the name differs, checks against fresh `main`, and marks it ready, in need of rebase, already present or still unresolved. An apply failure alone does not distinguish an already-present change from a conflict; inspect the destination content.
+
+**Evidence, 2026-12-22.** The morning queue audit found nearly fifty unattributed files. One reported restore change had no verified receipt; an OTP series reached the queue under a different filename and was not picked up. This is the receipt step that must precede rule 30's comparison.
+
+**Enforcement.** Manual receipt and disposition with existing checksum and Git apply checks. Those checks do not prove that someone received or queued the patch.
+
+## 52. A stale CI timestamp does not mean a step hung
+
+**Rule.** Read the job and active step, its start time and configured timeout, then compare with the same workflow step on comparable runs. Distinguish a queued job, a slow running step, a timed-out step and a cancelled run. Check step logs before naming a cause; timings without logs show duration, not attribution.
+
+**Evidence, 2026-12-22.** Shard 2 of run `51094758787` passed after 32m39s, despite its stale run timestamp. The step logs examined for [PR #768](https://github.com/charanpendota98-prog/shubhalagnam/pull/768) attributed most of the shard gap to dependency installation rather than browser test execution.
+
+**Enforcement.** Manual CI triage. Job and step timeouts supply automatic bounds, not a diagnosis of a specific slow run. This extends rule 10 from completed jobs to running steps.
