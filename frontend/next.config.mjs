@@ -122,7 +122,12 @@ if (process.env.NODE_ENV === "production" && process.env.MV_FRONT_PROXIES_API ==
 // its own process environment, so a loopback value at build time can only be a value invented to
 // satisfy a check. Refuse it. 2026-12-22: http://127.0.0.1:8018 reached a live artefact this way.
 const MV_LOOPBACK_BACKEND = /^https?:\/\/(127\.\d+\.\d+\.\d+|localhost|0\.0\.0\.0|\[::1\])(:\d+)?(\/|$)/i;
-if (process.env.NODE_ENV === "production" && MV_LOOPBACK_BACKEND.test(backendUrl)) {
+// The refusal applies ONLY when the rewrites are actually baked. A build-time loopback backend is
+// legitimate and necessary: pages are prerendered during `next build` and on a build runner the only
+// backend address is a loopback one. What must never happen is a loopback address reaching the
+// ARTEFACT'S ROUTING, and that is asserted on the OUTPUT after the build instead - see
+// scripts/assert-no-loopback-rewrites.mjs, which runs as postbuild.
+if (process.env.NODE_ENV === "production" && process.env.MV_FRONT_PROXIES_API === "1" && MV_LOOPBACK_BACKEND.test(backendUrl)) {
   throw new Error(
     [
       "",

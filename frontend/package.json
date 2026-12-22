@@ -47,7 +47,8 @@
     "test:save-outcome": "node --test scripts/save-outcome.test.mjs && node --test scripts/og-share-card-fallback.test.mjs",
     "precheck": "node scripts/contract-precheck.mjs --strict",
     "test:profile-read-once": "node --test scripts/profile-read-once.test.mjs",
-    "test:grants-drill": "bash ../deploy/host/mv-grants-drill.sh"
+    "test:grants-drill": "bash ../deploy/host/mv-grants-drill.sh",
+    "postbuild": "node scripts/assert-no-loopback-rewrites.mjs"
   },
   "dependencies": {
     "@types/qrcode": "^1.5.6",
