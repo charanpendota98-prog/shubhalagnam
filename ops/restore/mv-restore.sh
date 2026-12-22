@@ -9,8 +9,23 @@
 #      error at the end, after most of the plaintext has been written.
 #   2. Any non-zero exit from openssl or tar is fatal, and the partial extraction is removed by a
 #      trap. A half-extracted tree must never be left for someone to open.
-#   3. The restore asserts media and store counts as well as the member count, so a database that
-#      opens but is missing photos fails instead of passing.
+#   3. The restore asserts the member count, the media file count and byte total, and that every
+#      store JSON parses, so a database that opens but is missing photos fails instead of passing.
+#      The counts of payments, orders, interests, views, vendors and registrations are asserted
+#      only when the archive carries data/state/data_db.json; if that file is missing they are
+#      printed as notes and the run can still pass only when MANIFEST.txt declares no counts at
+#      all. If the manifest declares any count.* line and the store JSON is missing, the restore
+#      fails: a guard that cannot see its own subject must not report a pass.
+#   4. The hash is compared against the archive that was passed on the command line, not against
+#      whatever filename the sidecar happens to name. `sha256sum -c` reads the name out of the
+#      sidecar, so a directory holding an older intact archive made a truncated file pass the gate.
+#   5. The destination must not already exist. The failure path deletes the destination, and an
+#      existing directory there is not ours to delete: a pre-existing file in it was destroyed by
+#      a failed restore before this rule existed.
+#   6. The manifest's own counts for the other member collections are asserted too, read out of
+#      the same data_db.json the backup counted: payments, orders, interests, views, vendors,
+#      registrations. Members and media were asserted from the start; these were not, so a
+#      restore that dropped payment rows while keeping members and photographs passed.
 #
 # Usage:
 #   mv-restore.sh --archive data-<stamp>.tar.gz.enc --key /path/to/key --dest /srv/drills/<stamp>
@@ -31,6 +46,10 @@ done
 case "$DEST" in */manavivaha-data|*/manavivaha-data/*) echo "REFUSING: destination looks like the live data root: $DEST" >&2; exit 65 ;; esac
 SIDE="$ARCHIVE.sha256"
 [ -f "$SIDE" ] || { echo "REFUSING: no sidecar at $SIDE; a hash is the only truncation check this format has" >&2; exit 66; }
+if [ -e "$DEST" ]; then
+  echo "REFUSING: destination already exists: $DEST; a failed restore deletes it, so it must be a new directory" >&2
+  exit 65
+fi
 
 CREATED=0
 cleanup_on_failure() {
@@ -44,8 +63,12 @@ cleanup_on_failure() {
 trap cleanup_on_failure EXIT INT TERM
 
 # 1. Hash first. Nothing is decrypted until the bytes are proven to be the archive that was written.
-( cd "$(dirname "$ARCHIVE")" && sha256sum -c "$(basename "$SIDE")" >/dev/null 2>&1 )
-if [ $? -ne 0 ]; then
+#    The digest comes out of the sidecar; the file hashed is the one this script was given.
+# The sidecar's first line may be a release stamp written by the backup ("# release commit=..."), so
+# take the first line that is not a comment. sha256sum -c ignores those lines; this reader has to too.
+WANT=$(awk '!/^#/ && NF {print $1; exit}' "$SIDE")
+GOT=$(sha256sum "$ARCHIVE" 2>/dev/null | awk '{print $1}')
+if [ -z "$WANT" ] || [ -z "$GOT" ] || [ "$WANT" != "$GOT" ]; then
   echo "REFUSING: sidecar mismatch for $(basename "$ARCHIVE"); nothing was decrypted and nothing was extracted" >&2
   exit 66
 fi
@@ -107,6 +130,37 @@ photos = [m for m in media if os.sep + 'photos' + os.sep in m]
 notes.append(f"photos: {len(photos)}")
 if man.get('count.users') and int(man['count.users']) > 0 and len(photos) == 0:
     problems.append('no member photos in the archive')
+dbj = os.path.join(D, 'data', 'state', 'data_db.json')
+if os.path.exists(dbj):
+    try:
+        dbjson = json.load(open(dbj))
+    except Exception as e:
+        problems.append('data_db.json does not parse: %s' % e)
+        dbjson = None
+    if isinstance(dbjson, dict):
+        for key in ('payments', 'orders', 'interests', 'views', 'vendors', 'registrations'):
+            want = man.get('count.' + key)
+            if want is None:
+                continue
+            v = dbjson.get(key)
+            if isinstance(v, (list, dict)):
+                expect('count.' + key, len(v), int(want))
+            else:
+                notes.append('count.%s: not present in data_db.json' % key)
+else:
+    # A missing store JSON used to be a note, so an archive that dropped it printed RESTORE PASSED
+    # with the payments/orders/interests/views/vendors/registrations counts silently unchecked - a
+    # guard that cannot see its own subject. If the manifest declares counts, their absence is a
+    # failure. If it declares none, there is nothing to check and saying so is honest.
+    declared = [k for k in ('count.users', 'count.payments', 'count.orders', 'count.interests',
+                            'count.views', 'count.vendors', 'count.registrations')
+                if man.get(k) is not None]
+    if declared:
+        problems.append('data_db.json is missing from the archive but MANIFEST.txt declares %s; '
+                        'those counts cannot be checked, so this restore is not proven'
+                        % ', '.join(declared))
+    else:
+        notes.append('data_db.json: not in the archive and the manifest declares no counts to check')
 stores = glob.glob(os.path.join(D, 'data', 'stores', '*.json'))
 notes.append(f"store files: {len(stores)}")
 if not stores:
