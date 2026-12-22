@@ -83,7 +83,6 @@ async function attachPhotoAndConsent(page: Page, lang: 'en' | 'te') {
 for (const lang of ['en', 'te'] as const) {
   for (const width of [390, 1280]) {
     test(`five-step form on a face-check outage keeps the answers and offers a way forward, ${lang} ${width}`, async ({page}) => {
-      test.setTimeout(120_000);
       await page.setViewportSize({width, height: 900});
       await openAtStepFive(page, lang, () => ({status: 503, json: FACE_503}));
       await setPassword(page, lang);
@@ -109,7 +108,6 @@ for (const lang of ['en', 'te'] as const) {
 }
 
 test('the retry on the five-step form finishes the registration when the check recovers', async ({page}) => {
-  test.setTimeout(120_000);
   await page.setViewportSize({width: 390, height: 900});
   let calls = 0;
   await openAtStepFive(page, 'en', () => {
