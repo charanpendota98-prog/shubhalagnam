@@ -46,7 +46,7 @@ export function isPublicComplaint(ticket: SupportTicket): boolean {
 
 export function ticketAgeHours(createdAt: string | undefined, now: number = Date.now()): number | null {
   if (!createdAt) return null;
-  const started = Date.parse(createdAt.endsWith("Z") ? createdAt : `${createdAt}Z`);
+  const started = Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(createdAt) ? createdAt : `${createdAt}Z`);
   if (!Number.isFinite(started)) return null;
   return Math.max(0, Math.round(((now - started) / 3600000) * 10) / 10);
 }
@@ -54,6 +54,7 @@ export function ticketAgeHours(createdAt: string | undefined, now: number = Date
 /** True only while the ticket is still open and the acknowledgement clock has run out. */
 export function ticketAckOverdue(ticket: SupportTicket, now: number = Date.now()): boolean {
   if (ticket.status !== "open") return false;
-  const due = Date.parse(`${ticket.ack_due_at || ""}Z`);
+  const dueAt = ticket.ack_due_at || "";
+  const due = Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(dueAt) ? dueAt : `${dueAt}Z`);
   return Number.isFinite(due) && now > due;
 }

@@ -5,7 +5,6 @@ to keep main.py lean while preserving 100% route & payload compatibility).
 from __future__ import annotations
 
 import os
-import secrets
 import threading
 import time
 from collections import deque
@@ -448,8 +447,7 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
           * per-IP 5/hour from RL_RULES in hardening (the middleware applies it);
           * a global hourly ceiling below, so a flood from many addresses cannot fill
             the queue or the disk;
-          * a honeypot field that answers exactly like a real submission and stores
-            nothing, so a bot cannot tell that it was caught;
+          * a honeypot field that rejects the submission without storing anything;
           * a minimum of 4 characters of subject and 10 of message, so a stray tap is
             not a ticket;
           * duplicate suppression: the same words from the same sender inside an hour
@@ -460,11 +458,9 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         ip = client_ip(request) if request is not None else "-"
         # A real person never fills a field that is hidden from them.
         if str(d.get("website") or "").strip():
-            fake = "CMP-%s-%s" % (time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(3).upper())
-            return {"success": True, "reference": fake, "contact_reachable": bool(str(d.get("contact") or "").strip()),
-                    "duplicate": False, "message": {
-                        "en": "Your complaint is recorded. Keep reference %s. We acknowledge a complaint within 24 hours and resolve it within 7 days." % fake,
-                        "te": "మీ ఫిర్యాదు రికార్డ్ అయింది. ఈ నంబర్ రాసుకోండి: %s. 24 గంటల్లో మేము చెప్తాం, 7 రోజుల్లో ఏం చేశామో చెప్తాం." % fake}}
+            raise HTTPException(400, detail={
+                "en": "Your complaint was not recorded. Please reload the form and try again.",
+                "te": "మీ ఫిర్యాదు మా దగ్గరికి రాలేదు. ఫారం మళ్లీ తెరిచి పంపండి."})
         if _complaint_ceiling_hit():
             raise HTTPException(429, detail={
                 "en": "Too many complaints are being received right now. Please try again in a few minutes.",
@@ -492,26 +488,14 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
                 "te": "మీ ఫిర్యాదు రికార్డ్ కాలేదు. మళ్లీ ప్రయత్నించండి."})
         tid = str(rec.get("ticket_id") or "")
         reachable = bool(rec.get("reachable"))
-        ack = str(rec.get("ack_due_at") or "")
         if reachable:
-            en = ("Your complaint is recorded. Reference %s. Keep this reference: it is how we find your "
-                  "complaint. We acknowledge a complaint within 24 hours and resolve it within 7 days, "
-                  "and we reply on the contact you gave." % tid)
-            te = ("మీ ఫిర్యాదు రికార్డ్ అయింది. ఈ నంబర్ రాసుకోండి: %s. 24 గంటల్లో మీ ఫిర్యాదు మా "
-                  "దగ్గరికి వచ్చిందని చెప్తాం. 7 రోజుల్లో ఏం చేశామో చెప్తాం. మీరు ఇచ్చిన నంబర్ లేదా "
-                  "ఈమెయిల్‌కి రిప్లై ఇస్తాం." % tid)
+            en = "We saved your complaint for staff to review. Keep reference %s." % tid
+            te = "మీ ఫిర్యాదు మా దగ్గరికి వచ్చింది. ఈ నంబర్ రాసుకోండి: %s." % tid
         else:
-            en = ("Your complaint is recorded. Reference %s. Keep this reference: it is how we find your "
-                  "complaint. You did not give a phone number or email, so we have no way to reply to you. "
-                  "Raise it again with a contact if you want an answer." % tid)
-            te = ("మీ ఫిర్యాదు రికార్డ్ అయింది. ఈ నంబర్ రాసుకోండి: %s. మీరు ఫోన్ లేదా ఈమెయిల్ "
-                  "ఇవ్వలేదు, కాబట్టి మేము మీకు రిప్లై ఇవ్వలేం. సమాధానం కావాలంటే నంబర్ లేదా ఈమెయిల్ "
-                  "ఇచ్చి మళ్లీ పెట్టండి." % tid)
+            en = "We saved your complaint. Keep reference %s. Without a phone number or email, we have no way to reply." % tid
+            te = "మీ ఫిర్యాదు మా దగ్గరికి వచ్చింది. ఈ నంబర్ రాసుకోండి: %s. ఫోన్ లేదా ఈమెయిల్ ఇవ్వలేదు కాబట్టి మీకు రిప్లై ఇవ్వలేం." % tid
         return {"success": True, "reference": tid, "duplicate": reason == "duplicate",
-                "contact_reachable": reachable, "acknowledge_by": ack,
-                "ack_hours": ECOSYSTEM3.PUBLIC_COMPLAINT_ACK_HOURS,
-                "resolve_days": ECOSYSTEM3.PUBLIC_COMPLAINT_RESOLVE_DAYS,
-                "message": {"en": en, "te": te}}
+                "contact_reachable": reachable, "message": {"en": en, "te": te}}
 
     @router.get("/api/support/tickets/{tsap_id}")
     def api_member_support_tickets(tsap_id: str, request: Request = None):

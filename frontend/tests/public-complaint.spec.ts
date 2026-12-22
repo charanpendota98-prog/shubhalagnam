@@ -28,7 +28,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`public com
   const subject=page.getByLabel(lang==='en'?'Subject':'విషయం',{exact:true});
   await subject.fill('Cannot log in');
   await page.getByLabel(lang==='en'?'What happened?':'ఏం జరిగింది?',{exact:true}).fill('My account says it is blocked and I cannot sign in to ask why.');
-  await page.getByLabel(lang==='en'?'Phone or email so we can reply':'మేము reply ఇవ్వడానికి phone లేదా email',{exact:true}).fill('person@example.com');
+  await page.getByLabel(lang==='en'?'Phone or email so we can reply':'మేము మీకు రిప్లై ఇవ్వడానికి ఫోన్ లేదా ఈమెయిల్',{exact:true}).fill('person@example.com');
   const send=page.getByRole('button',{name:lang==='en'?'Send complaint':'ఫిర్యాదు పంపండి',exact:true});
   await send.click();
   // A refused save says so, and keeps what the person typed.
@@ -38,7 +38,7 @@ for(const lang of ['en','te'])for(const width of [320,390,1280])test(`public com
   await send.click();
   // The reference is on the screen, and it is the one the server issued.
   await expect(page.getByRole('heading',{name:'CMP-261222-AB12CD',exact:true})).toBeVisible();
-  await expect(page.getByText(lang==='en'?'Keep this reference number. It is how we find your complaint.':'ఈ reference number ను భద్రంగా ఉంచుకోండి. దానితోనే మేము మీ ఫిర్యాదును కనుగొంటాం.',{exact:true})).toBeVisible();
+  await expect(page.getByText(lang==='en'?'Keep this reference number. It is how we find your complaint.':'ఈ నంబర్ రాసుకోండి. ఈ నంబర్‌తోనే మేము మీ ఫిర్యాదును కనుగొంటాం.',{exact:true})).toBeVisible();
   expect(posted.length).toBe(2);
   expect(JSON.parse(posted[1]).contact).toBe('person@example.com');
   expect(errors).toEqual([]);

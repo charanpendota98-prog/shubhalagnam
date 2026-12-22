@@ -90,8 +90,8 @@ export default function ComplaintPageClient() {
     } catch {
       setError(
         te
-          ? "ఫిర్యాదు రికార్డ్ అయిందో లేదో కన్ఫర్మ్ చెయ్యలేకపోయాం. మళ్లీ పంపండి — ఒకే ఫిర్యాదు రెండుసార్లు రికార్డ్ అవ్వదు."
-          : "We could not confirm your complaint was recorded. Send it again: the same complaint is never recorded twice.",
+          ? "ఫిర్యాదు రికార్డ్ అయిందో లేదో కన్ఫర్మ్ చెయ్యలేకపోయాం. మళ్లీ పంపండి — వివరాలు మార్చకుండా పంపితే అదే నంబర్ రావచ్చు."
+          : "We could not confirm your complaint was recorded. Send it again: an identical retry can return your original reference.",
       );
     } finally {
       setBusy(false);
@@ -119,14 +119,6 @@ export default function ComplaintPageClient() {
               : "Keep this reference number. It is how we find your complaint."}
           </p>
           {result.message ? <p className="mt-3 text-sm">{result.message}</p> : null}
-          <ul className="mt-3 space-y-1.5 text-sm">
-            <li>
-              {te
-                ? "24 గంటల్లో మీ ఫిర్యాదు మా దగ్గరికి వచ్చిందని చెప్తాం."
-                : "We acknowledge a complaint within 24 hours."}
-            </li>
-            <li>{te ? "7 రోజుల్లో ఏం చేశామో చెప్తాం." : "We tell you what we did within 7 days."}</li>
-          </ul>
           <button
             type="button"
             onClick={() => {
@@ -164,14 +156,15 @@ export default function ComplaintPageClient() {
             ? "Login ఉన్నా లేకపోయినా ఈ ఫారం పని చేస్తుంది. మీరు పంపిన ఫిర్యాదుకి ఒక నంబర్ వస్తుంది — దాన్ని రాసుకోండి."
             : "This form works whether or not you can log in. You get a reference number for the complaint you send."}
         </p>
-        <p className="mt-2 text-sm text-amber-100/90">
-          {te
-            ? "మీ ఫిర్యాదు మా దగ్గరికి వచ్చిందని 24 గంటల్లో చెప్తాం. 7 రోజుల్లో ఏం చేశామో చెప్తాం."
-            : "We acknowledge a complaint within 24 hours and resolve it within 7 days."}
-        </p>
       </header>
 
+      <noscript>
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-stone-900">
+          {te ? "ఫిర్యాదు పంపడానికి మీ బ్రౌజర్‌లో JavaScript ఆన్ చెయ్యండి." : "Turn on JavaScript in your browser to send the form."}
+        </p>
+      </noscript>
       <form
+        method="post"
         className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();

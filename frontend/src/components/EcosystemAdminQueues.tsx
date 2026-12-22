@@ -205,12 +205,25 @@ export default function EcosystemAdminQueues() {
         credentials: "same-origin",
         body: JSON.stringify({ reply: msg, status: "closed" }),
       });
-      if (!r.ok) {
+      const data = await readApiJson(r);
+      if (!r.ok || data.success !== true || data.ticket?.ticket_id !== ticketId) {
         setReplyFailed(true);
-        setFlash(te ? "సమాధానం సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Reply was not saved. Please retry.");
+        setFlash(te ? "సమాధానం సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి." : "Could not confirm the reply was saved. Reload before retrying.");
         return;
       }
-      setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ క్లోజ్ అయింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
+      const delivery = data.ticket.reply_delivery?.status;
+      if (delivery === "call_required") {
+        setFlash(te ? "గమనిక సేవ్ అయింది. ఇంకా ఫోన్ చెయ్యాలి. టికెట్ తెరిచే ఉంది." : "Note saved. A staff call is still needed; the ticket is open.");
+      } else if (delivery === "no_route") {
+        setFlash(te ? "గమనిక సేవ్ అయింది. రిప్లై ఇవ్వడానికి ఫోన్ లేదా ఈమెయిల్ లేదు." : "Note saved. No reply contact was provided; the ticket is open.");
+      } else if (data.ticket.status !== "closed") {
+        setReplyFailed(true);
+        setFlash(te ? "సమాధానం సేవ్ అయింది. పంపినట్టు నిర్ధారణ లేదు. టికెట్ తెరిచే ఉంది." : "Reply saved, but sending was not confirmed. The ticket is open.");
+      } else if (delivery === "sent") {
+        setFlash(te ? "ఈమెయిల్ పంపే సర్వీస్ సమాధానాన్ని తీసుకుంది. టికెట్ క్లోజ్ అయింది." : "The email provider accepted the reply. Ticket closed.");
+      } else {
+        setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ క్లోజ్ అయింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
+      }
       void loadAll();
     } catch {
       setReplyFailed(true);

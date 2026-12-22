@@ -87,9 +87,8 @@ def test_a_signed_out_person_raises_a_complaint_and_gets_a_reference(client):
     assert body["reference"].startswith("CMP-")
     assert body["duplicate"] is False
     assert body["contact_reachable"] is True
-    # The person is told what the site promises, in the language they are reading.
-    assert "24" in body["message"]["en"] and "7 days" in body["message"]["en"]
-    assert "24" in body["message"]["te"]
+    assert body["reference"] in body["message"]["en"]
+    assert "within" not in body["message"]["en"]
     assert any("\u0c00" <= ch <= "\u0c7f" for ch in body["message"]["te"])
 
     tickets = [t for t in E.list_admin_tickets("all") if t.get("ticket_id") == body["reference"]]
@@ -130,12 +129,10 @@ def test_a_public_complaint_never_appears_in_a_members_own_list(client):
     assert r.status_code in (401, 403, 404)
 
 
-def test_a_filled_honeypot_answers_like_a_ticket_and_stores_nothing(client):
+def test_a_filled_honeypot_issues_no_receipt_and_stores_nothing(client):
     r = client.post("/api/complaints", json=_complaint(website="https://spam.example"))
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["reference"].startswith("CMP-")
-    assert body["message"]["en"]
+    assert r.status_code == 400, r.text
+    assert "reference" not in r.json()
     assert E.list_admin_tickets("all") == []
 
 
@@ -220,6 +217,7 @@ def test_a_reply_to_a_phone_contact_is_recorded_as_a_call_to_make(client):
                     headers=ADMIN)
     assert r.status_code == 200, r.text
     assert r.json()["ticket"]["reply_delivery"]["status"] == "call_required"
+    assert r.json()["ticket"]["status"] == "open"
 
 
 def test_a_reply_to_a_complaint_with_no_contact_says_there_is_no_route(client):
@@ -229,6 +227,7 @@ def test_a_reply_to_a_complaint_with_no_contact_says_there_is_no_route(client):
                     headers=ADMIN)
     assert r.status_code == 200, r.text
     assert r.json()["ticket"]["reply_delivery"]["status"] == "no_route"
+    assert r.json()["ticket"]["status"] == "open"
 
 
 def test_the_per_ip_rule_refuses_the_sixth_complaint_in_an_hour(client, monkeypatch):
@@ -257,3 +256,16 @@ def test_the_global_ceiling_stops_a_flood_from_many_addresses(client, monkeypatc
     assert first.status_code == 200 and second.status_code == 200, (first.text, second.text)
     assert third.status_code == 429, third.text
     assert third.json()["detail"]["te"]
+
+
+
+def test_provider_refusal_keeps_ticket_in_open_queue_after_reload(client, monkeypatch):
+    monkeypatch.setattr(email_channel, "send_email", lambda *args: {"ok": False, "detail": "test refusal"})
+    made = client.post("/api/complaints", json=_complaint()).json()
+    r = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
+                    json={"reply": "A staff reply about your complaint.", "status": "closed"}, headers=ADMIN)
+    assert r.status_code == 200, r.text
+    assert r.json()["ticket"]["reply_delivery"]["status"] == "failed"
+    monkeypatch.setattr(E, "_LOADED_PATH", None)
+    rows = E.list_admin_tickets("open")
+    assert [(t["ticket_id"], t["reply_delivery"]["status"]) for t in rows] == [(made["reference"], "failed")]

@@ -1945,14 +1945,18 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             return False, "Support ticket not found.", {}
         previous = json.loads(json.dumps(rec))
         now = _utc_iso()
-        rec["status"] = st
+        is_public = rec.get("source") == "public"
+        rec["status"] = "open" if is_public else st
         rec["updated_at"] = now
-        rec.setdefault("messages", []).append({
+        reply = {
             "sender": "staff",
             "author": clean(responder or "support", 60, "responder"),
             "text": txt,
             "at": now,
-        })
+        }
+        rec.setdefault("messages", []).append(reply)
+        if is_public:
+            rec["reply_delivery"] = {"status": "pending", "at": now}
         try:
             saved = save_state()
         except Exception:
@@ -1961,25 +1965,26 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             rec.clear()
             rec.update(previous)
             return False, "Support reply could not be saved. Please retry.", {}
-        saved_rec = dict(rec)
-        is_public = saved_rec.get("source") == "public"
-    # Outside the lock: a public complaint has no account to read a reply in, so the
-    # reply has to leave the building. A delivery that fails never un-saves the reply;
-    # it is recorded on the ticket so the operator can see the person does not have it.
-    if is_public:
-        delivery = deliver_public_reply(saved_rec, txt)
-        with _LOCK:
-            state = _ensure_loaded()
-            for t in state["support_tickets"]:
-                if t.get("ticket_id") == ticket_id:
-                    t["reply_delivery"] = delivery
-                    saved_rec["reply_delivery"] = delivery
-                    break
+        if not is_public:
+            return True, st, dict(rec)
+        saved_rec = copy.deepcopy(rec)
+
+    delivery = deliver_public_reply(saved_rec, txt)
+    with _LOCK:
+        # A later reply owns the current state. A slow provider response for
+        # an earlier reply must not overwrite that newer attempt or close it.
+        if rec["messages"][-1] is reply:
+            pending = rec["reply_delivery"]
+            rec["reply_delivery"] = delivery
+            rec["status"] = st if delivery.get("status") == "sent" else "open"
             try:
-                save_state()
+                saved = save_state()
             except Exception:
-                pass
-    return True, st, saved_rec
+                saved = False
+            if not saved:
+                rec["reply_delivery"] = pending
+                rec["status"] = "open"
+        return True, rec["status"], copy.deepcopy(rec)
 
 
 def submit_vendor_quote_request(
