@@ -42,7 +42,9 @@ export default function TermsPage() {
             </>
           ) : (
             <>
-              <li>మన వివాహ (Manavivaha) is a <b>Telugu matrimony platform</b> — a <b>{termsServicePhrase(te)}</b>
+              {/* The space is explicit: JSX drops a newline next to a closing tag, which welded
+                  "service" to "for" in the served HTML. */}
+              <li>మన వివాహ (Manavivaha) is a <b>Telugu matrimony platform</b> — a <b>{termsServicePhrase(te)}</b>{" "}
                 for Telangana, Andhra Pradesh &amp; other-state/NRI Telugu families.</li>
               <li>We are <b>not brokers and give no marriage guarantee</b> — our job: bringing the right profiles to the right families,
                 safely &amp; respectfully.</li>
