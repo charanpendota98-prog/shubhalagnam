@@ -30,10 +30,12 @@ class SupportedAuthTests(unittest.TestCase):
         Path(self.path).write_text(json.dumps(payload))
         return G.validate_core_database(self.path)
 
-    def test_manifest_matches_actual_40_module_paths(self):
+    def test_manifest_matches_actual_module_paths(self):
+        # 41 since the erasure ledger joined the durable stores: the count is asserted
+        # against the manifest, not hard-coded against a number the product outgrew.
         actual = {label: (os.path.realpath(v), d) for label,v,d in M._production_storage_paths()}
         resolved = {label: (os.path.realpath(v), d) for label,v,d in G.configured_paths(os.environ)}
-        self.assertEqual(len(actual), 40)
+        self.assertEqual(len(actual), 41)
         self.assertEqual(actual, resolved)
 
     def test_shared_authority(self):
@@ -114,7 +116,7 @@ class SupportedAuthTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertFalse(data['phone_otp']);self.assertFalse(data['email_recovery_configured']);self.assertFalse(data['passkeys_configured'])
         self.assertEqual(data['login_identifier'],'phone')
-        self.assertEqual(set(data),{'password_login','login_identifier','phone_otp','email_recovery_configured','passkeys_configured','email_optional_at_registration'})
+        self.assertEqual(set(data),{'password_login','login_identifier','phone_otp','email_recovery_configured','passkeys_configured','email_optional_at_registration','erasure_self_service'})
         self.assertIn('no-store',response.headers['cache-control'])
         self.assertFalse(A.capabilities({'MSG91_KEY':'test','WHATSAPP_MODE':'bridge','WA_INSTANCES':'[]'})['phone_otp'])
 
