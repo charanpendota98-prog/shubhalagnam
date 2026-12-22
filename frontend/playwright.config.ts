@@ -1,4 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 /**
  * Playwright configuration — responsive and accessibility QA.
@@ -20,7 +22,49 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.VISUAL_PORT || 3100);
 const baseURL = process.env.VISUAL_BASE_URL || `http://127.0.0.1:${PORT}`;
 const startServer = process.env.VISUAL_NO_SERVER !== "1";
-const productionServer = process.env.VISUAL_PRODUCTION === "1";
+/**
+ * Which server the gate starts, and why the production one is the default.
+ *
+ * Until 22 December 2026 this defaulted to `next dev` unless VISUAL_PRODUCTION=1,
+ * and no sweep script set it. The frames from that night were real and described a
+ * build that does not ship - a dev server is a different renderer, a different
+ * bundle and a different set of runtime errors from the thing members load. So the
+ * production build is the default path and a dev server is an explicit opt-in,
+ * VISUAL_DEV_SERVER=1, which announces itself on every run: a dev frame must never
+ * be mistaken for production evidence.
+ *
+ * It fails closed. A value that is neither true nor false throws here, at config
+ * load, instead of silently choosing a server - the silent choice is the bug this
+ * fixes, and a typo in a variable is exactly how it would come back.
+ */
+const asBool = (name: string, value: string | undefined): boolean | undefined => {
+  if (value === undefined) return undefined;
+  if (/^(1|true)$/i.test(value)) return true;
+  if (/^(0|false)$/i.test(value)) return false;
+  throw new Error(
+    `${name}=${JSON.stringify(value)} is not a boolean. Use 1/0 or true/false. ` +
+      "The visual gate will not guess which server you meant.",
+  );
+};
+const devServerRequested =
+  asBool("VISUAL_DEV_SERVER", process.env.VISUAL_DEV_SERVER) === true ||
+  // Kept so an existing VISUAL_PRODUCTION=0 keeps working, loudly.
+  asBool("VISUAL_PRODUCTION", process.env.VISUAL_PRODUCTION) === false;
+const productionServer = !devServerRequested;
+if (devServerRequested) {
+  console.warn(
+    "\n*** VISUAL_DEV_SERVER: this run starts `next dev`, NOT the production build.\n" +
+      "*** Frames and numbers from it are NOT production evidence; say which server\n" +
+      "*** produced them in the report.\n",
+  );
+}
+if (productionServer && startServer && !existsSync(join(process.cwd(), ".next", "standalone", "server.js"))) {
+  throw new Error(
+    "The visual gate starts the production build by default and .next/standalone/server.js is missing.\n" +
+      "Run `npm run build` first. If you deliberately want the dev server, set VISUAL_DEV_SERVER=1 -\n" +
+      "that run is not production evidence.",
+  );
+}
 
 /**
  * Isolated test-only control-session verifier (see tests/fixtures/control-verifier.mjs).

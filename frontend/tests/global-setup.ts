@@ -62,7 +62,13 @@ export default async function globalSetup(config: { rootDir?: string; projects?:
   const testDir = (config as { rootDir?: string }).rootDir ?? process.cwd();
   const rootDir = process.env.VISUAL_APP_ROOT || path.resolve(testDir, "..");
   const baseURL = process.env.VISUAL_BASE_URL || `http://127.0.0.1:${process.env.VISUAL_PORT || 3100}`;
-  const production = process.env.VISUAL_PRODUCTION === "1";
+  /* Same resolution as playwright.config.ts: production is the default and a dev
+     server is an explicit opt-in. Before this, the config could start the
+     production server while this file still called the run "not production" and
+     refused it - the two have to agree, or the default change is half applied. */
+  const devServer =
+    process.env.VISUAL_DEV_SERVER === "1" || process.env.VISUAL_PRODUCTION === "0";
+  const production = !devServer;
   const allowDev = process.env.VISUAL_ALLOW_DEV === "1";
 
   if (!production && !allowDev) {
