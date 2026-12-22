@@ -102,7 +102,17 @@ for (const lang of ['en', 'te'] as const) {
         return r.top < window.innerHeight && r.bottom > 0;
       }), {timeout: 4000}).toBe(true);
       // 5. The draft is written, so a teardown now does not lose the form.
-      expect(await page.evaluate(() => !!localStorage.getItem('shubhalagnam_reg_draft_v6'))).toBe(true);
+      // Poll, do not sample: a 503 sets the step back to 5, which re-runs the autosave
+      // effect and restarts its 700ms debounce, so the write lands about 700ms AFTER the
+      // failure. A single read here is a race against that timer - it passed locally and
+      // failed in CI, which is exactly what a race does. What is asserted is that the
+      // draft is written, not that it is written within N milliseconds; the case where a
+      // member leaves before the debounce is covered by the pagehide flush and by
+      // register-draft-flush.spec.ts, not by this line.
+      await expect.poll(
+        async () => page.evaluate(() => !!localStorage.getItem('shubhalagnam_reg_draft_v6')),
+        {timeout: 5000, message: 'the draft is written after a face-check failure'},
+      ).toBe(true);
 
       await warning.scrollIntoViewIfNeeded();
       await page.waitForTimeout(400);
@@ -130,7 +140,10 @@ test('after the 503, a reload still offers the draft back', async ({page}) => {
   await page.reload({waitUntil: 'load'});
   const banner = page.getByText(/A saved draft is available|మీరు మునుపు పూరించిన వివరాలు/).first();
   await expect(banner).toBeVisible();
-  const resume = page.getByRole('button', {name: /Resume|కొనసాగించు/i}).first();
+  // The rendered label, taken from the page's own copy (page-client.tsx:2612). A stem
+  // like "కొనసాగించు" is not what the app renders, and a locator that pins Telugu the app
+  // does not render is its own gate failure.
+  const resume = page.getByRole('button', {name: /Resume|కొనసాగించండి/}).first();
   if (await resume.count()) await resume.click();
   await expect(page.getByLabel(registerNameField('en'))).toHaveValue('Synthetic Capability Test');
   await expect(page.locator('#quick-about')).toHaveValue(/Synthetic about text/);
