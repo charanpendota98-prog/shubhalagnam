@@ -6,7 +6,19 @@ One English row is not in this list: **Dhobi** is with Cherry, and it prints Eng
 
 **An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is 31 and not 0, and it is the first thing to read before filling anything in quickly.
 
-## What was searched, for every one of the 30
+## Why the count is one and not seven
+
+The lane before this one left seven open rows in its state file. A reader who compares that "seven open" against the single question now with Cherry will otherwise conclude five were dropped. They were not.
+
+- **Buragam Kalinga** was settled on the AP BC list, which writes బోరగాన కాళింగ.
+- **Gutti Koya** was settled on BBC Telugu, which writes గుత్తికోయలు; the AP ST list carries కొట్టు కోయ, a different branch, so it does not contradict it.
+- **Chitteti, Deshathi and Motati** were settled on the named-author rule below: the Telugu research monthly ఔచిత్యమ్ against the community site greatreddys.
+
+All five were applied on 22 December at about 04:15, before this note existed, and each carries its source in the comment beside it in `backend/subcommunity_labels.py`, so the map is where the answer lives rather than a report. **Neravati** was decided later the same morning on the same named-author rule. That leaves **Dhobi**, which is an existence question and not a spelling one: no rule reaches it, and it is the only row with no answer.
+
+Seven open became five decided and two open, then six decided and one open. Nothing was dropped and nothing was asked twice.
+
+## What was searched, for every one of the 31
 
 - Telangana BC Welfare list, Telugu
 - Andhra Pradesh BC list, Telugu
