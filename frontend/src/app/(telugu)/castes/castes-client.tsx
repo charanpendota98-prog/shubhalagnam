@@ -22,7 +22,7 @@ import { ALL_CHANNELS, CHANNEL_STATS } from "@/lib/channels";
 import { resolveChannelLinks, useChannelDirectoryLinks } from "@/lib/channel-links";
 import { TelegramIcon, WhatsAppIcon } from "@/components/BrandIcons";
 import { useLang } from "@/lib/lang";
-import { CASTE_SUBCASTES, CASTE_TELUGU, CASTES_DETAILED, OTHER_COMMUNITY_OPTION, REGISTRATION_COMMUNITIES, RELIGION_TELUGU, genericCommunityRank } from "@/lib/telugu-data";
+import { CASTE_SUBCASTES, CASTE_TELUGU, OTHER_COMMUNITY_OPTION, REGISTRATION_COMMUNITIES, RELIGION_TELUGU, genericCommunityRank } from "@/lib/telugu-data";
 import { CASTES, buildSlug, type CasteInfo } from "@/lib/seo-pages";
 
 type CommunityCategory = "OC" | "BC" | "SC" | "ST" | "OTHER";
@@ -271,9 +271,9 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
 
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/90 md:text-base">
               {te ? (
-                <>కాన్ఫిగర్ చేసిన ఛానల్ రిజిస్ట్రీలోని {EXTENDED_COMMUNITIES.length} హబ్‌లను చూడండి లేదా {CASTES_DETAILED.length} ప్రస్తుత నమోదు ఎంపికల జాబితాకు మారండి. ఇవి అధికారికంగా సంపూర్ణ జాబితాలు కావు. బాహ్య లింకుల అందుబాటు తనిఖీ చేయబడదు.</>
+                <>కాన్ఫిగర్ చేసిన ఛానల్ రిజిస్ట్రీలోని {EXTENDED_COMMUNITIES.length} హబ్‌లను చూడండి లేదా {REGISTRATION_COMMUNITIES.length} ప్రస్తుత నమోదు ఎంపికల జాబితాకు మారండి. ఇవి అధికారికంగా సంపూర్ణ జాబితాలు కావు. బాహ్య లింకుల అందుబాటు తనిఖీ చేయబడదు.</>
               ) : (
-                <>Browse {EXTENDED_COMMUNITIES.length} hubs in the configured channel registry, or switch to the separate list of {CASTES_DETAILED.length} current registration options. Neither list is an exhaustive or official classification. External link availability is not monitored.</>
+                <>Browse {EXTENDED_COMMUNITIES.length} hubs in the configured channel registry, or switch to the separate list of {REGISTRATION_COMMUNITIES.length} current registration options. Neither list is an exhaustive or official classification. External link availability is not monitored.</>
               )}
             </p>
 
@@ -281,7 +281,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
               {[
                 { value: EXTENDED_COMMUNITIES.length, en: "configured channel hubs", te: "రిజిస్ట్రీ సమాజం హబ్‌లు" },
                 { value: CHANNEL_STATS.by_tier.L3_CASTE, en: "community-specific channel entries", te: "సమాజం-వారీ ఛానల్ ఎంట్రీలు" },
-                { value: CASTES_DETAILED.length, en: "registration options", te: "నమోదు ఎంపికలు" },
+                { value: REGISTRATION_COMMUNITIES.length, en: "registration options", te: "నమోదు ఎంపికలు" },
                 { value: "A–Z", en: "search and filter", te: "వెతకడం & వడపోత" },
               ].map((stat) => (
                 <div key={stat.en} className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2.5 backdrop-blur-sm">
@@ -332,7 +332,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
               <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-600">
                 {directoryMode === "HUBS"
                   ? (te ? "ఈ హబ్‌లు మేము సెట్ చేసిన ఛానెల్ జాబితా ఆధారంగా ఉన్నాయి. వర్గ ట్యాగ్‌లు నావిగేషన్ కోసం మాత్రమే." : "These hubs come from the configured channel registry. Group tags are navigational, not official eligibility or verification labels.")
-                  : (te ? `${CASTES_DETAILED.length} నమోదు ఎంపికలు మరియు వాటి ఉపసమాజాలను వెతకండి. ప్రత్యేక హబ్ లింకులు కాన్ఫిగర్ చేసిన చోట మాత్రమే చూపిస్తాం.` : `Search all ${CASTES_DETAILED.length} current registration choices and their listed sub-communities. Dedicated hub links appear only where configured.`)}
+                  : (te ? `${REGISTRATION_COMMUNITIES.length} నమోదు ఎంపికలు మరియు వాటి ఉపసమాజాలను వెతకండి. ప్రత్యేక హబ్ లింకులు కాన్ఫిగర్ చేసిన చోట మాత్రమే చూపిస్తాం.` : `Search all ${REGISTRATION_COMMUNITIES.length} current registration choices and their listed sub-communities. Dedicated hub links appear only where configured.`)}
               </p>
             </div>
             <div className="grid w-full grid-cols-2 gap-2 xl:w-auto" role="group" aria-label={te ? "డైరెక్టరీ రకం" : "Directory source"}>
@@ -352,7 +352,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                 className={`min-h-12 rounded-2xl border px-3 py-2 text-left text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${directoryMode === "REGISTRATION" ? "maroon-gradient border-transparent text-white shadow-sm" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-maroon/40"}`}
               >
                 <span className="block">{te ? "రిజిస్టర్ సమాజం ఎంపికలు" : "Registration catalogue"}</span>
-                <span className="mt-0.5 block text-[10px] opacity-75">{CASTES_DETAILED.length} {te ? "ఎంపికలు" : "current options"}</span>
+                <span className="mt-0.5 block text-[10px] opacity-75">{REGISTRATION_COMMUNITIES.length} {te ? "ఎంపికలు" : "current options"}</span>
               </button>
             </div>
           </div>
