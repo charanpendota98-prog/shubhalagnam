@@ -8,11 +8,27 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
 import LegalSectionIndex from "@/components/LegalSectionIndex";
 
+/** The page's sections in render order. One source for the clauses and for the
+ *  index above them, so the two can never drift. */
+const SECTIONS = [
+  { key: "s1", te: "1. ఏమి refund అవుతుంది", en: "1. What gets refunded" },
+  { key: "s2", te: "2. ఏమి refund అవ్వదు", en: "2. What is NOT refunded" },
+  { key: "s3", te: "3. Refund ఎలా అడగాలి", en: "3. How to ask for a refund (process)" },
+  { key: "s4", te: "4. రద్దు (Cancellation)", en: "4. Cancellation" },
+  { key: "s5", te: "5. GST, ఇన్వాయిస్‌లు & రసీదులు", en: "5. GST, invoices & receipts" },
+  { key: "s6", te: "6. చార్జ్‌బ్యాక్‌లు / వివాదాలు", en: "6. Chargebacks / disputes" },
+] as const;
+type SectionKey = (typeof SECTIONS)[number]["key"];
+
 const LAST_UPDATED = "17 Nov 2026";
 
 export default function RefundPage() {
   const { lang } = useLang();
   const te = lang === "te";
+  const t = (key: SectionKey) => {
+    const s = SECTIONS.find((x) => x.key === key);
+    return s ? (te ? s.te : s.en) : "";
+  };
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
@@ -34,9 +50,13 @@ export default function RefundPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex
+        te={te}
+        pageLabel={te ? "రీఫండ్" : "Refunds"}
+        sections={SECTIONS}
+      />
 
-      <Section title={te ? "1. ఏమి refund అవుతుంది" : "1. What gets refunded"}>
+      <Section title={t("s1")}>
         <ul>
           {te ? (
             <>
@@ -62,7 +82,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఏమి refund అవ్వదు" : "2. What is NOT refunded"}>
+      <Section title={t("s2")}>
         <ul>
           {te ? (
             <>
@@ -86,7 +106,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. Refund ఎలా అడగాలి" : "3. How to ask for a refund (process)"}>
+      <Section title={t("s3")}>
         <ol>
           {te ? (
             <>
@@ -110,7 +130,7 @@ export default function RefundPage() {
         </ol>
       </Section>
 
-      <Section title={te ? "4. రద్దు (Cancellation)" : "4. Cancellation"}>
+      <Section title={t("s4")}>
         <ul>
           {te ? (
             <>
@@ -128,7 +148,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. GST, ఇన్వాయిస్‌లు & రసీదులు" : "5. GST, invoices & receipts"}>
+      <Section title={t("s5")}>
         <ul>
           {te ? (
             <>
@@ -146,7 +166,7 @@ export default function RefundPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. చార్జ్‌బ్యాక్‌లు / వివాదాలు" : "6. Chargebacks / disputes"}>
+      <Section title={t("s6")}>
         <ul>
           {te ? (
             <>
@@ -205,3 +225,4 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 import LocaleAnchor from "@/components/LocaleAnchor";
+
