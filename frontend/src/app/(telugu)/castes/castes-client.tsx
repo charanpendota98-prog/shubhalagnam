@@ -14,7 +14,7 @@ import "@/components/community-workspace.css";
  *   • Category Filters (OC, BC, SC, ST, All) & Realtime In-Search
  *   • Zero Awkward Wrapping or Layout Cuts
  */
-import { useState, useMemo } from "react";
+import { useState, useMemo, Fragment } from "react";
 import Link from "@/components/LocaleLink";
 import Reveal from "@/components/Reveal";
 import SectionHeading from "@/components/SectionHeading";
@@ -215,12 +215,19 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
     });
     // Generic entries ("Caste No Bar", "Other Muslim", "Other / self-described")
     // close the list in every view, never open it.
-    return [
+    const ordered = [
       ...matches.filter((community) => genericCommunityRank(community.en) === -1),
       ...matches
         .filter((community) => genericCommunityRank(community.en) !== -1)
         .sort((a, b) => genericCommunityRank(a.en) - genericCommunityRank(b.en)),
     ];
+    // "SC Others" and "ST Others" are reserve-category buckets, not communities: the
+    // real communities sit inside them as sub-communities. They keep their place in the
+    // catalogue but close the list under their own headings, so a reader never sees a
+    // bucket where a community should be. sort() is stable, so the alphabetical order
+    // inside each part is kept.
+    const groupRank = (community: { group?: "SC" | "ST" }) => (community.group === "SC" ? 1 : community.group === "ST" ? 2 : 0);
+    return ordered.sort((a, b) => groupRank(a) - groupRank(b));
   }, [search, selectedLetter, selectedReligion]);
 
   const availableLetters = [...new Set((directoryMode === "HUBS"
@@ -519,12 +526,22 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
         {directoryMode === "REGISTRATION" ? (
           <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {(castesFiltered ? filteredRegistrationOptions : paginate(filteredRegistrationOptions, regPage, CASTES_PAGE_SIZE).items).map((community, i) => {
+            {(castesFiltered ? filteredRegistrationOptions : paginate(filteredRegistrationOptions, regPage, CASTES_PAGE_SIZE).items).map((community, i, list) => {
+              const previous = i > 0 ? list[i - 1] : undefined;
+              const startsGroup = Boolean(community.group) && community.group !== previous?.group;
               // A Hindu hub must not be offered to a Muslim or Christian entry that shares a name.
               const relatedHub = community.religion === "Hindu" ? hubForRegistrationOption(community.en) : undefined;
               const isSelfDescribed = community.en === OTHER_COMMUNITY_OPTION;
               const matchesHref = isSelfDescribed ? "/matches" : `/matches?caste=${encodeURIComponent(community.en)}`;
               return (
+                <Fragment key={`${community.en}-wrap`}>
+                {startsGroup && (
+                  <h3 className="col-span-full mt-2 text-xs font-black uppercase tracking-wide text-[#7A0C2E]">
+                    {community.group === "SC"
+                      ? (te ? "ఎస్సీ సమాజాలు" : "SC communities")
+                      : (te ? "ఎస్టీ తెగలు" : "ST communities")}
+                  </h3>
+                )}
                 <Reveal key={community.en} delay={(i % 6) * 25}>
                   {/* 180px ceiling at 390: a directory entry is for scanning and
                       following. The sub-community list and the extra CTAs moved to the
@@ -560,6 +577,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                     </div>
                   </article>
                 </Reveal>
+                </Fragment>
               );
             })}
           </div>

@@ -629,6 +629,9 @@ export interface CasteInfo {
   /** One line on what the community is, where a sourced description exists. */
   gloss?: string;
   glossTe?: string;
+  /** Reserve-category bucket, not a community of its own: the directory groups it
+   *  under "SC communities" / "ST communities" instead of listing it beside them. */
+  group?: "SC" | "ST";
 }
 
 export const CASTES_DETAILED: CasteInfo[] = [
@@ -809,11 +812,11 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Rajgond", "Naikpod", "Muria", "Gond (Any)"]
   },
   {
-    en: "SC Others", te: "ఇతర SC సమాజాలు", display: "ఇతర SC సమాజాలు (SC Others)",
+    en: "SC Others", te: "ఇతర SC సమాజాలు", display: "ఇతర SC సమాజాలు (SC Others)", group: "SC" as const,
     subcastes: ["Samban", "Dandasi", "Bindla", "Chamar", "Bhovi", "Thoti", "SC Others (Any)"]
   },
   {
-    en: "ST Others", te: "ఇతర ST తెగలు", display: "ఇతర ST తెగలు (ST Others)",
+    en: "ST Others", te: "ఇతర ST తెగలు", display: "ఇతర ST తెగలు (ST Others)", group: "ST" as const,
     subcastes: ["Chenchu", "Bagata", "Konda Reddi", "Savara", "Andh", "Yanadi", "Yerukula", "Kolam", "Pardhan", "Konda Dora", "ST Others (Any)"]
   },
   // ── Communities that were selectable at registration but missing from the
