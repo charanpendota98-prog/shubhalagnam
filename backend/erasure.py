@@ -48,6 +48,9 @@ KEEP_FIELDS = {
     "status", "account_status", "is_active", "is_approved", "approved",
     "erasure_state", "erasure_requested_at", "erasure_due_at", "erased_at",
     "erasure_version",
+    # Basenames of media files that need unlinking or a retry after personal fields were erased.
+    # The hourly cleanup pass retries these without retaining the member's photo pointers.
+    "erasure_media_cleanup",
     # Money that must survive the person: the credit balance is not paid out and
     # not zeroed, and a wallet balance or pending payout is an obligation to a
     # person who can no longer be named. The financial rows carry the rest.
