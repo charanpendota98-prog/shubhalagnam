@@ -453,6 +453,11 @@ from webauthn.helpers import bytes_to_base64url, base64url_to_bytes
 import secrets
 
 import email_channel  # 📧 WAVE 22 — email delivery (verification/OTP/reset), fail closed
+import photo_reject_mail  # 📷 tells a member their photo was rejected (one decision, one email)
+import selfie_reject_mail  # 🤳 the same for a rejected selfie, pointing at /verify
+import photo_reject_log  # 📉 one row per refused upload (no image, no filename)
+import photo_approve_mail  # ✅ tells a member their photo was approved (one email per approval)
+import selfie_approve_mail  # ✅ the same for a verified selfie
 from channels_config import post_targets, caste_channel_links, channel_links, WA_OFFICIAL_LINK
 # 🎁 WAVE 10 — register avvagane "3 profiles + caste channel links" WhatsApp ki
 from welcome_pack import build_welcome_pack, pack_public, channels_count as wa_links_stats
@@ -4179,6 +4184,9 @@ async def register(
             })
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
+            photo_reject_log.log_reject(text_verdict["reason"],
+                                        {**verdict.get("checks", {}), **text_verdict.get("checks", {})},
+                                        stage="text")
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
                 "message_en": text_verdict["en"],
@@ -4190,6 +4198,9 @@ async def register(
         photo_verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"]:
+            photo_reject_log.log_reject(face_verdict["reason"],
+                                        {**verdict.get("checks", {}), **face_verdict.get("checks", {})},
+                                        stage="face")
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
@@ -10349,6 +10360,8 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     # 🌊 WAVE 17 — Layer-1 automatic validation (thappu photo iste asalu thisukovaddu)
     verdict = validate_photo(data, file.filename or "")
     if not verdict["ok"]:
+        # A refused upload is never stored, so this row is the only record it happened.
+        photo_reject_log.log_reject(verdict["reason"], verdict.get("checks"))
         raise HTTPException(422, {"reason": verdict["reason"], "en": verdict["en"],
                                   "te": verdict["te"],
                                   "message_telugu": f"📸 {verdict['te']}",
@@ -10357,6 +10370,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
     if _tid:
         text_verdict = await run_in_threadpool(check_photo_text, data)
         if not text_verdict["ok"]:
+            photo_reject_log.log_reject(text_verdict["reason"],
+                                        {**verdict.get("checks", {}), **text_verdict.get("checks", {})},
+                                        stage="text")
             raise HTTPException(422, {
                 "reason": text_verdict["reason"], "en": text_verdict["en"], "te": text_verdict["te"],
                 "message_en": text_verdict["en"],
@@ -10366,6 +10382,9 @@ async def photo_upload(file: UploadFile = File(...), tsap_id: str = Form(""), re
         verdict["checks"].update(text_verdict["checks"])
         face_verdict = await run_in_threadpool(check_photo_face, data)
         if not face_verdict["ok"]:
+            photo_reject_log.log_reject(face_verdict["reason"],
+                                        {**verdict.get("checks", {}), **face_verdict.get("checks", {})},
+                                        stage="face")
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "en": face_verdict["en"], "te": face_verdict["te"],
                 "message_en": face_verdict["en"], "message_telugu": face_verdict["te"],
@@ -10613,6 +10632,72 @@ def admin_photos_review(payload: dict, request: Request):
             if kind == "photo":
                 _regenerate_profile_card(u)
             raise HTTPException(503, "Photo review could not be saved safely. Please try again.")
+        # 📷 A rejection has to reach the member, not just sit on their screen.
+        # Sent after the decision is durable and before the audit line, and the whole
+        # decision is rolled back when the message cannot be sent: recording a
+        # rejection nobody was told about is the defect this path exists to fix.
+        # Approval sends nothing - an approved member does not need to be told.
+        reject_mail = None
+        mail_stamped = None
+        # A rejected photo is fixed in the photo card on /me; a rejected selfie in the
+        # selfie card on /verify. Same rules, different screen, so the sender and the
+        # stamp are chosen by kind rather than duplicated.
+        _mailer = photo_reject_mail if kind == "photo" else selfie_reject_mail
+        _stamp_key = "photo_reject_mail" if kind == "photo" else "selfie_reject_mail"
+        if decision == "rejected":
+            stamp = u.get(_stamp_key) if isinstance(u.get(_stamp_key), dict) else {}
+            if stamp.get("revision") == d.get("revision") and stamp.get("state") == "sent":
+                # Same decision, already delivered. A retry is not a second email.
+                reject_mail = {"ok": True, "detail": "already_sent", "to": stamp.get("to", ""),
+                               "fatal": False}
+            else:
+                reject_mail = _mailer.send_reject_email(u)
+                if reject_mail.get("fatal"):
+                    # Nothing was told, so nothing is recorded. The queue keeps the photo
+                    # pending and the reviewer can retry the same decision.
+                    u.clear()
+                    u.update(user_before)
+                    _regenerate_profile_card(u)
+                    if not _persist_core_state():
+                        raise HTTPException(503, "Photo rejection could not be undone safely. "
+                                                 "The member was not emailed. Retry once email works.")
+                    raise HTTPException(502, {
+                        "reason": "photo_reject_email_failed",
+                        "detail": reject_mail.get("detail"),
+                        "message_telugu": "📧 సభ్యుడికి మెయిల్ పంపలేకపోయాం — reject సేవ్ చేయలేదు. "
+                                          "ఇమెయిల్ పనిచేసిన తర్వాత మళ్లీ ప్రయత్నించండి.",
+                        "message_en": "The member could not be emailed, so the rejection was not saved. "
+                                      "Retry once email delivery works."})
+                u[_stamp_key] = {
+                    "revision": d.get("revision"), "at": datetime.now(timezone.utc).isoformat(),
+                    "state": "sent" if reject_mail.get("ok") else reject_mail.get("detail", "not_sent"),
+                    "to": reject_mail.get("to", ""), "detail": reject_mail.get("detail", ""),
+                }
+                mail_stamped = bool(_persist_core_state())
+        # ✅ An approval is the decision a member is hoping for, and it used to be the one
+        # that sent nothing. One email per APPROVAL EVENT: the sequence number on the
+        # record advances on every approval, so approve → un-approve → re-approve sends
+        # twice (two events), while a retried call for the same event sends once.
+        approve_mail = None
+        _approver = photo_approve_mail if kind == "photo" else selfie_approve_mail
+        _approve_key = "photo_approve_mail" if kind == "photo" else "selfie_approve_mail"
+        _approve_seq_key = "photo_approve_seq" if kind == "photo" else "selfie_approve_seq"
+        if decision == "approved":
+            seq = int(u.get(_approve_seq_key) or 0) + 1
+            u[_approve_seq_key] = seq
+            stamp = u.get(_approve_key) if isinstance(u.get(_approve_key), dict) else {}
+            if stamp.get("seq") == seq:
+                approve_mail = {"ok": True, "detail": "already_sent", "to": stamp.get("to", "")}
+            else:
+                approve_mail = _approver.send_approve_email(u)
+                # Never rolled back: an approval that breaks because email is down would
+                # be worse than a member who is not told.
+                u[_approve_key] = {
+                    "seq": seq, "at": datetime.now(timezone.utc).isoformat(),
+                    "state": "sent" if approve_mail.get("ok") else approve_mail.get("detail", "not_sent"),
+                    "to": approve_mail.get("to", ""), "detail": approve_mail.get("detail", ""),
+                }
+            _persist_core_state()
         # One line per reviewer click, on the same audit trail the control actions use:
         # who, when, which profile, which kind, the decision and the revision it was
         # made against. Written only after the decision is durable, so a 400/409/503
@@ -10621,14 +10706,58 @@ def admin_photos_review(payload: dict, request: Request):
                            tsap_id=u.get("tsap_id"), kind=kind, decision=decision,
                            revision=d.get("revision"),
                            status=u.get("photo_status") if kind == "photo" else u.get("selfie_status"),
-                           reason=(u.get("photo_reason") if kind == "photo" else u.get("selfie_reason")))
-        # Say what actually happens. The reason is stored and the member sees it on
-        # their own photo screen; nothing is sent to them when this decision is made.
+                           reason=(u.get("photo_reason") if kind == "photo" else u.get("selfie_reason")),
+                           email=(reject_mail or {}).get("detail", ""),
+                           email_to=(reject_mail or {}).get("to", ""),
+                           email_stamped=mail_stamped,
+                           approve_email=(approve_mail or {}).get("detail", ""),
+                           # The reason is stored and shown on the member's own photo
+                           # screen whether or not an email went out, so a skip must not
+                           # read later as the member having been told nothing at all.
+                           reason_on_own_screen=True)
+        # Say what actually happens, per kind and per decision. The reason is stored and
+        # shown on the member's own photo screen; a photo rejection is also emailed to
+        # the address on the account, or the reviewer is told plainly that it was not.
+        if decision == "approved":
+            if (approve_mail or {}).get("ok"):
+                message_te = f"✅ Approve అయ్యింది — సభ్యుడికి {approve_mail.get('to')} కి మెయిల్ పంపబడింది."
+                message_en = f"Approved — the member was emailed at {approve_mail.get('to')}."
+            elif (approve_mail or {}).get("detail") in ("no_address", "unverified_address"):
+                message_te = ("✅ Approve అయ్యింది — కానీ ఈ ఖాతాలో మెయిల్ లేదు లేదా verify కాలేదు, "
+                              "అందుకే మెయిల్ పంపలేదు.")
+                message_en = ("Approved — but this account has no verified email address, so the "
+                              "member was not emailed.")
+            elif (approve_mail or {}).get("detail"):
+                message_te = ("✅ Approve అయ్యింది — కానీ మెయిల్ పంపలేకపోయాం. Approve సేవ్ అయింది; "
+                              "ఇమెయిల్ పనిచేసిన తర్వాత మళ్లీ పంపవచ్చు.")
+                message_en = ("Approved — but the email could not be sent. The approval stands; "
+                              "retry the email once delivery works.")
+            else:
+                message_te = "✅ Approve అయ్యింది"
+                message_en = "Approved"
+        elif reject_mail and reject_mail.get("ok"):
+            message_te = ("❌ Reject అయ్యింది — కారణం సేవ్ అయ్యింది, మరియు సభ్యుడికి "
+                          f"{reject_mail.get('to')} కి మెయిల్ పంపబడింది.")
+            message_en = ("Rejected — the reason is saved and the member was emailed at "
+                          f"{reject_mail.get('to')}.")
+        elif (reject_mail or {}).get("detail") == "unverified_address":
+            message_te = ("⚠️ Reject అయ్యింది — కారణం సేవ్ అయ్యింది. ఈ ఖాతాలో మెయిల్ verify "
+                          "కాలేదు, అందుకే మెయిల్ పంపలేదు. కారణం సభ్యుడి ఫోటో స్టేటస్ స్క్రీన్‌లో కనిపిస్తుంది.")
+            message_en = ("Rejected — the reason is saved. This account's email is not verified, so no "
+                          "email was sent; the member sees the reason on their own photo status screen.")
+        else:
+            message_te = ("⚠️ Reject అయ్యింది — కారణం సేవ్ అయ్యింది, కానీ ఈ సభ్యుడి ఖాతాలో మెయిల్ "
+                          "లేదు, అందుకే వారికి ఏమీ పంపలేదు. మెయిల్ ఇచ్చాక మళ్లీ పంపవచ్చు.")
+            message_en = ("Rejected — the reason is saved, but this account has no email address, "
+                          "so the member was not told. Send again once an address is on the account.")
+        mailed = decision == "rejected"
         return {"success": True, "tsap_id": u["tsap_id"], "kind": kind, "decision": decision,
-                "message_telugu": ("✅ Approve అయ్యింది" if decision == "approved"
-                                   else "❌ Reject అయ్యింది — reason సేవ్ అయింది. సభ్యుడు తమ ఫోటో స్టేటస్ స్క్రీన్‌లో చూస్తారు; ఇప్పుడు ఎవరికీ నోటిఫికేషన్ పంపబడదు."),
-                "message_en": ("Approved" if decision == "approved"
-                               else "Rejected — the reason is saved and the member sees it on their photo status screen. No notification is sent to them now.")}
+                "email": (reject_mail or {}).get("detail", "") if mailed else "",
+                "email_to": (reject_mail or {}).get("to", "") if mailed else "",
+                "approve_email": (approve_mail or {}).get("detail", ""),
+                "approve_email_to": (approve_mail or {}).get("to", ""),
+                "message_telugu": message_te,
+                "message_en": message_en}
 
 
 # ---------------------------------------------------------------------------
