@@ -32,6 +32,10 @@ EMAIL_MODE = os.getenv("EMAIL_MODE", "off").strip().lower() or "off"
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 EMAIL_FROM = os.getenv("MANA_VIVAHA_EMAIL_FROM", "").strip()
 APP_NAME = os.getenv("APP_NAME", "Mana Vivaha").strip() or "Mana Vivaha"
+# The endpoint is a constant except when a local sink stands in for the provider
+# on an isolated stack; production never sets this.
+EMAIL_API_URL = os.getenv("RESEND_API_URL", "https://api.resend.com/emails").strip() or \
+    "https://api.resend.com/emails"
 
 
 def send_email(to: str, subject: str, text: str) -> Dict[str, Any]:
@@ -57,7 +61,7 @@ def send_email(to: str, subject: str, text: str) -> Dict[str, Any]:
             "text": text,
         }).encode("utf-8")
         req = urllib.request.Request(
-            "https://api.resend.com/emails",
+            EMAIL_API_URL,
             data=payload, method="POST",
             headers={
                 "Authorization": "Bearer " + RESEND_API_KEY,
@@ -67,7 +71,15 @@ def send_email(to: str, subject: str, text: str) -> Dict[str, Any]:
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = resp.read()[:200].decode("utf-8", "replace")
         if 200 <= resp.status < 300:
-            return {"ok": True, "channel": "email", "detail": "resend_sent"}
+            # The provider's own id, when it sends one, so a human can find the
+            # message later. Never required: a 2xx without a body is still sent.
+            message_id = ""
+            try:
+                message_id = str(json.loads(body).get("id") or "")[:64]
+            except Exception:
+                message_id = ""
+            return {"ok": True, "channel": "email", "detail": "resend_sent",
+                    "id": message_id}
         return {"ok": False, "channel": "email", "detail": f"resend_http:{resp.status}"}
     except urllib.error.HTTPError as e:
         # 429 = rate/daily quota, 4xx = config — both surfaced, never retried blind.

@@ -179,6 +179,12 @@ export default function AdminPhotosPage() {
           const k = it.tsap_id + it.kind;
           const checks = it.checks || {};
           const source = asRecord(checks.photo_source);
+          // The validator already computes bytes per kilopixel; the reviewer could
+          // not see it. Below the display threshold the photo is worth a second look
+          // for a compressed journey rather than a bad camera. Display only: this
+          // changes no decision and gates nothing.
+          const densityValue = Number(checks.jpeg_density);
+          const lowDensity = Number.isFinite(densityValue) && densityValue > 0 && densityValue < 80;
           const dup = asRecord(checks.photo_duplicate);
           const sourceBand = text(source?.band).toLowerCase();
           // CAMERA_EXIF and NO_EXIF are restraint, not findings: printing them would read as suspicion.
@@ -206,7 +212,15 @@ export default function AdminPhotosPage() {
                   <div className="font-mono text-[11px] text-gray-500">{it.tsap_id}</div>
                   <div className="text-[11px] text-gray-600 mt-1">
                     {text(checks.w) || "-"}×{text(checks.h) || "-"} · {text(checks.kb) || "-"}KB · blur {text(checks.blur_score) || "-"} · bright {text(checks.brightness) || "-"}
+                    {" · "}{te ? "డెన్సిటీ" : "density"} {text(checks.jpeg_density) || "-"}
                   </div>
+                  {lowDensity && (
+                    <div className="text-[11px] text-amber-700">
+                      {te
+                        ? "పిక్సెల్‌కు తక్కువ వివరాలు — దారిలో కుదించబడి ఉండవచ్చు (WhatsApp లాంటివి)."
+                        : "Low detail per pixel — possibly recompressed on the way here (WhatsApp and similar)."}
+                    </div>
+                  )}
                   <dl className="mt-1 space-y-0.5 text-[11px] text-gray-600">
                     <div>
                       <dt className="inline font-semibold text-gray-700">{te ? "మూలం" : "Source"}:{" "}</dt>
