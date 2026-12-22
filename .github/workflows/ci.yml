@@ -245,8 +245,59 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list \
                     /etc/apt/sources.list.d/azure*.list
           sudo apt-get update
+      - name: Restore the cached apt archives
+        # The stall this fixes was apt, not the browser: on 2026-12-22 shard 8 spent
+        # seventeen minutes fetching fonts from azure.archive.ubuntu.com and three
+        # seconds downloading Chromium. Most of the libraries are already on the image;
+        # the fonts are not, and they are what took the time.
+        #
+        # Cached to a writable path and copied in, because the post-job cache save runs
+        # as the runner user and cannot write into /var/cache/apt.
+        uses: actions/cache@v6
+        with:
+          path: /tmp/apt-archives
+          key: apt-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Restore the cached Chromium build
+        # The browser download is fast when it happens (three seconds), so this is the
+        # smaller half of the fix; it is kept because it is free once the key exists.
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Bound apt's patience and seed its archive
+        # A per-fetch timeout of 180 seconds separates a stall from a slow fetch using
+        # this repository's own measurements: fonts-tlwg-loma-otf (106 kB) took 4m22s,
+        # while every fetch that succeeded finished in under 3m. Three retries, so one
+        # bad mirror hop costs seconds rather than the step.
+        run: |
+          set -euo pipefail
+          echo 'Acquire::http::Timeout "180"; Acquire::Retries "3";' \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-acquire >/dev/null
+          mkdir -p /tmp/apt-archives
+          if compgen -G "/tmp/apt-archives/*.deb" >/dev/null; then
+            sudo cp -n /tmp/apt-archives/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+            echo "seeded $(find /tmp/apt-archives -name '*.deb' | wc -l) cached .deb files into the apt archive"
+          else
+            echo "no cached .deb files; apt will fetch"
+          fi
       - name: Install Chromium for strict browser tests
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 30
+        # Thirty, not eight and not forty. A backstop has to sit above the worst
+        # success actually observed or it is a tripwire: shard 8 spent twenty-four
+        # minutes here on 2026-12-22 and finished successfully. Thirty keeps ten
+        # minutes of headroom under the job cap the guard suite requires, and still
+        # turns a generic job-cap death into a named step failure with its own log.
+        run: |
+          set -euo pipefail
+          if find "$HOME/.cache/ms-playwright" -maxdepth 1 -name 'chromium-*' 2>/dev/null | grep -q .; then
+            echo "cached Chromium present; installing system packages only"
+            npx playwright install-deps chromium
+          else
+            echo "no cached Chromium; full install"
+            npx playwright install --with-deps chromium
+          fi
+          sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
+          echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
       - name: Build and verify delayed server pricing snapshots
         run: npm run build && node scripts/pricing-browser.mjs
         env:
@@ -426,8 +477,59 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list \
                     /etc/apt/sources.list.d/azure*.list
           sudo apt-get update
+      - name: Restore the cached apt archives
+        # The stall this fixes was apt, not the browser: on 2026-12-22 shard 8 spent
+        # seventeen minutes fetching fonts from azure.archive.ubuntu.com and three
+        # seconds downloading Chromium. Most of the libraries are already on the image;
+        # the fonts are not, and they are what took the time.
+        #
+        # Cached to a writable path and copied in, because the post-job cache save runs
+        # as the runner user and cannot write into /var/cache/apt.
+        uses: actions/cache@v6
+        with:
+          path: /tmp/apt-archives
+          key: apt-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Restore the cached Chromium build
+        # The browser download is fast when it happens (three seconds), so this is the
+        # smaller half of the fix; it is kept because it is free once the key exists.
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+      - name: Bound apt's patience and seed its archive
+        # A per-fetch timeout of 180 seconds separates a stall from a slow fetch using
+        # this repository's own measurements: fonts-tlwg-loma-otf (106 kB) took 4m22s,
+        # while every fetch that succeeded finished in under 3m. Three retries, so one
+        # bad mirror hop costs seconds rather than the step.
+        run: |
+          set -euo pipefail
+          echo 'Acquire::http::Timeout "180"; Acquire::Retries "3";' \
+            | sudo tee /etc/apt/apt.conf.d/99-ci-acquire >/dev/null
+          mkdir -p /tmp/apt-archives
+          if compgen -G "/tmp/apt-archives/*.deb" >/dev/null; then
+            sudo cp -n /tmp/apt-archives/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+            echo "seeded $(find /tmp/apt-archives -name '*.deb' | wc -l) cached .deb files into the apt archive"
+          else
+            echo "no cached .deb files; apt will fetch"
+          fi
       - name: Install Chromium for strict browser tests
-        run: npx playwright install --with-deps chromium
+        timeout-minutes: 30
+        # Thirty, not eight and not forty. A backstop has to sit above the worst
+        # success actually observed or it is a tripwire: shard 8 spent twenty-four
+        # minutes here on 2026-12-22 and finished successfully. Thirty keeps ten
+        # minutes of headroom under the job cap the guard suite requires, and still
+        # turns a generic job-cap death into a named step failure with its own log.
+        run: |
+          set -euo pipefail
+          if find "$HOME/.cache/ms-playwright" -maxdepth 1 -name 'chromium-*' 2>/dev/null | grep -q .; then
+            echo "cached Chromium present; installing system packages only"
+            npx playwright install-deps chromium
+          else
+            echo "no cached Chromium; full install"
+            npx playwright install --with-deps chromium
+          fi
+          sudo cp -n /var/cache/apt/archives/*.deb /tmp/apt-archives/ 2>/dev/null || true
+          echo "apt archive cache now holds $(find /tmp/apt-archives -name '*.deb' | wc -l) .deb files"
       - name: Build and verify delayed server pricing snapshots
         run: npm run build && node scripts/pricing-browser.mjs
         env:
