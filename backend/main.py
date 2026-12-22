@@ -113,6 +113,8 @@ import db_store as DBSTORE  # noqa: E402  # 🌊 WAVE 22 — core DB persistence
 import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
+import erasure as ERASURE  # 🧾 DPDP self-service erasure: hide keeps, delete erases
+import erasure_ledger as ERASURE_LEDGER  # 🧾 erased ids that survive a restore, and the replay that re-erases them
 from hardening import (
     auth_enforced, require_owner, require_admin, rate_limit_hit, success_quota_exceeded, charge_success_quota, reserve_success_slot, release_success_slot, viewer_rate_limit_hit, too_many, client_ip, member_credential_presented,
     apply_security_headers, posture as security_posture, abuse_snapshot, abuse_log,
@@ -145,6 +147,20 @@ _WA_PAIRING_COOLDOWNS: Dict[tuple[str, str], float] = {}
 _WA_PAIRING_INFLIGHT: set[tuple[str, str]] = set()
 _WA_PAIRING_LOCK = threading.RLock()
 _WA_PAIRING_COOLDOWN_SECONDS = max(30, int(os.getenv("WA_PAIRING_COOLDOWN_SECONDS", "60")))
+
+
+def _destructive_delete_enabled() -> bool:
+    """Whether DELETE MY ACCOUNT may reach the destructive branch at all.
+
+    The branch exists because the erasure work is built on it - the ledger, the
+    sweep and the restore replay all re-run the real erasure - and it must stay
+    real. It is not reachable from the product yet: no screen sends it, no consent
+    flow has been designed for it, and a caller who guesses `intent: "delete"`
+    should not be able to destroy an account with a borrowed session. So it sits
+    behind this flag, off by default; the release that ships the erasure control
+    turns it on in its own environment.
+    """
+    return str(os.getenv("MANA_VIVAHA_ACCOUNT_ERASURE", "")).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _is_production_environment() -> bool:
@@ -260,6 +276,7 @@ def _production_storage_paths() -> list:
         ("creator campaigns", REFERRAL.STATE_FILE + ".campaigns.json", False),
         ("referral partners", RP19.JSON_FILE, False),
         ("referral partner export", RP19.CSV_FILE, False),
+        ("erasure ledger", ERASURE_LEDGER.ledger_path(), False),
         ("retention log", RETENTION.LOG_FILE, False),
         ("retention archives", RETENTION.BACKUP_DIR, True),
         ("smart reveal state", S12.PERSIST_FILE, False),
@@ -495,6 +512,16 @@ async def _app_lifespan(_application):
     except Exception as _exc:  # a boot must not fail because the gap file could not be read
         print("[PROFILE-GRANTS] STARTUP FOLD FAILED: %r - gap rows stay in the gap file, where "
               "nothing folds them until the next boot" % (_exc,), file=sys.stderr)
+    # A restore can bring back an account erased after the snapshot was taken. The
+    # ledger lives outside the restored set, so replaying it here is what makes
+    # "erased" survive a restore rather than a hope.
+    try:
+        _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="boot")
+        print("[ERASURE-LEDGER] %s (entries=%d replayed=%d absent=%d conflicts=%d failed=%d)"
+              % (ERASURE_LEDGER.describe()["path"], _replay["ledger_entries"], len(_replay["replayed"]),
+                 len(_replay["skipped_absent"]), len(_replay["conflicts"]), len(_replay["failed"])))
+    except Exception as _exc:
+        print("[ERASURE-LEDGER] boot replay skipped: %r" % (_exc,), file=sys.stderr)
     _application.state.ready = True
     OBS.set_ready(True)
     snapshot_task = asyncio.create_task(_startup_backup39())
@@ -3424,6 +3451,17 @@ async def _startup_publisher():
         RETENTION.start_daily(lambda: _retention_cycle())
     except Exception as e:
         print("[RETENTION] startup skip:", str(e)[:80])
+
+    # 🧾 DPDP erasure: a member who asked for deletion was told an exact date, so
+    # the sweep runs at startup and then hourly rather than once a day; a daily
+    # sweep could run a day late and make that stated date untrue.
+    try:
+        _ers = _erasure_cycle()
+        if _ers.get("due"):
+            print(f"[ERASURE] {_ers['due']} due account(s) processed")
+        ERASURE.start_hourly(lambda: _erasure_cycle())
+    except Exception as e:
+        print("[ERASURE] startup skip:", str(e)[:80])
     # Profiles are loaded only from the configured database or real registration flows.
 
     # Vendor persistence/expiry maintenance; never seed fictional vendors or leads.
@@ -3809,6 +3847,153 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
             raise RuntimeError("retention archive was created but the active database could not be saved")
         _reindex_users()
     return result
+# ── DPDP erasure sweep ───────────────────────────────────────────────────────
+def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
+    """Erase one member across every store, in a fixed order, and report each one.
+
+    The profile row is saved without the person BEFORE any file is unlinked, so a
+    failure can never leave a row that still points at bytes already gone. Every
+    later step is cleanup that the audit line records, and the sweep retries it.
+    """
+    tid = str(tsap_id or "").strip().upper()
+    # Resolve from the live list rather than the lookup index: after a restore the
+    # index can still point at the pre-restore object, and erasing that object
+    # would report success while the restored row kept the person.
+    user = next((u for u in DB_USERS
+                 if isinstance(u, dict) and str(u.get("tsap_id") or "").strip().upper() == tid), None)
+    if not user:
+        user = _find_user(tid)
+    if not user:
+        return {"tsap_id": tid, "state": "missing"}
+    phone = str(user.get("phone") or "")
+    stores: Dict[str, Any] = {}
+
+    # 1. Interest rows keep their record and lose the person.
+    stores["interests"] = ERASURE.blank_interests(DB_INTERESTS, tid)
+
+    # 1b. Other members' referral records snapshot this member's name when they
+    #     joined through a referral. The rows are the referrer's money record and
+    #     reconcile by id and amount, so the name goes and the record stays true.
+    stores["referral_records"] = ERASURE.blank_referrer_names(
+        DB_USERS, tid, str(user.get("full_name") or ""))
+
+    # 2. The profile row loses the person, and that lands on disk first.
+    row_before = copy.deepcopy(user)
+    plan = ERASURE.blank_profile(user)
+    stores["profile_row"] = {"fields_removed": len(plan["removed_fields"])}
+    if not _persist_core_state():
+        # Nothing else has happened yet: put the member back and retry next sweep.
+        user.clear()
+        user.update(row_before)
+        return {"tsap_id": tid, "state": "persist_failed"}
+
+    # 3. Photographs, voice intro, horoscope document and profile card, by the
+    #    id-prefixed file names every writer uses, plus the recorded pointers.
+    media = {"photos": PHOTO_MEDIA_DIR, "cards": CARD_MEDIA_DIR,
+             "voice": VOICE_MEDIA_DIR, "jathakam": JATHAKAM_MEDIA_DIR}
+    files = ERASURE.media_files_for(tid, media)
+    for name in plan["captured"].get("photo_names") or []:
+        for directory in media.values():
+            candidate = os.path.join(directory, name)
+            if os.path.isfile(candidate) and candidate not in files:
+                files.append(candidate)
+    removed, failed = 0, []
+    for path in files:
+        try:
+            os.remove(path)
+            removed += 1
+        except OSError as exc:
+            failed.append(os.path.basename(path))
+            print("[ERASURE] file %s: %s" % (path, str(exc)[:80]))
+    stores["media_files"] = {"found": len(files), "removed": removed, "failed": failed}
+
+    # 4. Verification documents, family rows, names printed on tickets/appeals.
+    try:
+        stores["ecosystem"] = ECOSYSTEM3.erase_member_records(tid)
+    except Exception as exc:
+        stores["ecosystem"] = {"error": str(exc)[:120]}
+
+    # 5. Registration draft payload, media quarantine rows, outbox, contact grants.
+    try:
+        stores["enterprise_sql"] = ESQL.erase_member_artifacts(tid, phone)
+    except Exception as exc:
+        stores["enterprise_sql"] = {"error": str(exc)[:120]}
+
+    # 6. Identity mirror, sessions and phone-keyed OTP challenges.
+    try:
+        stores["identity_sql"] = IDENTITY_REPO.erase_member_rows(tid, phone)
+    except Exception as exc:
+        stores["identity_sql"] = {"error": str(exc)[:120]}
+
+    # 6b. Copies of the profile kept for publication or money: a paid spotlight
+    #     placement, a referral payout request, a published success story. None of
+    #     them is the profile store, so erasing the row alone would leave the
+    #     person readable from these files.
+    try:
+        stores["spotlight"] = spotlight.erase_member(tid)
+    except Exception as exc:
+        stores["spotlight"] = {"error": str(exc)[:120]}
+    try:
+        stores["referral_payouts"] = REFERRAL.erase_member(tid)
+    except Exception as exc:
+        stores["referral_payouts"] = {"error": str(exc)[:120]}
+    try:
+        stores["stories"] = A11.erase_member_stories(tid)
+    except Exception as exc:
+        stores["stories"] = {"error": str(exc)[:120]}
+
+    # 7. The phone-keyed in-memory login state.
+    stores["login_state"] = {
+        "otp_removed": 1 if DB_OTPS.pop(phone, None) is not None else 0,
+        "verified_phone_removed": 1 if phone in VERIFIED_PHONES else 0,
+    }
+    VERIFIED_PHONES.discard(phone)
+    VERIFIED_PHONE_AT.pop(phone, None)
+
+    # 8. Outstanding single-use contact tokens.
+    try:
+        contact_reveal.invalidate_member(tid)
+        stores["contact_reveal"] = {"invalidated": True}
+    except Exception as exc:
+        stores["contact_reveal"] = {"error": str(exc)[:120]}
+
+    # 9. The phone-keyed login state and the interest notes are part of the same
+    #    core snapshot, so they only leave the file on a save. Persist again after
+    #    the cleanup above; without this the row is erased but the file still
+    #    holds the phone in the OTP and verified-phone tables.
+    stores["core_save_after_cleanup"] = {"saved": bool(_persist_core_state())}
+
+    record = {"event": "account_erased", "tsap_id": tid,
+              "at": datetime.utcnow().replace(microsecond=0).isoformat(),
+              "created_at": user.get("created_at", ""), "source": source, "stores": stores}
+    # A payout still pending when the account is erased has no owner to pay and no
+    # name to pay; the audit line says so rather than leaving it to be discovered.
+    try:
+        _pending_payouts = int((stores.get("referral_payouts") or {}).get("pending_anonymised") or 0)
+    except (TypeError, ValueError):
+        _pending_payouts = 0
+    if _pending_payouts:
+        record["outstanding_payouts_owner_erased"] = _pending_payouts
+    ERASURE.write_audit(record)
+    # The durable half: a restore of a pre-erasure snapshot must not resurrect this
+    # account, and the ledger is what the replay after a restore reads.
+    ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""), source=source)
+    return {"tsap_id": tid, "state": "erased", "stores": stores}
+
+
+def _erasure_cycle(now=None) -> dict:
+    """Run every erasure whose stated date has arrived."""
+    due = ERASURE.due_ids(DB_USERS, now)
+    results = []
+    for tid in due:
+        try:
+            results.append(_erase_account_now(tid))
+        except Exception as exc:
+            print("[ERASURE] %s failed: %s" % (tid, str(exc)[:160]))
+            results.append({"tsap_id": tid, "state": "error", "error": str(exc)[:160]})
+    return {"due": len(due), "results": results}
+
+
 DB_POSTS = []
 DB_REFERRALS = []
 
@@ -6434,11 +6619,67 @@ def _update_user_profile(payload: dict, request: Request):
     }
 
 
+# ── DPDP self-service erasure ────────────────────────────────────────────────
+# What DELETE MY ACCOUNT erases and what it keeps, in both languages, served
+# before the member confirms and returned again with the confirmation. One list,
+# so the screen and the record cannot drift apart.
+ERASURE_NOTICE = {
+    "erased": [
+        {"en": "Your name, phone number and email address", "te": "మీ పేరు, ఫోన్ నంబర్, ఇమెయిల్"},
+        {"en": "Your password, so the account cannot be signed into again", "te": "మీ పాస్‌వర్డ్ — ఖాతాలోకి మళ్లీ sign in చేయలేరు"},
+        {"en": "Every profile detail: age, caste, education, job, family, horoscope, about you", "te": "ప్రొఫైల్ వివరాలన్నీ: వయస్సు, కులం, చదువు, ఉద్యోగం, కుటుంబం, జాతకం, మీ గురించి"},
+        {"en": "Every photograph and voice intro you uploaded, and the files themselves", "te": "మీరు అప్‌లోడ్ చేసిన ప్రతి ఫోటో, voice intro, మరియు ఆ ఫైళ్లు"},
+        {"en": "The registration draft and the verification documents you submitted", "te": "registration draft మరియు మీరు సమర్పించిన verification పత్రాలు"},
+        {"en": "The note text on interest requests in both directions", "te": "మీరు పంపిన, అందుకున్న interest requests లోని note పాఠ్యం"},
+    ],
+    "kept": [
+        {"en": "An account id that holds no personal data", "te": "వ్యక్తిగత వివరాలు ఏమీ లేని ఖాతా id"},
+        {"en": "The interest requests themselves, with the note blanked and you shown as \"Removed member\", so the other member's record and the credit audit stay true",
+         "te": "interest requests రికార్డులు అలాగే ఉంటాయి — note తొలగించి, మీరు \"Removed member\" గా కనిపిస్తారు; ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి"},
+        {"en": "Payment records with your name and phone, kept for the period tax law requires, in the financial records rather than your profile",
+         "te": "పన్ను చట్టం కోసం ఉంచాల్సిన payment రికార్డులు (పేరు, ఫోన్ తో) — ప్రొఫైల్‌లో కాదు, ఆర్థిక రికార్డుల్లో"},
+        {"en": "One audit line that an account existed and was erased, and when", "te": "ఒక ఖాతా ఉండింది, ఎప్పుడు తొలగించబడింది అనే ఒక audit లైన్"},
+    ],
+}
+
+
+@app.get("/api/user/erasure-preview")
+def erasure_preview(request: Request, tsap_id: Optional[str] = None):
+    """The words and the exact date a DELETE MY ACCOUNT will use, before it is confirmed."""
+    tid = str(tsap_id or "").strip().upper()
+    user = _find_user(tid)
+    if not user:
+        raise HTTPException(404, f"Profile ID '{tid}' not found")
+    require_owner(request, tid)
+    if ERASURE.is_erased(user):
+        raise HTTPException(409, "This account has already been erased.")
+    if EOPS.has_active_legal_hold(tid):
+        raise HTTPException(423, "This profile has an active legal/dispute hold; erasure is paused until the investigation concludes.")
+    return {
+        "success": True,
+        "tsap_id": tid,
+        "grace_days": ERASURE.grace_days(),
+        "due_at": ERASURE.deadline_from(),
+        "erased": ERASURE_NOTICE["erased"],
+        "kept": ERASURE_NOTICE["kept"],
+        "credits": int(user.get("credits") or 0),
+        "note_en": ("If you confirm now, the account is closed and hidden immediately and your data is erased on this date. "
+                    "Until then you can sign in and restore the account."),
+        "note_te": ("ఇప్పుడు ఒప్పుకుంటే ఖాతా వెంటనే మూసుకుపోయి, వెతుకుడు నుంచి తీసేయబడుతుంది; ఈ తేది నాడు మీ డేటా తొలగించబడుతుంది. "
+                    "అప్పటి వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు."),
+    }
+
+
 @app.post("/api/user/delete-account")
 @app.post("/api/profile/{tsap_id}/delete")
 def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] = None):
-    """Self-service profile deactivation/public-listing removal and marriage status flow.
-    This marks the account inactive; it does not erase all profile, payment, audit, or archive records.
+    """Two named actions that must never be confused.
+
+    ``intent="hide"`` closes the listing and keeps the record, and says so.
+    ``intent="delete"`` closes it and schedules an erasure: on the stated date the
+    sweep removes the person from the profile row and from every other store, keeps
+    the interest rows with the notes blanked, keeps the payment rows tax law
+    requires, and leaves one audit line. Nothing is erased before that date.
     """
     clean_id = str(tsap_id or payload.get("tsap_id") or payload.get("id") or payload.get("user_id") or "").strip().upper()
     user = _find_user(clean_id)
@@ -6472,14 +6713,35 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     intent = str((payload or {}).get("intent") or "hide").strip().lower()
     if intent not in {"hide", "delete"}:
         raise HTTPException(400, "intent must be hide or delete")
+    if intent == "delete" and not _destructive_delete_enabled():
+        # Refuse rather than quietly downgrade to hide: a caller who asked for
+        # deletion must not be told "hidden" and believe the account is gone.
+        print("[DELETE] destructive intent refused: MANA_VIVAHA_ACCOUNT_ERASURE is off")
+        raise HTTPException(403, {
+            "error": "erasure_not_enabled",
+            "message_en": "Deleting an account is not available yet. Your account was not changed.",
+            "message_telugu": "\u0c16\u0c3e\u0c24\u0c3e \u0c24\u0c4a\u0c32\u0c17\u0c3f\u0c02\u0c2a\u0c41 \u0c07\u0c02\u0c15\u0c3e \u0c05\u0c02\u0c26\u0c41\u0c2c\u0c3e\u0c1f\u0c41\u0c32\u0c4b \u0c32\u0c47\u0c26\u0c41. \u0c2e\u0c40 \u0c16\u0c3e\u0c24\u0c3e\u0c32\u0c4b \u0c0f\u0c2e\u0c40 \u0c2e\u0c3e\u0c30\u0c32\u0c47\u0c26\u0c41.",
+        })
     ends_session = intent == "delete"
+
+    # A close with no reason used to fall back to "married_via_manavivaha", which
+    # recorded status married_fixed and returned wedding congratulations to a
+    # member who was leaving after a bad experience. Refuse rather than guess:
+    # no reason, no close.
+    _raw_reason = str((payload or {}).get("reason") or "").strip()
+    if not _raw_reason:
+        raise HTTPException(400, {
+            "error": "reason_required",
+            "message_en": "Choose a reason before closing the account. Nothing was changed.",
+            "message_telugu": "\u0c16\u0c3e\u0c24\u0c3e \u0c2e\u0c42\u0c38\u0c47 \u0c2e\u0c41\u0c02\u0c26\u0c41 \u0c15\u0c3e\u0c30\u0c23\u0c02 \u0c0e\u0c02\u0c1a\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f. \u0c0f\u0c2e\u0c40 \u0c2e\u0c3e\u0c30\u0c4d\u0c1a\u0c32\u0c47\u0c26\u0c41.",
+        })
 
     reason = clean(payload.get("reason", "married_via_manavivaha"), 80, "deletion_reason")
     partner_name = clean(payload.get("partner_name", ""), 120, "partner_name")
     feedback = clean(payload.get("feedback", ""), 1000, "deletion_feedback")
     
-    is_married_here = reason in ("married_via_manavivaha", "found_match_here", "pelli_kudhirindi")
-    is_married_offline = reason in ("married_elsewhere", "offline_match", "other_portal")
+    is_married_here = intent == "hide" and reason in ("married_via_manavivaha", "found_match_here", "pelli_kudhirindi")
+    is_married_offline = intent == "hide" and reason in ("married_elsewhere", "offline_match", "other_portal")
     
     # Record the state this profile had before the member hid it, so "show my
     # profile again" can restore exactly that instead of guessing.
@@ -6493,8 +6755,19 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     user["is_active"] = False
     user["deleted_at"] = datetime.utcnow().isoformat()
     user["deletion_reason"] = reason
-    user["deletion_feedback"] = feedback
-    user["partner_name"] = partner_name
+    # Free-text feedback and another person's name are the member's own words
+    # about people; an erasing account does not keep them, not even during the
+    # grace window.
+    if intent == "hide":
+        user["deletion_feedback"] = feedback
+        user["partner_name"] = partner_name
+    else:
+        user.pop("deletion_feedback", None)
+        user.pop("partner_name", None)
+        user.pop("partner_id", None)
+        # The stated grace window: closed and hidden now, data still there, one
+        # action restores it, and the erasure runs on its own at this exact date.
+        erasure_plan = ERASURE.begin(user)
     contact_reveal.invalidate_member(clean_id)   # deletion kills outstanding contact QR tokens
 
     # Voice intro access ends with deactivation: the guarded /voice route fails
@@ -6553,7 +6826,19 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         except Exception:
             return False
 
-    if is_married_here:
+    if intent == "delete":
+        # Two actions, two truths. The member is told what is erased, what stays,
+        # and the exact date the erasure runs, before they can confirm.
+        _due = str(user.get("erasure_due_at") or "")
+        _due_day = _due[:10]
+        msg = (f"✅ {user.get('full_name')} గారు, మీ ఖాతా ఇప్పుడు మూసివేయబడింది మరియు వెతుకుడు నుంచి తీసేయబడింది. "
+               f"{_due_day} (UTC) నాడు మీ డేటా శాశ్వతంగా తొలగించబడుతుంది — పేరు, ఫోన్, ఇమెయిల్, పాస్‌వర్డ్, ప్రొఫైల్ వివరాలు, ఫోటోలు, "
+               "registration draft, verification పత్రాలు, మరియు మీరు పంపిన/అందుకున్న interest requests లోని note పాఠ్యం. "
+               "ఆ తేది తర్వాత మిగిలేది: ఎటువంటి వ్యక్తిగత వివరాలు లేని ఖాతా id; note తొలగించి, మీరు \"Removed member\" గా కనిపించే interest requests "
+               "(ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి); మరియు పన్ను చట్టం కోసం ఉంచే payment రికార్డులు (పేరు, ఫోన్ తో). "
+               "Credits డబ్బుగా ఇవ్వబడవు; ఖాతా తొలగించాక వాటిని వాడలేరు. "
+               f"{_due_day} వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు.")
+    elif is_married_here:
         user["status"] = "married_fixed"
         user["marriage_fixed_at"] = datetime.utcnow().isoformat()
         msg = f"🎉 హృదయపూర్వక శుభాకాంక్షలు {user.get('full_name')} గారు! మన వివాహ ద్వారా మీకు వివాహం నిశ్చయమైనందుకు ఎంతో సంతోషిస్తున్నాము. మీ వైవాహిక జీవితం సుఖసంతోషాలతో వర్ధిల్లాలని మనస్ఫూర్తిగా కోరుకుంటున్నాం! 💐"
@@ -6568,9 +6853,18 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         msg += (" మీరు ఆమోదించిన సంప్రదింపు అనుమతి ఇకపై ఉండదు — తరువాత ప్రొఫైల్ మళ్లీ చూపించినా "
                 "ఆ సంబంధం తిరిగి రాదు.")
     msg += " బయట save చేసిన copies ను తిరిగి తీసుకోలేము."
-    msg_en = (("Congratulations. Your profile is hidden from active public search. For a separate data-erasure request, use the privacy contact on /privacy."
+    msg_en = ((f"Your account is closed and hidden from search now. On {_due_day} (UTC) your data is erased permanently: "
+               "your name, phone, email, password, profile details, photographs, the registration draft, verification "
+               "documents, and the note text on the interest requests you sent or received. "
+               "What stays after that date: an account id that holds no personal data; your interest requests, with the "
+               "note blanked and you shown as \"Removed member\", so the other member's record and the credit audit stay "
+               "true; and your payment records with the name and phone that tax law requires us to keep. "
+               "Credits are not paid out in cash and cannot be used once the account is erased. "
+               f"Until {_due_day} you can sign in and restore the account; after that date the data cannot be brought back."
+               if intent == "delete" else
+               ("Congratulations. Your profile is hidden from active public search. For a separate data-erasure request, use the privacy contact on /privacy."
                if is_married_here or is_married_offline else
-               "Your profile is hidden from active public search. This action does not erase all stored records; use the privacy contact on /privacy for an erasure request.")
+               "Your profile is hidden from active public search. This action does not erase all stored records; use the privacy contact on /privacy for an erasure request."))
               + (" Contact you had already accepted ends here for good: showing your profile again will not bring that connection back."
                  if contact_was_revoked else "")
               + " Copies already saved or shared outside the service cannot be recalled.")
@@ -6616,7 +6910,17 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
         "session_ended": session_ended,
         "contact_access_revoked": contact_was_revoked,
         "is_married": is_married_here or is_married_offline,
-        "congratulations": is_married_here
+        "congratulations": is_married_here,
+        # A delete is an erasure with a stated grace window. The member is told
+        # the exact date here, and the same date is what the sweep reads.
+        "erasure": ({"state": ERASURE.STATE_PENDING,
+                     "requested_at": user.get("erasure_requested_at"),
+                     "due_at": user.get("erasure_due_at"),
+                     "grace_days": ERASURE.grace_days(),
+                     "restorable_until": user.get("erasure_due_at"),
+                     "erased": ERASURE_NOTICE["erased"],
+                     "kept": ERASURE_NOTICE["kept"]}
+                    if intent == "delete" else None),
     }
 
 
@@ -6639,6 +6943,15 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     require_owner(request, clean_id)
     if EOPS.has_active_legal_hold(clean_id):
         raise HTTPException(423, "This profile has an active legal/dispute hold; changes are paused until the investigation concludes.")
+    if ERASURE.is_erased(user):
+        _erased_on = str(user.get("erased_at") or "")[:10]
+        raise HTTPException(409, {
+            "error": "account_erased",
+            "message_en": ("This account was erased on %s and nothing is left to restore. "
+                           "You can register again with a new profile." % (_erased_on or "the date recorded")),
+            "message_telugu": ("ఈ ఖాతా %s నాడు తొలగించబడింది; తిరిగి పొందడానికి ఏమీ లేదు. "
+                               "కొత్త ప్రొఫైల్‌తో మళ్లీ register చేసుకోవచ్చు." % (_erased_on or "నమోదైన తేది")),
+        })
 
     status = str(user.get("status") or "").strip().lower()
     if user.get("is_banned") or status == "banned":
@@ -6657,6 +6970,9 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         and prior_approved_flag is not False
     )
 
+    # Undo a scheduled erasure, not just the hiding: the member came back inside
+    # the window they were told about, so the erasure must not run.
+    erasure_cancelled = ERASURE.cancel(user)
     user["is_active"] = True
     user["restored_at"] = datetime.utcnow().isoformat()
     if restores_to_listing:
@@ -6733,6 +7049,9 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     if had_accepted_contacts:
         message_en += " Contact you had already accepted is not restored; those connections stay closed."
         message_te += " మీరు ఇప్పటికే ఆమోదించిన సంప్రదింపు అనుమతులు తిరిగి రావు — ఆ సంబంధాలు మూసుకుపోయినట్టే ఉంటాయి."
+    if erasure_cancelled:
+        message_en += " The scheduled erasure of this account is cancelled; your data stays with the account."
+        message_te += " ఖాతా తొలగింపు షెడ్యూల్ రద్దు అయింది; మీ డేటా ఖాతాతోనే ఉంటుంది."
     return {
         "success": True,
         "tsap_id": clean_id,
@@ -6741,6 +7060,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         "reopened_requests": reopened,
         "not_reopened_requests": not_reopened,
         "accepted_contacts_not_restored": had_accepted_contacts,
+        "erasure_cancelled": erasure_cancelled,
         "message_en": message_en,
         "message_telugu": message_te,
     }
@@ -8187,13 +8507,29 @@ def admin_export_users(request: Request):
     hdr = ["profile_id", "name", "gender", "age", "phone", "caste", "religion", "district", "state",
            "education", "job", "salary", "marital_status", "height", "star", "raasi", "created_at",
            "credits", "plan", "wallet", "lifetime_earned", "phone_verified", "has_photo", "boost_until", "banned"]
-    rows = [[u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
-             u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
-             u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
-             u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
-             u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
-             bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))]
-            for u in DB_USERS]
+    rows = []
+    for u in DB_USERS:
+        # A member who deleted their account is not an export row. The erased
+        # record holds no name to leak, and this keeps that true even if a field
+        # is ever added back: the row itself never leaves the system.
+        if ERASURE.is_erased(u):
+            continue
+        # Inside the stated grace window the data is deliberately still there, but
+        # the member has already asked to be removed: the export shows the record
+        # without the person.
+        if ERASURE.is_pending(u):
+            rows.append([u.get("tsap_id"), ERASURE.REMOVED_MEMBER, "", "", "",
+                         "", "", "", "", "", "", "", "", "", "", "",
+                         u.get("created_at"), u.get("credits"), u.get("plan"),
+                         u.get("wallet", 0), u.get("lifetime_earned", 0), False, False,
+                         "", bool(u.get("is_banned"))])
+            continue
+        rows.append([u.get("tsap_id"), u.get("full_name"), u.get("gender"), u.get("age"), u.get("phone"),
+                     u.get("caste"), u.get("religion"), u.get("district"), u.get("state"),
+                     u.get("education"), u.get("job"), u.get("salary"), u.get("marital_status"), u.get("height"),
+                     u.get("star"), u.get("raasi"), u.get("created_at"), u.get("credits"), u.get("plan"),
+                     u.get("wallet", 0), u.get("lifetime_earned", 0), bool(u.get("phone_verified")),
+                     bool(u.get("photo_url") or u.get("photo_path")), u.get("boost_until", ""), bool(u.get("is_banned"))])
     return _csv_response(hdr, rows, "manavivaha_profiles.csv")
 
 
@@ -16691,6 +17027,17 @@ async def api_admin_backup_import(request: Request):
     res["core_reloaded"] = core
     res["note"] = ("core reload ayindi; wa/push satellites kosam restart best"
                    if core else "files restore ayayi — backend restart cheyandi")
+    # The restore just put a snapshot back in place; replay the ledger now so an
+    # account erased after that snapshot was taken does not come back as a member
+    # between this response and the next restart. Kept at the end of the handler
+    # and away from the index rebuild above, so the two changes stay independent.
+    try:
+        _replay = ERASURE_LEDGER.replay(DB_USERS, _erase_account_now, source="restore")
+        res["erasure_replay"] = {"replayed": len(_replay["replayed"]),
+                                 "conflicts": len(_replay["conflicts"]),
+                                 "failed": len(_replay["failed"])}
+    except Exception as _exc:
+        res["erasure_replay"] = {"error": str(_exc)[:120]}
     return {"success": True, **res}
 
 
