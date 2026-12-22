@@ -9,6 +9,12 @@ Measured end to end on 2026-12-22 against release `dd05420d`: **10 minutes 17 se
 empty directory to a site with a working member session, on the live box, using only the public
 release asset, the encrypted archive in Drive, the repository and the backup key.
 
+The same steps on a bare Ubuntu 22.04 rootfs the same day, with the packages from section 0
+already installed, took **about five minutes**: restore under a minute, venv under three, backend
+to `/api/health` in 25 seconds, front to its first 200 in about 12. Almost all of the difference
+is the network: the live box pulled 376MB of wheels over minutes, this machine in seconds. Two
+minutes of the ten is the work; the rest is download.
+
 ## BEFORE YOU START: how old is the newest backup?
 
 **A rebuild restores to the age of the newest archive that is off the box.** Check it first and
@@ -164,6 +170,15 @@ rebuild look configured and fail. Use the venv you just made.
 hand-written file, so it also carries pm2 internals and paths from the release that was running
 when the backup was taken.
 
+The whole of `restored/env/` is `run-api.env`, `Caddyfile`, `pm2-jlist.json`, `dump.pm2`,
+`run-api.sh` and `live-processes.txt`. **There is no `ecosystem-back-*.json` in the archive**, so
+do not write an extractor that looks for one: `pm2-jlist.json` has no `apps` key, and a reader
+that assumes one takes a wrong dict and writes a two-line file that looks like success. If you
+do write an extractor, make it refuse: it must not write `run-api.env` unless `ADMIN_KEY` is in
+what it read, and when it is missing it must say which file it parsed and which keys it found.
+A backend started from a half-written env fails on `ADMIN_KEY` and points at the env file, not
+at the extractor that emptied it.
+
 ```sh
 cp restored/env/run-api.env run-api.env && chmod 600 run-api.env
 ```
@@ -252,6 +267,17 @@ Prove all five. A page that renders is not proof.
 | front reaches the backend | `curl -s -o /dev/null -w '%{http_code}' localhost:3401/castes/kapu-bride` | 200, about 130KB |
 | backend alive | `curl -s localhost:8401/api/health` | `"service":"manavivaha-api"` |
 | member session | login with a member phone and password **on the backend port, not the front's** | `success:true` and `mv_member_session` set |
+
+**`/api/health`'s `release` field is the environment's `RELEASE_ID`, not the tree that is
+running.** `backend/main.py` takes `RELEASE_ID` from the environment when it is set, and the
+archive's `run-api.env` carries the release that was live when the backup was taken. A host
+rebuilt from that archive therefore answers with the old release id while running the new tree:
+on 2026-12-22 a rebuild of `dd05420d` answered `"release":"1ea1d81f..."`, the archive's, and
+`"version":"2.2-hardened"` either way. Use `/api/health` to prove the process is alive and
+answering. Never use it to decide which code you are running: that comes from
+`cat release-$S8/BUILD_ID` in the tree you extracted, and from the release id in the archive's
+name. A restorer who asks `/api/health` which commit to check out gets the old environment's
+claim with the document's blessing.
 
 **You cannot log in as an existing member.** Passwords are PBKDF2 hashes and are not recoverable,
 which is correct, but it means "log in and check" is not a check a restorer can perform. To prove
