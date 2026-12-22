@@ -865,6 +865,9 @@ function RequiredProfilePhoto({
   consentError,
   onChoose,
   onRetake,
+  onRetry,
+  retryBusy,
+  canRetry,
   onPrivacyChange,
   onPhotoConsentChange,
 }: {
@@ -880,6 +883,14 @@ function RequiredProfilePhoto({
   onChoose: (file?: File) => void;
   /** Called before the picker opens from a server rejection, so the reason clears. */
   onRetake: () => void;
+  /**
+   * Send the same form again. Offered only when the refusal was the check itself failing
+   * rather than the photo: then another photo is the one thing that cannot help, and the
+   * action the message asks for is a retry that did not exist anywhere in the panel.
+   */
+  onRetry: () => void;
+  retryBusy: boolean;
+  canRetry: boolean;
   onPrivacyChange: (isPrivate: boolean) => void;
   onPhotoConsentChange: (confirmed: boolean) => void;
 }) {
@@ -977,6 +988,20 @@ function RequiredProfilePhoto({
       {error ? (
         <div className="mx-4 mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 sm:mx-5">
           <p className={`text-xs font-semibold leading-relaxed text-rose-800 ${te ? "telugu" : ""}`} role="alert">{error}</p>
+          {/* When the check itself could not run, the retry comes first: it is what the
+              sentence above asks for, and it is the only control that can succeed. The
+              photo picker stays underneath for the member whose photo really is the
+              problem - demoted, not deleted. */}
+          {canRetry ? (
+            <button type="button" onClick={onRetry} disabled={preparing || retryBusy}
+              data-testid="register-face-retry"
+              className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#7A0C2E] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-[#5E0824] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E] focus-visible:ring-offset-2 sm:w-auto">
+              <Rocket aria-hidden="true" className="h-4 w-4" />
+              {retryBusy
+                ? (te ? "మళ్లీ ప్రయత్నిస్తోంది…" : "Trying again…")
+                : (te ? "ఇప్పుడే మళ్లీ ప్రయత్నించండి" : "Try again now")}
+            </button>
+          ) : null}
           <button type="button" onClick={() => { onRetake(); galleryRef.current?.click(); }} disabled={preparing || submitting}
             className="mt-2 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#7A0C2E]/30 bg-white px-3 py-1.5 text-[11px] font-black text-[#7A0C2E] hover:bg-rose-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0C2E]">
             <Camera aria-hidden="true" className="h-3.5 w-3.5" />{te ? "మరో ఫోటో ఎంచుకోండి" : "Choose another photo"}
@@ -1038,6 +1063,39 @@ function RequiredProfilePhoto({
   );
 }
 
+/**
+ * WHAT THE PAGE SAYS WHILE IT IS NOT READY.
+ *
+ * The register form's controls are React handlers, so between first paint and hydration
+ * a tap on the gold CTA reaches the inline guard in page.tsx and is cancelled - it has to
+ * be, or the browser does a native GET and throws away everything typed. Cancelled with
+ * no answer, that tap is indistinguishable from a broken site: measured at 4x CPU on a
+ * 390x844 phone profile, a tap 100ms after first paint produced no POST, no navigation,
+ * no message and an identical page, and a second tap fell into the same hole.
+ *
+ * So the first response carries both sentences. This one is visible from the first paint
+ * and says the form is still being prepared; the guard swaps to the second the moment it
+ * has to cancel a tap, and says to tap again in a moment. Neither needs React, a timer or
+ * a second request - they are in the server HTML, which is the only thing that exists in
+ * the window they describe.
+ *
+ * The element is hidden the moment the page is ready, so on a fast connection it is a
+ * quiet line under the button for a few hundred milliseconds, not a permanent caveat.
+ */
+function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: boolean }) {
+  return (
+    <p
+      id="mv-register-not-ready"
+      role="status"
+      hidden={ready && !held}
+      className="text-center text-[11px] font-medium text-slate-500 leading-snug"
+    >
+      <span data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
+      <span data-hint="tapped" hidden>{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
+    </p>
+  );
+}
+
 /* ---------------- Main Wizard Component ---------------- */
 type RegistrationSearchParams = ReturnType<typeof useSearchParams>;
 
@@ -1069,6 +1127,19 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [busy, setBusy] = useState(false);
   const [submitProgress, setSubmitProgress] = useState(0);
   const submitLockRef = useRef(false);
+  /**
+   * Whether this page's handlers are attached yet. Server HTML renders it false, so the
+   * first paint can say so (see NotReadyHint) instead of showing a gold CTA that answers
+   * nothing; the effect below flips it in the same breath as the guard flag.
+   */
+  const [formReady, setFormReady] = useState(false);
+  /**
+   * A tap the guard had to cancel gets its answer read at human speed, not at hydration
+   * speed. Without this the sentence vanished the instant the page became interactive -
+   * which, on the phone this happens on, can be a second after the tap. Held for six
+   * seconds and cleared the moment the member does anything with the live form.
+   */
+  const [hintHeld, setHintHeld] = useState(false);
 
   /**
    * The server HTML carries a guard that swallows submit until this runs (page.tsx):
@@ -1077,8 +1148,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * the form live, so it must not move behind a condition, a timer or a transition.
    */
   useEffect(() => {
+    if ((window as any).__mvRegisterTapped) {
+      setHintHeld(true);
+      window.setTimeout(() => setHintHeld(false), 6000);
+    }
+    setFormReady(true);
     (window as any).__mvRegisterFormReady = true;
-    return () => { (window as any).__mvRegisterFormReady = false; };
+    return () => { setFormReady(false); (window as any).__mvRegisterFormReady = false; };
   }, []);
   const registrationKeyRef = useRef("");
   const [draftFound, setDraftFound] = useState(false);
@@ -1106,6 +1182,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   // A photo the server rejected, shown on the photo card rather than only in the
   // page banner. Cleared the moment a new photo is chosen.
   const [photoServerError, setPhotoServerError] = useState("");
+  /**
+   * Why the server refused the photo, not only what it said.
+   *
+   * A photo the member can fix (blurry, two faces, a screenshot) and a check that could
+   * not run at all look the same in the message, and they need opposite controls: the
+   * first wants another photo, the second wants the same form sent again. Measured on a
+   * 503 FACE_CHECK_UNAVAILABLE, the panel offered only "choose another photo" under a
+   * sentence saying the photo was not the problem - a member doing the obvious thing
+   * replaced a photo that was fine and got the same failure.
+   */
+  const [photoServerReason, setPhotoServerReason] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [refLocked, setRefLocked] = useState("");
   const [passkeyPw, setPasskeyPw] = useState("");
@@ -1332,6 +1419,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     if (!file) return;
     setPhotoPreparing(true);
     setPhotoServerError("");
+    setPhotoServerReason("");
     setPhotoErrorCode(null);
     setPhotoSelected(false);
     setPhotoFile(null);
@@ -1542,6 +1630,17 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
     setPhotoErrorCode(null);
   };
 
+  /**
+   * The one place a draft is serialised, so the debounce and the teardown flush below
+   * cannot drift. Password and both consent flags are stripped here and nowhere else:
+   * the flush must not widen what is stored, only when it is stored.
+   */
+  const draftRecord = useCallback((data: Record<string, any>, stepNumber: number, now: string) => ({
+    data: { ...data, password: "", consent_confirmed: false, photo_consent_confirmed: false },
+    step: stepNumber,
+    savedAt: now,
+  }), []);
+
   useEffect(() => {
     // Do not overwrite an existing draft while its owner decides whether to resume it,
     // and not while the resumed form and step are still on their way into state.
@@ -1552,15 +1651,55 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
       if (registrationCompleteRef.current || draftFoundRef.current || resumeGuardRef.current) return;
       try {
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-        const draftData = { ...f, password: "", consent_confirmed: false, photo_consent_confirmed: false };
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ data: draftData, step, savedAt: now }));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftRecord(f, step, now)));
         setSavedAt(now);
       } catch {
         /* ignore */
       }
     }, 700);
     return () => clearTimeout(t);
-  }, [f, step, result, draftFound]);
+  }, [f, step, result, draftFound, draftRecord]);
+
+  /**
+   * THE LAST 700MS OF TYPING USED TO DIE WITH THE PAGE.
+   *
+   * The debounce above is the right shape while the member is typing and the wrong shape
+   * when the page is torn down: close the tab, take a call, let the phone reclaim a
+   * backgrounded browser, and the quiet period never elapses - so the last edit never
+   * reaches storage. The same window bites the other way: clear a field and reload inside
+   * it and the OLD value is what Resume offers back, because the clear was never written.
+   *
+   * So the same record is written once more when the document is going away: pagehide for
+   * a close, reload or navigation, and visibilitychange when the page is hidden, which is
+   * the only teardown signal a phone reliably gives before it reclaims a background tab.
+   *
+   * Deliberately not beforeunload: that is the one of these that can raise a dialog, and a
+   * confirm() on a registration form is worse than the draft it would save.
+   *
+   * The guards are the debounce's guards, evaluated at flush time: nothing is written over
+   * a draft its owner is still deciding about, over a resumed form still landing, or after
+   * the registration has already succeeded. The payload is the debounce's payload - same
+   * keys, same stripped password and consent - so this changes when a draft is written,
+   * never what is written.
+   */
+  useEffect(() => {
+    const flush = () => {
+      if (registrationCompleteRef.current || draftFoundRef.current || resumeGuardRef.current || result) return;
+      try {
+        const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftRecord(f, step, now)));
+      } catch {
+        /* a browser with storage closed is already handled by the debounce's fallback */
+      }
+    };
+    const onHidden = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, [f, step, result, draftRecord]);
 
   useEffect(() => {
     // Runs after the commit that carries the resumed draft, so autosave may take over again
@@ -1778,6 +1917,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
             ? String(detail.message_telugu || detail.te || detail.message_en || "")
             : String(detail.message_en || detail.en || detail.message_telugu || "");
           setPhotoServerError(photoMessage || registrationFailureMessage(d, te));
+          setPhotoServerReason(reason);
           setErrs([]);
           setStep(5);
           window.requestAnimationFrame(() => {
@@ -1851,6 +1991,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    */
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setHintHeld(false);
     if (busy || photoPreparing) return;
     if (regMode === "quick") { void executeSubmit(true); return; }
     if (step === 5) void executeSubmit(false);
@@ -2995,7 +3136,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                 photoConsent={!!f.photo_consent_confirmed}
                 consentError={errFor("photo_consent")}
                 onChoose={selectProfilePhoto}
-                onRetake={() => setPhotoServerError("")}
+                onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
+                onRetry={() => { void executeSubmit(regMode === "quick"); }}
+                retryBusy={busy}
+                canRetry={photoServerReason === "FACE_CHECK_UNAVAILABLE"}
                 onPrivacyChange={(isPrivate) => set("photo_private", isPrivate)}
                 onPhotoConsentChange={(confirmed) => set("photo_consent_confirmed", confirmed)}
               />
@@ -3005,9 +3149,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* Submit CTA */}
               {/* The form's default button: Enter in any field of quick registration
                   lands on the same call as this click. */}
+              <NotReadyHint ready={formReady} held={hintHeld} te={te} />
               <button
                 type="submit"
                 disabled={busy || photoPreparing}
+                aria-busy={!formReady || busy}
                 className="w-full py-4 rounded-2xl gold-gradient text-maroon font-black text-sm sm:text-base shadow-gold hover:brightness-105 active:scale-98 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {busy || photoPreparing ? (
@@ -3611,7 +3757,10 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                       photoConsent={!!f.photo_consent_confirmed}
                       consentError={errFor("photo_consent")}
                       onChoose={selectProfilePhoto}
-                      onRetake={() => setPhotoServerError("")}
+                      onRetake={() => { setPhotoServerError(""); setPhotoServerReason(""); }}
+                      onRetry={() => { void executeSubmit(false); }}
+                      retryBusy={busy}
+                      canRetry={photoServerReason === "FACE_CHECK_UNAVAILABLE"}
                       onPrivacyChange={(isPrivate) => set("photo_private", isPrivate)}
                       onPhotoConsentChange={(confirmed) => set("photo_consent_confirmed", confirmed)}
                     />
@@ -3674,6 +3823,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   ) : <div />}
 
+                  <NotReadyHint ready={formReady} held={hintHeld} te={te} />
                   <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
                     <button
                       type="button"
@@ -3697,7 +3847,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         type="submit"
                         data-testid="register-submit"
                         disabled={busy || photoPreparing}
-                        aria-busy={busy}
+                        aria-busy={!formReady || busy}
                         className="px-6 py-2.5 rounded-xl gold-gradient text-maroon text-xs font-black shadow-gold hover:brightness-105 transition disabled:cursor-wait disabled:opacity-50"
                       >
                         {busy ? T("ఫోటోతో నమోదు జరుగుతోంది…", "Submitting photo and profile…") : photoPreparing ? T("ఫోటో సిద్ధమవుతోంది…", "Preparing photo…") : T("నమోదు పూర్తి చేయండి", "Complete registration")}

@@ -175,14 +175,19 @@ const ALIAS_CASES = [
   ["Perika", "perika"],
   ["Rajaka", "rajaka"],
   ["Goud", "goud"],
+  ["Settibalija", "goud"],
 ];
 
 check("community spellings from the form reach their real hub", () => {
+  // The hub KEY and the page ADDRESS are not always the same string: the link must be
+  // built from the published slug, written out here rather than imported so the test
+  // states the expected address itself (src/lib/public-slugs.mjs holds the map).
+  const PUBLIC_SLUG = { yadava_goud: "yadava_golla" };
   for (const [community, expected] of ALIAS_CASES) {
     const result = communityHubPath({ community, gender: "Groom", hubs: REAL_HUBS });
     eq(result.hubKey, expected, `${community} did not reach ${expected}`);
     eq(result.matched, true, `${community} was not matched`);
-    eq(result.href, `/castes/${expected}-groom`, `${community} produced a wrong link`);
+    eq(result.href, `/castes/${PUBLIC_SLUG[expected] || expected}-groom`, `${community} produced a wrong link`);
   }
 });
 
@@ -237,6 +242,24 @@ check("aliases never map a community onto an unrelated one", () => {
   // Vysya and Goud are separate communities with their own hubs.
   eq(HUB_ALIASES.vysya, "vysya");
   assert(!("goud" in HUB_ALIASES) || HUB_ALIASES.goud === "goud", "goud must not be aliased away");
+});
+
+check("the ruled pairs route the way the state lists say they should", () => {
+  // Researched 22 December 2026; the rule is the state list, and the ruling is recorded
+  // next to HUB_ALIASES. A pair the list carries as one entry gets an alias, so the
+  // parent reaches its channel even if the channel title changes. A pair the list
+  // carries as two entries gets none, and this is the line that stops the next person
+  // adding one for tidiness.
+  eq(HUB_ALIASES.gandla, "gandla_telikula", "AP entry 6 carries గాండ్ల, తెలికుల together");
+  eq(HUB_ALIASES.uppara, "uppara_sagara", "AP entry 31 carries ఉప్పర, సాగర together");
+  eq(HUB_ALIASES.bestha, "bestha_gangaputra", "the బెస్త article names గంగపుత్ర as another name");
+  for (const separate of ["boya", "jangam", "koya"]) {
+    assert(!(separate in HUB_ALIASES), `${separate} is a separate entry in the state list and must not be aliased`);
+  }
+  // Dropped as pairs because neither is a community name, not because the alias was
+  // wrong: these two still route a member to their channel and must keep doing so.
+  eq(HUB_ALIASES.padmashali, "padmashali_weavers", "Weavers is a description, and the alias still routes");
+  eq(HUB_ALIASES.raju, "raju_kshatriya", "Kshatriya is a varna word, and the alias still routes");
 });
 
 console.log(`\n# tests ${passed + failed}\n# pass ${passed}\n# fail ${failed}`);

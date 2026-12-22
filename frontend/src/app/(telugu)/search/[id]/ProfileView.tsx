@@ -26,6 +26,7 @@ import { useLang } from "@/lib/lang";
 import { useSession } from "@/lib/auth";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { isNeverMarriedStatus, stateFullName } from "@/lib/telugu-data";
+import { subcommunityLabel } from "@/lib/subcommunity-labels";
 import ProfileRail from "@/components/ProfileRail";
 import QuickUnlockModal from "@/components/QuickUnlockModal";
 import WhatsAppProposalModal from "@/components/WhatsAppProposalModal";
@@ -493,7 +494,7 @@ export default function ProfileView() {
     <div class="grid">
       <div class="item"><div class="label">${e(copy.name)}</div><div class="val">${nameOrId}</div></div>
       <div class="item"><div class="label">${e(copy.ageHeight)}</div><div class="val">${ageValue} · ${field(profile.height)}</div></div>
-      <div class="item"><div class="label">${e(copy.community)}</div><div class="val">${field(profile.caste)} ${profileText(profile.sub_caste, "") ? `(${field(profile.sub_caste, "")})` : ""}</div></div>
+      <div class="item"><div class="label">${e(copy.community)}</div><div class="val">${field(profile.caste)} ${(() => { const sub = subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te, allowComposed: false }); return sub ? `(${field(sub, "")})` : ""; })()}</div></div>
       <div class="item"><div class="label">${e(copy.gothram)}</div><div class="val">${field(profile.gothram)}</div></div>
       <div class="item"><div class="label">${e(copy.starSign)}</div><div class="val">${field(profile.star)} / ${field(profile.rasi)}</div></div>
       <div class="item"><div class="label">${e(copy.education)}</div><div class="val">${field(profile.education)} ${field(profile.education_detail, "")}</div></div>
@@ -759,7 +760,7 @@ export default function ProfileView() {
               {([
                 [te ? "వయస్సు" : "Age", profile.age != null && String(profile.age).trim() ? `${profile.age} ${te ? "సం." : "years"}` : "—", CalendarDays],
                 [te ? "ఎత్తు" : "Height", profileText(profile.height), Ruler],
-                [te ? "కులం / ఉపకులం" : "Community / sub-community", `${profileText(profile.caste)}${profileText(profile.sub_caste, "") ? ` (${profileText(profile.sub_caste, "")})` : ""}`, Landmark],
+                [te ? "కులం / ఉపకులం" : "Community / sub-community", `${profileText(profile.caste)}${(() => { const sub = subcommunityLabel(profile.caste, profile.sub_caste, { telugu: te }); return sub ? ` (${sub})` : ""; })()}`, Landmark],
                 [te ? "చదువు" : "Education", `${profileText(profile.education)}${profileText(profile.education_detail, "") ? ` ${profileText(profile.education_detail, "")}` : ""}`, GraduationCap],
                 [te ? "ఉద్యోగం" : "Occupation", `${profileText(profile.job)}${profileText(profile.company, "") ? ` @ ${profileText(profile.company, "")}` : ""}`, BriefcaseBusiness],
                 [te ? "ఆదాయం" : "Income", profileText(profile.salary), Wallet],

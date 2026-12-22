@@ -41,7 +41,13 @@ def initialize_empty_core_db(*, confirm_new_install: bool = False,
     path = os.path.abspath(raw_path)
     resolved_path = os.path.realpath(path)
     if root == "/" or root == "/tmp" or root.startswith("/tmp/"):
-        raise RuntimeError("empty database bootstrap cannot use the container root or ephemeral /tmp")
+        raise RuntimeError(
+            "empty database bootstrap cannot use the container root or ephemeral /tmp "
+            "(MANA_VIVAHA_PERSISTENT_ROOT=%s, which resolves to %s). /tmp is cleared on reboot, "
+            "so a store there is "
+            "not a store. Point MANA_VIVAHA_PERSISTENT_ROOT and TSAP_DB_FILE at a durable "
+            "directory that survives a restart, such as /home/<user>/manavivaha-data, then run "
+            "this again." % (raw_root, root))
     try:
         within_root = os.path.commonpath((root, resolved_path)) == root
     except ValueError:

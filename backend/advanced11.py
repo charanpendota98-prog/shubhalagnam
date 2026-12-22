@@ -28,8 +28,8 @@ from atomic_store import atomic_json_dump
 
 STATE_DIR = os.environ.get("MANA_VIVAHA_APP_STATE_DIR", os.path.dirname(os.path.abspath(__file__)))
 STORIES_FILE = os.path.join(STATE_DIR, "stories_state.json")
-# The high-water mark for story ids. Separate from the stories file because that file keeps
-# only the newest 2000 rows, and an id must never be reissued even after its story is gone.
+# The high-water mark for story ids. Keep it separate from story rows so removing a story
+# from the list cannot make its id available for reuse.
 STORY_SEQ_FILE = os.path.join(STATE_DIR, "stories_seq_state.json")
 PUSH_FILE = os.path.join(STATE_DIR, "push_state.json")
 
@@ -59,7 +59,7 @@ def _save(path: str, data: Any) -> bool:
 
 
 load_stories = lambda: _load(STORIES_FILE, STORIES)            # noqa: E731
-save_stories = lambda: _save(STORIES_FILE, STORIES[-2000:])    # noqa: E731
+save_stories = lambda: _save(STORIES_FILE, STORIES)                # noqa: E731
 
 
 def load_story_seq() -> None:

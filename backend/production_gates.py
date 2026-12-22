@@ -99,7 +99,13 @@ def validate_storage(paths, token_path: str) -> dict:
     root = os.path.realpath(root_value)
     state_root = os.path.realpath(state_value)
     if root == "/" or root == "/tmp" or root.startswith("/tmp/"):
-        raise RuntimeError("Production persistence cannot use the container root or ephemeral /tmp")
+        raise RuntimeError(
+            "Production persistence cannot use the container root or ephemeral /tmp "
+            "(MANA_VIVAHA_PERSISTENT_ROOT=%s, which resolves to %s). /tmp is cleared on reboot, "
+            "so a store there is "
+            "not a store. Point MANA_VIVAHA_PERSISTENT_ROOT, MANA_VIVAHA_STATE_DIR and "
+            "TSAP_DB_FILE at a durable directory that survives a restart, such as "
+            "/home/<user>/manavivaha-data, then start again." % (root_value, root))
     try:
         token_state_is_backed_up = os.path.commonpath((state_root, os.path.realpath(token_path))) == state_root
     except ValueError:

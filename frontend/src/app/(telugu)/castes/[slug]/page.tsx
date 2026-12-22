@@ -52,7 +52,7 @@ export default async function CasteLandingPage({ params }: Params) {
   const chan = channelForCaste(caste.key, role);
   const otherRole = role === "bride" ? "groom" : "bride";
   const otherChan = channelForCaste(caste.key, otherRole);
-  const path = `/castes/${slug}`;
+  const path = `/castes/${buildSlug(caste.key, role, district?.slug)}`;
   const communityHref = `/castes/${buildSlug(caste.key, role)}`;
   const roleLabel = role === "bride" ? "Brides" : "Grooms";
   const TRAIL: Crumb[] = [
