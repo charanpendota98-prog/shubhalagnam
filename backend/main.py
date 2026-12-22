@@ -32,9 +32,10 @@ from photo_text import check_photo_text
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from request_privacy import redact_review_tokens, safe_request_path, install_review_log_filters
+from timestamp_boundary import TimestampBoundaryMiddleware
 install_review_log_filters()
 from atomic_store import atomic_json_dump, atomic_write_bytes
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from contextlib import asynccontextmanager
 import os, random, json, re, hashlib, hmac, urllib.parse, time, secrets, copy
 import threading
@@ -3710,6 +3711,12 @@ async def _viewer_scope_middleware(request: Request, call_next):
 _CORS_ORIGINS = [o.strip() for o in (os.getenv("CORS_ORIGINS") or
                 "https://manavivaha.in,https://www.manavivaha.in,http://localhost:3000,"
                 "http://127.0.0.1:3000,http://localhost:8000").split(",") if o.strip()]
+# Every timestamp that leaves this process carries a timezone (see
+# timestamp_boundary.py). Added here, outermost of the JSON-touching layers, so
+# nothing downstream can emit a naive instant to a browser. Internal values stay
+# naive exactly as they are stored, which keeps every comparison in the process
+# comparing like with like.
+app.add_middleware(TimestampBoundaryMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_CORS_ORIGINS,
@@ -10795,9 +10802,25 @@ async def auth_login_password(payload: dict, response: Response = None):
         PW_LOCKS.pop(phone, None)
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
-    return {"success": True, "tsap_id": u["tsap_id"], "auth_token": _browser_auth_token(auth_token),
-            "has_account": True, "profile": safe_user(u),
-            "message_telugu": f"✅ Welcome back, {str(u.get('full_name', '')).split()[0] if str(u.get('full_name', '')).split() else ''}! 🙏"}
+    login_body = {"success": True, "tsap_id": u["tsap_id"], "auth_token": _browser_auth_token(auth_token),
+                  "has_account": True, "profile": safe_user(u),
+                  "message_telugu": f"✅ Welcome back, {str(u.get('full_name', '')).split()[0] if str(u.get('full_name', '')).split() else ''}! 🙏"}
+    # A support-assisted reset is invisible to the member until they next sign
+    # in, so say it plainly for 30 days: that is the only detection window the
+    # member has if the reset was not theirs.
+    _rec_done = str(u.get("password_recovery_last_completed_at", "") or "")
+    if _rec_done:
+        try:
+            if datetime.utcnow() - datetime.fromisoformat(_rec_done) < timedelta(days=30):
+                login_body["security_notice_en"] = (
+                    "Your password was reset with a support recovery code on %s. "
+                    "If that was not you, contact support now." % _rec_done[:10])
+                login_body["security_notice_te"] = (
+                    "మీ password %s న support recovery code తో మార్చబడింది. "
+                    "అది మీరు కాకపోతే వెంటనే support కి చెప్పండి." % _rec_done[:10])
+        except (TypeError, ValueError):
+            pass
+    return login_body
 
 
 @app.post("/api/auth/forgot")
@@ -10866,6 +10889,8 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     with _PW_LOCK:
         previous_pw_lock = copy.deepcopy(PW_LOCKS.get(phone))
     u["password_hash"] = _hash_password_blocking(new_pw)
+    u["password_changed_at"] = datetime.utcnow().isoformat()
+    u.pop(_RECOVERY_FIELD, None)   # any password change cancels an outstanding recovery code
     u["phone_verified"] = True
     VERIFIED_PHONES.add(phone)
     DB_OTPS.pop(phone, None)
@@ -11185,6 +11210,7 @@ def verify_email(payload: dict, request: Request):
     user_before = copy.deepcopy(u)
     _email_otp_check(key, code, "email_verify")
     u["email_verified"] = True
+    u["email_verified_at"] = datetime.utcnow().isoformat()
     if not _persist_core_state():
         u.clear()
         u.update(user_before)
@@ -11236,6 +11262,8 @@ def reset_email(payload: dict, response: Response, request: Request):
     user_before = copy.deepcopy(u)
     _email_otp_check(key, code, "reset_email")
     u["password_hash"] = _hash_password_blocking(new_pw)
+    u["password_changed_at"] = datetime.utcnow().isoformat()
+    u.pop(_RECOVERY_FIELD, None)   # any password change cancels an outstanding recovery code
     # A password reset is a security event — every token issued before this
     # moment stops working immediately; the fresh token below is signed after
     # the bump so it carries the new version.
@@ -11249,6 +11277,324 @@ def reset_email(payload: dict, response: Response, request: Request):
     return {"success": True, "tsap_id": u["tsap_id"],
             "auth_token": _browser_auth_token(auth_token),
             "message_telugu": "✅ Password మారింది — పాత sessions అన్నీ logout అయ్యాయి 🔑"}
+
+
+
+
+# 🔑 OWNER-ISSUED PASSWORD RECOVERY — for members with no verified email
+# =====================================================================
+# Phone OTP is off by policy and the email reset needs an email that was
+# verified before the lockout, so a member who registered with a phone and no
+# email had no route back in at all; support could only fix it by editing the
+# store by hand. This issues a ONE-TIME code from the owner side. The owner
+# never chooses or sees a password: the member sets it themselves on
+# completion, and every code is single-use, short-lived, bound to the member
+# and to the password that was current when it was issued.
+_RECOVERY_FIELD = "password_recovery"
+_RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no O/0/I/1: support reads it aloud
+_RECOVERY_CODE_LEN = 16                                    # 32^16 = 2^80
+_RECOVERY_MAX_ATTEMPTS = 5
+_RECOVERY_ISSUE_PER_MEMBER_HOUR = 3
+_RECOVERY_ISSUE_COOLDOWN_SECONDS = 60
+_RECOVERY_ISSUE_GLOBAL_HOUR = 40
+_RECOVERY_ISSUE_IP_HOUR = 30
+_RECOVERY_LOCK = threading.RLock()
+_RECOVERY_ISSUE_IP_HITS: Dict[str, list] = {}
+_RECOVERY_ISSUE_GLOBAL: list = []
+
+
+def _recovery_ttl_minutes() -> int:
+    try:
+        value = int(os.getenv("RECOVERY_CODE_TTL_MINUTES", "30") or "30")
+    except (TypeError, ValueError):
+        value = 30
+    return max(5, min(120, value))
+
+
+def _recovery_new_code() -> str:
+    raw = "".join(_secrets.choice(_RECOVERY_ALPHABET) for _ in range(_RECOVERY_CODE_LEN))
+    return "-".join(raw[i:i + 4] for i in range(0, _RECOVERY_CODE_LEN, 4))
+
+
+def _recovery_normalize(code: str) -> str:
+    return "".join(ch for ch in str(code or "").upper() if ch.isalnum())
+
+
+def _recovery_pw_fingerprint(password_hash: str) -> str:
+    # Binds an outstanding code to the password on the account when it was
+    # issued, so ANY password change (email reset, OTP reset, or a future
+    # change route) invalidates it without having to edit each of those routes.
+    return hashlib.sha256(("recovery-bind:" + str(password_hash or "")).encode("utf-8")).hexdigest()
+
+
+def _recovery_recent(hits: list, now: datetime) -> list:
+    cutoff = now - timedelta(hours=1)
+    return [h for h in hits if isinstance(h, datetime) and h > cutoff]
+
+
+def _recovery_actor(request: Request) -> Tuple[str, str]:
+    """(audit actor, an honest description of what that actor actually is)."""
+    item = None
+    try:
+        item = CONTROL_AUTH.session(request) if CONTROL_AUTH else None
+    except Exception:
+        item = None
+    if item and str(item.get("sid", "")) != "api_key_session":
+        username = str(item.get("username", "") or "unknown")
+        role = str(item.get("role", "") or "")
+        return ("control:" + username,
+                "control panel session '%s' (role %s) — a shared operations login, not a verified individual"
+                % (username, role))
+    return ("admin-key",
+            "shared admin key (X-Admin-Key) — a shared secret, not attributable to an individual")
+
+
+_RECOVERY_RECENT_SELF_SERVICE_HOURS = 24
+
+
+def _recovery_recent_self_service(u: dict, now: datetime) -> str:
+    """Why a support-issued code is refused: the account changed its own
+    credentials very recently, which is the shape of someone with partial access
+    asking support to hand them the rest of the account."""
+    for field, label in (("password_changed_at", "a self-service password change"),
+                         ("email_verified_at", "an email verification")):
+        stamp = str(u.get(field, "") or "")
+        if not stamp:
+            continue
+        try:
+            when = datetime.fromisoformat(stamp)
+        except (TypeError, ValueError):
+            continue
+        if (now - when) < timedelta(hours=_RECOVERY_RECENT_SELF_SERVICE_HOURS):
+            return "%s on %s" % (label, stamp[:10])
+    return ""
+
+
+def _recovery_issue_block_reason(u: dict, now: datetime) -> str:
+    rec = u.get(_RECOVERY_FIELD) or {}
+    issued_at = str(rec.get("issued_at", "") or "")
+    if issued_at:
+        try:
+            if (now - datetime.fromisoformat(issued_at)).total_seconds() < _RECOVERY_ISSUE_COOLDOWN_SECONDS:
+                return "cooldown"
+        except (TypeError, ValueError):
+            pass
+    cutoff = (now - timedelta(hours=1)).isoformat()
+    history = [t for t in (rec.get("history") or []) if isinstance(t, str) and t > cutoff]
+    if len(history) >= _RECOVERY_ISSUE_PER_MEMBER_HOUR:
+        return "member-hour"
+    return ""
+
+
+@app.post("/api/admin/members/{tsap_id}/recovery-code")
+def admin_issue_recovery_code(tsap_id: str, payload: dict = Body(default={}), request: Request = None):
+    """Owner issues a one-time password-recovery code for a member who has no
+    verified email (or cannot use it). The code is returned exactly once, here;
+    the owner reads it to the member through the support conversation and never
+    sees the password the member then sets.
+
+    Admin-key bypasses the generic rate limiter, so the bounds that matter are
+    enforced here: a 60s cooldown and 3 codes per member per hour (persisted on
+    the member, so a restart does not reset it), plus an in-memory 40/hour
+    global and 30/hour per-caller cap that also bounds member-ID probing."""
+    require_admin(request)
+    ip = client_ip(request)
+    now = datetime.utcnow()
+    u = _find_user(str(tsap_id or "").strip().upper())
+    if not u:
+        raise HTTPException(404, "Profile dorakaledu")
+    if not str(u.get("password_hash") or ""):
+        # Nothing to recover: this account has no password sign-in at all.
+        raise HTTPException(409, "This account has no password sign-in, so there is no password to recover.")
+    _recent = _recovery_recent_self_service(u, now)
+    if _recent:
+        raise HTTPException(409, (
+            "This account had %s within the last %d hours, so a support-issued code is refused for now. "
+            "Confirm with the member in person before overriding; the guard clears on its own."
+            % (_recent, _RECOVERY_RECENT_SELF_SERVICE_HOURS)))
+    data = payload or {}
+    reason = clean(str(data.get("reason", "") or ""), 160, "reason")
+    actor, authority_note = _recovery_actor(request)
+    with _RECOVERY_LOCK:
+        global_hits = _recovery_recent(_RECOVERY_ISSUE_GLOBAL, now)
+        ip_hits = _recovery_recent(_RECOVERY_ISSUE_IP_HITS.get(ip, []), now)
+        if len(global_hits) >= _RECOVERY_ISSUE_GLOBAL_HOUR or len(ip_hits) >= _RECOVERY_ISSUE_IP_HOUR:
+            raise HTTPException(429, "Too many recovery codes issued — wait before issuing another")
+        blocked = _recovery_issue_block_reason(u, now)
+        if blocked == "cooldown":
+            raise HTTPException(429, "A recovery code was issued for this member moments ago — wait 60 seconds")
+        if blocked:
+            raise HTTPException(429, "This member already had 3 recovery codes this hour — wait before issuing another")
+        code = _recovery_new_code()
+        token_id = "RC" + secrets.token_hex(4).upper()
+        ttl = _recovery_ttl_minutes()
+        prev = u.get(_RECOVERY_FIELD) or {}
+        cutoff = (now - timedelta(hours=1)).isoformat()
+        history = [t for t in (prev.get("history") or []) if isinstance(t, str) and t > cutoff]
+        record = {
+            # Stored only as a salted hash, exactly like a password: the plain
+            # code exists only in this response.
+            "token_hash": _hash_password(_recovery_normalize(code)),
+            "token_id": token_id,
+            "issued_at": now.isoformat(),
+            "expires_at": (now + timedelta(minutes=ttl)).isoformat(),
+            "issued_by": actor,
+            "issued_by_note": authority_note,
+            "reason": reason,
+            "attempts": 0,
+            "pw_fingerprint": _recovery_pw_fingerprint(str(u.get("password_hash") or "")),
+            "history": (history + [now.isoformat()])[-10:],
+        }
+        # Tell the caller when the next issue is actually allowed, so the screen
+        # can disable its own button instead of inviting an action that will 429.
+        hist = list(record.get("history") or [])
+        next_allowed = now + timedelta(seconds=_RECOVERY_ISSUE_COOLDOWN_SECONDS)
+        if len(hist) >= _RECOVERY_ISSUE_PER_MEMBER_HOUR:
+            try:
+                next_allowed = max(next_allowed,
+                                   datetime.fromisoformat(hist[-_RECOVERY_ISSUE_PER_MEMBER_HOUR]) + timedelta(hours=1))
+            except (TypeError, ValueError):
+                pass
+        issues_remaining = max(0, _RECOVERY_ISSUE_PER_MEMBER_HOUR - len(hist))
+        user_before = copy.deepcopy(u)
+        u[_RECOVERY_FIELD] = record
+        if not _persist_core_state():
+            u.clear()
+            u.update(user_before)
+            raise HTTPException(503, "Recovery code could not be saved safely. Please try again.")
+        _RECOVERY_ISSUE_GLOBAL[:] = global_hits + [now]
+        _RECOVERY_ISSUE_IP_HITS[ip] = ip_hits + [now]
+    # Audit names the member and the issuing authority. The authority is a shared
+    # key or a shared operations login, so this entry proves an action was taken,
+    # not which person took it.
+    MAUD.audit("password_recovery_issued", actor, {
+        "tsap_id": u.get("tsap_id"),
+        "phone_last4": str(u.get("phone", ""))[-4:],
+        "token_id": token_id,
+        "expires_at": record["expires_at"],
+        "reason": reason,
+        "authority": authority_note,
+    })
+    return {
+        "success": True,
+        "tsap_id": u.get("tsap_id"),
+        "member": {
+            "full_name": u.get("full_name", ""),
+            "phone_masked": mask_phone(u.get("phone", "")),
+            "has_verified_email": bool(u.get("email_verified")),
+        },
+        "recovery_code": code,
+        "token_id": token_id,
+        "expires_at": record["expires_at"],
+        "expires_in_minutes": ttl,
+        "next_issue_allowed_at": next_allowed.isoformat(),
+        "issues_remaining_this_hour": issues_remaining,
+        "shown_once": True,
+        "authority": actor,
+        "attribution_note": authority_note,
+        "message_en": ("Read this code to the member now. It is shown once, works once, and expires in %d minutes. "
+                       "Any password change on the account cancels it." % ttl),
+        "message_telugu": ("ఈ code ఇప్పుడే member కి చెప్పండి — ఒకసారే కనిపిస్తుంది, ఒకసారే పనిచేస్తుంది, %d నిమిషాల్లో expire అవుతుంది." % ttl),
+    }
+
+
+@app.post("/api/auth/recover-code")
+def auth_recover_code(payload: dict, request: Request, response: Response = None):
+    """Member completes an owner-issued recovery code: single use, short expiry,
+    bound to the member and to the password that was current when it was issued.
+    Sets a fresh password, revokes every existing session, and signs in."""
+    with _RECOVERY_LOCK:
+        return _auth_recover_code_locked(payload, request, response)
+
+
+def _auth_recover_code_locked(payload: dict, request: Request, response: Response = None):
+    d = payload or {}
+    code = _recovery_normalize(d.get("code", ""))
+    new_pw = str(d.get("new_password", ""))
+    ident = str(d.get("tsap_id", "") or "").strip().upper()
+    phone = "".join(ch for ch in str(d.get("phone", "") or "") if ch.isdigit())
+    if len(code) != _RECOVERY_CODE_LEN:
+        raise HTTPException(400, {"detail_te": "సపోర్ట్ ఇచ్చిన కోడ్ ఎంటర్ చేయండి",
+                                  "detail_en": "Enter the recovery code support gave you", "en": "Enter the recovery code support gave you", "message_en": "Enter the recovery code support gave you"})
+    if not ident and len(phone) != 10:
+        raise HTTPException(400, {"detail_te": "మీ 10-అంకెల ఫోన్ నంబర్ మరియు support ఇచ్చిన కోడ్ రెండూ ఇవ్వండి",
+                                  "detail_en": "Enter your 10-digit phone number and the code support gave you", "en": "Enter your 10-digit phone number and the code support gave you", "message_en": "Enter your 10-digit phone number and the code support gave you"})
+    # Each refusal carries BOTH languages as explicit fields. A single mixed
+    # Telugu string cannot be relied on: the client's message picker treats an
+    # unlabelled mixed string as untranslated and falls through to its generic
+    # "service problem" text, which tells the member to retry - the one thing
+    # that cannot work. Explicit detail_te/detail_en are shown as written.
+    generic = {"detail_te": "❌ Recovery code తప్పు, expire అయ్యింది, లేదా ఇప్పటికే వాడబడింది — "
+                            "support ని కొత్త code అడగండి.",
+               "detail_en": "That recovery code is wrong, expired, or already used. ", "en": "That recovery code is wrong, expired, or already used. ", "message_en": "That recovery code is wrong, expired, or already used. "
+                            "Ask support for a new one."}
+    u = _find_user(ident) if ident else next((x for x in DB_USERS if x.get("phone") == phone), None)
+    # Account existence never changes the error: the code, not the account, is
+    # what the caller has to prove.
+    if not u:
+        raise HTTPException(400, generic)
+    _pw_err = _password_policy_error(new_pw, str(u.get("phone") or phone))
+    if _pw_err:
+        raise HTTPException(400, _pw_err)
+    rec = u.get(_RECOVERY_FIELD) or {}
+    if not rec:
+        raise HTTPException(400, generic)
+    user_before = copy.deepcopy(u)
+
+    def _burn_and_fail(message, status: int = 400):
+        u.pop(_RECOVERY_FIELD, None)
+        _persist_core_state()
+        raise HTTPException(status, message)
+
+    try:
+        if datetime.fromisoformat(str(rec.get("expires_at", ""))) < datetime.utcnow():
+            _burn_and_fail({"detail_te": "❌ Recovery code expire అయ్యింది — support ని కొత్త code అడగండి.",
+                            "detail_en": "That recovery code has expired. Ask support for a new one.", "en": "That recovery code has expired. Ask support for a new one.", "message_en": "That recovery code has expired. Ask support for a new one."})
+    except (TypeError, ValueError):
+        _burn_and_fail(generic)
+    # A password change since the code was issued cancels it, whatever route made the change.
+    if str(rec.get("pw_fingerprint", "")) != _recovery_pw_fingerprint(str(u.get("password_hash") or "")):
+        _burn_and_fail(generic)
+    if int(rec.get("attempts", 0) or 0) >= _RECOVERY_MAX_ATTEMPTS:
+        _burn_and_fail(generic, 429)
+    if not _check_password(code, str(rec.get("token_hash", ""))):
+        rec["attempts"] = int(rec.get("attempts", 0) or 0) + 1
+        exhausted = rec["attempts"] >= _RECOVERY_MAX_ATTEMPTS
+        if exhausted:
+            u.pop(_RECOVERY_FIELD, None)
+        else:
+            u[_RECOVERY_FIELD] = rec
+        if not _persist_core_state():
+            u.clear()
+            u.update(user_before)
+            raise HTTPException(503, "Recovery attempt could not be saved safely. Please try again.")
+        if exhausted:
+            abuse_log("recovery_code_locked", str(u.get("tsap_id", ""))[-4:])
+            raise HTTPException(429, {"detail_te": "❌ చాలా సార్లు తప్పు code — support ని కొత్త code అడగండి.",
+                                      "detail_en": "Too many wrong codes. Ask support for a new one.", "en": "Too many wrong codes. Ask support for a new one.", "message_en": "Too many wrong codes. Ask support for a new one."})
+        raise HTTPException(400, generic)
+    now = datetime.utcnow()
+    u["password_hash"] = _hash_password(new_pw)
+    u["password_changed_at"] = now.isoformat()
+    u.pop(_RECOVERY_FIELD, None)
+    u["password_recovery_last_completed_at"] = now.isoformat()
+    u["password_recovery_last_issued_by"] = str(rec.get("issued_by", "") or "")
+    revoke_all_tokens(u["tsap_id"])
+    if not _persist_core_state():
+        u.clear()
+        u.update(user_before)
+        raise HTTPException(503, "Password reset could not be saved safely. Please try again.")
+    MAUD.audit("password_recovery_completed", "self-service", {
+        "tsap_id": u.get("tsap_id"),
+        "token_id": str(rec.get("token_id", "") or ""),
+        "issued_by": str(rec.get("issued_by", "") or ""),
+    })
+    auth_token = sign_token(u["tsap_id"])
+    _set_member_session_cookie(response, auth_token)
+    return {"success": True, "tsap_id": u["tsap_id"],
+            "auth_token": _browser_auth_token(auth_token),
+            "message_telugu": "✅ Password మారింది — పాత sessions అన్నీ logout అయ్యాయి 🔑",
+            "message_en": "Password changed. All older sessions were signed out."}
 
 
 _OTP_HASH_KEY = os.getenv("TSAP_AUTH_SECRET", "").encode("utf-8") or secrets.token_bytes(32)
