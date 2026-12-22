@@ -40,6 +40,14 @@ export default function FaithBand({
         // in a hidden subtree would still be downloaded, so here the no-match resolution is a blank
         // pixel: the phone variant is the only thing this copy ever asks the network for.
         const phoneOnly = priority && scene.srcPhone;
+        // The desktop card is about 388px wide at 1280 and 440px at the widest, so a
+        // 1100px file is 8x the pixels it needs on a 1x screen. Offering both widths lets
+        // the browser take the 480 file there and still take the full one on a 2x screen.
+        // The phones copy keeps a single fixed source: it is eager inside a hidden
+        // subtree above 767px, and a srcset there would be fetched for nothing.
+        const desktopSrcSet = !priority && scene.srcPhone
+          ? `${scene.srcPhone} 480w, ${scene.src} 1100w`
+          : undefined;
         return (
           <figure className="faith-band__card" key={key}>
             <picture>
@@ -47,11 +55,13 @@ export default function FaithBand({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={phoneOnly ? BLANK_PIXEL : scene.src}
+                srcSet={desktopSrcSet}
+                sizes={desktopSrcSet ? "(min-width: 768px) 32vw, 480px" : undefined}
                 width={scene.width}
                 height={scene.height}
                 alt={sceneAlt(key, te)}
                 loading={priority ? "eager" : "lazy"}
-                fetchPriority={priority ? "low" : "auto"}
+                fetchPriority="low"
                 decoding="async"
               />
             </picture>
