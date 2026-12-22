@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import sys
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,6 +20,7 @@ isolate_test_stores("erasure-media-cleanup-retry")
 import main as M  # noqa: E402
 
 TARGET = "TSAP-ERASURE-MEDIA-RETRY-0001"
+SWEEP_AT = datetime(2026, 12, 22, 0, 1, tzinfo=timezone.utc)
 
 
 class ErasureMediaCleanupRetry(unittest.TestCase):
@@ -35,10 +36,10 @@ class ErasureMediaCleanupRetry(unittest.TestCase):
             "tsap_id": TARGET, "full_name": "Synthetic Erasure Media", "phone": "9100000002",
             "status": "deleted", "is_approved": False, "is_active": False,
             "erasure_state": M.ERASURE.STATE_PENDING,
-            "erasure_requested_at": datetime.utcnow().isoformat(),
-            "erasure_due_at": datetime.utcnow().isoformat(),
+            "erasure_requested_at": (SWEEP_AT - timedelta(days=14, minutes=1)).isoformat(),
+            "erasure_due_at": (SWEEP_AT - timedelta(minutes=1)).isoformat(),
             "photo_url": f"/photos/{self.name}", "photo_urls": [f"/photos/{self.name}"],
-            "photo_status": "pending", "created_at": datetime.utcnow().isoformat(),
+            "photo_status": "pending", "created_at": (SWEEP_AT - timedelta(days=30)).isoformat(),
         })
         M._reindex_users()
 
@@ -65,7 +66,7 @@ class ErasureMediaCleanupRetry(unittest.TestCase):
         self.assertEqual(row.get("erasure_media_cleanup"), [self.name])
         self.assertTrue(os.path.isfile(self.path), "the failure case must leave a file to retry")
 
-        cycle = M._erasure_cycle(now=datetime.utcnow())
+        cycle = M._erasure_cycle(now=SWEEP_AT)
         retries = cycle.get("media_cleanup_retries") or []
         self.assertTrue(any(r.get("tsap_id") == TARGET and r.get("state") == "cleanup_complete"
                             for r in retries), cycle)
