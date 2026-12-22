@@ -270,7 +270,7 @@ CARDS: List[Dict] = [
       ("Photo rules", "Photo నియమాలు"),
       ("A clear photo of your own face is needed; blurry or unclear photos can be rejected.", "మీ ముఖం స్పష్టంగా కనిపించే photo కావాలి; blur photos reject అవ్వవచ్చు."),
       ("Add a clear, recent photo of yourself with your face visible. Photos go through automatic quality and face checks. A photo with no clear face, heavy blur, or text written over it can be rejected. If your photo is rejected, try a brighter photo taken from the front.",
-       "మీ ముఖం స్పష్టంగా కనిపించే ఇటీవలి photo పెట్టండి. Photos కి automatic quality, face checks ఉంటాయి. ముఖం కనిపించని, చాలా blur ఉన్న, మీద text రాసిన photo reject అవ్వవచ్చు. Reject అయితే వెలుతురులో, ముందు నుంచి తీసిన photo ప్రయత్నించండి."),
+       "మీ ముఖం స్పష్టంగా కనిపించే ఇటీవలి photo పెట్టండి. Photos కి automatic quality, face checks ఉంటాయి. ముఖం కనిపించని, చాలా blur ఉన్న, మీద text రాసిన photo reject అవ్వవచ్చు. Reject అయితే మంచి వెలుతురులో, ముందు నుంచి తీసిన photo ప్రయత్నించండి."),
       ["photo rejected", "why was my photo rejected", "photo upload not working", "what photo should i upload", "photo requirements",
        "photo reject ayindi", "photo upload avvatledu", "ye photo pettali", "photo enduku reject ayyindi",
        "ఫోటో reject అయింది", "ఫోటో upload అవ్వడం లేదు", "ఏ ఫోటో పెట్టాలి"],
