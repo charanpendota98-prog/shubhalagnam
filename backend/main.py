@@ -3798,7 +3798,16 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
     a failed admin request or scheduled run cannot silently delete active records.
     """
     before = (list(DB_USERS), list(DB_INTERESTS), list(DB_VIEWS), list(DB_SAVES))
-    result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years)
+    # A profile under an active legal or dispute hold must not be swept, whatever its age:
+    # it is the one deletion a later fix cannot undo. Read the holds before the run, and if
+    # they cannot be read, do not sweep at all - failing open here would remove exactly the
+    # records a hold exists to preserve.
+    try:
+        held_ids = {str(h.get("tsap_id") or "").strip().upper() for h in EOPS.list_legal_holds("active")}
+    except Exception as exc:
+        print("[RETENTION] legal holds unreadable, sweep skipped:", str(exc)[:120])
+        return {"success": False, "deleted": 0, "reason": "legal_holds_unreadable"}
+    result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years, skip_ids=held_ids)
     if result.get("deleted"):
         if not _retention_save():
             DB_USERS[:] = before[0]
