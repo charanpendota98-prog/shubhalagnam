@@ -29,7 +29,7 @@ os.environ["TSAP_AUTH_MODE"] = "enforce"
 os.environ["WHATSAPP_MODE"] = "off"
 os.environ["EMAIL_MODE"] = "off"
 os.environ["APP_ENV"] = "test"
-os.environ.pop("MANA_VIVAHA_ACCOUNT_ERASURE", None)      # the product default: off
+os.environ["MANA_VIVAHA_ACCOUNT_ERASURE"] = "0"      # the product default is ON; off is explicit
 from test_storage import isolate_test_stores  # noqa: E402
 
 isolate_test_stores("destructive-intent-gated")
@@ -121,7 +121,7 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
         check("the account is closed", (row(TID) or {}).get("status") == "deleted")
         check("the session was ended", not verify_token(token), "token still valid after delete")
     finally:
-        os.environ.pop("MANA_VIVAHA_ACCOUNT_ERASURE", None)
+        os.environ["MANA_VIVAHA_ACCOUNT_ERASURE"] = "0"
 
 print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
 if FAIL:

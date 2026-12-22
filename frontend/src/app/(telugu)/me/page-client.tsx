@@ -38,6 +38,7 @@ import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/l
 import { Duo } from "@/lib/duo";
 import { useLang } from "@/lib/lang";
 import { erasureDeadlineDate, memberTimeZone } from "@/lib/erasure-deadline";
+import { useErasureSelfService } from "@/lib/erasure-availability";
 import { useMemberId } from "@/lib/member-id";
 import Tilt3D from "@/components/Tilt3D";
 import SceneStage from "@/components/SceneStage";
@@ -98,6 +99,9 @@ export default function MePage() {
   // A stored profile ID is a convenience, not a session: only a verified one
   // may be presented as this visitor's account.
   const { authenticated: sessionAuthenticated, ready: sessionReady } = useSession();
+  // The erase card is a promise that the route will accept the call. Ask the
+  // route's own answer rather than assuming the flag is set in this environment.
+  const erasureSelfService = useErasureSelfService();
   const { lang } = useLang();
   const te = lang === "te";
   const { id: myId } = useMemberId();
@@ -1157,6 +1161,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
             {/* Erasure is a different act with a different outcome. It gets its own
                 control, its own words and its own confirmation, never the hide
                 modal: a member who means "hide" must not erase, and the reverse. */}
+            {erasureSelfService === true && (
             <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50/50 p-4 text-left">
               <p className="text-xs font-bold text-rose-900">
                 {te ? "మీ ఖాతా, మీ డేటా శాశ్వతంగా తొలగించాలా?" : "Want your account and data erased for good?"}
@@ -1184,6 +1189,7 @@ function PartnerPreferencesPanel({ myId }: { myId: string }) {
                 {te ? "నా ఖాతాను తొలగించండి" : "Delete my account"}
               </button>
             </div>
+            )}
           </div>
         </div>
 
