@@ -241,14 +241,16 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, fac
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]
-    # Brightness and glare are the subject's, not the frame's. FLAT stays on the
-    # whole frame: a blank upload is blank everywhere, and a tight subject crop
-    # would make a uniform photo look varied.
+    # Brightness, glare and uniformity are the subject's, not the frame's. A blank
+    # upload is blank everywhere, so the subject crop keeps it blank - but a plain
+    # wall is blank only outside the person, which is the photograph this site wants.
     subject = _subject_region(gray, face_box)
     subject_stat = ImageStat.Stat(subject)
     subject_mean = subject_stat.mean[0]
+    subject_std = subject_stat.stddev[0]
     checks.update({"brightness": round(subject_mean, 1), "frame_brightness": round(mean, 1),
-                   "contrast_std": round(std, 1)})
+                   "contrast_std": round(std, 1),
+                   "subject_contrast_std": round(subject_std, 1)})
     # Glare is measured BEFORE the brightness refusals, because the two sentences do
     # different jobs: GLARE names the cause and says what to send ("send the original
     # photo"), while TOO_BRIGHT only says the photo is white and asks for a proper one.
@@ -263,13 +265,15 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, fac
     hot = sum(histogram[250:])
     glare_pct = hot * 100.0 / (pixel_count or 1)
     checks["glare_pct"] = round(glare_pct, 1)
-    if glare_pct > GLARE_PCT and std >= FLAT_STD:
+    if glare_pct > GLARE_PCT and subject_std >= FLAT_STD:
         return _fail("GLARE", checks)
     if subject_mean < DARK_MEAN:
         return _fail("TOO_DARK", checks)
     if subject_mean > BRIGHT_MEAN:
         return _fail("TOO_BRIGHT", checks)
-    if std < FLAT_STD:
+    # Measured on the subject, not the frame: a plain background is not a blank photo,
+    # and a blank upload with a lighting gradient is blank even when the frame varies.
+    if subject_std < FLAT_STD:
         return _fail("FLAT", checks)
     # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
     # photo-of-photo re-captures are often soft; report the TRUE reason first.
