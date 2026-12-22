@@ -1,20 +1,12 @@
-"""Hiding a profile must take the name and the private note out of the other
-member's inbox where nobody answered, and must leave an accepted connection alone.
+"""Hiding a profile withdraws the counterpart's identity and contact in request views.
 
-Run from the repository root with the backend dependencies installed:
+Run from the repository root with backend dependencies installed:
     python backend/test_hide_masks_counterpart.py
 
-What is asserted, and why each one matters:
-  1. a request nobody answered shows the neutral-label signal and no note, in BOTH
-     directions (the recipient's inbox and the sender's sent list),
-  2. the payload still carries the name on that row: this closes a rendering
-     surface, not the API,
-  3. an accepted request is untouched in both directions: the other member
-     already holds the number, so the name and the note stay,
-  4. the stored row is never rewritten: the name and the note are still in the
-     store while the response masks them,
-  5. the mask is read-time only, so a restore brings the name and the note back
-     with no repair pass.
+Both inbox and sent views retain request history, including an accepted request
+now marked revoked. Neither view exposes the hidden member's name, profile,
+notes or contact. Hiding leaves the stored names and notes alone so that a
+restore can show them again without a repair pass.
 
 Synthetic members only, isolated stores only, no external messaging.
 """
@@ -53,6 +45,7 @@ VIEWER = "HIDE-MASK-002"
 HIDER_NAME = "Hide Mask Hider"
 VIEWER_NAME = "Hide Mask Viewer"
 NOTE = "మీ ప్రొఫైల్ చాలా బాగుంది. మాట్లాడుకోవచ్చా?"
+NOTE_EN = "Synthetic English request note."
 
 
 def member(tsap_id: str, name: str, gender: str, phone: str) -> dict:
@@ -64,7 +57,8 @@ def member(tsap_id: str, name: str, gender: str, phone: str) -> dict:
         "district": "Hyderabad", "state": "TS", "education": "B.Tech", "education_detail": "",
         "job": "Engineer", "company": "Test Employer", "salary": "6-8 LPA", "height": "5'7\"",
         "marital_status": "Never Married", "about_myself": "Synthetic member for a hide test.",
-        "photo_url": "", "photo_urls": [], "photo_status": "approved", "photo_private": False,
+        "photo_url": f"/photos/{tsap_id}.jpg", "photo_urls": [f"/photos/{tsap_id}.jpg"],
+        "photo_status": "approved", "photo_private": False,
         "privacy_mode": "public", "created_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -87,7 +81,7 @@ def seeded_row(request_id: str, status: str, *, contact_shared: bool = False, ag
     at = (datetime.now(timezone.utc) - timedelta(days=age_days)).isoformat()
     return {
         "request_id": request_id, "from_id": HIDER, "to_id": VIEWER,
-        "from_name": HIDER_NAME, "to_name": VIEWER_NAME, "note": NOTE, "observations": [],
+        "from_name": HIDER_NAME, "to_name": VIEWER_NAME, "note": NOTE, "note_en": NOTE_EN, "observations": [],
         "status": status, "channel": "website", "credit_spent": 1, "credit_refunded": False,
         "contact_shared": contact_shared, "created_at": at, "status_at": at,
         "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
@@ -102,6 +96,8 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     main.WA_QUEUE.clear()
     main._reindex_users()
     hider_auth, viewer_auth = auth(HIDER), auth(VIEWER)
+    hider_private = (HIDER_NAME, HIDER_ROW["photo_url"], HIDER_ROW["phone"])
+    viewer_private = (VIEWER_NAME, VIEWER_ROW["photo_url"], VIEWER_ROW["phone"])
 
     print("=== 1. Seed one live request through the API, then the closed shapes ===")
     live = client.post("/api/interest/send", json={"from_id": HIDER, "to_id": VIEWER, "note": NOTE},
@@ -124,6 +120,18 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("baseline: no row is masked before the hide",
           all(not r.get("counterpart_unavailable") for r in inbox_before.get("received", [])))
 
+    accepted_before = row_of(inbox_before.get("received", []), accepted_id)
+    sent_before = client.get(f"/api/interest/sent/{HIDER}", headers=hider_auth).json()
+    sent_accepted_before = row_of(sent_before.get("sent", []), accepted_id)
+    check("baseline: accepted history shows the sender and note in the inbox",
+          accepted_before.get("requester", {}).get("full_name") == HIDER_NAME
+          and accepted_before.get("note_en") == NOTE_EN and accepted_before.get("contact_shared") is True,
+          accepted_before)
+    check("baseline: accepted history shows the recipient and note in sent",
+          sent_accepted_before.get("profile", {}).get("full_name") == VIEWER_NAME
+          and sent_accepted_before.get("note_en") == NOTE_EN and sent_accepted_before.get("contact_shared") is True,
+          sent_accepted_before)
+
     print("=== 2. The hider hides (no intent = hide, not erase) ===")
     hidden = client.post("/api/user/delete-account",
                          json={"tsap_id": HIDER, "reason": "privacy_other"}, headers=hider_auth)
@@ -132,32 +140,25 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("the member row is deactivated, not erased",
           HIDER_ROW.get("status") == "deleted" and not HIDER_ROW.get("erasure_state"))
 
-    print("=== 3. The viewer's inbox: unanswered rows masked, the accepted row untouched ===")
-    inbox_after = client.get(f"/api/interest/inbox/{VIEWER}", headers=viewer_auth).json()
-    rows = inbox_after.get("received", [])
-    pending_row, declined_row = row_of(rows, pending_id), row_of(rows, declined_id)
-    expired_row, accepted_row = row_of(rows, expired_id), row_of(rows, accepted_id)
-    check("the live pending request (closed as withdrawn) is masked",
-          pending_row.get("status") == "withdrawn" and pending_row.get("counterpart_unavailable") is True,
-          {k: pending_row.get(k) for k in ("status", "counterpart_unavailable")})
-    check("the masked row carries no note", pending_row.get("note") == "", pending_row.get("note"))
-    check("the masked row carries no English note", pending_row.get("note_en") in ("", None), pending_row.get("note_en"))
-    check("the declined request is masked too", declined_row.get("counterpart_unavailable") is True, declined_row)
-    check("the declined row carries no note", declined_row.get("note") == "", declined_row.get("note"))
-    check("the expired request is masked too", expired_row.get("counterpart_unavailable") is True, expired_row)
-    check("the masked row still carries the name in the payload, so the API surface is not closed",
-          pending_row.get("from_name") == HIDER_NAME, pending_row.get("from_name"))
-    check("the masked row serializes no profile", pending_row.get("requester") == {}, pending_row.get("requester"))
-    check("the accepted request is NOT masked", not accepted_row.get("counterpart_unavailable"), accepted_row)
-    # On an accepted row the profile object is still blanked, as it was before this
-    # change: the contact is withdrawn, so no profile is serialized. What the change
-    # must not do is take the name and the note away on top of that.
-    check("the accepted request keeps the name in the payload",
-          accepted_row.get("from_name") == HIDER_NAME, accepted_row.get("from_name"))
-    check("the accepted request keeps the note", accepted_row.get("note") == NOTE, accepted_row.get("note"))
-    check("the accepted request is closed for contact, as before",
-          accepted_row.get("status") == "revoked" and "•" not in str(accepted_row.get("requester_phone", "")),
-          {k: accepted_row.get(k) for k in ("status", "requester_phone")})
+    print("=== 3. The viewer's inbox preserves history without the hidden counterpart ===")
+    inbox_after = client.get(f"/api/interest/inbox/{VIEWER}", headers=viewer_auth)
+    check("the inbox loads", inbox_after.status_code == 200, inbox_after.text[:200])
+    rows = inbox_after.json().get("received", [])
+    for request_id, expected_status in ((pending_id, "withdrawn"), (declined_id, "declined"),
+                                        (expired_id, "expired"), (accepted_id, "revoked")):
+        row = row_of(rows, request_id)
+        label = f"inbox {expected_status}"
+        check(f"{label}: request history remains", row.get("status") == expected_status, row)
+        check(f"{label}: neutral label and unavailable signal",
+              row.get("from_name") == "Unavailable member" and row.get("counterpart_unavailable") is True, row)
+        check(f"{label}: no hidden member name, photo or raw phone anywhere in the row",
+              all(value not in str(row) for value in hider_private), row)
+        check(f"{label}: no profile or notes",
+              row.get("requester") == {} and row.get("note") == "" and row.get("note_en") == "", row)
+        check(f"{label}: phone locked and actions disabled",
+              row.get("requester_phone") == "🔒" and row.get("actions") == [], row)
+    check("the accepted request's contact grant is withdrawn",
+          row_of(rows, accepted_id).get("contact_shared") is False, row_of(rows, accepted_id))
 
     print("=== 4. The hider's own sent list is not masked: it shows the viewer, not the hider ===")
     hider_sent = client.get(f"/api/interest/sent/{HIDER}", headers=auth(HIDER)).json()
@@ -171,8 +172,10 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     check("the stored row still holds the name", stored.get("from_name") == HIDER_NAME, stored.get("from_name"))
     check("the stored row still holds the note", stored.get("note") == NOTE, stored.get("note"))
     stored_accepted = next((i for i in main.DB_INTERESTS if i.get("request_id") == accepted_id), {})
-    check("the stored accepted row keeps its own note", stored_accepted.get("note") == NOTE,
-          stored_accepted.get("note"))
+    check("the stored accepted row keeps both names and notes",
+          stored_accepted.get("from_name") == HIDER_NAME and stored_accepted.get("to_name") == VIEWER_NAME
+          and stored_accepted.get("note") == NOTE and stored_accepted.get("note_en") == NOTE_EN,
+          stored_accepted)
 
     print("=== 6. Restore brings the name and the note back, with no repair pass ===")
     restored = client.post("/api/user/restore-visibility", json={"tsap_id": HIDER}, headers=auth(HIDER))
@@ -190,18 +193,22 @@ with TestClient(main.app, raise_server_exceptions=False) as client:
     viewer_hidden = client.post("/api/user/delete-account",
                                 json={"tsap_id": VIEWER, "reason": "privacy_other"}, headers=viewer_auth)
     check("the viewer hides", viewer_hidden.status_code == 200, viewer_hidden.text[:160])
-    hider_sent_2 = client.get(f"/api/interest/sent/{HIDER}", headers=auth(HIDER)).json()
-    sent_rows = hider_sent_2.get("sent", [])
-    mirror_pending, mirror_accepted = row_of(sent_rows, pending_id), row_of(sent_rows, accepted_id)
-    check("the sender's row for an unanswered request is masked",
-          mirror_pending.get("counterpart_unavailable") is True, mirror_pending)
-    check("that row carries no note", mirror_pending.get("note") == "", mirror_pending.get("note"))
-    check("that row still carries to_name in the payload", mirror_pending.get("to_name") == VIEWER_NAME,
-          mirror_pending.get("to_name"))
-    check("the accepted row on the sent side is not masked", not mirror_accepted.get("counterpart_unavailable"),
-          mirror_accepted)
-    check("the accepted row keeps its note on the sent side", mirror_accepted.get("note") == NOTE,
-          mirror_accepted.get("note"))
+    hider_sent_2 = client.get(f"/api/interest/sent/{HIDER}", headers=auth(HIDER))
+    check("the sent list loads", hider_sent_2.status_code == 200, hider_sent_2.text[:200])
+    sent_rows = hider_sent_2.json().get("sent", [])
+    for request_id, expected_status in ((pending_id, "withdrawn"), (accepted_id, "revoked")):
+        row = row_of(sent_rows, request_id)
+        label = f"sent {expected_status}"
+        check(f"{label}: request history remains", row.get("status") == expected_status, row)
+        check(f"{label}: neutral label and unavailable signal",
+              row.get("to_name") == "Unavailable member" and row.get("counterpart_unavailable") is True, row)
+        check(f"{label}: no hidden member name, photo or raw phone anywhere in the row",
+              all(value not in str(row) for value in viewer_private), row)
+        check(f"{label}: no profile or notes",
+              row.get("profile") == {} and row.get("note") == "" and row.get("note_en") == "", row)
+        check(f"{label}: contact is only a lock label", row.get("contact") == "🔒 accept అయ్యాక", row)
+    check("the sent accepted request's contact grant is withdrawn",
+          row_of(sent_rows, accepted_id).get("contact_shared") is False, row_of(sent_rows, accepted_id))
 
     print("=== 8. Restoring both leaves no mask behind ===")
     client.post("/api/user/restore-visibility", json={"tsap_id": VIEWER}, headers=auth(VIEWER))
