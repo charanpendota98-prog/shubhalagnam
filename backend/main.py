@@ -3896,6 +3896,57 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
         _reindex_users()
     return result
 # ── DPDP erasure sweep ───────────────────────────────────────────────────────
+def _retry_erasure_media_cleanup() -> list:
+    """Retry media unlinks queued by a completed profile blanking pass.
+
+    The durable user row contains only the TSAP ID and failed basenames, never the
+    removed profile pointers. Missing files count as complete, so an interrupted
+    retry is idempotent.
+    """
+    media = {"photos": PHOTO_MEDIA_DIR, "cards": CARD_MEDIA_DIR,
+             "voice": VOICE_MEDIA_DIR, "jathakam": JATHAKAM_MEDIA_DIR}
+    results = []
+    for user in DB_USERS:
+        if not isinstance(user, dict):
+            continue
+        names = user.get("erasure_media_cleanup")
+        if not isinstance(names, list) or not names:
+            continue
+        tid = str(user.get("tsap_id") or "").strip().upper()
+        if not tid:
+            continue
+        old_names = list(names)
+        retry_names = {os.path.basename(str(name)) for name in names if str(name).strip()}
+        files = ERASURE.media_files_for(tid, media)
+        for name in retry_names:
+            for directory in media.values():
+                candidate = os.path.join(directory, name)
+                if os.path.isfile(candidate) and candidate not in files:
+                    files.append(candidate)
+        remaining = set()
+        removed = 0
+        for path in files:
+            if not os.path.isfile(path):
+                continue
+            try:
+                os.remove(path)
+                removed += 1
+            except OSError:
+                remaining.add(os.path.basename(path))
+        if remaining:
+            user["erasure_media_cleanup"] = sorted(remaining)
+        else:
+            user.pop("erasure_media_cleanup", None)
+        if not _persist_core_state():
+            user["erasure_media_cleanup"] = old_names
+            results.append({"tsap_id": tid, "state": "queue_save_failed", "removed": removed})
+            continue
+        results.append({"tsap_id": tid,
+                        "state": "cleanup_pending" if remaining else "cleanup_complete",
+                        "removed": removed, "remaining": len(remaining)})
+    return results
+
+
 def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     """Erase one member across every store, in a fixed order, and report each one.
 
@@ -3926,25 +3977,37 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         DB_USERS, tid, str(user.get("full_name") or ""))
 
     # 2. The profile row loses the person, and that lands on disk first.
+    retry_names = user.get("erasure_media_cleanup")
+    retry_names = retry_names if isinstance(retry_names, list) else []
     row_before = copy.deepcopy(user)
     plan = ERASURE.blank_profile(user)
     stores["profile_row"] = {"fields_removed": len(plan["removed_fields"])}
+
+    # Persist the complete candidate queue before removing any bytes. If a later
+    # unlink fails or the post-cleanup snapshot fails, this already-durable queue
+    # lets the next sweep retry safely. Missing files are idempotent successes.
+    media = {"photos": PHOTO_MEDIA_DIR, "cards": CARD_MEDIA_DIR,
+             "voice": VOICE_MEDIA_DIR, "jathakam": JATHAKAM_MEDIA_DIR}
+    files = ERASURE.media_files_for(tid, media)
+    for name in set((plan["captured"].get("photo_names") or []) + retry_names):
+        for directory in media.values():
+            candidate = os.path.join(directory, os.path.basename(str(name)))
+            if os.path.isfile(candidate) and candidate not in files:
+                files.append(candidate)
+    queued_names = {os.path.basename(str(name)) for name in retry_names if str(name).strip()}
+    queued_names.update(os.path.basename(path) for path in files)
+    if queued_names:
+        user["erasure_media_cleanup"] = sorted(queued_names)
+    else:
+        user.pop("erasure_media_cleanup", None)
     if not _persist_core_state():
         # Nothing else has happened yet: put the member back and retry next sweep.
         user.clear()
         user.update(row_before)
         return {"tsap_id": tid, "state": "persist_failed"}
 
-    # 3. Photographs, voice intro, horoscope document and profile card, by the
-    #    id-prefixed file names every writer uses, plus the recorded pointers.
-    media = {"photos": PHOTO_MEDIA_DIR, "cards": CARD_MEDIA_DIR,
-             "voice": VOICE_MEDIA_DIR, "jathakam": JATHAKAM_MEDIA_DIR}
-    files = ERASURE.media_files_for(tid, media)
-    for name in plan["captured"].get("photo_names") or []:
-        for directory in media.values():
-            candidate = os.path.join(directory, name)
-            if os.path.isfile(candidate) and candidate not in files:
-                files.append(candidate)
+    # 3. Photographs, voice intro, horoscope document and profile card. Their
+    #    basenames remain durably queued until the post-cleanup save succeeds.
     removed, failed = 0, []
     for path in files:
         try:
@@ -3953,7 +4016,14 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
         except OSError as exc:
             failed.append(os.path.basename(path))
             print("[ERASURE] file %s: %s" % (path, str(exc)[:80]))
-    stores["media_files"] = {"found": len(files), "removed": removed, "failed": failed}
+    if failed:
+        user["erasure_media_cleanup"] = sorted({os.path.basename(name) for name in failed})
+    else:
+        user.pop("erasure_media_cleanup", None)
+    stores["media_files"] = {"found": len(files), "removed": removed, "failed": failed,
+                              "retry_queued": bool(failed),
+                              "queue_was_durable_before_unlink": bool(queued_names)}
+
 
     # 4. Verification documents, family rows, names printed on tickets/appeals.
     try:
@@ -4009,9 +4079,19 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     #    core snapshot, so they only leave the file on a save. Persist again after
     #    the cleanup above; without this the row is erased but the file still
     #    holds the phone in the OTP and verified-phone tables.
-    stores["core_save_after_cleanup"] = {"saved": bool(_persist_core_state())}
+    core_saved = bool(_persist_core_state())
+    if not core_saved and queued_names:
+        # The earlier snapshot still contains the entire candidate queue. Keep it
+        # in memory too so this process can retry without waiting for a restart.
+        user["erasure_media_cleanup"] = sorted(queued_names)
+    stores["core_save_after_cleanup"] = {
+        "saved": core_saved, "media_queue_previously_durable": bool(queued_names),
+    }
 
-    record = {"event": "account_erased", "tsap_id": tid,
+    cleanup_state = "core_save_failed" if not core_saved else (
+        "media_cleanup_pending" if failed else "erased"
+    )
+    record = {"event": "account_erasure_cleanup_pending" if cleanup_state != "erased" else "account_erased", "tsap_id": tid,
               "at": datetime.utcnow().replace(microsecond=0).isoformat(),
               "created_at": user.get("created_at", ""), "source": source, "stores": stores}
     # A payout still pending when the account is erased has no owner to pay and no
@@ -4029,17 +4109,19 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     MEMBER_AUDIT.record(
         "erase", tid, "system", "system:erasure_scheduler",
         "erasure:%s" % source,
-        from_status="deleted", to_status="erased",
-        details={"source": source},
+        from_status="deleted", to_status=cleanup_state,
+        details={"source": source, "media_cleanup_pending": len(failed),
+                 "core_save_failed": not core_saved},
     )
     # The durable half: a restore of a pre-erasure snapshot must not resurrect this
     # account, and the ledger is what the replay after a restore reads.
     ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""), source=source)
-    return {"tsap_id": tid, "state": "erased", "stores": stores}
+    return {"tsap_id": tid, "state": cleanup_state, "stores": stores}
 
 
 def _erasure_cycle(now=None) -> dict:
     """Run every erasure whose stated date has arrived."""
+    media_retries = _retry_erasure_media_cleanup()
     due = ERASURE.due_ids(DB_USERS, now)
     results = []
     for tid in due:
@@ -4048,7 +4130,7 @@ def _erasure_cycle(now=None) -> dict:
         except Exception as exc:
             print("[ERASURE] %s failed: %s" % (tid, str(exc)[:160]))
             results.append({"tsap_id": tid, "state": "error", "error": str(exc)[:160]})
-    return {"due": len(due), "results": results}
+    return {"due": len(due), "results": results, "media_cleanup_retries": media_retries}
 
 
 DB_POSTS = []
@@ -7656,7 +7738,8 @@ def leaderboard(period: str = "all", limit: int = 10):
     # 🐞 FIX (B08): period='JUNK' accept ayye (empty board) + limit=-5/1e9 unvalidated
     period = req_choice(period or "all", "period", ("all", "today", "week", "month"), required=False, default="all")
     limit = clamp_int(limit, "limit", 1, 50, 10)
-    board = get_leaderboard(DB_USERS, limit=limit, period=period)
+    active_referrers = [u for u in DB_USERS if _is_approved_profile(u)]
+    board = get_leaderboard(active_referrers, limit=limit, period=period)
     return {"success": True, "period": period, "leaderboard": board,
             "reward_note": "Leaderboard is for recognition; no additional cash prize is promised.",
             # 🏆 Telugu lo kuda ade honest line — leaderboard recognition eh, cash prize kaadu.
@@ -10017,7 +10100,7 @@ def interest_inbox(tsap_id: str, request: Request = None):
     if not u:
         raise HTTPException(404, "⚠️ User దొరకలేదు — TSAP ID check చెయ్యండి")
     _expire_interest_state()
-    data = inbox_for(u, DB_USERS, _visible_interest_records())
+    data = inbox_for(u, DB_USERS, _visible_interest_records(), member_visible_fn=_is_approved_profile)
     data["credits"] = u.get("credits", 0)
     data["model"] = "owner acceptance → contact access in accepted-request account views; notification delivery is not guaranteed"
     return data
@@ -10030,7 +10113,7 @@ def interest_sent(tsap_id: str, request: Request = None):
     if not u:
         raise HTTPException(404, "⚠️ User దొరకలేదు — TSAP ID check చెయ్యండి")
     _expire_interest_state()
-    data = sent_for(u, DB_USERS, _visible_interest_records())
+    data = sent_for(u, DB_USERS, _visible_interest_records(), member_visible_fn=_is_approved_profile)
     data["credits"] = u.get("credits", 0)
     return data
 
@@ -10749,7 +10832,8 @@ def views_for(tsap_id: str, request: Request = None):
     # being looked at.
     owner_id = str(tsap_id or "").strip().upper()
     unique_viewers = [v for v in unique_viewers
-                      if not safety.is_blocked(owner_id, str(v.get("tsap_id") or "").strip().upper(), DB_BLOCKS)]
+                      if _is_approved_profile(v)
+                      and not safety.is_blocked(owner_id, str(v.get("tsap_id") or "").strip().upper(), DB_BLOCKS)]
     plan = (u or {}).get("plan", "FREE")
     whoviewed_until = str((u or {}).get("whoviewed_until") or "").strip()
     addon_active = False
@@ -10843,7 +10927,7 @@ def saved_list(tsap_id: str, request: Request = None):
         # so restoring the profile brings the entry back without pruning anybody
         # else's list. One rule, imported from interest.py, so the shortlist and the
         # request lists cannot drift apart on what "deactivated" means.
-        if interest_rules.profile_deactivated(u):
+        if not _is_approved_profile(u):
             continue
         # A blocked member is not a shortlist entry either: this is the list a
         # member reads when deciding who to contact, and the block is symmetric.
@@ -13173,7 +13257,7 @@ def recently_viewed_profiles(viewer_id: str, request: Request, limit: int = 12):
             continue
         seen.add(target_id)
         profile = _find_user(target_id)
-        if not profile or profile.get("is_banned") or safety.is_blocked(viewer_id, target_id, DB_BLOCKS):
+        if not profile or not _is_approved_profile(profile) or safety.is_blocked(viewer_id, target_id, DB_BLOCKS):
             continue
         row = dict(safe_user(profile))
         private_photo = bool(profile.get("privacy_mode") == "private" or profile.get("photo_private"))
@@ -14976,7 +15060,8 @@ def _public_story(rec: dict) -> dict:
 @app.get("/api/stories")
 def stories_list(limit: int = 20):
     """Public member-submitted stories that were approved for display; approval is not verification."""
-    rows = A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
+    rows = [row for row in A11.approved_stories(clamp_int(limit, "limit", 1, 50, 20))
+            if _is_approved_profile(_find_user(str(row.get("tsap_id") or "").strip().upper()))]
     return {"success": True, "count": len(rows), "stories": [_public_story(row) for row in rows],
             "publication_note": "Stories are member-submitted and moderated for publication; identity and relationship details are not independently verified."}
 
@@ -15389,6 +15474,10 @@ def api_my_unlocks(viewer_id: str, request: Request = None):
             accepted_targets.add(to_id)
         elif to_id == me_id:
             accepted_targets.add(from_id)
+    accepted_targets = {
+        target_id for target_id in accepted_targets
+        if _is_approved_profile(_find_user(target_id))
+    }
     out = S12.my_unlocks(me["tsap_id"], DB_USERS, accepted_targets=accepted_targets)
     out["credits"] = me.get("credits", 0)
     return out
@@ -15813,7 +15902,7 @@ def api_guna(bride_id: str = "", groom_id: str = ""):
     """
     a = _find_user(bride_id.upper()) if bride_id else None
     b = _find_user(groom_id.upper()) if groom_id else None
-    if not a or not b:
+    if not a or not b or not _is_approved_profile(a) or not _is_approved_profile(b):
         raise HTTPException(404, "రెండు profile IDs ఇవ్వండి (bride_id + groom_id)")
     if a.get("gender") == "Groom" and b.get("gender") == "Bride":
         bride, groom = b, a
@@ -17058,10 +17147,27 @@ def api_admin_ban(tsap_id: str, payload: dict, request: Request):
     u = _find_user(tsap_id.upper())
     if not u:
         raise HTTPException(404, "Profile dorakaledu")
+    user_before = copy.deepcopy(u)
     _write_ban_fields(u, True)
     u["is_approved"] = False
     u["banned_at"] = datetime.utcnow().isoformat()
     u["banned_reason"] = str((payload or {}).get("reason", "") or "")[:200]
+    if not _persist_core_state():
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        raise HTTPException(503, "Profile ban could not be saved safely. Please retry.")
+    # A ban must not return success while the indexed member-search still has the
+    # previous approved row. The state save normally rebuilds this projection; make
+    # the required refresh explicit here because its other refreshes are best-effort.
+    try:
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+    except Exception as exc:
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        _persist_core_state()
+        raise HTTPException(503, "Profile ban and search refresh could not be saved safely. Please retry.") from exc
     MAUD.audit("profile_ban", "admin", {"tsap_id": u["tsap_id"], "reason": u["banned_reason"]})
     return {"success": True, "tsap_id": u["tsap_id"], "banned": True,
             "message_telugu": "\u26D4 %s ban - search/matches/channels నుంచి పోతుంది" % u["tsap_id"]}
@@ -17083,9 +17189,23 @@ def api_admin_unban(tsap_id: str, request: Request):
             "message_en": "This member was closed (deleted or married) before the ban. Unbanning would bring a closed record back; restore the record deliberately if that is intended.",
             "message_te": "ఈ సభ్యుడు బాన్‌కు ముందే మూసివేయబడ్డారు (తొలగించబడింది లేదా వివాహం అయింది). అన్‌బాన్ చేస్తే మూసివేసిన రికార్డు తిరిగి వస్తుంది; అది కావాలంటే రికార్డును ఉద్దేశపూర్వకంగా పునరుద్ధరించండి.",
         })
+    user_before = copy.deepcopy(u)
     u["is_approved"] = True
     _write_ban_fields(u, False)
     u["unbanned_at"] = datetime.utcnow().isoformat()
+    if not _persist_core_state():
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        raise HTTPException(503, "Profile unban could not be saved safely. Please retry.")
+    try:
+        ESQL.rebuild_search_projection(DB_USERS, ECOSYSTEM3.parse_salary_bounds_inr)
+    except Exception as exc:
+        u.clear()
+        u.update(user_before)
+        _reindex_users()
+        _persist_core_state()
+        raise HTTPException(503, "Profile unban and search refresh could not be saved safely. Please retry.") from exc
     MAUD.audit("profile_unban", "admin", {"tsap_id": u["tsap_id"]})
     return {"success": True, "tsap_id": u["tsap_id"], "banned": False,
             "message_telugu": "\u2705 %s unban + approve - malli live" % u["tsap_id"]}
