@@ -61,6 +61,9 @@ export type WeddingScene = {
    * subject in a narrow viewport.
    */
   srcPhone?: string;
+  /** AVIF sibling of `src`, same pixel size. Only set where the file exists: a <source> whose URL
+   *  404s does not fall through to the <img>, so this must never be guessed from a convention. */
+  avif?: string;
   /**
    * A silent camera-move loop cut from this scene, for the one page that wants motion. The
    * still above stays the poster, so nothing flashes and the page is complete without the clip.
@@ -106,6 +109,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "member-stage-neutral": {
     src: "/editorial/scenes/member-stage-neutral.webp",
+    avif: "/editorial/scenes/member-stage-neutral.avif",
     width: 1600,
     height: 900,
     faith: "All",
@@ -299,6 +303,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-shortlist": {
     src: "/editorial/scenes/detail-shortlist.webp",
+    avif: "/editorial/scenes/detail-shortlist.avif",
     width: 1600,
     height: 900,
     faith: "All",
@@ -309,6 +314,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-saved": {
     src: "/editorial/scenes/detail-saved.webp",
+    avif: "/editorial/scenes/detail-saved.avif",
     width: 1600,
     height: 900,
     faith: "All",
@@ -319,6 +325,7 @@ export const WEDDING_SCENES: Record<WeddingSceneKey, WeddingScene> = {
   },
   "detail-pricing": {
     src: "/editorial/scenes/detail-pricing.webp",
+    avif: "/editorial/scenes/detail-pricing.avif",
     width: 1600,
     height: 900,
     faith: "All",
