@@ -844,7 +844,7 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
-  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "GLARE", "PHOTO_OF_PHOTO",
+  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "COMPRESSED", "LOW_DETAIL", "GLARE", "PHOTO_OF_PHOTO",
   "TEXT_WATERMARK", "NO_FACE", "MULTIPLE_FACES", "FACE_CHECK_UNAVAILABLE",
   // PHOTO_QUALITY_V2 and PHOTO_DUP_GATE are off today, so FACE_BLURRY,
   // FACE_TOO_SMALL and PHOTO_REUSED cannot fire yet. They are listed anyway: a gate
@@ -2139,6 +2139,20 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                   {T("ప్రొఫైల్ పూర్తి చేయండి", "Finish your profile")}
                   </Link>
                 )}
+              </div>
+            )}
+
+            {/* The photo landed in the review band: the account exists and the photo is
+                with the team. Say that, and say it as a check rather than a fault. */}
+            {result.photo_review?.flagged && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900">
+                <div className="font-bold">
+                  {T("మీ ఫోటో పరిశీలనలో ఉంది", "Your photo is being checked")}
+                </div>
+                <div className="mt-1">
+                  {T(result.photo_review?.message_te || "మీ ఫోటో మా టీమ్ చూసి నిర్ధారించే వరకు మీ ప్రొఫైల్‌లో కనిపించదు. ఇప్పుడు మీ నుంచి ఇంకా ఏమీ అవసరం లేదు.",
+                     result.photo_review?.message_en || "Your photo is being checked by our team before it appears on your profile. Nothing else is needed from you right now.")}
+                </div>
               </div>
             )}
 

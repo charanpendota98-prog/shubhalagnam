@@ -504,6 +504,9 @@ class RegisterResponse(BaseModel):
     # The review gate's own view of this profile: N of 8 core fields, what is
     # missing, and the labels the success screen shows. One list, two readers.
     review: Optional[Dict[str, Any]] = None
+    # Set only when the photo landed in the ambiguity band: the account exists, the
+    # photo is in the human queue, and this carries the sentence the member reads.
+    photo_review: Optional[Dict[str, Any]] = None
     message_plan_telugu: str = ""
     next_steps: List[str]
     auto_post_queue: List[str]

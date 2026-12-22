@@ -28,9 +28,51 @@ MAX_PIXELS = 50_000_000
 DARK_MEAN = 42          # kinda = TOO_DARK
 BRIGHT_MEAN = 228       # paina = TOO_BRIGHT (white/overexposed)
 FLAT_STD = 11           # kinda = FLAT (single-color / blank / fake)
-BLUR_VAR = 250.0        # Laplacian variance (480px) kinda = BLURRY (sharp≈460+, blur≈230)
+# Laplacian variance on the 480px frame with its border removed, below which the
+# photo is out of focus. The border used to be measured, and it dominated: the 3x3
+# kernel at the frame edge contributes a roughly constant 160 to the variance, so
+# a sharp portrait scored about 200 of which 160 was frame, a photo blurred at
+# radius 5 scored 163 of which 162 was frame, and a photo blurred at radius 40
+# scored 161. The picture's own detail was the small remainder, which is why the
+# score looked content-dependent in both directions and why one sharp portrait in
+# five was refused as out of focus.
+#
+# Re-derived on 39 portrait photographs (Wikimedia Commons), phone-quality
+# re-encode, border cropped by 8px at 480:
+#   good  min 21.2  p10 52.2  median 126.7  p90 668.7
+#   blur2 median 27.2  p90 133.1
+#   blur4 median 5.7   p90 17.7
+# At 25.0: good photos refused 1/39 (3%, was 18% at 250 uncropped), radius-2 blur
+# caught 18/39 (46%, the same as before), radius-4 blur caught 37/39 (95%, was 59%).
+# Both directions improved at once because the border was noise, not signal.
+BLUR_VAR = 25.0
+# Below BLUR_VAR but at or above this, the photo is not refused: it goes to the
+# human queue with a "we are checking" message. The metric is content-dependent -
+# on 39 real portraits its 10th percentile was 162 against a floor of 250, so about
+# one in five sharp portraits was being refused as out of focus, and a refusal at
+# registration means no account at all. A person looking at the photo is the ground
+# truth this number is approximating, and every photo is reviewed before it is
+# visible anyway, so the band costs no extra review work.
+#
+# What this does NOT fix, and must not be read as fixing: the same metric still
+# MISSES blur on detailed scenes (their scores plateau above the floor), so this is
+# triage, not detection. Three of the ten corpus refusals (GLARE, LOW_RES, TOO_DARK)
+# were never inspected, so the true false-rejection rate is somewhere between 18%
+# and 26% and this band does not narrow it.
+# On the cropped score this arm is live: radius-4 blurred portraits reach 1.4, so
+# "under the floor" is a real state rather than the dead branch it was when the
+# border held every score above 160.
+REVIEW_BLUR_FLOOR = 8.0
 JPEG_DENSITY = 45.0     # JPEG bytes-per-kilo-pixel kinda = mush/heavy-blur (sharp≈150+, heavy-blur<35)
-GLARE_PCT = 12.0        # % pixels >= 250 paina = GLARE (flash / screen reflection)
+GLARE_PCT = 12.0        # % of SUBJECT pixels >= 250 = GLARE (flash / screen reflection)
+# Where the subject is, for brightness and glare. Both used to be measured over the
+# whole frame, which is the same defect the blur score had: a frame statistic
+# standing in for a judgement about the person. A portrait on snow was refused for
+# glare (16.2% near-white pixels, all of them snow) and a studio portrait on a dark
+# backdrop was refused as too dark (frame mean 39.5, face correctly lit). The
+# subject region is the middle of the frame by default, and a caller that already
+# knows where the face is can pass it in.
+SUBJECT_SIDE = 0.6
 FRAME_BAND = 0.045      # top+bottom dark band >= 4.5% height each = PHOTO_OF_PHOTO frame
 FRAME_DARK = 28         # band mean kinda + center paina → frame undi
 
@@ -48,7 +90,18 @@ REASONS = {
     "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
     "TOO_BRIGHT": ("Photo is overexposed/blank", "ఫోటో తెల్లగా లేదా ఖాళీగా ఉంది — సరైన ఫోటో పంపండి"),
     "FLAT": ("Image appears blank or nearly uniform", "ఫోటో ఖాళీగా లేదా ఒకే రంగులో ఉంది — స్పష్టమైన అసలు ఫోటోను పంపండి"),
-    "BLURRY": ("Photo is blurry", "ఫోటో మసకగా ఉంది — స్పష్టమైన ఫోటో పంపండి"),
+    # Tells the member what to do. The old line said only that the photo was
+    # blurry, which names the problem and offers nothing the member can act on.
+    "REVIEW": ("Your photo is being checked by our team before it appears on your profile. Nothing else is needed from you right now.",
+               "మీ ఫోటో మా టీమ్ చూసి నిర్ధారించే వరకు మీ ప్రొఫైల్‌లో కనిపించదు. ఇప్పుడు మీ నుంచి ఇంకా ఏమీ అవసరం లేదు."),
+    "BLURRY": ("This photo is out of focus. Take a new one in daylight, hold the phone steady, and check that the face is sharp before you send it. A different photo works too.",
+               "ఈ ఫోటో ఫోకస్ లో లేదు. పగటి వెలుతురులో కొత్త ఫోటో తీయండి, ఫోన్ ను స్థిరంగా పట్టుకోండి, ముఖం స్పష్టంగా కనిపిస్తుందో లేదో చూసి పంపండి. మరో ఫోటోను కూడా పంపవచ్చు."),
+    # Both signals low. Neither cause can be proven from the file, so the message
+    # says so and offers both routes rather than blaming one: a blurred photo also
+    # compresses small, so "both low" is the signature of focus loss as much as of
+    # a recompressed upload.
+    "LOW_DETAIL": ("This photo has very little detail. It may have been compressed on the way here, or it may be out of focus. Try the original from your gallery. If it still happens, take a new photo in daylight and check that the face is sharp.",
+                   "ఈ ఫోటోలో చాలా తక్కువ వివరాలు ఉన్నాయి. ఫోటో దారిలో కుదించబడి ఉండవచ్చు, లేదా ఫోకస్ లో లేకపోవచ్చు. గ్యాలరీ నుంచి అసలు ఫోటోను ప్రయత్నించండి. అలాగే ఉంటే పగటి వెలుతురులో కొత్త ఫోటో తీసి, ముఖం స్పష్టంగా ఉందో లేదో చూసి పంపండి."),
     "COMPRESSED": ("This photo has very little detail per pixel, which usually means it was compressed on the way here. If it came through WhatsApp, send it as a document instead of as a photo, or upload the original from your gallery. A different photo works too.",
                    "ఈ ఫోటోలో పిక్సెల్‌కు చాలా తక్కువ వివరాలు ఉన్నాయి — సాధారణంగా ఫోటో దారిలో కుదించబడినప్పుడు ఇలా జరుగుతుంది. WhatsApp ద్వారా వచ్చిందైతే, ఫోటోగా కాకుండా డాక్యుమెంట్‌గా పంపండి, లేదా గ్యాలరీ నుంచి అసలు ఫోటోను అప్‌లోడ్ చేయండి. మరో ఫోటోను కూడా పంపవచ్చు."),
     "GLARE": ("Flash/glare detected — photo of a photo?", "ఫోటోపై మెరుపు కనిపిస్తోంది — స్క్రీన్ లేదా మరో ఫోటోను తీసినట్టుంది; అసలు ఫోటో పంపండి"),
@@ -66,11 +119,49 @@ def _pass(checks):
     return {"ok": True, "reason": "OK", "en": en, "te": te, "checks": checks}
 
 
+def _subject_region(gray: Image.Image, face_box=None) -> Image.Image:
+    """The part of the frame the member is in.
+
+    A face box (x, y, w, h in pixels) is used when the caller has one, expanded by
+    half its size on each side so hair, glasses and the top of the clothing are
+    included. Without a box the middle SUBJECT_SIDE of the frame is used, which is
+    where a portrait puts its subject and is the safe fallback: it can only ever be
+    a smaller region than the frame, so a bright background or a dark backdrop
+    stops deciding the verdict.
+    """
+    w, h = gray.size
+    if isinstance(face_box, (list, tuple)) and len(face_box) == 4:
+        try:
+            fx, fy, fw, fh = (float(v) for v in face_box)
+        except (TypeError, ValueError):
+            fx = fy = fw = fh = 0.0
+        if fw > 0 and fh > 0:
+            x0 = max(0, int(fx - fw * 0.5))
+            y0 = max(0, int(fy - fh * 0.5))
+            x1 = min(w, int(fx + fw * 1.5))
+            y1 = min(h, int(fy + fh * 1.5))
+            if x1 - x0 >= 8 and y1 - y0 >= 8:
+                return gray.crop((x0, y0, x1, y1))
+    sw, sh = int(w * SUBJECT_SIDE), int(h * SUBJECT_SIDE)
+    x0, y0 = (w - sw) // 2, (h - sh) // 2
+    return gray.crop((x0, y0, x0 + sw, y0 + sh))
+
+
+# The 3x3 Laplacian at the frame edge reads the missing pixels outside the image
+# as zero and produces a large value along all four borders. That term is constant
+# whatever the picture contains, so it was most of every score. Cropping it before
+# the variance is what makes the number measure the photo rather than its frame.
+BORDER_CROP = 8
+
+
 def _laplacian_var(gray: Image.Image) -> float:
-    """Blur score — Laplacian variance @480px (ఎక్కువ = sharp). ImageStat = C-speed (~5ms)."""
+    """Blur score — Laplacian variance @480px, border cropped (ఎక్కువ = sharp)."""
     g = gray.copy()
     g.thumbnail((480, 480), Image.BILINEAR)
     lap = g.filter(ImageFilter.Kernel((3, 3), (0, 1, 0, 1, -4, 1, 0, 1, 0), scale=1))
+    w, h = lap.size
+    if w > 2 * BORDER_CROP and h > 2 * BORDER_CROP:
+        lap = lap.crop((BORDER_CROP, BORDER_CROP, w - BORDER_CROP, h - BORDER_CROP))
     return ImageStat.Stat(lap).var[0]
 
 
@@ -107,7 +198,7 @@ def sanitize_photo(data: bytes, image_format: str) -> bytes:
         raise ValueError("image could not be sanitized") from exc
 
 
-def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> dict:
+def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, face_box=None) -> dict:
     checks: dict = {"bytes": len(data or b"")}
     if not data or len(data) < MIN_BYTES:
         return _fail("TOO_SMALL_FILE", checks)
@@ -134,25 +225,38 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
     gray = img.convert("L") if img.mode != "L" else img
     stat = ImageStat.Stat(gray)
     mean, std = stat.mean[0], stat.stddev[0]
-    checks.update({"brightness": round(mean, 1), "contrast_std": round(std, 1)})
-    if mean < DARK_MEAN:
-        return _fail("TOO_DARK", checks)
-    if mean > BRIGHT_MEAN:
-        return _fail("TOO_BRIGHT", checks)
-    if std < FLAT_STD:
-        return _fail("FLAT", checks)
-    # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
-    # photo-of-photo re-captures are often soft; report the TRUE reason first.
-    # Glare: overexposed pixel share (flash / screen moiré-hotspots)
-    small = gray.copy()
+    # Brightness and glare are the subject's, not the frame's. FLAT stays on the
+    # whole frame: a blank upload is blank everywhere, and a tight subject crop
+    # would make a uniform photo look varied.
+    subject = _subject_region(gray, face_box)
+    subject_stat = ImageStat.Stat(subject)
+    subject_mean = subject_stat.mean[0]
+    checks.update({"brightness": round(subject_mean, 1), "frame_brightness": round(mean, 1),
+                   "contrast_std": round(std, 1)})
+    # Glare is measured BEFORE the brightness refusals, because the two sentences do
+    # different jobs: GLARE names the cause and says what to send ("send the original
+    # photo"), while TOO_BRIGHT only says the photo is white and asks for a proper one.
+    # A blown-out subject inside a normal frame is glare, and glare is the sentence
+    # that helps. A uniformly bright upload is still TOO_BRIGHT - it is bright because
+    # it is blank, not because of a flash - which is why the uniformity test guards it
+    # rather than the order alone.
+    small = subject.copy()
     small.thumbnail((200, 200), Image.BILINEAR)
     histogram = small.histogram()
     pixel_count = sum(histogram)
     hot = sum(histogram[250:])
     glare_pct = hot * 100.0 / (pixel_count or 1)
     checks["glare_pct"] = round(glare_pct, 1)
-    if glare_pct > GLARE_PCT:
+    if glare_pct > GLARE_PCT and std >= FLAT_STD:
         return _fail("GLARE", checks)
+    if subject_mean < DARK_MEAN:
+        return _fail("TOO_DARK", checks)
+    if subject_mean > BRIGHT_MEAN:
+        return _fail("TOO_BRIGHT", checks)
+    if std < FLAT_STD:
+        return _fail("FLAT", checks)
+    # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
+    # photo-of-photo re-captures are often soft; report the TRUE reason first.
     # Frame: dark uniform bands top+bottom (photo-of-photo / screenshot frame)
     band_h = max(1, int(h * FRAME_BAND))
     top = ImageStat.Stat(gray.crop((0, 0, w, band_h)))
@@ -164,13 +268,30 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
         return _fail("PHOTO_OF_PHOTO", checks)
     blur = _laplacian_var(gray)
     checks["blur_score"] = round(blur, 1)
-    if blur < BLUR_VAR:
-        checks["reject_cause"] = "focus"
-        return _fail("BLURRY", checks)
+    # Density is read before the blur decision, because the two signals together
+    # say more than either alone: low blur with healthy density is focus loss,
+    # healthy blur with low density is a compressed journey, and both low is
+    # neither proven - a blurred photo compresses small too.
+    density = None
     if img.format in ("JPEG", "MPO"):
         density = len(data) / ((w * h) / 1000.0)
         checks["jpeg_density"] = round(density, 1)
-        if density < JPEG_DENSITY:
-            checks["reject_cause"] = "compression"
-            return _fail("COMPRESSED", checks)
+    blur_low = blur < BLUR_VAR
+    density_low = density is not None and density < JPEG_DENSITY
+    if blur_low and density_low:
+        checks["reject_cause"] = "detail"
+        return _fail("LOW_DETAIL", checks)
+    if blur_low:
+        if blur >= REVIEW_BLUR_FLOOR:
+            # Ambiguous, not refused: the member keeps their registration and a
+            # person decides. The member is told it is being checked, which is true;
+            # "out of focus" would be a claim this number cannot support.
+            checks["blur_review"] = True
+            return {"ok": True, "reason": "REVIEW", "en": REASONS["REVIEW"][0],
+                    "te": REASONS["REVIEW"][1], "checks": checks}
+        checks["reject_cause"] = "focus"
+        return _fail("BLURRY", checks)
+    if density_low:
+        checks["reject_cause"] = "compression"
+        return _fail("COMPRESSED", checks)
     return _pass(checks)
