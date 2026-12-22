@@ -120,7 +120,13 @@ def run(users, interests, views, saves, years=None, dry_run=False):
     atomic_json_dump(LOG_FILE, log[-20000:], ensure_ascii=False, default=str)
 
     return {"success": True, "deleted": len(ids), "skipped": len(p["skipped_active"]),
-            "archive": arc_path, "remaining_users": len(users), **{k: v for k, v in p.items() if k not in ("to_delete",)}}
+            "archive": arc_path, "remaining_users": len(users),
+            # The caller has to be able to remove the same members from the other stores.
+            # Without the ids it can only report the count, and the identity shadow keeps
+            # rows for members that no longer exist - permanently, since nothing deletes
+            # from it otherwise.
+            "deleted_ids": sorted(ids),
+            **{k: v for k, v in p.items() if k not in ("to_delete",)}}
 
 
 def start_daily(run_fn):

@@ -2420,8 +2420,12 @@ def control_add_profile(payload: dict, request: Request):
         
         DB_USERS.append(user)
         _reindex_users()
-        if not DBSTORE.save(DBSTORE.snapshot(DB_USERS, DB_INTERESTS, DB_PAYMENTS, DB_OTPS,
-                                             VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS), force=True):
+        # The same write path every other mutation uses: it saves the core store and then
+        # syncs the identity shadow, rebuilds the search projection and refreshes the status
+        # snapshot. Saving the JSON store alone left the new member missing from the shadow,
+        # so reconcile reported the two stores as out of step until some unrelated write
+        # happened to run the full path. Self-healing, but on a quiet site that is hours.
+        if not _persist_core_state():
             DB_USERS.remove(user)
             _reindex_users()
             raise HTTPException(503, "Profile could not be saved safely; no profile was accepted. Please retry.")
@@ -3808,6 +3812,18 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
             _reindex_users()
             raise RuntimeError("retention archive was created but the active database could not be saved")
         _reindex_users()
+        # The sweep removes members from the JSON store, so the two stores that are meant to
+        # agree no longer do: the identity shadow keeps a row for every swept member and
+        # nothing else deletes one, and the search projection keeps listing them until it is
+        # rebuilt. Both are fixed by deleting the rows and then running the ordinary write
+        # path, which syncs, rebuilds the projection and refreshes the status snapshot.
+        # Ordered after the core save: a sweep that failed to commit must not have removed
+        # anything from the shadow either.
+        try:
+            IDENTITY_REPO.delete_members(result.get("deleted_ids") or [])
+        except Exception as exc:
+            print("[RETENTION] identity rows not removed:", str(exc)[:120])
+        _persist_core_state()
     return result
 DB_POSTS = []
 DB_REFERRALS = []

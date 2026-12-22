@@ -18,7 +18,7 @@ import secrets
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 _LOCK = threading.RLock()
 _MIGRATION_VERSION = "001_phase2_identity"
@@ -227,6 +227,44 @@ def sync_from_users(
         "conflicts": conflicts[:50],
         "at": _utc_now(),
     }
+
+
+def delete_members(tsap_ids: Iterable[str]) -> Dict[str, Any]:
+    """Remove members from the shadow store. This is its only delete path.
+
+    sync_from_users inserts and updates and never removes, so a member deleted from the
+    JSON store - the three-year retention sweep is the scheduled one - left its identity
+    row behind for good, and reconcile reported the two stores as out of step from then on.
+    A permanent disagreement is worse than none: it is indistinguishable from real drift,
+    so the one signal that would show drift stops meaning anything.
+
+    Credentials and sessions go with the row through ON DELETE CASCADE, which is what a
+    swept account should lose anyway. The archived profile and the retention log remain
+    the record of what was removed; this deletes the live shadow of a record that is gone.
+    """
+    ids = sorted({str(t or "").strip().upper() for t in (tsap_ids or []) if str(t or "").strip()})
+    if not ids:
+        return {"deleted": 0, "at": _utc_now()}
+    ensure_schema()
+    with _LOCK:
+        conn = _connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE;")
+            removed = 0
+            for tid in ids:
+                removed += conn.execute(
+                    "DELETE FROM identity_members WHERE tsap_id = ?", (tid,)
+                ).rowcount or 0
+            conn.execute("COMMIT;")
+            return {"deleted": removed, "requested": len(ids), "at": _utc_now()}
+        except Exception:
+            try:
+                conn.execute("ROLLBACK;")
+            except Exception:
+                pass
+            raise
+        finally:
+            conn.close()
 
 
 def reconcile(
