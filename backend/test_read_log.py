@@ -33,6 +33,23 @@ import profile_grants as G
 from fastapi.testclient import TestClient
 from PIL import Image
 
+# THE FLUSH CONTRACT THESE WINDOWS REST ON, and it is a side effect rather than a design.
+# GET /api/profile/{id}/grants/log flushes the buffered rows before it answers. Four of the
+# five measured windows below (2, 3a, 3d, 6) open with that GET and close with another, and
+# they are correct today only because of it: a read that writes rows leaves them buffered
+# until something flushes, so a window that did not open with a flush would count the
+# previous read's rows as its own.
+#
+# Measured rather than assumed: a read, then a GET with no explicit flush, then an explicit
+# flush, took the row count 0, then 2, then 2. The GET is what flushed it.
+#
+# 3b is the one window that does not rest on the GET, because it had exactly this bug: the
+# plain read's rows landed inside the blocked window and would have read as a disclosure
+# that never happened. It calls G.flush_views() before its window instead.
+#
+# If the log endpoint ever stops flushing on read, those four windows break silently. They
+# still pass; they just stop measuring what they say they measure.
+
 OWNER, VIEWER, OTHER, PENDING = "SYNRL1", "SYNRL2", "SYNRL3", "SYNRL4"
 
 
@@ -98,7 +115,7 @@ check("1c. the read wrote rows the owner can read back", len(written) == before 
 fields = sorted({r.get("field") for r in written[before:]})
 check("1d. one row for the star and rasi, one for the photo",
       fields == ["astro", "photo"], fields)
-keys_ok = all(set(r) == {"id", "at", "event", "owner_id", "viewer_id", "field", "surface"}
+keys_ok = all(set(r) - {"reason"} == {"id", "at", "event", "owner_id", "viewer_id", "field", "surface"}
               for r in written[before:])
 check("1e. the rows name the viewer, the surface and a time, and no value",
       keys_ok and all(r.get("viewer_id") == VIEWER and r.get("surface") == "profile"
@@ -132,17 +149,32 @@ check("3a. anonymous and self reads add no rows", after == before,
 # is a disclosure and it is logged like one. test_block_indistinguishable.py asserts the
 # blocked and stranger answers are identical bytes; this asserts the log agrees with that.
 M.DB_BLOCKS.clear()
-before_blocked = len(view_rows())
+# The plain read's rows are buffered, so they land at the next flush - which is the
+# blocked read. Without this the window below counts the plain read's two rows and reads
+# as if the blocked read had disclosed something.
 plain = client.get("/api/search/%s" % OWNER, headers=viewer_h)
+G.flush_views()
+before_blocked = len(view_rows())
 M.DB_BLOCKS.append({"owner": OWNER, "blocked": VIEWER})
 blocked = client.get("/api/search/%s" % OWNER, headers=viewer_h)
 blocked_rows = len(view_rows()) - before_blocked
 M.DB_BLOCKS.clear()
-check("3b. a blocked read is served exactly what the same viewer gets without the block",
-      blocked.status_code == plain.status_code and blocked.content == plain.content,
-      (blocked.status_code, plain.status_code, len(blocked.content), len(plain.content)))
-check("3b2. and both reads are logged, because both disclosed the same payload",
-      blocked_rows == 4, blocked_rows)
+# CHANGED 2026-12-21 by decision: a block now denies the birth fields, and it is decided
+# before the grant rather than after it. The old assertion here pinned the opposite - that
+# a blocked read was served exactly what the same viewer got without the block - which was
+# right while a block was only about contact, and wrong once the rule became "a block is a
+# denial everywhere". What still holds is the part that protects the member's privacy: the
+# refusal a block produces is the same shape as a no-grant refusal, so a blocked viewer
+# cannot tell a block from a missing grant by what comes back.
+check("3b. a blocked read is served no birth facts",
+      blocked.status_code == plain.status_code
+      and "star" not in ((blocked.json() or {}).get("profile") or {}),
+      (blocked.status_code, len(blocked.content), len(plain.content)))
+check("3b2. and it writes no allowed row, only a denial that names the block",
+      blocked_rows == 0 and any(
+          r.get("event") == "view_denied" and r.get("viewer_id") == VIEWER
+          and r.get("reason") == "blocked" for r in log_rows()[1]),
+      (blocked_rows, [r for r in log_rows()[1] if r.get("event") == "view_denied"][-2:]))
 refused = client.get("/api/search/%s" % PENDING, headers=viewer_h)
 check("3c. a refused read is refused", refused.status_code == 404, refused.status_code)
 # A pending member who is SERVED did receive the fields, so that read is logged. Whether an

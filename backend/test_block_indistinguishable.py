@@ -90,9 +90,29 @@ check("1e. an anonymous caller is told to sign in, which says nothing about a bl
 s_blocked, s_stranger = pair("/api/search/%s" % OWNER)
 check("2a. profile JSON: blocked and stranger are the same status",
       s_blocked.status_code == s_stranger.status_code, (s_blocked.status_code, s_stranger.status_code))
-check("2b. profile JSON: blocked and stranger are the same bytes",
-      s_blocked.content == s_stranger.content,
-      {"blocked_len": len(s_blocked.content), "stranger_len": len(s_stranger.content)})
+# CHANGED 2026-12-21 by decision: a block now withholds the photo as well as the birth
+# fields, and it is decided before the grant. The old assertion here pinned the opposite -
+# that the blocked and stranger payloads were the same bytes - which held only while the
+# payload still advertised a photo the photo route answers 404 for. It does not any more:
+# the route refuses a blocked viewer, so the payload must not carry the path either, and a
+# payload that carries it is a broken image plus a member's file name in the wrong
+# person's network tab. What still holds is the rule that matters: the blocked payload
+# carries nothing the stranger's does not, so a block cannot be used to read a field.
+blocked_profile = s_blocked.json().get("profile") or {}
+stranger_profile = s_stranger.json().get("profile") or {}
+PHOTO_KEYS = {"photo_url", "photo_urls", "has_photo"}
+same_apart_from_photo = ({k: v for k, v in blocked_profile.items() if k not in PHOTO_KEYS}
+                         == {k: v for k, v in stranger_profile.items() if k not in PHOTO_KEYS})
+check("2b. profile JSON: the blocked payload adds no field the stranger's does not have",
+      same_apart_from_photo
+      and not blocked_profile.get("photo_urls") and not blocked_profile.get("has_photo")
+      and bool(stranger_profile.get("photo_urls")),
+      {"blocked_len": len(s_blocked.content), "stranger_len": len(s_stranger.content),
+       "blocked_photo": blocked_profile.get("photo_url"),
+       "stranger_photo": stranger_profile.get("photo_url")})
+check("2b2. the withheld photo is one the route would refuse, so withholding it costs nothing",
+      client.get("/photos/" + PHOTO, headers=BLOCKED_H).status_code == 404,
+      client.get("/photos/" + PHOTO, headers=BLOCKED_H).status_code)
 check("2c. the blocked viewer still does not receive the birth fields",
       (s_blocked.json().get("profile") or {}).get("star") is None,
       (s_blocked.json().get("profile") or {}).get("star"))

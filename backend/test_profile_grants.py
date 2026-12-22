@@ -141,7 +141,10 @@ rows[-1]["pass"] &= any(r.get("event") == "view_denied" and r.get("viewer_id") =
 rows[-1]["pass"] &= any(g.get("viewer_id") == GRANTED and g.get("active") for g in grants)
 assert any(r.get("event") == "view_allowed" and r.get("viewer_id") == GRANTED for r in log), log[:5]
 assert any(r.get("event") == "view_denied" and r.get("viewer_id") == STRANGER for r in log), log[:5]
-assert all(set(r) == {"id", "at", "event", "owner_id", "viewer_id", "field", "surface"} for r in log), log[0]
+# CHANGED 2026-12-21: a view row may carry a "reason" (grant / no_grant / blocked) so the
+# member's log can tell a refusal she caused from one a block caused. Every other key is
+# still exactly the seven, which is what keeps "no field value in a row" provable.
+assert all(set(r) - {"reason"} == {"id", "at", "event", "owner_id", "viewer_id", "field", "surface"} for r in log), log[0]
 log_text = Path(G.log_path()).read_text()
 rows[-1]["pass"] &= "1996-04-12" not in log_text and "04:35 AM" not in log_text and "Warangal" not in log_text
 assert "1996-04-12" not in log_text and "Warangal" not in log_text, "the log must never copy a field value"
