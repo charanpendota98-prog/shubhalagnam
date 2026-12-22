@@ -844,7 +844,7 @@ function DobFields({ value, onChange, minAge, error }: { value: string; onChange
 const PHOTO_REJECTION_REASONS = new Set([
   "PHOTO_REQUIRED", "PHOTO_CONSENT_REQUIRED", "PHOTO_REUSED",
   "BAD_FORMAT", "TOO_BIG", "TOO_SMALL_FILE", "LOW_RES", "IMAGE_DIMENSIONS", "ANIMATED",
-  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "GLARE", "PHOTO_OF_PHOTO",
+  "TOO_DARK", "TOO_BRIGHT", "FLAT", "BLURRY", "COMPRESSED", "LOW_DETAIL", "GLARE", "PHOTO_OF_PHOTO",
   "TEXT_WATERMARK", "NO_FACE", "MULTIPLE_FACES", "FACE_CHECK_UNAVAILABLE",
   // PHOTO_QUALITY_V2 and PHOTO_DUP_GATE are off today, so FACE_BLURRY,
   // FACE_TOO_SMALL and PHOTO_REUSED cannot fire yet. They are listed anyway: a gate
