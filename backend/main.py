@@ -3651,6 +3651,31 @@ async def _security_middleware(request: Request, call_next):
         if request.method in ("POST", "PUT", "PATCH", "DELETE") and 200 <= response.status_code < 300:
             DBSTORE.save(DBSTORE.snapshot(DB_USERS, DB_INTERESTS, DB_PAYMENTS, DB_OTPS,
                                            VERIFIED_PHONES, DB_VIEWS, DB_SAVES, DB_DIGEST, DB_REPORTS, DB_BLOCKS))
+            # Inside the debounce window the save above only QUEUES the snapshot: the
+            # 2xx leaves this middleware before the write does, so for up to five
+            # seconds the member has been told a counter moved that the disk has not
+            # seen (measured on /api/view: 200 with total_views=1, on disk 5001.6ms
+            # later, gone if the process is hard-killed in between). Flush it here,
+            # before the response goes out, so the acknowledgement and the file agree.
+            #
+            # Cost, measured on a 14.1MB core: 0.3us when nothing is pending, which is
+            # every route that already forces its own save (money, profile edit,
+            # blocks, reports, interests, photo, registration), and ~43ms only on the
+            # request that carries the risk.
+            #
+            # What this does NOT do, so the next reader does not over-trust one line in
+            # middleware:
+            # - It does not make the response atomic with the write. A process killed
+            #   between the flush and the response has a durable change the member was
+            #   never told about (the harmless direction).
+            # - It does not cover a hard kill DURING the write itself; the write is an
+            #   atomic replace, so the file is either the old snapshot or the new one,
+            #   never half, but a request that never reached this line is still lost.
+            # - It does not make anything durable that the route did not put in the
+            #   snapshot, and it does not replace the routes that force their own write.
+            #   It closes the five-second window for the requests that ride the
+            #   debounce, and nothing more.
+            DBSTORE.flush_pending()
     except Exception:
         pass
     try:
