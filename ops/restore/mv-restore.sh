@@ -51,6 +51,25 @@ if [ -e "$DEST" ]; then
   exit 65
 fi
 
+# 1b. Authenticity, before anything is decrypted. Where the keyed MAC sidecar exists it must verify;
+# where it does not, the archive predates the tag and the caller has to ask for it out loud.
+VERIFY="${MV_VERIFY:-$(cd "$(dirname "$0")" && pwd)/mv-verify.sh}"
+[ -f "$VERIFY" ] || VERIFY="/home/ubuntu/bin/mv-verify.sh"
+if [ -f "$ARCHIVE.mac" ]; then
+  # A tag that cannot be checked is not a pass. If the verifier is missing the restore stops, so a
+  # half-installed helper cannot quietly turn authenticity back off.
+  [ -f "$VERIFY" ] || { echo "REFUSING: $(basename "$ARCHIVE") carries a MAC sidecar but $VERIFY is missing; cannot verify it" >&2; exit 66; }
+  bash "$VERIFY" --archive "$ARCHIVE" --key "$KEY" --mac-key "${MAC_KEY_FILE:-/etc/manavivaha/backup-mac.key}" \
+    || { echo "REFUSING: $(basename "$ARCHIVE") failed authenticity verification; nothing was decrypted" >&2; exit 66; }
+else
+  if [ "${ALLOW_UNSIGNED:-0}" = "1" ]; then
+    echo "WARNING: $(basename "$ARCHIVE") has no MAC sidecar; restoring it because ALLOW_UNSIGNED=1 was set" >&2
+  else
+    echo "REFUSING: $(basename "$ARCHIVE") has no MAC sidecar. It was written before the authenticity tag existed; re-run with ALLOW_UNSIGNED=1 to restore it deliberately." >&2
+    exit 66
+  fi
+fi
+
 CREATED=0
 cleanup_on_failure() {
   rc=$?

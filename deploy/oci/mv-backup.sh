@@ -5,9 +5,48 @@ set -Eeuo pipefail
 umask 077
 
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+
+# The MAC key is a DIFFERENT secret from the encryption key, in a different file with different
+# permissions. Same directory as the archives would only detect accidental corruption: whoever can
+# rewrite the ciphertext can rewrite the MAC beside it. Deriving it from the encryption key is worse,
+# because then anyone who can decrypt can forge. This separation buys "a limited-write attacker
+# cannot forge a MAC"; it does NOT make the box trustworthy, because root can read both keys.
+MAC_KEY_FILE="${MAC_KEY_FILE:-/etc/manavivaha/backup-mac.key}"
+
+# Keyed HMAC-SHA256 over the ciphertext, computed by reading the file from disk, so it commits to
+# exactly the bytes that exist. The key is read inside python and never appears on a command line.
+mac_of() {
+  python3 - "$1" "$2" <<'PYMAC'
+import hashlib, hmac, sys
+key = open(sys.argv[1], "rb").read().strip()
+h = hmac.new(key, open(sys.argv[2], "rb").read(), hashlib.sha256)
+print(h.hexdigest())
+PYMAC
+}
+
+# An archive that exists, is big enough, is young enough and matches its sidecar is still only a
+# file. This answers the question the other checks cannot: does it open.
+archive_opens() {
+  local a="$1" k="$2"
+  [ -f "$a" ] && [ -r "$a" ] && [ -f "$k" ] && [ -r "$k" ] || return 1
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$k" -in "$a" 2>/dev/null | tar -tzf - >/dev/null 2>&1
+}
+
+if [ "${1:-}" = "--verify-archive" ]; then
+  CHECK_ARCHIVE="${2:?usage: $0 --verify-archive <archive.tar.gz.enc>}"
+  CHECK_KEY="${ENC_KEY_FILE:-/etc/manavivaha/backup-enc.key}"
+  if archive_opens "$CHECK_ARCHIVE" "$CHECK_KEY"; then
+    echo "opens: $CHECK_ARCHIVE"
+    exit 0
+  fi
+  echo "DOES NOT OPEN with $CHECK_KEY: $CHECK_ARCHIVE" >&2
+  exit 1
+fi
 if [ "${1:-}" = "--self-test" ]; then
   set +e
   root=$(mktemp -d /tmp/mv-backup-selftest-XXXXXX)
+  printf 'MACKEY-DISTINCT-0123456789' > "$root/outside.mac.key"
+  export MAC_KEY_FILE="$root/outside.mac.key"
   trap 'rm -rf "$root"' EXIT
   pass=0; failn=0
   check() { if [ "$2" = 1 ]; then echo "  PASS $1"; pass=$((pass+1)); else echo "  FAIL $1"; failn=$((failn+1)); fi; }
@@ -17,6 +56,9 @@ if [ "${1:-}" = "--self-test" ]; then
   mkdir -p "$root/a/data/state" "$root/a/data/media"
   printf '{"users":[],"interests":[],"payments":[],"otps":{},"verified_phones":[],"views":[],"saves":[],"digest":[]}' > "$root/a/data/state/data_db.json"
   echo x > "$root/a/data/media/p.jpg"
+  mkdir -p "$root/live"
+  printf 'export EXAMPLE=1\n' > "$root/live/run-api.env"
+  export LIVE_ENV_FILE="$root/live/run-api.env"
   printf 'KEY' > "$root/a/key-inside"
   cp "$root/a/key-inside" "$root/a/data/state/key-inside"
 
@@ -183,6 +225,87 @@ if [ "${1:-}" = "--self-test" ]; then
   [ $rc -ne 0 ] && echo "$out" | grep -q "inside a systemd unit" && r=1 || r=0
   check "manual inside systemd aborts rather than mislabeling" $r
 
+  echo "case Z: the live runtime config is missing"
+  mkdir -p "$root/z/data/state" "$root/z/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/z/data/state/data_db.json"
+  printf 'KEY' > "$root/z/outside.key"
+  out=$(LIVE_ENV_FILE="$root/z/not-there.env" DATA="$root/z/data" DEST="$root/z/backups" WORKROOT="$root/z" ENC_KEY_FILE="$root/z/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -ne 0 ] && echo "$out" | grep -q "runtime config" && r=1 || r=0
+  check "refuses when the live runtime config is missing" $r
+  readable=$(find "$root/z/backups" -type f \( -name '*.tar.gz' -o -name '*.enc' \) 2>/dev/null | wc -l)
+  [ "$readable" -eq 0 ] && r=1 || r=0
+  check "refusal leaves no archive behind" $r
+
+  echo "case MAC: a truncated ciphertext no longer matches its tag"
+  mkdir -p "$root/mac/data/state" "$root/mac/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/mac/data/state/data_db.json"
+  echo z > "$root/mac/data/media/r.jpg"
+  printf 'ENCKEY-DISTINCT-abcdef' > "$root/mac/enc.key"
+  out=$(DATA="$root/mac/data" DEST="$root/mac/backups" WORKROOT="$root/mac" ENC_KEY_FILE="$root/mac/enc.key" "$SELF" 2>&1); rc=$?
+  menc=$(find "$root/mac/backups" -name '*.enc' | head -1)
+  [ $rc -eq 0 ] && [ -n "$menc" ] && [ -f "$menc.mac" ] && r=1 || r=0
+  check "a clean run writes the .mac sidecar" $r
+  good=$(awk '{print $1}' "$menc.mac")
+  now=$(mac_of "$MAC_KEY_FILE" "$menc")
+  [ "$good" = "$now" ] && r=1 || r=0
+  check "the tag matches the archive as written" $r
+  half=$(( $(stat -c%s "$menc") / 2 ))
+  head -c "$half" "$menc" > "$root/mac/cut.enc"
+  cut=$(mac_of "$MAC_KEY_FILE" "$root/mac/cut.enc")
+  [ "$cut" != "$good" ] && r=1 || r=0
+  check "a half-length ciphertext produces a different tag (fails closed before decrypt)" $r
+
+  echo "case WAL: a live database with -wal and -shm beside it"
+  mkdir -p "$root/wal/data/state" "$root/wal/data/media"
+  printf '{"users":[],"interests":[],"payments":[],"otps":{},"verified_phones":[],"views":[],"saves":[],"digest":[]}' > "$root/wal/data/state/data_db.json"
+  echo w > "$root/wal/data/media/t.jpg"
+  # The WAL only exists while a connection is open, so hold one open in the background for the
+  # duration of the run: that is the real production condition, not a hand-made file.
+  python3 - "$root/wal/data/state/identity_phase2.sqlite3" <<'PYWAL' &
+import sqlite3, sys, time
+con = sqlite3.connect(sys.argv[1]); con.execute("PRAGMA journal_mode=WAL")
+con.execute("create table t(id integer primary key, v text)")
+con.execute("insert into t(v) values('committed-and-only-in-wal')"); con.commit()
+time.sleep(25)
+PYWAL
+  holder=$!
+  for _i in 1 2 3 4 5 6 7 8 9 10; do [ -f "$root/wal/data/state/identity_phase2.sqlite3-wal" ] && break; sleep 0.3; done
+  [ -f "$root/wal/data/state/identity_phase2.sqlite3-wal" ] && r=1 || r=0
+  check "the fixture really has a -wal beside the database" $r
+  printf 'ENCKEY-DISTINCT-abcdef' > "$root/wal/enc.key"
+  out=$(DATA="$root/wal/data" DEST="$root/wal/backups" WORKROOT="$root/wal" ENC_KEY_FILE="$root/wal/enc.key" "$SELF" 2>&1); rc=$?
+  wenc=$(find "$root/wal/backups" -name '*.enc' | head -1)
+  [ $rc -eq 0 ] && [ -n "$wenc" ] && r=1 || r=0
+  check "the run succeeds" $r
+  side=$(openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/wal/enc.key" -in "$wenc" 2>/dev/null | tar -tzf - 2>/dev/null | grep -cE 'identity_phase2\.sqlite3-(wal|shm)')
+  [ "$side" = "0" ] && r=1 || r=0
+  check "no -wal or -shm reaches the archive" $r
+  dbs=$(openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/wal/enc.key" -in "$wenc" 2>/dev/null | tar -tzf - 2>/dev/null | grep -cE 'identity_phase2\.sqlite3$')
+  [ "$dbs" = "1" ] && r=1 || r=0
+  check "exactly one database file, the snapshot" $r
+  # and the snapshot still carries the row that was only in the WAL
+  got=$(openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/wal/enc.key" -in "$wenc" 2>/dev/null | tar -xzOf - data/state/identity_phase2.sqlite3 2>/dev/null > "$root/wal/extracted.sqlite3"; python3 -c "
+import sqlite3,sys
+con=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True)
+print(con.execute('select count(*) from t').fetchone()[0])" "$root/wal/extracted.sqlite3" 2>/dev/null)
+  [ "$got" = "1" ] && r=1 || r=0
+  check "the snapshot contains the commit that was only in the WAL" $r
+  kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null
+
+  echo "case MONO: a run whose member count fell below the recent maximum"
+  mkdir -p "$root/mono/data/state" "$root/mono/data/media"
+  printf '{"users":[{"id":1},{"id":2},{"id":3}],"interests":[],"payments":[],"otps":{},"verified_phones":[],"views":[],"saves":[],"digest":[]}' > "$root/mono/data/state/data_db.json"
+  echo m > "$root/mono/data/media/s.jpg"
+  printf 'ENCKEY-DISTINCT-abcdef' > "$root/mono/enc.key"
+  out=$(DATA="$root/mono/data" DEST="$root/mono/backups" WORKROOT="$root/mono" ENC_KEY_FILE="$root/mono/enc.key" "$SELF" 2>&1); rc=$?
+  check "first run with 3 members passes and records history" $([ $rc -eq 0 ] && [ -s "$root/mono/backups/manifest-history.txt" ] && echo 1 || echo 0)
+  sleep 1   # a second run inside the same second would reuse the stamp directory
+  printf '{"users":[{"id":1}],"interests":[],"payments":[],"otps":{},"verified_phones":[],"views":[],"saves":[],"digest":[]}' > "$root/mono/data/state/data_db.json"
+  out=$(DATA="$root/mono/data" DEST="$root/mono/backups" WORKROOT="$root/mono" ENC_KEY_FILE="$root/mono/enc.key" "$SELF" 2>&1); rc=$?
+  check "second run with 1 member FAILS on the monotonic check" $([ $rc -ne 0 ] && echo "$out" | grep -q "MONOTONIC BREACH" && echo 1 || echo 0)
+  check "and writes MONOTONIC-BREACH.txt beside the archive" $(find "$root/mono/backups" -name MONOTONIC-BREACH.txt | grep -q . && echo 1 || echo 0)
+  check "the archive it wrote is still there" $(find "$root/mono/backups" -name 'data-*.tar.gz.enc' | wc -l | grep -qx 2 && echo 1 || echo 0)
+
   set -e
   echo "self-test: $pass passed, $failn failed"
   [ "$failn" -eq 0 ]
@@ -196,6 +319,8 @@ KEEP_WEEKLY="${KEEP_WEEKLY:-4}"
 MIN_FREE_MB="${MIN_FREE_MB:-5000}"
 WORKROOT="${WORKROOT:-/home/ubuntu}"
 ENC_KEY_FILE="${ENC_KEY_FILE:-}"          # required: openssl -pass file:
+LIVE_ROOT="${LIVE_ROOT:-/home/ubuntu}"  # where releases and ecosystem files live
+LIVE_ENV_FILE="${LIVE_ENV_FILE:-}"        # optional override: the runtime config file to ship
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -212,6 +337,16 @@ if [ ! -f "$ENC_KEY_FILE" ] || [ ! -r "$ENC_KEY_FILE" ]; then
   fail "refusing to back up: ENC_KEY_FILE=$ENC_KEY_FILE is not a readable file"
 fi
 [ -s "$ENC_KEY_FILE" ] || fail "refusing to back up: ENC_KEY_FILE=$ENC_KEY_FILE is empty"
+
+# FAIL CLOSED ON THE MAC KEY TOO. Without it there is no authenticity, and an archive whose
+# ciphertext was replaced would still pass the unkeyed sidecar check.
+if [ ! -f "$MAC_KEY_FILE" ] || [ ! -r "$MAC_KEY_FILE" ]; then
+  fail "refusing to back up: MAC_KEY_FILE=$MAC_KEY_FILE is missing or unreadable; this script writes an authenticity tag beside every archive and will not write one it cannot sign"
+fi
+[ -s "$MAC_KEY_FILE" ] || fail "refusing to back up: MAC_KEY_FILE=$MAC_KEY_FILE is empty"
+if cmp -s "$ENC_KEY_FILE" "$MAC_KEY_FILE"; then
+  fail "refusing to back up: MAC_KEY_FILE and ENC_KEY_FILE are the same bytes; an integrity key that is also the decryption key can be forged by anyone who can decrypt"
+fi
 
 OUT="$DEST/manavivaha-$STAMP"
 WORK="$(mktemp -d "$WORKROOT/.mv-backup-$STAMP-XXXX")"
@@ -235,19 +370,25 @@ fi
 export MV_BACKUP_TRIGGER_RESOLVED="$TRIGGER"
 export MV_BACKUP_TRIGGER_SOURCE="$TRIGGER_SOURCE"
 
-# The published erasure page promises "an encrypted backup every six hours, keeps the
-# four most recent, about a day". That sentence is only true at KEEP_DAILY=4 and
-# KEEP_WEEKLY=0, and those values come from the unit's Environment rather than from this
+# Retention is a PERIOD, not a count of archives. A count silently changes meaning the
+# moment the schedule changes, which is exactly what happened on 2026-12-21: the timer went
+# from six-hourly to hourly, and "the four most recent" went from a day to four hours.
+# The published period is the last 24 hours plus the last 4 weekly anchors, which is
+# KEEP_DAILY=24 KEEP_WEEKLY=4 with an hourly timer. As of 2026-12-21 the erasure, privacy
+# and data-rights pages carry no backup-retention sentence at all; the previous version of
+# this guard quoted one ("an encrypted backup every six hours, keeps the four most recent,
+# about a day") that the site no longer publishes. If a period is ever published, publish
+# this one.
 # script's defaults. A unit that loses its Environment would silently keep seven and make
 # the page false, so say so loudly and record what was actually used. Deliberately a
 # warning, not a refusal: no backup at all is worse than a backup with the wrong count.
-PUBLISHED_KEEP_DAILY=4
-PUBLISHED_KEEP_WEEKLY=0
+PUBLISHED_KEEP_DAILY=24
+PUBLISHED_KEEP_WEEKLY=4
 RETENTION_MATCHES_COPY=yes
 if [ "$KEEP_DAILY" != "$PUBLISHED_KEEP_DAILY" ] || [ "$KEEP_WEEKLY" != "$PUBLISHED_KEEP_WEEKLY" ]; then
   RETENTION_MATCHES_COPY=no
   if [ "$DEST" = "/home/ubuntu/backups" ]; then
-    echo "WARNING: retention is KEEP_DAILY=$KEEP_DAILY KEEP_WEEKLY=$KEEP_WEEKLY, but the published promise is KEEP_DAILY=$PUBLISHED_KEEP_DAILY KEEP_WEEKLY=$PUBLISHED_KEEP_WEEKLY. The erasure page says the four most recent are kept; that sentence is false at these values. Check the unit's Environment." >&2
+    echo "WARNING: retention is KEEP_DAILY=$KEEP_DAILY KEEP_WEEKLY=$KEEP_WEEKLY, which is not the published period of KEEP_DAILY=$PUBLISHED_KEEP_DAILY KEEP_WEEKLY=$PUBLISHED_KEEP_WEEKLY (the last 24 hours plus the last 4 weekly anchors). Check the unit's Environment." >&2
   fi
 fi
 export MV_BACKUP_RETENTION="daily=$KEEP_DAILY weekly=$KEEP_WEEKLY published_matches_copy=$RETENTION_MATCHES_COPY"
@@ -282,7 +423,13 @@ for d in state stores app-state posters runtime-env media; do
   [ -d "$DATA/$d" ] || { echo "skip missing dir: $d"; continue; }
   mkdir -p "$WORK/data/$d"
   if [ "$d" = state ]; then
-    find "$DATA/state" -maxdepth 1 -type f ! -name '*.sqlite3' ! -name '*.db' ! -name '.*.tmp' -print0 \
+    # SQLite's sidecars are excluded as well as the database files. The pattern that excluded only
+    # '*.sqlite3' and '*.db' still matched 'identity_phase2.sqlite3-wal' and '-shm', so whenever a
+    # connection happened to hold them open the archive got a fresh snapshot AND a stale WAL beside
+    # it. Found on the 2026-12-22T031948Z archive: db_files=3, sidecars=2, in a set where every other
+    # run had one file and none. A WAL that does not belong to the snapshot it travels with is at best
+    # noise and at worst a restore that applies somebody else's frames.
+    find "$DATA/state" -maxdepth 1 -type f ! -name '*.sqlite3' ! -name '*.sqlite3-*' ! -name '*.db' ! -name '*.db-*' ! -name '.*.tmp' -print0 \
       | xargs -0 -r cp -a -t "$WORK/data/state" --
   else
     cp -a "$DATA/$d/." "$WORK/data/$d/"
@@ -344,19 +491,161 @@ if warn:
 PY
 
 # ---- secrets and runtime config travel with the archive so a rebuild is possible
+#
+# WHAT SHIPS, AND WHY IT IS NOT "EVERYTHING IN /home/ubuntu": until 2026-12-21 this
+# block copied every ecosystem-*.json on the host. On this box that was eleven files
+# covering six releases, none of them the one actually running, and run-api.env -
+# where the live app's secrets actually live - was never copied at all. The result was
+# an archive that looked configured and would have restored an older release's
+# environment on top of today's members. So: ship the running release's runtime config,
+# ship ecosystem files only for releases that are running, and say out loud what was
+# skipped. A backup that cannot rebuild the app is not a backup.
 mkdir -p "$WORK/env"
-if compgen -G "/home/ubuntu/ecosystem-*.json" > /dev/null; then
-  cp -a /home/ubuntu/ecosystem-*.json "$WORK/env/" || fail "could not copy the ecosystem env files; refusing to ship a backup without the runtime config"
+# The daemon that matters is the one running the site, and its PM2_HOME is whatever the live
+# process was given - read it from /proc rather than guessing a home directory. Run as root,
+# ask that daemon as its owning user: a root-owned pm2 CLI pointed at another user's PM2_HOME
+# creates root-owned files inside it, which is its own kind of damage.
+live_pm2_home=""
+for _p in $(pgrep -f "uvicorn backend.main:app" 2>/dev/null); do
+  # The redirect fails for a process this user cannot read, and a failing redirect is not silenced
+  # by 2>/dev/null on the command it feeds - with set -e it aborted the whole run. A hand-run as
+  # any non-root user therefore died at the first root-owned uvicorn it found. Skip what we cannot
+  # read instead of dying on it.
+  [ -r "/proc/$_p/environ" ] || continue
+  _h=$(tr "\0" "\n" < "/proc/$_p/environ" 2>/dev/null | sed -n "s/^PM2_HOME=//p" | head -1)
+  if [ -n "$_h" ]; then live_pm2_home="$_h"; break; fi
+done
+if command -v pm2 > /dev/null 2>&1; then
+  if [ -n "$live_pm2_home" ] && [ "$(id -u)" = 0 ] && id manavivaha > /dev/null 2>&1; then
+    runuser -u manavivaha -- env PM2_HOME="$live_pm2_home" pm2 jlist > "$WORK/env/pm2-jlist.json" || fail "pm2 jlist failed; the backup would not record what was running"
+    echo "env: pm2 jlist from $live_pm2_home as manavivaha"
+  elif [ -n "$live_pm2_home" ]; then
+    PM2_HOME="$live_pm2_home" pm2 jlist > "$WORK/env/pm2-jlist.json" || fail "pm2 jlist failed; the backup would not record what was running"
+    echo "env: pm2 jlist from $live_pm2_home"
+  else
+    pm2 jlist > "$WORK/env/pm2-jlist.json" || fail "pm2 jlist failed; the backup would not record what was running"
+    echo "WARNING: could not read PM2_HOME from a live backend process; pm2 jlist used this shell's default daemon"
+  fi
+else
+  echo "note: pm2 not installed on this host"
+fi
+# Which release is actually running? Ground truth first: the working directory of every
+# live process under the live root. pm2 is a second opinion and cannot be the only one -
+# on this box the apps run under a PM2_HOME that belongs to another user, so `pm2 jlist`
+# as root and as ubuntu both answer [] while the app is plainly running. The archives
+# prove it: env/pm2-jlist.json has been the two bytes "[]" in every one of them.
+live_dirs=""
+for d in /proc/[0-9]*/cwd; do
+  t=$(readlink "$d" 2>/dev/null) || continue
+  t=${t% (deleted)}
+  case "$t" in
+    "$LIVE_ROOT"/manavivaha-*|"$LIVE_ROOT"/releases/manavivaha-*) live_dirs="$live_dirs $t" ;;
+  esac
+done
+if [ -s "$WORK/env/pm2-jlist.json" ]; then
+  live_dirs="$live_dirs $(python3 - "$WORK/env/pm2-jlist.json" <<'PY'
+import json, re, sys
+try:
+    apps = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(0)
+dirs = set()
+for app in (apps if isinstance(apps, list) else []):
+    env = app.get("pm2_env") or {}
+    if env.get("status") != "online":
+        continue
+    cwd = str(env.get("pm_cwd") or app.get("pm_cwd") or "")
+    if re.search(r"manavivaha-(?:back|front)-[0-9a-f]{8}", cwd):
+        dirs.add(cwd)
+print(" ".join(sorted(dirs)))
+PY
+)"
+fi
+live_dirs=$(printf '%s\n' $live_dirs | sort -u | tr '\n' ' ')
+live_ids=$(printf '%s\n' $live_dirs | grep -oE 'manavivaha-(back|front)-[0-9a-f]{8}$' | sed 's/.*-//' | sort -u || true)
+[ -n "$live_ids" ] && echo "env: running releases: $live_ids"
+# A record of what was running that does not depend on pm2 being reachable.
+ps -eo user=,pid=,ppid=,args= 2>/dev/null | grep -F -- "$LIVE_ROOT" > "$WORK/env/live-processes.txt" || true
+
+# The runtime config: the live backend's run-api.env, copied byte for byte.
+shipped_env=no
+if [ -n "$LIVE_ENV_FILE" ]; then
+  [ -f "$LIVE_ENV_FILE" ] || fail "LIVE_ENV_FILE=$LIVE_ENV_FILE is not a readable file; refusing to ship a backup whose runtime config is missing"
+  cp -a "$LIVE_ENV_FILE" "$WORK/env/run-api.env" || fail "could not copy $LIVE_ENV_FILE"
+  shipped_env=yes
+  echo "env: runtime config from $LIVE_ENV_FILE"
+else
+  for dir in $live_dirs; do
+    case "$dir" in
+      *manavivaha-back-*) ;;
+      *) continue ;;
+    esac
+    f="$dir/run-api.env"
+    if [ -f "$f" ]; then
+      cp -a "$f" "$WORK/env/run-api.env" || fail "could not copy $f"
+      shipped_env=yes
+      echo "env: runtime config from $f"
+      break
+    fi
+  done
+  [ "$shipped_env" = yes ] || echo "WARNING: no running backend release had a run-api.env under $LIVE_ROOT; the archive will carry no runtime secrets"
+fi
+
+# Ecosystem files: only for a release that is actually running.
+if compgen -G "$LIVE_ROOT/ecosystem-*.json" > /dev/null; then
+  for f in "$LIVE_ROOT"/ecosystem-*.json; do
+    base=$(basename "$f")
+    id=${base%.json}; id=${id##*-}
+    if [ -z "$live_ids" ]; then
+      echo "skipped ecosystem file: $base (no running release could be determined, so no ecosystem file is trusted)"
+    elif printf '%s\n' $live_ids | grep -qx -- "$id"; then
+      cp -a "$f" "$WORK/env/" || fail "could not copy $f"
+    else
+      echo "skipped stale ecosystem file: $base (release $id is not running)"
+    fi
+  done
 else
   echo "note: no ecosystem-*.json on this host"
 fi
 [ -f /etc/caddy/Caddyfile ] && cp -a /etc/caddy/Caddyfile "$WORK/env/Caddyfile"
-[ -f /home/ubuntu/.pm2/dump.pm2 ] && cp -a /home/ubuntu/.pm2/dump.pm2 "$WORK/env/dump.pm2"
-if command -v pm2 > /dev/null 2>&1; then
-  pm2 jlist > "$WORK/env/pm2-jlist.json" || fail "pm2 jlist failed; the backup would not record what was running"
-else
-  echo "note: pm2 not installed on this host"
+
+# The pm2 daemon that runs the site is NOT necessarily the one in the live root's home.
+# On this box the apps run under /home/manavivaha/.pm2 while /home/ubuntu/.pm2 holds 14
+# apps from older releases - so the archive was recording a daemon that does not serve
+# the site, and env/pm2-jlist.json was the two bytes "[]" for the same reason. Prefer the
+# daemon whose dump knows the running app.
+pm2_dump_shipped=no
+for d in /home/manavivaha/.pm2/dump.pm2 "$LIVE_ROOT/.pm2/dump.pm2"; do
+  if [ -f "$d" ]; then
+    cp -a "$d" "$WORK/env/dump.pm2" || fail "could not copy $d"
+    echo "env: pm2 dump from $d"
+    pm2_dump_shipped=yes
+    break
+  fi
+done
+[ "$pm2_dump_shipped" = yes ] || echo "note: no pm2 dump found to ship"
+
+# The launcher is how the process is actually started: interpreter path, module, app-dir,
+# port. On 2026-12-21 this file pointed at a deleted venv and took every photo on the site
+# down; a rebuild that cannot read it would recreate that failure with nothing to compare
+# against. It is required whenever a running backend release was found.
+shipped_launcher=no
+for dir in $live_dirs; do
+  case "$dir" in
+    *manavivaha-back-*) ;;
+    *) continue ;;
+  esac
+  if [ -f "$dir/run-api.sh" ]; then
+    cp -a "$dir/run-api.sh" "$WORK/env/run-api.sh" || fail "could not copy $dir/run-api.sh"
+    echo "env: launcher from $dir/run-api.sh"
+    shipped_launcher=yes
+    break
+  fi
+done
+if [ "$shipped_launcher" = no ] && [ -n "$live_ids" ]; then
+  fail "refusing to ship a backup without the launcher: a running backend release was found ($live_ids) but no run-api.sh in it, so a rebuild would not know how the process is started"
 fi
+[ "$shipped_launcher" = yes ] || echo "note: no launcher shipped (no running backend release found)"
 chmod -R go-rwx "$WORK/env"
 
 # ---- manifest: counts, live releases, checksums
@@ -385,6 +674,16 @@ for root, _d, files in os.walk(media):
     for f in files:
         n += 1
         total += os.path.getsize(os.path.join(root, f))
+env_dir = os.path.join(work, "env")
+try:
+    env_names = sorted(os.listdir(env_dir))
+except Exception:
+    env_names = []
+lines.append("env.run_api_env=" + ("present" if "run-api.env" in env_names else "missing"))
+lines.append("env.ecosystem_files=" + str(sum(1 for x in env_names if x.startswith("ecosystem-"))))
+lines.append("env.files=" + ",".join(env_names))
+lines.append("env.launcher=" + ("present" if "run-api.sh" in env_names else "missing"))
+lines.append("env.pm2_dump=" + ("present" if "dump.pm2" in env_names else "missing"))
 lines.append(f"media_files={n}")
 lines.append(f"media_bytes={total}")
 try:
@@ -427,6 +726,13 @@ if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
     rm -f "$ARCHIVE"
     fail "refusing to encrypt: the archive contains a file named $key_base"
   fi
+  # Four guards around the encryption and, until 2026-12-21, none around the contents.
+  # The contents are what failed: an archive of member data with no runtime config is
+  # unrestorable, and a green backup check cannot tell the difference.
+  if ! grep -Fxq -- "env/run-api.env" "$listing"; then
+    rm -f "$ARCHIVE"
+    fail "refusing to ship a backup without the live runtime config: env/run-api.env is not in the archive (no running backend release was found, or its run-api.env is missing)"
+  fi
   if [ "${MV_TEST_FORCE_ENCRYPT_FAIL:-0}" = "1" ]; then
     enc_rc=1
   else
@@ -442,9 +748,125 @@ if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
 fi
 chmod 600 "$ARCHIVE"
 ( cd "$(dirname "$ARCHIVE")" && sha256sum "$(basename "$ARCHIVE")" > "$(basename "$ARCHIVE").sha256" ) || fail "could not write the archive checksum sidecar"
+# Authenticity tag over the ciphertext. Written after openssl has closed the file and after the
+# checksum, computed by reading the .enc back from disk, then verified once from disk again so a
+# short write cannot leave a tag that does not describe the file.
+MAC=$(mac_of "$MAC_KEY_FILE" "$ARCHIVE") || fail "could not compute the archive MAC"
+printf '%s  %s\n' "$MAC" "$(basename "$ARCHIVE")" > "$ARCHIVE.mac" || fail "could not write the archive MAC sidecar"
+MAC_CHECK=$(mac_of "$MAC_KEY_FILE" "$ARCHIVE") || fail "could not re-read the archive for MAC verification"
+[ "$MAC" = "$MAC_CHECK" ] || fail "the MAC read back from disk does not match the one just written; refusing to leave an archive whose tag does not describe it"
+echo "mac: $MAC"
 echo "archive: $ARCHIVE"
 ls -l "$ARCHIVE"
 cat "$WORK/MANIFEST.txt"
+
+# ---- monotonic check: this manifest against the recent maximum of the previous ones
+# A copy that lost something copies perfectly, so comparing the staged tree to the live tree cannot
+# see a live tree that was already short. The earlier manifests can: members and media only fall on
+# this site when someone asks for it, one or two at a time, not tens of percent. The baseline is the
+# maximum over the last few runs rather than only the previous one, because a tree that shrinks two
+# files per run never trips a check against yesterday. The archive is written and verified above, so
+# a breach does not cost the night's backup: it fails the run after the backup exists and records why.
+HISTORY="$DEST/manifest-history.txt"
+prev_archive=$(find "$DEST" -maxdepth 2 -name 'data-*.tar.gz.enc' ! -name "data-$STAMP.tar.gz.enc" -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-)
+prev_manifest="$WORK/prev-MANIFEST.txt"
+if [ -s "$HISTORY" ]; then
+  : > "$prev_manifest"
+elif [ -n "$prev_archive" ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$ENC_KEY_FILE" -in "$prev_archive" 2>/dev/null | tar -xzO MANIFEST.txt > "$prev_manifest" 2>/dev/null; then
+  echo "monotonic: seeding the baseline from $(basename "$prev_archive")"
+else
+  : > "$prev_manifest"
+  echo "monotonic: no history and no readable previous manifest; nothing to compare"
+fi
+python3 - "$WORK/MANIFEST.txt" "$prev_manifest" "$OUT" "$HISTORY" <<'PYEOF'
+import os, sys
+cur_path, prev_path, out_dir, hist_path = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+KEYS = ("media_files", "count.users", "count.payments", "count.interests", "count.views")
+def load(p):
+    d = {}
+    if not os.path.exists(p):
+        return d
+    for line in open(p):
+        if "=" in line:
+            k, v = line.strip().split("=", 1)
+            d[k] = v
+    return d
+cur = load(cur_path)
+stamp = cur.get("created_utc", "")
+rows = []
+if os.path.exists(hist_path):
+    for line in open(hist_path):
+        parts = line.split()
+        if not parts:
+            continue
+        d = {}
+        for p in parts[1:]:
+            if "=" in p:
+                k, v = p.split("=", 1)
+                d[k] = v
+        rows.append((parts[0], d))
+prev = load(prev_path)
+line = " ".join([stamp] + ["%s=%s" % (k, cur.get(k, "")) for k in KEYS]) + "\n"
+try:
+    hist = open(hist_path).readlines()[-199:] if os.path.exists(hist_path) else []
+    hist.append(line)
+    open(hist_path, "w").writelines(hist)
+except Exception as e:
+    print("monotonic: could not record history: %s" % e)
+if not rows and not prev:
+    print("monotonic: first run recorded, nothing to compare yet")
+    sys.exit(0)
+base = {}
+src = "the last %d runs" % min(len(rows), 8) if rows else "the previous archive"
+for k in KEYS:
+    vals = []
+    for _s, d in rows[-8:]:
+        try:
+            vals.append(int(d[k]))
+        except Exception:
+            pass
+    if not vals and k in prev:
+        try:
+            vals.append(int(prev[k]))
+        except Exception:
+            pass
+    if vals:
+        base[k] = max(vals)
+notes, breaches = [], []
+def check(key, tol_abs=0, tol_pct=0.0):
+    a = base.get(key)
+    try:
+        b = int(cur[key])
+    except Exception:
+        return
+    if a is None:
+        return
+    notes.append("%s: baseline %d, now %d (%+d)" % (key, a, b, b - a))
+    allowed = max(tol_abs, int(a * tol_pct))
+    if a - b > allowed:
+        breaches.append("%s fell from a recent %d to %d; a fall of up to %d is treated as member activity" % (key, a, b, allowed))
+check("media_files", tol_abs=2, tol_pct=0.01)
+check("count.users")
+check("count.payments")
+check("count.interests", tol_abs=5, tol_pct=0.05)
+check("count.views", tol_abs=5, tol_pct=0.05)
+if "media_bytes" in base and "media_bytes" in cur:
+    try:
+        notes.append("media_bytes: baseline %d, now %d (%+d), reported not judged" % (base["media_bytes"], int(cur["media_bytes"]), int(cur["media_bytes"]) - base["media_bytes"]))
+    except Exception:
+        pass
+for n in notes:
+    print("monotonic: " + n)
+if breaches:
+    lines = ["A count fell further than member activity explains, so the live tree may have been short",
+             "when this copy was made. The archive this run wrote is still in place and is named above.",
+             ""] + breaches + [""]
+    open(os.path.join(out_dir, "MONOTONIC-BREACH.txt"), "w").write("\n".join(lines))
+    for b in breaches:
+        print("MONOTONIC BREACH: " + b, file=sys.stderr)
+    sys.exit(1)
+print("monotonic: consistent with " + src)
+PYEOF
 
 # ---- retention: newest KEEP_DAILY, plus newest archive of each of the last KEEP_WEEKLY weeks
 python3 - "$DEST" "$KEEP_DAILY" "$KEEP_WEEKLY" <<'PY'
