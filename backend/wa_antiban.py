@@ -93,16 +93,15 @@ _TARGET_HASH_SECRET = (
     os.getenv("WA_TARGET_HASH_SECRET")
     or os.getenv("TSAP_AUTH_SECRET")
     or os.getenv("JWT_SECRET")
-    or "local-wa-target-hash-key"
+    or ""
 ).encode("utf-8")
-
 
 def _target_key(target: object) -> str:
     """Stable per-recipient key for caps; never store the recipient itself."""
     value = str(target or "").strip()
+    if not _TARGET_HASH_SECRET:
+        raise RuntimeError("A real WhatsApp target-hash key is required.")
     return "target_" + hmac.new(_TARGET_HASH_SECRET, value.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
-
-
 class WhatsAppAntiban:
     """Thread-safe anti-ban state machine (async worker + API రెండు use chesthayi)."""
 

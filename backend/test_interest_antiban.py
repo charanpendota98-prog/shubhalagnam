@@ -21,6 +21,7 @@ os.environ["PUBLISH_DRY_RUN"] = "true"
 os.environ["WA_TEST_FAST"] = "true"
 # Exercise the engine without enabling any real WhatsApp delivery in this suite.
 os.environ["WA_ENABLED"] = "false"
+os.environ["WA_TARGET_HASH_SECRET"] = "anti-ban-test-only-key"
 os.environ["WHATSAPP_MODE"] = "bridge"
 os.environ["WA_BRIDGE_URL"] = "http://localhost:3001"
 os.environ["DEMO_SEED_ENABLED"] = "false"
