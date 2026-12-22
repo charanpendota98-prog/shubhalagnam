@@ -6726,8 +6726,16 @@ ERASURE_NOTICE = {
         {"en": "An account id that holds no personal data", "te": "వ్యక్తిగత వివరాలు ఏమీ లేని ఖాతా id"},
         {"en": "The interest requests themselves, with the note blanked and you shown as \"Removed member\", so the other member's record and the credit audit stay true",
          "te": "interest requests రికార్డులు అలాగే ఉంటాయి — note తొలగించి, మీరు \"Removed member\" గా కనిపిస్తారు; ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి"},
-        {"en": "Payment records with your name and phone, kept for the period tax law requires, in the financial records rather than your profile",
-         "te": "పన్ను చట్టం కోసం ఉంచాల్సిన payment రికార్డులు (పేరు, ఫోన్ తో) — ప్రొఫైల్‌లో కాదు, ఆర్థిక రికార్డుల్లో"},
+        # The financial record keeps the payment, not the person: erasure.py blanks
+        # name and phone from the profile row, and the order rows in paypro.py and
+        # enterprise_sql.py hold order id, tsap id, amount, purpose, plan, provider
+        # reference, status, method and timestamps - no name, no phone. The old
+        # sentence said both were kept, which told the member more was retained than
+        # is. Whether tax law requires the name and phone on that row is a legal
+        # question, not a copy decision: until someone answers it, the sentence
+        # describes the code.
+        {"en": "The financial record of your payments, kept for the period tax law requires: the payment, its amount, its status and its provider reference, against an account id that carries no personal data. Your name and phone number are not kept on it",
+         "te": "పన్ను చట్టం కోసం ఉంచే మీ payment రికార్డులు: ఆ payment, దాని మొత్తం, దాని స్థితి, మరియు provider reference — వ్యక్తిగత వివరాలు ఏమీ లేని ఖాతా id తో. మీ పేరు, ఫోన్ నంబర్ ఆ రికార్డులో ఉంచబడవు"},
         {"en": "One audit line that an account existed and was erased, and when", "te": "ఒక ఖాతా ఉండింది, ఎప్పుడు తొలగించబడింది అనే ఒక audit లైన్"},
     ],
 }
@@ -7007,7 +7015,7 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
                f"{_due_day} (UTC) నాడు మీ డేటా శాశ్వతంగా తొలగించబడుతుంది — పేరు, ఫోన్, ఇమెయిల్, పాస్‌వర్డ్, ప్రొఫైల్ వివరాలు, ఫోటోలు, "
                "registration draft, verification పత్రాలు, మరియు మీరు పంపిన/అందుకున్న interest requests లోని note పాఠ్యం. "
                "ఆ తేది తర్వాత మిగిలేది: ఎటువంటి వ్యక్తిగత వివరాలు లేని ఖాతా id; note తొలగించి, మీరు \"Removed member\" గా కనిపించే interest requests "
-               "(ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి); మరియు పన్ను చట్టం కోసం ఉంచే payment రికార్డులు (పేరు, ఫోన్ తో). "
+               "(ఎదుటి సభ్యుడి రికార్డ్, credit లెక్క నిజంగా ఉండాలి); మరియు పన్ను చట్టం కోసం ఉంచే payment రికార్డులు (మొత్తం, స్థితి, provider reference — మీ పేరు, ఫోన్ వాటిలో ఉండవు). "
                "Credits డబ్బుగా ఇవ్వబడవు; ఖాతా తొలగించాక వాటిని వాడలేరు. "
                f"{_due_day} వరకు sign in చేసి ఖాతాను తిరిగి పొందవచ్చు; ఆ తర్వాత ఆ డేటాను తిరిగి పొందడం సాధ్యం కాదు.")
     elif is_married_here:
@@ -7030,7 +7038,7 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
                "documents, and the note text on the interest requests you sent or received. "
                "What stays after that date: an account id that holds no personal data; your interest requests, with the "
                "note blanked and you shown as \"Removed member\", so the other member's record and the credit audit stay "
-               "true; and your payment records with the name and phone that tax law requires us to keep. "
+               "true; and the financial record of your payments that tax law requires us to keep - the amount, the status and the provider reference against an account id that carries no personal data, with no name and no phone on it. "
                "Credits are not paid out in cash and cannot be used once the account is erased. "
                f"Until {_due_day} you can sign in and restore the account; after that date the data cannot be brought back."
                if intent == "delete" else
@@ -11075,6 +11083,23 @@ async def verify_selfie(file: UploadFile = File(...), tsap_id: str = Form(""), r
             "message_telugu": "🤳 Selfie upload అయింది — staff రివ్యూ పూర్తయ్యాక status update అవుతుంది. ఇది అన్ని profile వివరాలను verify చేయదు."}
 
 
+def _photo_review_departed(user: Optional[dict]) -> bool:
+    """True when this member has left, or asked to be forgotten and is inside the window.
+
+    The review queue is staff looking at a member's face. A member who confirmed
+    "Delete my account" is inside a stated 14-day window in which the account can
+    still be restored - but they have asked to be forgotten, and their pending
+    photographs must not sit in front of reviewers for that window, nor be fetchable
+    by anyone holding a staff key and a tsap_id they saw in yesterday's queue.
+    Erased members are covered too, so a row that survives erasure is still refused.
+    """
+    if not isinstance(user, dict):
+        return False
+    if ERASURE.is_pending(user) or ERASURE.is_erased(user):
+        return True
+    return str(user.get("status") or "").strip().lower() == "deleted"
+
+
 @app.get("/api/admin/photos/pending")
 def admin_photos_pending(request: Request):
     """📸 ADMIN — photo + selfie moderation queue (Layer-2 human review)."""
@@ -11082,6 +11107,12 @@ def admin_photos_pending(request: Request):
     with _PHOTO_REVIEW_LOCK:
         q = []
         for u in DB_USERS:
+            # A member who has left is not a review task. Selecting on the photo status
+            # alone put a departed member's face in front of reviewers for the whole
+            # erasure window, which is the one thing "Delete my account" promises not
+            # to do.
+            if _photo_review_departed(u):
+                continue
             _first = str(u.get("full_name", "")).split()[0] if str(u.get("full_name", "")).split() else ""
             if u.get("photo_status") == "pending":
                 revision = _photo_review_revision(u, "photo")
@@ -11104,6 +11135,12 @@ def admin_photo_content(tsap_id: str, request: Request, kind: str = "photo", rev
         profile = _find_user(str(tsap_id or "").strip().upper())
         if not profile:
             raise HTTPException(404, "Photo not found")
+        # Refused before the revision check, so a correct revision cannot carry a
+        # departed member's image out of here. The message is the same "not found" the
+        # route already gives, because a distinct refusal would confirm that an id
+        # belongs to a member who asked to be forgotten.
+        if _photo_review_departed(profile):
+            raise HTTPException(404, "Pending review media not found")
         media_kind = str(kind or "photo").strip().lower()
         if media_kind == "photo":
             status, media_url = profile.get("photo_status"), profile.get("photo_url")
