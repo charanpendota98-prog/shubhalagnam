@@ -433,7 +433,7 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         return {"success": True, "ticket": rec}
 
     @router.post("/api/complaints")
-    def api_public_complaint(payload: dict, request: Request = None):
+    def api_public_complaint(payload: dict, request: Request):
         """Raise a complaint without an account, and get a reference back.
 
         The member route above needs a session, which is correct for a member asking
@@ -494,8 +494,10 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         else:
             en = "We saved your complaint. Keep reference %s. Without a phone number or email, we have no way to reply." % tid
             te = "మీ ఫిర్యాదు మా దగ్గరికి వచ్చింది. ఈ నంబర్ రాసుకోండి: %s. ఫోన్ లేదా ఈమెయిల్ ఇవ్వలేదు కాబట్టి మీకు రిప్లై ఇవ్వలేం." % tid
-        return {"success": True, "reference": tid, "duplicate": reason == "duplicate",
-                "contact_reachable": reachable, "message": {"en": en, "te": te}}
+        return JSONResponse({"success": True, "reference": tid, "duplicate": reason == "duplicate",
+                             "contact_reachable": reachable, "message": {"en": en, "te": te},
+                             "copy": {"subject": rec["subject"], "message": rec["messages"][0]["text"]}},
+                            headers={"Cache-Control": "no-store"})
 
     @router.get("/api/support/tickets/{tsap_id}")
     def api_member_support_tickets(tsap_id: str, request: Request = None):
@@ -517,8 +519,9 @@ def build_ecosystem_router(ctx: Dict[str, Callable[..., Any] | Any]) -> APIRoute
         ok, msg, rec = ECOSYSTEM3.reply_support_ticket(
             ticket_id,
             reply_text=str(d.get("reply", "")),
-            responder=str(d.get("responder") or role),
+            responder=str(role),
             status=str(d.get("status", "answered")),
+            public_action=str(d.get("public_action", "save_note")),
         )
         if not ok:
             raise HTTPException(503 if "could not be saved" in msg else 400, msg)

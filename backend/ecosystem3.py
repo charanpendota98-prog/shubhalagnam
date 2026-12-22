@@ -1638,12 +1638,7 @@ def normalize_complaint_contact(raw: Any) -> Tuple[str, str]:
 
 
 def complaint_ip_key(ip: str) -> str:
-    """A stable, non-reversible label for the sender's network.
-
-    Kept so staff can see that twenty complaints came from one place, without the
-    ticket holding an address. Peppered with a fixed string so a stored key cannot
-    be turned back into an address by hashing the whole IPv4 space.
-    """
+    """A pseudonymous network label for the short duplicate window."""
     return hashlib.sha256(("mv-complaint:" + str(ip or "")).encode("utf-8")).hexdigest()[:16]
 
 
@@ -1684,8 +1679,9 @@ def create_public_complaint(
                 (bool(value) and existing.get("contact") == value)
                 or (not value and bool(ip_key) and existing.get("ip_key") == ip_key)
             )
-            if same_sender:
-                return True, "duplicate", dict(existing)
+            if (same_sender and existing.get("subject") == subj and existing.get("profile_reference") == ref
+                    and (existing.get("messages") or [{}])[0].get("text") == msg):
+                return True, "duplicate", copy.deepcopy(existing)
         rec = {
             "ticket_id": f"CMP-{now_dt.strftime('%y%m%d')}-{secrets.token_hex(3).upper()}",
             "source": "public",
@@ -1708,7 +1704,7 @@ def create_public_complaint(
             "ip_key": str(ip_key or "")[:32],
             "fingerprint": fingerprint,
             "messages": [{"sender": "public", "author": "public", "text": msg, "at": now}],
-            "complaint_copy": {"status": "pending" if kind == "email" else "shown_on_screen", "at": now},
+            "complaint_copy": {"status": "returned_in_receipt", "at": now},
             "reply_delivery": {},
         }
         tickets.append(rec)
@@ -1719,72 +1715,7 @@ def create_public_complaint(
         if not saved:
             tickets.remove(rec)
             return False, "could not be saved", {}
-        created = dict(rec)
-
-    # Outside the lock: a copy of the complaint as recorded (rule 4(5), Consumer
-    # Protection (E-Commerce) Rules, 2020). It only goes to an address the person
-    # typed, and a copy that cannot be sent never fails the complaint.
-    if kind == "email":
-        copy_state = send_complaint_copy_email(created, value)
-        with _LOCK:
-            state = _ensure_loaded()
-            for t in state["support_tickets"]:
-                if t.get("ticket_id") == created.get("ticket_id"):
-                    t["complaint_copy"] = copy_state
-                    created["complaint_copy"] = copy_state
-                    break
-            try:
-                save_state()
-            except Exception:
-                pass
-    return True, "created", created
-
-
-def _public_reply_body(rec: Dict[str, Any], reply_text: str) -> str:
-    first = ""
-    msgs = rec.get("messages") or []
-    if msgs:
-        first = str(msgs[0].get("text") or "")
-    return (
-        f"This is a reply to the complaint you sent to Mana Vivaha.\n\n"
-        f"Reference: {rec.get('ticket_id')}\n"
-        f"Subject: {rec.get('subject')}\n\n"
-        "Your complaint, as we recorded it:\n"
-        f"{first}\n\n"
-        "Our reply:\n"
-        f"{reply_text}\n\n"
-        "If this reply does not answer your complaint, reply to this email quoting the reference "
-        "and we will look again.\n\n"
-        "- Mana Vivaha\n"
-    )
-
-
-def deliver_public_reply(rec: Dict[str, Any], reply_text: str) -> Dict[str, Any]:
-    """Send a staff reply to the person who complained, and say what happened.
-
-    A public complaint has no account to read a reply in, so a reply that never
-    leaves the building is not a reply. Never raises: the outcome is written on the
-    ticket so staff can see whether the person actually has it, and a phone-only
-    contact is recorded as a call to make rather than counted as answered.
-    """
-    kind = str(rec.get("contact_kind") or "")
-    contact = str(rec.get("contact") or "")
-    at = _utc_iso()
-    if kind == "email" and contact:
-        try:
-            from email_channel import send_email
-            res = send_email(contact, f"Reply to your complaint {rec.get('ticket_id')}",
-                             _public_reply_body(rec, reply_text))
-        except Exception as exc:  # noqa: BLE001 - a send failure must not undo the reply
-            return {"status": "failed", "channel": "email", "at": at, "detail": str(exc)[:120]}
-        out = {"status": "sent" if (res or {}).get("ok") else "failed", "channel": "email", "at": at}
-        if out["status"] != "sent":
-            out["detail"] = str((res or {}).get("detail") or "")[:120]
-        return out
-    if kind == "phone" and contact:
-        return {"status": "call_required", "channel": "phone", "at": at}
-    return {"status": "no_route", "channel": "", "at": at}
-
+        return True, "created", copy.deepcopy(rec)
 
 
 def _complaint_copy_body(rec: Dict[str, Any]) -> str:
@@ -1931,7 +1862,7 @@ def list_admin_tickets(status_filter: str = "open") -> List[Dict[str, Any]]:
         return [dict(t) for t in sorted(rows, key=lambda t: str(t.get("updated_at", "")), reverse=True)]
 
 
-def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status: str = "answered") -> Tuple[bool, str, Dict[str, Any]]:
+def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status: str = "answered", public_action: str = "save_note") -> Tuple[bool, str, Dict[str, Any]]:
     txt = clean(reply_text, 1000, "reply_text", allow_newlines=True)
     if len(txt) < 3:
         return False, "Reply text required.", {}
@@ -1946,7 +1877,16 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
         previous = json.loads(json.dumps(rec))
         now = _utc_iso()
         is_public = rec.get("source") == "public"
-        rec["status"] = "open" if is_public else st
+        if is_public:
+            if public_action not in ("save_note", "record_call", "close_reviewed"):
+                return False, "Unsupported complaint action.", {}
+            if public_action == "record_call" and rec.get("contact_kind") != "phone":
+                return False, "This complaint has no phone contact.", {}
+            rec["status"] = "closed" if public_action == "close_reviewed" else "open"
+        else:
+            if public_action != "save_note":
+                return False, "This action is only for a public complaint.", {}
+            rec["status"] = st
         rec["updated_at"] = now
         reply = {
             "sender": "staff",
@@ -1954,9 +1894,13 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             "text": txt,
             "at": now,
         }
-        rec.setdefault("messages", []).append(reply)
         if is_public:
-            rec["reply_delivery"] = {"status": "pending", "at": now}
+            # Staff record what happened; nothing is sent or marked delivered here.
+            reply["action"] = public_action
+            rec["reply_delivery"] = {"status": {
+                "save_note": "not_sent", "record_call": "call_recorded", "close_reviewed": "reviewed_no_delivery_claim",
+            }[public_action], "at": now}
+        rec.setdefault("messages", []).append(reply)
         try:
             saved = save_state()
         except Exception:
@@ -1965,25 +1909,6 @@ def reply_support_ticket(ticket_id: str, reply_text: str, responder: str, status
             rec.clear()
             rec.update(previous)
             return False, "Support reply could not be saved. Please retry.", {}
-        if not is_public:
-            return True, st, dict(rec)
-        saved_rec = copy.deepcopy(rec)
-
-    delivery = deliver_public_reply(saved_rec, txt)
-    with _LOCK:
-        # A later reply owns the current state. A slow provider response for
-        # an earlier reply must not overwrite that newer attempt or close it.
-        if rec["messages"][-1] is reply:
-            pending = rec["reply_delivery"]
-            rec["reply_delivery"] = delivery
-            rec["status"] = st if delivery.get("status") == "sent" else "open"
-            try:
-                saved = save_state()
-            except Exception:
-                saved = False
-            if not saved:
-                rec["reply_delivery"] = pending
-                rec["status"] = "open"
         return True, rec["status"], copy.deepcopy(rec)
 
 

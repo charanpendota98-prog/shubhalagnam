@@ -193,7 +193,7 @@ export default function EcosystemAdminQueues() {
     } finally { appealPending.current = false; setAppealBusy(false); }
   };
 
-  const replyTicket = async (ticketId: string) => {
+  const replyTicket = async (ticketId: string, action: "save_note" | "record_call" | "close_reviewed" = "save_note") => {
     const msg = (replyText[ticketId] || "").trim();
     if (!msg) return;
     setFlash("");
@@ -203,7 +203,7 @@ export default function EcosystemAdminQueues() {
         method: "POST",
         headers: { ...authHeaders(true), "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ reply: msg, status: "closed" }),
+        body: JSON.stringify({ reply: msg, status: "closed", public_action: action }),
       });
       const data = await readApiJson(r);
       if (!r.ok || data.success !== true || data.ticket?.ticket_id !== ticketId) {
@@ -212,15 +212,12 @@ export default function EcosystemAdminQueues() {
         return;
       }
       const delivery = data.ticket.reply_delivery?.status;
-      if (delivery === "call_required") {
-        setFlash(te ? "గమనిక సేవ్ అయింది. ఇంకా ఫోన్ చెయ్యాలి. టికెట్ తెరిచే ఉంది." : "Note saved. A staff call is still needed; the ticket is open.");
-      } else if (delivery === "no_route") {
-        setFlash(te ? "గమనిక సేవ్ అయింది. రిప్లై ఇవ్వడానికి ఫోన్ లేదా ఈమెయిల్ లేదు." : "Note saved. No reply contact was provided; the ticket is open.");
-      } else if (data.ticket.status !== "closed") {
-        setReplyFailed(true);
-        setFlash(te ? "సమాధానం సేవ్ అయింది. పంపినట్టు నిర్ధారణ లేదు. టికెట్ తెరిచే ఉంది." : "Reply saved, but sending was not confirmed. The ticket is open.");
-      } else if (delivery === "sent") {
-        setFlash(te ? "ఈమెయిల్ పంపే సర్వీస్ సమాధానాన్ని తీసుకుంది. టికెట్ క్లోజ్ అయింది." : "The email provider accepted the reply. Ticket closed.");
+      if (delivery === "call_recorded") {
+        setFlash(te ? "మీరు చేసిన కాల్ వివరాలు సేవ్ అయ్యాయి. టికెట్ తెరిచే ఉంది." : "Call note saved. The ticket remains open.");
+      } else if (delivery === "reviewed_no_delivery_claim") {
+        setFlash(te ? "చూసినట్టు నమోదు చేసి టికెట్ మూసేశాం. సమాధానం పంపలేదు." : "Closed as reviewed. No message was sent.");
+      } else if (delivery === "not_sent") {
+        setFlash(te ? "గమనిక సేవ్ అయింది. సమాధానం పంపలేదు." : "Internal note saved. No message was sent.");
       } else {
         setFlash(te ? `✅ సమాధానం సేవ్ అయింది, టికెట్ క్లోజ్ అయింది: ${ticketId}` : `✅ Reply saved and ticket closed: ${ticketId}`);
       }
@@ -459,13 +456,23 @@ export default function EcosystemAdminQueues() {
                   <input
                     value={replyText[t.ticket_id] || ""}
                     onChange={(e) => setReplyText({ ...replyText, [t.ticket_id]: e.target.value })}
-                    placeholder={te ? "సభ్యునికి reply…" : "Reply to member…"}
-                    aria-label="Support reply"
+                    placeholder={isPublicComplaint(t) ? (te ? "మీరు ఏం చేశారో రాయండి" : "Record what you did") : (te ? "సభ్యునికి reply…" : "Reply to member…")}
+                    aria-label={isPublicComplaint(t) ? (te ? "సిబ్బంది గమనిక" : "Staff note") : "Support reply"}
                     className="flex-1 rounded-lg border px-2 py-1 text-xs"
                   />
-                  <button type="button" onClick={() => void replyTicket(t.ticket_id)} className="rounded-lg bg-[#7A0C2E] px-3 py-1 font-bold text-white">
-                    {te ? "సమాధానం పంపి క్లోజ్ చేయండి" : "Send & Close"}
+                  <button type="button" onClick={() => void replyTicket(t.ticket_id)} className="min-h-11 rounded-lg bg-[#7A0C2E] px-3 py-1 font-bold text-white">
+                    {isPublicComplaint(t) ? (te ? "గమనిక సేవ్ చెయ్యండి" : "Save internal note") : (te ? "సమాధానం పంపి క్లోజ్ చేయండి" : "Send & Close")}
                   </button>
+                  {isPublicComplaint(t) && t.contact_kind === "phone" && (
+                    <button type="button" onClick={() => void replyTicket(t.ticket_id, "record_call")} className="min-h-11 rounded-lg border px-3 py-1 font-bold">
+                      {te ? "చేసిన కాల్ నమోదు చెయ్యండి" : "Log a call made"}
+                    </button>
+                  )}
+                  {isPublicComplaint(t) && (
+                    <button type="button" onClick={() => void replyTicket(t.ticket_id, "close_reviewed")} className="min-h-11 rounded-lg border px-3 py-1 font-bold">
+                      {te ? "చూసినట్టు నమోదు చేసి మూసెయ్యండి" : "Close as reviewed (no message)"}
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

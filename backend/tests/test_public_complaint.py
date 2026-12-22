@@ -12,8 +12,7 @@ gap, and on the parts that make it worth having rather than decorative:
     list or be answered with member data;
   * the abuse controls actually fire: honeypot, typo refusal, minimum substance,
     duplicate suppression, the per-IP rule and the global ceiling;
-  * a reply reaches an email contact, is recorded as a call to make for a phone
-    contact, and says so plainly when the person gave no contact at all.
+  * no public complaint content is emailed; staff can log a call or close as reviewed.
 """
 from __future__ import annotations
 
@@ -158,7 +157,7 @@ def test_no_contact_is_allowed_and_the_reply_says_there_is_no_way_back(client):
     assert "no way to reply" in body["message"]["en"]
     ticket = next(t for t in E.list_admin_tickets("all") if t["ticket_id"] == body["reference"])
     assert ticket["reachable"] is False
-    assert ticket["complaint_copy"]["status"] == "shown_on_screen"
+    assert ticket["complaint_copy"]["status"] == "returned_in_receipt"
 
 
 def test_the_same_complaint_twice_is_one_ticket(client):
@@ -169,65 +168,38 @@ def test_the_same_complaint_twice_is_one_ticket(client):
     assert len(E.list_admin_tickets("all")) == 1
 
 
-def test_the_copy_of_the_complaint_is_emailed_to_a_given_address(client, monkeypatch):
+def test_public_copy_is_only_in_receipt_and_staff_note_sends_no_mail(client, monkeypatch):
     sent = []
-
-    def fake_send(to, subject, text):
-        sent.append((to, subject, text))
-        return {"ok": True, "channel": "email", "detail": "mock_sent"}
-
-    monkeypatch.setattr(email_channel, "send_email", fake_send)
-    body = client.post("/api/complaints", json=_complaint()).json()
-    assert len(sent) == 1
-    to, subject, text = sent[0]
-    assert to == "person@example.com"
-    assert body["reference"] in subject and body["reference"] in text
-    # Rule 4(5): the copy is the complaint as recorded, in the person's own words.
-    assert _complaint()["message"] in text
-    ticket = next(t for t in E.list_admin_tickets("all") if t["ticket_id"] == body["reference"])
-    assert ticket["complaint_copy"]["status"] == "sent"
-
-
-def test_a_staff_reply_reaches_an_email_contact(client, monkeypatch):
-    sent = []
-
-    def fake_send(to, subject, text):
-        sent.append((to, subject, text))
-        return {"ok": True, "channel": "email", "detail": "mock_sent"}
-
-    monkeypatch.setattr(email_channel, "send_email", fake_send)
+    monkeypatch.setattr(email_channel, "send_email", lambda *args: sent.append(args))
     made = client.post("/api/complaints", json=_complaint()).json()
-    sent.clear()
-    r = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
-                    json={"reply": "Your account is unblocked. Please try signing in again.", "status": "closed"},
-                    headers=ADMIN)
-    assert r.status_code == 200, r.text
-    assert r.json()["ticket"]["reply_delivery"]["status"] == "sent"
-    assert len(sent) == 1
-    to, subject, text = sent[0]
-    assert to == "person@example.com"
-    assert made["reference"] in subject and made["reference"] in text
-    assert "Your account is unblocked" in text
+    assert made["copy"] == {"subject": _complaint()["subject"], "message": _complaint()["message"]}
+    row = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
+                      json={"reply": "A private staff note.", "status": "closed"}, headers=ADMIN).json()["ticket"]
+    assert row["status"] == "open" and row["reply_delivery"]["status"] == "not_sent"
+    assert sent == []
 
 
-def test_a_reply_to_a_phone_contact_is_recorded_as_a_call_to_make(client):
+def test_phone_staff_call_and_review_closure_are_distinct(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(email_channel, "send_email", lambda *args: sent.append(args))
     made = client.post("/api/complaints", json=_complaint(contact="+91 98765 43210")).json()
-    r = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
-                    json={"reply": "We tried to call you and will try again today.", "status": "answered"},
-                    headers=ADMIN)
-    assert r.status_code == 200, r.text
-    assert r.json()["ticket"]["reply_delivery"]["status"] == "call_required"
-    assert r.json()["ticket"]["status"] == "open"
+    url = f"/api/admin/support/tickets/{made['reference']}/reply"
+    payload = {"reply": "Called, no answer.", "public_action": "record_call"}
+    assert client.post(url, json=payload).status_code in (401, 403)
+    logged = client.post(url, json=payload, headers=ADMIN).json()["ticket"]
+    assert logged["status"] == "open" and logged["reply_delivery"]["status"] == "call_recorded"
+    closed = client.post(url, json={"reply": "Reviewed; no further action.", "public_action": "close_reviewed"}, headers=ADMIN).json()["ticket"]
+    assert closed["status"] == "closed" and closed["reply_delivery"]["status"] == "reviewed_no_delivery_claim"
+    assert sent == []
 
 
-def test_a_reply_to_a_complaint_with_no_contact_says_there_is_no_route(client):
+def test_no_contact_can_be_reviewed_but_not_logged_as_a_call(client):
     made = client.post("/api/complaints", json=_complaint(contact="")).json()
-    r = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
-                    json={"reply": "Recorded and looked at.", "status": "closed"},
-                    headers=ADMIN)
-    assert r.status_code == 200, r.text
-    assert r.json()["ticket"]["reply_delivery"]["status"] == "no_route"
-    assert r.json()["ticket"]["status"] == "open"
+    url = f"/api/admin/support/tickets/{made['reference']}/reply"
+    r = client.post(url, json={"reply": "Synthetic staff note", "public_action": "record_call"}, headers=ADMIN)
+    assert r.status_code == 400
+    row = client.post(url, json={"reply": "Reviewed report with no return contact.", "public_action": "close_reviewed"}, headers=ADMIN).json()["ticket"]
+    assert row["status"] == "closed" and row["reply_delivery"]["status"] == "reviewed_no_delivery_claim"
 
 
 def test_the_per_ip_rule_refuses_the_sixth_complaint_in_an_hour(client, monkeypatch):
@@ -259,13 +231,11 @@ def test_the_global_ceiling_stops_a_flood_from_many_addresses(client, monkeypatc
 
 
 
-def test_provider_refusal_keeps_ticket_in_open_queue_after_reload(client, monkeypatch):
-    monkeypatch.setattr(email_channel, "send_email", lambda *args: {"ok": False, "detail": "test refusal"})
+def test_review_closure_save_failure_leaves_ticket_open(client, monkeypatch):
     made = client.post("/api/complaints", json=_complaint()).json()
+    monkeypatch.setattr(E, "save_state", lambda: False)
     r = client.post(f"/api/admin/support/tickets/{made['reference']}/reply",
-                    json={"reply": "A staff reply about your complaint.", "status": "closed"}, headers=ADMIN)
-    assert r.status_code == 200, r.text
-    assert r.json()["ticket"]["reply_delivery"]["status"] == "failed"
+                    json={"reply": "A staff note about the review.", "public_action": "close_reviewed"}, headers=ADMIN)
+    assert r.status_code == 503, r.text
     monkeypatch.setattr(E, "_LOADED_PATH", None)
-    rows = E.list_admin_tickets("open")
-    assert [(t["ticket_id"], t["reply_delivery"]["status"]) for t in rows] == [(made["reference"], "failed")]
+    assert [t["ticket_id"] for t in E.list_admin_tickets("open")] == [made["reference"]]

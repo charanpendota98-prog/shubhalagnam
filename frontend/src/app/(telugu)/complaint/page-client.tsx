@@ -41,7 +41,7 @@ export default function ComplaintPageClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldError, setFieldError] = useState<"subject" | "message" | null>(null);
-  const [result, setResult] = useState<{ reference: string; message: string } | null>(null);
+  const [result, setResult] = useState<{ reference: string; message: string; copy?: { subject: string; message: string } } | null>(null);
   const referenceRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -67,7 +67,9 @@ export default function ComplaintPageClient() {
       const data = await readApiJson(response);
       const reference = complaintReference(data);
       if (response.ok && reference) {
-        setResult({ reference, message: complaintMessage(data, te) });
+        const copy = typeof data.copy?.subject === "string" && typeof data.copy?.message === "string"
+          ? { subject: data.copy.subject, message: data.copy.message } : undefined;
+        setResult({ reference, message: complaintMessage(data, te), copy });
         return;
       }
       if (response.status === 429) {
@@ -119,6 +121,13 @@ export default function ComplaintPageClient() {
               : "Keep this reference number. It is how we find your complaint."}
           </p>
           {result.message ? <p className="mt-3 text-sm">{result.message}</p> : null}
+          {result.copy && (
+            <div className="mt-4 rounded-xl border border-emerald-200 bg-white p-4 text-sm">
+              <h2 className="font-bold">{te ? "మీరు పంపిన ఫిర్యాదు" : "Your complaint as recorded"}</h2>
+              <p className="mt-2 break-words font-semibold">{result.copy.subject}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words">{result.copy.message}</p>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => {
