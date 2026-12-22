@@ -307,17 +307,18 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
 
 /** Rows that are branch plus parent, joined by us rather than quoted from a source. */
 export const COMPOSED: ReadonlySet<string> = new Set([
-  "Niyogi Brahmin (Nandavarika)",
-  "Vaidiki Brahmin (Kasalanadu)",
   "Vaidiki Brahmin (Mulakanadu)",
-  "Vaidiki Brahmin (Telaganya)",
   "Vaidiki Brahmin (Velanadu)",
   "Vaidiki Brahmin (Venginadu)",
   // Chitteti, Deshathi, Motati and Neravati were composed when this set was written and
   // are not any more: their values are the branch word on its own, each attested in a
   // source, so nothing of ours is in the string. They came out because the category
-  // stopped being true of them, not because the risk changed. What is left here is where
-  // we joined the branch to రెడ్డి.
+  // stopped being true of them, not because the risk changed.
+  // Niyogi Brahmin (Nandavarika) and Vaidiki Brahmin (Kasalanadu) came out on 22 December
+  // for the same reason: a Telugu source prints each string whole. Vaidiki Brahmin
+  // (Telaganya) came out because its join asserted a relation the source does not state,
+  // so that row prints English. A row may only be here if the backend set has it too;
+  // backend/test_subcommunity_labels.py compares the two sets by name.
   "Gudati Reddy",
   "Pakanati Reddy",
   "Pedakanti Reddy",
