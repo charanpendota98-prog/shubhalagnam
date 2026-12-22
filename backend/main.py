@@ -4172,7 +4172,25 @@ async def register(
             })
         _staff_hints: dict = {}
         photo_data = await photo_file.read(5 * 1024 * 1024 + 1)
-        photo_verdict = validate_photo(photo_data, photo_file.filename or "")
+        # The brightness and glare checks measure the subject, not the frame, so they
+        # need to know where the subject is. The face check already computes that box,
+        # so it runs here - ONCE - and its verdict is reported below in exactly the
+        # place it was reported before. What the member is told first does not change;
+        # only the region the two checks look at does. If the face check cannot run,
+        # there is no box and validate_photo falls back to the middle of the frame,
+        # which is what it did for every photo until now.
+        try:
+            _face_verdict_early = await run_in_threadpool(check_photo_face, photo_data)
+        except Exception:  # the checker handles its own errors; this is belt and braces
+            _face_verdict_early = None
+        _face_box = ((_face_verdict_early or {}).get("checks") or {}).get("face_box")
+        photo_verdict = validate_photo(photo_data, photo_file.filename or "", face_box=_face_box)
+        # Which region the brightness and glare checks looked at is diagnostic, so it
+        # goes to the staff record and the reject log and NOT into the checks map: a
+        # refused member reads that map back, and internal vocabulary in front of a
+        # member is a credibility leak even when the value is harmless.
+        if _face_box:
+            _staff_hints["photo_subject_region"] = "face_box"
         if not photo_verdict["ok"]:
             raise HTTPException(422, {
                 "reason": photo_verdict["reason"],
@@ -4185,7 +4203,8 @@ async def register(
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
             photo_reject_log.log_reject(text_verdict["reason"],
-                                        {**photo_verdict.get("checks", {}), **text_verdict.get("checks", {})},
+                                        {**photo_verdict.get("checks", {}), **text_verdict.get("checks", {}),
+                                         "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
                                         stage="text")
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
@@ -4196,10 +4215,14 @@ async def register(
                 "checks": {**photo_verdict["checks"], **text_verdict["checks"]},
             })
         photo_verdict["checks"].update(text_verdict["checks"])
-        face_verdict = await run_in_threadpool(check_photo_face, photo_data)
+        # The verdict computed before validation is reused here, so the face check
+        # still runs exactly once per upload and the order the member hears things in
+        # is unchanged: photo quality, then text, then face.
+        face_verdict = _face_verdict_early or await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"]:
             photo_reject_log.log_reject(face_verdict["reason"],
-                                        {**photo_verdict.get("checks", {}), **face_verdict.get("checks", {})},
+                                        {**photo_verdict.get("checks", {}), **face_verdict.get("checks", {}),
+                                         "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
                                         stage="face")
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
