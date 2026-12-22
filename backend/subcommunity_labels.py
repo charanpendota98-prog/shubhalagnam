@@ -124,7 +124,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Veerasaiva Jangam": "వీరశైవ జంగం",
     },
     "Kalinga": {
-        "Buragam Kalinga": "Buragam Kalinga",  # open: sources disagree, English until the owner answers
+        "Buragam Kalinga": "బోరగాన కాళింగ",  # open: sources disagree, English until the owner answers
         "Pandava Kalinga": "Pandava Kalinga",  # no Telugu source yet
     },
     "Kamma": {
@@ -145,7 +145,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Koppula Velama": "కొప్పుల వెలమ",
     },
     "Koya": {
-        "Gutti Koya": "Gutti Koya",  # open: sources disagree, English until the owner answers
+        "Gutti Koya": "గుత్తికోయ",  # open: sources disagree, English until the owner answers
         "Koitur": "Koitur",  # no Telugu source yet
         "Raja Koya": "రాచకోయ",
     },
@@ -238,12 +238,12 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Reddy": {
         "Ayodhyanagar Reddy": "అయోధ్య రెడ్డి",
-        "Chitteti Reddy": "Chitteti Reddy",  # open: sources disagree, English until the owner answers
-        "Deshathi Reddy": "Deshathi Reddy",  # open: sources disagree, English until the owner answers
+        "Chitteti Reddy": "చిట్టెపు",  # open: sources disagree, English until the owner answers
+        "Deshathi Reddy": "దేసట్టి",  # open: sources disagree, English until the owner answers
         "Ganjam Reddy": "Ganjam Reddy",  # no Telugu source yet
         "Gudati Reddy": "గుడాటి రెడ్డి",  # composed: branch + parent, our construction
         "Konda Reddy": "కొండ రెడ్డి",
-        "Motati Reddy": "Motati Reddy",  # open: sources disagree, English until the owner answers
+        "Motati Reddy": "మోటాటి",  # open: sources disagree, English until the owner answers
         "Neravati Reddy": "Neravati Reddy",  # open: sources disagree, English until the owner answers
         "Pakanati Reddy": "పాకనాటి రెడ్డి",  # composed: branch + parent, our construction
         "Pedakanti Reddy": "పెడకంటి రెడ్డి",  # composed: branch + parent, our construction
