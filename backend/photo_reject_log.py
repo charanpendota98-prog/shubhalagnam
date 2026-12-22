@@ -52,7 +52,7 @@ _KEPT_CHECKS = (
     "measure_w", "measure_h",
 )
 
-FIELDS = ("ts", "outcome", "reason", "surface", "member", "photo", "checks")
+FIELDS = ("ts", "outcome", "reason", "surface", "stage", "member", "photo", "checks")
 
 
 def log_path(path=None) -> Path:
@@ -77,8 +77,8 @@ def _digest(photo_bytes) -> str | None:
 
 
 def record(reason: str | None = None, checks: dict | None = None, *, surface: str = "unknown",
-           member_id: str | None = None, photo_bytes=None, outcome: str | None = None,
-           path=None) -> dict | None:
+           stage: str | None = None, member_id: str | None = None, photo_bytes=None,
+           outcome: str | None = None, path=None) -> dict | None:
     """Append one attempt. Returns the record written, or None if it could not be.
 
     `outcome` is "accepted" or "refused". When it is not given it is inferred from the
@@ -95,6 +95,7 @@ def record(reason: str | None = None, checks: dict | None = None, *, surface: st
         "outcome": outcome,
         "reason": None if outcome == "accepted" else reason,
         "surface": str(surface or "unknown"),
+        "stage": str(stage) if stage else None,
         "member": str(member_id) if member_id else None,
         "photo": _digest(photo_bytes),
         "checks": {k: checks[k] for k in _KEPT_CHECKS if k in checks},

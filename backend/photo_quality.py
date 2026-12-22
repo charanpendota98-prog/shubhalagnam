@@ -21,8 +21,8 @@ FACE_MIN_FRAC = 0.12       # face box width / image width, and height / image he
 DUP_MAX_DISTANCE = 6       # dHash bits (of 64). UNCALIBRATED for false positives: see main._photo_dup_check
 
 _MSG = {
- 'FACE_BLURRY': ('The face in this photo is blurry. Choose a photo where your face is sharp and in focus.',
-                 'ఈ ఫోటోలో ముఖం బ్లర్‌గా ఉంది. మీ ముఖం స్పష్టంగా, ఫోకస్‌లో ఉన్న ఫోటోను ఎంచుకోండి.'),
+ 'FACE_BLURRY': ("The face isn't clear in this photo. Take a new one in good light, hold the phone steady, and check that the face is sharp before you send it. A different photo works too.",
+                 'ఈ ఫోటోలో ముఖం స్పష్టంగా లేదు. మంచి వెలుతురులో కొత్త ఫోటో తీయండి. తీసేటప్పుడు ఫోన్ కదలకుండా పట్టుకోండి. ముఖం బాగా కనిపిస్తుందా అని చూసుకుని పంపండి. వేరే ఫోటో పంపినా పర్వాలేదు.'),
  'FACE_TOO_SMALL': ('Your face is too small in this photo. Choose a closer portrait where your face fills more of the frame.',
                     'ఈ ఫోటోలో మీ ముఖం చాలా చిన్నగా ఉంది. ముఖం ఎక్కువగా కనిపించే దగ్గరి ఫోటోను ఎంచుకోండి.'),
  'FACE_CHECK_UNAVAILABLE': ('Our photo check could not run just now - that is a fault on our side, not a problem with your photo. Your form is still here. Please try again in a few minutes. Your photo has not been approved.',

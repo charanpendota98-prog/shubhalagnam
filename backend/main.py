@@ -4247,7 +4247,7 @@ async def register(
             photo_reject_log.record(text_verdict["reason"],
                                     {**photo_verdict.get("checks", {}), **text_verdict.get("checks", {}),
                                      "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
-                                    surface="register", photo_bytes=photo_data)
+                                    surface="register", stage="text", photo_bytes=photo_data)
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
                 "message_en": text_verdict["en"],
@@ -4265,7 +4265,7 @@ async def register(
             photo_reject_log.record(face_verdict["reason"],
                                     {**photo_verdict.get("checks", {}), **face_verdict.get("checks", {}),
                                      "photo_subject_region": "face_box" if _face_box else "frame_fallback"},
-                                    surface="register", photo_bytes=photo_data)
+                                    surface="register", stage="face", photo_bytes=photo_data)
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
                 "message_telugu": face_verdict["te"], "en": face_verdict["en"], "te": face_verdict["te"],
