@@ -10,13 +10,30 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 // with external_status_checked=false (live links unverified), so no number is stated
 // until the channel directory is verified live.
 import { useLang } from "@/lib/lang";
-import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "19 Dec 2026";
+
+// Section titles live here, in page order, so the section index can be
+// rendered in the first paint from the same list the sections use.
+const SECTIONS: ReadonlyArray<{ te: string; en: string }> = [
+  { te: "1. ఈ సేవ ఏంటి", en: "1. What this service is" },
+  { te: "2. ఎవరు join అవ్వచ్చు (Eligibility)", en: "2. Eligibility (who can join)" },
+  { te: "3. మీ బాధ్యత (profile & content)", en: "3. Your responsibility (profile & content)" },
+  { te: "4. అధికారిక సంప్రదింపుల పాలసీ (Consent-Driven Requests Policy)", en: "4. Official Consent-Driven Requests Policy" },
+  { te: "5. వీటిని చేస్తే ban అవుతారు (Prohibited conduct)", en: "5. Prohibited conduct (these get you banned)" },
+  { te: "6. ఫీజులు & చెల్లింపులు", en: "6. Fees & payments" },
+  { te: "7. మా పరిమితులు (liability)", en: "7. Our limits (liability)" },
+  { te: "8. ఖాతా నిలిపివేత / రద్దు", en: "8. Account suspend / terminate" },
+  { te: "9. వర్తించే చట్టం & మార్పులు", en: "9. Governing law & changes" },
+  { te: "10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)", en: "10. Referral programme" },
+  { te: "11. ఫిర్యాదులు (Grievances)", en: "11. Grievances" },
+];
 
 export default function TermsPage() {
   const { lang } = useLang();
   const te = lang === "te";
+  const titles = SECTIONS.map((s) => (te ? s.te : s.en));
   return (
     <div className="mv-trust-workspace max-w-3xl mx-auto px-4 py-8 pb-36">
       <h1 className="text-2xl md:text-3xl font-extrabold text-[#7A0C2E] telugu">
@@ -28,9 +45,9 @@ export default function TermsPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex te={te} items={legalIndexItems(titles)} />
 
-      <Section title={te ? "1. ఈ సేవ ఏంటి" : "1. What this service is"}>
+      <Section title={titles[0]}>
         <ul>
           {te ? (
             <>
@@ -52,7 +69,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "2. ఎవరు join అవ్వచ్చు (Eligibility)" : "2. Eligibility (who can join)"}>
+      <Section title={titles[1]}>
         <ul>
           {te ? (
             <>
@@ -76,7 +93,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "3. మీ బాధ్యత (profile & content)" : "3. Your responsibility (profile & content)"}>
+      <Section title={titles[2]}>
         <ul>
           {te ? (
             <>
@@ -96,7 +113,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "4. అధికారిక సంప్రదింపుల పాలసీ (Consent-Driven Requests Policy)" : "4. Official Consent-Driven Requests Policy"}>
+      <Section title={titles[3]}>
         <ul>
           {te ? (
             <>
@@ -118,7 +135,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "5. వీటిని చేస్తే ban అవుతారు (Prohibited conduct)" : "5. Prohibited conduct (these get you banned)"}>
+      <Section title={titles[4]}>
         <ul>
           {te ? (
             <>
@@ -140,7 +157,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "6. ఫీజులు & చెల్లింపులు" : "6. Fees & payments"}>
+      <Section title={titles[5]}>
         <ul>
           {te ? (
             <>
@@ -162,7 +179,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "7. మా పరిమితులు (liability)" : "7. Our limits (liability)"}>
+      <Section title={titles[6]}>
         <ul>
           {te ? (
             <>
@@ -184,7 +201,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "8. ఖాతా నిలిపివేత / రద్దు" : "8. Account suspend / terminate"}>
+      <Section title={titles[7]}>
         <ul>
           {te ? (
             <>
@@ -204,7 +221,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "9. వర్తించే చట్టం & మార్పులు" : "9. Governing law & changes"}>
+      <Section title={titles[8]}>
         <ul>
           {te ? (
             <>
@@ -222,7 +239,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)" : "10. Referral programme"}>
+      <Section title={titles[9]}>
         <ul data-testid="terms-referral-section">
           {te ? (
             <>
@@ -250,7 +267,7 @@ export default function TermsPage() {
         </ul>
       </Section>
 
-      <Section title={te ? "11. ఫిర్యాదులు (Grievances)" : "11. Grievances"}>
+      <Section title={titles[10]}>
         <ul data-testid="terms-grievance-section">
           {te ? (
             <>
@@ -286,16 +303,10 @@ export default function TermsPage() {
   );
 }
 
-function sectionId(title: string): string {
-  const numbered = title.match(/^\s*(\d+)/);
-  if (numbered) return `sec-${numbered[1]}`;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return slug ? `sec-${slug}` : "";
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}

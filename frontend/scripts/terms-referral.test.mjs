@@ -35,12 +35,61 @@ export function namesOfficer(text) {
 const referralBlock = sectionBetween(terms, 'data-testid="terms-referral-section"', 'data-testid="terms-grievance-section"');
 const grievanceBlock = sectionBetween(terms, 'data-testid="terms-grievance-section"', "</Section>");
 
+// The section titles live in one per-page array that feeds both the headings and
+// the index, so this asserts the CONTENT of that array rather than the shape of a
+// JSX literal. A regex against `<Section title={te ? ...}>` proved only that a
+// string was in a file: it passed on any page whose source happened to contain it,
+// and it broke the moment the titles moved, without a word of copy changing.
+const sectionsBlock = () => {
+  const start = terms.indexOf("const SECTIONS");
+  assert.ok(start > -1, "terms has no SECTIONS array");
+  const end = terms.indexOf("];", start);
+  assert.ok(end > start, "SECTIONS array is not terminated");
+  return terms.slice(start, end);
+};
+
+const SECTION_ENTRY = /\{\s*te:\s*"((?:[^"\\]|\\.)*)",\s*en:\s*"((?:[^"\\]|\\.)*)"\s*\}/g;
+export const sectionTitles = (block) =>
+  [...block.matchAll(SECTION_ENTRY)].map((m) => ({ te: m[1], en: m[2] }));
+
+// Read lazily so that a page without the array fails these two assertions rather
+// than aborting every other check in this file at import time.
+const titles = () => sectionTitles(sectionsBlock());
+
+// The Telugu label is Telugu-first ("10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)"),
+// so the check is: the heading's own number, the English term it must carry, and
+// Telugu script present in the Telugu string.
+const isTelugu = (s) => /[\u0C00-\u0C7F]/.test(s);
+
+export function hasSection(entries, position, number, englishTerm) {
+  const entry = entries[position];
+  if (!entry) return false;
+  const enOk = entry.en.startsWith(`${number}. `) && entry.en.includes(englishTerm);
+  const teOk = entry.te.startsWith(`${number}. `) && entry.te.includes(englishTerm) && isTelugu(entry.te);
+  return enOk && teOk;
+}
+
 test("terms has referral programme and grievance sections in both languages", () => {
-  // The Telugu label is Telugu-first now ("10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)"),
-  // so match the section by its number and its English term rather than by the
-  // order the two languages appear in.
-  assert.match(terms, /<Section title=\{te \? "10\. [^"]*Referral programme\)" : "10\. Referral programme"\}>/);
-  assert.match(terms, /<Section title=\{te \? "11\. [^"]*Grievances\)" : "11\. Grievances"\}>/);
+  const list = titles();
+  assert.equal(list.length, 11, "terms should carry 11 section titles");
+  assert.ok(hasSection(list, 9, "10", "Referral programme"), "section 10 is the referral programme in both languages");
+  assert.ok(hasSection(list, 10, "11", "Grievances"), "section 11 is the grievances section in both languages");
+});
+
+test("the section-title check fails on the copy it is meant to protect", () => {
+  // Mutation cases: the check must bite when a title is missing, unnumbered,
+  // untranslated, or sitting in the wrong position.
+  const good = titles();
+  assert.ok(!hasSection(good, 9, "11", "Grievances"), "the referral position is not the grievance section");
+  assert.ok(!hasSection(good, 10, "10", "Referral programme"), "the grievance position is not the referral section");
+  assert.ok(!hasSection(good, 9, "10", "Grievance"), "an English-only rename is caught");
+  const swapped = [...good];
+  swapped[9] = good[10];
+  swapped[10] = good[9];
+  assert.ok(!hasSection(swapped, 9, "10", "Referral programme"), "two titles swapped by position is caught");
+  const englishOnly = good.map((t) => ({ te: t.en, en: t.en }));
+  assert.ok(!hasSection(englishOnly, 9, "10", "Referral programme"), "a Telugu title replaced by English is caught");
+  assert.ok(!hasSection([], 9, "10", "Referral programme"), "a missing array is caught");
 });
 
 test("referral terms keep payouts off and make no income promise", () => {
