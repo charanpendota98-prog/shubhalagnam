@@ -32,6 +32,10 @@ form for those, not a gap - the Latin spelling is how the name is written when i
 written in its own script, and a Telugu spelling of it would be our transliteration
 rather than anyone's name. They are listed here so nobody reopens them as missing.
 
+Membership means the other language is established. A row whose language is not
+established stays in English without being listed here, and its comment says so: the
+display is the same, the claim is smaller. Silavanth is that case.
+
 PREFERENCE_LABELS are catalogue values that are not community names at all: the
 "(Any)" catch-alls and the three region qualifiers we invented to split Kapu. They
 are not in the map, and the parity test excludes them by name.
@@ -138,7 +142,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Intercaste": "కుల పట్టింపు లేదు",  # S17
     },
     "Jangam": {
-        "Silavanth": "Silavanth",  # English is correct as far as anything shows: the form is Thurston's Sīlavant and I could not establish whether Telugu speakers use it, so it stays English rather than being guessed
+        "Silavanth": "Silavanth",  # English stays, but the language is unestablished: the form is Thurston's Sīlavant and nothing shows whether Telugu speakers use it. Not listed in NOT_TELUGU, because that set claims the name belongs to another language and this one claims only that we have not verified it
         "Veerasaiva Jangam": "వీరశైవ జంగం",  # S7
     },
     "Kalinga": {
@@ -431,7 +435,6 @@ NOT_TELUGU: FrozenSet[str] = frozenset({
     "Vanniyar Raju",   # Tamil Vanniyar
     "Namdev Darji",    # Marathi/Hindi, from the tailor-saint
     "Shimpi",          # Marathi tailor
-    "Silavanth",       # Thurston's Sīlavant; not established as Telugu either way
 })
 
 #: Rows with no acceptable Telugu source yet, as (parent, sub-community). Derived, never hand-written.
