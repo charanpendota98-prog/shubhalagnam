@@ -191,14 +191,14 @@ export default function TermsPage() {
               <li>నిబంధనలు ఉల్లంఘించడం, fake వివరాలు, మోసం ఫిర్యాదులు, పదేపదే complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits refund అవ్వవు (fraud cases లో).</li>
               <li>Ban తప్పు అని అనిపిస్తే — <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link> లోని Safety Center నుంచి appeal చేయవచ్చు, లేదా {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>support channel</>} కి email చెయ్యవచ్చు. మేము మళ్లీ review చేస్తాం (స్పందన సమయాలు §11 లో ఉన్నాయి).</li>
-              <li>మీరు account delete చెయ్యాలంటే — /privacy లో process (data delete, credits forfeit).</li>
+              <li>మీ ఖాతాను మూసివేయాలంటే మీ ఖాతా పేజీలోని hide option వాడండి. మూసివేత మీ ప్రొఫైల్‌ను public search నుంచి తీస్తుంది, రికార్డులు మా దగ్గర ఉంటాయి; మీ వాడని credits ఖాతాలోనే ఉంటాయి. డేటాను పూర్తిగా తొలగించడం వేరే అభ్యర్థన — ఆ process /privacy లో ఉంది.</li>
             </>
           ) : (
             <>
               <li>Terms violations, fake details, fraud reports, repeated complaints → warning → <b>hide</b> → <b>ban</b>.</li>
               <li>Banned accounts&apos; remaining credits are not refunded (in fraud cases).</li>
               <li>If you think a ban was a mistake, you can appeal from the Safety Center at <Link href="/safety" className="underline font-bold">{te ? "భద్రతా కేంద్రం" : "Safety Center"}</Link>, or email {POLICY_SUPPORT_EMAIL ? <b>{POLICY_SUPPORT_EMAIL}</b> : <>the support channel</>}. We review it again (response times are in section 11).</li>
-              <li>To delete your account — process in /privacy (data delete, credits forfeit).</li>
+              <li>To close your account, use the hide option on your account page. Closing takes your profile out of public search and keeps your records; your unused credits stay on the account. Erasing the data itself is a separate request — the process is on /privacy.</li>
             </>
           )}
         </ul>
