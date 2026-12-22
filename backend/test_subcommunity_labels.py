@@ -307,6 +307,11 @@ class SubCommunityLabelTests(unittest.TestCase):
         spelling of them would be our transliteration rather than anyone's name. This test
         holds them in English and holds the set to rows that exist, so nobody reopens them
         as missing and nobody quietly makes one Telugu.
+
+        Membership claims the other language is established, so a row whose language is
+        unestablished is not in the set (Silavanth). Its display is still pinned - every
+        English row is in ENGLISH_ROWS above - which is the right split: the display is a
+        decision we have made, the language is a fact we have not established.
         """
         printed = {value: L.telugu_for(parent, value) for parent, value in L.ALL_VALUES
                    if value in L.NOT_TELUGU}

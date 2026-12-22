@@ -1,10 +1,10 @@
 # Sub-community names with no Telugu source: the record of absence
 
-22 December 2026. This note exists so no future lane runs these searches again. It covers the 28 rows that print English and are not waiting on a person.
+22 December 2026. This note exists so no future lane runs these searches again. It covers the thirty rows that print English.
 
-One English row is not in this list: **Dhobi** is with Cherry, and it prints English until he answers. **Neravati** was decided on the tiebreak below.
+One of them is not waiting on a search: **Dhobi** is with Cherry, and it prints English until he answers. **Neravati** was decided on the tiebreak below and now prints Telugu.
 
-**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is 28 and not 0, and it is the first thing to read before filling anything in quickly.
+**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is thirty and not 0, and it is the first thing to read before filling anything in quickly.
 
 ## Why the count is one and not seven
 
@@ -42,11 +42,17 @@ The register these seven kinds come from is the S1 to S34 list in the sourced ta
 
 None of them prints these words as a community name. Where a hit existed it was one of the excluded kinds below.
 
-## The 28
+## The thirty
 
-Neravati Reddy, Trivarnika Vysya, Raju Balija, Sadhu Balija, Kabbili, Sistla, Hatagar, Vaniyan, Silavanth, Pandava Kalinga, Gampa Kamma, Godachati Kamma, Illuvellani Kamma, Hattikankana, Unnikankana, Sadar, Madiga Dasari, Mala Ayawaru, Sarindla, Namdev Darji, Shimpi, Bant, Dhanujaya, Vanniyar Raju, Ganjam Reddy, Samban, Penta Telaga, Gopala.
+**This note does not list them, on purpose.** The map is the list - every row whose printed value equals its catalogue value - and the count is pinned by `test_the_counts_are_the_ones_the_register_records` in `backend/test_subcommunity_labels.py`. An enumerated copy here drifted from the map twice on 22 December, which is exactly the failure the rest of this work exists to stop.
 
-Four of these are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and the row sits under Lingayat), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
+They fall into three groups, and only one of them is a gap:
+
+- **Seven whose name belongs to another language** (`NOT_TELUGU` in the map): Hatagar, Hattikankana, Unnikankana, Vaniyan, Vanniyar Raju, Namdev Darji, Shimpi. English is the correct form for those; a Telugu spelling would be our transliteration.
+- **One whose language is unestablished**: Silavanth. Thurston's Sīlavant, and nothing shows whether Telugu speakers use it. It prints English, and it is deliberately not in `NOT_TELUGU`, because that set claims the other language is established and this row only claims we have not verified it.
+- **Twenty-two Telugu communities with no Telugu form found.** Seven of those are with Cherry (the six on the review list - Godachati Kamma, Madiga Dasari, Sadar, Sistla, Vaidiki Brahmin (Telaganya), Padma Velama - plus Dhobi), and fifteen have not been asked of anyone: Bant, Dhanujaya, Gampa Kamma, Ganjam Reddy, Gopala, Illuvellani Kamma, Kabbili, Mala Ayawaru, Pandava Kalinga, Penta Telaga, Raju Balija, Sadhu Balija, Samban, Sarindla, Trivarnika Vysya.
+
+Four of the twenty-two are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and the row sits under Lingayat), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
 
 ## What evidence would change the answer
 
@@ -56,7 +62,7 @@ Not another search. These, specifically:
 2. **The 2024 Telangana Caste Survey's group list published in Telugu.** The visualisations of it keep the census's English group labels. If the state publishes the Telugu enumeration, names like Mala Ayawaru and Sarindla may appear in it as the state writes them. **Checked on 22 December: that edition does not exist.** Volume IV (des.telangana.gov.in, SEEEPC Volume-04.pdf) is published in English throughout - the extracted text carries no Telugu characters at all - and it lists Mala Ayawaru, Samban and Relli as English labels. So the highest-tier route to a Telugu spelling for those rows is closed until the state publishes a Telugu edition, and nobody needs to run that search again.
 3. **A community association publishing its own sub-division names in Telugu**, not in English and not machine-translated. Two Balija rows remain and both Kamma rows are the likeliest: those communities have sangams with websites. The test is whether the Telugu reads as written or as rendered, which is how kammasangham.in was excluded twice, and it is the test that the Lingadhari row passed on a Telugu newspaper instead.
 4. **A Telugu newspaper feature on that specific community**, a profile piece or a sangam meeting report. That is exactly how కురువ was sourced on 22 December: Andhra Jyothy, 8 June 2026, which names కురువ and కురుబ as two social groups. Local-page reporting names small communities in Telugu where no list does.
-5. **For the eight whose name belongs to another language** (Hatagar, Vaniyan, Silavanth, Sadar, Namdev Darji, Shimpi, Vanniyar Raju, Bant): a decision to accept a Kannada, Tamil or Gondi source for a Telugu site. Until that decision is taken, a Telugu spelling for these is our transliteration, and the rule forbids it. Koitur and Muria left this group the honest way: not by a decision, but because a Telugu source prints the Telugu form.
+5. **For the seven whose name belongs to another language** (Hatagar, Hattikankana, Unnikankana, Vaniyan, Vanniyar Raju, Namdev Darji, Shimpi): a decision to accept a Kannada, Tamil or Marathi source for a Telugu site. Until that decision is taken, a Telugu spelling for these is our transliteration, and the rule forbids it. Koitur and Muria left this group the honest way: not by a decision, but because a Telugu source prints the Telugu form. **Silavanth** is a separate case: neither its language nor its local spelling is established, so it prints English without being counted as another-language name. **Sadar and Bant** were in this group when it was written and do not belong here: both are Telugu communities, listed above as unsourced.
 
 ## What does not count, and was already tried
 
