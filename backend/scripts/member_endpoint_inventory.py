@@ -304,7 +304,15 @@ def probe(rows: list[dict]) -> None:
     return rows
 
 
-def write_markdown(rows: list[dict], path: Path) -> None:
+def _guard_label(row: dict) -> str:
+    """How a route's guard reads in the report. One definition, used by the writer and --check."""
+    return ", ".join(row["guards"]) or (
+        "public by design" if row["path"] in PUBLIC_ALLOWLIST else
+        "session identity" if row["path"] in BODY_ALLOWLIST else
+        "inline rule" if row["path"] in INLINE_GUARDED else "NONE")
+
+
+def write_markdown(rows: list[dict], path: Path, probe_meta: str = "") -> None:
     """Render the audit report from the same rows and allowlists the test enforces."""
     total = len(rows)
     owner = sum(1 for r in rows if "require_owner" in r["guards"])
@@ -320,8 +328,20 @@ def write_markdown(rows: list[dict], path: Path) -> None:
            f"- {owner} call `require_owner`",
            f"- {staff} are staff or control-session routes (`require_admin`, control session)",
            f"- {no_guard} carry no guard call; every one of them is classified below", "",
+           "**Which columns are checked and which are a snapshot.** The route set, the scope and the "
+           "guard column are regenerated from the code and compared against this file in CI, so they "
+           "cannot drift silently. The two probe columns and the verdict are observations from the run "
+           "named below: they describe that date, not today, and they must be re-probed rather than "
+           "trusted. The probe's owner-side statuses depend on what its two synthetic members happen to "
+           "have, which is why they are not a CI gate.", "",
+           (f"Probe run: {probe_meta}." if probe_meta else
+            "Probe run: date and environment not recorded (this file predates the stamp)."), "",
            "Live probe: signed in as one synthetic member, every route is called once with its own id "
            "and once with a second member's id.", "",
+           "The two og share cards are public on purpose: a link preview that cannot be fetched is a "
+           "broken preview. `POST /api/channels/route` is classified session-scoped because the handler "
+           "takes a plain body and uses `tsap_id` only to caption a preview - it reads no member record. "
+           "Neither is an ungated member route; do not close them.", "",
            f"- {refused} refused the stranger (401/403/404).",
            f"- {len(ungated)} answered a stranger with 200 and are public by design, listed below.",
            "- register and verify-email cannot be probed (they need a real registration or code); both "
@@ -342,13 +362,53 @@ def write_markdown(rows: list[dict], path: Path) -> None:
             "| Method | Route | Scope | Guard | Owner probe | Stranger probe | Verdict |",
             "| --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
-        guard = ", ".join(r["guards"]) or (
-            "public by design" if r["path"] in PUBLIC_ALLOWLIST else
-            "session identity" if r["path"] in BODY_ALLOWLIST else
-            "inline rule" if r["path"] in INLINE_GUARDED else "NONE")
-        out.append(f"| {','.join(r['methods'])} | `{r['path']}` | {r['scope']} | {guard} | "
+        out.append(f"| {','.join(r['methods'])} | `{r['path']}` | {r['scope']} | {_guard_label(r)} | "
                    f"{r.get('owner_status', '')} | {r.get('stranger_status', '')} | {r.get('verdict', '')} |")
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def check_committed(path: Path, rows: list[dict]) -> int:
+    """Fail when the committed report disagrees with the code on route set, scope or guard.
+
+    The probe columns are deliberately ignored: they are observations from a dated run, not
+    facts about today, and comparing them would make CI red whenever the probe's synthetic
+    members change. What is compared is the half that can only change by editing the code.
+    """
+    if not path.is_file():
+        print(f"::error title=Member-endpoint doc::the report is missing: {path}")
+        return 1
+    committed: dict[tuple[str, str], tuple[str, str]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| ") or line.startswith("| Method") or line.startswith("| ---"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 7:
+            continue
+        route = cells[1].strip("`")
+        if not route.startswith("/"):
+            continue
+        committed[(cells[0], route)] = (cells[2], cells[3])
+    code: dict[tuple[str, str], tuple[str, str]] = {}
+    for r in rows:
+        code[(",".join(r["methods"]), r["path"])] = (r["scope"], _guard_label(r))
+    missing = sorted(set(code) - set(committed))
+    extra = sorted(set(committed) - set(code))
+    changed = sorted(k for k in set(code) & set(committed) if code[k] != committed[k])
+    if not (missing or extra or changed):
+        print(f"the committed report matches the code: {len(code)} routes")
+        return 0
+    print(f"::error title=Member-endpoint doc::the committed report disagrees with the code "
+          f"({len(missing)} missing, {len(extra)} stale, {len(changed)} changed)")
+    for key in missing:
+        print(f"  undocumented route: {key[0]} {key[1]}")
+    for key in extra:
+        print(f"  documented route no longer in the code: {key[0]} {key[1]}")
+    for key in changed:
+        print(f"  {key[0]} {key[1]}: code says {code[key]}, report says {committed[key]}")
+    print("\nRegenerate it (the route set and guard column come from the code):\n"
+          "  python3 backend/scripts/member_endpoint_inventory.py --probe --markdown docs/MEMBER-ENDPOINT-GUARDS.md\n"
+          "then read the diff before committing it.")
+    return 1
 
 
 def main_() -> int:
@@ -356,12 +416,21 @@ def main_() -> int:
     ap.add_argument("--probe", action="store_true")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--markdown", type=str, default="")
+    ap.add_argument("--check", type=str, default="",
+                    help="compare a committed report's route set, scope and guard against the code")
     args = ap.parse_args()
     rows = enumerate_routes()
+    if args.check:
+        return check_committed(Path(args.check), rows)
     if args.probe:
         rows = probe(rows)
     if args.markdown:
-        write_markdown(rows, Path(args.markdown))
+        stamp = ""
+        if args.probe:
+            import datetime
+            stamp = (f"{datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}, "
+                     f"python {sys.version.split()[0]}, probe of the code at this commit")
+        write_markdown(rows, Path(args.markdown), probe_meta=stamp)
         print(f"wrote {args.markdown}")
     if args.json:
         print(json.dumps(rows, indent=2))
