@@ -46,6 +46,24 @@ for(const lang of ['en','te'])for(const authenticated of [false,true])test(`head
   });
   expect(langTargets.length,`visible language targets ${width}`).toBe(2);
   for(const c of langTargets){expect(c.hit[0],`language target width ${c.t} ${width}`).toBeGreaterThanOrEqual(44);expect(c.hit[1],`language target height ${c.t} ${width}`).toBeGreaterThanOrEqual(44)}
+  /* A CONTROL THAT DECLARES min-w-* IS MEASURED AT LEAST THAT WIDE.
+     The 12px logout passed every assertion above because none of them compared the
+     measured width against the minimum the control's own className asks for: it carried
+     min-w-11 and computed 12px. The universal `min-width: 0` reset was defeating every
+     min-w-* utility then; #700's @layer wrap fixed that, and this is what keeps the next
+     utility from being defeated quietly. Same loop, same widths, same page: no new spec.
+     min-w-11 and min-h-11 are 44px (Tailwind's 4px scale), min-w-[Npx] is N, min-w-0 is 0;
+     anything else non-numeric (min-w-full) is skipped rather than guessed at. */
+  const declaredMin=await header.evaluate(h=>{
+    const value=(raw:string):number|null=>{const arb=raw.match(/^\[(\d+(?:\.\d+)?)px\]$/);if(arb)return Number(arb[1]);if(raw==='0')return 0;const n=Number(raw);return Number.isFinite(n)?n*4:null};
+    const parse=(cls:string)=>{let w=0,h=0;for(const token of cls.split(/\s+/)){const mw=token.match(/^min-w-(.+)$/),mh=token.match(/^min-h-(.+)$/);if(mw){const v=value(mw[1]);if(v!==null)w=Math.max(w,v)}if(mh){const v=value(mh[1]);if(v!==null)h=Math.max(h,v)}}return{w,h}};
+    const visible=(e:Element)=>{const r=e.getBoundingClientRect();const cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&cs.display!=='none'};
+    return [...h.querySelectorAll('a,button,summary,input,select,textarea')].filter(visible).map(el=>{const want=parse(el.className||'');const r=el.getBoundingClientRect();return{t:((el.textContent||'').trim()||el.getAttribute('aria-label')||el.tagName).replace(/\s+/g,' ').slice(0,20),want,got:[Math.round(r.width*10)/10,Math.round(r.height*10)/10]}}).filter(c=>c.want.w>0||c.want.h>0);
+  });
+  for(const c of declaredMin){
+    if(c.want.w>0)expect(c.got[0],`${c.t} declares min-w ${c.want.w}px ${lang} ${width}`).toBeGreaterThanOrEqual(c.want.w-0.5);
+    if(c.want.h>0)expect(c.got[1],`${c.t} declares min-h ${c.want.h}px ${lang} ${width}`).toBeGreaterThanOrEqual(c.want.h-0.5);
+  }
   if(!authenticated){const pill=header.locator('.header-login-pill');if(width>=1024)await expect(pill,`login pill visible at ${width}`).toBeVisible();else await expect(pill,`login pill hidden at ${width}`).toBeHidden()}
   if([320,1280,1366].includes(width))await page.screenshot({path:`artifacts/header-fit/${lang}-${authenticated?'member':'guest'}-${width}.png`});
  }

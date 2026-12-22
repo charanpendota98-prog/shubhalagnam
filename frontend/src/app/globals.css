@@ -22,9 +22,34 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
-  min-width: 0;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* `min-width: 0` USED TO BE UNIVERSAL HERE, AND IT IS SCOPED NOW.
+   It exists to stop a flex or grid child from refusing to shrink below its content, which
+   is what makes `truncate` and `min-w-0` behave. Applying it to every element meant it also
+   governed things it was never aimed at, and before #700 wrapped this file in @layer base
+   it beat every `min-w-*` utility on specificity: that is how a logout control carrying
+   min-w-11 came out 12px wide.
+   #700 already made the utilities win, so the universal form is not fixing a live defect -
+   it is a rule with a wider blast radius than its purpose. The elements it was really
+   serving are flex and grid children, and those carry `min-w-0` in their own className; the
+   containers keep it below. Measured before removing it: forcing min-width:auto on every
+   element that is not a flex or grid child, across ~1,050 to 1,080 rendered elements per
+   page at 390 and 1280, never grew document scrollWidth in any run, and the elements that
+   flagged were the closed mobile-menu panel, the decorative .mv-ambience spans painted
+   outside their parent, and SVG children where min-width does not apply.
+   Coverage limit, stated rather than glossed: member pages and the owner dashboard are
+   behind sign-in and were not swept, so this is "no public-page dependents found", not
+   "none exist".
+   IF YOU RE-TEST THIS BY INJECTION, PUT THE OVERRIDE IN THE SAME LAYER. An unlayered
+   <style> rule beats every layered utility regardless of specificity, so `*{min-width:auto}`
+   injected unlayered shrinks a min-w-11 control to 22px and reports the reset as
+   load-bearing. The same override inside @layer base - the equivalent of deleting the
+   declaration - gives 44px and no violations. Two arms of this measurement were wrong
+   before that was noticed, and it is the same cascade mechanic as the original bug. The header-fit guard measures every control that declares min-w-* / min-h-*
+   against that declaration, so the next utility the cascade defeats goes red instead of
+   shrinking quietly. */
 
 /* ============================================================
    ADVANCED-PASS 1 — Global accessible focus ring (site-wide a11y fix)
