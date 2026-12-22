@@ -203,7 +203,7 @@ button:not(:disabled), a[href] { touch-action: manipulation; }
    on the 44px version: painted 45x44, hit 45x42. The content box has to be 44
    for the hit box to be 44. */
 .brand-header .lang-toggle { height: 46px; padding: 0; }
-.brand-header .lang-toggle button { height: 44px; min-height: 44px !important; }
+.brand-header .lang-toggle button { height: 23px; min-height: 23px !important; }
 
 @media (max-width: 640px) {
   /* iOS zooms the entire page when a focused control is below 16px. */
