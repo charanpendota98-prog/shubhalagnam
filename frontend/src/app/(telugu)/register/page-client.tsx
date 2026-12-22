@@ -1038,6 +1038,39 @@ function RequiredProfilePhoto({
   );
 }
 
+/**
+ * WHAT THE PAGE SAYS WHILE IT IS NOT READY.
+ *
+ * The register form's controls are React handlers, so between first paint and hydration
+ * a tap on the gold CTA reaches the inline guard in page.tsx and is cancelled - it has to
+ * be, or the browser does a native GET and throws away everything typed. Cancelled with
+ * no answer, that tap is indistinguishable from a broken site: measured at 4x CPU on a
+ * 390x844 phone profile, a tap 100ms after first paint produced no POST, no navigation,
+ * no message and an identical page, and a second tap fell into the same hole.
+ *
+ * So the first response carries both sentences. This one is visible from the first paint
+ * and says the form is still being prepared; the guard swaps to the second the moment it
+ * has to cancel a tap, and says to tap again in a moment. Neither needs React, a timer or
+ * a second request - they are in the server HTML, which is the only thing that exists in
+ * the window they describe.
+ *
+ * The element is hidden the moment the page is ready, so on a fast connection it is a
+ * quiet line under the button for a few hundred milliseconds, not a permanent caveat.
+ */
+function NotReadyHint({ ready, held, te }: { ready: boolean; held: boolean; te: boolean }) {
+  return (
+    <p
+      id="mv-register-not-ready"
+      role="status"
+      hidden={ready && !held}
+      className="text-center text-[11px] font-medium text-slate-500 leading-snug"
+    >
+      <span data-hint="waiting">{te ? "ఫారమ్ ఇంకా సిద్ధమవుతోంది… కొద్దిసేపు ఆగండి." : "Preparing the form… one moment."}</span>
+      <span data-hint="tapped" hidden>{te ? "మీరు నొక్కినది నమోదు కాలేదు. ఫారమ్ ఇంకా సిద్ధం కాలేదు — కొద్దిసేపు ఆగి మళ్లీ నొక్కండి." : "That tap did not count — the form is not ready yet. Wait a moment, then tap again."}</span>
+    </p>
+  );
+}
+
 /* ---------------- Main Wizard Component ---------------- */
 type RegistrationSearchParams = ReturnType<typeof useSearchParams>;
 
@@ -1069,6 +1102,19 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
   const [busy, setBusy] = useState(false);
   const [submitProgress, setSubmitProgress] = useState(0);
   const submitLockRef = useRef(false);
+  /**
+   * Whether this page's handlers are attached yet. Server HTML renders it false, so the
+   * first paint can say so (see NotReadyHint) instead of showing a gold CTA that answers
+   * nothing; the effect below flips it in the same breath as the guard flag.
+   */
+  const [formReady, setFormReady] = useState(false);
+  /**
+   * A tap the guard had to cancel gets its answer read at human speed, not at hydration
+   * speed. Without this the sentence vanished the instant the page became interactive -
+   * which, on the phone this happens on, can be a second after the tap. Held for six
+   * seconds and cleared the moment the member does anything with the live form.
+   */
+  const [hintHeld, setHintHeld] = useState(false);
 
   /**
    * The server HTML carries a guard that swallows submit until this runs (page.tsx):
@@ -1077,8 +1123,13 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * the form live, so it must not move behind a condition, a timer or a transition.
    */
   useEffect(() => {
+    if ((window as any).__mvRegisterTapped) {
+      setHintHeld(true);
+      window.setTimeout(() => setHintHeld(false), 6000);
+    }
+    setFormReady(true);
     (window as any).__mvRegisterFormReady = true;
-    return () => { (window as any).__mvRegisterFormReady = false; };
+    return () => { setFormReady(false); (window as any).__mvRegisterFormReady = false; };
   }, []);
   const registrationKeyRef = useRef("");
   const [draftFound, setDraftFound] = useState(false);
@@ -1851,6 +1902,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    */
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setHintHeld(false);
     if (busy || photoPreparing) return;
     if (regMode === "quick") { void executeSubmit(true); return; }
     if (step === 5) void executeSubmit(false);
@@ -3005,9 +3057,11 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
               {/* Submit CTA */}
               {/* The form's default button: Enter in any field of quick registration
                   lands on the same call as this click. */}
+              <NotReadyHint ready={formReady} held={hintHeld} te={te} />
               <button
                 type="submit"
                 disabled={busy || photoPreparing}
+                aria-busy={!formReady || busy}
                 className="w-full py-4 rounded-2xl gold-gradient text-maroon font-black text-sm sm:text-base shadow-gold hover:brightness-105 active:scale-98 transition flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {busy || photoPreparing ? (
@@ -3674,6 +3728,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                     </button>
                   ) : <div />}
 
+                  <NotReadyHint ready={formReady} held={hintHeld} te={te} />
                   <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
                     <button
                       type="button"
@@ -3697,7 +3752,7 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
                         type="submit"
                         data-testid="register-submit"
                         disabled={busy || photoPreparing}
-                        aria-busy={busy}
+                        aria-busy={!formReady || busy}
                         className="px-6 py-2.5 rounded-xl gold-gradient text-maroon text-xs font-black shadow-gold hover:brightness-105 transition disabled:cursor-wait disabled:opacity-50"
                       >
                         {busy ? T("ఫోటోతో నమోదు జరుగుతోంది…", "Submitting photo and profile…") : photoPreparing ? T("ఫోటో సిద్ధమవుతోంది…", "Preparing photo…") : T("నమోదు పూర్తి చేయండి", "Complete registration")}
