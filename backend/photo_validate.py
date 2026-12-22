@@ -57,7 +57,16 @@ REASONS = {
     "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
     "TOO_BRIGHT": ("Photo is overexposed/blank", "ఫోటో తెల్లగా లేదా ఖాళీగా ఉంది — సరైన ఫోటో పంపండి"),
     "FLAT": ("Image appears blank or nearly uniform", "ఫోటో ఖాళీగా లేదా ఒకే రంగులో ఉంది — స్పష్టమైన అసలు ఫోటోను పంపండి"),
-    "BLURRY": ("Photo is blurry", "ఫోటో మసకగా ఉంది — స్పష్టమైన ఫోటో పంపండి"),
+    # Tells the member what to do. The old line said only that the photo was
+    # blurry, which names the problem and offers nothing the member can act on.
+    "BLURRY": ("This photo is out of focus. Take a new one in daylight, hold the phone steady, and check that the face is sharp before you send it. A different photo works too.",
+               "ఈ ఫోటో ఫోకస్ లో లేదు. పగటి వెలుతురులో కొత్త ఫోటో తీయండి, ఫోన్ ను స్థిరంగా పట్టుకోండి, ముఖం స్పష్టంగా కనిపిస్తుందో లేదో చూసి పంపండి. మరో ఫోటోను కూడా పంపవచ్చు."),
+    # Both signals low. Neither cause can be proven from the file, so the message
+    # says so and offers both routes rather than blaming one: a blurred photo also
+    # compresses small, so "both low" is the signature of focus loss as much as of
+    # a recompressed upload.
+    "LOW_DETAIL": ("This photo has very little detail. It may have been compressed on the way here, or it may be out of focus. Try the original from your gallery. If it still happens, take a new photo in daylight and check that the face is sharp.",
+                   "ఈ ఫోటోలో చాలా తక్కువ వివరాలు ఉన్నాయి. ఫోటో దారిలో కుదించబడి ఉండవచ్చు, లేదా ఫోకస్ లో లేకపోవచ్చు. గ్యాలరీ నుంచి అసలు ఫోటోను ప్రయత్నించండి. అలాగే ఉంటే పగటి వెలుతురులో కొత్త ఫోటో తీసి, ముఖం స్పష్టంగా ఉందో లేదో చూసి పంపండి."),
     "COMPRESSED": ("This photo has very little detail per pixel, which usually means it was compressed on the way here. If it came through WhatsApp, send it as a document instead of as a photo, or upload the original from your gallery. A different photo works too.",
                    "ఈ ఫోటోలో పిక్సెల్‌కు చాలా తక్కువ వివరాలు ఉన్నాయి — సాధారణంగా ఫోటో దారిలో కుదించబడినప్పుడు ఇలా జరుగుతుంది. WhatsApp ద్వారా వచ్చిందైతే, ఫోటోగా కాకుండా డాక్యుమెంట్‌గా పంపండి, లేదా గ్యాలరీ నుంచి అసలు ఫోటోను అప్‌లోడ్ చేయండి. మరో ఫోటోను కూడా పంపవచ్చు."),
     "GLARE": ("Flash/glare detected — photo of a photo?", "ఫోటోపై మెరుపు కనిపిస్తోంది — స్క్రీన్ లేదా మరో ఫోటోను తీసినట్టుంది; అసలు ఫోటో పంపండి"),
@@ -180,13 +189,23 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False) -> 
         return _fail("PHOTO_OF_PHOTO", checks)
     blur = _laplacian_var(gray)
     checks["blur_score"] = round(blur, 1)
-    if blur < BLUR_VAR:
-        checks["reject_cause"] = "focus"
-        return _fail("BLURRY", checks)
+    # Density is read before the blur decision, because the two signals together
+    # say more than either alone: low blur with healthy density is focus loss,
+    # healthy blur with low density is a compressed journey, and both low is
+    # neither proven - a blurred photo compresses small too.
+    density = None
     if img.format in ("JPEG", "MPO"):
         density = len(data) / ((w * h) / 1000.0)
         checks["jpeg_density"] = round(density, 1)
-        if density < JPEG_DENSITY:
-            checks["reject_cause"] = "compression"
-            return _fail("COMPRESSED", checks)
+    blur_low = blur < BLUR_VAR
+    density_low = density is not None and density < JPEG_DENSITY
+    if blur_low and density_low:
+        checks["reject_cause"] = "detail"
+        return _fail("LOW_DETAIL", checks)
+    if blur_low:
+        checks["reject_cause"] = "focus"
+        return _fail("BLURRY", checks)
+    if density_low:
+        checks["reject_cause"] = "compression"
+        return _fail("COMPRESSED", checks)
     return _pass(checks)

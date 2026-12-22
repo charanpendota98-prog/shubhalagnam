@@ -4583,7 +4583,7 @@ async def register(
         text_verdict = await run_in_threadpool(check_photo_text, photo_data)
         if not text_verdict["ok"]:
             photo_reject_log.log_reject(text_verdict["reason"],
-                                        {**verdict.get("checks", {}), **text_verdict.get("checks", {})},
+                                        {**photo_verdict.get("checks", {}), **text_verdict.get("checks", {})},
                                         stage="text")
             raise HTTPException(422, {
                 "reason": text_verdict["reason"],
@@ -4597,7 +4597,7 @@ async def register(
         face_verdict = await run_in_threadpool(check_photo_face, photo_data)
         if not face_verdict["ok"]:
             photo_reject_log.log_reject(face_verdict["reason"],
-                                        {**verdict.get("checks", {}), **face_verdict.get("checks", {})},
+                                        {**photo_verdict.get("checks", {}), **face_verdict.get("checks", {})},
                                         stage="face")
             raise HTTPException(503 if face_verdict["reason"] == "FACE_CHECK_UNAVAILABLE" else 422, {
                 "reason": face_verdict["reason"], "message_en": face_verdict["en"],
