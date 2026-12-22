@@ -16,6 +16,8 @@ import io
 
 from PIL import Image, ImageFilter, ImageStat
 
+from photo_focus import measure as measure_edge_width
+
 _UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them.
 # (MPO shares Pillow's JPEG factory, so formats= cannot exclude it; MPO bytes are parsed by the
 # JPEG-marker code path and then rejected by the format checks, same as before this restriction.)
@@ -251,6 +253,19 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, fac
     checks.update({"brightness": round(subject_mean, 1), "frame_brightness": round(mean, 1),
                    "contrast_std": round(std, 1),
                    "subject_contrast_std": round(subject_std, 1)})
+    # Both focus numbers are measured here, before the refusals below, so a photograph
+    # that is refused still contributes a pair to the record. The decision is still the
+    # variance floor in this commit; edge width asks how wide a real edge is rather than
+    # how much texture the frame holds, and its cut is not set yet.
+    _measured = gray.copy()
+    _measured.thumbnail((480, 480), Image.BILINEAR)
+    checks["measure_w"], checks["measure_h"] = _measured.size
+    _focus = measure_edge_width(gray)
+    checks["edge_width_px"] = _focus.get("width")
+    checks["edge_width_edges"] = _focus.get("edges")
+    checks["edge_width_state"] = _focus.get("reason")
+    blur = _laplacian_var(gray)
+    checks["blur_score"] = round(blur, 1)
     # Glare is measured BEFORE the brightness refusals, because the two sentences do
     # different jobs: GLARE names the cause and says what to send ("send the original
     # photo"), while TOO_BRIGHT only says the photo is white and asks for a proper one.
@@ -286,8 +301,6 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, fac
                    "center": round(center.mean[0], 1)})
     if top.mean[0] < FRAME_DARK and bot.mean[0] < FRAME_DARK and center.mean[0] > 70:
         return _fail("PHOTO_OF_PHOTO", checks)
-    blur = _laplacian_var(gray)
-    checks["blur_score"] = round(blur, 1)
     # Density is read before the blur decision, because the two signals together
     # say more than either alone: low blur with healthy density is focus loss,
     # healthy blur with low density is a compressed journey, and both low is
