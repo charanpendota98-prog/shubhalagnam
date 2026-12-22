@@ -1,5 +1,10 @@
 # Mana Vivaha — production deployment gate
 
+> **This describes a machine we do not run.** It documents a Docker Compose stack on a
+> named volume with UID 10001. The live box is pm2, a shared venv under `/home/ubuntu`,
+> and `/home/ubuntu/manavivaha-data`. To rebuild the box that actually runs after a total
+> loss, read [`deploy/host/REBUILD-A-DEAD-BOX.md`](deploy/host/REBUILD-A-DEAD-BOX.md).
+
 > **NO-GO for public production from this checkout (rechecked 2026-10-18).** The production bundle has a durable named volume, explicit runtime-store paths, one backend worker, non-root/read-only runtime targets, bounded container resources, loopback-only frontend exposure, and fail-closed storage validation. Production now also refuses to start on a missing, corrupt, incomplete, or unmarked-empty core registrations database; first-run empty initialization requires an explicit opt-in. These safeguards have only been tested against disposable local stores. No production host, real volume/database, verified domain, operator secret manager, real provider credentials, migration backup, off-host media backup, or Docker engine is connected to this session. The backend still uses a single-process JSON system of record; this is not a horizontally scalable or highly available database deployment.
 
 ## Deployment shape and limits
