@@ -3797,6 +3797,24 @@ def _members_restored_plus_new(restored: List[Dict]) -> List[Dict]:
     return merged
 
 
+def _records_restored_plus_new(restored: List[Dict], live: List[Dict]) -> List[Dict]:
+    """``restored`` followed by every record ``live`` holds that is not one of them.
+
+    Identity, not a key: interests, views and saves are only ever appended to and filtered,
+    and the pre-state holds the live objects, so the same object is the same record and a
+    record that arrived later is a different object. DB_USERS cannot use identity for this
+    (_members_restored_plus_new keys on the profile ID) because a store rebind can replace a
+    member's dict with an equal one.
+    """
+    merged = list(restored)
+    known = {id(record) for record in merged}
+    for record in live:
+        if id(record) not in known:
+            known.add(id(record))
+            merged.append(record)
+    return merged
+
+
 def _restore_user_snapshot(before_values: List[Dict], before_refs: Optional[List[Dict]] = None) -> None:
     """Roll a failed member mutation back without dropping a member who registered meanwhile.
 
@@ -3848,21 +3866,43 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
     """Archive, delete, and durably commit retention as one reversible operation.
 
     The retention module mutates the live lists after creating its archive. If the
-    core snapshot cannot be committed, restore those list contents immediately so
-    a failed admin request or scheduled run cannot silently delete active records.
+    core snapshot cannot be committed, restore those list contents immediately and persist
+    the restore, so a failed admin request or scheduled run cannot silently delete active
+    records. A restore that cannot be persisted is raised as its own error, naming the
+    profiles memory and the store now disagree about: a silent failed rollback is the defect
+    this path exists to stop.
     """
     before = (list(DB_USERS), list(DB_INTERESTS), list(DB_VIEWS), list(DB_SAVES))
     result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years)
     if result.get("deleted"):
         if not _retention_save():
+            # What this failed save leaves memory and the store disagreeing about: the
+            # profiles retention removed (restored below, possibly still deleted on disk)
+            # and the profiles that appeared while the run was in flight (in memory,
+            # possibly never saved). Computed before the restore, which is the only moment
+            # both are visible.
+            _pre_ids = [str(u.get("tsap_id") or "") for u in before[0] if u.get("tsap_id")]
+            _live_ids = [str(u.get("tsap_id") or "") for u in DB_USERS if u.get("tsap_id")]
+            divergent = ([tid for tid in _pre_ids if tid not in _live_ids]
+                         + [tid for tid in _live_ids if tid not in _pre_ids])
             # The archive exists, so the deletions have to be undone - but the pre-state holds
             # no record of a member who registered while retention was running, and replacing
             # the list with it would delete that member instead of the ones retention chose.
             DB_USERS[:] = _members_restored_plus_new(before[0])
-            DB_INTERESTS[:] = before[1]
-            DB_VIEWS[:] = before[2]
-            DB_SAVES[:] = before[3]
+            DB_INTERESTS[:] = _records_restored_plus_new(before[1], DB_INTERESTS)
+            DB_VIEWS[:] = _records_restored_plus_new(before[2], DB_VIEWS)
+            DB_SAVES[:] = _records_restored_plus_new(before[3], DB_SAVES)
             _reindex_users()
+            # Restoring memory is only half a rollback: the store still holds whatever the
+            # last successful save wrote, which may be a registration's save made after
+            # retention deleted in memory. Persist the restored lists, and if that fails too,
+            # say so rather than returning with memory and disk disagreeing in silence.
+            if not _retention_save():
+                raise RuntimeError(
+                    "retention archive was created but the active database could not be saved, "
+                    "and the rollback could not be re-persisted either: memory is restored "
+                    "while the store may still hold the deletions. Profiles now divergent: "
+                    + (", ".join(divergent) if divergent else "none identified"))
             raise RuntimeError("retention archive was created but the active database could not be saved")
         _reindex_users()
     return result

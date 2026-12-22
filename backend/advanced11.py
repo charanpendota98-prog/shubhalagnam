@@ -517,12 +517,21 @@ def _restore_push_subs(before_values: List[Dict[str, Any]]) -> None:
 
 def push_unsubscribe(tsap_id: str = "", endpoint: str = "") -> Dict[str, Any]:
     previous = copy.deepcopy(PUSH_SUBS)
-    before = len(PUSH_SUBS)
+    dropped: List[Dict[str, Any]] = []
     if endpoint:
-        PUSH_SUBS[:] = [s for s in PUSH_SUBS if s.get("endpoint") != endpoint]
+        dropped = [s for s in PUSH_SUBS if s.get("endpoint") == endpoint]
     elif tsap_id:
-        PUSH_SUBS[:] = [s for s in PUSH_SUBS if s.get("tsap_id") != tsap_id]
-    removed = before - len(PUSH_SUBS)
+        dropped = [s for s in PUSH_SUBS if s.get("tsap_id") == tsap_id]
+    removed = len(dropped)
+    if dropped:
+        # The count and the removal come from the same set, and the list is rebuilt from what
+        # it holds now rather than assigned from the earlier filter result, so a subscription
+        # another request adds in between is not dropped along with these. Counting as
+        # ``before - len(PUSH_SUBS)`` instead read the length after such an append: it reported
+        # 0 removals after removing one, skipped the save, and told the member "no active
+        # alerts" while unsubscribing them.
+        drop_ids = {id(s) for s in dropped}
+        PUSH_SUBS[:] = [s for s in PUSH_SUBS if id(s) not in drop_ids]
     if removed and not save_push():
         _restore_push_subs(previous)
         return {"success": False, "reason": "persistence_failed",

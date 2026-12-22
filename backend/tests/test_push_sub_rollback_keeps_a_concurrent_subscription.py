@@ -103,3 +103,60 @@ def test_notify_keeps_a_subscription_and_a_queued_alert_made_during_its_failed_s
     assert queue_ids == ["PQ-OTHER"], (
         "the rollback truncated the queue tail, which deleted an alert another request queued "
         "during the failed save (this run's own entry is the one that must go): " + repr(queue_ids))
+
+
+class _SubThatLetsAnotherOneIn(dict):
+    """A subscription record whose first ``.get`` runs a concurrent subscribe.
+
+    The window this proves is the one inside push_unsubscribe's own filter: the list is being
+    read while another request appends to it. A dict subclass is the only seam that puts a
+    write there deterministically - without it the test would be a coin flip, and a flake
+    gets marked skip and protects nothing.
+    """
+
+    def __init__(self, data, on_first_get):
+        super().__init__(data)
+        self._on_first_get = on_first_get
+
+    def get(self, key, default=None):
+        hook, self._on_first_get = self._on_first_get, None
+        if hook is not None:
+            hook()
+        return super().get(key, default)
+
+
+def test_unsubscribe_counts_what_it_removed_and_keeps_what_arrived_meanwhile(monkeypatch):
+    A11.PUSH_SUBS.clear()
+    A11.PUSH_QUEUE.clear()
+
+    calls = {"save": 0, "appends": 0}
+
+    def another_request_turns_alerts_on():
+        A11.PUSH_SUBS.append(_sub("PUSH-00021", "TSAP-2", "https://push.example/other"))
+        calls["appends"] += 1
+
+    trap = _SubThatLetsAnotherOneIn(_sub("PUSH-00020", "TSAP-1", "https://push.example/a"),
+                                    another_request_turns_alerts_on)
+    A11.PUSH_SUBS.extend([trap, _sub("PUSH-00022", "TSAP-3", "https://push.example/b")])
+
+    def save_that_succeeds():
+        calls["save"] += 1
+        return True
+
+    monkeypatch.setattr(A11, "save_push", save_that_succeeds)
+
+    result = A11.push_unsubscribe(tsap_id="", endpoint="https://push.example/a")
+
+    assert result["success"] is True
+    assert result["removed"] == 1, (
+        "the unsubscribe reported " + repr(result["removed"]) + " removals after removing one, "
+        "because the count was read from a length the concurrent append had already changed")
+    assert calls["save"] == 1, (
+        "the unsubscribe skipped its save because it believed it had removed nothing, so the "
+        "removal was never persisted")
+    assert calls["appends"] == 1, "the seam ran a different number of times; re-check what it proves"
+
+    ids = [s["sub_id"] for s in A11.PUSH_SUBS]
+    assert ids == ["PUSH-00022", "PUSH-00021"], (
+        "the unsubscribe dropped the subscription another request made while it was filtering: "
+        + repr(ids))
