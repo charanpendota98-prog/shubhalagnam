@@ -4654,7 +4654,28 @@ details[open] > summary:not(:has(svg)):not(:has(> .disclosure-plus))::after {
 /* Telugu must not break inside a word. keep-all stops the mid-word breaks the
    browser otherwise allows, and overflow-wrap only steps in for a word that is
    genuinely wider than its box, so a normal word never splits. */
-.telugu, [lang="te"] { word-break: keep-all; overflow-wrap: anywhere; }
+/* Long-form Telugu prose: keep-all stops a break between word units, anywhere
+   rescues a token that would otherwise overflow. They must travel together -
+   keep-all alone overflows, anywhere alone breaks names mid-word - so both sit
+   on the same list, and that list is prose rather than every element that
+   inherits .telugu on a Telugu page. */
+.telugu :is(p, li, dd, dt, blockquote, figcaption, h1, h2, h3, h4),
+.telugu:is(p, li, dd, dt, blockquote, figcaption, h1, h2, h3, h4),
+[lang^="te"] :is(p, li, dd, dt, blockquote, figcaption, h1, h2, h3, h4) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* Table cells are not prose. `anywhere` also shrinks a cell's intrinsic
+   min-content width, so a members table column could collapse until a name
+   broke mid-word ("Diag Memb er 5", "Kamm a", "Niza mab ad" at 1280). break-word
+   breaks only when a single word genuinely cannot fit and leaves the column's
+   minimum width alone, which is what a name cell needs. */
+.telugu :is(td, th),
+.telugu:is(td, th),
+[lang^="te"] :is(td, th) {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
 
 /* Telugu matras attach to the consonant they belong to. Letter-spacing, positive
    or negative, pulls them off it, so a tracked eyebrow reads as broken words
