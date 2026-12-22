@@ -1682,18 +1682,12 @@ function Wizard({ params }: { params: RegistrationSearchParams | undefined }) {
    * keys, same stripped password and consent - so this changes when a draft is written,
    * never what is written.
    */
-  // The newest committed form, readable from a teardown that fires before the effect
-  // below has had a chance to re-register with this render's closure.
-  const draftLiveRef = useRef({ f, step });
-  draftLiveRef.current = { f, step };
-
   useEffect(() => {
     const flush = () => {
       if (registrationCompleteRef.current || draftFoundRef.current || resumeGuardRef.current || result) return;
       try {
-        const live = draftLiveRef.current;
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftRecord(live.f, live.step, now)));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draftRecord(f, step, now)));
       } catch {
         /* a browser with storage closed is already handled by the debounce's fallback */
       }
