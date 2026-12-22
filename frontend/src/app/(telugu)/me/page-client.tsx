@@ -30,7 +30,7 @@ import PayBox from "@/components/PayBox";
 import MatchAssistant from "@/components/MatchAssistant";
 import StoryNudge from "@/components/StoryNudge";
 import MemberActivity from "@/components/MemberActivity";
-import { apiDisplayMessage, apiGet, apiPost, authHeaders, readApiJson} from "@/lib/api";
+import { apiDisplayMessage, apiGet, apiPost, authHeaders, clearAuth, readApiJson} from "@/lib/api";
 //  P0 security fix: /api/profile/{id} (GET+update) and /api/user/delete-account
 // now require the owner's X-Tsap-Token server-side (was a zero-auth IDOR that
 // leaked raw phone/password_hash/auth_token and allowed anyone to edit/delete
@@ -127,6 +127,17 @@ export default function MePage() {
   const [partnerId, setPartnerId] = useState("");
   const [deleteFeedback, setDeleteFeedback] = useState("");
   const [confirmDeleteCheck, setConfirmDeleteCheck] = useState(false);
+  // Closing an account is a separate act from hiding a profile, so it gets its own
+  // state, its own confirmation and its own receipt.
+  const [showCloseModal, setShowCloseModal] = useState(false);
+  const [closeChecked, setCloseChecked] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [closeReceipt, setCloseReceipt] = useState<string>("");
+  // A refused close reports inside the dialog, not in a browser alert. The member
+  // is standing on the confirmation with the box ticked, so the next thing they
+  // read belongs next to the button that refused them. When the route may already
+  // have ended the session, the line carries the way back in.
+  const [closeError, setCloseError] = useState<{ text: string; sessionEnded: boolean } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteSuccessResult, setDeleteSuccessResult] = useState<{
     congratulations: boolean;
@@ -225,6 +236,48 @@ export default function MePage() {
       alert(te ? "నెట్‌వర్క్ సమస్య ఏర్పడింది. ప్లీజ్ మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again.");
     } finally {
       setDeleting(false);
+    }
+  };
+
+  /**
+   * Close the account: intent "delete" ends every session and revokes contact
+   * access. It does NOT erase the records, and the confirmation says so before the
+   * member commits, because a screen that implies erasure while the route retains
+   * the data is the one lie this control must never tell.
+   */
+  const handleCloseAccount = async () => {
+    if (!myId || !closeChecked) return;
+    setClosing(true);
+    setCloseError(null);
+    try {
+      const res = await fetch("/api/user/delete-account", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ tsap_id: myId, intent: "delete", reason: "close_account" }),
+      });
+      const data = await readApiJson(res);
+      if (res.ok && data.success) {
+        setCloseReceipt(apiDisplayMessage(data, te, te ? "మీ ఖాతా మూసివేయబడింది." : "Your account is closed."));
+        // The server already ended every session; clear the local hint so this
+        // browser stops presenting a credential that no longer verifies.
+        clearAuth();
+        setVisibility("hidden");
+      } else {
+        // 401 and 503 are the two answers where this route may already have ended
+        // the session - the post-session 503 says so in its own words - so those
+        // carry the way back in. Any other refusal leaves the session intact.
+        setCloseError({
+          text: apiDisplayMessage(data, te, te ? "ఖాతాను మూసివేయలేకపోయాం. మళ్లీ ప్రయత్నించండి." : "The account could not be closed. Please try again."),
+          sessionEnded: res.status === 401 || res.status === 503,
+        });
+      }
+    } catch {
+      setCloseError({
+        text: te ? "నెట్‌వర్క్ సమస్య ఏర్పడింది. ప్లీజ్ మళ్లీ ప్రయత్నించండి." : "A network error occurred. Please try again.",
+        sessionEnded: false,
+      });
+    } finally {
+      setClosing(false);
     }
   };
 
@@ -458,6 +511,26 @@ export default function MePage() {
             </button>
             )}
           </div>
+
+          {/* Closing an account is not hiding a profile: it ends every session and
+              revokes contact access, and the records stay. It gets its own control
+              and its own confirmation so nobody closes an account expecting an
+              erasure this route does not perform. */}
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left">
+            <p className="text-xs font-bold text-slate-800">{te ? "ఖాతా మూసివేత" : "Close your account"}</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+              {te
+                ? "ఖాతా మూసేస్తే ప్రొఫైల్ సైట్ నుంచి తీసేస్తాం, అన్ని పరికరాల్లోనూ సైన్ అవుట్ అవుతుంది. మీ రికార్డులు మా దగ్గర ఉంటాయి."
+                : "Closing your account takes your profile off the site and signs out every device. Your records stay with us."}
+            </p>
+            <button
+              type="button"
+              onClick={() => { setCloseReceipt(""); setCloseChecked(false); setCloseError(null); setShowCloseModal(true); }}
+              className="mt-2 min-h-11 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-extrabold text-rose-800 hover:bg-rose-50"
+            >
+              {te ? "నా ఖాతాను మూసివేయండి" : "Close my account"}
+            </button>
+          </div>
         </>
       ) : (
         <div className="mt-6">
@@ -673,6 +746,92 @@ export default function MePage() {
                     className="flex-1 py-2.5 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-md transition disabled:opacity-50"
                   >
                     {deleting ? (te ? "ప్రొఫైల్ దాచబడుతోంది…" : "Hiding profile…") : te ? "ప్రొఫైల్‌ను పబ్లిక్ వెతుకుడు నుంచి దాచండి" : "Hide profile from public search"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>, document.body
+      )}
+
+      {/* CLOSE ACCOUNT — its own confirmation, because it is its own act. The
+          retention sentence is the point of this dialog: the route closes the
+          account and keeps the records, and the member reads that before pressing
+          the button rather than discovering it afterwards. */}
+      {showCloseModal && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[110] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="close-account-title" className="max-h-[90dvh] overflow-y-auto bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-rose-200 space-y-4">
+            {closeReceipt ? (
+              <div className="space-y-4">
+                <h3 id="close-account-title" className="text-lg font-black text-[#7A0C2E]">
+                  {te ? "ఖాతా మూసివేయబడింది" : "Your account is closed"}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-700">{closeReceipt}</p>
+                <Link href="/" className="inline-block min-h-11 rounded-2xl maroon-gradient px-6 py-2.5 text-xs font-extrabold text-white">
+                  {te ? "హోమ్‌పేజీకి వెళ్లండి" : "Go home"}
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                  <h3 id="close-account-title" className="text-base font-black text-navy">
+                    {te ? "నా ఖాతాను మూసివేయండి" : "Close my account"}
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label={te ? "క్లోజ్ చేయండి" : "Close"}
+                    onClick={() => setShowCloseModal(false)}
+                    className="h-11 w-11 shrink-0 rounded-full bg-slate-100 font-bold text-slate-600 hover:bg-slate-200"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-700">
+                  <li>{te ? "మీ ప్రొఫైల్ సైట్ నుంచి తీసేయబడుతుంది." : "Your profile comes off the site."}</li>
+                  <li>{te ? "అన్ని పరికరాల్లోనూ సైన్ అవుట్ అవుతుంది." : "Every device is signed out."}</li>
+                  <li>{te ? "మీరు ఇంతకు ముందు అంగీకరించిన సంప్రదింపు అనుమతి రద్దు అవుతుంది." : "Contact access you had accepted is revoked."}</li>
+                  <li className="font-semibold text-slate-800">
+                    {te
+                      ? "మీ పేరు, ఫోన్, ఫొటోలు, రికార్డులు మా దగ్గర ఉంచుతాం; అవి తొలగించాలంటే /privacy లోని గోప్యత సంప్రదింపు వివరాలను ఉపయోగించండి."
+                      : "We keep your name, phone, photographs and records; the privacy contact on /privacy is how you ask for those to be erased."}
+                  </li>
+                  <li>{te ? "ఈ నంబర్‌తో కొత్త ఖాతా తెరవలేరు — ఫోన్, పాస్‌వర్డ్‌తో సైన్ ఇన్ అయి తిరిగి పొందవచ్చు." : "This number cannot be used to register a new account; sign in with your phone and password to restore it."}</li>
+                </ul>
+                <label className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={closeChecked}
+                    onChange={(e) => setCloseChecked(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <span>{te ? "నా రికార్డులు ఉంచబడతాయని అర్థమైంది; ఇది డేటా తొలగింపు అభ్యర్థన కాదు." : "I understand my records are kept and this is not a data-erasure request."}</span>
+                </label>
+                {closeError && (
+                  <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 p-3 text-xs leading-relaxed text-rose-900">
+                    <p className="font-semibold">{closeError.text}</p>
+                    {closeError.sessionEnded && (
+                      <p className="mt-1.5">
+                        {te ? "మళ్లీ సైన్ ఇన్ చేసి, ఇక్కడే మళ్లీ ప్రయత్నించవచ్చు: " : "You can sign in again and retry from here: "}
+                        <Link href="/login" className="font-extrabold underline">{te ? "సైన్ ఇన్" : "Sign in"}</Link>
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { void handleCloseAccount(); }}
+                    disabled={!closeChecked || closing}
+                    className="min-h-11 rounded-xl bg-rose-700 px-4 py-2 text-xs font-extrabold text-white disabled:opacity-50"
+                  >
+                    {closing ? (te ? "మూసివేస్తోంది…" : "Closing…") : (te ? "నా ఖాతాను మూసివేయండి" : "Close my account")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCloseModal(false)}
+                    className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700"
+                  >
+                    {te ? "వద్దు" : "Cancel"}
                   </button>
                 </div>
               </>
