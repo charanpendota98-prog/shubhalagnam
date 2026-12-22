@@ -81,7 +81,12 @@ apt-get install -y python3.11 python3.11-venv          # not in 22.04 without th
 curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz \
   | tar -xz -C /opt
 ln -sf /opt/node-v22.24.0-linux-x64/bin/node /usr/local/bin/node
-# caddy v2.11.4: the static binary from the caddy GitHub release, into /usr/local/bin
+# caddy v2.11.4: the static binary from the caddy GitHub release
+curl -fsSL -o /tmp/caddy.tar.gz \
+  https://github.com/caddyserver/caddy/releases/download/v2.11.4/caddy_2.11.4_linux_amd64.tar.gz
+tar -xzf /tmp/caddy.tar.gz -C /usr/local/bin caddy && caddy version
+# pm2, because section 7 leaves two processes that must survive your ssh session
+npm install -g pm2 && pm2 --version
 ```
 
 **`ca-certificates` is the one that bites.** Without it every https step below fails with a
@@ -124,7 +129,17 @@ mkdir -p "$R" && cd "$R"
 umask 077
 ```
 
-## 2. The release artefact: no token needed
+## 2. The release artefact, and the repository the restore script lives in
+
+**The release tarball does not contain `ops/`.** It holds `backend/`, `public/`, `node_modules/`,
+`server.js`, `package.json`, `BUILD_ID`, `BUILD_SHA`, `BUILT_AT` and `MANIFEST.sha256`, and
+nothing else. The restore script is in the repository, which is the only reason `git` is in
+section 0. Clone it before you need it, and run the restore from its root:
+
+```sh
+git clone --depth 1 https://github.com/charanpendota98-prog/shubhalagnam.git repo
+ls repo/ops/restore/mv-restore.sh          # if this is missing, stop: the runbook is out of date
+```
 
 Release assets on this repository are **public**. Download them anonymously:
 
@@ -157,6 +172,11 @@ live site (2026-12-19: load 13.05, swap 2,412MB, `/en/pricing` served "no plans"
   --dest    "$R/restored"
 ```
 
+The script is in the repository, not in the release, so run it from the repository root, or call
+`repo/ops/restore/mv-restore.sh` by its path from `$R`. Run from `$R` with the relative path
+above and it fails with `./ops/restore/mv-restore.sh: No such file or directory`, which reads
+like a broken runbook rather than a missing clone.
+
 Success looks like this and nothing less:
 
 ```
@@ -175,7 +195,8 @@ matters in the next two steps.
 ## 4. The Python environment
 
 Nothing else in this repository tells you this, and it is the longest step: about six minutes
-and 376MB.
+and 376MB over a cold network, ten seconds from a warm wheel cache. That spread is the whole
+difference between the ten-minute rebuild and the two-minute one.
 
 ```sh
 python3.11 -m venv venv
@@ -232,8 +253,17 @@ handlers, and the catch-all at the bottom. A sed against the ports you happen to
 changes nothing at all.
 
 ```sh
+mkdir -p /etc/caddy
+cp restored/env/Caddyfile /etc/caddy/Caddyfile
+# edit the ports in /etc/caddy/Caddyfile now, all of them, as above
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
+
+**Nothing starts Caddy for you, and this section does not.** Validation is a syntax check on a
+file. To serve, something has to run `caddy run --config /etc/caddy/Caddyfile` and keep running;
+on a rebuilt box that is either the unit from the old box or a pm2 app, and section 7 says how
+to leave processes running. A restorer who validates and stops here has a valid file and no
+site.
 
 `Valid configuration` means the syntax parses. It does not mean anything is listening on the
 upstreams: on 2026-12-22 a config with every `/api` handler pointed at a dead port validated
@@ -266,6 +296,22 @@ A good boot prints `[REFERRAL] N users ki unique codes ready`, the `[QUEUE]` lin
 ```sh
 PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 node "$R/release-$S8/server.js"
 ```
+
+**Those two commands run in the foreground and die with your ssh session.** Run them under pm2
+(installed in section 0) if the box has to keep serving after you log out:
+
+```sh
+cd "$R/release-$S8" && pm2 start "$R/venv/bin/python" --name mv-back -- \
+  -m uvicorn backend.main:app --app-dir "$R/release-$S8/backend" \
+  --host 127.0.0.1 --port 8401 --no-access-log
+cd "$R/release-$S8" && PORT=3401 NODE_ENV=production HOSTNAME=127.0.0.1 \
+  pm2 start server.js --name mv-front
+pm2 save
+```
+
+pm2 does not read `run-api.env` by itself: `set -a; . "$R/run-api.env"; set +a` in the shell you
+start it from, or the backend boots without its secrets. And pm2 survives a reboot only if
+`pm2 startup` has been run for this user, which is a separate step this document does not do.
 
 **The front does not read `BACKEND_URL`, and this is the failure that looks like success.** The
 Next standalone build bakes the API proxy into the build: `.next/routes-manifest.json` carries a
@@ -305,7 +351,8 @@ claim with the document's blessing.
 
 **You cannot log in as an existing member.** Passwords are PBKDF2 hashes and are not recoverable,
 which is correct, but it means "log in and check" is not a check a restorer can perform. To prove
-the session path, add a fixture member to the restored store while the backend is stopped, then
+the session path, add a fixture member to the restored store **before the backend starts** (if it
+is already running, stop it first: it holds the store in memory and rewrites it on shutdown), then
 start it and log in as that member:
 
 ```sh
