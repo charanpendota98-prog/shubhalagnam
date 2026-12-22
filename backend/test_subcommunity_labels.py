@@ -37,16 +37,18 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 #: someone editing the values below in the same commit, which is the deliberate edit
 #: this guard asks for. A name edited in place, in one copy or in both, fails here.
 #: Last moved on 22 Dec 2026: three rows were sourced (Lingadhari Balija, Muria,
-#: Koitur), 161 -> 164, and Telaganya went back to English on the composed rule,
-#: 164 -> 163, because the source never joins తెలగాణ్యులు to వైదికి.
-NAMES_FINGERPRINT = "da32903e21d2af03b9842f950bf8db8e71121844120b1adfcdc2eebc02bffbb2"
+#: Koitur), 161 -> 164; Telaganya went back to English on the composed rule, 164 -> 163;
+#: and Padma Velama went back, 163 -> 162, because nothing attests పద్మ for that
+#: community - the Velama page prints పద్మనాయక, which is a different compound.
+NAMES_FINGERPRINT = "dcfba8988a284a29a7db865735c8af685e0a8585be5e3ea06937a28a2eb9d39c"
 MAP_ROWS = 192
-NAMED_ROWS = 163
+NAMED_ROWS = 162
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
     "Gopala", "Hatagar", "Hattikankana", "Illuvellani Kamma", "Kabbili",
-    "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Pandava Kalinga",
-    "Penta Telaga", "Raju Balija", "Sadar", "Sadhu Balija", "Samban", "Sarindla",
+    "Madiga Dasari", "Mala Ayawaru", "Namdev Darji", "Padma Velama",
+    "Pandava Kalinga", "Penta Telaga", "Raju Balija", "Sadar", "Sadhu Balija",
+    "Samban", "Sarindla",
     "Shimpi", "Silavanth", "Sistla", "Trivarnika Vysya", "Unnikankana",
     "Vaidiki Brahmin (Telaganya)", "Vaniyan", "Vanniyar Raju",
 )
