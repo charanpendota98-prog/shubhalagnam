@@ -28,7 +28,24 @@ MAX_PIXELS = 50_000_000
 DARK_MEAN = 42          # kinda = TOO_DARK
 BRIGHT_MEAN = 228       # paina = TOO_BRIGHT (white/overexposed)
 FLAT_STD = 11           # kinda = FLAT (single-color / blank / fake)
-BLUR_VAR = 250.0        # Laplacian variance (480px) kinda = BLURRY (sharp≈460+, blur≈230)
+# Laplacian variance on the 480px frame with its border removed, below which the
+# photo is out of focus. The border used to be measured, and it dominated: the 3x3
+# kernel at the frame edge contributes a roughly constant 160 to the variance, so
+# a sharp portrait scored about 200 of which 160 was frame, a photo blurred at
+# radius 5 scored 163 of which 162 was frame, and a photo blurred at radius 40
+# scored 161. The picture's own detail was the small remainder, which is why the
+# score looked content-dependent in both directions and why one sharp portrait in
+# five was refused as out of focus.
+#
+# Re-derived on 39 portrait photographs (Wikimedia Commons), phone-quality
+# re-encode, border cropped by 8px at 480:
+#   good  min 21.2  p10 52.2  median 126.7  p90 668.7
+#   blur2 median 27.2  p90 133.1
+#   blur4 median 5.7   p90 17.7
+# At 25.0: good photos refused 1/39 (3%, was 18% at 250 uncropped), radius-2 blur
+# caught 18/39 (46%, the same as before), radius-4 blur caught 37/39 (95%, was 59%).
+# Both directions improved at once because the border was noise, not signal.
+BLUR_VAR = 25.0
 # Below BLUR_VAR but at or above this, the photo is not refused: it goes to the
 # human queue with a "we are checking" message. The metric is content-dependent -
 # on 39 real portraits its 10th percentile was 162 against a floor of 250, so about
@@ -42,7 +59,10 @@ BLUR_VAR = 250.0        # Laplacian variance (480px) kinda = BLURRY (sharp≈460
 # triage, not detection. Three of the ten corpus refusals (GLARE, LOW_RES, TOO_DARK)
 # were never inspected, so the true false-rejection rate is somewhere between 18%
 # and 26% and this band does not narrow it.
-REVIEW_BLUR_FLOOR = 100.0
+# On the cropped score this arm is live: radius-4 blurred portraits reach 1.4, so
+# "under the floor" is a real state rather than the dead branch it was when the
+# border held every score above 160.
+REVIEW_BLUR_FLOOR = 8.0
 JPEG_DENSITY = 45.0     # JPEG bytes-per-kilo-pixel kinda = mush/heavy-blur (sharp≈150+, heavy-blur<35)
 GLARE_PCT = 12.0        # % pixels >= 250 paina = GLARE (flash / screen reflection)
 FRAME_BAND = 0.045      # top+bottom dark band >= 4.5% height each = PHOTO_OF_PHOTO frame
@@ -100,11 +120,21 @@ def _pass(checks):
     return {"ok": True, "reason": "OK", "en": en, "te": te, "checks": checks}
 
 
+# The 3x3 Laplacian at the frame edge reads the missing pixels outside the image
+# as zero and produces a large value along all four borders. That term is constant
+# whatever the picture contains, so it was most of every score. Cropping it before
+# the variance is what makes the number measure the photo rather than its frame.
+BORDER_CROP = 8
+
+
 def _laplacian_var(gray: Image.Image) -> float:
-    """Blur score — Laplacian variance @480px (ఎక్కువ = sharp). ImageStat = C-speed (~5ms)."""
+    """Blur score — Laplacian variance @480px, border cropped (ఎక్కువ = sharp)."""
     g = gray.copy()
     g.thumbnail((480, 480), Image.BILINEAR)
     lap = g.filter(ImageFilter.Kernel((3, 3), (0, 1, 0, 1, -4, 1, 0, 1, 0), scale=1))
+    w, h = lap.size
+    if w > 2 * BORDER_CROP and h > 2 * BORDER_CROP:
+        lap = lap.crop((BORDER_CROP, BORDER_CROP, w - BORDER_CROP, h - BORDER_CROP))
     return ImageStat.Stat(lap).var[0]
 
 
