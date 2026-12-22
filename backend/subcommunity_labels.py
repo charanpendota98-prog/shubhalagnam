@@ -15,10 +15,16 @@ converter. Where no source carries such a name, the row stays in English and say
 so. A blank is a visible gap; a wrong name is an invisible claim about who people are.
 
 COMPOSED names the rows that are branch plus parent, joined by us. The source
-attests the branch word on its own (పాకనాటి, వేలనాడు) and the card needs a single
+attests the branch word on its own (పాకనాటి, వెలనాడు) and the card needs a single
 display string, so the joined form is stored here rather than composed at each
 render site, where the three render paths would drift. A composed row is our
-construction, not a name any source prints.
+construction, not a name any source prints, so it is allowed only when all three
+of these hold: every part is printed in a Telugu source for that community, the
+join uses the relation that source states, and each part is a word a Telugu
+reader would use for that community. A join that invents a relation is not a
+composition - తెలగాణ్యులు is named among the ఉపశాఖలు but never joined to వైదికి,
+so that row stays English. Nor is a join over a machine-translated page, which is
+why the Kamma rows stay English.
 
 PREFERENCE_LABELS are catalogue values that are not community names at all: the
 "(Any)" catch-alls and the three region qualifiers we invented to split Kapu. They
@@ -91,7 +97,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Sri Vaishnava (Iyengar)": "శ్రీ వైష్ణవ",
         "Vaidiki Brahmin (Kasalanadu)": "కాసనాట్లు",  # te.wikipedia బ్రాహ్మణ lists కాసనాట్లు among the ఉపశాఖలు; Auchithyam prints the same form
         "Vaidiki Brahmin (Mulakanadu)": "ములకనాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ has the branch as ములకనాడు/ములకనాట్లు and calls these ఉపశాఖలు of వైదీకీ బ్రాహ్మణులు; the card puts branch first
-        "Vaidiki Brahmin (Telaganya)": "తెలగాణ్య వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ names తెలగాణ్యులు among the ఉపశాఖలు; joined to వైదిక బ్రాహ్మణ by us
+        "Vaidiki Brahmin (Telaganya)": "Vaidiki Brahmin (Telaganya)",  # still English: te.wikipedia బ్రాహ్మణ names తెలగాణ్యులు among the ఉపశాఖలు but never joins it to వైదికి, so it is a sibling in that list and joining it would assert a relation the source does not
         "Vaidiki Brahmin (Velanadu)": "వెలనాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ writes "వైదికి వెలనాడు/వెలనాట్లు"; వెలనాడు is the source spelling, వేలనాడు also circulates
         "Vaidiki Brahmin (Venginadu)": "వేంగినాడు వైదిక బ్రాహ్మణ",  # composed: te.wikipedia బ్రాహ్మణ has వేంగినాడు/వేంగినాడ్లు as an ఉపశాఖ; joined to వైదిక బ్రాహ్మణ by us
     },
@@ -176,7 +182,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     "Lingayat": {
         "Banajiga": "బనజిగ",
         "Panchamasali": "పంచమశాలి",
-        "Sadar": "Sadar",  # no Telugu source yet
+        "Sadar": "Sadar",  # disputed: every Telugu hit is the Hyderabad Yadava festival సదర్, and ఔచిత్యమ్ (Jul 2024) lists సాదర at number 35 in its 36 Reddy శాఖలు, so this row may be filed under the wrong parent - a catalogue question, not a spelling one
         "Veerasaiva Lingayat": "వీరశైవ లింగాయత",
     },
     "Madiga": {
@@ -323,7 +329,6 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
 #: Rows that are branch plus parent, joined by us rather than quoted from a source.
 COMPOSED: FrozenSet[str] = frozenset({
     "Vaidiki Brahmin (Mulakanadu)",
-    "Vaidiki Brahmin (Telaganya)",
     "Vaidiki Brahmin (Velanadu)",
     "Vaidiki Brahmin (Venginadu)",
     # Niyogi Brahmin (Nandavarika) and Vaidiki Brahmin (Kasalanadu) were here when this set
