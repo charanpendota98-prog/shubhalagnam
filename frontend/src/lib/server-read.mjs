@@ -37,6 +37,16 @@
 export const SERVER_READ_DEADLINE_MS = 800;
 export const SERVER_READ_REVALIDATE_S = 300;
 
+/**
+ * TypeScript infers a JavaScript destructured parameter from the properties that carry a
+ * default, and only those - so with `revalidate` defaulted and `headers` not, the inferred
+ * option type was `{ revalidate?: number }` and every call passing headers was rejected with
+ * TS2353 at the call site (both /safety routes). The declaration below is the type, written
+ * out: it changes nothing at runtime and it is the only reason the call sites typecheck.
+ *
+ * @param {string} url
+ * @param {{ revalidate?: number, headers?: Record<string, string> }} [options]
+ */
 export function serverRead(url, { revalidate = SERVER_READ_REVALIDATE_S, headers } = {}) {
   return fetch(url, {
     ...(headers ? { headers } : {}),
