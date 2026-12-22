@@ -16,7 +16,7 @@ import io
 
 from PIL import Image, ImageFilter, ImageStat
 
-from photo_focus import measure as measure_edge_width
+from photo_focus import measure as measure_edge_width, exceeds_cut as exceeds_edge_cut
 
 _UPLOAD_FORMATS = ["JPEG", "PNG", "WEBP"]  # untrusted bytes: only these Pillow plugins may parse them.
 # (MPO shares Pillow's JPEG factory, so formats= cannot exclude it; MPO bytes are parsed by the
@@ -47,7 +47,10 @@ FLAT_STD = 11           # kinda = FLAT (single-color / blank / fake)
 # At 25.0: good photos refused 1/39 (3%, was 18% at 250 uncropped), radius-2 blur
 # caught 18/39 (46%, the same as before), radius-4 blur caught 37/39 (95%, was 59%).
 # Both directions improved at once because the border was noise, not signal.
-BLUR_VAR = 25.0
+# Laplacian variance is measured and logged, and no longer decides anything: the focus
+# decision is edge width (photo_focus.EDGE_WIDTH_CUT). Kept at the value the earlier
+# commits in this branch set, so a report reading this number compares like with like.
+BLUR_VAR = 25.0         # logged comparison value only - NOT a refusal threshold
 # Below BLUR_VAR but at or above this, the photo is not refused: it goes to the
 # human queue with a "we are checking" message. The metric is content-dependent -
 # on 39 real portraits its 10th percentile was 162 against a floor of 250, so about
@@ -98,15 +101,20 @@ REASONS = {
     "LOW_RES": ("Photo resolution is too low. Choose a higher-quality original photo, at least 350 pixels on the shorter side.", "ఫోటో స్పష్టత చాలా తక్కువ — చిన్న వైపు కనీసం 350 పిక్సెల్‌లు ఉన్న అసలు ఫోటోను ఎంచుకోండి"),
     "IMAGE_DIMENSIONS": ("Image dimensions are too large", "ఫోటో చాలా పెద్ద పరిమాణంలో ఉంది — అదే ఫోటోను చిన్న పరిమాణంలో పంపండి"),
     "ANIMATED": ("Animated images are not supported", "కదిలే చిత్రం (GIF) వద్దు — ఒకే ఫ్రేమ్ ఉన్న అసలు ఫోటో పంపండి"),
-    "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — వెలుతురులో తీసిన ఫోటో పంపండి"),
+    "TOO_DARK": ("Photo is too dark", "ఫోటో చాలా చీకటిగా ఉంది — మంచి వెలుతురులో తీసిన ఫోటో పంపండి"),
     "TOO_BRIGHT": ("Photo is overexposed/blank", "ఫోటో తెల్లగా లేదా ఖాళీగా ఉంది — సరైన ఫోటో పంపండి"),
     "FLAT": ("Image appears blank or nearly uniform", "ఫోటో ఖాళీగా లేదా ఒకే రంగులో ఉంది — స్పష్టమైన అసలు ఫోటోను పంపండి"),
     # Tells the member what to do. The old line said only that the photo was
     # blurry, which names the problem and offers nothing the member can act on.
     "REVIEW": ("Your photo is being checked by our team before it appears on your profile. Nothing else is needed from you right now.",
                "మీ ఫోటో మా టీమ్ చూసి నిర్ధారించే వరకు మీ ప్రొఫైల్‌లో కనిపించదు. ఇప్పుడు మీ నుంచి ఇంకా ఏమీ అవసరం లేదు."),
-    "BLURRY": ("This photo is out of focus. Take a new one in daylight, hold the phone steady, and check that the face is sharp before you send it. A different photo works too.",
-               "ఈ ఫోటో ఫోకస్ లో లేదు. పగటి వెలుతురులో కొత్త ఫోటో తీయండి, ఫోన్ ను స్థిరంగా పట్టుకోండి, ముఖం స్పష్టంగా కనిపిస్తుందో లేదో చూసి పంపండి. మరో ఫోటోను కూడా పంపవచ్చు."),
+    # This line measures the whole frame, so "the photo" is the honest subject here.
+    # "in daylight" is gone: a member photographing at an evening function cannot follow
+    # it, and the sentence has to be followable to be worth sending. "hold the phone
+    # steady" stays as advice for the next photograph - the check does not detect shake,
+    # and nothing here says it did.
+    "BLURRY": ("This photo is out of focus. Take a new one in good light, hold the phone steady, and check that the face is sharp before you send it. A different photo works too.",
+               "ఈ ఫోటో ఫోకస్ లో లేదు. మంచి వెలుతురులో కొత్త ఫోటో తీయండి. ఫోన్ ను స్థిరంగా పట్టుకోండి, ముఖం స్పష్టంగా కనిపిస్తుందో లేదో చూసి పంపండి. మరో ఫోటోను కూడా పంపవచ్చు."),
     # Both signals low. Neither cause can be proven from the file, so the message
     # says so and offers both routes rather than blaming one: a blurred photo also
     # compresses small, so "both low" is the signature of focus loss as much as of
@@ -286,9 +294,15 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, fac
         return _fail("TOO_DARK", checks)
     if subject_mean > BRIGHT_MEAN:
         return _fail("TOO_BRIGHT", checks)
-    # Measured on the subject, not the frame: a plain background is not a blank photo,
-    # and a blank upload with a lighting gradient is blank even when the frame varies.
-    if subject_std < FLAT_STD:
+    # Uniformity is judged on the subject, because a plain background is not a blank
+    # photo. But a low subject reading alone is not enough to call a photograph blank:
+    # a full-body shot, an off-centre subject or a simple studio setup all leave the
+    # middle of the frame empty while the photograph is fine. So it is called blank only
+    # when the frame has no structure either - no measurable edges at all, or a frame
+    # that is itself uniform. That keeps the plain-wall portrait, and stops a real
+    # photograph with an empty middle from being told it is blank.
+    _no_edges = _focus.get("reason") != "OK"
+    if subject_std < FLAT_STD and (_no_edges or std < FLAT_STD):
         return _fail("FLAT", checks)
     # NOTE: brightness-structural checks (glare/frame) BEFORE texture (blur) —
     # photo-of-photo re-captures are often soft; report the TRUE reason first.
@@ -311,19 +325,37 @@ def validate_photo(data: bytes, filename: str = "", *, selfie: bool = False, fac
         checks["jpeg_density"] = round(density, 1)
     blur_low = blur < BLUR_VAR
     density_low = density is not None and density < JPEG_DENSITY
+    # THE FOCUS DECISION IS EDGE WIDTH, NOT VARIANCE. See photo_focus.EDGE_WIDTH_CUT:
+    # variance counts texture, so it refuses a sharp portrait against a plain wall and
+    # accepts a blurred garden, and no floor on it separates a deliberate soft-focus
+    # portrait from an out-of-focus one. blur_score is still recorded beside it.
+    edge_ok = _focus.get("reason") == "OK"
+    if edge_ok:
+        if exceeds_edge_cut(_focus):
+            checks["reject_cause"] = "focus"
+            checks["focus_decision"] = "refuse"
+            return _fail("BLURRY", checks)
+        checks["focus_decision"] = "accept"
+    else:
+        # Too few measurable edges to judge focus that way - a smooth composition, or a
+        # photograph of something with no edges in it. The variance decision this check
+        # used before applies in that case, unchanged, because a number we cannot compute
+        # must not silently become a pass.
+        checks["focus_decision"] = "variance_fallback"
+
     if blur_low and density_low:
         checks["reject_cause"] = "detail"
         return _fail("LOW_DETAIL", checks)
     if blur_low:
-        if blur >= REVIEW_BLUR_FLOOR:
-            # Ambiguous, not refused: the member keeps their registration and a
-            # person decides. The member is told it is being checked, which is true;
-            # "out of focus" would be a claim this number cannot support.
-            checks["blur_review"] = True
-            return {"ok": True, "reason": "REVIEW", "en": REASONS["REVIEW"][0],
-                    "te": REASONS["REVIEW"][1], "checks": checks}
-        checks["reject_cause"] = "focus"
-        return _fail("BLURRY", checks)
+        if not edge_ok and blur < REVIEW_BLUR_FLOOR:
+            checks["reject_cause"] = "focus"
+            return _fail("BLURRY", checks)
+        # Doubtful, not refused: the member keeps their registration and a person
+        # decides. The member is told it is being checked, which is true; "out of
+        # focus" would be a claim this number cannot support.
+        checks["blur_review"] = True
+        return {"ok": True, "reason": "REVIEW", "en": REASONS["REVIEW"][0],
+                "te": REASONS["REVIEW"][1], "checks": checks}
     if density_low:
         checks["reject_cause"] = "compression"
         return _fail("COMPRESSED", checks)

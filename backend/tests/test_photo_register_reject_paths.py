@@ -77,8 +77,9 @@ def _register(phone: str, photo: bytes):
 
 def _capture_log(monkeypatch):
     rows = []
-    monkeypatch.setattr(M.photo_reject_log, "log_reject",
-                        lambda reason, checks, stage="": rows.append({"reason": reason, "checks": checks, "stage": stage}))
+    monkeypatch.setattr(M.photo_reject_log, "record",
+                        lambda reason, checks, **kwargs: rows.append({"reason": reason, "checks": checks,
+                                                                     "stage": kwargs.get("surface", ""), **kwargs}))
     return rows
 
 
