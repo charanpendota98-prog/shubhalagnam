@@ -40,6 +40,7 @@ def isolate_test_stores(suite: str = "backend-test") -> str:
         "MANA_VIVAHA_RETENTION_LOG_FILE": "retention_log.json",
         "MANA_VIVAHA_MONEY_AUDIT_FILE": "money_audit26.jsonl",
         "MANA_VIVAHA_PUBLISH_LOG_FILE": "publish_log.jsonl",
+        "MANA_VIVAHA_ERASURE_LOG_FILE": "erasure_log.jsonl",
         "MANA_VIVAHA_BACKUP_DIR": "backups",
         "MANA_VIVAHA_CHANNEL_SETUP_STATE_FILE": "channel_setup_state.json",
         "MANA_VIVAHA_ECOSYSTEM_FILE": "quality-state/ecosystem3_state.json",
