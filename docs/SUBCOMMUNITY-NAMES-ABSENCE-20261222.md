@@ -1,10 +1,10 @@
 # Sub-community names with no Telugu source: the record of absence
 
-22 December 2026. This note exists so no future lane runs these searches again. It covers the 31 rows that print English and are not waiting on a person.
+22 December 2026. This note exists so no future lane runs these searches again. It covers the 28 rows that print English and are not waiting on a person.
 
 One English row is not in this list: **Dhobi** is with Cherry, and it prints English until he answers. **Neravati** was decided on the tiebreak below.
 
-**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is 31 and not 0, and it is the first thing to read before filling anything in quickly.
+**An English word on a Telugu card is a visible gap. A wrong Telugu name is an invisible, public statement about who someone is.** That is why the count is 28 and not 0, and it is the first thing to read before filling anything in quickly.
 
 ## Why the count is one and not seven
 
@@ -18,7 +18,17 @@ All five were applied on 22 December at about 04:15, before this note existed, a
 
 Seven open became five decided and two open, then six decided and one open. Nothing was dropped and nothing was asked twice.
 
-## What was searched, for every one of the 31
+## Second pass, the evening of 22 December: three more sourced, and the Kamma list re-examined
+
+Each of the 31 was searched as its own question rather than as one sweep, in English and then in Telugu script. Three rows came back with a Telugu name from an acceptable source and are now in the map:
+
+- **Lingadhari Balija -> లింగ బలిజ.** Dharshini News, 7 April 2024, a report on the లింగ బలిజ సంఘం: "లింగ బలిజ కులస్తుల అభివృద్ధి కోసమే సంఘంను ఏర్పాటు". The paper names the community in Telugu prose; Linga and Lingadhari are one name, which Thurston crosses ("Linga Balija ... Lingadari").
+- **Muria -> మురియా.** Times Now Telugu, 8 November 2023, writes మురియా తెగ about the Muria of Bastar. A Telugu newsroom's own rendering, not ours.
+- **Koitur -> కోయ్తూర్.** Telugu Wikipedia, గోండు: "గోండులు తమను తాము కోయ్తూర్ అని పిలుస్తారు" - the name the Gonds use for themselves, printed in Telugu.
+
+**Gampa Kamma and Illuvellani Kamma were tested against kammasangham.in and left in English.** That page does carry a Telugu list of the Kamma subdivisions (గంప, ఇల్లువెల్లని, గొడజాతి, కావలి, వడుగ, పెద్ద, బంగారు), and it is the only such list found. But its Telugu is a rendering of its own English: the same paragraphs translate "captains" as కెప్టెన్లను and reproduce the English subdivision list word for word, which is the excluded kind in the section below. The earlier lane's exclusion of this site holds up on re-reading. Godachati Kamma stays English for the same reason, with one more: that list writes గొడజాతి where the English lists write Godachati, and no source pairs the two spellings.
+
+## What was searched, for every one of them
 
 - Telangana BC Welfare list, Telugu
 - Andhra Pradesh BC list, Telugu
@@ -32,9 +42,11 @@ The register these seven kinds come from is the S1 to S34 list in the sourced ta
 
 None of them prints these words as a community name. Where a hit existed it was one of the excluded kinds below.
 
-## The 31
+## The 28
 
-Neravati Reddy, Trivarnika Vysya, Lingadhari Balija, Raju Balija, Sadhu Balija, Kabbili, Sistla, Hatagar, Vaniyan, Muria, Silavanth, Pandava Kalinga, Gampa Kamma, Godachati Kamma, Illuvellani Kamma, Koitur, Hattikankana, Unnikankana, Sadar, Madiga Dasari, Mala Ayawaru, Sarindla, Namdev Darji, Shimpi, Bant, Dhanujaya, Vanniyar Raju, Ganjam Reddy, Samban, Penta Telaga, Gopala.
+Neravati Reddy, Trivarnika Vysya, Raju Balija, Sadhu Balija, Kabbili, Sistla, Hatagar, Vaniyan, Silavanth, Pandava Kalinga, Gampa Kamma, Godachati Kamma, Illuvellani Kamma, Hattikankana, Unnikankana, Sadar, Madiga Dasari, Mala Ayawaru, Sarindla, Namdev Darji, Shimpi, Bant, Dhanujaya, Vanniyar Raju, Ganjam Reddy, Samban, Penta Telaga, Gopala.
+
+Four of these are disputed rather than merely unfound, and the reason is beside each in the map: **Godachati Kamma** (a rendered list offers గొడజాతి in the position the English lists give Godachati, and nothing pairs the spellings), **Madiga Dasari** (Telugu papers write మాదిగ, దాసరి as two communities in one organisation's name, never the compound), **Sadar** (every Telugu hit is the Hyderabad Yadava festival సదర్, and the row sits under Lingayat), **Sistla** (a house name: the Telugu for it is the surname itself, and only name-meaning sites print it).
 
 ## What evidence would change the answer
 
@@ -42,9 +54,9 @@ Not another search. These, specifically:
 
 1. **The G.O. itself, not Wikipedia's transcription of it.** The four state lists above are Telugu Wikipedia pages reproducing the government list. An amended G.O., or a list that enumerates sub-groups where the page gives only the parent, is a new fact rather than a new search.
 2. **The 2024 Telangana Caste Survey's group list published in Telugu.** The visualisations of it keep the census's English group labels. If the state publishes the Telugu enumeration, names like Mala Ayawaru and Sarindla may appear in it as the state writes them.
-3. **A community association publishing its own sub-division names in Telugu**, not in English and not machine-translated. The three Balija and three Kamma rows are the likeliest: both communities have sangams with websites. The test is whether the Telugu reads as written or as rendered, which is how kammasangham.in was excluded.
+3. **A community association publishing its own sub-division names in Telugu**, not in English and not machine-translated. Two Balija rows remain and both Kamma rows are the likeliest: those communities have sangams with websites. The test is whether the Telugu reads as written or as rendered, which is how kammasangham.in was excluded twice, and it is the test that the Lingadhari row passed on a Telugu newspaper instead.
 4. **A Telugu newspaper feature on that specific community**, a profile piece or a sangam meeting report. That is exactly how కురువ was sourced on 22 December: Andhra Jyothy, 8 June 2026, which names కురువ and కురుబ as two social groups. Local-page reporting names small communities in Telugu where no list does.
-5. **For the ten whose name belongs to another language** (Hatagar, Vaniyan, Koitur, Muria, Silavanth, Sadar, Namdev Darji, Shimpi, Vanniyar Raju, Bant): a decision to accept a Kannada, Tamil or Gondi source for a Telugu site. Until that decision is taken, a Telugu spelling for these is our transliteration, and the rule forbids it.
+5. **For the eight whose name belongs to another language** (Hatagar, Vaniyan, Silavanth, Sadar, Namdev Darji, Shimpi, Vanniyar Raju, Bant): a decision to accept a Kannada, Tamil or Gondi source for a Telugu site. Until that decision is taken, a Telugu spelling for these is our transliteration, and the rule forbids it. Koitur and Muria left this group the honest way: not by a decision, but because a Telugu source prints the Telugu form.
 
 ## What does not count, and was already tried
 
