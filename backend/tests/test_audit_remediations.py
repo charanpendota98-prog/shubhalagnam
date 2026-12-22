@@ -31,6 +31,11 @@ os.environ.update(
         "ADMIN_KEY": "pytest-boundary-admin-" + "x" * 40,
         "STAFF_KEY": "audit-remediation-staff-" + "x" * 40,
         "REFERRAL_POSTER_DIR": str(_TEST_ROOT / "referral-posters"),
+        # This module is a header-only harness: it calls member routes with a bearer
+        # header and asserts the exact refusal. The cookie mode is part of the contract it
+        # tests, so it states the mode instead of inheriting one - the paragraph above has
+        # claimed that since the module was written, and this line is what makes it true.
+        "MEMBER_COOKIE_SESSIONS": "0",
     }
 )
 
@@ -74,6 +79,14 @@ def _reset_state() -> None:
 
 def setup_function() -> None:
     _reset_state()
+    # One client is shared by every test in this file, so its cookie jar is shared too.
+    # The referral test registers a member, registration signs them in, and the cookie sat
+    # in the jar for the next test - whose "anonymous" call then arrived as a signed-in
+    # member acting on somebody else's record and answered 403 not_record_owner where the
+    # test asserts the anonymous 401. The route was right and the assertion was right; the
+    # client was carrying an identity into a test that needs none. Clearing the jar here
+    # fixes it for the whole file rather than for the one test that noticed.
+    CLIENT.cookies.clear()
 
 
 def teardown_function() -> None:
@@ -166,6 +179,10 @@ def test_verification_refresh_requires_the_profile_owner() -> None:
     M.DB_USERS.extend([target, other])
     M._reindex_users()
 
+    # Only anonymous if the shared client carries no session cookie. If a later edit drops
+    # the clear in setup_function, this line says why the next assertion went red instead of
+    # leaving a 403 that reads like a route bug.
+    assert not CLIENT.cookies, "the anonymous legs need a cookieless client"
     anon_real = CLIENT.post("/api/verify/request", json={"tsap_id": target["tsap_id"], "kind": "phone"})
     anon_fake = CLIENT.post("/api/verify/request", json={"tsap_id": "MV-NO-SUCH-MEMBER", "kind": "phone"})
     assert anon_real.status_code == 401
