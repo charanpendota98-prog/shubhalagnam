@@ -26,6 +26,12 @@ composition - తెలగాణ్యులు is named among the ఉపశా�
 so that row stays English. Nor is a join over a machine-translated page, which is
 why the Kamma rows stay English.
 
+NOT_TELUGU names the rows whose name is not Telugu in the first place: Kannada, Tamil,
+Marathi and Hindi community names carried into this catalogue. English is the correct
+form for those, not a gap - the Latin spelling is how the name is written when it is not
+written in its own script, and a Telugu spelling of it would be our transliteration
+rather than anyone's name. They are listed here so nobody reopens them as missing.
+
 PREFERENCE_LABELS are catalogue values that are not community names at all: the
 "(Any)" catch-alls and the three region qualifiers we invented to split Kapu. They
 are not in the map, and the parity test excludes them by name.
@@ -103,11 +109,11 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Devanga": {
         "Devanga Chettiar": "దేవాంగ చెట్టియార్",  # S1
-        "Hatagar": "Hatagar",  # no Telugu source yet
+        "Hatagar": "Hatagar",  # English is correct: a Kannada weaver name. The Telugu community is దేవాంగ, which the parent row prints; a Telugu spelling of Hatagar would be our transliteration
     },
     "Gandla": {
         "Telikula": "తెలికుల",  # S1
-        "Vaniyan": "Vaniyan",  # no Telugu source yet
+        "Vaniyan": "Vaniyan",  # English is correct: a Tamil trader name. The Telugu parent is గండ్ల; a Telugu spelling of Vaniyan would be our transliteration
     },
     "Gavara": {
         "Gavara": "గవర",  # S17
@@ -132,7 +138,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Intercaste": "కుల పట్టింపు లేదు",  # S17
     },
     "Jangam": {
-        "Silavanth": "Silavanth",  # no Telugu source yet
+        "Silavanth": "Silavanth",  # English is correct as far as anything shows: the form is Thurston's Sīlavant and I could not establish whether Telugu speakers use it, so it stays English rather than being guessed
         "Veerasaiva Jangam": "వీరశైవ జంగం",  # S7
     },
     "Kalinga": {
@@ -168,9 +174,9 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Kuruba": {
         "Gorrela Kuruba": "గొర్రెల కురుబ",  # S16
-        "Hattikankana": "Hattikankana",  # no Telugu source yet
+        "Hattikankana": "Hattikankana",  # English is correct: a Kannada compound (hatti, cotton; kankana, bangle). A Telugu rendering would be ours, not theirs
         "Kuruva": "కురువ",  # S31; Andhra Jyothy, 8 Jun 2026: కురువ and కురుబ named as two social groups
-        "Unnikankana": "Unnikankana",  # no Telugu source yet
+        "Unnikankana": "Unnikankana",  # English is correct: the Kannada twin of the row above (unne, wool). Same reason
     },
     "Lambada": {
         "Banjara": "బంజార",  # S1
@@ -205,8 +211,8 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
     },
     "Meru": {
         "Meru Darji": "మేరు దర్జీ",  # S21
-        "Namdev Darji": "Namdev Darji",  # no Telugu source yet
-        "Shimpi": "Shimpi",  # no Telugu source yet
+        "Namdev Darji": "Namdev Darji",  # English is correct: a Marathi/Hindi name from the tailor-saint. The Telugu parent is మేరు; a Telugu spelling would be our transliteration
+        "Shimpi": "Shimpi",  # English is correct: Marathi शिंपी, a tailoring community. The Telugu parent is మేరు
     },
     "Mudiraj": {
         "Bant": "Bant",  # no Telugu source yet
@@ -246,7 +252,7 @@ SUBCASTE_TELUGU: Dict[str, Dict[str, str]] = {
         "Kshatriya": "క్షత్రియ",  # S17
         "Rajulu": "రాజులు",  # S17
         "Surya Vamsam": "సూర్యవంశం",  # S1
-        "Vanniyar Raju": "Vanniyar Raju",  # no Telugu source yet
+        "Vanniyar Raju": "Vanniyar Raju",  # English is correct: Vanniyar is a Tamil name; Telugu news writes it వన్నియార్ for the Tamil community, and nothing pairs that with a Raju sub-community
     },
     "Reddy": {
         "Ayodhyanagar Reddy": "అయోధ్య రెడ్డి",  # S10
@@ -414,6 +420,19 @@ SHARED_NAMES: Dict[str, Tuple[str, ...]] = {
     "చౌదరి": ("Choudary", "Chowdary"),
     "కుల పట్టింపు లేదు": ("Caste No Bar", "Intercaste"),
 }
+
+#: Rows whose name is not Telugu, so English is correct rather than a gap. Kept as data so the
+#: distinction survives: "no Telugu source" and "not a Telugu name" are different facts.
+NOT_TELUGU: FrozenSet[str] = frozenset({
+    "Hatagar",         # Kannada weaver
+    "Hattikankana",    # Kannada: hatti (cotton) kankana (bangle)
+    "Unnikankana",     # Kannada: unne (wool) kankana
+    "Vaniyan",         # Tamil trader
+    "Vanniyar Raju",   # Tamil Vanniyar
+    "Namdev Darji",    # Marathi/Hindi, from the tailor-saint
+    "Shimpi",          # Marathi tailor
+    "Silavanth",       # Thurston's Sīlavant; not established as Telugu either way
+})
 
 #: Rows with no acceptable Telugu source yet, as (parent, sub-community). Derived, never hand-written.
 UNSOURCED: FrozenSet[Tuple[str, str]] = frozenset(

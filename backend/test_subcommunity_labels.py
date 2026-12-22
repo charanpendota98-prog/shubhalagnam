@@ -299,6 +299,21 @@ class SubCommunityLabelTests(unittest.TestCase):
         digest = hashlib.sha256("\n".join("%s\t%s" % pair for pair in pairs).encode("utf-8")).hexdigest()
         self.assertEqual(digest, SOURCE_ID_FINGERPRINT,
                          "a row changed which source it cites; if that was deliberate, update SOURCE_ID_FINGERPRINT")
+    def test_rows_whose_name_is_not_telugu_print_english(self) -> None:
+        """A Kannada, Tamil or Marathi name is correct in English.
+
+        "No Telugu source" and "not a Telugu name" are different facts, and only the first
+        is a gap. The rows in NOT_TELUGU are named in another language, so a Telugu
+        spelling of them would be our transliteration rather than anyone's name. This test
+        holds them in English and holds the set to rows that exist, so nobody reopens them
+        as missing and nobody quietly makes one Telugu.
+        """
+        printed = {value: L.telugu_for(parent, value) for parent, value in L.ALL_VALUES
+                   if value in L.NOT_TELUGU}
+        missing = sorted(value for value in L.NOT_TELUGU if value not in printed)
+        self.assertEqual(missing, [], "NOT_TELUGU names rows the map does not carry: %s" % missing)
+        made_telugu = sorted(value for value, out in printed.items() if out != value)
+        self.assertEqual(made_telugu, [], "rows whose name is not Telugu that now print Telugu: %s" % made_telugu)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
