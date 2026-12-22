@@ -6,9 +6,25 @@ import Link from "@/components/LocaleLink";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { useLang } from "@/lib/lang";
-import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "19 Dec 2026";
+
+/** Section titles in page order, [Telugu, English]. The contents index is rendered from
+ *  this list during the server render, so it is in the first HTML byte: a nav that only
+ *  appeared after hydration used to push every section down by its own height.
+ *  The spec legal-index-ssr.spec.ts pins these against the headings that actually render. */
+const SECTION_TITLES: Array<[string, string]> = [
+  ["1. ఏమి డేటా సేకరిస్తాం", "1. What data we collect"],
+  ["2. ఎందుకు వాడుతాం", "2. Why we use it (purpose)"],
+  ["3. ఎవరితో పంచుకుంటాం", "3. Who we share with"],
+  ["4. ఫోటో & నంబర్ గోప్యత (వివాహ సేవకు ప్రత్యేకం)", "4. Photo & number privacy (matrimony special)"],
+  ["5. కుకీలు & అనలిటిక్స్", "5. Cookies & analytics"],
+  ["6. డేటా భద్రత", "6. Data security"],
+  ["7. ఎంత కాలం store చేస్తాం", "7. How long we store (retention)"],
+  ["8. మీ హక్కులు", "8. Your rights"],
+  ["9. పిల్లలు & ఇతర సంస్థల (3rd party) లింకులు", "9. Children & 3rd party links"],
+];
 
 export default function PrivacyPage() {
   const { lang } = useLang();
@@ -32,7 +48,7 @@ export default function PrivacyPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
       <Section title={te ? "1. ఏమి డేటా సేకరిస్తాం" : "1. What data we collect"}>
         <ul>
@@ -245,16 +261,10 @@ export default function PrivacyPage() {
   );
 }
 
-function sectionId(title: string): string {
-  const numbered = title.match(/^\s*(\d+)/);
-  if (numbered) return `sec-${numbered[1]}`;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return slug ? `sec-${slug}` : "";
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}

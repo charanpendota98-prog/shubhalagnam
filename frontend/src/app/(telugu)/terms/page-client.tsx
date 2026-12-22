@@ -10,9 +10,27 @@ import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 // with external_status_checked=false (live links unverified), so no number is stated
 // until the channel directory is verified live.
 import { useLang } from "@/lib/lang";
-import LegalSectionIndex from "@/components/LegalSectionIndex";
+import LegalSectionIndex, { legalIndexItems, legalSectionId } from "@/components/LegalSectionIndex";
 
 const LAST_UPDATED = "19 Dec 2026";
+
+/** Section titles in page order, [Telugu, English]. The contents index is rendered from
+ *  this list during the server render, so it is in the first HTML byte: a nav that only
+ *  appeared after hydration used to push every section down by its own height.
+ *  The spec legal-index-ssr.spec.ts pins these against the headings that actually render. */
+const SECTION_TITLES: Array<[string, string]> = [
+  ["1. ఈ సేవ ఏంటి", "1. What this service is"],
+  ["2. ఎవరు join అవ్వచ్చు (Eligibility)", "2. Eligibility (who can join)"],
+  ["3. మీ బాధ్యత (profile & content)", "3. Your responsibility (profile & content)"],
+  ["4. అధికారిక సంప్రదింపుల పాలసీ (Consent-Driven Requests Policy)", "4. Official Consent-Driven Requests Policy"],
+  ["5. వీటిని చేస్తే ban అవుతారు (Prohibited conduct)", "5. Prohibited conduct (these get you banned)"],
+  ["6. ఫీజులు & చెల్లింపులు", "6. Fees & payments"],
+  ["7. మా పరిమితులు (liability)", "7. Our limits (liability)"],
+  ["8. ఖాతా నిలిపివేత / రద్దు", "8. Account suspend / terminate"],
+  ["9. వర్తించే చట్టం & మార్పులు", "9. Governing law & changes"],
+  ["10. రెఫరల్ ప్రోగ్రామ్ (Referral programme)", "10. Referral programme"],
+  ["11. ఫిర్యాదులు (Grievances)", "11. Grievances"],
+];
 
 export default function TermsPage() {
   const { lang } = useLang();
@@ -28,7 +46,7 @@ export default function TermsPage() {
 
       <p data-testid="policy-payment-fact" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{te ? "పెయిడ్ చెల్లింపు (checkout) ఇంకా తెరవలేదు — ఈరోజు ఇక్కడ ఏదీ కొనలేరు, అది తెరిచే వరకు మన వివాహ క్రెడిట్‌ల కోసం ఎవరికీ డబ్బు పంపవద్దు. ప్లాన్లు, ధరలు సమాచారం కోసం మాత్రమే చూపిస్తున్నాం. మీరు ఇప్పటికే క్రెడిట్‌లకు డబ్బు చెల్లించి ఉంటే, మీ రీఫండ్ మరియు క్రెడిట్ హక్కులకు ఏ మార్పూ లేదు." : "Paid checkout has not opened yet, so there is nothing to buy today, and you should not send money to anyone for Mana Vivaha credits until it does. Plans and prices are shown for information only. If you have already paid for credits, your refund and credit rights are unchanged."}</p>
 
-      <LegalSectionIndex te={te} />
+      <LegalSectionIndex te={te} items={legalIndexItems(SECTION_TITLES, te)} />
 
       <Section title={te ? "1. ఈ సేవ ఏంటి" : "1. What this service is"}>
         <ul>
@@ -286,16 +304,10 @@ export default function TermsPage() {
   );
 }
 
-function sectionId(title: string): string {
-  const numbered = title.match(/^\s*(\d+)/);
-  if (numbered) return `sec-${numbered[1]}`;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return slug ? `sec-${slug}` : "";
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={sectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
+    <section id={legalSectionId(title)} data-legal-section className="mt-6 scroll-mt-24">
       <h2 className="font-bold text-[#7A0C2E] telugu">{title}</h2>
       <div className="mt-2 text-sm text-gray-700 telugu leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5">
         {children}
