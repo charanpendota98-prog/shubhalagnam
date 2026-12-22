@@ -225,32 +225,24 @@ failure, with a destination that already held a file, it exited 70 and deleted t
 Demonstrated on a fixture on 2026-12-22, not inferred. A date is a proxy for the thing you care
 about and asks the reader to trust that the archive was made after the swap; the sha is the fact.
 
-Success looks like this and nothing less:
+Success looks like this, in shape:
 
 ```
 ok: sidecar verified before decrypt
-  members: restored 21, manifest 21
-  media_files: restored 43, manifest 43
-  media_bytes: restored 6728114, manifest 6728114
-  photos: 21
-  store files: 12
+  members: restored <N>, manifest <N>
+  media_files: restored <N>, manifest <N>
+  media_bytes: restored <N>, manifest <N>
+  photos: <N>
+  store files: <N>
 RESTORE PASSED
 ```
 
-The restored tree is `restored/data/{state,media,stores,posters}` plus `restored/env/`, which
-matters in the next two steps.
-
-Success looks like this and nothing less:
-
-```
-ok: sidecar verified before decrypt
-  members: restored 21, manifest 21
-  media_files: restored 43, manifest 43
-  media_bytes: restored 6728114, manifest 6728114
-  photos: 21
-  store files: 12
-RESTORE PASSED
-```
+The numbers belong to the archive, not to this document. On 2026-12-22 the archive carried 21
+members, 43 media files, 6,728,114 bytes, 21 photos and 12 store files; the archive the deploy lane
+proved later that day carried 147 members. **What has to match is each `restored` against its own
+`manifest` on the same line, and the manifest against the archive that was passed in.** A total
+that differs from the figures above is not a failure. A line reading `restored 0, manifest 0` is:
+the manifest declared nothing, and the archive is not the one you think it is.
 
 The restored tree is `restored/data/{state,media,stores,posters}` plus `restored/env/`, which
 matters in the next two steps.
@@ -596,7 +588,9 @@ the session (`GET /api/search`) to prove the database is being read, not just se
 
 `/api/stats` reports only approved profiles. On 2026-12-22 the archive held 21 members, of which
 **2 were approved and 19 sat in the review queue**, so the public stats said `profiles_count: 2`
-and a search returned 2 results. That is the real state of the data, not a failed restore.
+and a search returned 2 results. That is the real state of the data, not a failed restore, and it
+stays true as the archive grows: the number to compare against is the store's member count in the
+next command, never the public one.
 
 Confirm the real count from the store itself, not from the public pages:
 
@@ -662,4 +656,4 @@ true until the file moves, and nothing announces the move.
 | `Token-version state cannot be read` | `TSAP_TOKEN_VERSIONS_FILE` points at the old box | point it inside the new state dir |
 | backend exits with no message | a path in the env still names the old box | `grep manavivaha-data run-api.env` must return nothing |
 | `/api/health` 500 through the front | Caddy or the front is answering, not the backend | route `/api/*` to the backend |
-| public stats show 2 of 21 | 19 members are pending review | not a fault; see step 8 |
+| public stats are far below the store's member count | only approved profiles are counted | not a fault; see section 8 |
