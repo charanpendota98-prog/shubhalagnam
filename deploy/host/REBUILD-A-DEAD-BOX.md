@@ -418,6 +418,27 @@ and compare it with the `members:` line the restore printed.
 - **Provisioning time for the instance itself.** The 10m17s starts with a directory on a working
   machine. A cold OCI instance adds its own boot, DNS and certificate time on top.
 
+## How this document was checked
+
+Four passes on 2026-12-22, each against something outside the writer's head, because a document
+agrees with whoever wrote it:
+
+1. **Run it** on the live box, end to end: 10m17s to a serving site with a member session.
+2. **Run it on a bare rootfs**, installing every package from nothing, which is how the missing
+   `openssl`, `python3` and `xz` were found - the run itself hid them, because they were supplied
+   by hand as it went.
+3. **Audit every command against the image's own file list**, which is the only way to see what a
+   fresh machine has: `ubuntu-base-22.04.5-base-amd64.tar.gz`, 3,506 entries.
+4. **Audit the section order** for steps that depend on something a later section installs, and
+   the reverse: steps that are present and point at something that is not there. That found the
+   repository nobody cloned, the Caddyfile nobody copied, the pm2 that was never installed, a
+   venv path under `releases/` that is really under `venvs/`, and a pm2 line that would have run
+   a python binary with node.
+
+**Missing steps stop a person. Wrong steps are followed.** Both kinds were in this document. When
+you find either, fix it here rather than working around it, because the workaround you invent at
+3am is a step this document does not have and the next person will not know about.
+
 ## If it does not work
 
 | symptom | cause | fix |
