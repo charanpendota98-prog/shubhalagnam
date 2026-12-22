@@ -91,7 +91,12 @@ def test_registration_rejects_non_image_before_creating_profile():
     before = len(main.DB_USERS)
     response = upload("9911001002", filename="profile.jpg", data=b"not actually a jpeg")
     assert response.status_code == 422
-    assert response.json()["detail"]["reason"] == "TOO_SMALL_FILE"
+    # The reason moved from TOO_SMALL_FILE to BAD_FORMAT when the byte floor started
+    # being reported after the decode: nineteen bytes that are not an image are not a
+    # small photo, they are an unreadable file, and that is the message this test's own
+    # name is about. The properties it exists for - refused, and no profile created -
+    # are unchanged.
+    assert response.json()["detail"]["reason"] == "BAD_FORMAT"
     assert len(main.DB_USERS) == before
 
 
