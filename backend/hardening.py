@@ -509,6 +509,10 @@ RL_RULES: Dict[str, Tuple[int, int]] = {          # route-prefix → (max hits, 
     "POST /api/leads/quick": (10, 600),
     "POST /api/vendors/register": (10, 3600),
     "POST /api/report": (20, 3600),
+    # Public complaints: no account, so the network is the only identity there is.
+    # Five an hour is more than a person with a real complaint needs and far less
+    # than a script wants; the route also carries a global hourly ceiling.
+    "POST /api/complaints": (5, 3600),
     "POST /api/track": (120, 60),
     # 🌊 WAVE 26 — money routes (order spam / verify brute / claim flood / payout spam)
     "POST /api/pay/order": (20, 600),

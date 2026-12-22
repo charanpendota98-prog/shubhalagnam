@@ -2,20 +2,23 @@
 
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 /**
  * /contact — how to reach a person.
  *
- * Only channels that actually exist are printed: the support email always, phone
- * and WhatsApp only when the deployment supplies them. Nothing here promises a
- * channel the site cannot answer on.
+ * Only channels that actually exist are printed. The complaint form is the route
+ * that always works: it needs no account and it gives the person a reference. An
+ * email address is printed only when the deployment supplies one, because a mailto
+ * to a mailbox nobody reads looks like a route while swallowing the complaint.
  */
 export default function ContactPageClient() {
   const { lang } = useLang();
   const te = lang === "te";
-  const email = SITE_CONFIG.supportEmail || POLICY_SUPPORT_EMAIL;
+  // Configured address only. POLICY_SUPPORT_EMAIL is the site's fallback name for
+  // the address; it is not evidence that the mailbox receives anything, so it is not
+  // printed here. When a verified mailbox exists, SITE_CONFIG carries it.
+  const email = SITE_CONFIG.supportEmail;
   const phone = SITE_CONFIG.supportPhoneDisplay;
   const whatsapp = SITE_CONFIG.supportLink;
 
@@ -30,11 +33,12 @@ export default function ContactPageClient() {
         </h1>
         <p className="telugu mt-2 max-w-2xl text-sm text-amber-100/90">
           {te
-            ? "సహాయం, ఫిర్యాదు, రీఫండ్ లేదా ఖాతా విషయంలో ఇమెయిల్ ద్వారానే మమ్మల్ని చేరుకోవచ్చు."
-            : "For help, a complaint, a refund or an account question, email is how you reach us."}
+            ? "సహాయం, ఫిర్యాదు, రీఫండ్ లేదా ఖాతా విషయంలో ఫిర్యాదు ఫారం వాడండి — login అవసరం లేదు."
+            : "For help, a complaint, a refund or an account question, use the complaint form — no login needed."}
         </p>
       </header>
 
+      {email ? (
       <section aria-labelledby="contact-email-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
         <h2 id="contact-email-heading" className="text-lg font-bold text-[#7A0C2E]">
           {te ? "ఇమెయిల్" : "Email"}
@@ -57,6 +61,7 @@ export default function ContactPageClient() {
           </li>
         </ul>
       </section>
+      ) : null}
 
       {phone || whatsapp ? (
         <section aria-labelledby="contact-phone-heading" className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
@@ -96,11 +101,24 @@ export default function ContactPageClient() {
         <h2 id="contact-grievance-heading" className="text-lg font-bold text-[#7A0C2E]">
           {te ? "ఫిర్యాదులు" : "Complaints"}
         </h2>
+        <p className="mt-3 font-bold">
+          {te
+            ? "ఫిర్యాదును ఇక్కడ ఫారంలో పెట్టండి — login అవసరం లేదు."
+            : "Raise the complaint in the form — no login needed."}{" "}
+          <Link href="/complaint" className="font-bold text-[#7A0C2E] underline">
+            {te ? "ఫిర్యాదు ఫారం" : "Complaint form"}
+          </Link>
+        </p>
+        <p className="mt-1">
+          {te
+            ? "మీకు ఒక reference number వస్తుంది. ఫిర్యాదు అందినట్టు 24 గంటల్లో తెలియజేసి, 7 రోజుల్లో పరిష్కరిస్తాం."
+            : "You get a reference number. We acknowledge a complaint within 24 hours and resolve it within 7 days."}
+        </p>
         <ul className="mt-3 space-y-1.5">
           <li>
             {te
-              ? "అన్ని ఫిర్యాదులు ఈ ఇమెయిల్ ద్వారానే వస్తాయి."
-              : "All complaints come through this email."}
+              ? "ఇమెయిల్ కూడా పనిచేస్తుంది, కానీ ఫారం ఎప్పుడూ నమోదు చేస్తుంది."
+              : "Email works too, but the form always records it."}
           </li>
           <li>
             {te
