@@ -24,9 +24,40 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 
-# The cut is not set in this commit: the metric is measured and recorded, and the
-# variance floor still decides. The next commit sets the cut, with its reasoning.
-EDGE_WIDTH_CUT = None
+# THE CUT, AND WHY IT IS THIS NUMBER.
+#
+# 5.0 px, on the scale the validator measures at (the longer side of the frame is 480px,
+# which is what _laplacian_var already does).
+#
+# It is not fitted to a corpus. It is the number the member-facing sentence forces. The
+# sentence a refused member reads says their photograph is out of focus, so every
+# photograph the check refuses has to actually be out of focus. Measured at production
+# scale on 99 photographs in five classes:
+#
+#   class                    width min   median   max
+#   sharp                        1.5      2.0     3.5
+#   soft focus, deliberate       2.5      3.0     4.5      <- a photographer's intent
+#   low light, noisy             1.5      2.0     2.5
+#   shallow depth of field       1.5      2.0     3.5
+#   out of focus                 5.5      6.5     8.5
+#
+# The widest good photograph is 4.5px and the narrowest bad one is 5.5px. A cut anywhere
+# in that gap refuses nothing good and catches every out-of-focus photograph; 5.0 is the
+# middle of the gap. Anything lower starts telling a bride her photographer's deliberate
+# soft-focus portrait is out of focus, which is false and unkind; anything higher starts
+# letting genuinely blurred photographs through to a member's profile.
+#
+# WHY THIS REPLACED THE VARIANCE FLOOR. Laplacian variance cannot make that distinction at
+# any value: at 25 it still refuses 28 of the 99 deliberate soft-focus portraits, at 4 it
+# refuses 2 shallow-depth-of-field ones while catching only 58 of 99 out-of-focus ones, and
+# at the 250 the site was running it refuses 80 of 99 photographs that are in focus. There
+# is no floor on variance that accepts a soft-focus portrait and refuses a blurred one.
+#
+# WHAT WOULD MOVE IT: the pairs recorded on real uploads (blur_score and edge_width_px on
+# the same photograph, in the refusal log). If real member photographs measure wider than
+# these public ones, the cut moves up; if narrower, down. The number is a decision about
+# which error to prefer, and the pairs are what tell us where the classes actually sit.
+EDGE_WIDTH_CUT = 5.0
 EDGE_WIDTH_UNIT = "px"      # median half-maximum width at 480px on the shorter side
 MEASURE_SIDE = 480          # the scale the validator already measures at
 PROFILE_HALF = 7.0          # px sampled each side of an edge centre

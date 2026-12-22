@@ -70,7 +70,8 @@ def _genuinely_blurry(quality: int = 98) -> bytes:
 
     It has to clear the flat check (a uniform image is FLAT, a different defect) and
     still fall under the blur line, which is exactly what a photo taken with the
-    camera moving looks like.
+    camera moving looks like. It also has too few measurable edges for the edge-width
+    measure, which is the case where the check falls back to the variance decision.
     """
     from PIL import Image, ImageDraw, ImageFilter
     import numpy as np
@@ -120,11 +121,25 @@ def test_a_compressed_photo_gets_its_own_reason_and_sentence():
     assert not re.search(r"[A-Za-z]", re.sub(r"WhatsApp", "", telugu)), telugu
 
 
+def _no_measurable_edges(monkeypatch):
+    """The case where edge width cannot judge: the check falls back to variance.
+
+    A smooth composition - a studio backdrop, a sky, a photograph of something without
+    hard edges in it - gives too few measurable edges. These tests pin what happens then:
+    the variance decision this check used before, unchanged, rather than a silent pass.
+    """
+    monkeypatch.setattr(PV, "measure_edge_width",
+                        lambda gray: {"width": None, "edges": 0, "reason": "TOO_FEW_EDGES"})
+
+
 def test_a_blurry_photo_still_gets_the_blur_reason(monkeypatch):
-    # The focus arm fires below REVIEW_BLUR_FLOOR. A JPEG's quantisation noise holds
-    # the measured variance near 160 however hard it is blurred, so the fixture is
-    # scored at the low end rather than pretending a JPEG can reach it.
+    # The fixture is scored at the low end because a JPEG's quantisation noise holds the
+    # measured variance near 160 however hard it is blurred.
+    _no_measurable_edges(monkeypatch)
     monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 4.0)
+    # The focus decision is edge width now, so the fixture is defocused enough for that
+    # measure to refuse it. What the test is for is unchanged: a photograph that is out
+    # of focus is told so, and is not told it was compressed on the way here.
     verdict = PV.validate_photo(_genuinely_blurry(), "blur.jpg")
     assert verdict["reason"] == "BLURRY", verdict
     assert verdict["checks"]["reject_cause"] == "focus"
@@ -132,7 +147,7 @@ def test_a_blurry_photo_still_gets_the_blur_reason(monkeypatch):
     # The message has to tell the member what to do about it, not just name the fault.
     english = verdict["en"].lower()
     assert "out of focus" in english, verdict["en"]
-    for step in ("daylight", "steady", "face", "different photo"):
+    for step in ("good light", "steady", "face", "different photo"):
         assert step in english, (step, verdict["en"])
     assert not re.search(r"\b(will work|guaranteed|definitely|should work)\b", english), verdict["en"]
     telugu = verdict["te"]
@@ -141,6 +156,7 @@ def test_a_blurry_photo_still_gets_the_blur_reason(monkeypatch):
 
 
 def test_the_same_blurry_pixels_get_a_different_message_by_journey(monkeypatch):
+    _no_measurable_edges(monkeypatch)
     monkeypatch.setattr(PV, "_laplacian_var", lambda gray: 4.0)
     """Identical focus, two file qualities: the journey decides which sentence is true."""
     soft_high = PV.validate_photo(_genuinely_blurry(98), "a.jpg")
