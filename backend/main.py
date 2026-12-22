@@ -3790,6 +3790,48 @@ def _retention_save() -> bool:
         return False
 
 
+def _remove_member_media(members: List[Dict[str, Any]]) -> int:
+    """Delete the files that belong to swept members: photo(s), card, voice, jathakam.
+
+    The sweep archives the record and removes it from the live store, but the files it
+    pointed at stayed on disk - so the site stopped showing a departed member while their
+    photograph sat in storage. A file that was never deleted cannot be un-leaked, which is
+    why this runs on the same sweep rather than on a later cleanup.
+
+    Every path goes through _media_filename, so only a bare same-site name under the known
+    media directory can be removed; a value that is not one is skipped, not guessed at.
+    Missing files are not an error - most members never uploaded a voice intro.
+    """
+    removed = 0
+    for u in members or []:
+        if not isinstance(u, dict):
+            continue
+        targets: List[str] = []
+        for field, prefix, folder in (
+            ("photo_url", "/photos/", PHOTO_MEDIA_DIR),
+            ("voice_url", "/voice/", VOICE_MEDIA_DIR),
+            ("jathakam_url", "/jathakam/", JATHAKAM_MEDIA_DIR),
+        ):
+            name = _media_filename(u.get(field), prefix)
+            if name:
+                targets.append(os.path.join(folder, name))
+        for extra in (u.get("photo_urls") or []):
+            name = _media_filename(extra, "/photos/")
+            if name:
+                targets.append(os.path.join(PHOTO_MEDIA_DIR, name))
+        tid = str(u.get("tsap_id") or "").strip().upper()
+        if tid:
+            targets.append(os.path.join(CARD_MEDIA_DIR, f"{tid}.png"))
+        for path in set(targets):
+            try:
+                if os.path.isfile(path):
+                    os.remove(path)
+                    removed += 1
+            except OSError as exc:
+                print("[RETENTION] media not removed:", str(exc)[:100])
+    return removed
+
+
 def _retention_cycle(years: Optional[int] = None) -> dict:
     """Archive, delete, and durably commit retention as one reversible operation.
 
@@ -3809,6 +3851,14 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
         return {"success": False, "deleted": 0, "reason": "legal_holds_unreadable"}
     result = RETENTION.run(DB_USERS, DB_INTERESTS, DB_VIEWS, DB_SAVES, years=years, skip_ids=held_ids)
     if result.get("deleted"):
+        # The records that are about to leave the live store, kept so their files can go too.
+        # Derived from the list difference rather than from the sweep's return value, so this
+        # does not depend on the retention module reporting ids it never used to report.
+        remaining_ids = {str(u.get("tsap_id") or "").strip().upper() for u in DB_USERS}
+        gone_members = [
+            u for u in before[0]
+            if str(u.get("tsap_id") or "").strip().upper() not in remaining_ids
+        ]
         if not _retention_save():
             DB_USERS[:] = before[0]
             DB_INTERESTS[:] = before[1]
@@ -3817,6 +3867,8 @@ def _retention_cycle(years: Optional[int] = None) -> dict:
             _reindex_users()
             raise RuntimeError("retention archive was created but the active database could not be saved")
         _reindex_users()
+        # After the core save, so a sweep that failed to commit leaves the files alone.
+        _remove_member_media(gone_members)
     return result
 DB_POSTS = []
 DB_REFERRALS = []
