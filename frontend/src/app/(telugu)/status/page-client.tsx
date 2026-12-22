@@ -4,7 +4,7 @@ import "@/components/trust-workspace.css";
 import { useCallback, useEffect, useState } from "react";
 import Link from "@/components/LocaleLink";
 import { useLang } from "@/lib/lang";
-import { POLICY_SUPPORT_EMAIL } from "@/lib/policy-facts";
+import { SUPPORT_ROUTE } from "@/lib/policy-facts";
 
 /**
  * Public status page.
@@ -271,9 +271,9 @@ export default function StatusPageClient() {
           <Link href="/privacy" className="text-[#7a162e] font-semibold underline">
             {te ? "గోప్యతా విధానం" : "Privacy Policy"}
           </Link>
-          <a href={`mailto:${POLICY_SUPPORT_EMAIL}`} className="text-[#7a162e] font-semibold underline break-all">
-            {te ? "సహాయ ఇమెయిల్" : "Support email"}: {POLICY_SUPPORT_EMAIL}
-          </a>
+          <Link href={SUPPORT_ROUTE} className="text-[#7a162e] font-semibold underline">
+            {te ? "సహాయ కేంద్రం" : "Support: Help centre"}
+          </Link>
         </div>
       </section>
     </div>
