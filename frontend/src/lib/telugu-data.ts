@@ -873,10 +873,6 @@ export const CASTES_DETAILED: CasteInfo[] = [
     subcastes: ["Bengali Brahmin", "Kayastha", "Baidya", "Bengali (Any)"]
   },
   {
-    en: "Intercaste", te: "కుల పట్టింపు లేదు", display: "కుల పట్టింపు లేదు (Caste No Bar / Intercaste)",
-    subcastes: ["Caste No Bar", "Intercaste", "Any"]
-  },
-  {
     en: OTHER_COMMUNITY_OPTION, te: "ఇతర / స్వయంగా పేర్కొన్న సమాజం",
     display: "ఇతర / స్వయంగా పేర్కొన్న సమాజం (ఇతర / మీరే రాసుకున్నది)",
     subcastes: []
@@ -1008,7 +1004,6 @@ export const CASTE_NAMES = {
     "Gond": "గోండ్",
     "Goud": "గౌడ్",
     "Gujarati": "గుజరాతీ",
-    "Intercaste": "కుల పట్టింపు లేదు",
     "Jalari": "జాలరి",
     "Jangam": "జంగం",
     "Jogi": "జోగి",
