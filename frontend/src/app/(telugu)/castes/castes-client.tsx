@@ -56,6 +56,20 @@ const RELIGION_TABS: DirectoryTab<ReligionFilter>[] = [
   { key: "Christian", en: "Christian", te: "క్రైస్తవ" },
 ];
 
+/**
+ * The second axis. Religion and reserve category are different questions, and a chip
+ * row that mixed them would read as though SC were a faith - so this is its own row,
+ * under its own heading, and it filters on CasteInfo.group rather than religion.
+ * Only SC and ST are here because only they are filed under a bucket: every OC and BC
+ * community is in the alphabetical list under its own name.
+ */
+type GroupFilter = "ALL" | "SC" | "ST";
+const GROUP_TABS: DirectoryTab<GroupFilter>[] = [
+  { key: "ALL", en: "All", te: "అన్నీ" },
+  { key: "SC", en: "SC", te: "ఎస్సీ" },
+  { key: "ST", en: "ST", te: "ఎస్టీ" },
+];
+
 type CasteDisplayCard = {
   key: string;
   teluguName: string;
@@ -183,6 +197,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
   const [selectedCat, setSelectedCat] = useState<CommunityCategoryFilter>("ALL");
   const [selectedLink, setSelectedLink] = useState<"ALL" | "TELEGRAM" | "WHATSAPP">("ALL");
   const [selectedReligion, setSelectedReligion] = useState<ReligionFilter>("ALL");
+  const [selectedGroup, setSelectedGroup] = useState<GroupFilter>("ALL");
   /* The registration list is a view you switch to, not an indexed page, so it
      pages in place: every entry stays reachable without inventing URLs. */
   const [regPage, setRegPage] = useState(1);
@@ -211,7 +226,8 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
       // Religion is a first-class filter: a Muslim or Christian member must be able to
       // reach their own communities without scrolling past 38 Hindu ones.
       const matchesReligion = selectedReligion === "ALL" || community.religion === selectedReligion;
-      return matchesQuery && matchesLetter && matchesReligion;
+      const matchesGroup = selectedGroup === "ALL" || community.group === selectedGroup;
+      return matchesQuery && matchesLetter && matchesReligion && matchesGroup;
     });
     // Generic entries ("Caste No Bar", "Other Muslim", "Other / self-described")
     // close the list in every view, never open it.
@@ -228,7 +244,7 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
     // inside each part is kept.
     const groupRank = (community: { group?: "SC" | "ST" }) => (community.group === "SC" ? 1 : community.group === "ST" ? 2 : 0);
     return ordered.sort((a, b) => groupRank(a) - groupRank(b));
-  }, [search, selectedLetter, selectedReligion]);
+  }, [search, selectedLetter, selectedReligion, selectedGroup]);
 
   const availableLetters = [...new Set((directoryMode === "HUBS"
     ? EXTENDED_COMMUNITIES.map((community) => community.englishName)
@@ -424,6 +440,27 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                   );
                 })}
               </div>
+              <div className="mt-3 border-t border-slate-200 pt-2">
+                <p className="text-[11px] font-bold text-slate-500">
+                  {te ? "రిజర్వేషన్ వర్గం" : "Reservation category"}
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={te ? "రిజర్వేషన్ వర్గం ప్రకారం వడపోత" : "Filter by reservation category"}>
+                  {GROUP_TABS.map((tab) => (
+                    <button
+                      type="button"
+                      key={tab.key}
+                      aria-pressed={selectedGroup === tab.key}
+                      onClick={() => setSelectedGroup(tab.key)}
+                      className={`min-h-10 rounded-full border px-3 py-2 text-[11px] font-extrabold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon ${selectedGroup === tab.key ? "border-transparent bg-[#7A0C2E] text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-maroon/40 hover:bg-amber-50"}`}
+                    >
+                      {te ? tab.te : tab.en}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                  {te ? "OC మరియు BC సమాజాలు తమ పేరుతోనే అక్షర క్రమ జాబితాలో ఉంటాయి; ఎస్సీ మరియు ఎస్టీ మాత్రమే బకెట్ కింద ఉంటాయి." : "OC and BC communities appear in the alphabetical list under their own names; only SC and ST are filed under a bucket."}
+                </p>
+              </div>
               <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
                 {te ? "ఈ లిస్ట్ హిందూ, ముస్లిం, క్రైస్తవ సమాజ ఎంపికలను చూపిస్తుంది; ఇది అన్ని సమాజాల అధికారిక జాబితా కాదు. క్రైస్తవ సభ్యులకు కుల నేపథ్యం సమాజం, డినామినేషన్ (చర్చి) వేరే ప్రశ్న." : "This list covers Hindu, Muslim and Christian community options; it is not an official or exhaustive catalogue. For Christian members the community is the caste background and the denomination (church) is a separate question."}
               </p>
@@ -538,8 +575,8 @@ export default function CastesClient({ page = 1 }: { page?: number }) {
                 {startsGroup && (
                   <h3 className="col-span-full mt-2 text-xs font-black uppercase tracking-wide text-[#7A0C2E]">
                     {community.group === "SC"
-                      ? (te ? "ఎస్సీ సమాజాలు" : "SC communities")
-                      : (te ? "ఎస్టీ తెగలు" : "ST communities")}
+                      ? (te ? "SC సమాజాలు" : "SC communities")
+                      : (te ? "ST తెగలు" : "ST communities")}
                   </h3>
                 )}
                 <Reveal key={community.en} delay={(i % 6) * 25}>
