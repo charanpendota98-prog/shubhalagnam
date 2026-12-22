@@ -18,6 +18,7 @@ const api = fs.readFileSync(new URL("../../backend/main.py", import.meta.url), "
 const erasureModule = fs.readFileSync(new URL("../../backend/erasure.py", import.meta.url), "utf8");
 const supportKb = fs.readFileSync(new URL("../../backend/support_kb.py", import.meta.url), "utf8");
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), "utf8");
+const refund = read("../src/app/(telugu)/refund/page-client.tsx");
 const privacy = read("../src/app/(telugu)/privacy/page-client.tsx");
 const dataDeletion = read("../src/app/(telugu)/data-deletion/page-client.tsx");
 const accountPage = read("../src/app/(telugu)/me/page-client.tsx");
@@ -235,4 +236,35 @@ test("the copy does not promise a fixed completion date for an emailed request",
       `${name} promises a completion date the support route does not give`,
     );
   }
+});
+
+test("the notice only offers self-service once the server has confirmed it", () => {
+  // The capability arrives from /api/auth/capabilities and is null until it does.
+  // A copy branch keyed on `=== false` renders the self-service promise while the
+  // answer is still unknown, so a deployment with the feature off would tell a
+  // member about a door the route refuses. Only an answer of exactly true may
+  // switch the copy, which is what the hook's own docstring says.
+  assert.ok(
+    !/erasureSelfService === false/.test(privacy),
+    "the privacy notice claims self-service erasure before the capability is confirmed",
+  );
+  assert.ok(
+    /erasureSelfService !== true/.test(privacy),
+    "the privacy notice no longer gates the self-service copy on a confirmed answer",
+  );
+  assert.ok(
+    /self-service erasure అందుబాటులో లేదు|Self-service erase is switched off/.test(privacy),
+    "the notice lost the sentence that is true when the feature is off",
+  );
+});
+
+test("the refund page names the account controls in the member's own language", () => {
+  // A Telugu page that tells a reader to press "Delete my account" is telling them
+  // to look for a label their page does not show: the Telugu control reads
+  // నా ఖాతాను తొలగించండి. The money-copy gate caught this; the assertion is here so
+  // the reason survives the gate.
+  assert.ok(
+    refund.includes("ప్రొఫైల్ దాచు") && refund.includes("నా ఖాతాను తొలగించండి"),
+    "the Telugu refund copy does not name the Telugu account controls",
+  );
 });
