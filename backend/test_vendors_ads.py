@@ -286,7 +286,7 @@ for _key in ("BOT_TOKEN", "TELEGRAM_BOT_TOKEN", "TSAP_API_KEY", "WHATSAPP_TOKEN"
     os.environ.pop(_key, None)
 import main  # noqa: E402
 
-@contextmanager
+
 def _instant(value):
     """Parse an ISO timestamp as an instant, treating a naive value as UTC.
 
@@ -302,6 +302,7 @@ def _instant(value):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+@contextmanager
 def client_without_startup(app):  # a @contextmanager helper, not a test: pytest collects any test_ name
     """Avoid workers, restore jobs, and repository backups in a route-only test."""
     startup = list(app.router.on_startup)

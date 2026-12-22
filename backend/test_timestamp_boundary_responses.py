@@ -55,3 +55,38 @@ def test_the_walker_detects_a_naive_value():
     # A guard that cannot fail is not a guard: the same walk must find one.
     assert naive_timestamps({"at": "2026-12-21T07:20:27"}) == [(".at", "2026-12-21T07:20:27")]
     assert naive_timestamps({"at": "2026-12-21T07:20:27+00:00"}) == []
+
+
+def _run_all():
+    """Run every test_ function in this file and say how many ran.
+
+    The gate runs each backend/test_*.py with `python`, not pytest, so a file
+    that defines its tests and calls none of them prints nothing and proves
+    nothing. The count is printed with the result because "0 failed" says
+    nothing without the number it is out of, and a guard that examined nothing
+    must not be able to look like a guard that found nothing.
+    """
+    import traceback
+
+    tests = [(name, obj) for name, obj in sorted(globals().items())
+             if name.startswith("test_") and callable(obj)]
+    if not tests:
+        print("REFUSED: this file defines no test functions, so it examined nothing")
+        return 1
+    failures = []
+    for name, fn in tests:
+        try:
+            fn()
+        except Exception:
+            failures.append(name)
+            print("FAIL %s" % name)
+            traceback.print_exc()
+        else:
+            print("PASS %s" % name)
+    print("RESULT: %d passed / %d failed (%d test functions examined)"
+          % (len(tests) - len(failures), len(failures), len(tests)))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_run_all())
