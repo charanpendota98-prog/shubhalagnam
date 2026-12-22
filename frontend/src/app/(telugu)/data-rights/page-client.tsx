@@ -27,8 +27,8 @@ const RIGHTS: { te: string; en: string; teWhat: string; enWhat: string; href?: s
   {
     te: "తొలగింపు (erasure)",
     en: "Delete it (erasure)",
-    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, పూర్తి erasure ఎలా అడగాలి అనేది తొలగింపు పేజీలో ఉంది.",
-    enWhat: "The deletion page explains what account deletion does and how to ask for full erasure.",
+    teWhat: "ఖాతా తొలగింపు ఏమి చేస్తుంది, మీరు స్వయంగా erasure ఎలా చేసుకోవాలి, sign in అవ్వలేకపోతే ఎలా అడగాలి — అన్నీ తొలగింపు పేజీలో ఉన్నాయి.",
+    enWhat: "The deletion page explains what account deletion does, how to erase your own account, and how to ask us if you cannot sign in.",
     href: "/data-deletion",
   },
   {

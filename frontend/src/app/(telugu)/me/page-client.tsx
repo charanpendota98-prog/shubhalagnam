@@ -705,6 +705,13 @@ export default function MePage() {
                   {te ? "మీ వివరాలు ఇతరులకు వెతుకుడులో కనిపించవు. అంగీకరించిన రిక్వెస్ట్‌ల ద్వారా యాప్‌లో ఇచ్చిన సంప్రదింపు అనుమతి రద్దు అవుతుంది. సేవ్ చేసిన వివరాలు, చెల్లింపు వివరాలు, చెక్ రికార్డులు, పాత రికార్డులు డిలీట్ అవ్వవు. యాప్ వెలుపల సేవ్ చేసిన కాపీలు మిగలవచ్చు. డేటాను పూర్తిగా తొలగించాలంటే ఈ పేజీలోనే " : "This hides the profile from public search and revokes in-app contact access through accepted requests. Stored, payment, audit, and archive records are not erased, and copies saved outside the app may remain. To erase the data itself, use "}
                   <b>{te ? "నా ఖాతాను తొలగించండి" : "Delete my account"}</b>{te ? " వాడండి." : " on this page."}
                 </p>
+                {/* Hiding also changes what the OTHER member's inbox shows. Say it
+                    here, before the button: a member must not learn it afterwards. */}
+                <p className="text-xs leading-relaxed text-slate-600">
+                  {te
+                    ? "మీరు దాచిన తర్వాత, ఎవరూ స్పందించని requests లో మీ ప్రొఫైల్ \"ఇప్పుడు అందుబాటులో లేదు\" అని కనిపిస్తుంది, ఆ note కూడా తీసేస్తాం. ఎవరైనా ఇప్పటికే అంగీకరించిన request మాత్రం యథాతథంగా ఉంటుంది."
+                    : "Requests nobody answered will show your profile as no longer available, and your note on them is withdrawn. A request another member already accepted stays as it is."}
+                </p>
                 {/* Say the permanent part before the member commits, as a CONDITION:
                     a member who has accepted nothing must not be told they are losing
                     something. */}

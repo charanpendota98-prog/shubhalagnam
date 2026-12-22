@@ -112,6 +112,7 @@ from wa_antiban import ENGINE as WA_ENGINE
 import db_store as DBSTORE  # noqa: E402  # 🌊 WAVE 22 — core DB persistence
 import control_auth as CONTROL_AUTH  # private operations portal sessions
 import money_audit as MAUD  # noqa: E402  # 🌊 WAVE 26 — money audit trail
+import member_audit as MEMBER_AUDIT  # noqa: E402  # durable member lifecycle trail
 import retention as RETENTION  # 🗑️ WAVE 40: 3-year profile auto-delete (archive first)
 import erasure as ERASURE  # 🧾 DPDP self-service erasure: hide keeps, delete erases
 import erasure_ledger as ERASURE_LEDGER  # 🧾 erased ids that survive a restore, and the replay that re-erases them
@@ -669,6 +670,49 @@ def _control_write_guard(request: Request, roles: Optional[set] = None) -> dict:
     if not CONTROL_AUTH.csrf_valid(request, item):
         raise HTTPException(403, "CSRF validation failed")
     return item
+
+
+def _staff_actor_id(request: Request) -> str:
+    """Who on the team is acting, as far as the session can say."""
+    try:
+        item = CONTROL_AUTH.session(request)
+        name = str((item or {}).get("username") or "").strip()
+        if name:
+            return "control:%s" % name
+    except Exception:
+        pass
+    return "control:api_key"
+
+
+def _lifecycle_actor(request: Request, member_id: str):
+    """Who is acting on this member, and the authorization that allows it.
+
+    Returns (actor_kind, actor_id). A member acting on their own account is recorded
+    as the member and never as staff, because the two are different events and the
+    trail has to say which. A control session or the operator key is staff. Anyone
+    else keeps the existing refusal and its message.
+    """
+    if request is not None:
+        ident = token_from_request(request)
+        if ident and str(ident.get("tsap_id") or "") == str(member_id):
+            return "member", member_id
+        try:
+            control_session = CONTROL_AUTH.session(request)
+        except Exception:
+            control_session = None
+        if control_session:
+            if str(control_session.get("sid") or "") == "api_key_session":
+                # The legacy operator key has no person behind it to name.
+                return "staff", "control:api_key"
+            # A control session must present the same CSRF header as every other
+            # control write. Acting on a member is not exempt because the route
+            # started life as a member-only endpoint.
+            item = _control_write_guard(request)
+            return "staff", "control:%s" % str(item.get("username") or "unknown")
+    if is_admin(request) or is_automation(request) or not auth_enforced():
+        return "staff", _staff_actor_id(request)
+    require_owner(request, member_id)
+    return "member", member_id
 
 
 def _control_owner_session_guard(request: Request, *, mutating: bool = False) -> dict:
@@ -3975,6 +4019,15 @@ def _erase_account_now(tsap_id: str, source: str = "sweep") -> dict:
     if _pending_payouts:
         record["outstanding_payouts_owner_erased"] = _pending_payouts
     ERASURE.write_audit(record)
+    # One lifecycle row for the destruction itself. The erasure log above is the
+    # ledger the restore replay reads; this row is what the per-member trail can
+    # answer, so "what happened to this account" does not need two files.
+    MEMBER_AUDIT.record(
+        "erase", tid, "system", "system:erasure_scheduler",
+        "erasure:%s" % source,
+        from_status="deleted", to_status="erased",
+        details={"source": source},
+    )
     # The durable half: a restore of a pre-erasure snapshot must not resurrect this
     # account, and the ledger is what the replay after a restore reads.
     ERASURE_LEDGER.record(tid, record["at"], user.get("erasure_requested_at", ""), source=source)
@@ -6686,11 +6739,15 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
     if not user:
         raise HTTPException(404, f"Profile ID '{clean_id}' not found")
 
-    # 🛡️ P0 IDOR FIX: idi mundu ANY caller ki — just tsap_id telisthe chalu —
-    # ANY other user's account ni deactivate/delete cheyyagaligedi, zero auth
-    # (sequential IDs valla mass-delete script kuda possible). Ippudu owner
-    # token తప్పనిసరి.
+    # 🛡️ P0 IDOR FIX: owner token required, or a control session for the team acting
+    # on the member. The actor is recorded either way: "the member removed
+    # themselves" and "the team removed them" are different events.
     require_owner(request, clean_id)
+    _ident = token_from_request(request)
+    if _ident and str(_ident.get("tsap_id") or "") == str(clean_id):
+        actor_kind, actor_id = "member", clean_id
+    else:
+        actor_kind, actor_id = "staff", _staff_actor_id(request)
     if EOPS.has_active_legal_hold(clean_id):
         raise HTTPException(
             423,
@@ -6900,6 +6957,21 @@ def delete_user_account(payload: dict, request: Request, tsap_id: Optional[str] 
             raise HTTPException(503, "Your session was ended and nothing else was changed. Please sign in again and retry.")
         raise HTTPException(503, "Nothing was changed. Please try again.")
 
+    # The change is durable, so the row can be written: never claim an action the
+    # rollback undid.
+    MEMBER_AUDIT.record(
+        "delete" if ends_session else "hide", clean_id, actor_kind, actor_id,
+        "%s %s" % (request.method, request.url.path),
+        from_status=str(user_before.get("status") or ""),
+        to_status=str(user.get("status") or ""),
+        # deleted_at is carried here explicitly. The restore route pops it from the
+        # member row, so after a member comes back this row is the only surviving
+        # copy of when they left.
+        details={"intent": intent, "reason": reason,
+                 "deleted_at": str(user.get("deleted_at") or ""),
+                 "contact_access_revoked": contact_was_revoked},
+    )
+
     return {
         "success": True,
         "tsap_id": clean_id,
@@ -6940,7 +7012,7 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
     user = _find_user(clean_id)
     if not user:
         raise HTTPException(404, f"Profile ID '{clean_id}' not found")
-    require_owner(request, clean_id)
+    actor_kind, actor_id = _lifecycle_actor(request, clean_id)
     if EOPS.has_active_legal_hold(clean_id):
         raise HTTPException(423, "This profile has an active legal/dispute hold; changes are paused until the investigation concludes.")
     if ERASURE.is_erased(user):
@@ -6958,6 +7030,17 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         raise HTTPException(403, "A profile removed by the site team cannot be re-listed from here. Please contact support.")
     if status not in {"deleted", "married_fixed", "hidden"}:
         raise HTTPException(409, "This profile is not hidden, so there is nothing to restore.")
+
+    # A member undoing a staff decision about themselves is not a restore, it is a
+    # member overruling the team. The trail is what makes this checkable: the most
+    # recent removal says who caused it, and only the team can undo their own.
+    last_removal = MEMBER_AUDIT.last_removal(clean_id)
+    if last_removal and str(last_removal.get("actor_kind") or "") == "staff" and actor_kind != "staff":
+        raise HTTPException(403, {
+            "reason": "removed_by_staff",
+            "message_en": "This profile was removed by the site team, so it cannot be re-listed from here. Contact support and they can restore it.",
+            "message_te": "ఈ ప్రొఫైల్‌ను సైట్ టీమ్ తీసేసింది, అందుకే ఇక్కడ నుంచి మళ్లీ చూపించలేరు. Support ను సంప్రదించండి — వాళ్లు తిరిగి పెట్టగలరు.",
+        })
 
     user_before = copy.deepcopy(user)
     interests_before = copy.deepcopy(DB_INTERESTS)
@@ -7031,6 +7114,16 @@ def restore_profile_visibility(payload: dict, request: Request, tsap_id: Optiona
         user.update(user_before)
         DB_INTERESTS[:] = interests_before
         raise HTTPException(503, "The profile could not be restored safely. Please try again.")
+
+    MEMBER_AUDIT.record(
+        "restore", clean_id, actor_kind, actor_id,
+        "%s %s" % (request.method, request.url.path),
+        from_status=str(user_before.get("status") or ""),
+        to_status=str(user.get("status") or ""),
+        details={"restored_to_listing": bool(restores_to_listing),
+                 "reopened_requests": reopened,
+                 "not_reopened_requests": not_reopened},
+    )
 
     if restores_to_listing:
         message_en = "Your profile is visible to members again."
@@ -15911,6 +16004,9 @@ def _operational_health_payload() -> dict:
         # per-viewer photos. An operator has to be able to see that without opening a
         # member's grants page, so it sits here with the rest of the health view.
         "profile_grants": PROFILE_GRANTS.audit_health(),
+        # A lifecycle row that failed to write must be a number an operator can see,
+        # not a line on a box nobody reads. Fail open, never fail quietly.
+        "member_audit": MEMBER_AUDIT.health(),
         "message_telugu": "✅ Server బాగానే ఉంది",
     }
 
@@ -16334,6 +16430,38 @@ def api_admin_profile_history(request: Request, tsap_id: str, limit: int = 100):
     """
     require_admin(request)
     return {"success": True, **PROFILE_HISTORY.summary(tsap_id, limit)}
+
+
+@app.get("/api/control/member-audit/{tsap_id}")
+def control_member_audit(request: Request, tsap_id: str, limit: int = 100):
+    """What happened to this member account, who did it and when. Read-only."""
+    if not (is_admin(request) or is_automation(request)):
+        CONTROL_AUTH.require(request)
+    rows = MEMBER_AUDIT.trail(tsap_id, limit=limit)
+    labels = {"hide": "hidden", "delete": "removed", "restore": "restored", "erase": "erased"}
+    for row in rows:
+        row["label"] = labels.get(str(row.get("action") or ""), str(row.get("action") or ""))
+    removal = next((r for r in rows if str(r.get("action")) in MEMBER_AUDIT.REMOVALS), None)
+    restored = next((r for r in rows if str(r.get("action")) == "restore"), None)
+
+    def _who(row):
+        return "%s %s" % (str(row.get("actor_kind") or ""), str(row.get("actor_id") or "")) if row else ""
+
+    if removal and restored and str(restored.get("at")) >= str(removal.get("at")):
+        current = "restored"
+    elif removal:
+        current = "removed"
+    else:
+        current = "active"
+    summary = {
+        "current_state": current,
+        "removed_at": str((removal or {}).get("at") or ""),
+        "removed_by": _who(removal),
+        "restored_at": str((restored or {}).get("at") or ""),
+        "restored_by": _who(restored),
+    }
+    return {"success": True, "tsap_id": str(tsap_id or "").strip().upper(),
+            "count": len(rows), "summary": summary, "rows": rows}
 
 
 @app.get("/api/pay/config")
