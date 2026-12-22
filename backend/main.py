@@ -10643,7 +10643,57 @@ def admin_photos_review(payload: dict, request: Request):
 import hashlib as _hashlib
 import secrets as _secrets
 
-PW_LOCKS: Dict[str, Dict[str, Any]] = {}   # phone → {fails, locked_until}
+# 🔑 Login failure throttle.
+#
+# A failed password must never deny the member access. The phone number is the
+# identifier members give each other on this site, so a counter keyed on the
+# phone alone is a denial weapon: five wrong guesses from anywhere refused the
+# real member for fifteen minutes, repeatable every fifteen minutes for five
+# POSTs. Throttling is therefore keyed on the PAIR (phone, client address): a
+# stranger gets slow on one number from one address, and the member on their own
+# address is untouched. The phone-wide counter below is kept for detection only
+# and never refuses a request - no second factor exists in production today
+# (phone OTP is unavailable, email is optional), so any phone-wide refusal would
+# be a refusal of the real member.
+#
+# What this does NOT stop, recorded here so the patch is not read as more than it is:
+# - Distributed guessing. The phone-wide tally no longer refuses anyone, so many
+#   addresses can keep guessing on one account, bounded only by the per-client bucket
+#   (20 POSTs / 300 s per address) and by PBKDF2 at 600k iterations, ~757 ms per hash
+#   on the live 1/8-core VM. The server, not the attacker, is the bottleneck there,
+#   and that CPU-cost denial exists today for any distributed flood: this change
+#   neither creates nor fixes it.
+# - An attacker who shares the member's public address still burns that address's
+#   bucket. On Indian mobile networks that is the common case, not the exotic one:
+#   carrier CGNAT puts many subscribers behind one public IPv4, and home Wi-Fi is the
+#   same story. The member then gets 429 for up to ~5 minutes (the bucket window),
+#   not 15, and it ends when they switch network.
+#   What that member actually sees: they open the app, type the right password once,
+#   and are told the network has made too many requests - a message about a crowd
+#   they are standing in, not about them. Waiting up to five minutes or switching to
+#   Wi-Fi/mobile data clears it. So yes, an ordinary member on Indian mobile data can
+#   meet this 429 without doing anything wrong, which is why the sentence says the
+#   limit is shared instead of accusing them.
+# - These counters live in memory and die with a restart, so a deploy clears an
+#   attacker's cooldown. Pre-existing, unchanged, and not fixed here.
+PW_FAIL_LIMIT = 5                          # wrong passwords per (phone, client) ...
+PW_FAIL_WINDOW = timedelta(minutes=15)     # ... inside this window
+PW_FAIL_MAX_PAIRS = 20000                  # memory bound for the pair table
+PW_FLOOD_PHONE = "*"                       # overflow key: per-client counting when the table is full
+# Durable home for the throttle. It sits in the same directory as the token-revocation
+# index, which in production is MANA_VIVAHA_STATE_DIR, so it needs no new configuration
+# and inherits the state directory's own startup checks. It is deliberately NOT part of
+# the core database file: that file is written by several modules that build a fresh
+# snapshot from a fixed key list, so a lockout stored there would be erased by the next
+# unrelated save. This is the pattern the token-revocation index already uses.
+PW_STATE_PATH = os.path.abspath(
+    os.getenv("TSAP_PW_FAIL_FILE", "").strip()
+    or os.path.join(os.path.dirname(TOKEN_VERSIONS_PATH), "pw_fails.json")
+)
+PW_STATE_MAX_BYTES = 4 * 1024 * 1024
+PW_PHONE_FAIL_ALERT = 25                   # phone-wide failures that raise an abuse event
+PW_PAIRS: Dict[str, Dict[str, Any]] = {}        # "phone|client" → {fails, locked_until}
+PW_PHONE_FAILS: Dict[str, Dict[str, Any]] = {}  # phone → {fails, first} — detection only
 _PW_LOCK = threading.RLock()
 
 
@@ -10714,15 +10764,216 @@ def _check_password(pw: str, stored: str) -> bool:
         return False
 
 
-def _pw_locked(phone: str) -> str:
+def _pw_pair(phone: str, client: str) -> str:
+    return f"{phone}|{client or 'unknown'}"
+
+
+def _pw_record_expired(rec: Dict[str, Any], now: datetime) -> bool:
+    """A pair record is droppable once neither its lock nor its counting window is live.
+
+    The timestamps in an IN-MEMORY record must stay naive UTC, because the comparison
+    below raises TypeError on a zoned one and the handler would then treat a LIVE LOCK as
+    expired - fail-open, with no trace, and it would look like the throttle randomly not
+    working. Only the ON-DISK copy is zoned, through _pw_iso_utc() on the way out and
+    _pw_parse_utc() on the way back in, which converts to naive UTC before a record ever
+    reaches this function. If you are here to "clean up" the naive timestamps, that pair
+    of functions is the seam, not this comparison.
+    """
+    try:
+        until = rec.get("locked_until")
+        if until and datetime.fromisoformat(until) > now:
+            return False
+        first = rec.get("first")
+        return not first or datetime.fromisoformat(first) <= now - PW_FAIL_WINDOW
+    except (TypeError, ValueError):
+        return True
+
+
+def _pw_iso_utc(value: Any) -> str:
+    """Serialise an in-memory (naive UTC) timestamp with its zone attached."""
+    try:
+        dt = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+def _pw_parse_utc(value: Any) -> Optional[datetime]:
+    """Read a stored timestamp back as naive UTC, the zone this module works in.
+
+    A zoned value is converted; a naive one is read as UTC, which is how this process
+    has always written it, so a file from before this change still loads. Unparseable
+    values return None and the record is treated as expired rather than guessed at.
+    """
+    try:
+        dt = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
+def _pw_save_state_locked() -> bool:
+    """Write the throttle state durably. Caller holds _PW_LOCK, so the mutation and the
+    write are one step: no reader of the file can see a counter the process has not
+    committed, and no other failed login can interleave between them.
+
+    Cost: one small JSON file (a few hundred bytes in normal use, bounded by the pair
+    cap) written per failed password, a successful login and a reset. At the route's own
+    limit of 20 login POSTs per 300 s per address that is a handful of writes a minute
+    even under attack, and each is an atomic replace of a tiny file.
+
+    A failed write is logged and ignored rather than failing the login. Do not make it
+    fatal: durability must never become a new way to deny a member their own account.
+    """
+    try:
+        atomic_json_dump(PW_STATE_PATH, {
+            "storage_format": "mana-vivaha-pw-fails-v1",
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+            # Every timestamp leaves this process with its zone attached. A lockout is
+            # a decision about time; a stored "until" with no zone expires early or
+            # late depending on who reads it, and neither shows up as an error.
+            "pairs": {key: {"fails": int(rec.get("fails", 0) or 0),
+                            "first": _pw_iso_utc(rec.get("first")),
+                            "locked_until": _pw_iso_utc(rec.get("locked_until")) or None}
+                      for key, rec in PW_PAIRS.items()},
+        })
+        return True
+    except Exception as exc:
+        print("[AUTH] throttle state save failed:", str(exc)[:120])
+        return False
+
+
+def _pw_load_state() -> None:
+    """Restore the throttle state at boot, so a restart or a deploy does not hand an
+    attacker a fresh five attempts. A missing file is a fresh install; a corrupt or
+    unreadable one is reported and skipped, because refusing every login at boot would
+    be a worse failure than starting with an empty throttle."""
+    try:
+        with open(PW_STATE_PATH, "rb") as handle:
+            raw = handle.read(PW_STATE_MAX_BYTES + 1)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        print("[AUTH] throttle state unreadable:", str(exc)[:120])
+        return
+    try:
+        data = json.loads(raw.decode("utf-8")) or {}
+    except Exception:
+        print("[AUTH] throttle state corrupt — starting with an empty throttle")
+        return
+    pairs = data.get("pairs") if isinstance(data, dict) else None
+    if not isinstance(pairs, dict):
+        return
+    now = datetime.utcnow()
+    restored = 0
+    unreadable = 0
     with _PW_LOCK:
-        rec = PW_LOCKS.get(phone) or {}
+        for key, rec in pairs.items():
+            if not isinstance(key, str) or not isinstance(rec, dict):
+                unreadable += 1
+                continue
+            raw_until = rec.get("locked_until")
+            first = _pw_parse_utc(rec.get("first"))
+            locked_until = _pw_parse_utc(raw_until)
+            if raw_until and locked_until is None:
+                # Fails open on purpose - a corrupt record must not lock a member out of
+                # their own account - but never silently: the day this starts happening
+                # every hour is the day something is writing this file wrong.
+                unreadable += 1
+                phone_tail, _, client = key.partition("|")
+                abuse_log("pw_lock_unreadable", phone_tail[-4:],
+                          {"client": client[:64], "field": "locked_until"})
+            normalised = {"fails": int(rec.get("fails", 0) or 0),
+                          "first": first.isoformat() if first else "",
+                          "locked_until": locked_until.isoformat() if locked_until else None}
+            if _pw_record_expired(normalised, now):
+                continue
+            PW_PAIRS[key] = normalised
+            restored += 1
+    if restored:
+        print(f"[AUTH] throttle state restored: {restored} pair(s)")
+    if unreadable:
+        print(f"[AUTH] throttle state: {unreadable} unreadable record(s) treated as expired")
+
+
+def _pw_prune_locked(now: datetime) -> None:
+    """Drop only records whose lock and counting window have both expired.
+
+    Nothing live is ever evicted. Dropping a live lock would mean an attacker could
+    turn throttling off by flooding the table with fresh pairs until the entry they
+    want gone is the oldest one - the cap would then be a switch, not a bound. When
+    the table is full of live records, _pw_fail() stops creating per-pair entries and
+    counts the attempt against the client instead (see PW_FLOOD_PHONE), so a flood of
+    new numbers still runs into a limit.
+    """
+    if len(PW_PAIRS) <= PW_FAIL_MAX_PAIRS:
+        return
+    for key in [k for k, rec in PW_PAIRS.items() if _pw_record_expired(rec, now)]:
+        PW_PAIRS.pop(key, None)
+    if len(PW_PHONE_FAILS) > PW_FAIL_MAX_PAIRS:
+        # Detection-only tally: dropping the oldest entries loses alerting history,
+        # never a refusal, so this one may be trimmed rather than frozen.
+        for key in list(PW_PHONE_FAILS)[: len(PW_PHONE_FAILS) - PW_FAIL_MAX_PAIRS]:
+            PW_PHONE_FAILS.pop(key, None)
+
+
+def _pw_locked(phone: str, client: str = "") -> str:
+    """The ISO lock expiry when THIS (phone, client) pair is throttled, else "".
+
+    Deliberately pair-scoped: another address's failed logins never refuse this one.
+    """
+    with _PW_LOCK:
+        rec = PW_PAIRS.get(_pw_pair(phone, client)) or {}
         try:
             if rec.get("locked_until") and datetime.fromisoformat(rec["locked_until"]) > datetime.utcnow():
                 return rec["locked_until"]
         except Exception:
             pass
         return ""
+
+
+def _pw_snapshot(phone: str) -> Dict[str, Any]:
+    """Every failure record this phone owns, for a reset's rollback path."""
+    prefix = phone + "|"
+    with _PW_LOCK:
+        return {"pairs": {k: copy.deepcopy(v) for k, v in PW_PAIRS.items() if k.startswith(prefix)},
+                "wide": copy.deepcopy(PW_PHONE_FAILS.get(phone))}
+
+
+def _pw_clear(phone: str, client: str = "") -> None:
+    """A correct password clears THIS pair's failures. Other addresses keep theirs:
+    a member signing in must not hand a stranger a fresh budget to guess with."""
+    with _PW_LOCK:
+        PW_PAIRS.pop(_pw_pair(phone, client), None)
+        _pw_save_state_locked()
+
+
+def _pw_clear_all(phone: str) -> None:
+    """A completed reset clears this phone's whole failure state."""
+    prefix = phone + "|"
+    with _PW_LOCK:
+        for key in [k for k in PW_PAIRS if k.startswith(prefix)]:
+            PW_PAIRS.pop(key, None)
+        PW_PHONE_FAILS.pop(phone, None)
+        _pw_save_state_locked()
+
+
+def _pw_restore(phone: str, snapshot: Dict[str, Any]) -> None:
+    """Put a phone's failure records back exactly as _pw_snapshot() found them."""
+    prefix = phone + "|"
+    with _PW_LOCK:
+        for key in [k for k in PW_PAIRS if k.startswith(prefix)]:
+            PW_PAIRS.pop(key, None)
+        PW_PAIRS.update(copy.deepcopy((snapshot or {}).get("pairs") or {}))
+        wide = (snapshot or {}).get("wide")
+        if wide is None:
+            PW_PHONE_FAILS.pop(phone, None)
+        else:
+            PW_PHONE_FAILS[phone] = copy.deepcopy(wide)
 
 
 # ---------------------------------------------------------------------------
@@ -10778,34 +11029,121 @@ async def _check_password_async(pw: str, stored: str) -> bool:
     return await asyncio.get_running_loop().run_in_executor(_PW_HASH_POOL, _check_password, pw, stored)
 
 
-def _pw_fail(phone: str) -> int:
+def _login_throttled(locked_until: str, u: Optional[Dict[str, Any]]) -> HTTPException:
+    """The 429 for a throttled (phone, client) pair, written for THIS member.
+
+    Email recovery needs a verified email, which registration does not require, and
+    phone OTP is unavailable in production, so offering a reset by email to a member
+    who has neither sends them to a door that does not open. The wait is the real
+    number of minutes left, in both languages. A member with a verified email is
+    offered that route; a member without one is offered only what exists for them.
+    Neither message states whether the account has an email, so the refusal tells a
+    caller with the phone number nothing about the account behind it.
+    """
+    try:
+        wait_min = max(1, int((datetime.fromisoformat(locked_until) - datetime.utcnow()).total_seconds() // 60) + 1)
+    except (TypeError, ValueError):
+        wait_min = int(PW_FAIL_WINDOW.total_seconds() // 60)
+    has_verified_email = bool(u and str(u.get("email") or "").strip() and u.get("email_verified"))
+    if has_verified_email:
+        message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి, లేదా మీ వెరిఫై చేసిన ఈమెయిల్‌తో 'పాస్‌వర్డ్ మర్చిపోయారా?' "
+                      f"ద్వారా రీసెట్ చేసుకోండి.")
+        message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
+                      f"try again, or reset the password with your verified email.")
+    else:
+        message_te = (f"🔒 ఈ నంబర్‌కి ఇక్కడ 5 సార్లు తప్పు పాస్‌వర్డ్ వచ్చింది — ఇంకా {wait_min} నిమిషాలు "
+                      f"ఆగి మళ్లీ ప్రయత్నించండి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
+        message_en = (f"Too many wrong passwords on this number here. Wait {wait_min} more minute(s) and "
+                      f"try again. If you have forgotten the password, the Help page has the way to get help.")
+    return HTTPException(
+        429,
+        detail={"reason": "LOGIN_THROTTLED", "wait_minutes": wait_min,
+                "message_te": message_te, "message_en": message_en},
+        headers={"Retry-After": str(wait_min * 60)},
+    )
+
+
+def _pw_fail(phone: str, client: str = "") -> int:
+    """Count one wrong password for this (phone, client) pair and return the pair's
+    remaining count. Only the pair can become throttled; the phone-wide tally is
+    recorded for detection and alerts and never refuses anyone."""
+    now = datetime.utcnow()
     with _PW_LOCK:
-        rec = PW_LOCKS.get(phone) or {"fails": 0}
+        key = _pw_pair(phone, client)
+        rec = PW_PAIRS.get(key)
+        if rec is None and len(PW_PAIRS) >= PW_FAIL_MAX_PAIRS:
+            # Full of live records: count this attempt on the client as a whole, so a
+            # flood of fresh numbers is still bounded and no live lock is evicted.
+            key = _pw_pair(PW_FLOOD_PHONE, client)
+            rec = PW_PAIRS.get(key)
+        try:
+            counting = bool(rec) and datetime.fromisoformat(rec.get("first", "")) > now - PW_FAIL_WINDOW
+        except (TypeError, ValueError):
+            counting = False
+        if not counting:
+            rec = {"fails": 0, "first": now.isoformat()}
         rec["fails"] = int(rec.get("fails", 0)) + 1
-        if rec["fails"] >= 5:
-            rec["locked_until"] = (datetime.utcnow() + timedelta(minutes=15)).isoformat()
+        fails = rec["fails"]
+        if rec["fails"] >= PW_FAIL_LIMIT:
+            rec["locked_until"] = (now + PW_FAIL_WINDOW).isoformat()
             rec["fails"] = 0
-            abuse_log("pw_locked", phone[-4:])
-        PW_LOCKS[phone] = rec
-        return rec["fails"]
+            rec["first"] = now.isoformat()
+            abuse_log("pw_locked", phone[-4:], {"client": client or "unknown"})
+        PW_PAIRS[key] = rec
+        _pw_prune_locked(now)
+        _pw_save_state_locked()
+        wide = PW_PHONE_FAILS.get(phone)
+        try:
+            fresh = bool(wide) and datetime.fromisoformat(wide.get("first", "")) > now - PW_FAIL_WINDOW
+        except (TypeError, ValueError):
+            fresh = False
+        if not fresh:
+            wide = {"fails": 0, "first": now.isoformat()}
+        wide["fails"] = int(wide.get("fails", 0)) + 1
+        PW_PHONE_FAILS[phone] = wide
+        if wide["fails"] % PW_PHONE_FAIL_ALERT == 0:
+            # Many addresses failing on one number is worth seeing; it blocks nobody.
+            abuse_log("pw_phone_burst", phone[-4:], {"fails": wide["fails"]})
+        # Return the count INCLUDING this failure, not the post-reset one: on the fifth
+        # wrong password the reset above would otherwise report a fresh budget to the
+        # member who has just used their last attempt.
+        return fails
+
+
+_pw_load_state()
 
 
 @app.post("/api/auth/login-password")
-async def auth_login_password(payload: dict, response: Response = None):
-    """🔑 Number + password login (OTP alternative). 5 wrong → 15 min lock."""
+async def auth_login_password(payload: dict, request: Request, response: Response = None):
+    """🔑 Number + password login (OTP alternative).
+
+    Five wrong passwords throttle THAT address for this number for fifteen minutes.
+    A stranger's failures never refuse the member on another address: the phone
+    number is a shared identifier here, so it cannot be the unit of denial.
+    """
     d = payload or {}
     phone = "".join(ch for ch in str(d.get("phone", "")) if ch.isdigit())
     pw = str(d.get("password", ""))
+    client = client_ip(request) if request is not None else ""
     if len(phone) != 10 or not pw:
         raise HTTPException(400, "10-digit number + password ఇవ్వండి")
-    if _pw_locked(phone):
-        raise HTTPException(429, "🔒 5 సార్లు తప్పు — 15 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి, లేదా వెరిఫై చేసిన ఈమెయిల్‌తో పాస్‌వర్డ్ రీసెట్ చేయండి. (ఫోన్ OTP అందుబాటులో లేదు.)")
+    # The member is looked up before the lock check so the refusal can be written for
+    # them: an email reset is offered only when that member really has a verified email.
     u = next((x for x in DB_USERS if x.get("phone") == phone), None)
+    locked_until = _pw_locked(phone, client)
+    if locked_until:
+        raise _login_throttled(locked_until, u)
     if not u or not u.get("password_hash") or not (await _check_password_async(pw, u["password_hash"])):
-        left = 5 - _pw_fail(phone)
-        raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {max(left, 0)}). పాస్‌వర్డ్ మర్చిపోతే వెరిఫై చేసిన ఈమెయిల్‌తో రీసెట్ చేయండి; ఫోన్ OTP అందుబాటులో లేదు.")
-    with _PW_LOCK:
-        PW_LOCKS.pop(phone, None)
+        remaining = max(0, PW_FAIL_LIMIT - _pw_fail(phone, client))
+        # Same rule as the 429 below: say what to do, not what is missing. Naming the
+        # verified email and then ruling out phone OTP told a phone-only member only
+        # what they cannot use; Help is the route every member has. And when the
+        # attempt just spent was the last one, say so instead of printing a count.
+        if remaining == 0:
+            raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. {PW_FAIL_LIMIT} సార్లు తప్పు అయ్యాయి — ఈ నంబర్‌కి ఇక్కడ 15 నిమిషాలు ఆగాలి. పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
+        raise HTTPException(401, f"❌ నంబర్ లేదా పాస్‌వర్డ్ తప్పు (మిగిలిన ప్రయత్నాలు: {remaining}). పాస్‌వర్డ్ గుర్తులేకపోతే 'Help' పేజీలో సహాయం తీసుకోండి.")
+    _pw_clear(phone, client)
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
     return {"success": True, "tsap_id": u["tsap_id"], "auth_token": _browser_auth_token(auth_token),
@@ -10876,14 +11214,12 @@ def _auth_reset_locked(payload: dict, response: Response = None):
     user_before = copy.deepcopy(u)
     was_verified = phone in VERIFIED_PHONES
     previous_verified_at = VERIFIED_PHONE_AT.get(phone)
-    with _PW_LOCK:
-        previous_pw_lock = copy.deepcopy(PW_LOCKS.get(phone))
+    previous_pw_lock = _pw_snapshot(phone)
     u["password_hash"] = _hash_password_blocking(new_pw)
     u["phone_verified"] = True
     VERIFIED_PHONES.add(phone)
     DB_OTPS.pop(phone, None)
-    with _PW_LOCK:
-        PW_LOCKS.pop(phone, None)
+    _pw_clear_all(phone)
     # 🔐 Phase 14: a password reset is a security event — invalidate every
     # token issued before this moment (any device/session that was logged
     # in with the old credentials, or any token an attacker may have
@@ -10903,11 +11239,7 @@ def _auth_reset_locked(payload: dict, response: Response = None):
             VERIFIED_PHONE_AT.pop(phone, None)
         else:
             VERIFIED_PHONE_AT[phone] = previous_verified_at
-        with _PW_LOCK:
-            if previous_pw_lock is None:
-                PW_LOCKS.pop(phone, None)
-            else:
-                PW_LOCKS[phone] = previous_pw_lock
+        _pw_restore(phone, previous_pw_lock)
         raise HTTPException(503, "Password reset could not be saved safely. Please try again.")
     auth_token = sign_token(u["tsap_id"])
     _set_member_session_cookie(response, auth_token)
