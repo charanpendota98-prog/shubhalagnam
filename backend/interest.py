@@ -758,6 +758,35 @@ def _profile_deactivated(u: Optional[Dict]) -> bool:
 profile_deactivated = _profile_deactivated
 
 
+def _never_connected(row: Dict) -> bool:
+    """True when this request never became a connection between the two members.
+
+    A row the other member accepted is a connection: each person holds the other's
+    number, and the row is part of a conversation already under way. Anything else
+    (pending, withdrawn, declined, expired) is a name that was only ever sitting in
+    a queue.
+    """
+    before = str(row.get("status_before_deactivation") or "").strip().lower()
+    if before:
+        return before != "accepted"
+    return str(row.get("status") or "").strip().lower() != "accepted"
+
+
+def counterpart_unavailable(row: Dict, counterpart: Optional[Dict]) -> bool:
+    """Whether this row must stop showing the other member.
+
+    A hidden profile keeps the row, so the counterparty's record and the credit
+    audit stay true, and it keeps the name and the note where the two members were
+    actually in touch. Where nobody ever answered, the row shows a neutral label
+    and the note is withdrawn: the person in it asked not to be seen, and a note
+    nobody replied to is their words, not a conversation.
+
+    Read-time projection only. The stored row keeps the name and the note, so a
+    restore puts the name back and erasure stays the only path that rewrites rows.
+    """
+    return _profile_deactivated(counterpart) and _never_connected(row)
+
+
 def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
     """Received requests — contact owner accept చేసిన తర్వాత మాత్రమే కనిపిస్తుంది."""
     me = user["tsap_id"]
@@ -774,6 +803,15 @@ def inbox_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
                              else {} if _profile_deactivated(req_user) else safe_user(req_user))
         if _profile_erased(req_user):
             item["from_name"] = REMOVED_MEMBER
+        # An erased member is shown as "Removed member", not as this neutral label:
+        # erasure is the permanent act and says so. This mask is for a hidden member
+        # who can come back.
+        item["counterpart_unavailable"] = (counterpart_unavailable(i, req_user)
+                                           and not _profile_erased(req_user))
+        if item["counterpart_unavailable"]:
+            # The note is the member's own words to someone who never answered it.
+            item["note"] = ""
+            item["note_en"] = ""
         # Only a live pending row invites an accept; a closed row must not print a
         # string that asks for an action it no longer offers.
         if i.get("contact_shared") and not _profile_deactivated(req_user):
@@ -810,6 +848,11 @@ def sent_for(user: Dict, users: List[Dict], interests: List[Dict]) -> Dict:
                            else {} if _profile_deactivated(to_user) else safe_user(to_user))
         if _profile_erased(to_user):
             item["to_name"] = REMOVED_MEMBER
+        item["counterpart_unavailable"] = (counterpart_unavailable(i, to_user)
+                                           and not _profile_erased(to_user))
+        if item["counterpart_unavailable"]:
+            item["note"] = ""
+            item["note_en"] = ""
         item["contact"] = (mask_phone((to_user or {}).get("phone", ""))
                            if i.get("status") == "accepted" and not _profile_deactivated(to_user)
                            else "🔒 accept అయ్యాక")
