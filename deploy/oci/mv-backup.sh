@@ -184,6 +184,44 @@ if [ "${1:-}" = "--self-test" ]; then
   check "manual inside systemd aborts rather than mislabeling" $r
 
   set -e
+  echo "case M: the login throttle's state is excluded, everything else still rides"
+  mkdir -p "$root/m2/data/state" "$root/m2/data/media"
+  cp "$root/a/data/state/data_db.json" "$root/m2/data/state/data_db.json"
+  printf '{"users":21}' > "$root/m2/data/state/support_bot_state.json"
+  printf '{"9876543210|203.0.113.9":{"fails":3,"locked_until":null}}' > "$root/m2/data/state/pw_fails.json"
+  mkdir -p "$root/m2/data/app-state"
+  printf '{"9876543210|203.0.113.9":{"fails":1}}' > "$root/m2/data/app-state/pw_fails.json"
+  printf '{"tmp_but_real":1}' > "$root/m2/data/state/attempt_state.json"
+  printf '{"truncated":' > "$root/m2/data/state/halfwritten.json.tmp"
+  printf '{"hidden":' > "$root/m2/data/state/.hidden.json.tmp"
+  echo z > "$root/m2/data/media/r.jpg"
+  printf 'KEY' > "$root/m2/outside.key"
+  out=$(MV_BACKUP_TRIGGER=manual DATA="$root/m2/data" DEST="$root/m2/backups" WORKROOT="$root/m2" ENC_KEY_FILE="$root/m2/outside.key" "$SELF" 2>&1); rc=$?
+  [ $rc -eq 0 ] && r=1 || r=0
+  check "the run completes with the throttle state present" $r
+  enc=$(find "$root/m2/backups" -name '*.enc' | head -1)
+  members=$(openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/m2/outside.key" -in "$enc" 2>/dev/null | tar -tzf - 2>/dev/null)
+  echo "$members" | grep -q 'pw_fails.json' && r=0 || r=1
+  check "no pw_fails.json in the archive, at any depth" $r
+  echo "$members" | grep -q 'data/state/data_db.json' && r=1 || r=0
+  check "the core database is still in the archive" $r
+  echo "$members" | grep -q 'data/state/support_bot_state.json' && r=1 || r=0
+  check "an ordinary state store is still in the archive" $r
+  echo "$members" | grep -q 'data/media/r.jpg' && r=1 || r=0
+  check "media is still in the archive" $r
+  echo "$members" | grep -q '\.tmp$' && r=0 || r=1
+  check "no half-written .tmp file in the archive, dot-prefixed or not" $r
+  echo "$members" | grep -q 'data/state/attempt_state.json' && r=1 || r=0
+  check "a state file whose name merely contains 'tmp' still rides" $r
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$root/m2/outside.key" -in "$enc" 2>/dev/null | tar -xzO 2>/dev/null | grep -q '9876543210' && r=0 || r=1
+  check "no member phone number from the throttle state survives anywhere in the bytes" $r
+  manifest_of "$root/m2/backups" "$root/m2/outside.key" | grep -q 'excluded_state_files=pw_fails.json' && r=1 || r=0
+  check "and the manifest records what was left out" $r
+  # the state-dir copy is never staged (the find skips it), so the sweep reports the one
+  # that was staged from another directory - both are absent from the archive either way
+  echo "$out" | grep -q 'excluded from the archive: pw_fails.json (1 file(s))' && r=1 || r=0
+  check "the run says out loud how many it removed" $r
+
   echo "self-test: $pass passed, $failn failed"
   [ "$failn" -eq 0 ]
   exit $?
@@ -194,6 +232,9 @@ DEST="${DEST:-/home/ubuntu/backups}"
 KEEP_DAILY="${KEEP_DAILY:-7}"
 KEEP_WEEKLY="${KEEP_WEEKLY:-4}"
 MIN_FREE_MB="${MIN_FREE_MB:-5000}"
+# Login-throttle state, deliberately kept OUT of every archive. Named here so the
+# staging step and the manifest both refer to one place (see the exclusion note).
+EXCLUDED_STATE_FILE="${EXCLUDED_STATE_FILE:-pw_fails.json}"
 WORKROOT="${WORKROOT:-/home/ubuntu}"
 ENC_KEY_FILE="${ENC_KEY_FILE:-}"          # required: openssl -pass file:
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -282,12 +323,31 @@ for d in state stores app-state posters runtime-env media; do
   [ -d "$DATA/$d" ] || { echo "skip missing dir: $d"; continue; }
   mkdir -p "$WORK/data/$d"
   if [ "$d" = state ]; then
-    find "$DATA/state" -maxdepth 1 -type f ! -name '*.sqlite3' ! -name '*.db' ! -name '.*.tmp' -print0 \
+    find "$DATA/state" -maxdepth 1 -type f ! -name '*.sqlite3' ! -name '*.db' ! -name '*.tmp' ! -name "$EXCLUDED_STATE_FILE" -print0 \
       | xargs -0 -r cp -a -t "$WORK/data/state" --
   else
     cp -a "$DATA/$d/." "$WORK/data/$d/"
   fi
 done
+
+# ---- EXCLUDED ON PURPOSE: the login throttle's state (EXCLUDED_STATE_FILE)
+# That file maps "<10-digit phone>|<client ip>" to a failure count and a lock expiry, so
+# a bundle carrying it carries members' phone numbers in clear next to the addresses that
+# tried them - up to PW_STATE_MAX_BYTES (4 MB) of them. Nothing is lost by dropping it:
+# every lock resets on restore, and a restored box with no lockouts is the correct
+# starting state. It is excluded by name at any depth, not by narrowing a pattern, so the
+# next reader sees it was considered instead of widening something and bringing it back.
+excluded_n=$(find "$WORK/data" -type f -name "$EXCLUDED_STATE_FILE" -print -delete 2>/dev/null | wc -l)
+[ "$excluded_n" -gt 0 ] && echo "excluded from the archive: $EXCLUDED_STATE_FILE ($excluded_n file(s))"
+export MV_BACKUP_EXCLUDED_STATE_FILE="$EXCLUDED_STATE_FILE"
+
+# ---- Half-written atomic writes are not state either. The old staging pattern was
+# '.*.tmp', which only caught dot-prefixed temps; a writer that leaves
+# <name>.json.tmp behind put a truncated JSON into the archive. Match every *.tmp,
+# and keep a file whose name merely CONTAINS "tmp" (attempt_state.json) - the
+# self-test asserts both halves of that.
+tmp_n=$(find "$WORK/data" -type f -name '*.tmp' -print -delete 2>/dev/null | wc -l)
+[ "$tmp_n" -gt 0 ] && echo "excluded from the archive: $tmp_n *.tmp file(s) (half-written atomic writes, not state)"
 
 # ---- sqlite: consistent snapshot through the backup API (WAL-safe), then integrity check
 shopt -s nullglob
@@ -367,6 +427,8 @@ lines = [f"created_utc={time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}"]
 lines.append("trigger=" + os.environ.get("MV_BACKUP_TRIGGER_RESOLVED", "unknown"))
 lines.append("trigger_source=" + os.environ.get("MV_BACKUP_TRIGGER_SOURCE", "unknown"))
 lines.append("retention=" + os.environ.get("MV_BACKUP_RETENTION", "unknown"))
+lines.append("excluded_state_files=" + os.environ.get("MV_BACKUP_EXCLUDED_STATE_FILE", "none") + " (login throttle state; not carried, see mv-backup.sh)")
+lines.append("excluded_tmp_files=*.tmp (half-written atomic writes, not carried; see mv-backup.sh)")
 db_path = os.path.join(work, "data", "state", "data_db.json")
 if os.path.exists(db_path):
     with open(db_path) as fh:
@@ -415,6 +477,9 @@ PY
 ARCHIVE="$OUT/data-$STAMP.tar.gz"
 archive_members=(data env MANIFEST.txt)
 [ -f "$WORK/MANIFEST.sha256" ] && archive_members+=(MANIFEST.sha256)
+if find "$WORK/data" -type f -name "$EXCLUDED_STATE_FILE" -print -quit 2>/dev/null | grep -q .; then
+  fail "$EXCLUDED_STATE_FILE is still staged; refusing to write an archive that carries the login throttle state"
+fi
 tar -C "$WORK" -czf "$ARCHIVE" "${archive_members[@]}" || { rm -f "$ARCHIVE"; fail "tar failed; no archive left behind"; }
 tar -tzf "$ARCHIVE" > /dev/null || fail "archive is not readable after writing"
 if [ -n "$ENC_KEY_FILE" ] && [ -f "$ENC_KEY_FILE" ]; then
