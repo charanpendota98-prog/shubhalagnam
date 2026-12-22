@@ -27,6 +27,7 @@ BACKEND_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 import subcommunity_labels as L  # noqa: E402
+import subcommunity_sources as SRC  # noqa: E402
 
 CATALOGUE = BACKEND_DIR / "community_catalog.json"
 MAP_SOURCE = (BACKEND_DIR / "subcommunity_labels.py").read_text(encoding="utf-8")
@@ -43,6 +44,10 @@ TELUGU = re.compile(r"[\u0C00-\u0C7F]")
 NAMES_FINGERPRINT = "dcfba8988a284a29a7db865735c8af685e0a8585be5e3ea06937a28a2eb9d39c"
 MAP_ROWS = 192
 NAMED_ROWS = 162
+
+#: The source id beside each row, as signed off. A row may change its id, but only in a
+#: commit that moves this hash too, which is what makes the change visible in review.
+SOURCE_ID_FINGERPRINT = "76d98f48c072bd9c93b4a799f57c60fa82e303e7367bb60ddb3fe0b5505feb55"
 ENGLISH_ROWS = (
     "Bant", "Dhanujaya", "Dhobi", "Gampa Kamma", "Ganjam Reddy", "Godachati Kamma",
     "Gopala", "Hatagar", "Hattikankana", "Illuvellani Kamma", "Kabbili",
@@ -257,6 +262,43 @@ class SubCommunityLabelTests(unittest.TestCase):
         uncited = sorted(value for parent, value in L.ALL_VALUES
                          if L.telugu_for(parent, value) != value and value not in cited)
         self.assertEqual(uncited, [], "Telugu rows with no source id in their comment: %s" % uncited)
+    def _cited(self):
+        return re.findall(r'^\s*"([^"]+)": "[^"]*",\s*#\s*(S\d+)', MAP_SOURCE, flags=re.MULTILINE)
+
+    def test_every_cited_source_id_exists_in_the_register(self) -> None:
+        """A citation is only worth having if it resolves.
+
+        This is the guard that was missing until 22 December: the map cited ids, the ids
+        lived only in a delivered table, and nothing compared the two. A typo or a made-up
+        id passed every test. Now a row may not cite an id the register does not carry.
+        """
+        unknown = sorted({sid for _, sid in self._cited()} - set(SRC.SOURCES))
+        self.assertEqual(unknown, [], "source ids cited in the map but missing from the register: %s" % unknown)
+
+    def test_no_register_entry_goes_uncited(self) -> None:
+        """The other direction: a source nobody cites is a source nobody can check.
+
+        An entry left here after its last row moved is how a register turns into a list of
+        things we once read. It goes when its last row goes.
+        """
+        cited = {sid for _, sid in self._cited()}
+        uncited = sorted(set(SRC.SOURCES) - cited - SRC.UNCITED_OK)
+        self.assertEqual(uncited, [], "register entries that no row cites: %s" % uncited)
+        stale = sorted(cited & SRC.UNCITED_OK)
+        self.assertEqual(stale, [], "entries excused as uncited that a row now cites: %s" % stale)
+
+    def test_each_row_cites_the_same_source_it_did_before(self) -> None:
+        """Changing S39 to S12 leaves both ids real and the citation wrong.
+
+        The existence check cannot catch that, and neither can any count: the row still
+        cites a source, the source still exists, and the name is now attributed to the
+        wrong page. This pins the row -> id pairs, so an id can only move in a commit that
+        moves the hash, where the change is in the diff for someone to read.
+        """
+        pairs = sorted(self._cited())
+        digest = hashlib.sha256("\n".join("%s\t%s" % pair for pair in pairs).encode("utf-8")).hexdigest()
+        self.assertEqual(digest, SOURCE_ID_FINGERPRINT,
+                         "a row changed which source it cites; if that was deliberate, update SOURCE_ID_FINGERPRINT")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
