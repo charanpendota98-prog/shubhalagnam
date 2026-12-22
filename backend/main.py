@@ -920,6 +920,16 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
 
     user_before = copy.deepcopy(user)
     publication: dict = {"queued": False, "targets": [], "reason": "not_applicable"}
+    if action == "approve" and user.get("is_approved") and str(user.get("status") or "") == "approved":
+        # A second approve is a no-op, not a second approval. Re-running it re-queues the
+        # publish targets and writes a second audit row, so a double-click published twice
+        # and read as two decisions. 200 with an explicit message, because the member is in
+        # the state the caller asked for; the caller is told nothing changed.
+        return {"success": True, "tsap_id": tsap_id, "status": "approved", "already_approved": True,
+                "posted_to": [], "publish_targets": user.get("publish_targets", []),
+                "publish_queued": bool(user.get("publish_queued")),
+                "publish_reason": user.get("publish_status", ""), "count": 0,
+                "message": "Already approved - nothing changed"}
     if action == "approve":
         _photo_gate = _photo_approval_gate(user)
         if not _photo_gate["ok"]:
@@ -933,6 +943,18 @@ def control_profile_action(tsap_id: str, payload: dict, request: Request):
         _approve_photo_in_the_same_act(user)
         user["is_approved"] = True
         user["status"] = "approved"
+        # An approved member must not be shown the reason they were rejected earlier: the
+        # rejection is history, and the member's own page renders reject_note verbatim.
+        # History is kept, not deleted - staff still need to see why the member was once
+        # rejected - so the note and its date move to internal keys and the member-facing
+        # pair is cleared.  The member payload is built from the profile fields the page
+        # reads, not from every key on the record, so the moved note stays staff-side.
+        if user.get("reject_note"):
+            user["reject_note_before_approval"] = user.get("reject_note")
+        if user.get("rejected_at"):
+            user["rejected_at_before_approval"] = user.get("rejected_at")
+        user["reject_note"] = ""
+        user["rejected_at"] = ""
         try:
             route = route_profile(user)
             user["post_hashtags"] = route.get("hashtags", [])
