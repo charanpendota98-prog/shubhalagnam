@@ -154,7 +154,7 @@ export const SUBCOMMUNITY_TELUGU: Record<string, Record<string, string>> = {
   "Lambada": {
     "Banjara": "బంజార",
     "Gor": "గోర్",
-    "Lambadi": "లంబాడీ",
+    "Lambadi": "లంబాడి",
     "Lambani": "లంబాణి",
     "Sugali": "సుగాలి",
   },
