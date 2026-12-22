@@ -3764,16 +3764,58 @@ def _persist_core_state():
         return False
 
 
+def _user_snapshot_key(user: Any) -> tuple:
+    """Identity used to tell a member the snapshot already holds from one it does not.
+
+    The profile ID is this app's own primary key - every lookup map is keyed on it - so it
+    still matches a member after a rebind replaced the dict object. A record without one
+    cannot be matched that way and falls back to object identity, which is exact for the
+    append case the merge exists for.
+    """
+    if isinstance(user, dict):
+        tsap_id = str(user.get("tsap_id") or "").strip().upper()
+        if tsap_id:
+            return ("tsap_id", tsap_id)
+    return ("object", id(user))
+
+
 def _restore_user_snapshot(before_values: List[Dict], before_refs: Optional[List[Dict]] = None) -> None:
-    """Restore DB_USERS in place so cross-module references cannot retain a failed mutation."""
+    """Roll a failed member mutation back without dropping a member who registered meanwhile.
+
+    Callers must pass a deepcopy of the pre-state as ``before_values``, never the live
+    objects. The in-place restore clears each live record before writing the saved values
+    into it, so a caller that passed ``list(DB_USERS)`` would empty its own source and
+    restore blank records. Both current callers pass ``copy.deepcopy(DB_USERS)`` as the
+    values and ``list(DB_USERS)`` as the references.
+
+    The pre-state is restored in place, so cross-module references keep pointing at the same
+    dicts, and every member the live list gained after the snapshot is kept after it.
+    Replacing the list instead (``DB_USERS[:] = refs``) is atomic under the GIL but still
+    discards a registration that committed between the snapshot and the rollback: neither
+    grant route holds ``_REGISTER_LOCK``, so that window is real, and the route's own
+    best-effort persist then writes the member-less list over the store. Members the
+    snapshot already holds are never taken from the live list, so a rebind in the window
+    cannot duplicate them.
+
+    This suits a caller that mutates one existing member. A caller whose failed mutation
+    ADDS a member cannot roll back through here: the new record is indistinguishable from a
+    concurrent registration and is kept.
+    """
     refs = before_refs or []
     if refs and len(refs) == len(before_values):
         for ref, previous in zip(refs, before_values):
             ref.clear()
             ref.update(previous)
-        DB_USERS[:] = refs
+        restored = list(refs)
     else:
-        DB_USERS[:] = before_values
+        restored = list(before_values)
+    known = {_user_snapshot_key(user) for user in restored}
+    for user in DB_USERS:
+        key = _user_snapshot_key(user)
+        if key not in known:
+            known.add(key)
+            restored.append(user)
+    DB_USERS[:] = restored
     _reindex_users()
 
 
