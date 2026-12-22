@@ -107,15 +107,22 @@ CASES: List[Dict[str, Any]] = [
     ),
     case(
         "d-religion-expectation", "derived",
-        "A Muslim pair and a Hindu pair with identical stated facts. Jathakam applies to the "
-        "Hindu pair only, so the part must neither reward nor punish the Muslim pair: it is "
-        "worth the part's expectation (0.5906 over every star/rasi combination) for a pair it "
-        "does not apply to. The two must therefore tie on every part and fall to recency.",
+        "RULE CHANGED (2026-12-21, v1 -> v2). v1 said a Muslim pair and a Hindu pair with "
+        "identical stated facts must tie, because jathakam applies only to the Hindu pair and an "
+        "inapplicable part is worth its expectation. That claim was WRONG, not the score: the "
+        "Hindu comparator's own koota score is 0.603, above the 0.591 expectation, so it wins by "
+        "4 basis points on a real jathakam advantage. v2 states what is actually defensible: an "
+        "inapplicable part is worth the expectation, so a Muslim pair is never penalised FOR THE "
+        "ABSENCE, but a Hindu pair whose own koota score is above the expectation may still rank "
+        "above it. The ordering below is the v2 expectation; the component test in "
+        "backend/test_match_score.py is what pins the absence itself.",
         [cand("GOLD-A", religion="Muslim", caste="Sheikh", created_at="2026-12-10T00:00:00"),
          cand("GOLD-B", religion="Hindu", star="Ashwini", rasi="Mesha", created_at="2026-12-05T00:00:00")],
-        ["GOLD-A", "GOLD-B"],
+        ["GOLD-B", "GOLD-A"],
         rule="Religion first: a Hindu-only field is never scored for a member of another faith; "
-             "an inapplicable part is worth its expectation.",
+             "an inapplicable part is worth its expectation, so the absence itself never costs a pair.",
+        rule_changed="v1 said the two must tie; that was wrong because the Hindu pair's own koota "
+                     "score is above the expectation. The expectation was corrected, not the score.",
         viewer_over={"partner_preferences": {**VIEWER["partner_preferences"], "castes": ["Reddy", "Sheikh"]}},
     ),
     case(
@@ -127,6 +134,8 @@ CASES: List[Dict[str, Any]] = [
          cand("GOLD-B", created_at="2026-12-15T00:00:00",
               partner_preferences={**MUTUAL, "age_min": 22, "age_max": 25})],
         ["GOLD-A", "GOLD-B"],
+        rule="A pair whose other member's own stated choices exclude the viewer ranks below one "
+             "where both sides' choices are met. (AGENT-BUILT, awaiting Cherry)",
     ),
     case(
         "j-must-have", "judged",
@@ -135,6 +144,8 @@ CASES: List[Dict[str, Any]] = [
         [cand("GOLD-A", created_at="2026-12-02T00:00:00"),
          cand("GOLD-B", marital_status="Divorced", created_at="2026-12-18T00:00:00")],
         ["GOLD-A", "GOLD-B"],
+        rule="A profile that misses a choice the viewer marked as required ranks below one that "
+             "meets it, and still appears in the list. (AGENT-BUILT, awaiting Cherry)",
         viewer_over={"partner_preferences": {**VIEWER["partner_preferences"], "must_have": ["marital_statuses"]}},
     ),
     case(
@@ -145,6 +156,8 @@ CASES: List[Dict[str, Any]] = [
         [cand("GOLD-A", education="MBA"),
          cand("GOLD-B", caste="", education="", height="", marital_status="", created_at="2026-12-15T00:00:00")],
         ["GOLD-A", "GOLD-B"],
+        rule="A profile that has not listed a field never outranks one that listed it and "
+             "matched. (AGENT-BUILT, awaiting Cherry)",
     ),
     case(
         "j-behaviour", "judged",
@@ -153,6 +166,8 @@ CASES: List[Dict[str, Any]] = [
         "stranger, while GOLD-B stays in the list.",
         [cand("GOLD-A"), cand("GOLD-B", created_at="2026-12-15T00:00:00")],
         ["GOLD-A", "GOLD-B"],
+        rule="Two otherwise identical profiles are ordered by what the pair has actually done: "
+             "an accepted request ranks above none. (AGENT-BUILT, awaiting Cherry)",
         signals={"GOLD-A": [("interest_accepted", "2026-12-19T10:00:00"), ("viewed", "2026-12-19T09:00:00")]},
     ),
     case(
@@ -161,6 +176,43 @@ CASES: List[Dict[str, Any]] = [
         "site's existing habit and keeps a new member from arriving at the bottom of every list.",
         [cand("GOLD-A", created_at="2026-12-05T00:00:00"), cand("GOLD-B", created_at="2026-12-18T00:00:00")],
         ["GOLD-B", "GOLD-A"],
+    ),
+    case(
+        "j-no-preferences-plausibility", "judged",
+        "Was the KNOWN FAILURE of the six-pair run, left red until the plausibility gate existed. A viewer who has confirmed "
+        "no preferences - which on this site is 20 of 21 members - gets a candidate who is 15 years "
+        "older, of another community, less educated, in a distant district and divorced ranked "
+        "ABOVE a same-community, similar-age, local, never-married one, because the preference "
+        "part is neutral for both and the birth star decides. Cause: when the viewer has stated "
+        "nothing, the only differentiating signal left is jathakam (0.3) and behaviour (0.2), and "
+        "neither has any notion of an obvious mismatch. Fixed by the plausibility band: age and "
+        "place, from the viewer's own record, applied as a gate before scoring. Not by touching a "
+        "weight - the weights are unchanged from the run that failed this case.",
+        [cand("GOOD", age=27, caste="Reddy", education="B.Tech", district="Hyderabad",
+              marital_status="Never married", star="Ashwini", rasi="Mesha", created_at="2026-12-02T00:00:00"),
+         cand("BAD", age=44, caste="Kamma", education="10th", district="Adilabad",
+              marital_status="Divorced", star="Uttara", rasi="Simha", created_at="2026-12-20T00:00:00")],
+        ["GOOD"],
+        rule="With no stated preferences, an obviously poor fit never outranks an obviously good "
+             "one. (AGENT-BUILT, awaiting Cherry)",
+        absent=["BAD"],
+        viewer_over={"partner_preferences": {"confirmed": []}},
+    ),
+    case(
+        "j-band-absent-not-lower", "judged",
+        "The same seventh pair, asserting the shape of the fix rather than the order: BAD is ABSENT "
+        "from the default list, not merely ranked lower. A lower rank still shows the member a "
+        "44-year-old divorced stranger from another district on page one. With ?band=wide both "
+        "appear and the score orders them - so the widening control has something to reveal.",
+        [cand("GOOD", age=27, caste="Reddy", education="B.Tech", district="Hyderabad",
+              marital_status="Never married", star="Ashwini", rasi="Mesha", created_at="2026-12-02T00:00:00"),
+         cand("BAD", age=44, caste="Kamma", education="10th", district="Adilabad",
+              marital_status="Divorced", star="Uttara", rasi="Simha", created_at="2026-12-20T00:00:00")],
+        ["GOOD"],
+        rule="A candidate outside the plausibility band does not appear in the default list at all; "
+             "the member is told which band is applied and can widen it. (AGENT-BUILT, awaiting Cherry)",
+        absent=["BAD"],
+        viewer_over={"partner_preferences": {"confirmed": []}},
     ),
 ]
 
@@ -176,10 +228,18 @@ def order_newest(candidates: List[Dict[str, Any]]) -> List[str]:
 
 
 def order_score(c: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What the member actually gets: the plausibility gate first, then the score.
+
+    The gate lives in the routes; applying it here too keeps the corpus honest
+    about the pipeline rather than scoring candidates the member never sees.
+    """
     viewer = _viewer_for(c)
+    band = MS.plausibility_band(viewer)
     signals = c.get("signals") or {}
     scored = []
     for row in c["candidates"]:
+        if not MS.within_band(row, band):
+            continue
         visible = row.get("birth_mode") != "per_viewer"
         score = MS.score_pair(viewer, row, as_of=AS_OF, signals=signals.get(row["tsap_id"], ()),
                               birth_visible=visible)
@@ -210,8 +270,14 @@ def run() -> Dict[str, Any]:
             "score_order": score_order,
             "newest_order": newest_order,
             "score_agrees": score_order == c["better"],
+            "absent_ok": all(x not in score_order for x in (c.get("absent") or [])),
+            "absent": c.get("absent") or [],
             "newest_agrees": newest_order == c["better"],
             "totals": {row["id"]: int(row["score"]["total_bp"]) for row in scored},
+            "components": {row["id"]: {part.get("name"): int(part.get("contribution_bp") or 0)
+                                       for part in (row["score"].get("components") or [])}
+                           for row in scored},
+            "rule_changed": c.get("rule_changed", ""),
             "deciding": {row["id"]: deciding_part(row["score"]) for row in scored},
             "rule": c.get("rule", ""),
         })
@@ -245,6 +311,17 @@ def main() -> int:
                                           "" if not r["newest_agrees"] else "   (agrees by accident)"))
         if not r["score_agrees"]:
             print("    WHY IT FAILED: %s" % r["why"])
+        print()
+    print("SIX PAIRS, RULE FIRST\n")
+    for r in report["cases"][:6]:
+        print("  %s [%s]" % (r["id"], r["kind"]))
+        print("    rule       %s" % (r.get("rule") or r["why"].split(".")[0] + "."))
+        if r.get("rule_changed"):
+            print("    CHANGED    %s" % r["rule_changed"])
+        print("    expected   %s" % " > ".join(r["better"]))
+        print("    score-v1   %s   %s" % (" > ".join(r["score_order"]), "PASS" if r["score_agrees"] else "FAIL"))
+        for cid, parts in r["components"].items():
+            print("      %s %s total %d" % (cid, parts, r["totals"][cid]))
         print()
     print("derived %d, judged %d (all judged cases are agent-proposed, awaiting Cherry)"
           % (report["derived"], report["judged"]))

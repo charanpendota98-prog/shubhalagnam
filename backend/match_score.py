@@ -103,6 +103,252 @@ def jathakam_enabled() -> bool:
     return str(os.getenv("MANA_VIVAHA_MATCH_JATHAKAM_ENABLED", "1")).strip().lower() not in ("0", "false", "no", "off")
 
 
+# ------------------------------------------------------------------ plausibility band
+# Age and place are not preferences; they are the two facts every member of a
+# matrimony site expects to be respected before anything else is discussed, and a
+# member who has confirmed no preferences has stated neither. Without them the
+# score had nothing to stand on: with the preference part neutral for every pair,
+# the birth star alone put a 44-year-old divorced stranger from another community
+# above a local same-community 27-year-old (gold case j-no-preferences-plausibility).
+#
+# So the band is a GATE, not a weight. A candidate outside it is not shown in the
+# default list at all, and the member is told, in both languages, which band is
+# being applied and how to widen it. A gate nobody can see is a silent default.
+#
+# Numbers, chosen and stated here so they can be argued with:
+#   AGE_BAND_YEARS  7   - the viewer's own age +/- 7, which covers the usual
+#                         Telugu spread of a groom a few years older without
+#                         excluding a reasonable pair in either direction.
+#   GEO_BAND        "state" - same state first; a member who named districts or
+#                         states gets their own choice instead.
+# Both are overridable per deployment (MANA_VIVAHA_MATCH_AGE_BAND,
+# MANA_VIVAHA_MATCH_GEO_BAND) rather than hardcoded in a comparison.
+AGE_BAND_YEARS = 7
+GEO_BANDS = ("state", "district", "any")
+
+
+def age_band_years() -> int:
+    try:
+        return max(1, min(30, int(os.getenv("MANA_VIVAHA_MATCH_AGE_BAND", str(AGE_BAND_YEARS)))))
+    except (TypeError, ValueError):
+        return AGE_BAND_YEARS
+
+
+def geo_band() -> str:
+    value = str(os.getenv("MANA_VIVAHA_MATCH_GEO_BAND", "state")).strip().lower()
+    return value if value in GEO_BANDS else "state"
+
+
+def plausibility_band(viewer: Dict[str, Any]) -> Dict[str, Any]:
+    """The band this viewer's default list is held to, and where it came from.
+
+    A stated choice wins over the default: a member who asked for 24-30 sees that
+    band, not the wider default around their own age. With nothing stated, the
+    band is the viewer's own age +/- the configured years and their own state.
+    """
+    viewer = viewer if isinstance(viewer, dict) else {}
+    prefs = _prefs_of(viewer)
+    confirmed = _confirmed(prefs)
+    age = int(viewer.get("age") or 0) if str(viewer.get("age") or "").strip().isdigit() else 0
+    stated_lo = prefs.get("age_min") if "age" in confirmed else None
+    stated_hi = prefs.get("age_max") if "age" in confirmed else None
+    lo = int(stated_lo) if str(stated_lo or "").strip().isdigit() else 0
+    hi = int(stated_hi) if str(stated_hi or "").strip().isdigit() else 0
+    source = "stated"
+    if not (lo or hi):
+        source = "default"
+        if age:
+            span = age_band_years()
+            lo, hi = max(18, age - span), min(70, age + span)
+    districts = [str(v).strip().casefold() for v in (prefs.get("districts") or []) if str(v).strip()] if "districts" in confirmed else []
+    states = [str(v).strip().casefold() for v in (prefs.get("states") or []) if str(v).strip()] if "states" in confirmed else []
+    geo = geo_band()
+    if districts:
+        geo, source_geo = "district", "stated"
+    elif states:
+        geo, source_geo = "state", "stated"
+    else:
+        source_geo = "default"
+    return {
+        "age_min": lo or None,
+        "age_max": hi or None,
+        "geo": geo,
+        "age_source": source,
+        "geo_source": source_geo,
+        "viewer_state": str(viewer.get("state") or "").strip().casefold(),
+        "viewer_district": str(viewer.get("district") or "").strip().casefold(),
+        "chosen_districts": districts,
+        "chosen_states": states,
+        "age_band_years": age_band_years(),
+    }
+
+
+def band_check(candidate: Dict[str, Any], band: Dict[str, Any]) -> Tuple[bool, str]:
+    """(inside, admitted_on_a_blank_field).
+
+    The second value names the field the candidate never listed and was let
+    through on, or "" when they listed what the band asked for. The label needs
+    it: if the list contains people the geography clause never applied to, the
+    label must not claim a filter that was not applied to them.
+    """
+    candidate = candidate if isinstance(candidate, dict) else {}
+    blank = ""
+    age = int(candidate.get("age") or 0) if str(candidate.get("age") or "").strip().isdigit() else 0
+    lo, hi = band.get("age_min"), band.get("age_max")
+    if age and (lo or hi):
+        if lo and age < int(lo):
+            return False, ""
+        if hi and age > int(hi):
+            return False, ""
+    elif (lo or hi) and not age:
+        blank = "age"
+    geo = band.get("geo")
+    if geo == "any":
+        return True, blank
+    cstate = str(candidate.get("state") or "").strip().casefold()
+    cdistrict = str(candidate.get("district") or "").strip().casefold()
+    if geo == "district":
+        wanted = band.get("chosen_districts") or ([band["viewer_district"]] if band.get("viewer_district") else [])
+        if not cdistrict or not wanted:
+            return True, blank or "location"
+        ok = cdistrict in wanted
+        return ok, (blank if ok else "")
+    wanted_states = band.get("chosen_states") or ([band["viewer_state"]] if band.get("viewer_state") else [])
+    if not cstate or not wanted_states:
+        return True, blank or "location"
+    ok = cstate in wanted_states
+    return ok, (blank if ok else "")
+
+
+def within_band(candidate: Dict[str, Any], band: Dict[str, Any]) -> bool:
+    """Is this candidate inside the viewer's band?
+
+    Fail open on data the candidate never listed: an unstated age or state is not
+    evidence of an implausible match, and hiding a member for a blank field is the
+    defect the community filter already has. Fail-open admissions are counted, so
+    the label can own up to them.
+    """
+    return band_check(candidate, band)[0]
+
+
+# A band that leaves four people is worse than a slightly wider list: on a site this
+# size the small-district member is the normal case, not the edge case. Below the
+# floor the band widens on its own, in two steps (other states first, then all ages),
+# and the label says so - never a silent widen.
+BAND_FLOOR = 12
+
+
+def band_floor() -> int:
+    try:
+        return max(0, int(os.getenv("MANA_VIVAHA_MATCH_BAND_FLOOR", str(BAND_FLOOR))))
+    except (TypeError, ValueError):
+        return BAND_FLOOR
+
+
+def apply_band(items: List[Dict[str, Any]], band: Dict[str, Any],
+               floor: Optional[int] = None) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Gate the list, and widen it when the band left too few people.
+
+    Returns the kept rows and the facts the label needs. `auto_widened` is None
+    when the band stood as stated, "geography" when it was widened to other states,
+    and "age_and_geography" when it had to be dropped altogether.
+    """
+    limit = band_floor() if floor is None else floor
+    rows = list(items)
+
+    def _pass(source: List[Dict[str, Any]], b: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], int]:
+        kept, fail_open = [], 0
+        for row in source:
+            ok, blank = band_check(row, b)
+            if ok:
+                kept.append(row)
+                if blank:
+                    fail_open += 1
+        return kept, fail_open
+
+    kept, fail_open = _pass(rows, band)
+    auto = None
+    if limit and len(kept) < limit:
+        wider, fo = _pass(rows, dict(band, geo="any"))
+        if len(wider) > len(kept):
+            kept, fail_open, auto = wider, fo, "geography"
+        if len(kept) < limit:
+            widest, fo2 = _pass(rows, dict(band, geo="any", age_min=None, age_max=None))
+            if len(widest) > len(kept):
+                kept, fail_open, auto = widest, fo2, "age_and_geography"
+    return kept, {"admitted": len(kept), "fail_open": fail_open, "auto_widened": auto,
+                  "floor": limit, "considered": len(rows)}
+
+
+def band_label(band: Dict[str, Any], lang: str = "en", fail_open: int = 0,
+               auto_widened: Optional[str] = None, short: bool = False) -> str:
+    """What the member is told above the list.
+
+    No jargon, no percentages, and no claim the filter did more than it did: a
+    member admitted on a blank field is counted, and a list widened because the
+    band left too few people says so.
+    """
+    lo, hi = band.get("age_min"), band.get("age_max")
+    geo = band.get("geo")
+    ages = ("%s-%s" % (lo, hi)) if (lo and hi) else (("from %s" % lo) if lo else (("up to %s" % hi) if hi else ""))
+    if lang == "te":
+        where = {"district": "మీ జిల్లాలో", "state": "మీ రాష్ట్రంలో", "any": "అన్ని ప్రాంతాల్లో"}.get(geo, "మీ ప్రాంతంలో")
+        if short:
+            line = "%s %s ఏళ్ల వారు." % (where, ages) if ages else "%s ఉన్న వారు." % where
+        else:
+            line = ("%s, %s ఏళ్ల మధ్య ఉన్న ప్రొఫైల్స్ చూపిస్తున్నాం." % (where, ages)) if ages                 else ("%s ఉన్న ప్రొఫైల్స్ చూపిస్తున్నాం." % where)
+        if auto_widened == "geography":
+            line = ("మీ ప్రాంతంలో తక్కువ మంది ఉన్నారు, కాబట్టి ఇతర ప్రాంతాల వారిని కూడా చూపిస్తున్నాం."
+                    if not short else "తక్కువ మంది ఉన్నారు, ఇతర ప్రాంతాల వారిని కూడా చూపిస్తున్నాం.")
+        elif auto_widened == "age_and_geography":
+            line = ("మీ ప్రాంతంలో తక్కువ మంది ఉన్నారు, కాబట్టి వయస్సు, ప్రాంతం పరిమితి లేకుండా చూపిస్తున్నాం."
+                    if not short else "తక్కువ మంది ఉన్నారు, అందరినీ చూపిస్తున్నాం.")
+        if fail_open:
+            line += (" ఇంకా %d మంది వయస్సు లేదా ప్రాంతం ఇవ్వలేదు." % fail_open)
+        return line
+
+    where = {"district": "in your districts", "state": "in your state", "any": "anywhere"}.get(geo, "near you")
+    if short:
+        line = ("%s, %s" % (where, ages)) if ages else where
+        line = line[0].upper() + line[1:] + "."
+    else:
+        line = ("Showing people %s, aged %s." % (where, ages)) if ages else ("Showing people %s." % where)
+    if auto_widened == "geography":
+        line = ("Few people matched in your area, so this list also shows other states%s."
+                % ((", aged %s" % ages) if ages else ""))
+    elif auto_widened == "age_and_geography":
+        line = "Few people matched your band, so this list is wider: all ages, all states."
+    if fail_open:
+        line += (" Includes %d who have not listed their age or location." % fail_open)
+    return line
+
+
+def band_response(band: Dict[str, Any], info: Dict[str, Any], widened: bool = False) -> Dict[str, Any]:
+    """The band as the routes return it: the numbers, both languages, and how to widen."""
+    fail_open = int((info or {}).get("fail_open") or 0)
+    auto = (info or {}).get("auto_widened")
+    # Telugu label choice, made by the product owner: the SHORT one is the label
+    # ("మీ జిల్లాలో 24-30 ఏళ్ల వారు.") because a label above a list is a noun phrase
+    # and carries no English word. The long sentence is kept for the widened case,
+    # where the member needs to be told the site did something on their behalf and
+    # a full sentence earns its length.
+    te_long = band_label(band, "te", fail_open, auto)
+    te_short = band_label(band, "te", fail_open, auto, short=True)
+    return dict(
+        band,
+        label_en=band_label(band, "en", fail_open, auto),
+        label_te=(te_long if auto else te_short),
+        label_te_long=te_long,
+        label_te_short=te_short,
+        widen_param="band=wide",
+        widened=widened,
+        admitted=int((info or {}).get("admitted") or 0),
+        fail_open=fail_open,
+        auto_widened=auto,
+        floor=int((info or {}).get("floor") or 0),
+    )
+
+
 def score_enabled() -> bool:
     """The one switch. Off means /matches behaves exactly as it did before."""
     return str(os.getenv("MANA_VIVAHA_MATCH_SCORE_ENABLED", "0")).strip().lower() in ("1", "true", "yes", "on")

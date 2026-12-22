@@ -7,7 +7,7 @@ test.setTimeout(15000);
 fs.mkdirSync('artifacts/match-ranges',{recursive:true});
 for(const lang of ['en','te'])for(const width of [320,390,1280])test(`explicit valid age and height ranges ${lang} ${width}`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.addInitScript(l=>localStorage.setItem('tsap_lang',l),lang);const queries:URL[]=[];
- await page.route('**/api/**',r=>{if(r.request().url().includes('/api/search?'))queries.push(new URL(r.request().url()));return r.fulfill({json:{success:true,results:[],total:0,next_offset:null}})});await page.goto(localeHref('/matches',lang));await expect.poll(()=>queries.length).toBeGreaterThan(0);await expect(page.getByRole('heading',{name:lang==='te'?/0 సరిపోలే ప్రొఫైల్స్ లభించాయి/:/0 matching profiles found/})).toBeVisible();if(width<1024)await page.getByRole('button',{name:lang==='te'?/ఫిల్టర్లు/:/Filters/}).click();
+ await page.route('**/api/**',r=>{if(r.request().url().includes('/api/search?'))queries.push(new URL(r.request().url()));return r.fulfill({json:{success:true,results:[],total:0,next_offset:null}})});await page.goto(localeHref('/matches',lang));await expect.poll(()=>queries.length).toBeGreaterThan(0);await expect(page.getByRole('heading',{name:lang==='te'?/సరిపోలే ప్రొఫైల్స్ ఏవీ లభించలేదు/:/No matching profiles found/})).toBeVisible();if(width<1024)await page.getByRole('button',{name:lang==='te'?/ఫిల్టర్లు/:/Filters/}).click();
  // Below 1024 the range controls live inside the collapsed quick-tools panel: the selects
 // are in the DOM but measure 0px (probed at 390: all four box=0, summary visible), so a
 // :visible locator finds nothing until the panel is opened, as a user would open it.
