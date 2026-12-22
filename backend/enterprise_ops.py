@@ -958,6 +958,61 @@ def ensure_status_refresher(build_kwargs: Callable[[], Dict[str, Any]]) -> None:
         _STATUS_REFRESHER = thread
 
 
+# --- the backup freshness fact ----------------------------------------------------
+#
+# The backup runs on an hourly systemd timer and the watchdog writes a small JSON
+# summary next to the archives. That summary is the only thing on the box that knows
+# whether the last run happened, so the status page reports it as a fact rather than
+# as part of the site's health: a stale backup must not make the site report itself
+# unhealthy, because that pages for the wrong thing and teaches people to ignore the
+# signal that means the site is down.
+#
+# Invalidation is stated by construction: the number is derived from the archive's own
+# timestamp, so it is stale exactly when a new archive has not appeared. Three states,
+# never two - fresh, stale, unknown - and unknown carries the reason it could not be
+# read, because "nobody can see the backups" is a different problem from "the backups
+# stopped" and must not render as either healthy or broken.
+BACKUP_STATUS_FILE = os.getenv("BACKUP_STATUS_FILE", "/home/ubuntu/manavivaha-data/backup-status.json")
+BACKUP_STALE_HOURS = float(os.getenv("BACKUP_STALE_HOURS", "3") or "3")
+
+
+def read_backup_fact(now: Optional[float] = None) -> Dict[str, Any]:
+    """The newest archive's age and state, or an explicit unknown with the reason."""
+    path = BACKUP_STATUS_FILE
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            blob = json.load(fh)
+    except FileNotFoundError:
+        return {"state": "unknown", "reason": "no backup summary at " + path,
+                "newest_archive": None, "age_hours": None, "source": path}
+    except (OSError, ValueError) as exc:
+        return {"state": "unknown", "reason": "backup summary unreadable: %s" % exc,
+                "newest_archive": None, "age_hours": None, "source": path}
+    if not isinstance(blob, dict):
+        return {"state": "unknown", "reason": "backup summary is not an object",
+                "newest_archive": None, "age_hours": None, "source": path}
+    age_min = blob.get("age_minutes")
+    newest = blob.get("newest")
+    if age_min is None or newest is None:
+        return {"state": "unknown", "reason": "backup summary has no newest/age_minutes",
+                "newest_archive": newest, "age_hours": None, "source": path}
+    try:
+        age_min = float(age_min)
+    except (TypeError, ValueError):
+        return {"state": "unknown", "reason": "backup summary age_minutes is not a number",
+                "newest_archive": newest, "age_hours": None, "source": path}
+    state = "fresh" if age_min <= BACKUP_STALE_HOURS * 60 else "stale"
+    return {
+        "state": state,
+        "reason": None,
+        "newest_archive": newest,
+        "age_hours": round(age_min / 60.0, 2),
+        "stale_after_hours": BACKUP_STALE_HOURS,
+        "written_at": blob.get("written_at"),
+        "source": path,
+    }
+
+
 def build_public_status_report(
     *,
     sql_parity_ok: bool,
@@ -1006,5 +1061,6 @@ def build_public_status_report(
             if last_drill
             else None
         ),
+        "backup": read_backup_fact(),
         "checked_at": _utc_iso(),
     }
